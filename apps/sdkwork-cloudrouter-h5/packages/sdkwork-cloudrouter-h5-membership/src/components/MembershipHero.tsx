@@ -39,7 +39,7 @@ function formatDate(value: string | undefined): string {
  *
  * This is the mobile answer to the PC token-plan header — same membership facts
  * (current level, remaining validity, compute-credit balance) with the balance
- * and the three commerce entries (`购买算力积分` / `会员兑换` / `算力积分详情`)
+ * and the three commerce entries (`购买算力额度` / `会员兑换` / `算力额度详情`)
  * promoted to thumb reach instead of a desktop text row.
  */
 export function MembershipHero({
@@ -81,8 +81,8 @@ export function MembershipHero({
                 ? expiryLabel
                   ? t('hero.expiresAt', '有效期至 {date}').replace('{date}', expiryLabel)
                   : t('hero.memberHint', '会员权益生效中')
-                : t('hero.upgradeHint', '开通会员，解锁算力积分与专属通道')
-              : t('hero.guestHint', '登录后查看会员等级与算力积分')}
+                : t('hero.upgradeHint', '开通会员，解锁算力额度与专属通道')
+              : t('hero.guestHint', '登录后查看会员等级与算力额度')}
           </p>
           {isMember && remainingLabel ? (
             <p className="mt-0.5 text-[11px] text-white/70">{remainingLabel}</p>
@@ -104,7 +104,7 @@ export function MembershipHero({
           <div className="min-w-0">
             <p className="flex items-center gap-1 text-[11px] text-white/70">
               <WalletCards aria-hidden="true" className="h-3.5 w-3.5" />
-              {t('hero.tokenBank', 'Token Bank 算力积分')}
+              {t('hero.tokenBank', 'Token Bank 算力额度')}
             </p>
             <p className="mt-1 text-[24px] font-bold leading-none tabular-nums" data-membership-token-bank>
               {signedIn ? formatPoints(tokenBankBalance) : '--'}
@@ -127,7 +127,7 @@ export function MembershipHero({
           type="button"
         >
           <Sparkles aria-hidden="true" className="h-4 w-4" />
-          {t('hero.buyPoints', '购买算力积分')}
+          {t('hero.buyPoints', '购买算力额度')}
         </button>
         <button
           className="flex flex-col items-center gap-1 px-1 text-[11px] font-medium active:opacity-80"
@@ -143,7 +143,7 @@ export function MembershipHero({
           type="button"
         >
           <ChevronRight aria-hidden="true" className="h-4 w-4" />
-          {t('hero.pointsDetails', '算力积分详情')}
+          {t('hero.pointsDetails', '算力额度详情')}
         </button>
       </div>
     </section>

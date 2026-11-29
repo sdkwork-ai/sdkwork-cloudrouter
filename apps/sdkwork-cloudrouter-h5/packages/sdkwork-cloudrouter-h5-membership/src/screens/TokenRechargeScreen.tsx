@@ -37,7 +37,7 @@ function describeRedeemResult(outcome: MembershipRedeemOutcome, t: MembershipTra
         : '');
   }
   if (outcome.benefitKind === 'token_bank_credit') {
-    return t('redeem.successTokenBank', '算力积分已到账')
+    return t('redeem.successTokenBank', '算力额度已到账')
       + (typeof outcome.grantAmount === 'number'
         ? ` · ${new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 6 }).format(outcome.grantAmount)}`
         : '');
@@ -203,7 +203,7 @@ export function TokenRechargeScreen({ initialTab = 'recharge', onSignIn, t }: To
   }, [load, onSignIn, runtime, t]);
 
   const tabs: ReadonlyArray<{ key: TokenRechargeTab; label: string }> = [
-    { key: 'recharge', label: t('rechargePage.tabRecharge', '算力积分充值') },
+    { key: 'recharge', label: t('rechargePage.tabRecharge', '算力额度充值') },
     { key: 'coupon', label: t('rechargePage.tabRedeem', '会员兑换') },
   ];
 
@@ -240,7 +240,7 @@ export function TokenRechargeScreen({ initialTab = 'recharge', onSignIn, t }: To
             <div className="rounded-2xl bg-gradient-to-br from-[#1d4ed8] via-[#2563eb] to-[#3b82f6] px-4 py-4 text-white">
               <p className="flex items-center gap-1 text-[11px] text-white/75">
                 <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
-                {t('recharge.balance', '当前算力积分')}
+                {t('recharge.balance', '当前算力额度')}
               </p>
               <p className="mt-1 text-[26px] font-bold leading-none tabular-nums">
                 {signedIn ? formatMembershipPointsValue(balance) : '--'}
@@ -325,14 +325,14 @@ export function TokenRechargeScreen({ initialTab = 'recharge', onSignIn, t }: To
                             {formatMembershipPointsValue(item.points)}
                           </span>
                           <span className="block text-[10px] text-ink-subtle">
-                            {t('recharge.pointsUnit', '算力积分')}
+                            {t('recharge.pointsUnit', '算力额度')}
                           </span>
                           <span className="mt-1 block text-[13px] font-semibold text-brand">
                             {formatMembershipCurrency(item.priceAmount, item.currencyCode)}
                           </span>
                           {item.bonusPoints > 0 ? (
                             <span className="mt-0.5 block text-[10px] text-emerald-600">
-                              {t('recharge.bonus', '赠 {points} 算力积分').replace(
+                              {t('recharge.bonus', '赠 {points} 算力额度').replace(
                                 '{points}',
                                 formatMembershipPointsValue(item.bonusPoints),
                               )}
@@ -359,7 +359,7 @@ export function TokenRechargeScreen({ initialTab = 'recharge', onSignIn, t }: To
                 />
                 <p className="mt-1 text-[10px] text-ink-subtle">
                   {customPreviewPoints !== null
-                    ? t('recharge.customPreview', '预计到账 {{points}} 算力积分').replace(
+                    ? t('recharge.customPreview', '预计到账 {{points}} 算力额度').replace(
                       '{{points}}',
                       formatMembershipPointsValue(customPreviewPoints),
                     )

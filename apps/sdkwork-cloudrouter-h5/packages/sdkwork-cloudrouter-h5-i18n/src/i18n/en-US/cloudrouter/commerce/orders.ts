@@ -197,4 +197,12 @@ export const ordersMessages: Record<string, string> = {
   'orders.shipment_status_created': "Shipped",
   'orders.shipment_status_in_transit': "In transit",
   'orders.shipment_status_delivered': "Delivered",
+  // Order list facets (list facets / scene tags). The order capability's
+  // OrderCenter renders these keys directly; a missing member falls back to
+  // inline Chinese or a raw code.
+  'orders.facet.anyScene': "Any scene",
+  'orders.facet.tagFilter': "Filter",
+  'orders.facet.tagMatchAll': "All tags",
+  'orders.facet.tagMatchAny': "Any tag",
+  'orders.facet.tagsPlaceholder': "Type a tag and press Enter",
 };

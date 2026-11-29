@@ -226,27 +226,27 @@ function textValueWithFallback(
 const COMPARE_BENEFIT_ROWS: readonly ComparisonBenefitRow[] = [
   {
     categoryKey: 'compare.category.points',
-    categoryLabel: '算力积分',
+    categoryLabel: '算力额度',
     labelKey: 'compare.row.platformFreePoints',
-    label: '平台免费算力积分',
+    label: '平台免费算力额度',
     valueForRank: (rank, benefits, t) =>
       textValueWithFallback(benefits, 'platform_free_points', rank, () =>
         rank === 0
-          ? t('compare.value.dailyLoginFree', '每日登陆免费算力积分')
-          : t('compare.value.dailyLoginGift', '每日登录赠送算力积分')),
+          ? t('compare.value.dailyLoginFree', '每日登陆免费算力额度')
+          : t('compare.value.dailyLoginGift', '每日登录赠送算力额度')),
   },
   {
     categoryKey: 'compare.category.points',
-    categoryLabel: '算力积分',
+    categoryLabel: '算力额度',
     labelKey: 'compare.row.purchasedPoints',
-    label: '充值购买算力积分',
+    label: '充值购买算力额度',
     valueForRank: (rank, benefits) => booleanValueWithFallback(benefits, 'purchased_points', rank),
   },
   {
     categoryKey: 'compare.category.points',
-    categoryLabel: '算力积分',
+    categoryLabel: '算力额度',
     labelKey: 'compare.row.memberPoints',
-    label: '订阅会员算力积分',
+    label: '订阅会员算力额度',
     valueForRank: (rank, benefits, t) => {
       if (rank <= 0 && !hasActiveBenefit(benefits, 'daily_points')) {
         return '-';
@@ -257,14 +257,14 @@ const COMPARE_BENEFIT_ROWS: readonly ComparisonBenefitRow[] = [
       ) {
         // Inherited PC token-plan fallback for an unseeded top tier: without it
         // the paid super level would render as having no monthly credits.
-        return t('compare.value.superMonthly', '每月7,499算力积分');
+        return t('compare.value.superMonthly', '每月7,499算力额度');
       }
       const benefit = findBenefit(benefits, 'daily_points');
       const quantity = toNullableSdkworkMembershipNumber(benefit?.usageLimit);
       if (!quantity) {
         return '-';
       }
-      return t('compare.value.monthlyPoints', '每月{amount}算力积分')
+      return t('compare.value.monthlyPoints', '每月{amount}算力额度')
         .replace('{amount}', formatSdkworkMembershipPoints(quantity, 'zh-CN'));
     },
   },
@@ -282,7 +282,7 @@ const COMPARE_BENEFIT_ROWS: readonly ComparisonBenefitRow[] = [
     label: 'seedance1.5 Pro模型',
     valueForRank: (rank, benefits, t) =>
       textValueWithFallback(benefits, 'seedance_pro_model', rank, () =>
-        rank === 0 ? '-' : t('compare.value.discount80', '8折算力积分')),
+        rank === 0 ? '-' : t('compare.value.discount80', '8折算力额度')),
   },
   {
     categoryKey: 'compare.category.video',
@@ -602,12 +602,12 @@ export function mapPackagesToPlanCards(
       packageId: packageNumericId,
       planRank: rank,
       periodLabel: resolvePeriodLabel(durationDays, t),
-      pointsAllowanceLabel: t('points.perMonth', '{amount} 算力积分/月').replace(
+      pointsAllowanceLabel: t('points.perMonth', '{amount} 算力额度/月').replace(
         '{amount}',
         formatSdkworkMembershipPoints(monthlyPoints, 'zh-CN'),
       ),
       pointsConversionLabel: priceCny
-        ? t('points.conversion', '换算¥10={amount}算力积分').replace(
+        ? t('points.conversion', '换算¥10={amount}算力额度').replace(
           '{amount}',
           String(Math.max(1, Math.round((pointAmount / Math.max(priceCny, 1)) * 10))),
         )

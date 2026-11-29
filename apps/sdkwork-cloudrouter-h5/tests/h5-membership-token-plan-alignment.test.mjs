@@ -88,8 +88,23 @@ function chineseStrings(source) {
 }
 
 describe('H5 membership token-plan alignment', () => {
-  const pcMapper = fs.existsSync(PC_MAPPER_PATH) ? fs.readFileSync(PC_MAPPER_PATH, 'utf8') : null;
+  const pcMapperSource = fs.existsSync(PC_MAPPER_PATH) ? fs.readFileSync(PC_MAPPER_PATH, 'utf8') : null;
   const h5Definition = read(`${MEMBERSHIP_PACKAGE}/src/catalog/membershipDefinition.ts`);
+
+  // ── Token Bank naming ──────────────────────────────────────────────────
+  // The canonical zh name for the Token Bank asset is 算力额度 (see
+  // docs/domains/payments/account-asset-taxonomy.md §1); 算力积分 is the retired
+  // conflation with membership points. This H5 package already renders the
+  // canonical name, while the shared membership PC package still carries the
+  // retired spelling in its authored copy (owned by sdkwork-membership, including
+  // catalog seed text). Normalize the retired synonym before comparing so the
+  // alignment regression keeps proving "same wording for the same asset"
+  // instead of pinning the old spelling on the H5 surface again.
+  const RETIRED_TOKEN_BANK_NAME = /算力积分/gu;
+  const CANONICAL_TOKEN_BANK_NAME = '算力额度';
+  const pcMapper = pcMapperSource
+    ? pcMapperSource.replace(RETIRED_TOKEN_BANK_NAME, CANONICAL_TOKEN_BANK_NAME)
+    : null;
 
   it('keeps the PC token-plan membership definition available for comparison', () => {
     assert.ok(

@@ -186,7 +186,7 @@ export function parseCustomRechargeAmount(text: string): number | null {
  * Token Bank compute-credit recharge sheet.
  *
  * Prices and credited points come from the order-owned recharge package catalog
- * (the same catalog the PC "购买算力积分" dialog lists), the custom top-up is
+ * (the same catalog the PC "购买算力额度" dialog lists), the custom top-up is
  * priced by the server's exchange rule, and payment is gated on the recharge
  * agreement — the three PC dialog behaviors the mobile sheet mirrors.
  */
@@ -219,7 +219,7 @@ export function TokenBankRechargeSheet({
   return (
     <MobileSheet
       closeLabel={t('close', '关闭')}
-      description={t('recharge.description', '算力积分用于全模型调用，充值与使用规则以平台规则为准')}
+      description={t('recharge.description', '算力额度用于全模型调用，充值与使用规则以平台规则为准')}
       footer={(
         <div className="flex flex-col gap-2">
           {error ? (
@@ -261,10 +261,10 @@ export function TokenBankRechargeSheet({
       )}
       onClose={onClose}
       open={open}
-      title={t('recharge.title', '购买算力积分')}
+      title={t('recharge.title', '购买算力额度')}
     >
       <div className="rounded-xl border border-line bg-canvas px-3 py-2.5">
-        <p className="text-[11px] text-ink-subtle">{t('recharge.balance', '当前算力积分')}</p>
+        <p className="text-[11px] text-ink-subtle">{t('recharge.balance', '当前算力额度')}</p>
         <p className="mt-0.5 text-[20px] font-bold leading-none tabular-nums text-ink">
           {balance === null ? '--' : formatMembershipPointsValue(balance)}
         </p>
@@ -324,14 +324,14 @@ export function TokenBankRechargeSheet({
                       {formatMembershipPointsValue(item.points)}
                     </span>
                     <span className="block text-[10px] text-ink-subtle">
-                      {t('recharge.pointsUnit', '算力积分')}
+                      {t('recharge.pointsUnit', '算力额度')}
                     </span>
                     <span className="mt-1 block text-[12px] font-semibold text-brand">
                       {formatMembershipCurrency(item.priceAmount, item.currencyCode)}
                     </span>
                     {item.bonusPoints > 0 ? (
                       <span className="mt-0.5 block text-[10px] text-emerald-600">
-                        {t('recharge.bonus', '赠 {points} 算力积分').replace(
+                        {t('recharge.bonus', '赠 {points} 算力额度').replace(
                           '{points}',
                           formatMembershipPointsValue(item.bonusPoints),
                         )}
@@ -358,7 +358,7 @@ export function TokenBankRechargeSheet({
           />
           <p className="mt-1 text-[10px] text-ink-subtle">
             {previewPoints !== null
-              ? t('recharge.customPreview', '预计到账 {{points}} 算力积分').replace(
+              ? t('recharge.customPreview', '预计到账 {{points}} 算力额度').replace(
                 '{{points}}',
                 formatMembershipPointsValue(previewPoints),
               )
@@ -401,7 +401,7 @@ export interface TokenBankDetailsSheetProps {
   readonly t: MembershipTranslate;
 }
 
-/** Balance + rules, mirroring the PC "算力积分详情" dialog. */
+/** Balance + rules, mirroring the PC "算力额度详情" dialog. */
 export function TokenBankDetailsSheet({
   balance,
   onClose,
@@ -411,19 +411,19 @@ export function TokenBankDetailsSheet({
   t,
 }: TokenBankDetailsSheetProps) {
   const rules = [
-    t('details.ruleMonthly', '订阅会员后，按套餐等级每月获得算力积分。'),
+    t('details.ruleMonthly', '订阅会员后，按套餐等级每月获得算力额度。'),
     t('details.ruleRedeem', '兑换码可为 Token Bank 充值算力额度、发放会员积分或激活订阅。'),
-    t('details.ruleUsage', '算力积分用于模型调用抵扣，不可提现，使用规则以平台规则为准。'),
+    t('details.ruleUsage', '算力额度用于模型调用抵扣，不可提现，使用规则以平台规则为准。'),
   ];
   return (
     <MobileSheet
       closeLabel={t('close', '关闭')}
       onClose={onClose}
       open={open}
-      title={t('details.title', '算力积分详情')}
+      title={t('details.title', '算力额度详情')}
     >
       <div className="rounded-xl border border-line bg-canvas px-3 py-3">
-        <p className="text-[11px] text-ink-subtle">{t('details.available', '可用算力积分')}</p>
+        <p className="text-[11px] text-ink-subtle">{t('details.available', '可用算力额度')}</p>
         <p className="mt-1 text-[26px] font-bold leading-none tabular-nums text-ink">
           {balance === null ? '--' : formatMembershipPointsValue(balance)}
         </p>
@@ -442,7 +442,7 @@ export function TokenBankDetailsSheet({
           onClick={onOpenRecharge}
           type="button"
         >
-          {t('hero.buyPoints', '购买算力积分')}
+          {t('hero.buyPoints', '购买算力额度')}
         </button>
         <button
           className="min-h-11 rounded-full bg-brand-fill text-[13px] font-semibold text-on-brand"
@@ -542,7 +542,7 @@ export function RedeemSheet({
   return (
     <MobileSheet
       closeLabel={t('close', '关闭')}
-      description={t('redeem.description', '输入兑换码，可充值算力积分、发放会员积分或激活会员订阅')}
+      description={t('redeem.description', '输入兑换码，可充值算力额度、发放会员积分或激活会员订阅')}
       onClose={onClose}
       open={open}
       title={t('redeem.title', '会员兑换')}

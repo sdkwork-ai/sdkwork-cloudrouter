@@ -66,7 +66,7 @@ function describeRedeemOutcome(outcome: MembershipRedeemOutcome, t: MembershipTr
         : '');
   }
   if (outcome.benefitKind === 'token_bank_credit') {
-    return t('redeem.successTokenBank', '算力积分已到账')
+    return t('redeem.successTokenBank', '算力额度已到账')
       + (typeof outcome.grantAmount === 'number'
         ? ` · ${new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 6 }).format(outcome.grantAmount)}`
         : '');
@@ -363,7 +363,7 @@ export function MembershipScreen({ onSignIn, t }: MembershipScreenProps) {
       }
       if (outcome.status === 'completed') {
         setRechargeOpen(false);
-        pushToast(t('toast.recharged', '算力积分已到账'));
+        pushToast(t('toast.recharged', '算力额度已到账'));
         await load({ silent: true });
         return;
       }
@@ -508,7 +508,7 @@ export function MembershipScreen({ onSignIn, t }: MembershipScreenProps) {
                 />
 
                 <p className="mt-6 px-4 text-center text-[11px] leading-snug text-ink-subtle">
-                  {t('footer.note', '会员套餐、算力积分与权益以服务端配置为准，开通后立即生效。')}
+                  {t('footer.note', '会员套餐、算力额度与权益以服务端配置为准，开通后立即生效。')}
                 </p>
               </>
             ) : null}

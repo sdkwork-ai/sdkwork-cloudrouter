@@ -198,4 +198,12 @@ export const ordersMessages: Record<string, string> = {
   'orders.shipment_status_created': "已发货",
   'orders.shipment_status_in_transit': "运输中",
   'orders.shipment_status_delivered': "已签收",
+  // Order list facets (list facets / scene tags). The order capability's
+  // OrderCenter renders these keys directly; a missing member falls back to
+  // inline Chinese or a raw code.
+  'orders.facet.anyScene': "全部场景",
+  'orders.facet.tagFilter': "筛选",
+  'orders.facet.tagMatchAll': "全部标签",
+  'orders.facet.tagMatchAny': "任一标签",
+  'orders.facet.tagsPlaceholder': "输入标签后回车筛选",
 };
