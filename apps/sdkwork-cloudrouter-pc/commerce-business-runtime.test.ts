@@ -390,11 +390,36 @@ test("Compute Credits balances and activity use the Token Bank account", () => {
   assert.doesNotMatch(combinedSource, /formatWalletDelta\s*\(/);
 });
 
-test("Membership Points balance and recharge use the points account, not Token Bank", () => {
+test("the wallet recharge sells the asset each surface displays", () => {
   const walletSource = readPortalFile("./src/console-business/CloudRouterWalletPage.tsx");
+  // The Token Bank (Compute Credits) tab is the destination behind the
+  // "Buy Compute Credits" panel action, so it must read and credit Token Bank.
+  assert.match(walletSource, /activeTab === 'tokenBank'/);
+  assert.match(walletSource, /onOpenRecharge=\{\(\) => setActiveTab\('tokenBank'\)\}/);
+  assert.match(walletSource, /currentPoints=\{state\.overview\.account\.tokenBankAvailable\}/);
+  assert.match(walletSource, /service=\{tokenBankRechargeService\}/);
+  assert.match(walletSource, /getCloudRouterTokenBankRechargeService/);
+  assert.match(walletSource, /token_bank_recharge\.my_points/);
+  // The membership-points purchase stays available on its own explicit tab and
+  // keeps reading the points account.
+  assert.match(walletSource, /activeTab === 'points'/);
   assert.match(walletSource, /currentPoints=\{state\.overview\.account\.availablePoints\}/);
-  assert.doesNotMatch(walletSource, /currentPoints=\{state\.overview\.account\.tokenBankAvailable\}/);
   assert.match(walletSource, /points_recharge\.my_points/);
+  // No recharge branch may fall back to the retired single "recharge" tab.
+  assert.doesNotMatch(walletSource, /activeTab === 'recharge'/);
+  assert.doesNotMatch(walletSource, /setActiveTab\('recharge'\)/);
+});
+
+test("a completed Compute Credits purchase refreshes the Token Bank balance", () => {
+  const walletSource = readPortalFile("./src/console-business/CloudRouterWalletPage.tsx");
+  const tokenPlanSource = readPortalFile("./src/token-plan/CloudRouterTokenPlanCommerceModal.tsx");
+  // Both Token Bank purchase surfaces must re-read the wallet after payment,
+  // otherwise the buyer keeps seeing the pre-payment balance.
+  for (const source of [walletSource, tokenPlanSource]) {
+    assert.match(source, /onCompleted=\{async \(\) => \{/);
+    assert.match(source, /walletController\.refresh\(\)|controller\.refresh\(\)/);
+  }
+  assert.match(tokenPlanSource, /useSdkworkWalletController\(\)/);
 });
 
 test("Token Bank uses Compute Credits and the points account uses Membership Points", () => {
@@ -493,12 +518,16 @@ test("T1 wallet package owns recharge checkout navigation", () => {
   assert.match(walletSource, /navigateWalletRechargeCheckout|checkoutBasePath/);
 });
 
-test("console wallet embeds the order-owned points recharge flow", () => {
+test("console wallet embeds the order-owned recharge flows", () => {
   const walletSource = readPortalFile("./src/console-business/CloudRouterWalletPage.tsx");
   const ownershipSource = readPortalFile("./src/console-business/consoleBusinessDomains.ts");
 
   assert.match(walletSource, /SdkworkPointsRechargeInline/);
   assert.match(walletSource, /@sdkwork\/order-pc-recharge/);
+  // Both asset purchases are order-owned: Compute Credits (Token Bank) and
+  // membership points each go through their own order recharge service.
+  assert.match(walletSource, /getCloudRouterTokenBankRechargeService/);
+  assert.match(walletSource, /service=\{tokenBankRechargeService\}/);
   assert.match(walletSource, /getCloudRouterPointsRechargeService/);
   assert.match(walletSource, /service=\{pointsRechargeService\}/);
   assert.doesNotMatch(walletSource, /controller\.rechargePoints/);
@@ -513,11 +542,13 @@ test("recharge hosts provide server-expiration checkout copy", () => {
     "./packages/sdkwork-cloudrouter-pc-i18n/src/resources/console/recharge.ts",
   );
 
-  // The compute-credit purchase (token plan) is a Token Bank recharge; the
-  // console wallet tab stays the membership-points recharge. Each surface must
-  // use its own copy family so a Token Bank order is never described as points.
+  // Every Compute Credits purchase (token plan and console wallet) is a Token
+  // Bank recharge; the wallet's membership-points tab keeps its own copy family.
+  // Each surface must use the matching family so a Token Bank order is never
+  // described as points and vice versa.
   for (const copyKey of ["expires_in", "expired_description", "retry_payment"]) {
     assert.match(tokenPlanSource, new RegExp(`token_bank_recharge\\.${copyKey}`));
+    assert.match(walletSource, new RegExp(`token_bank_recharge\\.${copyKey}`));
     assert.match(walletSource, new RegExp(`points_recharge\\.${copyKey}`));
     assert.match(rechargeCatalogSource, new RegExp(`"points_recharge\\.${copyKey}"`));
     assert.match(rechargeCatalogSource, new RegExp(`"token_bank_recharge\\.${copyKey}"`));

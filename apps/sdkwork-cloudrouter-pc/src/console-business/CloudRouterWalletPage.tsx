@@ -18,6 +18,7 @@ import {
 import {
   getCloudRouterCouponRechargeService,
   getCloudRouterPointsRechargeService,
+  getCloudRouterTokenBankRechargeService,
 } from '@sdkwork/cloudroutes-pc-commons/domain-service-providers';
 import { formatMoney } from '@sdkwork/cloudroutes-pc-commons/sdkwork-utils';
 
@@ -32,7 +33,15 @@ import {
 import { CloudRouterWithdrawDialog } from './CloudRouterWithdrawDialog.tsx';
 import { resolveConsoleWalletLocale } from './consoleCommerceLocale.ts';
 
-type WalletTab = 'redeem' | 'recharge';
+/**
+ * Wallet surfaces.
+ *
+ * `tokenBank` is the default top-up destination: the page heading, balance
+ * panel, and activity list are all the Token Bank (Compute Credits) account, so
+ * the recharge destination behind "Buy Compute Credits" must sell that same
+ * asset. `points` stays available for the membership-points purchase.
+ */
+type WalletTab = 'points' | 'redeem' | 'tokenBank';
 
 export function CloudRouterWalletPage() {
   const { i18n } = useTranslation();
@@ -57,6 +66,7 @@ function CloudRouterWalletPageContent() {
   const isAuthenticated = usePortalIamSession();
   const couponRedemptionService = useMemo(() => getCloudRouterCouponRechargeService(), []);
   const pointsRechargeService = useMemo(() => getCloudRouterPointsRechargeService(), []);
+  const tokenBankRechargeService = useMemo(() => getCloudRouterTokenBankRechargeService(), []);
 
   useEffect(() => {
     if (!state.isBootstrapped && !state.isLoading && !state.lastError) {
@@ -81,7 +91,7 @@ function CloudRouterWalletPageContent() {
       <div className="w-full max-w-none">
         <div className="w-full max-w-none space-y-3">
           <CloudRouterTokenBankBalancePanel
-            onOpenRecharge={() => setActiveTab('recharge')}
+            onOpenRecharge={() => setActiveTab('tokenBank')}
             onOpenWithdraw={() => controller.openWithdraw()}
             overview={{ ...state.overview, isAuthenticated }}
           />
@@ -115,10 +125,16 @@ function CloudRouterWalletPageContent() {
                     onClick={() => setActiveTab('redeem')}
                   />
                   <TabButton
-                    active={activeTab === 'recharge'}
+                    active={activeTab === 'tokenBank'}
                     icon="wallet"
-                    label={t('console.recharge.tabs.online')}
-                    onClick={() => setActiveTab('recharge')}
+                    label={t('console.recharge.tabs.tokenBank')}
+                    onClick={() => setActiveTab('tokenBank')}
+                  />
+                  <TabButton
+                    active={activeTab === 'points'}
+                    icon="sparkles"
+                    label={t('console.recharge.tabs.points')}
+                    onClick={() => setActiveTab('points')}
                   />
                 </div>
 
@@ -173,6 +189,81 @@ function CloudRouterWalletPageContent() {
                         await controller.refresh();
                       }}
                       service={couponRedemptionService}
+                    />
+                  ) : activeTab === 'tokenBank' ? (
+                    // Buying Compute Credits must credit the Token Bank asset
+                    // this page reports. Sending the points subject here
+                    // credited the membership-points account instead, so a paid
+                    // top-up left the Compute Credits balance unchanged.
+                    <SdkworkPointsRechargeInline
+                      copy={{
+                        account: t('token_bank_recharge.account', 'Cloud Router'),
+                        agreement: t(
+                          'token_bank_recharge.agreement',
+                          '支付前请阅读并同意《Token Bank 充值服务协议》',
+                        ),
+                        agreementAccepted: t(
+                          'token_bank_recharge.agreement_accepted',
+                          '您已同意《Token Bank 充值服务协议》',
+                        ),
+                        agreementRequired: t(
+                          'token_bank_recharge.agreement_required',
+                          '请先同意 Token Bank 充值服务协议',
+                        ),
+                        close: t('close', '关闭'),
+                        completed: t(
+                          'token_bank_recharge.completed',
+                          '支付完成，Token Bank 额度已到账',
+                        ),
+                        confirmPayment: t('token_bank_recharge.confirm_payment', '同意并支付'),
+                        creatingPayment: t(
+                          'token_bank_recharge.creating_payment',
+                          '正在生成支付二维码...',
+                        ),
+                        emptyPackages: t(
+                          'token_bank_recharge.empty_packages',
+                          '暂无可用充值套餐',
+                        ),
+                        expired: t('token_bank_recharge.expired', '订单已过期'),
+                        expiredDescription: t(
+                          'token_bank_recharge.expired_description',
+                          '当前充值订单已过期，请重新创建订单后继续支付。',
+                        ),
+                        expiresIn: t('token_bank_recharge.expires_in', '订单剩余支付时间'),
+                        loadFailed: t('token_bank_recharge.load_failed', '充值套餐加载失败'),
+                        loadingPackages: t(
+                          'token_bank_recharge.loading_packages',
+                          '正在加载充值套餐...',
+                        ),
+                        myPoints: t('token_bank_recharge.my_points', '我的 Token Bank 额度'),
+                        notice: t(
+                          'token_bank_recharge.notice',
+                          '温馨提示：Token Bank 额度不可提现；充值与使用规则以平台规则为准。',
+                        ),
+                        paymentUnavailable: t(
+                          'token_bank_recharge.payment_unavailable',
+                          '支付暂不可用',
+                        ),
+                        paymentUnavailableDescription: t(
+                          'token_bank_recharge.payment_unavailable_description',
+                          '暂时无法生成支付二维码，请稍后重试。',
+                        ),
+                        pointsUnit: t('token_bank_recharge.points_unit', 'Token Bank 额度'),
+                        retry: t('token_bank_recharge.retry', '重新加载'),
+                        retryPayment: t('token_bank_recharge.retry_payment', '重新支付'),
+                        scanPrompt: t(
+                          'token_bank_recharge.scan_prompt',
+                          '请扫码完成支付',
+                        ),
+                        title: t('token_bank_recharge.title', '购买 Token Bank 额度'),
+                      }}
+                      currentPoints={state.overview.account.tokenBankAvailable}
+                      onCompleted={async () => {
+                        // The paid grant lands in Token Bank; re-read the
+                        // wallet so the balance and activity reflect it.
+                        await controller.refresh();
+                      }}
+                      service={tokenBankRechargeService}
                     />
                   ) : (
                     <SdkworkPointsRechargeInline
@@ -243,13 +334,13 @@ function CloudRouterWalletPageContent() {
 
 interface TabButtonProps {
   active: boolean;
-  icon: 'ticket' | 'wallet';
+  icon: 'sparkles' | 'ticket' | 'wallet';
   label: string;
   onClick: () => void;
 }
 
 function TabButton({ active, icon, label, onClick }: TabButtonProps) {
-  const Icon = icon === 'ticket' ? Ticket : Wallet;
+  const Icon = icon === 'ticket' ? Ticket : icon === 'sparkles' ? Sparkles : Wallet;
   return (
     <button
       className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-[var(--sdk-radius-pill)] px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sdk-color-border-focus)] ${

@@ -184,6 +184,7 @@ export function CloudRouterTokenPlanTokenBankPurchaseModal({
   onClose,
 }: SdkworkSubscriptionCatalogModalProps) {
   const { t } = useTranslation();
+  const walletController = useSdkworkWalletController();
 
   return (
     <SdkworkPointsRechargeDialog
@@ -224,6 +225,11 @@ export function CloudRouterTokenPlanTokenBankPurchaseModal({
       currentPoints={currentTokenBank}
       isOpen={isOpen}
       onClose={onClose}
+      // The paid purchase credits Token Bank; re-read the wallet so the
+      // balance the buyer sees is the credited one, not the pre-payment value.
+      onCompleted={async () => {
+        await walletController.refresh();
+      }}
       service={getCloudRouterTokenBankRechargeService()}
     />
   );

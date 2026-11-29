@@ -17,11 +17,13 @@ import type {
 } from '@sdkwork/cloudrouter-pc-admin-core/sdk';
 import { errorMessageI18n, primaryButtonClass, secondaryButtonClass } from './components';
 import {
+  formatRechargeBalance,
   formatRechargeMoney,
   formatRechargePoints,
   rechargeOrderIsOpen,
   rechargeOrderStatusKey,
   rechargePointsUnitLabelKey,
+  resolveRechargeBalanceUnit,
 } from './supplierRechargeCopy';
 import {
   createUpstreamSupplierRechargeOrder,
@@ -119,6 +121,16 @@ export function SupplierRechargeDialog({
     return labelKey ? t(labelKey) : overview.pointsUnit;
   }, [overview, t]);
 
+  // The balance payload carries its own asset code; prefer it so a catalog
+  // mismatch cannot relabel the wallet the operator is looking at.
+  const balanceUnit = useMemo(
+    () =>
+      overview
+        ? resolveRechargeBalanceUnit(overview.balance.unit, overview.pointsUnit, (key) => t(key))
+        : '',
+    [overview, t],
+  );
+
   const selectedOption: UpstreamRechargeOption | null = useMemo(
     () => overview?.options.find((option) => option.packageId === selectedPackageId) ?? null,
     [overview, selectedPackageId],
@@ -188,13 +200,7 @@ export function SupplierRechargeDialog({
               {t('admin.upstream.supplier.recharge.balanceLabel')}
             </span>
             <span className="rounded-full bg-slate-100 px-3 py-1 font-mono text-sm font-semibold text-slate-800 dark:bg-white/10 dark:text-white">
-              {overview
-                ? `${overview.balance.amount} ${
-                    overview.balance.unit.trim().toUpperCase() === 'POINTS'
-                      ? pointsUnit
-                      : overview.balance.unit
-                  }`.trim()
-                : '-'}
+              {overview ? formatRechargeBalance(overview.balance.amount, balanceUnit) : '-'}
             </span>
             <button type="button" onClick={onClose} aria-label={t('admin.upstream.common.aria.close')} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-white/10">
               <X className="h-4 w-4" />
