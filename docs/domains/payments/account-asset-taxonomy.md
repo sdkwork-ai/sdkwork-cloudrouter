@@ -90,12 +90,32 @@ CR2 修复后仍有三处充值入口与入账资产错位，导致“支付成�
 
 订单侧同步修复：`token_bank_*` / `package` / `coupon` 订单的到账数量原本只从支付尝试的 `callback_payload` 读取，收银台发起的支付不写该载荷，因此已支付订单的 `points` 恒为 0。`load_checkout_status` 现在回退读取订单项快照中的授权数量，中转站与任何 SDK 消费者都能看到实际到账额度。
 
+### 4.1.2 安全修复（2026-11-29）
+
+| # | 面 | 缺陷 | 处置 |
+| --- | --- | --- | --- |
+| S1 | app-api `recharges.orders.create`（`account_recharge_package`） | 该主题未纳入服务端定价：客户端同时提供 `grantAmount` 与 `targetAsset`，只校验了正数。任何已登录用户可用 0.01 元支付换取任意额度的算力额度 / 会员积分 / 可提现现金，再走正常收银台完成结算 | 纳入服务端定价：必须提供 `packageId`，授权额度（`grant_amount + bonus_amount`）、应付金额/币种、目标资产全部取自租户内 `active` 运营套餐行；拒绝客户端 `grantAmount` 与不匹配的 `targetAsset`（`AccountValueRechargePricing#target_asset`） |
+| S2 | 开放 API `/v1/recharge/*` | 存储/数据库错误原文（SQL、连接串、schema）随 problem detail 返回给调用方 | `Unavailable`/`Internal` 只记运维日志，响应改为稳定文案；余额查询同样脱敏 |
+| S3 | 开放 API `POST /v1/recharge/orders` | 目录声明上限 10,000，但只有管理端客户端校验，直连 Open API 可创建任意金额订单 | store 层按契约常量 `MAX_RECHARGE_AMOUNT` 校验自定义金额上限 |
+| S4 | 开放 API 鉴权/越权 | 该面此前没有任何 HTTP 级测试，身份来源、越权、错误映射没有回归保护 | 新增 `open_recharge_api`：缺失/未知 Key 不触达存储；订单与余额主体只取自 API Key（伪造 `x-tenant-id`/`x-user-id` 无效）；请求体不得夹带身份或 `grantAmount`；跨户/超长订单号、problem detail 映射、内部错误不泄露 |
+
+### 4.1.3 已知安全债（未在本次修复，需评审后排期）
+
+| # | 面 | 现象（已核实） | 建议 |
+| --- | --- | --- | --- |
+| D1 | 运行时配置 `[request_limits]` | `payment_callback_body_max_bytes` 只存在于 TOML 模板与文档，`RequestLimitsSectionConfig` 没有该字段（`#[serde(default)]` 静默忽略）；实际 webhook 体上限是 `sdkwork-order` 里硬编码的 512 KiB，与文档承诺的 64 KiB 不一致。`admin_app_json_body_max_bytes` / `admin_skill_json_body_max_bytes` 虽被解析，但 app/backend 路由未使用（仅 `gateway_*` 在 edge runtime 生效），管理端实际依赖框架默认体上限 | 在 `RequestLimitsConfig` 补齐字段/env/getter，并通过宿主 → 订单能力的显式契约（如 `SDKWORK_ORDER_PAYMENT_WEBHOOK_BODY_MAX_BYTES`）驱动 webhook `DefaultBodyLimit`；管理端同理在路由层应用 |
+| D2 | 开放 API `/v1/recharge/*` | 没有按 Key 的创建频率/未支付订单上限；被盗 Key 可持续创建订单（写入 `commerce_order`）造成资源消耗 | 纳入网关按 Key 限流/配额，并对未支付充值订单加按 Key 的并发上限 |
+| D3 | 兑换码 | `coupon_recharge` 无按用户/按码的失败次数限制，存在枚举风险 | 在兑换端口加失败计数与冷却 |
+
+`RequestLimitsConfig` 的字段与本表 D1 的配置键同源；修改前需先确认订单能力的 env 契约（跨仓），属需人工评审的安全行为变更。
+
 ## 5. 回归检查
 
 - `apps/sdkwork-cloudrouter-pc/commerce-order-subject-i18n.test.ts`：订单主题/资产标签、收银台 scene、各端词表一致性。
 - `apps/sdkwork-cloudrouter-pc/commerce-business-runtime.test.ts`：钱包充值页签与所展示资产一致（算力额度页签用 `token_bank_recharge` + `tokenBankAvailable`，会员积分页签用 `points_recharge` + `availablePoints`）、Token Bank 购买完成后刷新钱包。
 - `apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/supplierRechargeCopy.test.ts`：中转站余额/套餐/到账按微积分换算一次、`TOKEN_BANK` 与 `POINTS` 单位本地化、余额资产优先于目录单位。
-- `cargo test -p sdkwork-cloudrouter-open-recharge-repository-sqlx`：中转站充值订单必须是 `token_bank_recharge` → `token_bank`，目录单位与余额端点一致，授权数量按整数微积分读取。
+- `cargo test -p sdkwork-cloudrouter-open-recharge-repository-sqlx`：中转站充值订单必须是 `token_bank_recharge` → `token_bank`，目录单位与余额端点一致，授权数量按整数微积分读取，自定义金额不超过契约上限。
+- `cargo test -p sdkwork-cloudrouter-router-service --test open_recharge_api`：中转站充值的鉴权、主体绑定（API Key 唯一来源）、请求体夹带拒绝、越权/超长订单号、problem detail 映射与内部错误脱敏。
 - `apps/sdkwork-cloudrouter-h5/tests/orders-cashier-i18n.test.mjs`：H5 词表注册（`commerce/orders` 已并入 `SDKWORK_CONSOLE_MESSAGES`）、全部订单主题的 zh-CN/en-US 展示、动态 `orders.*` 键族（支付方式/状态/退款/物流）覆盖，以及收银台不得渲染主题原始码。
-- `sdkwork-order`：`pnpm --filter @sdkwork/order-pc-admin-trade test`（主题/资产目录完整性）；`SDKWORK_DATABASE_TEST_POSTGRES_URL=... cargo test -p sdkwork-order-repository-sqlx`（含已支付 account-value 订单 `points` 回退读取订单项授权数量的 PostgreSQL 往返）。
+- `sdkwork-order`：`cargo test -p sdkwork-routes-order-app-api --lib`（含 `account_recharge_package` 必须服务端定价的守卫）；`cargo test -p sdkwork-order-service`；`pnpm --filter @sdkwork/order-pc-admin-trade test`（主题/资产目录完整性）；`SDKWORK_DATABASE_TEST_POSTGRES_URL=... cargo test -p sdkwork-order-repository-sqlx`（含已支付 account-value 订单 `points` 回退读取订单项授权数量的 PostgreSQL 往返）。
 - `sdkwork-utils`：`cargo test -p sdkwork-utils-rust commerce_checkout`（收银台 scene 覆盖全部充值主题）。
