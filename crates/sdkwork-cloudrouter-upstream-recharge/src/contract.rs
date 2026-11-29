@@ -9,10 +9,15 @@
 //! - `GET  /v1/recharge/orders/{orderId}`
 //!
 //! The option catalog mirrors the console recharge sheet: a fixed package list
-//! (`points` + `priceAmount`) plus an optional custom amount, an agreement
+//! (`grantAmount` + `priceAmount`) plus an optional custom amount, an agreement
 //! label, and a single currency for the whole catalog. Orders carry the cashier
 //! deep link and QR payload so a caller can render the payment step without
 //! another round trip.
+//!
+//! A Cloud Router relay credits **Token Bank** (Compute Credits) and reports that
+//! same wallet through `GET /v1/recharge/balance`; grant amounts travel in the
+//! account ledger's micro unit (1 Compute Credit = 1e6 micro), exactly like the
+//! order catalog that produces them.
 //!
 //! This module is shared by the open API (server side) and the administrative
 //! recharge client, so the two can never drift.
@@ -28,9 +33,10 @@ pub const MAX_RECHARGE_AMOUNT: &str = "10000";
 pub struct RechargeOption {
     /// Relay-owned package id; empty for the custom-amount option.
     pub package_id: String,
-    /// Display label supplied by the relay (for example `100 算力积分`).
+    /// Display label supplied by the relay (for example `100 算力额度`).
     pub label: String,
-    /// Points granted by the package (base grant).
+    /// Base grant of the package in the account ledger's micro unit
+    /// (1 Compute Credit = 1e6 micro).
     pub points: i64,
     /// Extra points granted on top of `points`.
     pub bonus_points: i64,
@@ -68,7 +74,8 @@ pub struct RechargeOptions {
     pub items: Vec<RechargeOption>,
     /// Currency shared by `items`.
     pub currency_code: String,
-    /// Points asset label used by the relay (for example `算力积分`).
+    /// Unit code of the credited asset: `TOKEN_BANK` for Compute Credits, or
+    /// `POINTS` on a legacy relay that still sells membership points.
     pub points_unit: String,
     /// Whether the relay accepts an arbitrary amount.
     pub custom_amount_supported: bool,
@@ -184,11 +191,11 @@ pub struct RechargeOrder {
     pub amount: String,
     /// ISO-4217 currency code of `amount`.
     pub currency_code: String,
-    /// Points that will be granted once paid.
+    /// Credits granted once paid, in the account ledger's micro unit.
     pub points: i64,
     /// Aggregated order status (`pending`, `paid`, `failed`, `cancelled`).
     pub status: String,
-    /// Next action the caller should render (`scan_qr`, `redirect`, `none`).
+    /// Next action the caller should render (`scan_qr`, `cashier`, `redirect`, `none`).
     pub next_action: String,
     /// Cashier deep link, when the relay produced one.
     pub cashier_url: String,

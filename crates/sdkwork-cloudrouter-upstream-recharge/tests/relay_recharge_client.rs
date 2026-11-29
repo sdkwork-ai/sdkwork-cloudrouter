@@ -70,7 +70,7 @@ async fn options(State(relay): State<Arc<MockRelay>>, headers: HeaderMap) -> Res
         "items": [
             {
                 "packageId": "pkg-100",
-                "label": "100 算力积分",
+                "label": "100 算力额度",
                 "points": 100,
                 "bonusPoints": 0,
                 "grantAmount": 100,
@@ -80,7 +80,7 @@ async fn options(State(relay): State<Arc<MockRelay>>, headers: HeaderMap) -> Res
             }
         ],
         "currencyCode": "CNY",
-        "pointsUnit": "算力积分",
+        "pointsUnit": "算力额度",
         "customAmountSupported": true,
         "minAmount": "1.00",
         "maxAmount": "10000.00",

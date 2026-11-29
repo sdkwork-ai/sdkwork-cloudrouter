@@ -9,6 +9,17 @@
 //!
 //! The relay's public `orderId` is the order number the caller can poll with
 //! the same API key; internal order ids never leave the commerce domain.
+//!
+//! # Credited asset
+//!
+//! A relay recharge funds **Token Bank** (Compute Credits), never Membership
+//! Points: `/v1/recharge/balance` reports the key owner's Token Bank wallet and
+//! relay usage is settled against that same wallet
+//! (`sdkwork-cloudrouter-edge-runtime::gateway_balance_account`). Creating a
+//! `points_recharge` order here credited an account the key can never spend, so
+//! a paid relay recharge left the Compute Credits balance unchanged. Orders are
+//! therefore created as `token_bank_recharge` account-value orders, whose grants
+//! the server prices from the recharge package/exchange rule.
 
 use std::sync::Arc;
 
@@ -19,17 +30,24 @@ use sdkwork_cloudrouter_router_service::api::{
 use sdkwork_contract_service::CommerceMoney;
 use sdkwork_order_repository_sqlx::PostgresCommerceRechargeStore;
 use sdkwork_order_service::{
-    CheckoutStatusQuery, CreatePointsRechargeOrderCommand, RechargePackageListQuery,
-    RechargeSettingsQuery,
+    AccountValueAssetCode, AccountValueOrderSubject, CheckoutStatusQuery,
+    CreateAccountRechargeOrderCommand, RechargePackageListQuery, RechargeSettingsQuery,
 };
 use sdkwork_utils_rust::{add_minutes, format_datetime, now, uuid};
 
-/// Default payment method key used when the caller omits `paymentMethod`.
-const DEFAULT_PAYMENT_METHOD: &str = "wechat_pay";
 /// Catalog page size: the recharge sheet is a bounded package list.
 const MAX_CATALOG_PACKAGES: i64 = 100;
 /// Payment window, mirroring the order domain's default expiry.
 const ORDER_EXPIRE_MINUTES: i64 = 30;
+/// Order subject every relay recharge is created under. It fixes the credited
+/// asset to Token Bank, so a relay recharge can only fund what the balance
+/// endpoint reports and what API-key usage is billed against.
+const ORDER_SUBJECT: AccountValueOrderSubject = AccountValueOrderSubject::TokenBankRecharge;
+/// Machine unit the relay advertises for its recharge package catalog. It
+/// matches the `unit` the balance endpoint reports for the same asset.
+const CATALOG_UNIT: &str = "TOKEN_BANK";
+/// Account ledger scale: one whole Compute Credit is one million micro units.
+const MICRO_UNITS_PER_CREDIT: i64 = 1_000_000;
 
 /// SQLx-backed relay recharge store over the federated commerce pool.
 #[derive(Clone)]
@@ -132,10 +150,10 @@ impl OpenRechargeStore for PostgresOpenRechargeStore {
                 .into_iter()
                 .map(|item| RechargeOption {
                     package_id: item.id,
-                    // The catalog owns no localized package name; the points
-                    // count is the language-neutral label the UI renders with
+                    // The catalog owns no localized package name; the granted
+                    // credits are the language-neutral label the UI renders with
                     // the relay's `pointsUnit`.
-                    label: item.grant_amount.to_string(),
+                    label: credits_label(item.grant_amount),
                     points: item.points,
                     bonus_points: item.bonus_points,
                     grant_amount: item.grant_amount,
@@ -147,7 +165,10 @@ impl OpenRechargeStore for PostgresOpenRechargeStore {
             Ok(OpenRechargeCatalog {
                 items,
                 currency_code,
-                points_unit: "POINTS".to_owned(),
+                // The asset label must match what `/v1/recharge/balance`
+                // reports for the same wallet, otherwise a downstream console
+                // renders one asset and recharges another.
+                points_unit: CATALOG_UNIT.to_owned(),
                 custom_amount_supported: true,
                 min_amount: Some("0.01".to_owned()),
                 max_amount: Some("10000.00".to_owned()),
@@ -172,7 +193,7 @@ impl OpenRechargeStore for PostgresOpenRechargeStore {
                 .load_recharge_settings(settings_query(&subject)?)
                 .await
                 .map_err(|error| store_error("failed to load recharge settings", error))?;
-            let (amount_minor, currency_code) = match (
+            let (amount, currency_code) = match (
                 command.package_id.as_deref(),
                 command.amount.as_deref(),
             ) {
@@ -187,12 +208,14 @@ impl OpenRechargeStore for PostgresOpenRechargeStore {
                             ))
                         })?;
                     (
-                        package.price_amount.as_str().to_owned(),
+                        package.price_amount.clone(),
                         package.currency_code.clone(),
                     )
                 }
                 (None, Some(amount)) => {
-                    (major_to_minor(amount)?, settings.base_currency_code.clone())
+                    let amount = CommerceMoney::new(&major_to_minor(amount)?)
+                        .map_err(|error| store_error("invalid recharge amount", error))?;
+                    (amount, settings.base_currency_code.clone())
                 }
                 _ => {
                     return Err(PostgresOpenRechargeStore::validation(
@@ -200,58 +223,71 @@ impl OpenRechargeStore for PostgresOpenRechargeStore {
                     ))
                 }
             };
-            let amount = CommerceMoney::new(&amount_minor)
-                .map_err(|error| store_error("invalid recharge amount", error))?;
             let token = uuid().replace('-', "");
             let requested_at = format_datetime(now(), None);
             let expire_at = format_datetime(add_minutes(now(), ORDER_EXPIRE_MINUTES), None);
             let order_no = format!("RC{}", &token[..24]);
             let out_trade_no = format!("RECHARGE{}", &token[..24]);
             let package_id = command.package_id.clone();
-            let order = CreatePointsRechargeOrderCommand::new(
-                &subject.tenant_id,
-                subject.organization_id.as_deref(),
-                &subject.user_id,
+            // Token Bank grants are server-priced (a client-supplied grant would
+            // let a tampered request mint credits). The pricing call also
+            // validates that a package purchase pays the catalog price.
+            let pricing = self
+                .commerce
+                .resolve_account_value_grant_amount(
+                    &subject.tenant_id,
+                    subject.organization_id.as_deref(),
+                    ORDER_SUBJECT.as_str(),
+                    &amount,
+                    &currency_code,
+                    package_id.as_deref(),
+                    None,
+                )
+                .await
+                .map_err(|error| store_error("failed to price the recharge order", error))?;
+            // The catalog owns the payable price for catalog-priced subjects;
+            // replacing the request amount here keeps a tampered client from
+            // underpaying for a fixed grant.
+            let amount = pricing.payable_amount.unwrap_or(amount);
+            let currency_code = pricing
+                .payable_currency_code
+                .unwrap_or(currency_code);
+            let order_command = build_order_command(OrderCommandParts {
+                tenant_id: &subject.tenant_id,
+                organization_id: subject.organization_id.as_deref(),
+                owner_user_id: &subject.user_id,
                 amount,
-                &currency_code,
-                command
-                    .payment_method
-                    .as_deref()
-                    .unwrap_or(DEFAULT_PAYMENT_METHOD),
-                &format!("order-{token}"),
-                &format!("order-item-{token}"),
-                &format!("payment-intent-{token}"),
-                &format!("payment-attempt-{token}"),
-                &order_no,
-                &out_trade_no,
-                &requested_at,
-                &expire_at,
-                command
+                currency_code: &currency_code,
+                grant_amount: pricing.grant_amount,
+                package_id: package_id.as_deref(),
+                token: &token,
+                order_no: &order_no,
+                out_trade_no: &out_trade_no,
+                requested_at: &requested_at,
+                expire_at: &expire_at,
+                idempotency_key: command
                     .idempotency_key
                     .as_deref()
                     .unwrap_or(order_no.as_str()),
-                package_id.as_deref(),
-                None,
-                Some("open_api_recharge"),
-            )
-            .map_err(|error| store_error("invalid recharge order command", error))?;
+            })?;
             let outcome = self
                 .commerce
-                .create_points_recharge_order(order)
+                .create_account_recharge_order(order_command)
                 .await
                 .map_err(|error| store_error("failed to create the recharge order", error))?;
+            let points = micro_credits(&outcome.grant_amount)?;
             Ok(RechargeOrder {
                 order_id: outcome.order_no.clone(),
                 order_no: outcome.order_no,
                 out_trade_no: outcome.out_trade_no,
                 amount: minor_to_major(outcome.amount.as_str()),
                 currency_code: outcome.currency_code,
-                points: outcome.points,
+                points,
                 status: normalize_status(&outcome.status),
                 next_action: outcome.next_action,
                 cashier_url: outcome.cashier_url,
                 qr_code_payload: outcome.qr_code_payload,
-                expires_at: outcome.expires_at,
+                expires_at: expire_at,
                 paid_at: None,
                 created_at: requested_at,
             })
@@ -307,6 +343,93 @@ fn catalog_query(
     .map_err(|error| store_error("recharge catalog query rejected", error))
 }
 
+/// Inputs of one relay recharge order, already priced and resolved.
+struct OrderCommandParts<'a> {
+    tenant_id: &'a str,
+    organization_id: Option<&'a str>,
+    owner_user_id: &'a str,
+    amount: CommerceMoney,
+    currency_code: &'a str,
+    grant_amount: CommerceMoney,
+    package_id: Option<&'a str>,
+    token: &'a str,
+    order_no: &'a str,
+    out_trade_no: &'a str,
+    requested_at: &'a str,
+    expire_at: &'a str,
+    idempotency_key: &'a str,
+}
+
+/// Builds the Token Bank account-value order command the commerce domain owns.
+///
+/// Kept pure and separate from the store calls so the subject/asset/grant
+/// contract can be asserted without a database: a relay recharge must always be
+/// a `token_bank_recharge` order granting the server-priced amount to the
+/// `token_bank` asset.
+fn build_order_command(
+    parts: OrderCommandParts<'_>,
+) -> Result<CreateAccountRechargeOrderCommand, OpenRechargeStoreError> {
+    let target_asset = ORDER_SUBJECT.fixed_target_asset().ok_or_else(|| {
+        OpenRechargeStoreError::Internal(
+            "token bank recharge subject must fix the token_bank asset".to_owned(),
+        )
+    })?;
+    if target_asset != AccountValueAssetCode::TokenBank {
+        return Err(OpenRechargeStoreError::Internal(
+            "relay recharge must credit the token_bank asset".to_owned(),
+        ));
+    }
+    Ok(CreateAccountRechargeOrderCommand {
+        amount: parts.amount,
+        client_request_no: Some("open_api_recharge".to_owned()),
+        currency_code: parts.currency_code.trim().to_ascii_uppercase(),
+        expire_at: parts.expire_at.to_owned(),
+        grant_amount: parts.grant_amount,
+        idempotency_key: parts.idempotency_key.to_owned(),
+        order_id: format!("order-{}", parts.token),
+        order_item_id: format!("order-item-{}", parts.token),
+        order_no: parts.order_no.to_owned(),
+        organization_id: parts.organization_id.map(str::to_owned),
+        owner_user_id: parts.owner_user_id.to_owned(),
+        package_id: parts.package_id.map(str::to_owned),
+        plan_code: None,
+        plan_period: None,
+        requested_at: parts.requested_at.to_owned(),
+        subject: ORDER_SUBJECT,
+        target_asset,
+        tenant_id: parts.tenant_id.to_owned(),
+        out_trade_no: parts.out_trade_no.to_owned(),
+    })
+}
+
+/// Reads the integer micro-credit amount of a Token Bank grant.
+fn micro_credits(amount: &CommerceMoney) -> Result<i64, OpenRechargeStoreError> {
+    amount
+        .as_str()
+        .trim()
+        .parse::<i64>()
+        .map_err(|error| {
+            OpenRechargeStoreError::Internal(format!(
+                "recharge grant is not an integer micro-credit amount: {error}"
+            ))
+        })
+}
+
+/// Renders integer micro credits as the whole/decimal credit label a recharge
+/// sheet shows (for example `100` or `1.5`), never as the raw ledger integer.
+fn credits_label(micro: i64) -> String {
+    let whole = micro / MICRO_UNITS_PER_CREDIT;
+    let fraction = micro % MICRO_UNITS_PER_CREDIT;
+    if fraction == 0 {
+        return whole.to_string();
+    }
+    let mut digits = format!("{:06}", fraction.abs());
+    while digits.ends_with('0') {
+        digits.pop();
+    }
+    format!("{whole}.{digits}")
+}
+
 fn settings_query(
     subject: &OpenRechargeSubject,
 ) -> Result<RechargeSettingsQuery, OpenRechargeStoreError> {
@@ -327,7 +450,34 @@ fn normalize_status(status: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{major_to_minor, minor_to_major, normalize_status};
+    use super::{
+        build_order_command, credits_label, major_to_minor, micro_credits, minor_to_major,
+        normalize_status, OrderCommandParts, CATALOG_UNIT, MICRO_UNITS_PER_CREDIT, ORDER_SUBJECT,
+    };
+    use sdkwork_contract_service::CommerceMoney;
+    use sdkwork_order_service::{AccountValueAssetCode, AccountValueOrderSubject};
+
+    fn money(value: &str) -> CommerceMoney {
+        CommerceMoney::new(value).expect("test money must be valid")
+    }
+
+    fn order_parts<'a>(amount: CommerceMoney, grant: CommerceMoney) -> OrderCommandParts<'a> {
+        OrderCommandParts {
+            tenant_id: "10001",
+            organization_id: Some("20002"),
+            owner_user_id: "30003",
+            amount,
+            currency_code: "cny",
+            grant_amount: grant,
+            package_id: Some("pkg-100"),
+            token: "abc123",
+            order_no: "RC0001",
+            out_trade_no: "RECHARGE0001",
+            requested_at: "2026-11-29 10:00:00",
+            expire_at: "2026-11-29 10:30:00",
+            idempotency_key: "recharge-1",
+        }
+    }
 
     #[test]
     fn amounts_convert_between_major_and_minor_units() {
@@ -346,5 +496,66 @@ mod tests {
         assert_eq!(normalize_status("SUCCESS"), "paid");
         assert_eq!(normalize_status("canceled"), "cancelled");
         assert_eq!(normalize_status("unknown"), "pending");
+    }
+
+    #[test]
+    fn a_relay_recharge_order_credits_token_bank() {
+        // Regression: the relay recharge used to be created as a
+        // `points_recharge` order while `/v1/recharge/balance` (and API-key
+        // billing) read the Token Bank wallet, so a paid recharge never reached
+        // the Compute Credits account.
+        let grant = (100 * MICRO_UNITS_PER_CREDIT).to_string();
+        let command = build_order_command(order_parts(money("1000"), money(&grant)))
+            .expect("the relay order command must build");
+
+        assert_eq!(command.subject, AccountValueOrderSubject::TokenBankRecharge);
+        assert_eq!(command.subject.as_str(), "token_bank_recharge");
+        assert_eq!(command.target_asset, AccountValueAssetCode::TokenBank);
+        assert_eq!(command.target_asset.as_str(), "token_bank");
+        assert_eq!(command.grant_amount.as_str(), grant);
+        assert_eq!(command.amount.as_str(), "1000");
+        assert_eq!(command.currency_code, "CNY");
+        assert_eq!(command.order_no, "RC0001");
+        assert_eq!(command.out_trade_no, "RECHARGE0001");
+        assert_eq!(command.idempotency_key, "recharge-1");
+        assert_eq!(command.expire_at, "2026-11-29 10:30:00");
+        assert_eq!(command.package_id.as_deref(), Some("pkg-100"));
+        assert!(command.plan_code.is_none());
+        assert!(command.plan_period.is_none());
+    }
+
+    #[test]
+    fn the_relay_catalog_and_orders_agree_on_the_credited_asset() {
+        // The unit the catalog advertises and the asset the order credits must
+        // be the same wallet the balance endpoint reports.
+        assert_eq!(CATALOG_UNIT, "TOKEN_BANK");
+        assert_eq!(
+            ORDER_SUBJECT.fixed_target_asset(),
+            Some(AccountValueAssetCode::TokenBank)
+        );
+        assert_eq!(
+            AccountValueAssetCode::TokenBank.default_unit_code(),
+            CATALOG_UNIT
+        );
+    }
+
+    #[test]
+    fn grants_are_read_as_integer_micro_credits() {
+        assert_eq!(micro_credits(&money("100000000")).expect("grant"), 100_000_000);
+        assert_eq!(micro_credits(&money("0")).expect("zero grant"), 0);
+        // A fractional grant is not a valid ledger amount and must fail loudly
+        // instead of silently rounding a credit away.
+        assert!(micro_credits(&money("1.5")).is_err());
+    }
+
+    #[test]
+    fn the_package_label_is_whole_or_decimal_credits_not_the_ledger_integer() {
+        // Regression: the label used to be `grant_amount.to_string()`, so a
+        // 100-credit package advertised "100000000".
+        assert_eq!(credits_label(100 * MICRO_UNITS_PER_CREDIT), "100");
+        assert_eq!(credits_label(MICRO_UNITS_PER_CREDIT), "1");
+        assert_eq!(credits_label(1_500_000), "1.5");
+        assert_eq!(credits_label(1), "0.000001");
+        assert_eq!(credits_label(0), "0");
     }
 }

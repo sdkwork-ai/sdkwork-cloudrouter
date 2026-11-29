@@ -335,6 +335,14 @@ mod tests {
             ("GET", "/app/v3/api/recharges/packages"),
             ("GET", "/app/v3/api/recharges/plans"),
             ("GET", "/app/v3/api/recharges/settings"),
+            // The PSP callback is the only trigger that settles a paid recharge
+            // and credits the Token Bank account. If the federated order manifest
+            // (or its public auth) were dropped from this composition, the PSP
+            // would get a 401/404 and a paid order would never be fulfilled.
+            (
+                "POST",
+                "/app/v3/api/orders/payments/webhooks/wechat_pay",
+            ),
             ("POST", "/app/v3/api/oauth/device_authorizations"),
             ("GET", "/app/v3/api/oauth/device_authorizations/demo-device"),
             (
@@ -349,12 +357,27 @@ mod tests {
             let route = manifest
                 .match_route(method, path)
                 .unwrap_or_else(|| panic!("{method} {path} must be registered"));
-            assert_eq!(
-                RouteAuth::Public,
-                route.auth,
-                "{method} {path} must inherit public auth from its capability or host manifest"
+            assert!(
+                is_anonymous_reachable(&route.auth),
+                "{method} {path} must inherit public (or anonymous-capable) auth from its \
+                 capability or host manifest, found {:?}",
+                route.auth
             );
         }
+    }
+
+    /// Whether a route is reachable without a user token.
+    ///
+    /// A capability may declare a public browsing route as `Public` or as
+    /// `DualTokenOrAnonymous` when the response is personalized for a signed-in
+    /// caller. Both must never reject an anonymous visitor, which is what this
+    /// guard protects (a federated capability's declaration being dropped or
+    /// tightened by composition).
+    fn is_anonymous_reachable(auth: &RouteAuth) -> bool {
+        matches!(
+            auth,
+            RouteAuth::Public | RouteAuth::DualTokenOrAnonymous
+        )
     }
 
     #[test]

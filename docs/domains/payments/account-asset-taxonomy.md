@@ -75,12 +75,27 @@ Authority：[`sdkwork-order/specs/ACCOUNT_VALUE_ORDER_SPEC.md`](../../../../sdkw
 - PC Token Plan 购买、Playground token plan 购买改用 `token_bank_recharge`（新增 `getCloudRouterTokenBankRechargeService()`）；
 - H5 套餐购买改用 `token_bank_plan_purchase` + `planCode`/`planPeriod`；
 - 客户端不再提交 `grantAmount`，改由服务端按汇率/套餐/计划定价（篡改客户端无法增发额度）；
-- 会员积分的控制台钱包充值保持不变（仍是 `points_recharge`）；
 - 存量订单不迁移 subject，历史行仍按其原 subject 展示与入账。
+
+### 4.1.1 已修复（2026-11-29）：充值入口与实际入账资产不一致
+
+CR2 修复后仍有三处充值入口与入账资产错位，导致“支付成功但算力额度未到账”：
+
+| # | 入口 | 缺陷 | 处置 |
+| --- | --- | --- | --- |
+| R1 | PC 控制台钱包「购买算力额度」/ 充值页签 | 面板 CTA 指向会员积分充值页签（`points_recharge`），买算力额度实际入账会员积分，Token Bank 余额不变 | 钱包拆为「兑换 / 算力额度 / 会员积分」三个显式页签；CTA 指向算力额度页签，`token_bank_recharge` + `getCloudRouterTokenBankRechargeService()`；会员积分保留在独立页签 |
+| R2 | PC Token Plan 算力额度购买弹窗 | 支付完成后不刷新钱包，余额停留在支付前的值 | `onCompleted` 触发钱包控制器 `refresh()`，余额与流水立即反映到账 |
+| R3 | 中转站开放 API `POST /v1/recharge/orders` | 创建的是 `points_recharge` 订单，而 `/v1/recharge/balance` 与其 API Key 计费都读 `token_bank`，付款后中转站算力余额不变 | 改为 `token_bank_recharge` account-value 订单（服务端定价），目录单位从 `POINTS` 改为 `TOKEN_BANK`，与余额端点同资产 |
+| R4 | 中转站充值弹窗 | 账本微积分（1 算力额度 = 1e6 微积分）被直接当整数展示，余额/套餐/到账都放大 1e6 倍；`TOKEN_BANK` 单位直接裸露 | 统一在 `supplierRechargeCopy` 中按微积分换算一次，并补齐 `TOKEN_BANK` 的本地化单位 |
+
+订单侧同步修复：`token_bank_*` / `package` / `coupon` 订单的到账数量原本只从支付尝试的 `callback_payload` 读取，收银台发起的支付不写该载荷，因此已支付订单的 `points` 恒为 0。`load_checkout_status` 现在回退读取订单项快照中的授权数量，中转站与任何 SDK 消费者都能看到实际到账额度。
 
 ## 5. 回归检查
 
 - `apps/sdkwork-cloudrouter-pc/commerce-order-subject-i18n.test.ts`：订单主题/资产标签、收银台 scene、各端词表一致性。
+- `apps/sdkwork-cloudrouter-pc/commerce-business-runtime.test.ts`：钱包充值页签与所展示资产一致（算力额度页签用 `token_bank_recharge` + `tokenBankAvailable`，会员积分页签用 `points_recharge` + `availablePoints`）、Token Bank 购买完成后刷新钱包。
+- `apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/supplierRechargeCopy.test.ts`：中转站余额/套餐/到账按微积分换算一次、`TOKEN_BANK` 与 `POINTS` 单位本地化、余额资产优先于目录单位。
+- `cargo test -p sdkwork-cloudrouter-open-recharge-repository-sqlx`：中转站充值订单必须是 `token_bank_recharge` → `token_bank`，目录单位与余额端点一致，授权数量按整数微积分读取。
 - `apps/sdkwork-cloudrouter-h5/tests/orders-cashier-i18n.test.mjs`：H5 词表注册（`commerce/orders` 已并入 `SDKWORK_CONSOLE_MESSAGES`）、全部订单主题的 zh-CN/en-US 展示、动态 `orders.*` 键族（支付方式/状态/退款/物流）覆盖，以及收银台不得渲染主题原始码。
-- `sdkwork-order`：`pnpm --filter @sdkwork/order-pc-admin-trade test`（主题/资产目录完整性）。
+- `sdkwork-order`：`pnpm --filter @sdkwork/order-pc-admin-trade test`（主题/资产目录完整性）；`SDKWORK_DATABASE_TEST_POSTGRES_URL=... cargo test -p sdkwork-order-repository-sqlx`（含已支付 account-value 订单 `points` 回退读取订单项授权数量的 PostgreSQL 往返）。
 - `sdkwork-utils`：`cargo test -p sdkwork-utils-rust commerce_checkout`（收银台 scene 覆盖全部充值主题）。
