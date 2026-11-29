@@ -399,7 +399,7 @@ export interface ApplicationResourceLinkUpsert {
   resourceRef: string;
   providerCode?: string;
   isDefault?: boolean;
-  bindingStatus: "ACTIVE";
+  bindingStatus: "ACTIVE" | "DISABLED";
   metadata: Record<string, unknown>;
 }
 
@@ -497,7 +497,10 @@ function channelUpsert(
   binding: ApplicationChannelAccountBinding,
 ): ApplicationResourceLinkUpsert {
   return {
-    bindingStatus: "ACTIVE",
+    // The runtime resolves only `ACTIVE` links (the IAM payment OAuth resolver
+    // reads the binding, and a disabled row must keep the integration fallback
+    // instead of being silently re-enabled by the next unrelated save).
+    bindingStatus: binding.enabled ? "ACTIVE" : "DISABLED",
     environment,
     metadata: {
       accountId: binding.id,
@@ -850,7 +853,15 @@ export function validateApplicationIntegration(
     if (!channel.appId.trim()) {
       issues.push(issue("channel-app-id-missing", "error", { channel: channel.displayName }));
     }
-    if (!account.enabled || (account.status !== undefined && account.status !== "active")) {
+    // A DISABLED binding row is not read by the runtime; treating it as bound
+    // would let the payment OAuth fall back to another integration while the
+    // drawer claims this account is configured. A disabled catalog account is
+    // equally unusable.
+    if (
+      !channel.enabled
+      || !account.enabled
+      || (account.status !== undefined && account.status !== "active")
+    ) {
       issues.push(issue("channel-disabled", "error", { channel: channel.displayName }));
     }
     if (account.authorizationStatus !== undefined && account.authorizationStatus !== "authorized") {
@@ -903,15 +914,27 @@ export function validateApplicationIntegration(
   }
   if (wechatJsapiChannelExpected && wechatChannels.length > 0) {
     const channelAppIds = new Set(wechatChannels.map((channel) => channel.appId));
+    // On an H5 or mini program surface the runtime obtains the payer openid
+    // through the bound channel account and then submits it to WeChat Pay
+    // JSAPI under the merchant account's AppID. WeChat rejects that prepay
+    // request when the two AppIDs differ, so the mismatch is not a risk to
+    // note — it is a configuration the runtime cannot settle. On a legacy or
+    // unknown kind the same binding may be used by a non-JSAPI channel, so it
+    // stays a warning.
+    const appIdMustMatch = surface.id === "h5" || surface.id === "wechat-mini-program";
     for (const account of wechatPayAccounts) {
       const providerAppId = readString(account.metadata.appId);
       if (providerAppId && !channelAppIds.has(providerAppId)) {
-        issues.push(issue("wechat-app-id-mismatch", "warning", {
-          account: displayPayment(account),
-          appId: providerAppId,
-          channelAppId: wechatChannels.map((channel) => channel.appId).join(" / "),
-          channel: wechatChannels.map((channel) => channel.displayName).join(" / "),
-        }));
+        issues.push(issue(
+          "wechat-app-id-mismatch",
+          appIdMustMatch ? "error" : "warning",
+          {
+            account: displayPayment(account),
+            appId: providerAppId,
+            channelAppId: wechatChannels.map((channel) => channel.appId).join(" / "),
+            channel: wechatChannels.map((channel) => channel.displayName).join(" / "),
+          },
+        ));
       }
     }
   }

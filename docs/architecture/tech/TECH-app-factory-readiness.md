@@ -177,8 +177,10 @@ None is introduced by the factory changes.
 
 1. Deployment execution of the refund revocation worker, plus cross-module
    order/IAM database tests; the Deploy PostgreSQL gate itself now runs green.
-2. IAM runtime consumption of Deploy resource links (login/cashier currently
-   resolve IAM-owned OAuth integrations).
+2. IAM runtime consumption of Deploy resource links: the signed-in WeChat payment
+   OAuth (H5 cashier openid) now prefers the app-environment binding and fails
+   closed on an unusable binding; full login OAuth and the anonymous cashier still
+   resolve IAM-owned/tenant-wide integrations (see blockers item 3).
 3. Real target-environment publish/deploy verification and mobile
    signing/store-delivery pipeline.
 4. Legacy duplicate IAM rows (uuid + decimal) cleanup; `audit-identities`

@@ -42,16 +42,42 @@ the published version, and assert the installed app uses the published ref.
 
 ## 3. IAM runtime consumption of Deploy resource links
 
-**State.** IAM owns login/cashier OAuth integrations; Deploy now exposes
-application resource links, but IAM does not consume them at runtime.
+**State — payment-scoped OAuth implemented (2026-11-30).** The signed-in WeChat
+cashier used to resolve the tenant/application's first active
+`iam_oauth_integration`, never the account the App Center bound. A tenant with
+more than one official account could therefore issue the payer an `openid`
+belonging to a different AppID than the bound account, and WeChat Pay JSAPI
+rejected the prepay request.
 
-**Required contract.** The IAM login/cashier integration resolver must read the
-Deploy resource link for the installation anchor (`deploy_app.id` decimal) and
-prefer it over the IAM-owned integration, with a documented fallback. This is
-cross-repository (`sdkwork-iam` ↔ `sdkwork-deployments`).
+Implemented in `sdkwork-iam`:
 
-**Verification:** WeChat H5 login and cashier on an app whose resource link is
-Deploy-owned; assert the correct AppID/secret and openid binding are used.
+- `load_oauth_integration_exchange_context_for_runtime_app` reads
+  `deploy_application_resource_link` for the runtime anchor (`deploy_app.id`) and
+  the session environment (`prod → production`, `test`, `dev → development`),
+  then loads that resource account's **own** OAuth client, so two official
+  accounts sharing one integration cannot be mixed up.
+- The payment OAuth start pins both the runtime app and the Deploy environment in
+  HttpOnly cookies, and the unauthenticated callback restores both before
+  exchanging the code.
+- A binding that exists but cannot be used fails closed
+  (`iam_wechat_payment_oauth_lookup_failed`) instead of silently using another
+  account. When the Deploy schema is not reachable from the IAM database, or the
+  app has no binding, the IAM-owned integration remains the documented fallback.
+- The App Center promotes `wechat-app-id-mismatch` to an **error** on H5 and mini
+  program surfaces, so a WeChat Pay account whose `metadata.appId` differs from
+  the bound channel AppID cannot be saved.
+
+**Remaining contract.** Full OAuth **login** (`resolve_oauth_login_user`) still
+resolves the IAM-owned integration: the authorization state carries the runtime
+app but not its environment, so wiring it needs a state-field change rather than
+a resolver swap. The anonymous cashier link still resolves tenant-wide because
+its capability token carries no deploy application id.
+
+**Verification:** `cargo test -p sdkwork-iam-web-adapter --lib`,
+`cargo test -p sdkwork-routes-iam-app-api --lib`, and the App Center suite
+(`pnpm --dir apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-application test`).
+A real WeChat H5 cashier run on an app whose official-account resource link is
+Deploy-owned still requires a reachable WeChat deployment account.
 
 ## 4. Real end-to-end publish/deploy
 

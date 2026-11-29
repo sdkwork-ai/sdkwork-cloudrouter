@@ -295,6 +295,109 @@ describe("app-kind-aware validation", () => {
     expect(issues.some((issue) => issue.code === "wechat-app-id-mismatch")).toBe(false);
   });
 
+  it("blocks an H5 binding whose WeChat Pay AppID cannot verify the bound openid", () => {
+    const issues = validateApplicationIntegration({
+      appKind: "H5_WEB",
+      channelAccounts: [wechatOfficial],
+      environment: "production",
+      integration: {
+        officialAccount: {
+          appId: "wx-official",
+          displayName: "Official",
+          enabled: true,
+          id: "ra-official",
+          providerCode: "wechat",
+          resourceAccountKind: "official-account",
+        },
+        paymentAccounts: [{
+          accountMode: "direct",
+          accountNo: "wechat-prod",
+          environment: "production",
+          id: "pay-wechat",
+          isDefault: true,
+          providerCode: "wechat_pay",
+        }],
+      },
+      // `wechatPay` carries `metadata.appId = "wx-mini"`, so the openid issued
+      // by the bound official account cannot be paid under this merchant AppID.
+      paymentAccounts: [wechatPay],
+    });
+    expect(issues).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        code: "wechat-app-id-mismatch",
+        params: expect.objectContaining({ appId: "wx-mini", channelAppId: "wx-official" }),
+        severity: "error",
+      }),
+    ]));
+  });
+
+  it("accepts an H5 binding whose official account and WeChat Pay share the AppID", () => {
+    const issues = validateApplicationIntegration({
+      appKind: "H5_WEB",
+      channelAccounts: [wechatOfficial],
+      environment: "production",
+      integration: {
+        officialAccount: {
+          appId: "wx-official",
+          displayName: "Official",
+          enabled: true,
+          id: "ra-official",
+          providerCode: "wechat",
+          resourceAccountKind: "official-account",
+        },
+        paymentAccounts: [{
+          accountMode: "direct",
+          accountNo: "wechat-prod",
+          environment: "production",
+          id: "pay-wechat",
+          isDefault: true,
+          providerCode: "wechat_pay",
+        }],
+      },
+      paymentAccounts: [{ ...wechatPay, metadata: { appId: "wx-official" } }],
+    });
+    expect(issues.some((issue) => issue.code === "wechat-app-id-mismatch")).toBe(false);
+    // The bound pair is complete: no readiness warning is an error.
+    expect(issues.some((issue) => issue.severity === "error")).toBe(false);
+  });
+
+  it("rejects a disabled channel binding row and keeps it disabled on save", () => {
+    const integration = {
+      officialAccount: {
+        appId: "wx-official",
+        displayName: "Official",
+        enabled: false,
+        id: "ra-official",
+        providerCode: "wechat",
+        resourceAccountKind: "official-account" as const,
+      },
+      paymentAccounts: [],
+    };
+    const issues = validateApplicationIntegration({
+      appKind: "H5_WEB",
+      // The catalog account itself is healthy; only the binding row is disabled.
+      channelAccounts: [wechatOfficial],
+      environment: "production",
+      integration,
+      paymentAccounts: [],
+    });
+    expect(issues).toContainEqual(expect.objectContaining({
+      code: "channel-disabled",
+      severity: "error",
+    }));
+
+    const changeSet = buildResourceLinkChangeSet({
+      environment: "production",
+      existingLinks: [],
+      integration,
+    });
+    expect(changeSet.upserts).toEqual([expect.objectContaining({
+      bindingStatus: "DISABLED",
+      resourceKind: "official_account",
+      resourceRef: "wx-official",
+    })]);
+  });
+
   it("warns when the IAM installation type disagrees with the Deploy app kind", () => {
     const issues = validateApplicationIntegration({
       appKind: "WECHAT_MINIPROGRAM",
