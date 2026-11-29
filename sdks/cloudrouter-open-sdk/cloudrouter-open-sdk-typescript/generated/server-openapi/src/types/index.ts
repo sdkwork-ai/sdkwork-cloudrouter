@@ -77,6 +77,8 @@ export type { ElevenLabsSoundGenerationRequest } from './eleven-labs-sound-gener
 export type { ElevenLabsSoundGenerationResponse } from './eleven-labs-sound-generation-response';
 export type { ElevenLabsTextToSpeechRequest } from './eleven-labs-text-to-speech-request';
 export type { ElevenLabsTextToSpeechResponse } from './eleven-labs-text-to-speech-response';
+export type { ElevenLabsVoiceAddRequest } from './eleven-labs-voice-add-request';
+export type { ElevenLabsVoiceAddResponse } from './eleven-labs-voice-add-response';
 export type { ElevenLabsVoiceSettings } from './eleven-labs-voice-settings';
 export type { ExternalProviderErrorEnvelope } from './external-provider-error-envelope';
 export type { GeminiImageGenerationRequest } from './gemini-image-generation-request';

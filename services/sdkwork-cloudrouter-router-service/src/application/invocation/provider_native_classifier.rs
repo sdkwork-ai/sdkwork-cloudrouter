@@ -401,6 +401,7 @@ pub fn provider_native_api_code_from_normalized_path(
         "xai" if task_poll_path_matches(path, "v1/videos") => "xai.video_generation_task_query",
         "elevenlabs" if path == "/v1/text-to-speech/{voice_id}" => "elevenlabs.text_to_speech",
         "elevenlabs" if path.starts_with("/v1/text-to-speech/") => "elevenlabs.text_to_speech",
+        "elevenlabs" if path == "/v1/voices/add" => "elevenlabs.voices_add",
         "elevenlabs" if path == "/v1/sound-generation" => "elevenlabs.sound_generation",
         "elevenlabs" if path == "/v1/music" => "elevenlabs.music_generation",
         "kling" if path == "/v1/audio/text-to-audio" => "kling.text_to_audio",
@@ -857,6 +858,20 @@ mod tests {
         let task = classify_post("/v1/tasks/task_abc123", "runway");
         assert_eq!("runway.task_query", task.resource.route_key);
         assert_eq!(Some(BillingMeter::ApiRequest), task.billing.meter);
+    }
+
+    /// Instant voice cloning is a real upstream action (`POST /v1/voices/add`)
+    /// that the open-api contract publishes for ElevenLabs. Without an arm it
+    /// falls through to the catch-all's synthesised `elevenlabs.add` key, which
+    /// carries no meter and is rejected by the pricing preflight, so the
+    /// published route would answer 50201 instead of relaying to the vendor.
+    #[test]
+    fn elevenlabs_voice_clone_classifies_as_its_own_route() {
+        let classification = classify_post("/v1/voices/add", "elevenlabs");
+        assert_eq!("elevenlabs.voices_add", classification.resource.route_key);
+        assert_eq!("elevenlabs.voices_add", classification.resource.api_code);
+        assert_eq!(Some(BillingMeter::ApiRequest), classification.billing.meter);
+        assert_eq!(RoutingCapability::Audio, classification.resource.capability);
     }
 
     /// Runway's video surface is two unified endpoints behind one `/v1/tasks`

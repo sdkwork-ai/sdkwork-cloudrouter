@@ -4,38 +4,54 @@ import {
   readApiRecord,
   type ApiRecord,
 } from '@sdkwork/cloudroutes-pc-commons/runtime';
+import type {
+  CorsLayerSettings,
+  CorsOriginSource,
+} from './CorsPolicyMerge';
 
 /**
- * Platform CORS settings live in the framework `framework_cors_policy` row for
- * the platform tenant and the deployment environment. The gateway edge scans
- * that row and hot-swaps its in-memory allowlist, so a save applies on every
- * process within one refresh interval without a restart or a redeploy.
+ * Platform CORS policy (`CORS_SPEC.md` §2 layer 3).
  *
- * Entries accept exact `http(s)` origins and host wildcards:
- * `https://*.example.com` (one sub-domain label) and
- * `https://**.example.com` (one or more labels, i.e. second, third and fourth
- * level and deeper).
+ * The server resolves the layered policy: the deployment floor (configuration),
+ * the platform defaults, and the current environment's override. This service
+ * only transports the document; merge and validation stay server-side.
  */
-export const PLATFORM_CORS_SETTINGS_PATH = '/backend/v3/api/system/cors/settings';
+export type CorsResolvedOrigin = {
+  origin: string;
+  source: CorsOriginSource;
+};
 
-export type PlatformCorsSettings = {
-  allowAllOrigins: boolean;
-  allowedOrigins: string[];
-  allowCredentials: boolean;
+export type CorsSettings = {
+  environment: string;
+  productionLike: boolean;
   version: string;
+  cacheTtlSeconds: number;
+  effective: {
+    allowAllOrigins: boolean;
+    allowCredentials: boolean;
+    allowedOrigins: string[];
+  };
+  origins: CorsResolvedOrigin[];
+  deployment: CorsLayerSettings;
+  defaults: CorsLayerSettings;
+  environmentOverride?: CorsLayerSettings;
+  environmentOptions: string[];
+  appliedAt?: string;
 };
 
-export type PlatformCorsSettingsUpdate = Pick<
-  PlatformCorsSettings,
-  'allowAllOrigins' | 'allowedOrigins' | 'allowCredentials'
->;
-
-const DEFAULT_SETTINGS: PlatformCorsSettings = {
-  allowAllOrigins: false,
-  allowedOrigins: [],
-  allowCredentials: true,
-  version: '0',
+export type CorsSettingsUpdate = {
+  environment?: string;
+  expectedVersion?: string;
+  defaults: CorsLayerSettings;
+  environmentOverride?: CorsLayerSettings;
+  clearEnvironmentOverride?: boolean;
 };
+
+const ORIGIN_SOURCES: readonly CorsOriginSource[] = [
+  'deployment',
+  'policyDefault',
+  'environment',
+];
 
 function backendClient() {
   const client = getCloudRouterBackendSdkClient();
@@ -45,68 +61,110 @@ function backendClient() {
   return client;
 }
 
-function itemRecord(result: unknown): ApiRecord {
-  const record = readApiRecord(result);
-  const item = record.item;
-  return item && typeof item === 'object' && !Array.isArray(item)
-    ? (item as ApiRecord)
-    : record;
+function asRecord(value: unknown): ApiRecord {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as ApiRecord)
+    : {};
 }
 
-function parseSettings(record: ApiRecord): PlatformCorsSettings {
-  const origins = Array.isArray(record.allowedOrigins)
-    ? record.allowedOrigins.filter((value): value is string => typeof value === 'string' && value.trim().length > 0)
+function stringArray(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((entry): entry is string => typeof entry === 'string' && entry.trim().length > 0)
     : [];
-  return {
-    allowAllOrigins: record.allowAllOrigins === true,
-    allowedOrigins: origins,
-    allowCredentials: record.allowCredentials !== false,
-    version: typeof record.version === 'string' ? record.version : String(record.version ?? '0'),
-  };
 }
 
-export async function fetchPlatformCorsSettings(): Promise<PlatformCorsSettings> {
-  try {
-    const result = await backendClient().http.request<unknown>(PLATFORM_CORS_SETTINGS_PATH, {
-      method: 'GET' as never,
-      sdkworkUnwrapKind: 'data',
-    });
-    ensureSdkworkApiSuccess(result, 'Unable to load CORS settings');
-    return parseSettings(itemRecord(result));
-  } catch (error) {
-    // Rolling out the console ahead of the gateway build means the route can
-    // still be absent; that is a documented empty state, while an auth or
-    // transport failure must surface to the operator.
-    if (isMissingRouteError(error)) {
-      return { ...DEFAULT_SETTINGS };
+function optionalBoolean(value: unknown): boolean | undefined {
+  return typeof value === 'boolean' ? value : undefined;
+}
+
+function parseLayer(value: unknown): CorsLayerSettings {
+  const record = asRecord(value);
+  const layer: CorsLayerSettings = { allowedOrigins: stringArray(record.allowedOrigins) };
+  const allowAllOrigins = optionalBoolean(record.allowAllOrigins);
+  const allowCredentials = optionalBoolean(record.allowCredentials);
+  if (allowAllOrigins !== undefined) {
+    layer.allowAllOrigins = allowAllOrigins;
+  }
+  if (allowCredentials !== undefined) {
+    layer.allowCredentials = allowCredentials;
+  }
+  return layer;
+}
+
+function parseOrigins(value: unknown): CorsResolvedOrigin[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value.flatMap((entry): CorsResolvedOrigin[] => {
+    const record = asRecord(entry);
+    const origin = typeof record.origin === 'string' ? record.origin : '';
+    const source = record.source;
+    if (!origin || typeof source !== 'string') {
+      return [];
     }
-    throw error;
-  }
-}
-
-function isMissingRouteError(error: unknown): boolean {
-  const status = (error as { status?: unknown } | null)?.status;
-  if (status === 404) {
-    return true;
-  }
-  const message = error instanceof Error ? error.message : String(error ?? '');
-  return /\b404\b|not registered|not found/i.test(message);
-}
-
-export async function updatePlatformCorsSettings(
-  input: PlatformCorsSettingsUpdate,
-): Promise<PlatformCorsSettings> {
-  const body: PlatformCorsSettingsUpdate = {
-    allowAllOrigins: input.allowAllOrigins === true,
-    allowedOrigins: input.allowedOrigins,
-    allowCredentials: input.allowCredentials !== false,
-  };
-  const result = await backendClient().http.request<unknown>(PLATFORM_CORS_SETTINGS_PATH, {
-    method: 'PATCH' as never,
-    body,
-    contentType: 'application/json',
-    sdkworkUnwrapKind: 'data',
+    return [{
+      origin,
+      source: ORIGIN_SOURCES.includes(source as CorsOriginSource)
+        ? (source as CorsOriginSource)
+        : 'deployment',
+    }];
   });
-  ensureSdkworkApiSuccess(result, 'Unable to save CORS settings');
-  return parseSettings(itemRecord(result));
+}
+
+function parseSettings(value: unknown): CorsSettings {
+  const record = asRecord(value);
+  const effective = asRecord(record.effective);
+  const environmentOptions = stringArray(record.environmentOptions);
+  return {
+    environment: typeof record.environment === 'string' ? record.environment : 'production',
+    productionLike: record.productionLike === true,
+    version: typeof record.version === 'string' ? record.version : String(record.version ?? '0'),
+    cacheTtlSeconds:
+      typeof record.cacheTtlSeconds === 'number' ? record.cacheTtlSeconds : 15,
+    effective: {
+      allowAllOrigins: effective.allowAllOrigins === true,
+      allowCredentials: effective.allowCredentials !== false,
+      allowedOrigins: stringArray(effective.allowedOrigins),
+    },
+    origins: parseOrigins(record.origins),
+    deployment: parseLayer(record.deployment),
+    defaults: parseLayer(record.defaults),
+    environmentOverride:
+      record.environmentOverride === undefined || record.environmentOverride === null
+        ? undefined
+        : parseLayer(record.environmentOverride),
+    environmentOptions,
+    appliedAt:
+      typeof record.appliedAt === 'string' && record.appliedAt.length > 0
+        ? record.appliedAt
+        : undefined,
+  };
+}
+
+export async function fetchCorsSettings(environment?: string): Promise<CorsSettings> {
+  const result = await backendClient().system.cors.settings.retrieve(
+    environment ? { environment } : undefined,
+  );
+  ensureSdkworkApiSuccess(result, 'Unable to load the platform CORS policy');
+  return parseSettings(readApiRecord(result));
+}
+
+export async function updateCorsSettings(input: CorsSettingsUpdate): Promise<CorsSettings> {
+  const body: CorsSettingsUpdate = {
+    defaults: input.defaults,
+  };
+  if (input.environment) {
+    body.environment = input.environment;
+  }
+  if (input.expectedVersion !== undefined) {
+    body.expectedVersion = input.expectedVersion;
+  }
+  if (input.clearEnvironmentOverride) {
+    body.clearEnvironmentOverride = true;
+  } else if (input.environmentOverride) {
+    body.environmentOverride = input.environmentOverride;
+  }
+  const result = await backendClient().system.cors.settings.update(body);
+  ensureSdkworkApiSuccess(result, 'Unable to save the platform CORS policy');
+  return parseSettings(readApiRecord(result));
 }

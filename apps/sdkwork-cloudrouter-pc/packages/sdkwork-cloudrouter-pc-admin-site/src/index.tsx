@@ -127,6 +127,17 @@ export {
   toAuthSettingsForm,
   toAuthSettingsRequest,
 } from './CloudRouterAuthSettingsPage';
+export { CorsPolicyAdminPage } from './CorsPolicyPage';
+export { CorsSettingsPanel } from './CorsSettingsPanel';
+export {
+  fetchCorsSettings,
+  updateCorsSettings,
+} from './CorsSettingsService';
+export type {
+  CorsResolvedOrigin,
+  CorsSettings,
+  CorsSettingsUpdate,
+} from './CorsSettingsService';
 export {
   fetchCloudRouterAuthSettings,
   updateCloudRouterAuthSettings,

@@ -44,7 +44,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "1b3f6f90014e0671619d9f72d2db9475feb815fd5317ec6edc3f10654d9f7e14"
+      "sha256": "cf91c874e4baec5f40c3710b2f33c2ab83d1b892d0f84cc153b700a65ce945e7"
     },
     {
       "path": "sdkwork-sdk.json",
@@ -64,7 +64,7 @@
     },
     {
       "path": "src/api/audio-elevenlabs.ts",
-      "sha256": "5acc65fd6e59bb9b3878ddfb0b5a48550f93ef3963a31dce064fd4159f9b1049"
+      "sha256": "e86218ad6fea90669c10795ce111695413d6568898d4ee7825c430c4c326f3f3"
     },
     {
       "path": "src/api/audio-kling.ts",
@@ -663,6 +663,14 @@
       "sha256": "d77b6c31c3c56790cafde0c047a2948b8d0cefef35d678f451abb84e2375fb9c"
     },
     {
+      "path": "src/types/eleven-labs-voice-add-request.ts",
+      "sha256": "1a0b10e0438fd55b3429578876348f09cf3a8a127a216d0058389a58746ed896"
+    },
+    {
+      "path": "src/types/eleven-labs-voice-add-response.ts",
+      "sha256": "626d1a100aca9af37f2fc38267188d1931a9e95c4caed105210e6e9678e66099"
+    },
+    {
       "path": "src/types/eleven-labs-voice-settings.ts",
       "sha256": "a55c9f11dca044dcb100373be9c9a296fd12799053502c5db23413e859afe01e"
     },
@@ -868,7 +876,7 @@
     },
     {
       "path": "src/types/index.ts",
-      "sha256": "db7b8fb03e87e07b8a20afefc3f43b1c10c5d04ea64732ad970b41d17302f2b0"
+      "sha256": "8df57bacba55a8a71be089b9a53152e64ae62f27d04ccc1b8ff9db9fcfaf271f"
     },
     {
       "path": "src/types/jimeng-video-generation-request.ts",

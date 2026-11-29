@@ -11658,6 +11658,278 @@ frontend_operations:
             type: string
         required: [currentRegionCode, currentRegionName, remark]
         type: object
+  - route: /admin/cors
+    source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-site/src/CorsSettingsService.ts
+    operation: fetchCorsSettings
+    operation_id: cors.settings.retrieve
+    kind: read
+    api_surface: backend
+    api_method: GET
+    api_path: /backend/v3/api/system/cors/settings
+    sdk_domain: system
+    read_sources:
+      - ops_config_snapshot
+    response_schema:
+      name: AdminCorsSettingsResponse
+      schema:
+        additionalProperties: false
+        description: Platform CORS policy document and its layered effective view.
+        properties:
+          environment:
+            description: Lifecycle environment the effective policy resolves for.
+            type: string
+          productionLike:
+            description: Whether the environment applies the production CORS posture.
+            type: boolean
+          version:
+            description: Document version (change signal); int64 serialized as a decimal string.
+            type: string
+          cacheTtlSeconds:
+            description: Per-process cache window before a saved change is re-read.
+            format: int32
+            type: integer
+          effective:
+            additionalProperties: false
+            description: Merged policy applied by the edge right now.
+            properties:
+              allowAllOrigins:
+                type: boolean
+              allowCredentials:
+                type: boolean
+              allowedOrigins:
+                items:
+                  type: string
+                type: array
+            required: [allowAllOrigins, allowCredentials, allowedOrigins]
+            type: object
+          origins:
+            description: Effective origins with the layer each one came from.
+            items:
+              additionalProperties: false
+              properties:
+                origin:
+                  type: string
+                source:
+                  description: Layer that contributed the origin.
+                  enum: [deployment, policyDefault, environment]
+                  type: string
+              required: [origin, source]
+              type: object
+            type: array
+          deployment:
+            additionalProperties: false
+            description: Read-only deployment floor merged from configuration.
+            properties:
+              allowAllOrigins:
+                type: boolean
+              allowCredentials:
+                type: boolean
+              allowedOrigins:
+                items:
+                  type: string
+                type: array
+            required: [allowedOrigins]
+            type: object
+          defaults:
+            additionalProperties: false
+            description: Console-managed defaults applied to every environment.
+            properties:
+              allowAllOrigins:
+                type: boolean
+              allowCredentials:
+                type: boolean
+              allowedOrigins:
+                items:
+                  type: string
+                type: array
+            required: [allowedOrigins]
+            type: object
+          environmentOverride:
+            additionalProperties: false
+            description: Override of the selected environment, when one is declared.
+            properties:
+              allowAllOrigins:
+                type: boolean
+              allowCredentials:
+                type: boolean
+              allowedOrigins:
+                items:
+                  type: string
+                type: array
+            required: [allowedOrigins]
+            type: object
+          environmentOptions:
+            description: Lifecycle environments the console can target.
+            items:
+              type: string
+            type: array
+          appliedAt:
+            description: Timestamp of the applied document snapshot.
+            type: string
+        required: [environment, productionLike, version, cacheTtlSeconds, effective, origins, deployment, defaults, environmentOptions]
+        type: object
+    query_parameters:
+      - name: environment
+        schema: { type: string }
+  - route: /admin/cors
+    source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-site/src/CorsSettingsService.ts
+    operation: updateCorsSettings
+    operation_id: cors.settings.update
+    kind: update
+    api_surface: backend
+    api_method: PATCH
+    api_path: /backend/v3/api/system/cors/settings
+    sdk_domain: system
+    read_sources:
+      - ops_config_snapshot
+    response_schema:
+      name: AdminCorsSettingsResponse
+      schema:
+        additionalProperties: false
+        description: Platform CORS policy document and its layered effective view.
+        properties:
+          environment:
+            description: Lifecycle environment the effective policy resolves for.
+            type: string
+          productionLike:
+            description: Whether the environment applies the production CORS posture.
+            type: boolean
+          version:
+            description: Document version (change signal); int64 serialized as a decimal string.
+            type: string
+          cacheTtlSeconds:
+            description: Per-process cache window before a saved change is re-read.
+            format: int32
+            type: integer
+          effective:
+            additionalProperties: false
+            description: Merged policy applied by the edge right now.
+            properties:
+              allowAllOrigins:
+                type: boolean
+              allowCredentials:
+                type: boolean
+              allowedOrigins:
+                items:
+                  type: string
+                type: array
+            required: [allowAllOrigins, allowCredentials, allowedOrigins]
+            type: object
+          origins:
+            description: Effective origins with the layer each one came from.
+            items:
+              additionalProperties: false
+              properties:
+                origin:
+                  type: string
+                source:
+                  description: Layer that contributed the origin.
+                  enum: [deployment, policyDefault, environment]
+                  type: string
+              required: [origin, source]
+              type: object
+            type: array
+          deployment:
+            additionalProperties: false
+            description: Read-only deployment floor merged from configuration.
+            properties:
+              allowAllOrigins:
+                type: boolean
+              allowCredentials:
+                type: boolean
+              allowedOrigins:
+                items:
+                  type: string
+                type: array
+            required: [allowedOrigins]
+            type: object
+          defaults:
+            additionalProperties: false
+            description: Console-managed defaults applied to every environment.
+            properties:
+              allowAllOrigins:
+                type: boolean
+              allowCredentials:
+                type: boolean
+              allowedOrigins:
+                items:
+                  type: string
+                type: array
+            required: [allowedOrigins]
+            type: object
+          environmentOverride:
+            additionalProperties: false
+            description: Override of the selected environment, when one is declared.
+            properties:
+              allowAllOrigins:
+                type: boolean
+              allowCredentials:
+                type: boolean
+              allowedOrigins:
+                items:
+                  type: string
+                type: array
+            required: [allowedOrigins]
+            type: object
+          environmentOptions:
+            description: Lifecycle environments the console can target.
+            items:
+              type: string
+            type: array
+          appliedAt:
+            description: Timestamp of the applied document snapshot.
+            type: string
+        required: [environment, productionLike, version, cacheTtlSeconds, effective, origins, deployment, defaults, environmentOptions]
+        type: object
+    request_body_required: true
+    write_tables:
+      - ops_config_snapshot
+      - ops_audit_log
+    request_schema:
+      name: AdminCorsSettingsUpdateRequest
+      schema:
+        additionalProperties: false
+        description: Replaces the defaults and the selected environment override.
+        properties:
+          environment:
+            description: Environment override to edit; defaults to the running environment.
+            type: string
+          expectedVersion:
+            description: Optimistic-concurrency guard; a stale value is rejected with 409.
+            type: string
+          clearEnvironmentOverride:
+            description: Removes the selected environment override (inherits the defaults).
+            type: boolean
+          defaults:
+            additionalProperties: false
+            description: Defaults applied to every environment; omitted flags inherit the deployment posture.
+            properties:
+              allowAllOrigins:
+                type: boolean
+              allowCredentials:
+                type: boolean
+              allowedOrigins:
+                items:
+                  type: string
+                type: array
+            required: [allowedOrigins]
+            type: object
+          environmentOverride:
+            additionalProperties: false
+            description: Override of the selected environment; omitted flags inherit the defaults.
+            properties:
+              allowAllOrigins:
+                type: boolean
+              allowCredentials:
+                type: boolean
+              allowedOrigins:
+                items:
+                  type: string
+                type: array
+            required: [allowedOrigins]
+            type: object
+        required: [defaults]
+        type: object
   - route: /admin/service-nodes
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-service-nodes/src/serviceNodeService.ts
     operation: fetchNodes

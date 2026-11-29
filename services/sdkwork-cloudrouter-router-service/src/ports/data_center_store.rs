@@ -248,8 +248,7 @@ impl DataCenterAuditEntry {
     }
 }
 
-pub type DataCenterAuditFuture<'a> =
-    Pin<Box<dyn Future<Output = DomainResult<()>> + Send + 'a>>;
+pub type DataCenterAuditFuture<'a> = Pin<Box<dyn Future<Output = DomainResult<()>> + Send + 'a>>;
 
 pub trait DataCenterStore {
     fn load_overview(&self, subject: DataCenterSubject) -> DataCenterReadFuture<'_>;

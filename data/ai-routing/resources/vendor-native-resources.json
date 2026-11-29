@@ -568,6 +568,22 @@
       "sortOrder": 576
     },
     {
+      "resourceCode": "api.elevenlabs.voices_add",
+      "resourceType": "api_endpoint",
+      "displayName": "ElevenLabs Instant Voice Clone",
+      "vendorCode": "elevenlabs",
+      "modalityCode": "audio",
+      "apiCode": "elevenlabs.voices_add",
+      "method": "POST",
+      "pathTemplate": "/v1/voices/add",
+      "capability": "audio",
+      "capabilities": [
+        "audio",
+        "voice_clone"
+      ],
+      "sortOrder": 577
+    },
+    {
       "resourceCode": "api.elevenlabs.sound_generation",
       "resourceType": "api_endpoint",
       "displayName": "ElevenLabs Sound Generation",

@@ -342,6 +342,15 @@ fn provider_native_management_is_free(invocation: &Invocation) -> bool {
     if path == "/v1/messages/count_tokens" || path.ends_with(":countTokens") {
         return true;
     }
+    // Instant voice cloning is a one-time setup call, not a metered synthesis
+    // action: the vendor charges for voice slots on the account, not per
+    // `POST /v1/voices/add`, and the customer is billed for the speech this
+    // voice later produces (`elevenlabs.text_to_speech`). Treating it as a
+    // priced per-call request would fail closed in the precheck because the
+    // catalog publishes no `api_request` rate for it.
+    if path == "/v1/voices/add" {
+        return true;
+    }
     if path.starts_with("/v1/messages/batches") {
         // 查询 / 取详情 / 取消免费；创建同样只在异步对账开启时免费。
         return method == "GET"
@@ -689,5 +698,74 @@ fn storage_policy(invocation: &Invocation) -> InvocationBilling {
             }
         }
         _ => api_request_policy(),
+    }
+}
+
+#[cfg(test)]
+mod voice_clone_billing_tests {
+    use super::*;
+    use crate::application::invocation::{
+        InvocationAuthType, InvocationRequest, InvocationResource, InvocationSubject,
+    };
+    use crate::domain::{AiRouteModelRequirement, BillingOwnerKind, RoutingCapability};
+    use axum::http::Method;
+
+    /// Mirrors what the provider-native classifier produces for
+    /// `POST /elevenlabs/v1/voices/add`: a provider-native API resource whose
+    /// taxonomy meter is `api_request`.
+    fn voice_clone_invocation() -> Invocation {
+        let request = InvocationRequest::new(Method::POST, "/v1/voices/add");
+        let subject = InvocationSubject {
+            auth_type: InvocationAuthType::GatewayApiKey,
+            api_key_id: Some(1),
+            api_key_name_snapshot: None,
+            tenant_id: 1,
+            organization_id: 1,
+            user_id: 1,
+            billing_organization_id: 0,
+            billing_owner: BillingOwnerKind::Personal,
+            account_group_id: None,
+            account_group_code: None,
+            pricing_plan_code: None,
+            roles: Vec::new(),
+            scopes: Vec::new(),
+        };
+        let mut resource = InvocationResource::api_resource(
+            "elevenlabs.voices_add",
+            "elevenlabs.voices_add",
+            RoutingCapability::Audio,
+        );
+        resource.surface = InvocationSurface::ProviderNative;
+        resource.resource_type = ResourceType::ProviderNativeApi;
+        resource.supplier_code = Some("elevenlabs".to_owned());
+        resource.model_requirement = AiRouteModelRequirement::Ignored;
+        let billing = InvocationBilling::api_request(BillingMeter::ApiRequest);
+        Invocation::new(request, subject, resource, billing)
+    }
+
+    /// The catalog publishes no `api_request` rate for instant voice cloning, so
+    /// an `ApiRequest` shape would fail closed in the pricing precheck. The route
+    /// is released as a free management surface instead: the vendor charges for
+    /// voice slots, not per clone, and revenue stays on `text_to_speech`.
+    #[test]
+    fn instant_voice_cloning_is_released_as_a_free_management_surface() {
+        let invocation = voice_clone_invocation();
+        let billing = billing_policy_for(&invocation);
+        assert_eq!(
+            BillingMode::Free,
+            billing.mode,
+            "POST /v1/voices/add must be Free; an ApiRequest mode is rejected by the pricing precheck because the route has no catalog rate"
+        );
+    }
+
+    /// A path that is not the clone route must keep the per-call shape, so the
+    /// free release is attributable to the route rather than to provider-native
+    /// billing in general.
+    #[test]
+    fn other_provider_native_routes_keep_their_per_call_shape() {
+        let mut invocation = voice_clone_invocation();
+        invocation.request.path = "/v1/voices/21m00Tcm4TlvDq8ikWAM".to_owned();
+        let billing = billing_policy_for(&invocation);
+        assert_eq!(BillingMode::ApiRequest, billing.mode);
     }
 }

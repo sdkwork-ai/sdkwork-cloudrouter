@@ -94,9 +94,11 @@ impl GatewayUsageRecorder for RecordingUsageRecorder {
 #[derive(Debug, Clone)]
 struct CapturedUpstreamRequest {
     authorization: Option<String>,
+    content_type: Option<String>,
     path: String,
     query: Option<String>,
     body: Value,
+    raw_body: Vec<u8>,
 }
 
 #[derive(Debug, Default)]
@@ -163,9 +165,14 @@ async fn media_handler(
                 .get("authorization")
                 .and_then(|value| value.to_str().ok())
                 .map(str::to_owned),
+            content_type: headers
+                .get("content-type")
+                .and_then(|value| value.to_str().ok())
+                .map(str::to_owned),
             path,
             query,
             body,
+            raw_body: body_bytes.to_vec(),
         });
     (
         StatusCode::OK,
@@ -200,7 +207,11 @@ fn tts_accounts(
             base_url: elevenlabs.to_owned(),
             secret_ref: "vault://providers/elevenlabs/account/main".to_owned(),
             secret_value: "sk-elevenlabs-tts-secret".to_owned(),
-            api_scope: &["elevenlabs.text_to_speech", "elevenlabs.sound_generation"],
+            api_scope: &[
+                "elevenlabs.text_to_speech",
+                "elevenlabs.sound_generation",
+                "elevenlabs.voices_add",
+            ],
             capabilities: &["audio", "speech", "sfx"],
         },
         TtsAccountSpec {
@@ -419,6 +430,38 @@ async fn send_request(router: axum::Router, uri: &str, body: Value) -> (StatusCo
     (status, body)
 }
 
+/// Sends a pre-serialized body with an explicit content type. Voice cloning is
+/// the first vendor-native route whose body is `multipart/form-data`, so it
+/// cannot use the JSON helper above.
+async fn send_raw_request(
+    router: axum::Router,
+    uri: &str,
+    content_type: &str,
+    body: Vec<u8>,
+) -> (StatusCode, String) {
+    let response = router
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri(uri)
+                .header("authorization", "Bearer sk-live-secret")
+                .header("content-type", content_type)
+                .body(Body::from(body))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let status = response.status();
+    let body = String::from_utf8(
+        axum::body::to_bytes(response.into_body(), 1024 * 1024 * 16)
+            .await
+            .unwrap()
+            .to_vec(),
+    )
+    .unwrap();
+    (status, body)
+}
+
 fn collect_secrets(accounts: &[TtsAccountSpec]) -> Vec<(String, String)> {
     accounts
         .iter()
@@ -478,6 +521,79 @@ async fn tts_routing_elevenlabs_text_to_speech_routes_to_elevenlabs_account() {
     );
     assert_eq!("hello world", calls[0].body["text"]);
     assert_eq!(0, volcengine.provider.calls());
+}
+
+/// Instant voice cloning (`POST /v1/voices/add`) is the first vendor-native
+/// audio route whose body is multipart instead of JSON. Two things have to
+/// hold: the bytes plus their boundary-bearing content type reach the vendor
+/// verbatim, and the call is released as a free management surface. This
+/// fixture deliberately has NO catalog price for `elevenlabs.voices_add`, so a
+/// `200` is only possible when the billing policy classifies the route as
+/// `Free`; an `ApiRequest` classification would fail closed with `50201` in the
+/// pricing precheck.
+#[tokio::test]
+async fn voice_clone_routing_elevenlabs_voices_add_relays_multipart_verbatim() {
+    let elevenlabs = start_mock_upstream("elevenlabs").await;
+    let unused = "http://127.0.0.1:9".to_owned();
+    let accounts = tts_accounts(&elevenlabs.base_url, &unused, &unused, &unused);
+    let hasher = hasher();
+    let key_hash = hasher.hash_secret("sk-live-secret").unwrap();
+    let catalog = catalog_with_tts_accounts(&key_hash, accounts);
+    let router = build_router(
+        catalog,
+        collect_secrets(&tts_accounts(
+            &elevenlabs.base_url,
+            &unused,
+            &unused,
+            &unused,
+        )),
+    )
+    .await;
+
+    let boundary = "----sdkwork-clone-boundary";
+    let multipart = [
+        format!("--{boundary}\r\nContent-Disposition: form-data; name=\"name\"\r\n\r\nCloned Voice\r\n"),
+        format!("--{boundary}\r\nContent-Disposition: form-data; name=\"files\"; filename=\"sample.webm\"\r\nContent-Type: audio/webm\r\n\r\nsample-bytes\r\n"),
+        format!("--{boundary}--\r\n"),
+    ]
+    .concat();
+    let (status, body) = send_raw_request(
+        router,
+        "/elevenlabs/v1/voices/add",
+        &format!("multipart/form-data; boundary={boundary}"),
+        multipart.clone().into_bytes(),
+    )
+    .await;
+    assert_eq!(StatusCode::OK, status, "unexpected body: {body}");
+
+    let calls = elevenlabs.provider.captured();
+    assert_eq!(
+        1,
+        calls.len(),
+        "voice cloning must hit the ElevenLabs account"
+    );
+    assert_eq!(
+        Some("Bearer sk-elevenlabs-tts-secret".to_owned()),
+        calls[0].authorization
+    );
+    assert_eq!(
+        "/v1/voices/add", calls[0].path,
+        "vendor path after the provider prefix must be forwarded verbatim"
+    );
+    assert_eq!(
+        Some(format!("multipart/form-data; boundary={boundary}")),
+        calls[0].content_type,
+        "the multipart boundary must survive the relay; without it the vendor cannot parse the samples"
+    );
+    assert_eq!(
+        multipart.as_bytes(),
+        calls[0].raw_body.as_slice(),
+        "the multipart body must not be re-serialized"
+    );
+    assert!(
+        body.contains("tts-e2e-result"),
+        "the upstream JSON response must pass through unchanged: {body}"
+    );
 }
 
 #[tokio::test]

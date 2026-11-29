@@ -5,7 +5,7 @@
   "type": "module",
   "main": "./src/index.tsx",
   "scripts": {
-    "test": "vitest run src/SiteSettingsService.test.ts --config ../../vite.config.ts --configLoader native --pool vmThreads",
+    "test": "vitest run src/SiteSettingsService.test.ts src/CorsOriginLines.test.ts src/CorsPolicyMerge.test.ts --config ../../vite.config.ts --configLoader native --pool vmThreads",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

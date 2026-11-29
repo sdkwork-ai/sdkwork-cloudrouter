@@ -1,7 +1,30 @@
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { ElevenLabsSoundGenerationRequest, ElevenLabsSoundGenerationResponse, ElevenLabsTextToSpeechRequest, ElevenLabsTextToSpeechResponse } from '../types';
+import type { ElevenLabsSoundGenerationRequest, ElevenLabsSoundGenerationResponse, ElevenLabsTextToSpeechRequest, ElevenLabsTextToSpeechResponse, ElevenLabsVoiceAddRequest, ElevenLabsVoiceAddResponse } from '../types';
 
+
+export class AudioElevenlabsV1VoicesAddApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** Create an instant voice clone */
+  async create(body: ElevenLabsVoiceAddRequest, requestOptions?: ApiRequestOptions): Promise<ElevenLabsVoiceAddResponse> {
+    return this.client.request<ElevenLabsVoiceAddResponse>(`/elevenlabs/v1/voices/add`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'multipart/form-data' });
+  }
+}
+
+export class AudioElevenlabsV1VoicesApi {
+  public readonly add: AudioElevenlabsV1VoicesAddApi;
+
+  constructor(client: HttpClient) {
+    this.add = new AudioElevenlabsV1VoicesAddApi(client);
+  }
+
+}
 
 export interface AudioElevenlabsV1TextToSpeechUpdateParams {
   outputFormat?: string;
@@ -48,10 +71,12 @@ export class AudioElevenlabsV1SoundGenerationApi {
 export class AudioElevenlabsV1Api {
   public readonly soundGeneration: AudioElevenlabsV1SoundGenerationApi;
   public readonly textToSpeech: AudioElevenlabsV1TextToSpeechApi;
+  public readonly voices: AudioElevenlabsV1VoicesApi;
 
   constructor(client: HttpClient) {
     this.soundGeneration = new AudioElevenlabsV1SoundGenerationApi(client);
     this.textToSpeech = new AudioElevenlabsV1TextToSpeechApi(client);
+    this.voices = new AudioElevenlabsV1VoicesApi(client);
   }
 
 }

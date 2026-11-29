@@ -12,7 +12,7 @@
   "mode": "apply",
   "hasChanges": true,
   "hasDestructiveChanges": false,
-  "changeFingerprint": "7c0513c69322e43bd7f029778ef57c4341f807cd2b3cf3bdc5a9c056eff795f9",
+  "changeFingerprint": "ea00d4d42cfa1b64d7c657a5db4e1faf3b3c726cd96a6c6dc5fc588c355644dd",
   "changeImpact": {
     "schemaVersion": 1,
     "areas": [
@@ -61,6 +61,8 @@
           "src/types/admin-auth-invite-code-policy.ts",
           "src/types/admin-auth-settings-response.ts",
           "src/types/admin-auth-settings-update-request.ts",
+          "src/types/admin-cors-settings-response.ts",
+          "src/types/admin-cors-settings-update-request.ts",
           "src/types/admin-dashboard-overview.ts",
           "src/types/admin-dashboard-pie-chart-item.ts",
           "src/types/admin-dashboard-recent-usage-item.ts",
@@ -466,10 +468,10 @@
     "localVersions": []
   },
   "stats": {
-    "totalFiles": 445,
-    "models": 413,
+    "totalFiles": 449,
+    "models": 417,
     "apis": 9,
-    "types": 415
+    "types": 419
   },
   "warnings": [
     {
@@ -528,12 +530,12 @@
   "syncSummary": {
     "dryRun": false,
     "controlPlaneEnabled": true,
-    "writtenFiles": 281,
+    "writtenFiles": 283,
     "skippedScaffoldFiles": 0,
     "skippedUnchangedGeneratedFiles": 0,
     "deletedGeneratedFiles": 0,
     "changeSummaryPath": ".sdkwork/sdkwork-generator-changes.json",
-    "changeFingerprint": "7c0513c69322e43bd7f029778ef57c4341f807cd2b3cf3bdc5a9c056eff795f9",
+    "changeFingerprint": "ea00d4d42cfa1b64d7c657a5db4e1faf3b3c726cd96a6c6dc5fc588c355644dd",
     "changes": {
       "createdGeneratedFiles": [
         "bin/publish-core.mjs",
@@ -576,6 +578,8 @@
         "src/types/admin-auth-invite-code-policy.ts",
         "src/types/admin-auth-settings-response.ts",
         "src/types/admin-auth-settings-update-request.ts",
+        "src/types/admin-cors-settings-response.ts",
+        "src/types/admin-cors-settings-update-request.ts",
         "src/types/admin-dashboard-overview.ts",
         "src/types/admin-dashboard-pie-chart-item.ts",
         "src/types/admin-dashboard-recent-usage-item.ts",
@@ -874,6 +878,8 @@
             "src/types/admin-auth-invite-code-policy.ts",
             "src/types/admin-auth-settings-response.ts",
             "src/types/admin-auth-settings-update-request.ts",
+            "src/types/admin-cors-settings-response.ts",
+            "src/types/admin-cors-settings-update-request.ts",
             "src/types/admin-dashboard-overview.ts",
             "src/types/admin-dashboard-pie-chart-item.ts",
             "src/types/admin-dashboard-recent-usage-item.ts",

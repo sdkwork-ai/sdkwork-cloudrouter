@@ -62,6 +62,7 @@ impl_admin_port_subject_from_sql_scope!(crate::ports::AdminFinanceSubject);
 impl_admin_port_subject_from_sql_scope!(crate::ports::AdminAuthSettingsSubject);
 impl_admin_port_subject_from_sql_scope!(crate::ports::AdminApiKeyRateLimitSubject);
 impl_admin_port_subject_from_sql_scope!(crate::ports::AdminAnnouncementSubject);
+impl_admin_port_subject_from_sql_scope!(crate::ports::CorsPolicySubject);
 impl_admin_port_subject_from_sql_scope!(crate::ports::AdminDashboardSubject);
 impl_admin_port_subject_from_sql_scope!(crate::ports::AdminAnalyticsSubject);
 impl_admin_port_subject_from_sql_scope!(crate::ports::AdminMonitorSubject);

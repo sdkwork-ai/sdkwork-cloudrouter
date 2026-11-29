@@ -96,7 +96,7 @@
     },
     {
       "path": "src/api/system.ts",
-      "sha256": "09cc75a9a68b876801b08c96cadb40489debc48c3d69d8c5481a1dc254558a59"
+      "sha256": "2e9de4e8f56bc08a30d0d9f549573e69cbcb74f5759dc3bb2257d755b1ad98f7"
     },
     {
       "path": "src/auth/index.ts",
@@ -169,6 +169,14 @@
     {
       "path": "src/types/admin-auth-settings-update-request.ts",
       "sha256": "c4e6607a4185c6484f3fbd433a24405aa6c711dca45ea67f261d40946ff8784b"
+    },
+    {
+      "path": "src/types/admin-cors-settings-response.ts",
+      "sha256": "b98a8752353ecb07318c58001a16ec55ff2680f04a0f4264f338d48e1d953764"
+    },
+    {
+      "path": "src/types/admin-cors-settings-update-request.ts",
+      "sha256": "41f4fcf0b0ebf63ec4523438ae96ce03c4b38958b71845a5e713c20af980dc18"
     },
     {
       "path": "src/types/admin-dashboard-overview.ts",
@@ -576,7 +584,7 @@
     },
     {
       "path": "src/types/index.ts",
-      "sha256": "e4ef01310a4572f99c0446c403b684fb08772875abfb2fa8f2dae6422a54f636"
+      "sha256": "b5357dfb51e02baa2645a0e687ea1466cb66621e7c941af98acca90d4659fa8d"
     },
     {
       "path": "src/types/installation-status-response.ts",

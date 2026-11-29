@@ -45,8 +45,9 @@ use sdkwork_cloudrouter_router_service::infrastructure::sql::postgres::{
     PostgresAdminRecordStore, PostgresAdminReferralStore, PostgresAdminServiceNodeStore,
     PostgresAdminStorageStore, PostgresAdminTransactionCenterStore,
     PostgresAdminUpstreamAccountVerifier, PostgresAdminUpstreamStore, PostgresCatalogLoadError,
-    PostgresGatewayApiKeyCommandStore, PostgresOfficialPricingCatalogReadStore,
-    PostgresPricingCatalogLoader, PostgresRuntimeRegionSettingsStore, PostgresSiteSettingsStore,
+    PostgresCorsPolicyStore, PostgresGatewayApiKeyCommandStore,
+    PostgresOfficialPricingCatalogReadStore, PostgresPricingCatalogLoader,
+    PostgresRuntimeRegionSettingsStore, PostgresSiteSettingsStore,
 };
 use sdkwork_cloudrouter_router_service::infrastructure::OsApiKeySecretGenerator;
 use sdkwork_cloudrouter_router_service::ports::AdminBillingDecisionStore;
@@ -56,10 +57,10 @@ use sdkwork_cloudrouter_router_service::ports::{
     AdminFinanceStore, AdminFirewallRuleStore, AdminIpRateLimitStore, AdminMarketingStore,
     AdminModelRateLimitStore, AdminModuleEntryStore, AdminMonitorReadStore, AdminPricingStore,
     AdminRecordStore, AdminReferralStore, AdminServiceNodeStore, AdminStorageStore,
-    AdminTransactionCenterStore, AdminUpstreamAccountVerifier, AdminUpstreamStore, DataCenterStore,
-    GatewayApiKeyCommandStore, ModelRankingRefreshStore, ModelRankingsReadModelStore,
-    OfficialPricingCatalogReadStore, OfficialPricingRefreshStore, RuntimeRegionSettingsStore,
-    SiteSettingsStore, UpstreamAccountRouteCatalog,
+    AdminTransactionCenterStore, AdminUpstreamAccountVerifier, AdminUpstreamStore, CorsPolicyStore,
+    DataCenterStore, GatewayApiKeyCommandStore, ModelRankingRefreshStore,
+    ModelRankingsReadModelStore, OfficialPricingCatalogReadStore, OfficialPricingRefreshStore,
+    RuntimeRegionSettingsStore, SiteSettingsStore, UpstreamAccountRouteCatalog,
 };
 use sdkwork_database_sqlx::DatabasePool;
 use sdkwork_models_catalog_repository_sqlx::{
@@ -92,6 +93,7 @@ type ApiKeyHasher = Arc<dyn ApiKeySecretHasher + Send + Sync>;
 type CredentialCodec = Arc<dyn UpstreamCredentialSecretCodec + Send + Sync>;
 type AdminAnnouncementRuntimeStore = Arc<dyn AdminAnnouncementStore + Send + Sync>;
 type AdminAuthSettingsRuntimeStore = Arc<dyn AdminAuthSettingsStore + Send + Sync>;
+type CorsPolicyRuntimeStore = Arc<dyn CorsPolicyStore + Send + Sync>;
 type ApiKeyCommandRuntimeStore = Arc<dyn GatewayApiKeyCommandStore + Send + Sync>;
 type SiteSettingsRuntimeStore = Arc<dyn SiteSettingsStore + Send + Sync>;
 type RuntimeRegionSettingsRuntimeStore = Arc<dyn RuntimeRegionSettingsStore + Send + Sync>;
@@ -176,6 +178,7 @@ struct AdminRouterRuntime<'a> {
     api_key_hasher: Option<ApiKeyHasher>,
     announcement_store: Option<AdminAnnouncementRuntimeStore>,
     auth_settings_store: Option<AdminAuthSettingsRuntimeStore>,
+    cors_policy_store: Option<CorsPolicyRuntimeStore>,
     api_key_command_store: Option<ApiKeyCommandRuntimeStore>,
     site_settings_store: Option<SiteSettingsRuntimeStore>,
     runtime_region_settings_store: Option<RuntimeRegionSettingsRuntimeStore>,
@@ -332,6 +335,7 @@ where
         api_key_hasher,
         announcement_store,
         auth_settings_store,
+        cors_policy_store,
         api_key_command_store,
         site_settings_store,
         runtime_region_settings_store,
@@ -509,6 +513,15 @@ where
             router = router.merge(layer_with_admin_subject_boundary(
                 admin_subject_boundary_config.clone(),
                 sdkwork_cloudrouter_router_service::api::admin_auth_settings_router_with_store(
+                    store,
+                    Arc::new(OsApiKeySecretGenerator),
+                ),
+            ));
+        }
+        if let Some(store) = cors_policy_store {
+            router = router.merge(layer_with_admin_subject_boundary(
+                admin_subject_boundary_config.clone(),
+                sdkwork_cloudrouter_router_service::api::admin_cors_settings_router_with_store(
                     store,
                     Arc::new(OsApiKeySecretGenerator),
                 ),
@@ -1017,6 +1030,7 @@ pub async fn router_with_postgres_shared_runtime(
             api_key_hasher: Some(api_key_hasher),
             announcement_store: Some(announcement_store),
             auth_settings_store: Some(auth_settings_store),
+            cors_policy_store: Some(Arc::new(PostgresCorsPolicyStore::new(pool.clone()))),
             api_key_command_store: Some(api_key_command_store),
             include_legacy_iam_api_key_create: Some(include_legacy_iam_api_key_create),
             site_settings_store: Some(site_settings_store),
@@ -1287,6 +1301,9 @@ async fn router_with_database_api_key_trusted_subject_app_session_and_startup_in
                     api_key_hasher: Some(api_key_hasher),
                             announcement_store: Some(announcement_store),
                             auth_settings_store: Some(auth_settings_store),
+                            cors_policy_store: Some(Arc::new(PostgresCorsPolicyStore::new(
+                                pool.clone(),
+                            ))),
                     api_key_command_store: Some(api_key_command_store),
                     include_legacy_iam_api_key_create: None,
                     site_settings_store: Some(site_settings_store),

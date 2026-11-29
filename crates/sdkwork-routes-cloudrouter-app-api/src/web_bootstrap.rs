@@ -95,8 +95,9 @@ fn build_cloud_router_app_web_framework_layer(
     );
     let environment = resolve_cloud_web_environment_from_process_env();
     let security_policy = cloud_service_security_policy(&environment);
+    let deployment_cors_policy = security_policy.cors.clone();
 
-    WebFrameworkLayer::new(resolver)
+    let mut framework = WebFrameworkLayer::new(resolver)
         .with_profile(WebRequestContextProfile {
             public_path_prefixes: prefixes,
             environment,
@@ -110,7 +111,21 @@ fn build_cloud_router_app_web_framework_layer(
         )))
         .with_domain_injector(Arc::new(CloudRouterAppDomainInjector {
             owned_routes: Some(Arc::new(route_manifest)),
-        }))
+        }));
+    // Admin-managed (database) CORS overlay (`CORS_SPEC.md` §2 layer 3): the
+    // app-api surface must accept exactly the origins the platform edge accepts
+    // for the same request.
+    if let Some(source) =
+        sdkwork_cloudrouter_http::shared_cors_policy_source(&deployment_cors_policy)
+    {
+        framework = framework
+            .with_dynamic_cors_policy_source(source)
+            .with_optional_features(sdkwork_web_core::WebFrameworkOptionalFeatures {
+                dynamic_cors_policy: true,
+                ..sdkwork_web_core::WebFrameworkOptionalFeatures::default()
+            });
+    }
+    framework
 }
 
 pub fn wrap_router_with_web_framework(

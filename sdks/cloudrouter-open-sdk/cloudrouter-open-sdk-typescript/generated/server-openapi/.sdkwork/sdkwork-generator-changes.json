@@ -9,7 +9,7 @@
     "protocol": "http",
     "packageName": "@sdkwork/cloudrouter-open-sdk"
   },
-  "changeFingerprint": "4b10bbfa91f219eb8ba5787bf4d75a431f5039d627a5b14b18ee809a8c5fe71f",
+  "changeFingerprint": "e5d66053fb922bc6004f11f6a08ba5d24f6a5920bf65d2636812e863b89f6541",
   "changes": {
     "createdGeneratedFiles": [
       "bin/publish-core.mjs",
@@ -175,6 +175,8 @@
       "src/types/eleven-labs-sound-generation-response.ts",
       "src/types/eleven-labs-text-to-speech-request.ts",
       "src/types/eleven-labs-text-to-speech-response.ts",
+      "src/types/eleven-labs-voice-add-request.ts",
+      "src/types/eleven-labs-voice-add-response.ts",
       "src/types/eleven-labs-voice-settings.ts",
       "src/types/external-provider-error-envelope.ts",
       "src/types/gemini-image-generation-request.ts",
@@ -714,6 +716,8 @@
           "src/types/eleven-labs-sound-generation-response.ts",
           "src/types/eleven-labs-text-to-speech-request.ts",
           "src/types/eleven-labs-text-to-speech-response.ts",
+          "src/types/eleven-labs-voice-add-request.ts",
+          "src/types/eleven-labs-voice-add-response.ts",
           "src/types/eleven-labs-voice-settings.ts",
           "src/types/external-provider-error-envelope.ts",
           "src/types/gemini-image-generation-request.ts",

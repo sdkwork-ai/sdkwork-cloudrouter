@@ -80,6 +80,7 @@ fn build_cloud_router_backend_web_framework_layer(
         cloud_router_backend_prepared_route_manifest(http_route_manifest(), &prefixes);
     let environment = resolve_cloud_web_environment_from_process_env();
     let security_policy = cloud_service_security_policy(&environment);
+    let deployment_cors_policy = security_policy.cors.clone();
 
     let mut framework = WebFrameworkLayer::new(resolver)
         .with_profile(WebRequestContextProfile {
@@ -96,6 +97,20 @@ fn build_cloud_router_backend_web_framework_layer(
         .with_domain_injector(Arc::new(CloudRouterBackendDomainInjector {
             owned_routes: Some(Arc::new(route_manifest)),
         }));
+    // Admin-managed (database) CORS overlay (`CORS_SPEC.md` §2 layer 3). The
+    // source merges the stored document onto the deployment floor and caches it
+    // per process; when no PostgreSQL database is configured it returns `None`
+    // and the static floor stays authoritative.
+    if let Some(source) =
+        sdkwork_cloudrouter_http::shared_cors_policy_source(&deployment_cors_policy)
+    {
+        framework = framework
+            .with_dynamic_cors_policy_source(source)
+            .with_optional_features(sdkwork_web_core::WebFrameworkOptionalFeatures {
+                dynamic_cors_policy: true,
+                ..sdkwork_web_core::WebFrameworkOptionalFeatures::default()
+            });
+    }
     for injector in extra_domain_injectors {
         framework = framework.with_domain_injector(injector);
     }

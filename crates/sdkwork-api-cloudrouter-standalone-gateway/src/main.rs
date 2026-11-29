@@ -223,6 +223,26 @@ async fn gateway_main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> 
                 "production",
             )));
     }
+    // Admin-managed (database) CORS overlay (`CORS_SPEC.md` §2 layer 3). The
+    // source merges the stored document onto this process's deployment floor
+    // and caches it briefly, so a console save applies without a restart.
+    // Without a PostgreSQL database the source is absent and the static floor
+    // stays authoritative.
+    if let Some(source) = sdkwork_cloudrouter_http::shared_cors_policy_source(
+        &sdkwork_cloudrouter_http::cloud_service_security_policy(&environment).cors,
+    ) {
+        framework = framework.dynamic_cors_policy_source(source);
+        // `production_defaults()` already enables the dynamic overlay; every
+        // other posture builds with the all-off defaults, so it must opt in
+        // explicitly or the edge layer and the pipeline would disagree.
+        if !matches!(environment, WebEnvironment::Prod) {
+            framework =
+                framework.optional_features(sdkwork_web_core::WebFrameworkOptionalFeatures {
+                    dynamic_cors_policy: true,
+                    ..sdkwork_web_core::WebFrameworkOptionalFeatures::default()
+                });
+        }
+    }
     let mut module_registry = ApiModuleRegistry::new();
     module_registry.add_modules(vec![assembly]);
     let mut composed = module_registry.try_compose("SDKWork Cloud Router API")?;

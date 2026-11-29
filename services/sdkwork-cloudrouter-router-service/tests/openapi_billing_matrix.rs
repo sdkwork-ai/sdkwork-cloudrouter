@@ -620,11 +620,12 @@ const PRICED_PER_CALL: &[(&str, &str)] = &[
     ("POST", "/v1/tools/fetch"),
 ];
 
-/// 商业化就绪计数锁：219 = Free 133 + 可售计量 76 + 音效 1 + 已补价按次 3 +
+/// 商业化就绪计数锁：220 = Free 134 + 可售计量 76 + 音效 1 + 已补价按次 3 +
 /// 未定价按次 5 + 已登记不可售 1。任何操作的状态漂移都会让这条断言红，迫使
-/// 同步更新就绪报告。
+/// 同步更新就绪报告。`POST /elevenlabs/v1/voices/add` 是新增的 Free 管理面
+/// （音色克隆一次性建号，收入计在随后的语音合成上）。
 #[tokio::test]
-async fn commercial_readiness_counts_are_exactly_213_of_219() {
+async fn commercial_readiness_counts_are_exactly_213_of_220() {
     let matrix = collect_matrix().await;
     let (mut free, mut metered, mut api_request, mut unsellable) = (0, 0, 0, 0);
     for shape in matrix.values() {
@@ -635,8 +636,8 @@ async fn commercial_readiness_counts_are_exactly_213_of_219() {
             _ => metered += 1,
         }
     }
-    assert_eq!(219, matrix.len(), "published operation count drifted");
-    assert_eq!(133, free, "Free operation count drifted");
+    assert_eq!(220, matrix.len(), "published operation count drifted");
+    assert_eq!(134, free, "Free operation count drifted");
     assert_eq!(76, metered, "metered sellable operation count drifted");
     assert_eq!(1, unsellable, "acknowledged unsellable count drifted");
     assert_eq!(

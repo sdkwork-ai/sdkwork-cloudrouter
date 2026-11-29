@@ -1033,6 +1033,52 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
             schemas["ElevenLabsPronunciationDictionaryLocator"]["required"],
         )
 
+    def test_documents_elevenlabs_voice_clone_official_fields(self) -> None:
+        """ElevenLabs instant voice cloning mirrors `POST /v1/voices/add`.
+
+        Source: the vendor's published OpenAPI document
+        (`https://api.elevenlabs.io/openapi.json`), cached under
+        `.tmp-vendor-specs/elevenlabs.json`. The vendor accepts only a
+        multipart body here, so the operation must publish the multipart schema
+        and must not advertise a JSON request that the relay would forward
+        verbatim and the vendor would reject.
+        """
+
+        with tempfile.TemporaryDirectory() as tmp:
+            spec = CloudRouterGatewayOpenApiGenerator(root=Path(tmp)).generate()
+
+        schemas = spec["components"]["schemas"]
+        operation = spec["paths"]["/elevenlabs/v1/voices/add"]["post"]
+        self.assertEqual("elevenlabsCreateVoiceClone", operation["operationId"])
+        self.assertEqual(["Audio/elevenlabs"], operation["tags"])
+        self.assertEqual(
+            {"$ref": "#/components/schemas/ElevenLabsVoiceAddRequest"},
+            operation["requestBody"]["content"]["multipart/form-data"]["schema"],
+        )
+        self.assertEqual(
+            ["multipart/form-data"],
+            list(operation["requestBody"]["content"]),
+        )
+        self.assertEqual(
+            {"$ref": "#/components/schemas/ElevenLabsVoiceAddResponse"},
+            operation["responses"]["200"]["content"]["application/json"]["schema"],
+        )
+
+        request = schemas["ElevenLabsVoiceAddRequest"]
+        self.assertEqual(["name", "files"], request["required"])
+        self.assertEqual("array", request["properties"]["files"]["type"])
+        self.assertEqual(
+            {"type": "string", "format": "binary"},
+            {
+                key: request["properties"]["files"]["items"][key]
+                for key in ("type", "format")
+            },
+        )
+        self.assertFalse(request["properties"]["remove_background_noise"]["default"])
+
+        response = schemas["ElevenLabsVoiceAddResponse"]
+        self.assertEqual(["voice_id"], response["required"])
+
     def test_documents_kling_image_and_video_to_audio_official_fields(self) -> None:
         """Kling image + video-to-audio bodies match the vendor's markdown API docs.
 
@@ -2915,8 +2961,9 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
             # and the vendor-relay envelopes they reference resolve transitively.
             # 124 -> 125 by the Vidu scene-template response schema, then
             # protocol-specific error schemas add Anthropic, Gemini, Luma, and
-            # the provider-defined fallback roots.
-            self.assertEqual(130, len(audit.root_schema_names))
+            # the provider-defined fallback roots. 130 -> 132 by the ElevenLabs
+            # instant voice cloning request/response pair.
+            self.assertEqual(132, len(audit.root_schema_names))
             self.assertIn("ProviderJsonNull", audit.reachable_schema_names)
             self.assertEqual([], audit.unresolved_refs)
             self.assertEqual([], audit.non_component_payload_schemas)

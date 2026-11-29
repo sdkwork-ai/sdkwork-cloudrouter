@@ -1,6 +1,7 @@
 pub mod auth;
 pub mod background_tasks;
 pub mod contract_routes;
+pub mod cors_policy_runtime;
 pub mod error;
 pub mod federated_database_env;
 pub mod headers;
@@ -49,6 +50,16 @@ pub use contract_routes::{
     CLOUD_SERVICES_OPENAPI_DOCUMENT_JSON, CLOUD_SERVICES_OPENAPI_PATH, GATEWAY_OPENAPI_PATH,
     OPENAPI_SCHEMA_TABS_PATH, PAAS_OPENAPI_DOCUMENT_JSON, PAAS_OPENAPI_PATH,
     PAYMENT_AGGREGATE_OPENAPI_DOCUMENT_JSON, PAYMENT_AGGREGATE_OPENAPI_PATH,
+};
+pub use cors_policy_runtime::{
+    cors_environment_is_production_like, decode_cors_policy_document,
+    invalidate_shared_cors_policy_cache, load_platform_cors_policy_document,
+    normalize_cors_layer_settings, normalize_cors_origin, normalize_lifecycle_environment,
+    resolve_cors_environment_from_process_env, resolve_effective_cors_policy,
+    shared_cors_policy_source, CloudRouterCorsPolicySource, CorsEffectivePolicy, CorsLayerSettings,
+    CorsOriginSource, CorsPolicyDocument, CorsResolvedOrigin, CORS_LIFECYCLE_ENVIRONMENTS,
+    CORS_POLICY_CACHE_TTL_SECS, CORS_POLICY_CONFIG_SCOPE, CORS_POLICY_CONFIG_TYPE,
+    CORS_POLICY_MAX_ORIGINS, CORS_POLICY_MAX_ORIGIN_LENGTH, CORS_POLICY_SOURCE_TABLE,
 };
 pub use error::{not_implemented_response, NotImplementedData};
 pub use federated_database_env::{

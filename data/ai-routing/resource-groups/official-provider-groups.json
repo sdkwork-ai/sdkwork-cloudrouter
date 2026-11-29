@@ -477,6 +477,10 @@
         },
         {
           "itemType": "resource",
+          "resourceCode": "api.elevenlabs.voices_add"
+        },
+        {
+          "itemType": "resource",
           "resourceCode": "api.elevenlabs.sound_generation"
         },
         {

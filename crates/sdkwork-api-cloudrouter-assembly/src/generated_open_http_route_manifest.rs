@@ -155,6 +155,12 @@ const HTTP_ROUTES: &[HttpRoute] = &[
         "elevenlabsCreateTextToSpeech",
     ),
     HttpRoute::api_key_or_dual_token(
+        HttpMethod::Post,
+        "/elevenlabs/v1/voices/add",
+        "Audio/elevenlabs",
+        "elevenlabsCreateVoiceClone",
+    ),
+    HttpRoute::api_key_or_dual_token(
         HttpMethod::Get,
         "/google/v1beta/cachedContents",
         "Responses/google",

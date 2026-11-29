@@ -18,8 +18,8 @@ use axum::extract::{Extension, Query, State};
 use axum::response::Response;
 use axum::routing::get;
 use axum::Router;
-use serde::{Deserialize, Serialize};
 use sdkwork_web_core::WebRequestContext;
+use serde::{Deserialize, Serialize};
 
 use crate::api::admin_sql_subject::{RequiredAdminSqlScopedSubject, SqlScopedAdminSubject};
 use crate::api::command_error::system_error_response;
@@ -235,17 +235,15 @@ async fn fetch_audits(
     let subject = data_center_subject(scoped, request_context.as_ref());
     let items = match state.store.list_audits(subject.clone()).await {
         Ok(items) => items,
-        Err(error) => return system_error_response("data center audit trail is unavailable", error),
+        Err(error) => {
+            return system_error_response("data center audit trail is unavailable", error)
+        }
     };
     // Reading the audit trail is itself a data action (design §5.14). A failure
     // to record it must not hide the rows the operator is entitled to read.
-    let mut audit_entry = DataCenterAuditEntry::new(
-        subject,
-        DataCenterAuditAction::Query,
-        "audit_log",
-        "audits",
-    )
-    .with_detail("list data access audit trail");
+    let mut audit_entry =
+        DataCenterAuditEntry::new(subject, DataCenterAuditAction::Query, "audit_log", "audits")
+            .with_detail("list data access audit trail");
     audit_entry.row_count = i64::try_from(items.len()).unwrap_or(i64::MAX);
     if let Err(error) = state.store.record_audit(audit_entry).await {
         tracing::warn!(error = %error, "failed to record the data center audit-trail read");

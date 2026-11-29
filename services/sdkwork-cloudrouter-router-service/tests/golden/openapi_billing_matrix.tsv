@@ -24,6 +24,7 @@ POST	/elevenlabs/v1/music	elevenlabs.music_generation	ProviderNativeApi	MusicOut
 POST	/elevenlabs/v1/sound-generation	elevenlabs.sound_generation	ProviderNativeApi	ApiRequest	ApiRequest	ApiRequest	FixedRequest
 POST	/elevenlabs/v1/text-to-speech/{voice_id}	elevenlabs.text_to_speech	ProviderNativeApi	TtsInputCharacter	Character	TtsInputCharacter	ResponseBody
 GET	/google/v1beta/cachedContents	google.cachedcontents	ProviderNativeApi	None	Free	None	None
+POST	/elevenlabs/v1/voices/add	elevenlabs.voices_add	ProviderNativeApi	ApiRequest	Free	None	None
 POST	/google/v1beta/cachedContents	google.cachedcontents	ProviderNativeApi	None	Free	None	None
 DELETE	/google/v1beta/cachedContents/{cached_content_id}	google.{cached_content_id}	ProviderNativeApi	None	Free	None	None
 GET	/google/v1beta/cachedContents/{cached_content_id}	google.{cached_content_id}	ProviderNativeApi	None	Free	None	None

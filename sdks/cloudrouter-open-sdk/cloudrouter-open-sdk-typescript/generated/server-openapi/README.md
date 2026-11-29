@@ -443,18 +443,9 @@ const result = await client.musicElevenlabs.v1.music.create(body, params);
 ### audio_elevenlabs
 
 ```typescript
-// Generate sound effect
-const body = {
-  duration_seconds: 1,
-  loop: true,
-  model_id: 'eleven_text_to_sound_v2',
-  prompt_influence: 1,
-  text: 'text',
-};
-const params = {
-  output_format: 'output_format',
-};
-const result = await client.audioElevenlabs.v1.soundGeneration.create(body, params);
+// Create an instant voice clone
+const body = new FormData();
+const result = await client.audioElevenlabs.v1.voices.add.create(body);
 ```
 
 ### responses_google

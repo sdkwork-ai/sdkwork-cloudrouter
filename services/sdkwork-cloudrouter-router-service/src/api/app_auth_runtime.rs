@@ -7,9 +7,7 @@ use axum::{Json, Router};
 use serde::{Deserialize, Serialize};
 
 use crate::api::response::{bad_request, success_envelope};
-use crate::ports::{
-    AdminAuthSettings, AdminAuthSettingsStore, GetAdminAuthSettingsScopeQuery,
-};
+use crate::ports::{AdminAuthSettings, AdminAuthSettingsStore, GetAdminAuthSettingsScopeQuery};
 
 const MAX_TENANT_CODE_LENGTH: usize = 64;
 const MAX_ORGANIZATION_CODE_LENGTH: usize = 64;
@@ -62,7 +60,9 @@ pub fn app_auth_runtime_router_with_store(
 ) -> Router {
     Router::new()
         .route("/app/v3/api/iam/auth/runtime", get(fetch_auth_runtime))
-        .with_state(AppAuthRuntimeState { auth_settings_store })
+        .with_state(AppAuthRuntimeState {
+            auth_settings_store,
+        })
 }
 
 async fn fetch_auth_runtime(

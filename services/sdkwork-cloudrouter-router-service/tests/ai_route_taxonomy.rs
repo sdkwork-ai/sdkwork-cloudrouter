@@ -72,6 +72,7 @@ fn builtin_route_taxonomy_classifies_standard_ai_api_routes() {
         "volcengine.speech",
         "elevenlabs.text_to_speech",
         "elevenlabs.sound_generation",
+        "elevenlabs.voices_add",
         "suno.music_generation",
         "suno.music_task_query",
     ] {

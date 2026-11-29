@@ -89,7 +89,11 @@ impl Default for AdminAuthSettings {
             qr_login_enabled: true,
             qr_login_type: "web".to_owned(),
             recovery_methods: vec!["email".to_owned(), "phone".to_owned()],
-            register_methods: vec!["username".to_owned(), "email".to_owned(), "phone".to_owned()],
+            register_methods: vec![
+                "username".to_owned(),
+                "email".to_owned(),
+                "phone".to_owned(),
+            ],
             verification_policy: AdminAuthVerificationPolicy::default(),
             invite_code_policy: AdminAuthInviteCodePolicy::default(),
             wechat: AdminAuthWechatSettings::default(),

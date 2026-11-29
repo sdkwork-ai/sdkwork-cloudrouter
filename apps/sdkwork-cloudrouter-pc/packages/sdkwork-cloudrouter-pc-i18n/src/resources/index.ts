@@ -38,6 +38,7 @@ import { adminAuthSettingsMessages } from './admin/auth-settings';
 import { adminBusinessManagementMessages } from './admin/business-management';
 import { adminCacheMessages } from './admin/cache';
 import { adminCollectionsMessages } from './admin/collections';
+import { adminCorsPolicyMessages } from './admin/cors-policy';
 import { adminCoreColumnsMessages } from './admin/core-columns';
 import { adminCoreNavigationMessages } from './admin/core-navigation';
 import { adminDataCenterMessages } from './admin/data-center';
@@ -116,6 +117,7 @@ export const resources = mergeI18nBundles([
   adminBusinessManagementMessages,
   adminCacheMessages,
   adminCollectionsMessages,
+  adminCorsPolicyMessages,
   adminCoreColumnsMessages,
   adminCoreNavigationMessages,
   adminDataCenterMessages,

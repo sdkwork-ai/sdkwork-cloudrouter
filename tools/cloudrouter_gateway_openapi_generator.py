@@ -4125,6 +4125,7 @@ class CloudRouterGatewayOpenApiGenerator:
             "/elevenlabs/v1/text-to-speech/{voice_id}": {"post": self._operation("Audio/elevenlabs", "elevenlabsCreateTextToSpeech", "Synthesize speech", "Synthesizes speech for the given voice through the ElevenLabs-compatible text-to-speech surface.", "ElevenLabsTextToSpeechRequest", "ElevenLabsTextToSpeechResponse", parameters=[self._path_param("voice_id", "ElevenLabs voice identifier."), self._query_param("output_format", "Requested output audio format, for example mp3_44100_128.")], provider="elevenlabs")},
             "/minimax/v1/music_generation": {"post": self._operation("Music/minimax", "minimaxCreateMusicGeneration", "Minimax create music generation", "Generates music through the MiniMax-compatible music generation surface using the configured MiniMax provider account.", "MiniMaxMusicGenerationRequest", "MiniMaxMusicGenerationResponse", provider="minimax")},
             "/minimax/v1/t2a_v2": {"post": self._operation("Audio/minimax", "minimaxCreateSpeech", "MiniMax speech synthesis", "Synthesizes speech through the MiniMax T2A v2 surface using the configured MiniMax provider account. The vendor returns hex-encoded audio in data.audio; callers that need an account group id append ?GroupId=.", "MinimaxTextToSpeechRequest", "MinimaxTextToSpeechResponse", provider="minimax")},
+            "/elevenlabs/v1/voices/add": {"post": self._operation("Audio/elevenlabs", "elevenlabsCreateVoiceClone", "Create an instant voice clone", "Clones a voice from uploaded audio samples through the ElevenLabs instant voice cloning surface (`POST /v1/voices/add`). The vendor accepts a multipart/form-data body carrying the display name and the sample files, and answers with the new voice id.", None, "ElevenLabsVoiceAddResponse", provider="elevenlabs", multipart_schema="ElevenLabsVoiceAddRequest")},
             "/elevenlabs/v1/music": {"post": self._operation("Music/elevenlabs", "elevenlabsCreateMusicGeneration", "ElevenLabs music generation", "Generates a music track from a prompt or a composition plan through the ElevenLabs music surface using the configured ElevenLabs provider account.", "ElevenLabsMusicGenerationRequest", "BinaryResponse", parameters=[self._query_param("output_format", "Requested output audio format, for example mp3_44100_128.")], provider="elevenlabs", success_content_type="audio/mpeg")},
             "/minimax/v1/image_generation": {"post": self._operation("Images/minimax", "minimaxCreateImageGeneration", "MiniMax image generation", "Creates a MiniMax image generation using the configured MiniMax provider account.", "MinimaxImageGenerationRequest", "MinimaxImageGenerationResponse", provider="minimax")},
             "/minimax/v1/video_generation": {"post": self._operation("Videos/minimax", "minimaxCreateVideoGeneration", "MiniMax video generation", "Creates a MiniMax video generation task using the configured MiniMax provider account.", "MinimaxVideoGenerationRequest", "MinimaxVideoGenerationTask", provider="minimax")},
@@ -8182,6 +8183,29 @@ class CloudRouterGatewayOpenApiGenerator:
                     "status": {"type": "string", "description": "Task status."},
                     "audio_url": {"type": "string", "description": "URL of the synthesized speech audio."},
                     "url": {"type": "string", "description": "Alias for the synthesized audio URL."},
+                },
+            },
+            "ElevenLabsVoiceAddRequest": {
+                "type": "object",
+                "additionalProperties": True,
+                "required": ["name", "files"],
+                "description": "ElevenLabs instant voice cloning request (`POST /v1/voices/add`); the vendor accepts a multipart/form-data body.",
+                "properties": {
+                    "name": {"type": "string", "description": "Display name stored with the cloned voice."},
+                    "files": {"type": "array", "minItems": 1, "items": {"type": "string", "format": "binary"}, "description": "Audio samples used to clone the voice; clean speech without music or second speakers."},
+                    "description": {"type": "string", "description": "Optional description stored with the cloned voice."},
+                    "remove_background_noise": {"type": "boolean", "default": False, "description": "Ask the vendor to denoise the samples before cloning."},
+                    "labels": {"type": "object", "additionalProperties": {"type": "string"}, "description": "Optional vendor labels attached to the cloned voice."},
+                },
+            },
+            "ElevenLabsVoiceAddResponse": {
+                "type": "object",
+                "additionalProperties": True,
+                "required": ["voice_id"],
+                "description": "ElevenLabs instant voice cloning response.",
+                "properties": {
+                    "voice_id": {"type": "string", "description": "Identifier of the cloned voice; use it as the `voice_id` path parameter on text-to-speech."},
+                    "requires_verification": {"type": "boolean", "description": "Whether the vendor still requires verification before the voice can be used."},
                 },
             },
             "KlingVideoGenerationRequest": {

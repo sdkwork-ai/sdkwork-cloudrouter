@@ -163,6 +163,39 @@ test("identity and access owns an independent authentication settings group", ()
   );
 });
 
+test("operations owns an independent CORS policy group", () => {
+  const operationsMenu = getAdminModuleMenu("operations");
+  const corsGroup = operationsMenu.groups.find(
+    (group) => group.groupKey === "admin.menu.ops.cors",
+  );
+
+  assert.ok(corsGroup, "the CORS group must exist under operations");
+  assert.deepEqual(
+    corsGroup.items.map((item) => item.path),
+    ["/admin/cors"],
+    "the CORS page must be reachable from its own menu group",
+  );
+  assert.equal(
+    getActiveModuleFromPath("/admin/cors"),
+    "operations",
+    "the CORS page must resolve to the operations module",
+  );
+
+  const withoutAdminAccess = getFilteredAdminModuleMenu("operations", ["cloudrouter.system.read"]);
+  assert.equal(
+    withoutAdminAccess.groups.some((group) => group.groupKey === "admin.menu.ops.cors"),
+    false,
+    "a system-read-only operator must not see the CORS group",
+  );
+  const withAdminAccess = getFilteredAdminModuleMenu("operations", ["cloudrouter.admin.access"]);
+  assert.deepEqual(
+    withAdminAccess.groups
+      .find((group) => group.groupKey === "admin.menu.ops.cors")
+      ?.items.map((item) => item.path),
+    ["/admin/cors"],
+  );
+});
+
 test("admin module manager catalog mirrors the header registry order", () => {
   assert.deepEqual(
     ADMIN_MODULES.map((module) => module.id),

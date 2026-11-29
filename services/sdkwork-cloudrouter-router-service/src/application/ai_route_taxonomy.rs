@@ -801,6 +801,17 @@ const BUILTIN_AI_ROUTE_TAXONOMY: &[AiRouteTaxonomyEntry] = &[
         RoutingCapability::Audio,
         BillingMeter::ApiRequest,
     ),
+    // Instant voice cloning (`POST /v1/voices/add`) is a one-time setup for a
+    // voice the customer then pays to synthesize. The vendor bills voice slots
+    // rather than per call, so this is a management surface priced at zero and
+    // released through `provider_native_management_is_free`; the revenue meter
+    // stays on `elevenlabs.text_to_speech`.
+    account(
+        "elevenlabs.voices_add",
+        "elevenlabs.voices_add",
+        RoutingCapability::Audio,
+        BillingMeter::ApiRequest,
+    ),
     // Eleven Music (`POST /v1/music`) renders a track from a prompt or a
     // composition plan, so it bills per output second like the other music
     // vendors. `media_task` keeps the model requirement optional: the endpoint

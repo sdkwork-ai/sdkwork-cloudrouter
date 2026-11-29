@@ -859,6 +859,9 @@ struct EdgeServerState {
     client: ProxyClient,
     in_process_upstreams: Option<EdgeInProcessUpstreams>,
     portal_tool_api_rate_limiter: Mutex<ToolApiRateLimiter>,
+    /// Live browser origin policy: the deployment floor plus the console-managed
+    /// document (`CORS_SPEC.md` §2 layer 3). Swapped by the refresh task below.
+    cors_policy: std::sync::Arc<std::sync::RwLock<sdkwork_web_core::CorsPolicy>>,
 }
 
 pub fn edge_server_router(config: EdgeServerConfig) -> Router {
@@ -879,6 +882,31 @@ fn edge_server_router_with_optional_in_process_upstreams(
     let portal_tool_api_rate_limiter = Mutex::new(ToolApiRateLimiter::new(
         config.portal_tool_api_rate_limit.clone(),
     ));
+    let cors_policy =
+        std::sync::Arc::new(std::sync::RwLock::new(config.portal_cors_policy.clone()));
+    // Admin-managed CORS overlay. The edge layer is the first authority a
+    // browser request meets, so it must resolve the same document as the
+    // framework layer instead of freezing the startup policy.
+    if let Some(source) =
+        sdkwork_cloudrouter_http::shared_cors_policy_source(&config.portal_cors_policy)
+    {
+        if let Ok(handle) = tokio::runtime::Handle::try_current() {
+            let policy = std::sync::Arc::clone(&cors_policy);
+            handle.spawn(async move {
+                let mut ticker = tokio::time::interval(std::time::Duration::from_secs(
+                    sdkwork_cloudrouter_http::CORS_POLICY_CACHE_TTL_SECS,
+                ));
+                ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+                loop {
+                    ticker.tick().await;
+                    let effective = source.effective_policy().await;
+                    if let Ok(mut guard) = policy.write() {
+                        *guard = effective.apply_to(source.base_policy());
+                    }
+                }
+            });
+        }
+    }
     Router::new()
         .route("/healthz", get(edge_health))
         .route("/readyz", get(edge_ready))
@@ -888,6 +916,7 @@ fn edge_server_router_with_optional_in_process_upstreams(
             client: build_proxy_client(),
             in_process_upstreams,
             portal_tool_api_rate_limiter,
+            cors_policy,
         }))
 }
 
@@ -3407,11 +3436,12 @@ fn is_cors_preflight(request: &Request) -> bool {
 fn cors_origin_for_request(state: &EdgeServerState, request: &Request) -> Option<String> {
     let origin = request.headers().get(header::ORIGIN)?;
     let origin_text = origin.to_str().ok()?;
-    if state
-        .config
-        .portal_cors_policy
-        .allows_origin_value(origin_text)
-    {
+    let allowed = state
+        .cors_policy
+        .read()
+        .map(|policy| policy.allows_origin_value(origin_text))
+        .unwrap_or(false);
+    if allowed {
         return Some(origin_text.to_owned());
     }
     None
@@ -3422,9 +3452,8 @@ fn with_cors_headers(
     mut response: Response,
     origin: Option<String>,
 ) -> Response {
-    state
-        .config
-        .portal_cors_policy
-        .apply_headers_from_origin(origin.as_deref(), &mut response);
+    if let Ok(policy) = state.cors_policy.read() {
+        policy.apply_headers_from_origin(origin.as_deref(), &mut response);
+    }
     response
 }

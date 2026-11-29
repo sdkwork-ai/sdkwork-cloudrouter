@@ -282,6 +282,7 @@ export const ADMIN_MODULES: AdminModuleDef[] = [
       '/admin/service-nodes',
       '/admin/runtime-region',
       '/admin/site',
+      '/admin/cors',
     ],
   }),
 ];
@@ -617,6 +618,12 @@ export const ADMIN_MODULE_MENUS: AdminModuleMenu[] = [
       ]),
       groupBlock('admin.menu.ops.security', [
         itemBlock({ path: '/admin/ratelimit', labelKey: 'admin.menu.rateLimit', icon: ShieldAlert, iconColor: 'text-red-500' }),
+      ]),
+      // Platform browser origin allowlist (`CORS_SPEC.md` §2 layer 3). It owns
+      // an independent group so an operator finds it by its own name instead of
+      // inside a settings form whose save would also change auth policy.
+      groupBlock('admin.menu.ops.cors', [
+        itemBlock({ path: '/admin/cors', labelKey: 'admin.menu.corsPolicy', icon: Globe2, iconColor: 'text-lobster-400' }),
       ]),
       groupBlock('admin.menu.ops.infrastructure', [
         itemBlock({ path: '/admin/service-nodes', labelKey: 'admin.menu.serviceNodes', icon: Server, iconColor: 'text-lobster-400' }),

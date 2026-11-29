@@ -12,6 +12,8 @@ export type { AdminAuthInviteCodePolicy } from './admin-auth-invite-code-policy'
 export type { AdminAuthInviteCodePolicyUpdateRequest } from './admin-auth-invite-code-policy-update-request';
 export type { AdminAuthSettingsResponse } from './admin-auth-settings-response';
 export type { AdminAuthSettingsUpdateRequest } from './admin-auth-settings-update-request';
+export type { AdminCorsSettingsResponse } from './admin-cors-settings-response';
+export type { AdminCorsSettingsUpdateRequest } from './admin-cors-settings-update-request';
 export type { AdminDashboardOverview } from './admin-dashboard-overview';
 export type { AdminDashboardPieChartItem } from './admin-dashboard-pie-chart-item';
 export type { AdminDashboardRecentUsageItem } from './admin-dashboard-recent-usage-item';

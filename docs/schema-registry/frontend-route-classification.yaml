@@ -321,6 +321,21 @@ routes:
   - apps/sdkwork-cloudrouter-pc/src/App.tsx
   - apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-site/src/AuthSettingsService.ts
   - docs/schema-registry/frontend-field-contracts.yaml
+- route: /admin/cors
+  package: '@sdkwork/cloudrouter-pc-admin-site'
+  owner: admin-control-plane
+  route_scope: admin
+  delivery_kind: sdk_backed_business_runtime
+  dependency_owned: true
+  dependency_sdk_family: sdkwork-cloudrouter-backend-sdk
+  api_surface: backend
+  operation_routes:
+  - /admin/cors
+  evidence:
+  - apps/sdkwork-cloudrouter-pc/src/App.tsx
+  - apps/sdkwork-cloudrouter-pc/src/admin/cloudRouterAdminHostMount.tsx
+  - apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-site/src/CorsSettingsService.ts
+  - docs/schema-registry/frontend-field-contracts.yaml
 - route: /admin/storage/:sectionId?
   package: '@sdkwork/cloudrouter-pc-admin-storage'
   owner: admin-control-plane

@@ -1,7 +1,7 @@
 import { backendApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { AdminAnalyticsOverview, AdminAuthSettingsResponse, AdminAuthSettingsUpdateRequest, AdminDashboardOverview, AdminFirewallRuleCreateRequest, AdminIpLimitCreateRequest, AdminModelLimitCreateRequest, AdminRecordPage, AdminRuntimeRegionSettingsResponse, AdminRuntimeRegionSettingsUpdateRequest, AdminServiceNodeCreateRequest, AdminServiceNodeItem, AdminServiceNodePage, AdminServiceNodeStatusUpdateRequest, AdminServiceNodeUpdateRequest, AdminSiteSettingsResponse, AdminSiteSettingsUpdateRequest, AdminTokenLimitCreateRequest, CacheNamespaceKeyPage, CacheOperationOutcome, CacheOverview, ChainPolicyInput, DataCenterAuditPage, DataCenterExportPage, DataCenterOverview, DataCenterSourcePage, DataCenterTablePage, FirewallRuleItem, FirewallRulePage, InstallationStatusResponse, IpLimitRuleItem, IpLimitRulePage, JsonValue, ModelLimitRuleItem, ModelLimitRulePage, MonitorAlertPage, MonitorNodePage, MonitorPerformancePage, TokenLimitRuleItem, TokenLimitRulePage } from '../types';
+import type { AdminAnalyticsOverview, AdminAuthSettingsResponse, AdminAuthSettingsUpdateRequest, AdminCorsSettingsResponse, AdminCorsSettingsUpdateRequest, AdminDashboardOverview, AdminFirewallRuleCreateRequest, AdminIpLimitCreateRequest, AdminModelLimitCreateRequest, AdminRecordPage, AdminRuntimeRegionSettingsResponse, AdminRuntimeRegionSettingsUpdateRequest, AdminServiceNodeCreateRequest, AdminServiceNodeItem, AdminServiceNodePage, AdminServiceNodeStatusUpdateRequest, AdminServiceNodeUpdateRequest, AdminSiteSettingsResponse, AdminSiteSettingsUpdateRequest, AdminTokenLimitCreateRequest, CacheNamespaceKeyPage, CacheOperationOutcome, CacheOverview, ChainPolicyInput, DataCenterAuditPage, DataCenterExportPage, DataCenterOverview, DataCenterSourcePage, DataCenterTablePage, FirewallRuleItem, FirewallRulePage, InstallationStatusResponse, IpLimitRuleItem, IpLimitRulePage, JsonValue, ModelLimitRuleItem, ModelLimitRulePage, MonitorAlertPage, MonitorNodePage, MonitorPerformancePage, TokenLimitRuleItem, TokenLimitRulePage } from '../types';
 
 
 export class SystemSiteSettingsApi {
@@ -437,6 +437,41 @@ export class SystemDashboardApi {
 
 }
 
+export interface SystemCorsSettingsRetrieveParams {
+  environment?: string;
+}
+
+export class SystemCorsSettingsApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** List cors settings */
+  async retrieve(params?: SystemCorsSettingsRetrieveParams, requestOptions?: ApiRequestOptions): Promise<AdminCorsSettingsResponse> {
+    const query = buildQueryString([
+      { name: 'environment', value: params?.environment, style: 'form', explode: true, allowReserved: false },
+    ]);
+    return this.client.request<AdminCorsSettingsResponse>(appendQueryString(backendApiPath(`/system/cors/settings`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'data' });
+  }
+
+/** Update cors settings */
+  async update(body: AdminCorsSettingsUpdateRequest, requestOptions?: ApiRequestOptions): Promise<AdminCorsSettingsResponse> {
+    return this.client.request<AdminCorsSettingsResponse>(backendApiPath(`/system/cors/settings`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'PATCH' as any, body, contentType: 'application/json', sdkworkUnwrapKind: 'data' });
+  }
+}
+
+export class SystemCorsApi {
+  public readonly settings: SystemCorsSettingsApi;
+
+  constructor(client: HttpClient) {
+    this.settings = new SystemCorsSettingsApi(client);
+  }
+
+}
+
 export class SystemChainsPolicyApiKeyApi {
   private client: HttpClient;
 
@@ -780,6 +815,7 @@ export class SystemApi {
   public readonly auth: SystemAuthApi;
   public readonly cache: SystemCacheApi;
   public readonly chains: SystemChainsApi;
+  public readonly cors: SystemCorsApi;
   public readonly dashboard: SystemDashboardApi;
   public readonly firewalls: SystemFirewallsApi;
   public readonly installation: SystemInstallationApi;
@@ -800,6 +836,7 @@ export class SystemApi {
     this.auth = new SystemAuthApi(client);
     this.cache = new SystemCacheApi(client);
     this.chains = new SystemChainsApi(client);
+    this.cors = new SystemCorsApi(client);
     this.dashboard = new SystemDashboardApi(client);
     this.firewalls = new SystemFirewallsApi(client);
     this.installation = new SystemInstallationApi(client);
