@@ -98,6 +98,8 @@ CR2 修复后仍有三处充值入口与入账资产错位，导致“支付成�
 | S2 | 开放 API `/v1/recharge/*` | 存储/数据库错误原文（SQL、连接串、schema）随 problem detail 返回给调用方 | `Unavailable`/`Internal` 只记运维日志，响应改为稳定文案；余额查询同样脱敏 |
 | S3 | 开放 API `POST /v1/recharge/orders` | 目录声明上限 10,000，但只有管理端客户端校验，直连 Open API 可创建任意金额订单 | store 层按契约常量 `MAX_RECHARGE_AMOUNT` 校验自定义金额上限 |
 | S4 | 开放 API 鉴权/越权 | 该面此前没有任何 HTTP 级测试，身份来源、越权、错误映射没有回归保护 | 新增 `open_recharge_api`：缺失/未知 Key 不触达存储；订单与余额主体只取自 API Key（伪造 `x-tenant-id`/`x-user-id` 无效）；请求体不得夹带身份或 `grantAmount`；跨户/超长订单号、problem detail 映射、内部错误不泄露 |
+| S5 | app-api 充值 / 订单支付 | `paymentPassword` 明文写入 `commerce_payment_attempt.callback_payload`（持久化 JSONB 列），而支付与账户能力都不读取该键：凭据在库中留存却没有任何用途 | 四条写入路径（account-value / coupon / points / 普通订单）全部停止持久化该字段，请求字段保留兼容；新增回归断言持久化载荷不含密码；失败路径的 `eprintln!` 改为结构化日志 |
+| S6 | 订单支付方式白名单（待确认） | 白名单包含 `balance`，但支付能力（`sdkwork-payment`）不存在任何余额/钱包支付实现（全仓无 `balance` 关键字），选择后必然支付失败；`paymentPassword` 也没有任何校验者 | 需产品确认：实现钱包余额支付（含密码校验）或从白名单与 API 契约中移除 |
 
 ### 4.1.3 已知安全债（未在本次修复，需评审后排期）
 
@@ -117,5 +119,5 @@ CR2 修复后仍有三处充值入口与入账资产错位，导致“支付成�
 - `cargo test -p sdkwork-cloudrouter-open-recharge-repository-sqlx`：中转站充值订单必须是 `token_bank_recharge` → `token_bank`，目录单位与余额端点一致，授权数量按整数微积分读取，自定义金额不超过契约上限。
 - `cargo test -p sdkwork-cloudrouter-router-service --test open_recharge_api`：中转站充值的鉴权、主体绑定（API Key 唯一来源）、请求体夹带拒绝、越权/超长订单号、problem detail 映射与内部错误脱敏。
 - `apps/sdkwork-cloudrouter-h5/tests/orders-cashier-i18n.test.mjs`：H5 词表注册（`commerce/orders` 已并入 `SDKWORK_CONSOLE_MESSAGES`）、全部订单主题的 zh-CN/en-US 展示、动态 `orders.*` 键族（支付方式/状态/退款/物流）覆盖，以及收银台不得渲染主题原始码。
-- `sdkwork-order`：`cargo test -p sdkwork-routes-order-app-api --lib`（含 `account_recharge_package` 必须服务端定价的守卫）；`cargo test -p sdkwork-order-service`；`pnpm --filter @sdkwork/order-pc-admin-trade test`（主题/资产目录完整性）；`SDKWORK_DATABASE_TEST_POSTGRES_URL=... cargo test -p sdkwork-order-repository-sqlx`（含已支付 account-value 订单 `points` 回退读取订单项授权数量的 PostgreSQL 往返）。
+- `sdkwork-order`：`cargo test -p sdkwork-routes-order-app-api --lib`（含 `account_recharge_package` 必须服务端定价的守卫、充值主题必须显式定价否则拒绝、持久化支付载荷不得含 `paymentPassword`）；`cargo test -p sdkwork-order-service`；`pnpm --filter @sdkwork/order-pc-admin-trade test`（主题/资产目录完整性）；`SDKWORK_DATABASE_TEST_POSTGRES_URL=... cargo test -p sdkwork-order-repository-sqlx`（含已支付 account-value 订单 `points` 回退读取订单项授权数量的 PostgreSQL 往返）。
 - `sdkwork-utils`：`cargo test -p sdkwork-utils-rust commerce_checkout`（收银台 scene 覆盖全部充值主题）。
