@@ -11,6 +11,7 @@ name = "sdkwork_cloudrouter_open_recharge_repository_sqlx"
 [dependencies]
 sdkwork-cloudrouter-router-service.workspace = true
 sdkwork_contract_service.workspace = true
+sdkwork-cloudrouter-upstream-recharge.workspace = true
 sdkwork_order_repository_sqlx.workspace = true
 sdkwork_order_service.workspace = true
 sdkwork-utils-rust.workspace = true

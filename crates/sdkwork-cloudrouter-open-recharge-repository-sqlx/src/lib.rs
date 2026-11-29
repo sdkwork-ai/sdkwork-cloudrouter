@@ -27,6 +27,7 @@ use sdkwork_cloudrouter_router_service::api::{
     OpenRechargeCatalog, OpenRechargeFuture, OpenRechargeOrderCommand, OpenRechargeStore,
     OpenRechargeStoreError, OpenRechargeSubject, RechargeOption, RechargeOrder,
 };
+use sdkwork_cloudrouter_upstream_recharge::MAX_RECHARGE_AMOUNT;
 use sdkwork_contract_service::CommerceMoney;
 use sdkwork_order_repository_sqlx::PostgresCommerceRechargeStore;
 use sdkwork_order_service::{
@@ -213,7 +214,9 @@ impl OpenRechargeStore for PostgresOpenRechargeStore {
                     )
                 }
                 (None, Some(amount)) => {
-                    let amount = CommerceMoney::new(&major_to_minor(amount)?)
+                    let amount_minor = major_to_minor(amount)?;
+                    validate_custom_amount_ceiling(&amount_minor)?;
+                    let amount = CommerceMoney::new(&amount_minor)
                         .map_err(|error| store_error("invalid recharge amount", error))?;
                     (amount, settings.base_currency_code.clone())
                 }
@@ -402,6 +405,32 @@ fn build_order_command(
     })
 }
 
+/// Rejects a custom amount above the relay contract's published ceiling.
+///
+/// The catalog advertises [`MAX_RECHARGE_AMOUNT`]. The administrative client
+/// validates it, but a custom Open API caller does not pass through that client,
+/// so the store must enforce it before an arbitrarily large order reaches the
+/// grant math.
+fn validate_custom_amount_ceiling(amount_minor: &str) -> Result<(), OpenRechargeStoreError> {
+    let ceiling_major = MAX_RECHARGE_AMOUNT.parse::<i64>().map_err(|_| {
+        OpenRechargeStoreError::Internal("recharge amount ceiling is not an integer".to_owned())
+    })?;
+    let ceiling_minor = ceiling_major.checked_mul(100).ok_or_else(|| {
+        OpenRechargeStoreError::Internal("recharge amount ceiling overflow".to_owned())
+    })?;
+    let amount = amount_minor.parse::<i64>().map_err(|_| {
+        OpenRechargeStoreError::Validation(format!(
+            "amount must be a decimal number with at most two fraction digits: {amount_minor}"
+        ))
+    })?;
+    if amount > ceiling_minor {
+        return Err(OpenRechargeStoreError::Validation(format!(
+            "amount must not exceed {MAX_RECHARGE_AMOUNT}"
+        )));
+    }
+    Ok(())
+}
+
 /// Reads the integer micro-credit amount of a Token Bank grant.
 fn micro_credits(amount: &CommerceMoney) -> Result<i64, OpenRechargeStoreError> {
     amount
@@ -452,7 +481,8 @@ fn normalize_status(status: &str) -> String {
 mod tests {
     use super::{
         build_order_command, credits_label, major_to_minor, micro_credits, minor_to_major,
-        normalize_status, OrderCommandParts, CATALOG_UNIT, MICRO_UNITS_PER_CREDIT, ORDER_SUBJECT,
+        normalize_status, validate_custom_amount_ceiling, OrderCommandParts, CATALOG_UNIT,
+        MICRO_UNITS_PER_CREDIT, ORDER_SUBJECT,
     };
     use sdkwork_contract_service::CommerceMoney;
     use sdkwork_order_service::{AccountValueAssetCode, AccountValueOrderSubject};
@@ -557,5 +587,17 @@ mod tests {
         assert_eq!(credits_label(1_500_000), "1.5");
         assert_eq!(credits_label(1), "0.000001");
         assert_eq!(credits_label(0), "0");
+    }
+
+    #[test]
+    fn custom_amounts_are_capped_at_the_published_ceiling() {
+        // 10,000.00 in minor units is the ceiling; one minor unit above is not.
+        assert!(validate_custom_amount_ceiling("1000000").is_ok());
+        assert!(validate_custom_amount_ceiling("1").is_ok());
+        assert!(validate_custom_amount_ceiling("1000001").is_err());
+        assert!(validate_custom_amount_ceiling("999999999999").is_err());
+        // A value the major-to-minor converter could never produce is invalid
+        // input, not a ceiling breach.
+        assert!(validate_custom_amount_ceiling("12.34").is_err());
     }
 }

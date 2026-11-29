@@ -98,6 +98,10 @@ pub struct RechargeOrderRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub amount: Option<String>,
     /// Relay payment method key; omit to let the relay choose its default.
+    ///
+    /// A Cloud Router relay creates an order-bound H5 cashier: the payer picks
+    /// the channel there, so this value is advisory and never starts a provider
+    /// payment on its own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub payment_method: Option<String>,
     /// Caller-side idempotency key, scoped to the API key owner.

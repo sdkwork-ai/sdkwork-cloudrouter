@@ -5702,6 +5702,7 @@ name = "sdkwork-cloudrouter-open-recharge-repository-sqlx"
 version = "0.4.7"
 dependencies = [
  "sdkwork-cloudrouter-router-service",
+ "sdkwork-cloudrouter-upstream-recharge",
  "sdkwork-contract-service",
  "sdkwork-order-repository-sqlx",
  "sdkwork-order-service",
@@ -8674,6 +8675,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sqlx",
+ "tokio",
  "tracing",
  "urlencoding",
  "uuid",

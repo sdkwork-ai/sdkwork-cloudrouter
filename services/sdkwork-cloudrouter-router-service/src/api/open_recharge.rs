@@ -307,12 +307,21 @@ where
                 checked_at: format_datetime(now(), None),
             },
         ),
-        Err(message) => problem(
-            StatusCode::INTERNAL_SERVER_ERROR,
-            SdkWorkResultCode::InternalError,
-            "Balance query failed",
-            &message,
-        ),
+        Err(message) => {
+            // The wallet read carries SQL/pool detail. Keep it in the operator
+            // log and answer with a stable generic problem detail.
+            tracing::error!(
+                target = "cloudrouter.open_recharge",
+                error = %message,
+                "relay token bank balance query failed"
+            );
+            problem(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                SdkWorkResultCode::InternalError,
+                "Balance query failed",
+                "the relay could not read the balance; retry later",
+            )
+        }
     }
 }
 
@@ -456,10 +465,27 @@ fn idempotency_header(headers: &HeaderMap) -> Option<String> {
 
 fn recharge_store_error(error: OpenRechargeStoreError) -> Response {
     let status = error.status();
+    let detail = match &error {
+        // Caller-actionable failures keep their message: the caller must fix the
+        // package id, amount, or idempotency key.
+        OpenRechargeStoreError::NotFound(message)
+        | OpenRechargeStoreError::Validation(message)
+        | OpenRechargeStoreError::Conflict(message) => message.clone(),
+        // Infrastructure failures carry SQL, pool, and schema detail. They are
+        // logged for operators and never echoed to the API caller.
+        OpenRechargeStoreError::Unavailable(_) | OpenRechargeStoreError::Internal(_) => {
+            tracing::error!(
+                target = "cloudrouter.open_recharge",
+                ?error,
+                "relay recharge store failure"
+            );
+            "the relay could not complete the recharge request; retry later".to_owned()
+        }
+    };
     problem(
         status,
         error.result_code(),
         "Recharge request failed",
-        &error.to_string(),
+        &detail,
     )
 }
