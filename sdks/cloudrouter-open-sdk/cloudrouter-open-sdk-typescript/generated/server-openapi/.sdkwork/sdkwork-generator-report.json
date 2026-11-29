@@ -619,7 +619,7 @@
         "title": "Unified package check",
         "required": true,
         "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface, models, runtime, build-metadata, publish-workflow, documentation, custom-scaffold, unknown.",
-        "workingDirectory": "D:\\sdkwork-space\\sdkwork-cloudrouter\\sdks\\cloudrouter-open-sdk\\cloudrouter-open-sdk-typescript\\generated\\server-openapi",
+        "workingDirectory": "/opt/source/sdkwork-space/sdkwork-cloudrouter/sdks/cloudrouter-open-sdk/cloudrouter-open-sdk-typescript/generated/server-openapi",
         "command": "node",
         "args": [
           "./bin/publish-core.mjs",
@@ -637,7 +637,7 @@
         "title": "Unified package build",
         "required": true,
         "rationale": "Run the full package build because this language uses a lighter check path than the final build. Triggered by: api-surface, models, runtime, build-metadata, publish-workflow, documentation, custom-scaffold, unknown.",
-        "workingDirectory": "D:\\sdkwork-space\\sdkwork-cloudrouter\\sdks\\cloudrouter-open-sdk\\cloudrouter-open-sdk-typescript\\generated\\server-openapi",
+        "workingDirectory": "/opt/source/sdkwork-space/sdkwork-cloudrouter/sdks/cloudrouter-open-sdk/cloudrouter-open-sdk-typescript/generated/server-openapi",
         "command": "node",
         "args": [
           "./bin/publish-core.mjs",
@@ -662,7 +662,7 @@
         "title": "Unified package check",
         "required": true,
         "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface, models, runtime, build-metadata, publish-workflow, documentation, custom-scaffold, unknown.",
-        "workingDirectory": "D:\\sdkwork-space\\sdkwork-cloudrouter\\sdks\\cloudrouter-open-sdk\\cloudrouter-open-sdk-typescript\\generated\\server-openapi",
+        "workingDirectory": "/opt/source/sdkwork-space/sdkwork-cloudrouter/sdks/cloudrouter-open-sdk/cloudrouter-open-sdk-typescript/generated/server-openapi",
         "command": "node",
         "args": [
           "./bin/publish-core.mjs",
@@ -680,7 +680,7 @@
         "title": "Unified package build",
         "required": true,
         "rationale": "Run the full package build because this language uses a lighter check path than the final build. Triggered by: api-surface, models, runtime, build-metadata, publish-workflow, documentation, custom-scaffold, unknown.",
-        "workingDirectory": "D:\\sdkwork-space\\sdkwork-cloudrouter\\sdks\\cloudrouter-open-sdk\\cloudrouter-open-sdk-typescript\\generated\\server-openapi",
+        "workingDirectory": "/opt/source/sdkwork-space/sdkwork-cloudrouter/sdks/cloudrouter-open-sdk/cloudrouter-open-sdk-typescript/generated/server-openapi",
         "command": "node",
         "args": [
           "./bin/publish-core.mjs",
@@ -701,7 +701,7 @@
     "language": "typescript",
     "sdkType": "ai",
     "protocol": "http",
-    "outputPath": "D:\\sdkwork-space\\sdkwork-cloudrouter\\sdks\\cloudrouter-open-sdk\\cloudrouter-open-sdk-typescript\\generated\\server-openapi",
+    "outputPath": "/opt/source/sdkwork-space/sdkwork-cloudrouter/sdks/cloudrouter-open-sdk/cloudrouter-open-sdk-typescript/generated/server-openapi",
     "packageName": "@sdkwork/cloudrouter-open-sdk"
   },
   "versioning": {
@@ -1901,7 +1901,7 @@
           "title": "Unified package check",
           "required": true,
           "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface, models, runtime, build-metadata, publish-workflow, documentation, custom-scaffold, unknown.",
-          "workingDirectory": "D:\\sdkwork-space\\sdkwork-cloudrouter\\sdks\\cloudrouter-open-sdk\\cloudrouter-open-sdk-typescript\\generated\\server-openapi",
+          "workingDirectory": "/opt/source/sdkwork-space/sdkwork-cloudrouter/sdks/cloudrouter-open-sdk/cloudrouter-open-sdk-typescript/generated/server-openapi",
           "command": "node",
           "args": [
             "./bin/publish-core.mjs",
@@ -1919,7 +1919,7 @@
           "title": "Unified package build",
           "required": true,
           "rationale": "Run the full package build because this language uses a lighter check path than the final build. Triggered by: api-surface, models, runtime, build-metadata, publish-workflow, documentation, custom-scaffold, unknown.",
-          "workingDirectory": "D:\\sdkwork-space\\sdkwork-cloudrouter\\sdks\\cloudrouter-open-sdk\\cloudrouter-open-sdk-typescript\\generated\\server-openapi",
+          "workingDirectory": "/opt/source/sdkwork-space/sdkwork-cloudrouter/sdks/cloudrouter-open-sdk/cloudrouter-open-sdk-typescript/generated/server-openapi",
           "command": "node",
           "args": [
             "./bin/publish-core.mjs",
