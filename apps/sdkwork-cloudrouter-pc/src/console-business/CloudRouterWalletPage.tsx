@@ -117,7 +117,11 @@ function CloudRouterWalletPageContent() {
           <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <div className="space-y-3">
               <section className="overflow-hidden rounded-[var(--sdk-radius-panel)] border border-[var(--sdk-color-border-subtle)] bg-[var(--sdk-color-surface-panel)]">
-                <div className="flex gap-1 border-b border-[var(--sdk-color-border-subtle)] p-1.5">
+                <div
+                  aria-label={t('console.recharge.tabs.label', 'Recharge options')}
+                  className="flex gap-1 border-b border-[var(--sdk-color-border-subtle)] p-1.5"
+                  role="tablist"
+                >
                   <TabButton
                     active={activeTab === 'redeem'}
                     icon="ticket"
@@ -343,12 +347,14 @@ function TabButton({ active, icon, label, onClick }: TabButtonProps) {
   const Icon = icon === 'ticket' ? Ticket : icon === 'sparkles' ? Sparkles : Wallet;
   return (
     <button
+      aria-selected={active}
       className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-[var(--sdk-radius-pill)] px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sdk-color-border-focus)] ${
         active
           ? 'bg-[var(--sdk-color-brand-primary-soft)] text-[var(--sdk-color-brand-primary)]'
           : 'text-[var(--sdk-color-text-secondary)] hover:bg-[var(--sdk-color-surface-panel-muted)]'
       }`}
       onClick={onClick}
+      role="tab"
       type="button"
     >
       <Icon className="h-4 w-4" aria-hidden="true" />
