@@ -13,7 +13,7 @@ credential means anything:
 1. the **deploy application** exists in the deployment inventory
    (`sdkwork-deployments`), and
 2. the **IAM installation** serving it exists, is linked to it
-   (`iam_tenant_application.deploy_application_id`), and is `enabled`.
+   (`iam_application_installation.deploy_application_id`), and is `enabled`.
 
 `sdkwork_iam_web_adapter::issue_standalone_bootstrap_access_credential` checks (2)
 and refuses when the row is missing or disabled, but it cannot check (1): the
@@ -74,7 +74,7 @@ Idempotency keys / identities:
 | --- | --- | --- |
 | Deploy create | `Idempotency-Key: cloudrouter-bootstrap-app:<anchor>`; deterministic body (name/slug/appKind/`defaultEnvironment`) so the request hash matches on retry | `sdkwork-routes-deploy-app-api/src/app_delivery_routes.rs:341-366`; `sdkwork-intelligence-deploy-repository-sqlx/src/apps.rs:283-332` |
 | Deploy read | `deploy_app.uuid` in the `{appId}` path | `apps.rs:507-528` (`WHERE a.tenant_id = $1 AND a.uuid = $2`) |
-| IAM installation | `iam_tenant_application.deploy_application_id` (partial unique index `uk_iam_tenant_application_deploy`) + IAM's own row resolution (runtime app id → instance key → canonical id) | `sdkwork-iam/database/migrations/postgres/0040_installation_deploy_link_and_provisioning_state.up.sql:38-40`; `application_registry.rs:1118-1145` |
+| IAM installation | `iam_application_installation.deploy_application_id` (partial unique index `uk_iam_application_installation_deploy`) + IAM's own row resolution (runtime app id → instance key → canonical id) | `sdkwork-iam/database/migrations/postgres/0040_installation_deploy_link_and_provisioning_state.up.sql:38-40`; `application_registry.rs:1118-1145` |
 
 No new table, no column, no foreign key: the IAM link is the existing unique index,
 and the deploy side is an HTTP precondition.

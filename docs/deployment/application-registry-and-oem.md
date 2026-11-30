@@ -34,7 +34,7 @@ unit sets the same value. Before the API is served the gateway runs:
    enable it, idempotently.
 
 The result is normal IAM data (`iam_application_template`,
-`iam_tenant_application`, runtime configuration) in the target database, so the
+`iam_application_installation`, runtime configuration) in the target database, so the
 committed public application tokens resolve through the claim-based resolver.
 Re-running install/upgrade/restart converges instead of duplicating rows.
 

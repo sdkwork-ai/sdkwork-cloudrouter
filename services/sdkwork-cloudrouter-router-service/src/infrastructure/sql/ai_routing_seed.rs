@@ -165,7 +165,7 @@ const DEFAULT_MEDIA_GATEWAY_API_KEY_IDEMPOTENCY_KEY: &str = "seed-default-media-
 const DEFAULT_MEDIA_GATEWAY_IAM_API_KEY_ID: &str = "seed-dev-media-gateway";
 
 /// Runtime app the dev media gateway key authenticates for. Must match the
-/// `iam_tenant_application` registration the IAM bootstrap seeds for the
+/// `iam_application_installation` registration the IAM bootstrap seeds for the
 /// default tenant (`validate_enabled_tenant_runtime_app` rejects keys whose
 /// app is not provisioned).
 const DEFAULT_MEDIA_GATEWAY_API_KEY_APP_ID: &str = "sdkwork-cloudrouter";

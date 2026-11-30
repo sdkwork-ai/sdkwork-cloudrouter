@@ -2,7 +2,7 @@
 //!
 //! A bootstrap access credential names an *installation*, and an installation is
 //! one-to-one with a deploy application: IAM resolves the credential's
-//! `app_id`/`aud` through `iam_tenant_application.deploy_application_id`, and the
+//! `app_id`/`aud` through `iam_application_installation.deploy_application_id`, and the
 //! gateway allow-list accepts exactly that value. Issuing the credential while the
 //! deploy application does not exist therefore mints a token that can never name a
 //! real deployment — a credential no host may accept and no operator can revoke by

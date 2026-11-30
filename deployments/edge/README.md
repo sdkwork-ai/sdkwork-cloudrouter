@@ -18,7 +18,7 @@ invalid-credentials` regardless of the password. The failure is indistinguishabl
 from "wrong password" to a user and from "gateway is fine" to an operator.
 
 That is exactly what happened in production on 2026-11-18: IAM renamed
-`iam_tenant_application` to `iam_application_installation`, the edge's
+`iam_application_installation` to `iam_application_installation`, the edge's
 `cloudrouterctl` was two weeks older than the rename, and the 20-minute issuer
 timer failed 174 times over 58 hours without a single alert. The portal could not
 log anyone in during that window.

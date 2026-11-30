@@ -407,7 +407,7 @@ have been ensured, in this order:
    lifecycle routes are the `/app/v3/api` ones; both surfaces are served by the
    same deploy service).
 2. **IAM side.** The installation linked to the anchor
-   (`iam_tenant_application.deploy_application_id`) is read back. When it is
+   (`iam_application_installation.deploy_application_id`) is read back. When it is
    missing it is provisioned from `agent.app.config.json` through IAM's own
    `ensure_tenant_application_runtime`; when it exists but is not `enabled` it goes
    through IAM's `enable_tenant_application`. The anchor overrides the manifest's

@@ -1,7 +1,7 @@
 //! IAM-side half of the bootstrap-credential **dual ensure**.
 //!
-//! The credential is signed from `iam_tenant_application.access_permissions` and
-//! names the installation through `iam_tenant_application.deploy_application_id`.
+//! The credential is signed from `iam_application_installation.access_permissions` and
+//! names the installation through `iam_application_installation.deploy_application_id`.
 //! Issuance therefore needs an installation that is **both** linked to the deploy
 //! application and `enabled`; today
 //! [`sdkwork_iam_web_adapter::issue_standalone_bootstrap_access_credential`]
@@ -34,8 +34,8 @@
 //! # Idempotency
 //!
 //! There is no new idempotency key to invent: the installation is identified by
-//! `iam_tenant_application.deploy_application_id` (partial unique index
-//! `uk_iam_tenant_application_deploy`), and IAM's own bootstrap resolves the row by
+//! `iam_application_installation.deploy_application_id` (partial unique index
+//! `uk_iam_application_installation_deploy`), and IAM's own bootstrap resolves the row by
 //! runtime `app_id`, then `instance_key`, then its canonical id. Re-running the
 //! installer therefore reads the row it created the first time, and a concurrent
 //! second runner loses on the unique index instead of minting a second
@@ -61,7 +61,7 @@ pub const DEPLOY_APPLICATION_ID_ENV: &str = sdkwork_cloudrouter_config::DEPLOY_A
 pub struct EnsuredInstallation {
     /// Deploy application the installation was verified against.
     pub anchor_id: String,
-    /// `iam_tenant_application.id`.
+    /// `iam_application_installation.id`.
     pub tenant_application_id: String,
     /// IAM runtime application id (the OAuth client id of the installation).
     pub runtime_app_id: String,
@@ -103,30 +103,12 @@ pub struct IdentityLinkAudit {
     pub orphan_links: Vec<OrphanIdentityLink>,
 }
 
-/// The installation table in this schema.
+/// The installation table this audit reads.
 ///
-/// The current IAM schema names it `iam_application_installation`; older
-/// databases still carry `iam_tenant_application`. The audit supports both so
-/// it cannot silently fail on a renamed table.
-async fn identity_installation_table(pg: &PgPool) -> anyhow::Result<&'static str> {
-    let current: Option<String> =
-        sqlx::query_scalar("SELECT to_regclass('iam_application_installation')::text")
-            .fetch_one(pg)
-            .await?;
-    if current.is_some() {
-        return Ok("iam_application_installation");
-    }
-    let legacy: Option<String> =
-        sqlx::query_scalar("SELECT to_regclass('iam_tenant_application')::text")
-            .fetch_one(pg)
-            .await?;
-    if legacy.is_some() {
-        return Ok("iam_tenant_application");
-    }
-    Err(anyhow::Error::msg(
-        "neither iam_application_installation nor iam_tenant_application is visible",
-    ))
-}
+/// One schema, one name: `iam_application_installation`. The audit must not
+/// probe for a retired table name and silently read a table the platform no
+/// longer writes to.
+const IDENTITY_INSTALLATION_TABLE: &str = "iam_application_installation";
 
 /// Audits legacy uuid-anchored IAM installations against the deploy app table.
 ///
@@ -134,7 +116,7 @@ async fn identity_installation_table(pg: &PgPool) -> anyhow::Result<&'static str
 /// decides whether to relink. It never deletes an installation, because the
 /// duplicate rows carry OAuth clients and audit history.
 pub async fn audit_identity_links(pg: &PgPool) -> anyhow::Result<IdentityLinkAudit> {
-    let table = identity_installation_table(pg).await?;
+    let table = IDENTITY_INSTALLATION_TABLE;
     let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
         "SELECT t.tenant_id, t.app_id AS iam_application_id, t.instance_key,
                 t.deploy_application_id AS legacy_anchor,
@@ -313,7 +295,7 @@ pub async fn cleanup_duplicate_identity_links(
     if !apply {
         return Ok(report);
     }
-    let table = identity_installation_table(pg).await?;
+    let table = IDENTITY_INSTALLATION_TABLE;
     for link in &report.candidates {
         let affected = sqlx::query(sqlx::AssertSqlSafe(format!(
             "UPDATE {table}

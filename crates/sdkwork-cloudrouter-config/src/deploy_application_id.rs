@@ -5,7 +5,7 @@
 //! token`, IAM `b918c3ce`): token issuance, session claims, API-key lookup,
 //! OAuth integration exchange, service-account credentials, runtime auth
 //! metadata, and the host audience allow-list all resolve the installation
-//! through `iam_tenant_application.deploy_application_id`. The former IAM
+//! through `iam_application_installation.deploy_application_id`. The former IAM
 //! runtime app id (`sdkwork-cloudrouter` / `app_<tenant>`) is no longer an
 //! identity anywhere and a credential that still carries it fails closed.
 //!

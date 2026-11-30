@@ -52,7 +52,7 @@ async fn debug_admin_login_database_state() {
     );
 
     let app = sqlx::query(
-        "SELECT app_id, status FROM iam_tenant_application \
+        "SELECT app_id, status FROM iam_application_installation \
          WHERE tenant_id = $1 AND app_id = 'sdkwork-cloudrouter'",
     )
     .bind(&tenant_id)

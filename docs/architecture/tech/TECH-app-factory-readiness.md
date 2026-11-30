@@ -16,7 +16,7 @@ Cross-repository blockers and their required contracts are tracked in
 - `deploy_app.identity_provisioning_key = 'deploy:' || deploy_app.id` is the
   replay key; `apps.create` calls `apps.identityProvision` once and records the
   outcome on `deploy_app.identity_status`.
-- The IAM partial unique index `uk_iam_tenant_application_deploy` enforces one
+- The IAM partial unique index `uk_iam_application_installation_deploy` enforces one
   installation per anchor. The anchor is the access-token `app_id`/`aud`; token
   issuance fails closed when it is absent.
 - The installer resolves the decimal anchor first (reusing the installation

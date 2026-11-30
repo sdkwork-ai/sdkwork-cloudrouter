@@ -184,7 +184,7 @@ function applyOem(manifest, surface, overlay, domainSuffix, usedDomains) {
   if (!primaryDomain) {
     primaryDomain = `${appId.toLowerCase()}.${suffix}`;
   }
-  // `iam_tenant_application` has a unique (tenant_id, primary_domain) index, so
+  // `iam_application_installation` has a unique (tenant_id, primary_domain) index, so
   // every identity in a tenant needs its own domain; a shared/blank manifest
   // domain would make the second registration fail.
   const tenantDomains = usedDomains.get(tenantId) ?? new Set();
