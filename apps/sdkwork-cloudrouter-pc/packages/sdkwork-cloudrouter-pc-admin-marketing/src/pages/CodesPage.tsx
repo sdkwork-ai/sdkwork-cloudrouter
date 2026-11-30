@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Ban, Copy, Eye, Loader2, RotateCcw, X } from 'lucide-react';
+import { Ban, Eye, RotateCcw, X } from 'lucide-react';
 import { ConfirmDialog, copyTextToClipboard, resolveProblemMessage } from '@sdkwork/cloudroutes-pc-commons';
 import type { ApiRecord } from '@sdkwork/cloudroutes-pc-commons/runtime';
 import { MarketingStatusBadge } from '../components/MarketingDrawer';
@@ -16,6 +16,7 @@ import {
 } from '../components/MarketingPageControls';
 import { marketingEnumLabel, type MarketingTranslate } from '../components/MarketingValueBadge';
 import { CopyablePromotionCode } from '../components/CopyablePromotionCode';
+import { CopyablePromotionCodeCell } from '../components/CopyablePromotionCodeCell';
 import {
   backendDisablePromotionCode,
   backendPromotionCodesList,
@@ -459,49 +460,28 @@ export function CodesPage() {
       label: t('admin.col.code', 'Code'),
       render: (_value, record) => {
         const masked = String(record['codeMasked'] ?? '').trim();
-        if (!masked) {
-          return MARKETING_EMPTY_VALUE;
-        }
         const last4 = String(record['codeLast4'] ?? '').trim();
         const codeId = readPromotionCodeId(record);
         const isCopying = codeId !== '' && copyingCodeId === codeId;
-        const copyBusy = copyingCodeId !== null || revealingCodeId !== null;
-        const copyAria = t(
-          'admin.marketing.promotions.codes.copyFullAria',
-          'Copy full code for row {{code}}',
-          { code: masked },
-        );
-        const copyTitle = codeId
-          ? t(
-              'admin.marketing.promotions.codes.copyFullTitle',
-              'Click to copy the full code. The access is recorded in the audit log.',
-            )
-          : t(
+        // 并列揭示在代码层被忽略；单元格只在“本行没有 id”时禁用，与旧实现的
+        // disabled={!codeId} 语义一致。
+        return (
+          <CopyablePromotionCodeCell
+            masked={masked}
+            maskedTitle={last4 || undefined}
+            copyAria={t(
+              'admin.marketing.promotions.codes.copyFullAria',
+              'Copy full code for row {{code}}',
+              { code: masked },
+            )}
+            disabledTitle={t(
               'admin.marketing.promotions.codes.copyFullUnavailable',
               'Copying the full code is unavailable because this row has no code id',
-            );
-        return (
-          <button
-            type="button"
-            onClick={() => void handleCopyFullCode(record)}
-            disabled={!codeId || copyBusy}
-            aria-busy={isCopying || undefined}
-            aria-label={copyAria}
-            title={copyTitle}
-            className="group inline-flex max-w-full items-center gap-1 rounded-sm text-left tabular-nums text-slate-700 hover:text-lobster-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lobster-500 disabled:cursor-not-allowed disabled:opacity-60 dark:text-slate-200 dark:hover:text-lobster-400"
-          >
-            <span className="font-mono text-xs" title={last4 || undefined}>
-              {masked}
-            </span>
-            {isCopying ? (
-              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
-            ) : (
-              <Copy
-                className="h-3 w-3 shrink-0 opacity-50 group-hover:opacity-100"
-                aria-hidden="true"
-              />
             )}
-          </button>
+            disabled={!codeId}
+            busy={isCopying}
+            onClick={() => void handleCopyFullCode(record)}
+          />
         );
       },
     },

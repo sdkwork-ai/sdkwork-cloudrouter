@@ -272,6 +272,24 @@ export async function backendRevealPromotionCode(codeId: string): Promise<Promot
 }
 
 /**
+ * 揭示一张钱包券的可兑换券码（`userCoupons.reveals.create`，权限
+ * `commerce.marketing.manage`）。
+ *
+ * 领取记录里的券码是钱包券自己的 `couponCode`：realtime 模式发的券没有对应的
+ * `promotion_code` 行，`codes.reveals.create` 取不到它，因此这里走钱包券自己的
+ * 受审计揭示接口。每次调用都会写入 `coupons.reveal` 审计事件，完整券码只能在
+ * 运营明确操作后取得，绝不来自列表响应的脱敏值。
+ */
+export async function backendRevealPromotionUserCouponCode(
+  userCouponId: string,
+): Promise<PromotionCodeReveal> {
+  const result = await getSdkworkPromotionBackendSdkClient().promotions.userCoupons.reveals.create(
+    userCouponId,
+  );
+  return readRequiredCodeReveal(result, 'Revealed wallet coupon code is required');
+}
+
+/**
  * 导出批次券码（`codeBatches.codeExports.create`，权限 `commerce.marketing.manage`）。
  *
  * 每次调用都会写入审计事件，返回的完整券码由调用方构造成 CSV；不存在

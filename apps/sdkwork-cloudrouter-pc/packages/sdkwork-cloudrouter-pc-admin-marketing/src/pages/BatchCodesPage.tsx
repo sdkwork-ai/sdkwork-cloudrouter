@@ -1,20 +1,26 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Ban, FileDown } from 'lucide-react';
-import { ConfirmDialog, resolveProblemMessage } from '@sdkwork/cloudroutes-pc-commons';
+import { ArrowLeft, Ban, FileDown, X } from 'lucide-react';
+import {
+  ConfirmDialog,
+  copyTextToClipboard,
+  resolveProblemMessage,
+} from '@sdkwork/cloudroutes-pc-commons';
 import type { ApiRecord } from '@sdkwork/cloudroutes-pc-commons/runtime';
 import { MarketingBatchStatusBadge, MarketingStatusBadge } from '../components/MarketingDrawer';
 import { MarketingInlineAlert } from '../components/MarketingInlineAlert';
 import { MarketingListView, type MarketingColumn, type MarketingLoadParams } from '../components/MarketingListView';
 import { marketingEnumLabel } from '../components/MarketingValueBadge';
+import { CopyablePromotionCodeCell } from '../components/CopyablePromotionCodeCell';
+import { CopyablePromotionCode } from '../components/CopyablePromotionCode';
 import {
   backendDisablePromotionBatchCodes,
   backendExportPromotionBatchCodes,
   backendPromotionCodeBatchesList,
   backendPromotionCodesList,
+  backendRevealPromotionCode,
   formatMarketingInteger,
-  MARKETING_EMPTY_VALUE,
   readMarketingProblemTraceId,
 } from '../marketingService';
 import { buildCsvText, downloadMarketingCsv } from '../marketingCsv';
@@ -30,6 +36,15 @@ interface BatchExportNotice {
 interface BatchExportError {
   message: string;
   traceId: string | null;
+}
+
+/** 受审计揭示的完整券码（`codes.reveals.create`）；只在揭示面板中出现。 */
+interface RevealedBatchCode {
+  codeId: string;
+  codeNo: string;
+  code: string;
+  /** 触发行的脱敏券码，用于面板文案与可访问名称。 */
+  rowLabel: string;
 }
 
 /** 批量停用结果：计数是 int64 字符串，原样保存，展示时再格式化。 */
@@ -55,6 +70,10 @@ export function BatchCodesPage({ batchId }: { batchId: string }) {
   const [isDisabling, setIsDisabling] = useState(false);
   const [disableNotice, setDisableNotice] = useState<BatchDisableNotice | null>(null);
   const [disableError, setDisableError] = useState<BatchExportError | null>(null);
+  /** 券码列「点击复制明文」在途的行；与揭示共享同一受审计接口。 */
+  const [copyingCodeId, setCopyingCodeId] = useState<string | null>(null);
+  const [copyNotice, setCopyNotice] = useState<string | null>(null);
+  const [revealed, setRevealed] = useState<RevealedBatchCode | null>(null);
   const exportButtonRef = useRef<HTMLButtonElement>(null);
   const exportConfirmButtonRef = useRef<HTMLButtonElement>(null);
   const exportDialogTitleId = useId();
@@ -113,6 +132,50 @@ export function BatchCodesPage({ batchId }: { batchId: string }) {
       status: params.status,
       codeBatchId: batchId,
     }), [batchId]);
+
+  /**
+   * 列表券码列点击即复制完整明文（与券码查询同一契约）。
+   *
+   * 完整券码只能来自受审计的 `codes.reveals.create`：一次点击 = 一次揭示 +
+   * 写入剪贴板，明文不进入列表 DOM、不落到页面状态。剪贴板不可用时退化为
+   * 打开揭示面板，让运营仍能手动复制，而不是静默失败。
+   */
+  const handleCopyFullCode = async (record: ApiRecord) => {
+    const codeId = String(record['id'] ?? '').trim();
+    if (!codeId || copyingCodeId !== null) {
+      return;
+    }
+    const rowLabel =
+      String(record['codeMasked'] ?? '').trim() || String(record['codeNo'] ?? '').trim();
+    setCopyingCodeId(codeId);
+    setCopyNotice(null);
+    setDisableError(null);
+    try {
+      const result = await backendRevealPromotionCode(codeId);
+      const copied = await copyTextToClipboard(result.code);
+      if (copied.ok) {
+        setCopyNotice(t(
+          'admin.marketing.promotions.codes.copyFullSuccess',
+          'Full code for row {{code}} copied to the clipboard. This access has been recorded in the audit log.',
+          { code: rowLabel },
+        ));
+        return;
+      }
+      setRevealed({ codeId, codeNo: result.codeNo, code: result.code, rowLabel });
+      setCopyNotice(copied.message);
+    } catch (cause) {
+      setDisableError({
+        message: resolveProblemMessage(
+          cause,
+          t,
+          t('admin.marketing.promotions.codes.revealError', 'Failed to reveal the code'),
+        ),
+        traceId: readMarketingProblemTraceId(cause),
+      });
+    } finally {
+      setCopyingCodeId(null);
+    }
+  };
 
   const openExportDialog = () => {
     setExportError(null);
@@ -215,15 +278,30 @@ export function BatchCodesPage({ batchId }: { batchId: string }) {
     { key: 'codeNo', label: t('admin.col.codeNo', 'Code No') },
     {
       // 券码列只展示后端脱敏值；完整码即便仍在列表响应里也不进入 DOM。
+      // 点击单元格 = 一次受审计的揭示 + 写入剪贴板，与券码查询完全一致。
       key: 'codeMasked',
       label: t('admin.col.code', 'Code'),
       render: (_value, record) => {
         const masked = String(record['codeMasked'] ?? '').trim();
         const last4 = String(record['codeLast4'] ?? '').trim();
+        const codeId = String(record['id'] ?? '').trim();
         return (
-          <span className="tabular-nums" title={last4 || undefined}>
-            {masked || MARKETING_EMPTY_VALUE}
-          </span>
+          <CopyablePromotionCodeCell
+            masked={masked}
+            maskedTitle={last4 || undefined}
+            copyAria={t(
+              'admin.marketing.promotions.codes.copyFullAria',
+              'Copy full code for row {{code}}',
+              { code: masked },
+            )}
+            disabledTitle={t(
+              'admin.marketing.promotions.codes.copyFullUnavailable',
+              'Copying the full code is unavailable because this row has no code id',
+            )}
+            disabled={!codeId}
+            busy={codeId !== '' && copyingCodeId === codeId}
+            onClick={() => void handleCopyFullCode(record)}
+          />
         );
       },
     },
@@ -351,6 +429,66 @@ export function BatchCodesPage({ batchId }: { batchId: string }) {
         )}
         banner={(
           <>
+            {copyNotice ? (
+              <MarketingInlineAlert
+                tone="success"
+                message={copyNotice}
+                onDismiss={() => setCopyNotice(null)}
+              />
+            ) : null}
+            {revealed ? (
+              <section
+                role="dialog"
+                aria-modal="false"
+                aria-label={t(
+                  'admin.marketing.promotions.codes.revealedTitle',
+                  'Revealed code {{codeNo}}',
+                  { codeNo: revealed.codeNo },
+                )}
+                className="shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 dark:border-white/10 dark:bg-white/5"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                      {t(
+                        'admin.marketing.promotions.codes.revealedTitle',
+                        'Revealed code {{codeNo}}',
+                        { codeNo: revealed.codeNo },
+                      )}
+                    </p>
+                    <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
+                      {t(
+                        'admin.marketing.promotions.codes.auditNotice',
+                        'This access has been recorded in the audit log.',
+                      )}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setRevealed(null)}
+                    aria-label={t(
+                      'admin.marketing.promotions.codes.closeReveal',
+                      'Close revealed code for code {{code}}',
+                      { code: revealed.rowLabel },
+                    )}
+                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-slate-400 hover:bg-white/60 hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-lobster-500 dark:hover:bg-white/10 dark:hover:text-white"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 dark:border-white/10 dark:bg-[#171717]">
+                  <CopyablePromotionCode
+                    code={revealed.code}
+                    masked={false}
+                    label={t(
+                      'admin.marketing.promotions.codes.copyRevealed',
+                      'Copy full code for code {{code}}',
+                      { code: revealed.rowLabel },
+                    )}
+                  />
+                </div>
+              </section>
+            ) : null}
             {disableError ? (
               <MarketingInlineAlert
                 tone="danger"

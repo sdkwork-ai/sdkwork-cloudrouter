@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   backendExtendPromotionUserCoupon,
   backendPromotionUserCouponsList,
+  backendRevealPromotionUserCouponCode,
   backendVoidPromotionUserCoupon,
   formatMarketingTimestamp,
   toDatetimeLocal,
@@ -41,6 +42,7 @@ vi.mock('../marketingService', async (importOriginal) => {
     backendPromotionUserCouponsList: vi.fn(),
     backendVoidPromotionUserCoupon: vi.fn(),
     backendExtendPromotionUserCoupon: vi.fn(),
+    backendRevealPromotionUserCouponCode: vi.fn(),
   };
 });
 
@@ -65,10 +67,16 @@ const redeemedCoupon = {
   redeemedAt: '2026-11-01T00:00:00.000Z',
 };
 
+const writeText = vi.fn<(value: string) => Promise<void>>();
+
 beforeEach(() => {
+  writeText.mockReset();
+  writeText.mockResolvedValue(undefined);
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
   vi.mocked(backendPromotionUserCouponsList).mockReset();
   vi.mocked(backendVoidPromotionUserCoupon).mockReset();
   vi.mocked(backendExtendPromotionUserCoupon).mockReset();
+  vi.mocked(backendRevealPromotionUserCouponCode).mockReset();
   vi.mocked(backendPromotionUserCouponsList).mockResolvedValue({
     items: [claimedCoupon],
     pageInfo,
@@ -78,6 +86,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  Reflect.deleteProperty(navigator, 'clipboard');
 });
 
 const voidRowButton = 'Void coupon CP-1';
@@ -250,5 +259,59 @@ describe('UserCouponsPage extend', () => {
     expect(alert).toHaveTextContent('trace-extend-409');
     expect(screen.getByRole('button', { name: 'Copy trace ID' })).toBeInTheDocument();
     expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+  });
+});
+
+describe('UserCouponsPage click-to-copy full code', () => {
+  const FULL_CODE = 'WELCOME2026VIP0001';
+  const copyCellName = 'Copy full code for coupon CP-1';
+
+  it('reveals the coupon code through the audited operation and copies it without rendering it', async () => {
+    vi.mocked(backendRevealPromotionUserCouponCode).mockResolvedValue({
+      codeNo: 'CP-1',
+      code: FULL_CODE,
+    });
+    render(<UserCouponsPage />);
+
+    fireEvent.click(await screen.findByRole('button', { name: copyCellName }));
+
+    await waitFor(() => expect(backendRevealPromotionUserCouponCode).toHaveBeenCalledWith('uc1'));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(FULL_CODE));
+    expect(await screen.findByText(
+      `Full code for row WELC****0001 copied to the clipboard. This access has been recorded in the audit log.`,
+    )).toBeInTheDocument();
+    // 完整券码不进入列表 DOM，也不需要打开揭示面板。
+    expect(document.body.textContent).not.toContain(FULL_CODE);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByText('WELC****0001')).toBeInTheDocument();
+  });
+
+  it('surfaces a reveal problem with a copyable traceId and copies nothing', async () => {
+    vi.mocked(backendRevealPromotionUserCouponCode).mockRejectedValue({
+      problem: { detail: 'Reveal is not permitted', traceId: 'trace-coupon-reveal' },
+    });
+    render(<UserCouponsPage />);
+
+    fireEvent.click(await screen.findByRole('button', { name: copyCellName }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Reveal is not permitted');
+    expect(alert).toHaveTextContent('trace-coupon-reveal');
+    expect(writeText).not.toHaveBeenCalled();
+  });
+
+  it('falls back to the audited reveal panel when the clipboard is unavailable', async () => {
+    vi.mocked(backendRevealPromotionUserCouponCode).mockResolvedValue({
+      codeNo: 'CP-1',
+      code: FULL_CODE,
+    });
+    writeText.mockRejectedValue(new DOMException('denied', 'NotAllowedError'));
+    render(<UserCouponsPage />);
+
+    fireEvent.click(await screen.findByRole('button', { name: copyCellName }));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent(FULL_CODE);
+    expect(dialog).toHaveTextContent('This access has been recorded in the audit log.');
   });
 });

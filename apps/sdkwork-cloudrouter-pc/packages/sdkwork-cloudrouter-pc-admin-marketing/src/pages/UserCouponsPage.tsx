@@ -1,7 +1,11 @@
 import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Ban, CalendarClock } from 'lucide-react';
-import { ConfirmDialog, resolveProblemMessage } from '@sdkwork/cloudroutes-pc-commons';
+import { Ban, CalendarClock, X } from 'lucide-react';
+import {
+  ConfirmDialog,
+  copyTextToClipboard,
+  resolveProblemMessage,
+} from '@sdkwork/cloudroutes-pc-commons';
 import type { ApiRecord } from '@sdkwork/cloudroutes-pc-commons/runtime';
 import { MarketingListView, type MarketingColumn, type MarketingStatusOption } from '../components/MarketingListView';
 import { MarketingStatusBadge, marketingEnumLabel } from '../components/MarketingValueBadge';
@@ -10,9 +14,12 @@ import {
   MarketingIconActionButton,
   MarketingTableActions,
 } from '../components/MarketingPageControls';
+import { CopyablePromotionCodeCell } from '../components/CopyablePromotionCodeCell';
+import { CopyablePromotionCode } from '../components/CopyablePromotionCode';
 import {
   backendExtendPromotionUserCoupon,
   backendPromotionUserCouponsList,
+  backendRevealPromotionUserCouponCode,
   backendVoidPromotionUserCoupon,
   formatMarketingTimestamp,
   MARKETING_EMPTY_VALUE,
@@ -57,6 +64,15 @@ type UserCouponPendingAction =
 /** 页面级或对话框内的失败：人类可读原因 + 可复制的 traceId。 */
 type UserCouponActionError = { message: string; traceId: string | null };
 
+/** 受审计揭示的完整钱包券码（`userCoupons.reveals.create`）。 */
+interface RevealedCouponCode {
+  userCouponId: string;
+  couponNo: string;
+  code: string;
+  /** 触发行的脱敏券码，用于面板文案与可访问名称。 */
+  rowLabel: string;
+}
+
 /** 交互对象的可读名称：优先券号，缺失时回退记录 id。 */
 function readUserCouponLabel(record: ApiRecord): string {
   const couponNo = String(record['couponNo'] ?? '').trim();
@@ -82,6 +98,9 @@ export function UserCouponsPage() {
   const [pageError, setPageError] = useState<UserCouponActionError | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isActionBusy, setIsActionBusy] = useState(false);
+  /** 券码列「点击复制明文」在途的行；与揭示共享同一受审计接口。 */
+  const [copyingCouponId, setCopyingCouponId] = useState<string | null>(null);
+  const [revealed, setRevealed] = useState<RevealedCouponCode | null>(null);
   const reasonFieldId = useId();
   const reasonHintId = useId();
   const expiryFieldId = useId();
@@ -96,6 +115,56 @@ export function UserCouponsPage() {
   }, [successMessage]);
 
   const refresh = () => setRefreshKey((current) => current + 1);
+
+  /**
+   * 领取记录的券码列点击即复制完整明文（与券码查询同一契约）。
+   *
+   * 完整钱包券码只能来自受审计的 `userCoupons.reveals.create`：一次点击 =
+   * 一次揭示 + 写入剪贴板，明文不进入列表 DOM、不落到页面状态。剪贴板不可用时
+   * 退化为打开揭示面板，让运营仍能手动复制，而不是静默失败。
+   */
+  const handleCopyFullCode = async (record: ApiRecord) => {
+    const userCouponId = String(record['id'] ?? '').trim();
+    if (!userCouponId || copyingCouponId !== null) {
+      return;
+    }
+    const rowLabel =
+      String(record['couponCode'] ?? '').trim() || readUserCouponLabel(record);
+    setCopyingCouponId(userCouponId);
+    setPageError(null);
+    setSuccessMessage(null);
+    setRevealed(null);
+    try {
+      const result = await backendRevealPromotionUserCouponCode(userCouponId);
+      const copied = await copyTextToClipboard(result.code);
+      if (copied.ok) {
+        setSuccessMessage(t(
+          'admin.marketing.promotions.codes.copyFullSuccess',
+          'Full code for row {{code}} copied to the clipboard. This access has been recorded in the audit log.',
+          { code: rowLabel },
+        ));
+        return;
+      }
+      setRevealed({
+        userCouponId,
+        couponNo: result.codeNo,
+        code: result.code,
+        rowLabel,
+      });
+      setPageError({ message: copied.message, traceId: null });
+    } catch (cause) {
+      setPageError({
+        message: resolveProblemMessage(
+          cause,
+          t,
+          t('admin.marketing.promotions.codes.revealError', 'Failed to reveal the code'),
+        ),
+        traceId: readMarketingProblemTraceId(cause),
+      });
+    } finally {
+      setCopyingCouponId(null);
+    }
+  };
 
   const openVoidDialog = (record: ApiRecord) => {
     setPageError(null);
@@ -261,7 +330,33 @@ export function UserCouponsPage() {
 
   const columns: MarketingColumn<ApiRecord>[] = [
     { key: 'couponNo', label: t('admin.col.coupon', 'Coupon') },
-    { key: 'couponCode', label: t('admin.col.code', 'Code') },
+    {
+      // 券码列只展示后端脱敏值；点击单元格 = 一次受审计的揭示 + 写入剪贴板，
+      // 与券码查询完全一致。完整券码不进入列表 DOM。
+      key: 'couponCode',
+      label: t('admin.col.code', 'Code'),
+      render: (_value, record) => {
+        const masked = String(record['couponCode'] ?? '').trim();
+        const userCouponId = String(record['id'] ?? '').trim();
+        return (
+          <CopyablePromotionCodeCell
+            masked={masked}
+            copyAria={t(
+              'admin.marketing.promotions.userCoupons.copyFullAria',
+              'Copy full code for coupon {{code}}',
+              { code: readUserCouponLabel(record) },
+            )}
+            disabledTitle={t(
+              'admin.marketing.promotions.userCoupons.copyFullUnavailable',
+              'Copying the full code is unavailable because this row has no coupon id',
+            )}
+            disabled={!userCouponId}
+            busy={userCouponId !== '' && copyingCouponId === userCouponId}
+            onClick={() => void handleCopyFullCode(record)}
+          />
+        );
+      },
+    },
     { key: 'ownerUserId', label: t('admin.col.user', 'User') },
     { key: 'stockId', label: t('admin.col.stock', 'Stock'), render: (value) => stockNames[String(value)] || String(value) },
     { key: 'offerId', label: t('admin.col.offer', 'Offer'), render: (value) => offerNames[String(value)] || String(value) },
@@ -306,19 +401,77 @@ export function UserCouponsPage() {
         exportable
         exportFileName="claim-records.csv"
         refreshKey={refreshKey}
-        banner={pageError ? (
-          <MarketingInlineAlert
-            message={pageError.message}
-            traceId={pageError.traceId}
-            onDismiss={() => setPageError(null)}
-          />
-        ) : successMessage ? (
-          <MarketingInlineAlert
-            tone="success"
-            message={successMessage}
-            onDismiss={() => setSuccessMessage(null)}
-          />
-        ) : null}
+        banner={(
+          <>
+            {pageError ? (
+              <MarketingInlineAlert
+                message={pageError.message}
+                traceId={pageError.traceId}
+                onDismiss={() => setPageError(null)}
+              />
+            ) : null}
+            {successMessage ? (
+              <MarketingInlineAlert
+                tone="success"
+                message={successMessage}
+                onDismiss={() => setSuccessMessage(null)}
+              />
+            ) : null}
+            {revealed ? (
+              <section
+                role="dialog"
+                aria-modal="false"
+                aria-label={t(
+                  'admin.marketing.promotions.codes.revealedTitle',
+                  'Revealed code {{codeNo}}',
+                  { codeNo: revealed.couponNo },
+                )}
+                className="shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 dark:border-white/10 dark:bg-white/5"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                      {t(
+                        'admin.marketing.promotions.codes.revealedTitle',
+                        'Revealed code {{codeNo}}',
+                        { codeNo: revealed.couponNo },
+                      )}
+                    </p>
+                    <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
+                      {t(
+                        'admin.marketing.promotions.codes.auditNotice',
+                        'This access has been recorded in the audit log.',
+                      )}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setRevealed(null)}
+                    aria-label={t(
+                      'admin.marketing.promotions.codes.closeReveal',
+                      'Close revealed code for code {{code}}',
+                      { code: revealed.rowLabel },
+                    )}
+                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-slate-400 hover:bg-white/60 hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-lobster-500 dark:hover:bg-white/10 dark:hover:text-white"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 dark:border-white/10 dark:bg-[#171717]">
+                  <CopyablePromotionCode
+                    code={revealed.code}
+                    masked={false}
+                    label={t(
+                      'admin.marketing.promotions.codes.copyRevealed',
+                      'Copy full code for code {{code}}',
+                      { code: revealed.rowLabel },
+                    )}
+                  />
+                </div>
+              </section>
+            ) : null}
+          </>
+        )}
         rowActions={(record) => {
           const status = readUserCouponStatus(record);
           const blocked = !USER_COUPON_STOP_LOSS_STATUSES.has(status);

@@ -15,6 +15,7 @@ import {
   backendExportPromotionBatchCodes,
   backendPromotionCodeBatchesList,
   backendPromotionCodesList,
+  backendRevealPromotionCode,
 } from '../marketingService';
 import { BatchCodesPage } from './BatchCodesPage';
 
@@ -39,6 +40,7 @@ vi.mock('../marketingService', async (importOriginal) => {
     backendPromotionCodesList: vi.fn(),
     backendExportPromotionBatchCodes: vi.fn(),
     backendDisablePromotionBatchCodes: vi.fn(),
+    backendRevealPromotionCode: vi.fn(),
   };
 });
 
@@ -102,9 +104,14 @@ const createObjectURLMock = vi.fn((blob: MockBlob) => {
   return 'blob:mock';
 });
 
+const writeText = vi.fn<(value: string) => Promise<void>>();
+
 beforeEach(() => {
   exportedCsv = [];
   downloadedFiles = [];
+  writeText.mockReset();
+  writeText.mockResolvedValue(undefined);
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
   createObjectURLMock.mockClear();
   Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: createObjectURLMock });
   Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() });
@@ -116,6 +123,7 @@ beforeEach(() => {
   vi.mocked(backendPromotionCodesList).mockReset();
   vi.mocked(backendExportPromotionBatchCodes).mockReset();
   vi.mocked(backendDisablePromotionBatchCodes).mockReset();
+  vi.mocked(backendRevealPromotionCode).mockReset();
   vi.mocked(backendPromotionCodeBatchesList).mockResolvedValue({ items: [batch], pageInfo } as never);
   vi.mocked(backendPromotionCodesList).mockResolvedValue({ items: codeRows, pageInfo } as never);
 });
@@ -124,6 +132,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  Reflect.deleteProperty(navigator, 'clipboard');
   Reflect.deleteProperty(URL, 'createObjectURL');
   Reflect.deleteProperty(URL, 'revokeObjectURL');
 });
@@ -143,6 +152,35 @@ describe('BatchCodesPage list rendering', () => {
 });
 
 describe('BatchCodesPage masked export', () => {
+  it('copies a row’s full code through the audited reveal on click', async () => {
+    vi.mocked(backendRevealPromotionCode).mockResolvedValue({ codeNo: 'CN-1', code: FULL_CODE });
+    render(<BatchCodesPage batchId={BATCH_ID} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: `Copy full code for row ${MASKED_CODE}` }));
+
+    await waitFor(() => expect(backendRevealPromotionCode).toHaveBeenCalledWith('c1'));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(FULL_CODE));
+    expect(await screen.findByText(
+      `Full code for row ${MASKED_CODE} copied to the clipboard. This access has been recorded in the audit log.`,
+    )).toBeInTheDocument();
+    // 完整券码不进入列表 DOM。
+    expect(document.body.textContent).not.toContain(FULL_CODE);
+  });
+
+  it('explains a reveal failure with a copyable traceId and copies nothing', async () => {
+    vi.mocked(backendRevealPromotionCode).mockRejectedValue({
+      problem: { detail: 'Reveal is not permitted', traceId: 'trace-batch-reveal' },
+    });
+    render(<BatchCodesPage batchId={BATCH_ID} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: `Copy full code for row ${MASKED_CODE}` }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Reveal is not permitted');
+    expect(alert).toHaveTextContent('trace-batch-reveal');
+    expect(writeText).not.toHaveBeenCalled();
+  });
+
   it('keeps the ordinary CSV export masked and offers no client-side full-code export', async () => {
     render(<BatchCodesPage batchId={BATCH_ID} />);
 
