@@ -37,6 +37,7 @@ export * from './media-resource.ts';
 export * from './model-catalog-identity.ts';
 export * from './reference-sidebar-groups.ts';
 export * from './documents-reference-runtime-adapter.ts';
+export { useAssignableRoles, type AssignableRole } from './assignable-roles.ts';
 export * from './documents-admin-client.ts';
 export * from './public-documents-client.ts';
 export * from './share-url.ts';

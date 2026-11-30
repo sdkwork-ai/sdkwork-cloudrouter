@@ -2,6 +2,7 @@ import { useMemo, type ReactNode } from 'react';
 
 import {
   AdminCategoriesPage,
+  McpFeaturedPage as McpFeaturedPageBlock,
   AdminServerDetailPage,
   AdminServersPage,
   McpAdminRouteProvider,
@@ -16,6 +17,7 @@ import {
   getSdkworkMcpAppSdkClient,
   readPortalRoleCodes,
 } from '@sdkwork/cloudroutes-pc-commons/runtime';
+import { useAssignableRoles } from '@sdkwork/cloudroutes-pc-commons';
 
 /**
  * Base path of the MCP admin server list inside this host.
@@ -59,10 +61,14 @@ function McpAdminClientsProvider({ children }: { children: ReactNode }) {
  * `@sdkwork/mcp-pc-admin`.
  */
 export function McpServersAdminPage() {
+  const { roles: assignableRoles } = useAssignableRoles();
   return (
     <McpAdminClientsProvider>
       <McpAdminRouteProvider serversBasePath={MCP_ADMIN_SERVERS_BASE_PATH}>
-        <AdminServersPage roleCodes={readPortalRoleCodes()} />
+        <AdminServersPage
+          roleCodes={readPortalRoleCodes()}
+          assignableRoles={assignableRoles}
+        />
       </McpAdminRouteProvider>
     </McpAdminClientsProvider>
   );
@@ -74,10 +80,11 @@ export function McpServersAdminPage() {
  * {@link McpServersAdminPage} resolve through the same base path.
  */
 export function McpServerDetailAdminPage() {
+  const { roles: assignableRoles } = useAssignableRoles();
   return (
     <McpAdminClientsProvider>
       <McpAdminRouteProvider serversBasePath={MCP_ADMIN_SERVERS_BASE_PATH}>
-        <AdminServerDetailPage />
+        <AdminServerDetailPage assignableRoles={assignableRoles} />
       </McpAdminRouteProvider>
     </McpAdminClientsProvider>
   );
@@ -92,6 +99,16 @@ export function McpCategoriesAdminPage() {
     <McpAdminClientsProvider>
       <McpAdminRouteProvider serversBasePath={MCP_ADMIN_SERVERS_BASE_PATH}>
         <AdminCategoriesPage />
+      </McpAdminRouteProvider>
+    </McpAdminClientsProvider>
+  );
+}
+
+export function McpFeaturedPage() {
+  return (
+    <McpAdminClientsProvider>
+      <McpAdminRouteProvider serversBasePath={MCP_ADMIN_SERVERS_BASE_PATH}>
+        <McpFeaturedPageBlock />
       </McpAdminRouteProvider>
     </McpAdminClientsProvider>
   );

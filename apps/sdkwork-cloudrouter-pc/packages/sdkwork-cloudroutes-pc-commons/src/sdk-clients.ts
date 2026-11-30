@@ -90,6 +90,11 @@ import { SdkworkBackendClient as McpBackendClient } from '@sdkwork/mcp-backend-s
 import { SdkworkBackendClient as MemoryBackendClient } from '@sdkwork/memory-backend-sdk';
 import { SdkworkBackendClient as PluginsBackendClient } from '@sdkwork/plugins-backend-sdk';
 import {
+  createPluginsAppClient,
+  type SdkworkPluginsAppClient,
+  type SdkworkAppConfig as SdkworkPluginsAppConfig,
+} from '@sdkwork/plugins-app-sdk';
+import {
   createClient as createMcpAppSdkClient,
   type SdkworkAppConfig as SdkworkMcpAppConfig,
   type SdkworkMcpAppClient as McpAppClient,
@@ -556,6 +561,13 @@ export interface SdkworkSkillsAppSdkClientOptions {
   timeout?: number;
 }
 
+export interface SdkworkPluginsAppSdkClientOptions {
+  appBaseUrl?: string;
+  platform?: string;
+  tokenManager?: AuthTokenManager;
+  timeout?: number;
+}
+
 export interface SdkworkMcpAppSdkClientOptions {
   appBaseUrl?: string;
   platform?: string;
@@ -665,6 +677,7 @@ export type SdkworkMemoryAppSdkClient = SdkworkMemoryAppClient;
 export type SdkworkCommunityAppSdkClient = SdkworkCommunityAppClient;
 export type SdkworkPromptsAppSdkClient = PromptsAppClient;
 export type SdkworkSkillsAppSdkClient = SkillsAppClient;
+export type SdkworkPluginsAppSdkClient = SdkworkPluginsAppClient;
 export type SdkworkMcpAppSdkClient = McpAppClient;
 export type SdkworkAgentAppSdkClient = SdkworkAgentAppClient;
 export type SdkworkAssetsAppSdkClient = SdkworkAssetsAppClient;
@@ -798,6 +811,7 @@ let deploymentsAppClient: SdkworkDeployAppClient | null = null;
 let appstoreAppClient: SdkworkAppstoreAppClient | null = null;
 let promptsAppClient: PromptsAppClient | null = null;
 let skillsAppClient: SkillsAppClient | null = null;
+let pluginsAppClient: SdkworkPluginsAppClient | null = null;
 let mcpAppClient: McpAppClient | null = null;
 let agentAppClient: SdkworkAgentAppClient | null = null;
 let assetsAppClient: SdkworkAssetsAppClient | null = null;
@@ -888,6 +902,14 @@ export function createSdkworkSkillsAppSdkClient(
   options: SdkworkSkillsAppSdkClientOptions = {},
 ): SkillsAppClient {
   return attachCloudRouterSdkSessionAuthBoundary(createSkillsAppSdkClient(buildSkillsAppConfig(options)));
+}
+
+export function createSdkworkPluginsAppSdkClient(
+  options: SdkworkPluginsAppSdkClientOptions = {},
+): SdkworkPluginsAppClient {
+  return attachCloudRouterSdkSessionAuthBoundary(
+    createPluginsAppClient(buildPluginsAppConfig(options)),
+  );
 }
 
 export function createSdkworkMcpAppSdkClient(
@@ -1661,6 +1683,18 @@ export function getSdkworkSkillsAppSdkClient(
   return skillsAppClient;
 }
 
+export function getSdkworkPluginsAppSdkClient(
+  options: SdkworkPluginsAppSdkClientOptions = {},
+): SdkworkPluginsAppSdkClient {
+  if (hasRuntimeOverrides(options)) {
+    return createSdkworkPluginsAppSdkClient(options);
+  }
+  if (!pluginsAppClient) {
+    pluginsAppClient = createSdkworkPluginsAppSdkClient();
+  }
+  return pluginsAppClient;
+}
+
 export function getSdkworkMcpAppSdkClient(
   options: SdkworkMcpAppSdkClientOptions = {},
 ): SdkworkMcpAppSdkClient {
@@ -2194,6 +2228,7 @@ function resetCloudRouterSdkClientCaches(): void {
   agentBackendClient = null;
   promptsBackendClient = null;
   skillsAppClient = null;
+  pluginsAppClient = null;
   mcpAppClient = null;
   skillsBackendClient = null;
   mcpBackendClient = null;
@@ -2576,6 +2611,15 @@ function buildSkillsAppConfig(options: SdkworkSkillsAppSdkClientOptions): Sdkwor
   return buildDependencyAppConfig(options, 'VITE_SDKWORK_SKILLS_APP_API_BASE_URL') as SdkworkSkillsAppConfig;
 }
 
+function buildPluginsAppConfig(
+  options: SdkworkPluginsAppSdkClientOptions,
+): SdkworkPluginsAppConfig {
+  return buildDependencyAppConfig(
+    options,
+    'VITE_SDKWORK_PLUGINS_APP_API_BASE_URL',
+  ) as SdkworkPluginsAppConfig;
+}
+
 function buildMcpAppConfig(options: SdkworkMcpAppSdkClientOptions): SdkworkMcpAppConfig {
   return buildDependencyAppConfig(options, 'VITE_SDKWORK_MCP_APP_API_BASE_URL') as SdkworkMcpAppConfig;
 }
@@ -2789,6 +2833,7 @@ function hasRuntimeOverrides(
     | SdkworkCommunityAppSdkClientOptions
     | SdkworkPromptsAppSdkClientOptions
     | SdkworkSkillsAppSdkClientOptions
+    | SdkworkPluginsAppSdkClientOptions
     | SdkworkMcpAppSdkClientOptions
     | SdkworkAgentAppSdkClientOptions
     | SdkworkAssetsAppSdkClientOptions

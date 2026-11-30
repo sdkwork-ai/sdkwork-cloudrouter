@@ -300,6 +300,7 @@ test("admin sidebar nests skills, connectors, plugins, and agents under the AI f
   assert.ok(skillGroup, "skill management group must exist");
   assert.deepEqual(skillGroup.items.map((item) => item.path), [
     "/admin/skill/categories",
+    "/admin/skill/featured",
     "/admin/skill",
   ]);
 
@@ -307,6 +308,7 @@ test("admin sidebar nests skills, connectors, plugins, and agents under the AI f
   assert.ok(connectorGroup, "connector management group must exist");
   assert.deepEqual(connectorGroup.items.map((item) => item.path), [
     "/admin/connector/categories",
+    "/admin/connector/featured",
     "/admin/connector",
   ]);
 
@@ -314,6 +316,7 @@ test("admin sidebar nests skills, connectors, plugins, and agents under the AI f
   assert.ok(pluginGroup, "plugin management group must exist");
   assert.deepEqual(pluginGroup.items.map((item) => item.path), [
     "/admin/plugin/categories",
+    "/admin/plugin/featured",
     "/admin/plugin",
   ]);
 
@@ -321,6 +324,7 @@ test("admin sidebar nests skills, connectors, plugins, and agents under the AI f
   assert.ok(agentGroup, "agent management group must exist");
   assert.deepEqual(agentGroup.items.map((item) => item.path), [
     "/admin/agent/categories",
+    "/admin/agent/featured",
     "/admin/agent",
   ]);
 
@@ -446,4 +450,3 @@ test("data center is an additive header module that owns only /admin/data", () =
   const visiblePaths = getFilteredAdminModuleMenu("dataCenter", ["cloudrouter.admin.access"]);
   assert.equal(visiblePaths.groups.length, dataCenterMenu.groups.length);
 });
-

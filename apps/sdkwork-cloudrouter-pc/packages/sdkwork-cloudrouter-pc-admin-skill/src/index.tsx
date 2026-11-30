@@ -1,6 +1,9 @@
 import { useMemo, type ReactNode } from 'react';
 
-import { AdminSkillsPage } from '@sdkwork/skills-pc-admin';
+import {
+  AdminSkillsPage,
+  SkillsFeaturedPage as SkillsFeaturedPageBlock,
+} from '@sdkwork/skills-pc-admin';
 import { SkillCategoriesPage } from '@sdkwork/skills-pc-admin-skill';
 import {
   SkillsClientsProvider,
@@ -12,6 +15,7 @@ import {
   getSkillsBackendSdkClient,
   readPortalRoleCodes,
 } from '@sdkwork/cloudroutes-pc-commons/runtime';
+import { useAssignableRoles } from '@sdkwork/cloudroutes-pc-commons';
 
 /**
  * Builds the Skills client inventory from the host runtime.
@@ -65,11 +69,13 @@ export function SkillsAdminPage({
   // permission check. A host that does not pass them gets the signed-in
   // operator's roles instead of an empty list, which would read as "no role".
   const effectiveRoleCodes = roleCodes ?? readPortalRoleCodes();
+  const { roles: assignableRoles } = useAssignableRoles();
   return (
     <SkillsAdminClientsProvider>
       <AdminSkillsPage
         grantedPermissions={grantedPermissions}
         roleCodes={effectiveRoleCodes}
+        assignableRoles={assignableRoles}
         initialEditPackageId={initialEditPackageId}
       />
     </SkillsAdminClientsProvider>
@@ -88,6 +94,14 @@ export function SkillCategoriesAdminPage() {
   return (
     <SkillsAdminClientsProvider>
       <SkillCategoriesPage />
+    </SkillsAdminClientsProvider>
+  );
+}
+
+export function SkillsFeaturedPage() {
+  return (
+    <SkillsAdminClientsProvider>
+      <SkillsFeaturedPageBlock />
     </SkillsAdminClientsProvider>
   );
 }

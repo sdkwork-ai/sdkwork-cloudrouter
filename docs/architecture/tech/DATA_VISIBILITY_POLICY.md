@@ -154,7 +154,7 @@ SQL 谓词由 `data_visibility::role_restricted_predicate` 生成：
 
 ## 8. 目录接入清单
 
-每个目录（技能、MCP、插件、Agent）必须完成：
+技能、MCP、插件三个目录必须完成完整的规范化接入：
 
 1. 迁移：策略表、授予表、`role_restricted` 列、回填旧授予、删除旧列。
 2. 仓储：列表/详情策略谓词；授予替换与聚合；策略读写。
@@ -163,6 +163,13 @@ SQL 谓词由 `data_visibility::role_restricted_predicate` 生成：
 5. 管理端 UI：开关、可见范围、可见角色、列。
 6. 测试：策略关闭/开启、空角色、授予命中/未命中、跨租户隔离、并发版本冲突。
 
+Agent 目录按“对齐行为”接入：
+
+- 已有 `ai_agent.allowed_role_codes` 继续作为授予存储（保留 GIN 索引）；
+- 新增 `agent_visibility_policy` 租户开关；
+- 消费列表按开关决定是否应用角色过滤，管理端列表与 owner 列表不受影响；
+- 后续如需要，可沿用本文件第 8 节的迁移模式把 Agent 授予迁移到规范化表。
+
 ## 9. 验收
 
 - 策略关闭：两个不同角色的用户看到相同目录集合。
@@ -170,3 +177,21 @@ SQL 谓词由 `data_visibility::role_restricted_predicate` 生成：
 - 客户端伪造 `role_codes` 不影响结果。
 - 角色变更后 ≤5s 生效；策略变更后立即生效。
 - 列表分页的 `totalItems` 按过滤后的集合计数。
+
+## 10. 真实数据库验证
+
+以下验证在独立 PostgreSQL 16 实例上执行（`initdb` + 隔离 schema），
+环境变量分别使用各模块的 `SDKWORK_*_POSTGRES_URL`：
+
+| 目录 | 验证内容 | 结果 |
+|---|---|---|
+| 技能 | 基线 + `0005` 迁移 + 仓储契约（策略/授予/列表） | 通过 |
+| MCP | 基线 + `0005` 迁移 + 策略默认值/开关/版本冲突 | 通过 |
+| 插件 | 基线 + `0009` 迁移 + 插件创建/读取 + 来源迁移 | 通过 |
+| Agent | 基线 + `0014` 迁移 + 列表/计数在开关开/关下的过滤 | 通过 |
+
+真库验证同时暴露并修复了：
+
+- 技能安装 `enabled` 的 `bool` → `SMALLINT` 绑定错误；
+- 插件/MCP 授权聚合 `jsonb_agg(...)::text` 与 JSONB 解码不匹配；
+- 插件种子仍写入已删除的 `allowed_role_codes_json`。

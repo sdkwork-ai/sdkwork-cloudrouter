@@ -13,6 +13,7 @@ import {
   getSdkworkDriveAppSdkClient,
   readPortalRoleCodes,
 } from '@sdkwork/cloudroutes-pc-commons/runtime';
+import { useAssignableRoles } from '@sdkwork/cloudroutes-pc-commons';
 import { useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
@@ -51,6 +52,8 @@ export {
   readAgentVisibilityAgentId,
 } from './agentVisibilityRoute.ts';
 
+export { ExpertsFeaturedPage } from '@sdkwork/agents-pc-admin';
+
 /**
  * Cloud Router admin-console entry for agent management (`/admin/agent`).
  *
@@ -80,9 +83,16 @@ export function AgentsAdminPage() {
 export function AgentVisibilityAdminPage() {
   const [searchParams] = useSearchParams();
   const agentId = readAgentVisibilityAgentId(searchParams.toString());
+  const { roles: assignableRoles } = useAssignableRoles();
   // Remount per deep link, so navigating between two agents cannot leave the
   // previous agent's drawer state on screen.
-  return <AgentVisibilityBlock initialAgentId={agentId} key={agentId ?? 'catalog'} />;
+  return (
+    <AgentVisibilityBlock
+      initialAgentId={agentId}
+      assignableRoles={assignableRoles}
+      key={agentId ?? 'catalog'}
+    />
+  );
 }
 
 export {

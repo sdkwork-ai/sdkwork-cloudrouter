@@ -8462,6 +8462,9 @@ importers:
       '@sdkwork/payment-service':
         specifier: workspace:*
         version: link:../../../../../sdkwork-payment/apps/sdkwork-payment-common/packages/sdkwork-payment-service
+      '@sdkwork/plugins-app-sdk':
+        specifier: workspace:*
+        version: link:../../../../../sdkwork-plugins/sdks/sdkwork-plugins-app-sdk/sdkwork-plugins-app-sdk-typescript
       '@sdkwork/plugins-backend-sdk':
         specifier: workspace:*
         version: link:../../../../../sdkwork-plugins/sdks/sdkwork-plugins-backend-sdk/sdkwork-plugins-backend-sdk-typescript

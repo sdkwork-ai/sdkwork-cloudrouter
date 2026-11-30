@@ -3,8 +3,10 @@ import { configurePluginsAdminRuntime } from '@sdkwork/plugins-pc-admin/pluginsA
 import {
   getPluginsBackendSdkClient,
   getSdkworkDriveAppSdkClient,
+  getSdkworkPluginsAppSdkClient,
   readPortalRoleCodes,
 } from '@sdkwork/cloudroutes-pc-commons/runtime';
+import { useAssignableRoles } from '@sdkwork/cloudroutes-pc-commons';
 
 /**
  * Binds the host runtime once, as a side effect of loading this chunk.
@@ -23,6 +25,7 @@ import {
 configurePluginsAdminRuntime({
   getBackendSdkClient: getPluginsBackendSdkClient,
   getDriveSdkClient: getSdkworkDriveAppSdkClient,
+  getCatalogSdkClient: getSdkworkPluginsAppSdkClient,
 });
 
 /**
@@ -34,7 +37,18 @@ configurePluginsAdminRuntime({
  * the signed-in operator rather than a hard-coded list.
  */
 export function PluginsAdminPage() {
-  return <PluginsBlock roleCodes={readPortalRoleCodes()} />;
+  const { roles: assignableRoles } = useAssignableRoles();
+  return (
+    <PluginsBlock
+      roleCodes={readPortalRoleCodes()}
+      assignableRoles={assignableRoles}
+    />
+  );
 }
 
 export { PluginCategoriesAdminPage } from './PluginCategoriesAdminPage.tsx';
+
+export {
+  PluginsFeaturedPage,
+  type PluginsFeaturedPageProps,
+} from '@sdkwork/plugins-pc-admin';
