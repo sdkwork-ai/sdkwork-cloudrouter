@@ -53,6 +53,19 @@ export interface SkillsAdminPageProps {
 }
 
 /**
+ * Reads the Skill shelves, turning a backend without the capability into a
+ * readable message rather than a `Cannot read properties of undefined`
+ * TypeError when a deployment does not serve the shelves API.
+ */
+async function listSkillShelves(clients: SkillsClients) {
+  const featuredShelves = clients?.backend?.skills?.featuredShelves;
+  if (!featuredShelves) {
+    throw new Error('Skill featured shelves are unavailable in this deployment');
+  }
+  return listFeaturedShelves(clients, { pageSize: 200 });
+}
+
+/**
  * Featured-shelf port for the Skill catalog.
  *
  * The Skill shelf lives in sdkwork-skills (`featuredShelves` with scope
@@ -67,7 +80,7 @@ function useSkillFeaturedShelfPort(): FeaturedShelfPort {
     () => ({
       kindLabel: 'Skill',
       async listShelves(capability) {
-        const page = await listFeaturedShelves(clients, { pageSize: 200 });
+        const page = await listSkillShelves(clients);
         return page.items.map((shelf) => ({
           shelfCode: shelf.shelfCode,
           title: shelf.title,
@@ -76,7 +89,7 @@ function useSkillFeaturedShelfPort(): FeaturedShelfPort {
         }));
       },
       async appendToShelf(shelfCode, capability) {
-        const existing = (await listFeaturedShelves(clients, { pageSize: 200 })).items
+        const existing = (await listSkillShelves(clients)).items
           .find((shelf) => shelf.shelfCode === shelfCode);
         if (!existing) {
           throw new Error(`Featured shelf ${shelfCode} no longer exists`);

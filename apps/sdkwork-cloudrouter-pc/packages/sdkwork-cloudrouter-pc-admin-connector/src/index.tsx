@@ -57,6 +57,18 @@ function McpAdminClientsProvider({ children }: { children: ReactNode }) {
 }
 
 /**
+ * Reads the MCP shelves, turning a backend without the capability into a
+ * readable message rather than a `Cannot read properties of undefined`
+ * TypeError when a deployment does not serve the shelves API.
+ */
+async function listMcpShelves(clients: MCPClients) {
+  if (!clients?.backend?.mcp?.mcpAdmin?.listFeaturedShelves) {
+    throw new Error('MCP featured shelves are unavailable in this deployment');
+  }
+  return listAdminFeaturedShelves(clients, { pageSize: 200 });
+}
+
+/**
  * Featured-shelf port for the MCP catalog.
  *
  * MCP shelves live in sdkwork-mcp (`featuredShelves` with scope `mcp`) and the
@@ -69,7 +81,7 @@ function useMcpFeaturedShelfPort(): FeaturedShelfPort {
     () => ({
       kindLabel: 'MCP',
       async listShelves(capability) {
-        const page = await listAdminFeaturedShelves(clients, { pageSize: 200 });
+        const page = await listMcpShelves(clients);
         return page.items.map((shelf) => ({
           shelfCode: shelf.shelfCode,
           title: shelf.title,
@@ -78,7 +90,7 @@ function useMcpFeaturedShelfPort(): FeaturedShelfPort {
         }));
       },
       async appendToShelf(shelfCode, capability) {
-        const existing = (await listAdminFeaturedShelves(clients, { pageSize: 200 })).items
+        const existing = (await listMcpShelves(clients)).items
           .find((shelf) => shelf.shelfCode === shelfCode);
         if (!existing) {
           throw new Error(`Featured shelf ${shelfCode} no longer exists`);
