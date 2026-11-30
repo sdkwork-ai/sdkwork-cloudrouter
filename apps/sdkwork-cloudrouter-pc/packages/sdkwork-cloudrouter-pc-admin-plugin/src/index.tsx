@@ -1,5 +1,13 @@
 import { PluginsPage as PluginsBlock } from '@sdkwork/plugins-pc-admin';
-import { configurePluginsAdminRuntime } from '@sdkwork/plugins-pc-admin/pluginsAdminService';
+import {
+  configurePluginsAdminRuntime,
+  listFeaturedShelves as listPluginFeaturedShelves,
+  upsertFeaturedShelf as upsertPluginFeaturedShelf,
+} from '@sdkwork/plugins-pc-admin/pluginsAdminService';
+import {
+  CuratedRowActions,
+  type FeaturedShelfPort,
+} from '@sdkwork/cloudrouter-pc-admin-collection';
 import {
   getPluginsBackendSdkClient,
   getSdkworkDriveAppSdkClient,
@@ -7,6 +15,7 @@ import {
   readPortalRoleCodes,
 } from '@sdkwork/cloudroutes-pc-commons/runtime';
 import { useAssignableRoles } from '@sdkwork/cloudroutes-pc-commons';
+import { useMemo } from 'react';
 
 /**
  * Binds the host runtime once, as a side effect of loading this chunk.
@@ -29,6 +38,67 @@ configurePluginsAdminRuntime({
 });
 
 /**
+ * Featured-shelf port for the plugin catalog.
+ *
+ * Plugin shelves are read through the catalog client and written through the
+ * backend client; both are already bound by the runtime above, so the console
+ * only has to replay a shelf's members and append this `pluginKey`.
+ */
+function usePluginFeaturedShelfPort(): FeaturedShelfPort {
+  return useMemo<FeaturedShelfPort>(
+    () => ({
+      kindLabel: 'Plugin',
+      async listShelves(capability) {
+        const shelves = await listPluginFeaturedShelves('plugin');
+        return shelves.map((shelf) => ({
+          shelfCode: shelf.shelfCode,
+          title: shelf.title,
+          memberCount: shelf.items.length,
+          alreadyContains: shelf.items.some((item) => item.itemKey === capability.capabilityKey),
+        }));
+      },
+      async appendToShelf(shelfCode, capability) {
+        const existing = (await listPluginFeaturedShelves('plugin'))
+          .find((shelf) => shelf.shelfCode === shelfCode);
+        if (!existing) {
+          throw new Error(`Featured shelf ${shelfCode} no longer exists`);
+        }
+        if (existing.items.some((item) => item.itemKey === capability.capabilityKey)) {
+          return { alreadyPresent: true, shelfTitle: existing.title };
+        }
+        await upsertPluginFeaturedShelf('plugin', shelfCode, {
+          scope: 'plugin',
+          shelfCode,
+          kind: existing.kind,
+          title: existing.title,
+          description: existing.description ?? undefined,
+          artworkUrl: existing.artworkUrl ?? undefined,
+          sortOrder: existing.sortOrder,
+          visibility: existing.visibility,
+          allowedRoleCodes: existing.allowedRoleCodes,
+          members: [
+            ...existing.items.map((item) => ({
+              itemKey: item.itemKey,
+              sortOrder: item.sortOrder,
+              installWithCollection: item.installWithCollection,
+              displayName: item.displayName ?? undefined,
+              displayDescription: item.displayDescription ?? undefined,
+            })),
+            {
+              itemKey: capability.capabilityKey,
+              sortOrder: existing.items.length + 1,
+              displayName: capability.capabilityName,
+            },
+          ],
+        });
+        return { alreadyPresent: false, shelfTitle: existing.title };
+      },
+    }),
+    [],
+  );
+}
+
+/**
  * Cloud Router admin-console entry for the plugin management page
  * (`/admin/plugin`).
  *
@@ -38,10 +108,18 @@ configurePluginsAdminRuntime({
  */
 export function PluginsAdminPage() {
   const { roles: assignableRoles } = useAssignableRoles();
+  const featuredPort = usePluginFeaturedShelfPort();
   return (
     <PluginsBlock
       roleCodes={readPortalRoleCodes()}
       assignableRoles={assignableRoles}
+      pluginActions={(record) => (
+        <CuratedRowActions
+          capabilityType="plugin"
+          featured={featuredPort}
+          capability={{ capabilityName: record.name, capabilityKey: record.pluginKey }}
+        />
+      )}
     />
   );
 }

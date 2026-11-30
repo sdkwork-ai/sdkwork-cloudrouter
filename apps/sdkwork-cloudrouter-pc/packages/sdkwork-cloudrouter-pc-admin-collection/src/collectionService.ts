@@ -229,6 +229,44 @@ export class CollectionService {
     return normalizeCollection(readRequiredApiItem(result, 'Updated collection response is missing data'));
   }
 
+  /**
+   * Appends one capability to a collection without disturbing its current set.
+   *
+   * The write contract replaces the whole item list, so the append is a
+   * read-modify-write: the caller's current items are replayed in their authored
+   * order and the new capability takes the next slot. Adding a capability the
+   * collection already holds is a no-op rather than a duplicate, and a
+   * capability kind the collection does not admit is rejected before any
+   * request is sent.
+   *
+   * Returns the updated collection plus whether the capability was newly added,
+   * so the console can say "already in this collection" instead of claiming a
+   * change that did not happen.
+   */
+  static async appendCollectionItem(
+    collectionId: string,
+    capability: CollectionItemDraft,
+  ): Promise<{ collection: AdminCollection; added: boolean }> {
+    const current = await CollectionService.getCollection(collectionId);
+    if (!isCapabilityAllowedForCollectionKind(current.collectionKind, capability.capabilityType)) {
+      throw new Error(`a ${current.collectionKind} collection only accepts ${current.collectionKind} capabilities`);
+    }
+    const existing = toCollectionItemDrafts(current.items);
+    const alreadyPresent = existing.some(
+      (item) =>
+        item.capabilityType === capability.capabilityType && item.capabilityKey === capability.capabilityKey,
+    );
+    if (alreadyPresent) {
+      return { collection: current, added: false };
+    }
+    const collection = await CollectionService.replaceCollectionItems(
+      collectionId,
+      [...existing, capability],
+      current.collectionKind,
+    );
+    return { collection, added: true };
+  }
+
   static async updateCollectionStatus(
     collectionId: string,
     input: CollectionStatusInput,
@@ -901,5 +939,4 @@ function isJsonValue(value: unknown): value is JsonValue {
   }
   return isJsonObject(value);
 }
-
 

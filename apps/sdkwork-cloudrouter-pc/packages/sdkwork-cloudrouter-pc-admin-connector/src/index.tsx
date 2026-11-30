@@ -7,9 +7,16 @@ import {
   McpAdminRouteProvider,
 } from '@sdkwork/mcp-pc-admin';
 import {
+  listAdminFeaturedShelves,
   MCPClientsProvider,
+  upsertAdminFeaturedShelf,
+  useMCPClients,
   type MCPClients,
 } from '@sdkwork/mcp-pc-core';
+import {
+  CuratedRowActions,
+  type FeaturedShelfPort,
+} from '@sdkwork/cloudrouter-pc-admin-collection';
 import {
   getMcpBackendSdkClient,
   getSdkworkDriveAppSdkClient,
@@ -50,6 +57,66 @@ function McpAdminClientsProvider({ children }: { children: ReactNode }) {
 }
 
 /**
+ * Featured-shelf port for the MCP catalog.
+ *
+ * MCP shelves live in sdkwork-mcp (`featuredShelves` with scope `mcp`) and the
+ * write contract replaces a shelf's whole member set, so placing one server
+ * replays the shelf's current members and appends this `server_key`.
+ */
+function useMcpFeaturedShelfPort(): FeaturedShelfPort {
+  const clients = useMCPClients();
+  return useMemo<FeaturedShelfPort>(
+    () => ({
+      kindLabel: 'MCP',
+      async listShelves(capability) {
+        const page = await listAdminFeaturedShelves(clients, { pageSize: 200 });
+        return page.items.map((shelf) => ({
+          shelfCode: shelf.shelfCode,
+          title: shelf.title,
+          memberCount: shelf.items.length,
+          alreadyContains: shelf.items.some((item) => item.itemKey === capability.capabilityKey),
+        }));
+      },
+      async appendToShelf(shelfCode, capability) {
+        const existing = (await listAdminFeaturedShelves(clients, { pageSize: 200 })).items
+          .find((shelf) => shelf.shelfCode === shelfCode);
+        if (!existing) {
+          throw new Error(`Featured shelf ${shelfCode} no longer exists`);
+        }
+        if (existing.items.some((item) => item.itemKey === capability.capabilityKey)) {
+          return { alreadyPresent: true, shelfTitle: existing.title };
+        }
+        await upsertAdminFeaturedShelf(clients, shelfCode, {
+          kind: existing.kind,
+          title: existing.title,
+          description: existing.description ?? undefined,
+          artworkUrl: existing.artworkUrl ?? undefined,
+          sortOrder: existing.sortOrder,
+          visibility: existing.visibility,
+          allowedRoleCodes: existing.allowedRoleCodes,
+          members: [
+            ...existing.items.map((item) => ({
+              itemKey: item.itemKey,
+              sortOrder: item.sortOrder,
+              installWithCollection: item.installWithCollection,
+              displayName: item.displayName ?? undefined,
+              displayDescription: item.displayDescription ?? undefined,
+            })),
+            {
+              itemKey: capability.capabilityKey,
+              sortOrder: existing.items.length + 1,
+              displayName: capability.capabilityName,
+            },
+          ],
+        });
+        return { alreadyPresent: false, shelfTitle: existing.title };
+      },
+    }),
+    [clients],
+  );
+}
+
+/**
  * Cloud Router admin-console entry for the MCP server management page
  * (MCP管理, route `/admin/connector`).
  *
@@ -61,12 +128,23 @@ function McpAdminClientsProvider({ children }: { children: ReactNode }) {
  */
 export function McpServersAdminPage() {
   const { roles: assignableRoles } = useAssignableRoles();
+  const featuredPort = useMcpFeaturedShelfPort();
   return (
     <McpAdminClientsProvider>
       <McpAdminRouteProvider serversBasePath={MCP_ADMIN_SERVERS_BASE_PATH}>
         <AdminServersPage
           roleCodes={readPortalRoleCodes()}
           assignableRoles={assignableRoles}
+          serverActions={(server) => (
+            <CuratedRowActions
+              capabilityType="mcp"
+              featured={featuredPort}
+              capability={{
+                capabilityName: server.name,
+                capabilityKey: server.server_key,
+              }}
+            />
+          )}
         />
       </McpAdminRouteProvider>
     </McpAdminClientsProvider>

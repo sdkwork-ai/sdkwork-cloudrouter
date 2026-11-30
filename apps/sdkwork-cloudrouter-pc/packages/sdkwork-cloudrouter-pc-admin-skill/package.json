@@ -19,8 +19,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@sdkwork/cloudrouter-pc-admin-collection": "workspace:*",
     "@sdkwork/cloudroutes-pc-commons": "workspace:*",
     "@sdkwork/skills-pc-admin": "workspace:*",
+    "@sdkwork/skills-pc-admin-core": "workspace:*",
     "@sdkwork/skills-pc-admin-skill": "workspace:*",
     "@sdkwork/skills-pc-core": "workspace:*"
   },

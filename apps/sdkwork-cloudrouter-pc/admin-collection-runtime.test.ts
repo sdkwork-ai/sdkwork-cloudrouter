@@ -48,6 +48,7 @@ const COLLECTION_OPERATIONS = [
   "updateCollection",
   "deleteCollection",
   "replaceCollectionItems",
+  "appendCollectionItem",
   "updateCollectionStatus",
   "listCollectionReleases",
 ] as const;
@@ -105,7 +106,7 @@ test("host mount registers both collection routes against the backend SDK", () =
   }
 });
 
-test("collection service owns exactly the 13 contract operations and no raw HTTP", () => {
+test("collection service owns exactly the 14 contract operations and no raw HTTP", () => {
   const source = readText(servicePath);
 
   for (const operation of COLLECTION_OPERATIONS) {
@@ -155,6 +156,10 @@ test("collection i18n bundle keeps en and zh key sets identical", () => {
     "admin.collections.items.title",
     "admin.collections.categories.metrics.total",
     "admin.collections.categories.actions.initialize",
+    "admin.collections.actions.setFeatured",
+    "admin.collections.actions.addToCollection",
+    "admin.collections.addToCollection.title",
+    "admin.collections.featured.title",
   ]) {
     assert.ok(enKeys.includes(required), `${required} must exist in both locales`);
     assert.ok(zhKeys.includes(required), `${required} must exist in the zh projection`);

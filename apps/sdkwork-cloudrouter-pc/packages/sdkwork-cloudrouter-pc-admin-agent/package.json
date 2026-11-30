@@ -26,6 +26,7 @@
   "dependencies": {
     "@sdkwork/agents-pc-admin": "workspace:*",
     "@sdkwork/agents-pc-core": "workspace:*",
+    "@sdkwork/cloudrouter-pc-admin-collection": "workspace:*",
     "@sdkwork/cloudroutes-pc-commons": "workspace:*"
   },
   "peerDependencies": {
