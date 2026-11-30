@@ -36,7 +36,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "e857263e590379c3d000aef80713125ef38a4366f535dc0b626d2e1d098e10b7"
+      "sha256": "93bb26088fe71af50df81cf921e338fe575c088bdfba23ad51f7ac8eb469a570"
     },
     {
       "path": "sdkwork-sdk.json",
@@ -44,7 +44,7 @@
     },
     {
       "path": "src/api/ai.rs",
-      "sha256": "479a479d8fe44ac7bca8dddf81ac15d4355ab70bdb83fa8072c398b905614d68"
+      "sha256": "3caa38f9a50e11809d89b47fadedfe8a4bd76df1f4f86ba9ad70d3f5b19616ef"
     },
     {
       "path": "src/api/base.rs",
@@ -389,38 +389,6 @@
     {
       "path": "src/models/admin_token_limit_create_request.rs",
       "sha256": "3b6df3ecdf17ab3af8fcf88789fb0862f114b3023f23c6513a4b4ad01391bd1f"
-    },
-    {
-      "path": "src/models/agent_categories_list_result.rs",
-      "sha256": "7cd4b23b8b8ac1ffde00fec95401b469f33ba36ca43f1c3c37dd012f3c7f7dee"
-    },
-    {
-      "path": "src/models/agent_categories_update_result.rs",
-      "sha256": "f0c5626784d368998634eec4463508794626776def7886aad53869652540f1cc"
-    },
-    {
-      "path": "src/models/agents_create_result.rs",
-      "sha256": "06498c975401caddef902b455beddb67bac0540f0b8a60c4e83bcd3b4705792f"
-    },
-    {
-      "path": "src/models/agents_list_result.rs",
-      "sha256": "60fbdc9053c4cbcb93ac3c40f4b0073e042cc4294836aae8c5e1067b864d1193"
-    },
-    {
-      "path": "src/models/agents_restore_result.rs",
-      "sha256": "ad97d888669a31b17c87e3165fbd14b766d2241182dba0a59247da4e555049e1"
-    },
-    {
-      "path": "src/models/agents_retrieve_result.rs",
-      "sha256": "2bb546b2ce7297baa84e57ba446d6062adcb9db75a0e519d4a7d30f94a28233a"
-    },
-    {
-      "path": "src/models/agents_status_create_result.rs",
-      "sha256": "03c1b5d4ad102905556d00f89651e548962a28a5b6d77b7d7b7b1da63cd83946"
-    },
-    {
-      "path": "src/models/agents_update_result.rs",
-      "sha256": "97cc38c2dd19cc27c2d2bde997ed11081f556e275989b37783e9c0426f340c3d"
     },
     {
       "path": "src/models/ai_collection_capability_counts.rs",
@@ -788,7 +756,7 @@
     },
     {
       "path": "src/models/mod.rs",
-      "sha256": "3d93c3a912ffb9e7793018db7b0696fee6fb2fd0d41d2fe029584faee267c101"
+      "sha256": "fbc2dab036441717bce1bf3ddc22a33b06d8939b51db46801587ebd07eefca13"
     },
     {
       "path": "src/models/model_limit_rule_item.rs",
@@ -973,26 +941,6 @@
     {
       "path": "src/models/plans_update_result.rs",
       "sha256": "f99e387bbf83a3a2b74bf22348f358e3690f55a8c7068d7f2b683b94512da77e"
-    },
-    {
-      "path": "src/models/plugin_categories_create_result.rs",
-      "sha256": "ab790fff3bccc4feb0f34ab8d8d91d2303995cd06c38f8e7855ae5cfd765dd63"
-    },
-    {
-      "path": "src/models/plugin_categories_list_result.rs",
-      "sha256": "8d219567ff7585e6b79627ad13ce4ad7399fe16fd8afc7eb6ccca762ceaef3a1"
-    },
-    {
-      "path": "src/models/plugins_create_result.rs",
-      "sha256": "b8d04c5b690c358c61c8b6f16e2f528a34ae7f128f1c75a04ac47fea734e04bc"
-    },
-    {
-      "path": "src/models/plugins_list_result.rs",
-      "sha256": "76041709fa9ca244852de7744622f45ef70c5643e5b95bf264baf65f0b5aeaf4"
-    },
-    {
-      "path": "src/models/plugins_update_result.rs",
-      "sha256": "70b1b4bcb2e0bc9d443769335cd1f8bdeb389ffab36eb63b1b8f114cfa3a652d"
     },
     {
       "path": "src/models/price_setting_upsert_request.rs",
@@ -1241,50 +1189,6 @@
     {
       "path": "src/models/site_settings_update_result.rs",
       "sha256": "2c607a174901681e58dd00cb23ba43c44d34d420f1f8589a3de53c0606357ba4"
-    },
-    {
-      "path": "src/models/skill_capabilities_create_result.rs",
-      "sha256": "b4c05a2ae332cd9f6fe05632c6f9efb3ae5ed53f8b5328a097af367ca9edc45d"
-    },
-    {
-      "path": "src/models/skill_capabilities_list_result.rs",
-      "sha256": "1f25d6f0d7b43470be337fc046d4deeab579b16b5e1eeaf99f072e41068beb62"
-    },
-    {
-      "path": "src/models/skill_capabilities_update_result.rs",
-      "sha256": "2ff989e6e62d75f11c678ff62d87e42962cbc79d572557ff076ed38625ee6b82"
-    },
-    {
-      "path": "src/models/skill_categories_create_result.rs",
-      "sha256": "1c984c9aef5eda34472a097362334db307ec1a06f32466a4722d9573d76fe79e"
-    },
-    {
-      "path": "src/models/skill_categories_update_result.rs",
-      "sha256": "49ef845d4475484eb3ddc34033493d190a98cc0ab6aaf39d78e47907676cb8e8"
-    },
-    {
-      "path": "src/models/skill_packages_artifacts_create_result.rs",
-      "sha256": "59de8b580be5f46c9606b0ab9848c016ef898bdcfd5bc293eabf97e0860c950b"
-    },
-    {
-      "path": "src/models/skill_packages_artifacts_list_result.rs",
-      "sha256": "4d76a81dac3edbef0e0b7efa746bf65b9ce9a7d29986f73b9f279fcb3c4a9d88"
-    },
-    {
-      "path": "src/models/skill_packages_create_result.rs",
-      "sha256": "fdc3b422e8a87f161ef870d545ee72d556b98b816392a655da54adb45f4619d2"
-    },
-    {
-      "path": "src/models/skill_packages_update_result.rs",
-      "sha256": "e4d4fa34d9c58070dcb97a55c3185c4f674cd1e908f02b7c4c2349c36488a0f7"
-    },
-    {
-      "path": "src/models/skills_skill_categories_list_result.rs",
-      "sha256": "21f8240b3a51152d7087b096ea31eee9f91088cb9eb437cd9f88130b3c9056c9"
-    },
-    {
-      "path": "src/models/skills_skill_packages_list_result.rs",
-      "sha256": "babf51b29a8bf3f5639e1e8227837084e0c0d90d786b4ded1364bb923af5a8ab"
     },
     {
       "path": "src/models/token_limit_rule_item.rs",

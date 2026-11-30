@@ -21,7 +21,7 @@ client.setAuthToken('your-auth-token');
 client.setAccessToken('your-access-token');
 
 // Use the SDK
-final result = await client.ai.agentCategoriesList();
+final result = await client.ai.upstreamResourceCatalogRetrieve();
 print(result);
 ```
 
@@ -57,8 +57,8 @@ client.setHeader('X-Custom-Header', 'value');
 
 ### ai
 ```dart
-// List agent categories
-final result = await client.ai.agentCategoriesList();
+// List upstream resource catalog
+final result = await client.ai.upstreamResourceCatalogRetrieve();
 print(result);
 ```
 
@@ -139,7 +139,7 @@ print(result);
 
 ```dart
 try {
-  final result = await client.ai.agentCategoriesList();
+  final result = await client.ai.upstreamResourceCatalogRetrieve();
   print(result);
 } catch (e) {
   print('Error: $e');

@@ -27,7 +27,7 @@ func main() {
 client.SetAccessToken("your-access-token")
 
     // Use the SDK
-    result, err := client.Ai.AgentCategoriesList()
+    result, err := client.Ai.UpstreamResourceCatalogRetrieve()
     if err != nil {
         panic(err)
     }
@@ -69,8 +69,8 @@ client.SetHeader("X-Custom-Header", "value")
 ### ai
 
 ```go
-// List agent categories
-result, err := client.Ai.AgentCategoriesList()
+// List upstream resource catalog
+result, err := client.Ai.UpstreamResourceCatalogRetrieve()
 if err != nil {
     panic(err)
 }
@@ -181,7 +181,7 @@ fmt.Println(result)
 ## Error Handling
 
 ```go
-_, err := client.Ai.AgentCategoriesList()
+_, err := client.Ai.UpstreamResourceCatalogRetrieve()
 if err != nil {
     // Handle error
     fmt.Println("Error:", err)

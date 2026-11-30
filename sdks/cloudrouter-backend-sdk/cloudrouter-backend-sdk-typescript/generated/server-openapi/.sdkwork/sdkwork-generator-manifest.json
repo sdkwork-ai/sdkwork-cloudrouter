@@ -44,7 +44,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "9e35d03c4ffb2b119876b4d29463c893ff4c480034f3237bbbd6e7520d493700"
+      "sha256": "2d3da6dca4d1722474729d6dbbdec313696099760df16c8e21d88cd1cbc44430"
     },
     {
       "path": "sdkwork-sdk.json",
@@ -52,7 +52,7 @@
     },
     {
       "path": "src/api/ai.ts",
-      "sha256": "ebd54f44517619d9c0aaec35e7d9fa6e44d1cf7831a4da6fdb47d10622dac595"
+      "sha256": "23c93b9d0d62a706f2cb2f07161c85733cd48be8e89ab1af1081681a576e18c1"
     },
     {
       "path": "src/api/base.ts",
@@ -584,7 +584,7 @@
     },
     {
       "path": "src/types/index.ts",
-      "sha256": "0eeae4ff2e7fc755011e0d86a6629ae4718653ecafcd5dbe370c7076d69f7fea"
+      "sha256": "65216e8c8882e3e2058761ae9d6ebe2a1ec609f5ce8f3c4dd3e2fa320a8f4c63"
     },
     {
       "path": "src/types/installation-status-response.ts",

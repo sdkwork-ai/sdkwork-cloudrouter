@@ -4,7 +4,7 @@ use crate::api::base::{RequestHeaders};
 use crate::api::paths::backend_path;
 use crate::api::paths::append_query_string;
 use crate::http::{SdkworkError, SdkworkHttpClient};
-use crate::models::{AiCollection, AiCollectionCategory, AiCollectionCategoryCreateRequest, AiCollectionCategoryPage, AiCollectionCategoryUpdateRequest, AiCollectionCreateRequest, AiCollectionItemsReplaceRequest, AiCollectionPage, AiCollectionReleasePage, AiCollectionStatusUpdateRequest, AiCollectionUpdateRequest, CreateUpstreamAccountCredentialRequest, CreateUpstreamAccountGroupRequest, CreateUpstreamAccountRequest, CreateUpstreamSupplierRechargeOrderRequest, CreateUpstreamSupplierRequest, ExplainUpstreamAccountGroupRouteRequest, NoData, ReplaceUpstreamAccountGroupMembersRequest, ReplaceUpstreamAccountGroupResourcePricesRequest, ReplaceUpstreamAccountGroupResourcesRequest, ReplaceUpstreamAccountResourcesRequest, ReplaceUpstreamSupplierAuthMethodsRequest, ReplaceUpstreamSupplierEndpointsRequest, ReplaceUpstreamSupplierResourcesRequest, UpdateUpstreamAccountGroupRequest, UpdateUpstreamAccountRequest, UpdateUpstreamSupplierRequest, UpstreamAccount, UpstreamAccountCredential, UpstreamAccountCredentialListResponse, UpstreamAccountCredentialSecret, UpstreamAccountGroup, UpstreamAccountGroupListResponse, UpstreamAccountGroupMemberCollection, UpstreamAccountGroupMemberListResponse, UpstreamAccountGroupResourceCollection, UpstreamAccountGroupResourceListResponse, UpstreamAccountGroupResourcePriceCollection, UpstreamAccountGroupResourcePriceListResponse, UpstreamAccountGroupRouteExplanation, UpstreamAccountListResponse, UpstreamAccountResourceCollection, UpstreamAccountResourceListResponse, UpstreamAccountVerification, UpstreamRechargeOrder, UpstreamResourceCatalogResponse, UpstreamSupplier, UpstreamSupplierAuthMethodCollection, UpstreamSupplierAuthMethodListResponse, UpstreamSupplierEndpointCollection, UpstreamSupplierEndpointListResponse, UpstreamSupplierListResponse, UpstreamSupplierRechargeOverview, UpstreamSupplierResourceCollection, UpstreamSupplierResourceListResponse, VerifyUpstreamAccountRequest};
+use crate::models::{AiCollection, AiCollectionCategory, AiCollectionCategoryCreateRequest, AiCollectionCategoryPage, AiCollectionCategoryUpdateRequest, AiCollectionCreateRequest, AiCollectionItemsReplaceRequest, AiCollectionPage, AiCollectionReleasePage, AiCollectionStatusUpdateRequest, AiCollectionUpdateRequest, CreateUpstreamAccountCredentialRequest, CreateUpstreamAccountGroupRequest, CreateUpstreamAccountRequest, CreateUpstreamSupplierRechargeOrderRequest, CreateUpstreamSupplierRequest, ExplainUpstreamAccountGroupRouteRequest, ReplaceUpstreamAccountGroupMembersRequest, ReplaceUpstreamAccountGroupResourcePricesRequest, ReplaceUpstreamAccountGroupResourcesRequest, ReplaceUpstreamAccountResourcesRequest, ReplaceUpstreamSupplierAuthMethodsRequest, ReplaceUpstreamSupplierEndpointsRequest, ReplaceUpstreamSupplierResourcesRequest, UpdateUpstreamAccountGroupRequest, UpdateUpstreamAccountRequest, UpdateUpstreamSupplierRequest, UpstreamAccount, UpstreamAccountCredential, UpstreamAccountCredentialListResponse, UpstreamAccountCredentialSecret, UpstreamAccountGroup, UpstreamAccountGroupListResponse, UpstreamAccountGroupMemberCollection, UpstreamAccountGroupMemberListResponse, UpstreamAccountGroupResourceCollection, UpstreamAccountGroupResourceListResponse, UpstreamAccountGroupResourcePriceCollection, UpstreamAccountGroupResourcePriceListResponse, UpstreamAccountGroupRouteExplanation, UpstreamAccountListResponse, UpstreamAccountResourceCollection, UpstreamAccountResourceListResponse, UpstreamAccountVerification, UpstreamRechargeOrder, UpstreamResourceCatalogResponse, UpstreamSupplier, UpstreamSupplierAuthMethodCollection, UpstreamSupplierAuthMethodListResponse, UpstreamSupplierEndpointCollection, UpstreamSupplierEndpointListResponse, UpstreamSupplierListResponse, UpstreamSupplierRechargeOverview, UpstreamSupplierResourceCollection, UpstreamSupplierResourceListResponse, VerifyUpstreamAccountRequest};
 
 #[derive(Clone)]
 pub struct AiApi {
@@ -14,54 +14,6 @@ pub struct AiApi {
 impl AiApi {
     pub fn new(client: Arc<SdkworkHttpClient>) -> Self {
         Self { client }
-    }
-
-    /// List agent categories
-    pub async fn agent_categories_list(&self) -> Result<NoData, SdkworkError> {
-        let path = backend_path(&"/ai/agent_categories".to_string());
-        self.client.get(&path, None, None).await
-    }
-
-    /// Upsert agent category
-    pub async fn agent_categories_update(&self, category_code: &str) -> Result<NoData, SdkworkError> {
-        let path = backend_path(&format!("/ai/agent_categories/{}", serialize_path_parameter(category_code, PathParameterSpec::new("categoryCode", "simple", false))));
-        self.client.put(&path, Option::<&serde_json::Value>::None, None, None, None).await
-    }
-
-    /// List managed agents
-    pub async fn agents_list(&self) -> Result<NoData, SdkworkError> {
-        let path = backend_path(&"/ai/agents".to_string());
-        self.client.get(&path, None, None).await
-    }
-
-    /// Create managed agent
-    pub async fn agents_create(&self) -> Result<NoData, SdkworkError> {
-        let path = backend_path(&"/ai/agents".to_string());
-        self.client.post(&path, Option::<&serde_json::Value>::None, None, None, None).await
-    }
-
-    /// Retrieve managed agent
-    pub async fn agents_retrieve(&self, agent_id: &str) -> Result<NoData, SdkworkError> {
-        let path = backend_path(&format!("/ai/agents/{}", serialize_path_parameter(agent_id, PathParameterSpec::new("agentId", "simple", false))));
-        self.client.get(&path, None, None).await
-    }
-
-    /// Update managed agent
-    pub async fn agents_update(&self, agent_id: &str) -> Result<NoData, SdkworkError> {
-        let path = backend_path(&format!("/ai/agents/{}", serialize_path_parameter(agent_id, PathParameterSpec::new("agentId", "simple", false))));
-        self.client.patch(&path, Option::<&serde_json::Value>::None, None, None, None).await
-    }
-
-    /// Restore managed agent
-    pub async fn agents_restore(&self, agent_id: &str) -> Result<NoData, SdkworkError> {
-        let path = backend_path(&format!("/ai/agents/{}/restore", serialize_path_parameter(agent_id, PathParameterSpec::new("agentId", "simple", false))));
-        self.client.post(&path, Option::<&serde_json::Value>::None, None, None, None).await
-    }
-
-    /// Update managed agent status
-    pub async fn agents_status_create(&self, agent_id: &str) -> Result<NoData, SdkworkError> {
-        let path = backend_path(&format!("/ai/agents/{}/status", serialize_path_parameter(agent_id, PathParameterSpec::new("agentId", "simple", false))));
-        self.client.post(&path, Option::<&serde_json::Value>::None, None, None, None).await
     }
 
     /// List collection categories
@@ -161,114 +113,6 @@ impl AiApi {
     pub async fn collections_status_update(&self, collection_id: &str, body: &AiCollectionStatusUpdateRequest) -> Result<AiCollection, SdkworkError> {
         let path = backend_path(&format!("/ai/collections/{}/status", serialize_path_parameter(collection_id, PathParameterSpec::new("collectionId", "simple", false))));
         self.client.put(&path, Some(body), None, None, Some("application/json")).await
-    }
-
-    /// List plugin categories
-    pub async fn plugin_categories_list(&self) -> Result<NoData, SdkworkError> {
-        let path = backend_path(&"/ai/plugin_categories".to_string());
-        self.client.get(&path, None, None).await
-    }
-
-    /// Upsert plugin category
-    pub async fn plugin_categories_create(&self) -> Result<NoData, SdkworkError> {
-        let path = backend_path(&"/ai/plugin_categories".to_string());
-        self.client.post(&path, Option::<&serde_json::Value>::None, None, None, None).await
-    }
-
-    /// List plugins
-    pub async fn plugins_list(&self) -> Result<NoData, SdkworkError> {
-        let path = backend_path(&"/ai/plugins".to_string());
-        self.client.get(&path, None, None).await
-    }
-
-    /// Create plugin
-    pub async fn plugins_create(&self) -> Result<NoData, SdkworkError> {
-        let path = backend_path(&"/ai/plugins".to_string());
-        self.client.post(&path, Option::<&serde_json::Value>::None, None, None, None).await
-    }
-
-    /// Delete plugin
-    pub async fn plugins_delete(&self, plugin_key: &str) -> Result<(), SdkworkError> {
-        let path = backend_path(&format!("/ai/plugins/{}", serialize_path_parameter(plugin_key, PathParameterSpec::new("pluginKey", "simple", false))));
-        self.client.delete(&path, None, None).await
-    }
-
-    /// Update plugin
-    pub async fn plugins_update(&self, plugin_key: &str) -> Result<NoData, SdkworkError> {
-        let path = backend_path(&format!("/ai/plugins/{}", serialize_path_parameter(plugin_key, PathParameterSpec::new("pluginKey", "simple", false))));
-        self.client.put(&path, Option::<&serde_json::Value>::None, None, None, None).await
-    }
-
-    /// List skill capabilities
-    pub async fn skill_capabilities_list(&self) -> Result<NoData, SdkworkError> {
-        let path = backend_path(&"/ai/skill_capabilities".to_string());
-        self.client.get(&path, None, None).await
-    }
-
-    /// Create skill capability
-    pub async fn skill_capabilities_create(&self) -> Result<NoData, SdkworkError> {
-        let path = backend_path(&"/ai/skill_capabilities".to_string());
-        self.client.post(&path, Option::<&serde_json::Value>::None, None, None, None).await
-    }
-
-    /// Update skill capability
-    pub async fn skill_capabilities_update(&self, capability_id: &str) -> Result<NoData, SdkworkError> {
-        let path = backend_path(&format!("/ai/skill_capabilities/{}", serialize_path_parameter(capability_id, PathParameterSpec::new("capabilityId", "simple", false))));
-        self.client.patch(&path, Option::<&serde_json::Value>::None, None, None, None).await
-    }
-
-    /// List managed skill categories
-    pub async fn skills_categories_list(&self) -> Result<NoData, SdkworkError> {
-        let path = backend_path(&"/ai/skill_categories".to_string());
-        self.client.get(&path, None, None).await
-    }
-
-    /// Create skill category
-    pub async fn skill_categories_create(&self) -> Result<NoData, SdkworkError> {
-        let path = backend_path(&"/ai/skill_categories".to_string());
-        self.client.post(&path, Option::<&serde_json::Value>::None, None, None, None).await
-    }
-
-    /// Update skill category
-    pub async fn skill_categories_update(&self, category_id: &str) -> Result<NoData, SdkworkError> {
-        let path = backend_path(&format!("/ai/skill_categories/{}", serialize_path_parameter(category_id, PathParameterSpec::new("categoryId", "simple", false))));
-        self.client.patch(&path, Option::<&serde_json::Value>::None, None, None, None).await
-    }
-
-    /// List managed skill packages
-    pub async fn skills_packages_list(&self) -> Result<NoData, SdkworkError> {
-        let path = backend_path(&"/ai/skill_packages".to_string());
-        self.client.get(&path, None, None).await
-    }
-
-    /// Create skill package
-    pub async fn skill_packages_create(&self) -> Result<NoData, SdkworkError> {
-        let path = backend_path(&"/ai/skill_packages".to_string());
-        self.client.post(&path, Option::<&serde_json::Value>::None, None, None, None).await
-    }
-
-    /// Delete skill package
-    pub async fn skill_packages_delete(&self, package_id: &str) -> Result<(), SdkworkError> {
-        let path = backend_path(&format!("/ai/skill_packages/{}", serialize_path_parameter(package_id, PathParameterSpec::new("packageId", "simple", false))));
-        self.client.delete(&path, None, None).await
-    }
-
-    /// Update skill package
-    pub async fn skill_packages_update(&self, package_id: &str) -> Result<NoData, SdkworkError> {
-        let path = backend_path(&format!("/ai/skill_packages/{}", serialize_path_parameter(package_id, PathParameterSpec::new("packageId", "simple", false))));
-        self.client.patch(&path, Option::<&serde_json::Value>::None, None, None, None).await
-    }
-
-    /// List package artifacts
-    pub async fn skill_packages_artifacts_list(&self, package_id: &str) -> Result<NoData, SdkworkError> {
-        let path = backend_path(&format!("/ai/skill_packages/{}/artifacts", serialize_path_parameter(package_id, PathParameterSpec::new("packageId", "simple", false))));
-        self.client.get(&path, None, None).await
-    }
-
-    /// Create skill artifact
-    pub async fn skill_packages_artifacts_create(&self, package_id: &str) -> Result<NoData, SdkworkError> {
-        let path = backend_path(&format!("/ai/skill_packages/{}/artifacts", serialize_path_parameter(package_id, PathParameterSpec::new("packageId", "simple", false))));
-        self.client.post(&path, Option::<&serde_json::Value>::None, None, None, None).await
     }
 
     /// List upstream account groups

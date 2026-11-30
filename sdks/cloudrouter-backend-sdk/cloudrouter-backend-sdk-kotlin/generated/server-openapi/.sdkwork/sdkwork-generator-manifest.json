@@ -36,7 +36,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "e7489e9a1cf4d556628a54e7dffb7b4a240831f01b68c25274ab188a4e1678e0"
+      "sha256": "9fd2c18558119375c104c5283491b78d693e1f39e6cf73caf5ea2c43a161d21e"
     },
     {
       "path": "sdkwork-sdk.json",
@@ -335,38 +335,6 @@
       "sha256": "35157469441cf5e09484b05de8ebac240fc76ae0e386d03e0387c51d598bd13a"
     },
     {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/AgentCategoriesListResult.kt",
-      "sha256": "b3104d85de479d8c77999b394b27d26e86bbac01d1b76b03414cca4a244e264c"
-    },
-    {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/AgentCategoriesUpdateResult.kt",
-      "sha256": "726f95f7a890976a9babd7e5c745339f921a63001e9bac117a21441944489a75"
-    },
-    {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/AgentsCreateResult.kt",
-      "sha256": "f0f3ed58db8ac62810385137d55ddf3b818d15fbddf16488f4e5c849f3d6a91e"
-    },
-    {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/AgentsListResult.kt",
-      "sha256": "86a493d9976ea9e0b640c05b5a70f81dd82e186467fcda8cd399183c68693de6"
-    },
-    {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/AgentsRestoreResult.kt",
-      "sha256": "08da12b1d4ed6a95f8ec53511c1d189eb42bcd3de9e825da47c7efd79fa084cf"
-    },
-    {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/AgentsRetrieveResult.kt",
-      "sha256": "14eee8b646030c3bb59128cccc097e136ad139e2a6efff623cb7eb3a94021c81"
-    },
-    {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/AgentsStatusCreateResult.kt",
-      "sha256": "6917d291ccc7c139ca85c49be79267ed91454f326ae73f0d91303c5b08b4af12"
-    },
-    {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/AgentsUpdateResult.kt",
-      "sha256": "78d39d63d4b0bbf2424465664da26b6855cc4fd6e70fd3d1816a6b44bb2d530d"
-    },
-    {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/AiCollection.kt",
       "sha256": "7dc380521852be7f63d4f937159ba29300821fa65968f5c5298021203cf8b960"
     },
@@ -440,7 +408,7 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/api/AiApi.kt",
-      "sha256": "dc86adcbebf0a90fe37174f944c9b5a99e21ba34a42b99674e8dc0163a1d0976"
+      "sha256": "51d083324510728b9daf28389e6f0c5a171ec4d9d7bab9f1564cb62e4e250cc1"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/api/Api.kt",
@@ -955,26 +923,6 @@
       "sha256": "a77d992da27e3c421fc10b2001d73e2780e8ab341319297ec5b2eb78ad30d42f"
     },
     {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/PluginCategoriesCreateResult.kt",
-      "sha256": "4f1364eead2ecb0570b647cd22f4756225a712387643125ee68007fd4ecafa91"
-    },
-    {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/PluginCategoriesListResult.kt",
-      "sha256": "f4a3200567a86295e12ca4058e99ca8294b4b80491cd97c25d91873d38e3bab6"
-    },
-    {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/PluginsCreateResult.kt",
-      "sha256": "1a1175253df84bded89c97d7ecb6bc7bfd5cee2d0223bce695453128e31ceaaf"
-    },
-    {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/PluginsListResult.kt",
-      "sha256": "a91dbca9bc585813c02e434ee80897a42b3a8970854d4405ed9f5035148c9041"
-    },
-    {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/PluginsUpdateResult.kt",
-      "sha256": "869f29099eb0c7849a3f0c9ad3f10c537cf1d36ef046ad197016fb1645292f32"
-    },
-    {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/PriceSettingsRetrieveResult.kt",
       "sha256": "8b911e919b0b68b30a212f97b03a3551fa002e985dd5547fd591039b472fb53f"
     },
@@ -1225,50 +1173,6 @@
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/SiteSettingsUpdateResult.kt",
       "sha256": "8cb3980882b87e997eb8d35e38e6eaeeb2ade2274596bc2c4afd9139b355bdf7"
-    },
-    {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/SkillCapabilitiesCreateResult.kt",
-      "sha256": "d9bff487597313dfdf39eb144d4f44a472f0e3c4c343220a7ea913fc427f47f6"
-    },
-    {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/SkillCapabilitiesListResult.kt",
-      "sha256": "3203ce9d9baf634ada2f2276e77a25f8a64761d2a11cfa00bb71e95a79831569"
-    },
-    {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/SkillCapabilitiesUpdateResult.kt",
-      "sha256": "c723d864455829097c82c90d0c4028e1c82c31f6b87537004016f1bc4c3ea41f"
-    },
-    {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/SkillCategoriesCreateResult.kt",
-      "sha256": "d0858f3de99a0c2a2f4300c97f9b5563919ccfdd1be5660bae2af50c2179da99"
-    },
-    {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/SkillCategoriesUpdateResult.kt",
-      "sha256": "9d27be92031ae8a713bb7f8126066a3c7bde0d97891a56bfefa1de5a60d664a3"
-    },
-    {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/SkillPackagesArtifactsCreateResult.kt",
-      "sha256": "9e58be9f0445deb398dcce17bf70bf2fccf19619052f2b3f85b690213af84df1"
-    },
-    {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/SkillPackagesArtifactsListResult.kt",
-      "sha256": "bc366e02377a1f25160d27e98e65b3c508c604c93dbfb62925d1e75000fb7127"
-    },
-    {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/SkillPackagesCreateResult.kt",
-      "sha256": "6ba249a3284993fb2fd7bd3bc21eee34ae54332e7964469c3c95f0e717ddd1d2"
-    },
-    {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/SkillPackagesUpdateResult.kt",
-      "sha256": "897908a3dd5de52f9c43443ab4cd0b6cb8dfff2eee773aa2322f39e4a2ed9aa6"
-    },
-    {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/SkillsSkillCategoriesListResult.kt",
-      "sha256": "827ddc0ce8343b35dfc1741bd3fa1b7dc3dc5caac9d4b75062ae1cbbdb4bc42e"
-    },
-    {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/SkillsSkillPackagesListResult.kt",
-      "sha256": "20d7cd812012389018aa588304588290889074a8e57d849897aeba6fb4a2cb93"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/TokenLimitRuleItem.kt",

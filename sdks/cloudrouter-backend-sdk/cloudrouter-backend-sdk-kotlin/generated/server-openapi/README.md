@@ -31,7 +31,7 @@ fun main() = runBlocking {
 client.setAccessToken("your-access-token")
 
     // Use the SDK
-    val result = client.ai.agentCategoriesList()
+    val result = client.ai.upstreamResourceCatalogRetrieve()
     println(result)
 }
 ```
@@ -67,8 +67,8 @@ val client = SdkworkBackendClient(config)
 ### ai
 
 ```kotlin
-// List agent categories
-val result = client.ai.agentCategoriesList()
+// List upstream resource catalog
+val result = client.ai.upstreamResourceCatalogRetrieve()
 println(result)
 ```
 
@@ -159,7 +159,7 @@ import kotlinx.coroutines.runBlocking
 
 fun main() = runBlocking {
     try {
-        val result = client.ai.agentCategoriesList()
+        val result = client.ai.upstreamResourceCatalogRetrieve()
         println(result)
     } catch (e: Exception) {
         println("Error: ${e.message}")

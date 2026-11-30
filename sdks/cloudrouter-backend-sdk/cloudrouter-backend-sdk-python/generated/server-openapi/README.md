@@ -22,7 +22,7 @@ client.set_auth_token("your-auth-token")
 client.set_access_token("your-access-token")
 
 # Use the SDK
-result = client.ai.agent_categories.list()
+result = client.ai.upstream_resource_catalog.retrieve()
 ```
 
 ## Authentication
@@ -62,8 +62,8 @@ client.set_header('X-Custom-Header', 'value')
 ### ai
 
 ```python
-# List agent categories
-result = client.ai.agent_categories.list()
+# List upstream resource catalog
+result = client.ai.upstream_resource_catalog.retrieve()
 print(result)
 ```
 
@@ -151,7 +151,7 @@ print(result)
 
 ```python
 try:
-    client.ai.agent_categories.list()
+    client.ai.upstream_resource_catalog.retrieve()
 except Exception as error:
     print(f"Error: {error}")
 ```

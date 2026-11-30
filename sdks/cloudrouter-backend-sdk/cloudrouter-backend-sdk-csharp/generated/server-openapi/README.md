@@ -26,7 +26,7 @@ var client = new SdkworkBackendClient(config);
 client.SetAuthToken("your-auth-token");
 client.SetAccessToken("your-access-token");
 
-var result = await client.Ai.AgentCategoriesListAsync();
+var result = await client.Ai.UpstreamResourceCatalogRetrieveAsync();
 Console.WriteLine(result);
 ```
 
@@ -64,8 +64,8 @@ client.SetHeader("X-Custom-Header", "value");
 ### ai
 
 ```csharp
-// List agent categories
-var result = await client.Ai.AgentCategoriesListAsync();
+// List upstream resource catalog
+var result = await client.Ai.UpstreamResourceCatalogRetrieveAsync();
 Console.WriteLine(result);
 ```
 
@@ -158,7 +158,7 @@ Console.WriteLine(result);
 ```csharp
 try
 {
-    await client.Ai.AgentCategoriesListAsync();
+    await client.Ai.UpstreamResourceCatalogRetrieveAsync();
 }
 catch (HttpRequestException ex)
 {

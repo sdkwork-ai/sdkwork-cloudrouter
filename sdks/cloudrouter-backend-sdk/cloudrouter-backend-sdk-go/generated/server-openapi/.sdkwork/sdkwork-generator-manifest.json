@@ -12,7 +12,7 @@
   "generatedFiles": [
     {
       "path": "api/ai.go",
-      "sha256": "1444604561e5d2a60c8d000f50bb82ff53d79bacaafcf3f5333411dfe406bab4"
+      "sha256": "b9641601de9166f760fe8a951779c0c410dbf64d538710bae3b134ce6d2c35ae"
     },
     {
       "path": "api/base.go",
@@ -92,7 +92,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "cf35923bc1c45533360db7bb102d3a4b03d5135b23f282e5b25fee490c28cf98"
+      "sha256": "c1e3b3e6e813a70c4b8f523fe541866ec7fb8535974c9b12beb05ea34e44edce"
     },
     {
       "path": "sdk.go",
@@ -389,38 +389,6 @@
     {
       "path": "types/admin_token_limit_create_request.go",
       "sha256": "03f79e6eabf032714150b3c58234b9cdcc747e6ac7817caf4727590a5cbe28e1"
-    },
-    {
-      "path": "types/agent_categories_list_result.go",
-      "sha256": "d8b81659545f20ca7c7f52bd3ed201756f313101f3a7a39c7b7f5da5800357c3"
-    },
-    {
-      "path": "types/agent_categories_update_result.go",
-      "sha256": "31be3fda5f52355b7cc81fef6f05c1e699a8cb2290397be9a2517d1198d8e512"
-    },
-    {
-      "path": "types/agents_create_result.go",
-      "sha256": "f522206544fbe65419a18df7ae3169a45710be0ffc9ee7a8c5741bcd3efc8419"
-    },
-    {
-      "path": "types/agents_list_result.go",
-      "sha256": "80957f37b60d2ca81927416ec1f7353b65283142fb138ce8c59ebb649f92f6ac"
-    },
-    {
-      "path": "types/agents_restore_result.go",
-      "sha256": "eccdfd6ec6287e7280f59397f55648dc2f6bec02094a492805f6501a95785c4e"
-    },
-    {
-      "path": "types/agents_retrieve_result.go",
-      "sha256": "f5184c058c75051571d91933cb8cafb7ebc1ca1f087d933b04d7b06233b3d84b"
-    },
-    {
-      "path": "types/agents_status_create_result.go",
-      "sha256": "ebef595784d2a192f82acfcc73e1966a167048bbd21760645d29d6a8a8bdd3d8"
-    },
-    {
-      "path": "types/agents_update_result.go",
-      "sha256": "60186085e92f03ffcff651aacb6d9cd286346d67f7b78c89ccd6b80705b7ee54"
     },
     {
       "path": "types/ai_collection_capability_counts.go",
@@ -995,26 +963,6 @@
       "sha256": "6fdc77da64aad3ca41fb7097a98321f4257cb440688dd35b0993076a757f90d8"
     },
     {
-      "path": "types/plugin_categories_create_result.go",
-      "sha256": "e2d300f15820fc89e86f8c28cba871b3a10c6aaa3978d119ac864eb174dcecb5"
-    },
-    {
-      "path": "types/plugin_categories_list_result.go",
-      "sha256": "eccd3b247ec13d5f7dbc8ae9483ad6de63a34e5341eecba679880f3405abef2e"
-    },
-    {
-      "path": "types/plugins_create_result.go",
-      "sha256": "34494742919ee126ccb96c7522b7be68bb3607df34c33fb65893092f307b7c80"
-    },
-    {
-      "path": "types/plugins_list_result.go",
-      "sha256": "b23b3e5e33b472bc35241ea03b27457f80a39660952e8fe677d43a922b30649a"
-    },
-    {
-      "path": "types/plugins_update_result.go",
-      "sha256": "87d7850c8a83f58fe94f69f56e1938e160b361da9ef7cb7e50f2af2376485547"
-    },
-    {
       "path": "types/price_setting_upsert_request.go",
       "sha256": "9a74ca5e45a4a282c916966ff5db8f4a1fa7a701b1f178e16fa51dd1bebe047b"
     },
@@ -1265,50 +1213,6 @@
     {
       "path": "types/site_settings_update_result.go",
       "sha256": "a8e5b7695da6d9f76d1c82fbd407437a3b4cae5e216d7c072810df8a51f19f25"
-    },
-    {
-      "path": "types/skill_capabilities_create_result.go",
-      "sha256": "d3672a9ac6cd2aa56e54c02338961e7f237a57dbe25f40449c2202c40b9bf0bf"
-    },
-    {
-      "path": "types/skill_capabilities_list_result.go",
-      "sha256": "372ee2229a646330f6049b825df45620f14e96e1cc05546eaa12c9c225b41064"
-    },
-    {
-      "path": "types/skill_capabilities_update_result.go",
-      "sha256": "d4a4cc06f431196f24184c4fc7631e249db220c29f39f8e126a2e3a9dc25dd2f"
-    },
-    {
-      "path": "types/skill_categories_create_result.go",
-      "sha256": "95abe927b8740a2642e51d707b5cd65ee57862e34cce29cb940dd5c6f9bffb17"
-    },
-    {
-      "path": "types/skill_categories_update_result.go",
-      "sha256": "744d350c7959f22ed5a35f898fe5a040c5ab421913f3b88b8ffc7ecfbfe4e234"
-    },
-    {
-      "path": "types/skill_packages_artifacts_create_result.go",
-      "sha256": "4d913b6c264b4ca0f6f6de50b7a12e420d7024bd8f1be68f90cf86e1cf4dd226"
-    },
-    {
-      "path": "types/skill_packages_artifacts_list_result.go",
-      "sha256": "8acb5742ea6973be5885a397ef781b8e0e645d58753900530630a8833b237ae7"
-    },
-    {
-      "path": "types/skill_packages_create_result.go",
-      "sha256": "5afe6c7e00b4fe4c1a277fa16e0e01f7c72b03e89e197a246c304470a2dc113a"
-    },
-    {
-      "path": "types/skill_packages_update_result.go",
-      "sha256": "9f416e981fd357804044b28029026e6fbd75f1757c0302b1d1e107b58300ff38"
-    },
-    {
-      "path": "types/skills_skill_categories_list_result.go",
-      "sha256": "f110eaea225b8f27cd3dfd314040721fe9f32ff654a91774d3255e8dac0e2f9c"
-    },
-    {
-      "path": "types/skills_skill_packages_list_result.go",
-      "sha256": "6f48585c8d70f9423779c32f4394c5fd8b214b942de1873ef8e3a7b4a95a3396"
     },
     {
       "path": "types/token_limit_rule_item.go",

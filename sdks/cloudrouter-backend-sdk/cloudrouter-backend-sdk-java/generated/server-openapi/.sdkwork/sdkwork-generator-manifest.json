@@ -36,7 +36,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "1ddad327e7dd669f61995895832e7362b8224e88f20c338587147cbb43ec844b"
+      "sha256": "000283189ce606e987654a6a388bf1b402dbbc4ec89aab5a0b10eea9f0ec033e"
     },
     {
       "path": "sdkwork-sdk.json",
@@ -44,7 +44,7 @@
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/backend/api/AiApi.java",
-      "sha256": "86bf996c76328a9863d8256a7e7dad9cba8c8a602758ad84dc48483e343a7026"
+      "sha256": "8e64125300e370c5b1b98071a1022afb62293b132f9e5b9f8fc6d41fb9fd7d60"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/backend/api/ApiPaths.java",
@@ -373,38 +373,6 @@
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/AdminTokenLimitCreateRequest.java",
       "sha256": "5957cdb1a207850bb38f05184a8d784bf1c9cf4d99b42139d1d5953a96b9cb55"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/AgentCategoriesListResult.java",
-      "sha256": "469a37e5eb99b28b495fdc0c5b390dc34124e258518c3d915969a4f835eb98af"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/AgentCategoriesUpdateResult.java",
-      "sha256": "a59ff297ee6ae6d56c1838f7f705a60bc4b52fc8fe94de93473c0b59d438a50d"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/AgentsCreateResult.java",
-      "sha256": "63af467adb15f6014ec7a846d675d6592b12307fec2bbf6239c2dfaec08cc340"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/AgentsListResult.java",
-      "sha256": "80d9a6efe43996606edfea6b789ccce4afce288e10c729ceb15283800479dee7"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/AgentsRestoreResult.java",
-      "sha256": "9b0f0caae5d27100f6991bb6293a9661742a51e4c6c5eba712c8989c76d65a84"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/AgentsRetrieveResult.java",
-      "sha256": "3963eb4a7a2a4e281f49e47478f861d5ff2223ccdaa0108971b2820836522f45"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/AgentsStatusCreateResult.java",
-      "sha256": "5d0d627723fdd370f026cd179bc51030796331f6a80818c2c3869b4a833ece7a"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/AgentsUpdateResult.java",
-      "sha256": "9d6170224e14d68d2b271930ffc419413ca8837ec310f791280b64708582a734"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/AiCollection.java",
@@ -951,26 +919,6 @@
       "sha256": "5c55ce1f5d61a14eb47864d77f52e3706d17fcfe9615def95ae9d1efb9ff6a10"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/PluginCategoriesCreateResult.java",
-      "sha256": "d2140847ac89229b8a0abeac643f31eb090a17967a03e7b9d3caaedc61e4021d"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/PluginCategoriesListResult.java",
-      "sha256": "f5d8fc88612594396f8cb011611cad680e0c4a373405a68d6e11e2895a05c59a"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/PluginsCreateResult.java",
-      "sha256": "8accac26f2e5064e2005d4fb75eaba1545aaf2323f8024768adae810b08ce1ef"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/PluginsListResult.java",
-      "sha256": "3c1e4f4825e3dd64a6b6c0be6e3c645ef12aa95832fb5b257248b0aad795bb8f"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/PluginsUpdateResult.java",
-      "sha256": "38272a621ace02cc04e3053008b13cd53fe31960eeab0015fe72c0ea6cbb7f17"
-    },
-    {
       "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/PriceSettingsRetrieveResult.java",
       "sha256": "a3f95ea9c035b75ad3dd521092a647f205cb98dca3844009f189457da099358e"
     },
@@ -1217,50 +1165,6 @@
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/SiteSettingsUpdateResult.java",
       "sha256": "9efef98eef060c40e6dcb7b0db2d8cef68bef0650de1c919f7e6a5013b3d2953"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/SkillCapabilitiesCreateResult.java",
-      "sha256": "1b41f32eeb800a85d31cbe018a4096a8bf313cb6dcad2957c4f547c7e096f4ba"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/SkillCapabilitiesListResult.java",
-      "sha256": "6991abd5b4da78ddb3cbd2d8c54ba3dac4097b3fd41890c288b7eab3f592023d"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/SkillCapabilitiesUpdateResult.java",
-      "sha256": "8fc387622aac2a82194bb6356ed224c3f99725faa690d4691680eefefd62247d"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/SkillCategoriesCreateResult.java",
-      "sha256": "09128c7845c9be0a9a1f0409209249e6ca59623cb15463736ed0feb1b5f9924b"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/SkillCategoriesUpdateResult.java",
-      "sha256": "eaafaadc3871c53993559ea1648273e29ca3d1ce8926364e99d4c1681415dda0"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/SkillPackagesArtifactsCreateResult.java",
-      "sha256": "1ebec69031303e308f5182e5b07130f678b6e60744ae31024e8b07d68b94eddf"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/SkillPackagesArtifactsListResult.java",
-      "sha256": "57372cd896a57584bc3336a15fdee1738dfb730dedf0bc684e4d6259f382e8f8"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/SkillPackagesCreateResult.java",
-      "sha256": "9d5f5f823148f55462a81520fd16e9a329f05670fbafeaaf2a2785664f78867a"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/SkillPackagesUpdateResult.java",
-      "sha256": "553ce16c27d61ea93bdafae0098847c6b0f69a2c1a6cdd61dccc14ec30750afc"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/SkillsSkillCategoriesListResult.java",
-      "sha256": "30b69a046663ffb905b589df4950ddb600b728cc24f28116f2a28eb916854686"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/SkillsSkillPackagesListResult.java",
-      "sha256": "11882e5b6882725271b2f30b30e657a9297ebfca6a14d47cfa5291a0a4a01db3"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/TokenLimitRuleItem.java",

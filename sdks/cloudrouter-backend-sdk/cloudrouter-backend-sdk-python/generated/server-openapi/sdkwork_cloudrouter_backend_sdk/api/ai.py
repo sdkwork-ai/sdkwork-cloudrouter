@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import AgentCategoriesListResult, AgentCategoriesUpdateResult, AgentsCreateResult, AgentsListResult, AgentsRestoreResult, AgentsRetrieveResult, AgentsStatusCreateResult, AgentsUpdateResult, AiCollectionCategoryCreateRequest, AiCollectionCategoryUpdateRequest, AiCollectionCreateRequest, AiCollectionItemsReplaceRequest, AiCollectionStatusUpdateRequest, AiCollectionUpdateRequest, CollectionCategoriesCreateResult, CollectionCategoriesDefaultsCreateResult, CollectionCategoriesListResult, CollectionCategoriesUpdateResult, CollectionsCreateResult, CollectionsItemsUpdateResult, CollectionsListResult, CollectionsReleasesListResult, CollectionsRetrieveResult, CollectionsStatusUpdateResult, CollectionsUpdateResult, CreateUpstreamAccountCredentialRequest, CreateUpstreamAccountGroupRequest, CreateUpstreamAccountRequest, CreateUpstreamSupplierRechargeOrderRequest, CreateUpstreamSupplierRequest, ExplainUpstreamAccountGroupRouteRequest, PluginCategoriesCreateResult, PluginCategoriesListResult, PluginsCreateResult, PluginsListResult, PluginsUpdateResult, ReplaceUpstreamAccountGroupMembersRequest, ReplaceUpstreamAccountGroupResourcePricesRequest, ReplaceUpstreamAccountGroupResourcesRequest, ReplaceUpstreamAccountResourcesRequest, ReplaceUpstreamSupplierAuthMethodsRequest, ReplaceUpstreamSupplierEndpointsRequest, ReplaceUpstreamSupplierResourcesRequest, SkillCapabilitiesCreateResult, SkillCapabilitiesListResult, SkillCapabilitiesUpdateResult, SkillCategoriesCreateResult, SkillCategoriesUpdateResult, SkillPackagesArtifactsCreateResult, SkillPackagesArtifactsListResult, SkillPackagesCreateResult, SkillPackagesUpdateResult, SkillsSkillCategoriesListResult, SkillsSkillPackagesListResult, UpdateUpstreamAccountGroupRequest, UpdateUpstreamAccountRequest, UpdateUpstreamSupplierRequest, UpstreamAccountGroupsCreateResult, UpstreamAccountGroupsExplainResult, UpstreamAccountGroupsListResult, UpstreamAccountGroupsMembersListResult, UpstreamAccountGroupsMembersUpdateResult, UpstreamAccountGroupsPricesListResult, UpstreamAccountGroupsPricesUpdateResult, UpstreamAccountGroupsResourcesListResult, UpstreamAccountGroupsResourcesUpdateResult, UpstreamAccountGroupsRetrieveResult, UpstreamAccountGroupsUpdateResult, UpstreamAccountsCreateResult, UpstreamAccountsCredentialsCreateResult, UpstreamAccountsCredentialsListResult, UpstreamAccountsCredentialsSecretsRetrieveResult, UpstreamAccountsListResult, UpstreamAccountsResourcesListResult, UpstreamAccountsResourcesUpdateResult, UpstreamAccountsRetrieveResult, UpstreamAccountsUpdateResult, UpstreamAccountsVerifyResult, UpstreamResourceCatalogRetrieveResult, UpstreamSuppliersAuthMethodsListResult, UpstreamSuppliersAuthMethodsUpdateResult, UpstreamSuppliersCreateResult, UpstreamSuppliersEndpointsListResult, UpstreamSuppliersEndpointsUpdateResult, UpstreamSuppliersListResult, UpstreamSuppliersRechargeOrdersCreateResult, UpstreamSuppliersRechargeOrdersRetrieveResult, UpstreamSuppliersRechargeRetrieveResult, UpstreamSuppliersResourcesListResult, UpstreamSuppliersResourcesUpdateResult, UpstreamSuppliersRetrieveResult, UpstreamSuppliersUpdateResult, VerifyUpstreamAccountRequest
+from ..models import AiCollectionCategoryCreateRequest, AiCollectionCategoryUpdateRequest, AiCollectionCreateRequest, AiCollectionItemsReplaceRequest, AiCollectionStatusUpdateRequest, AiCollectionUpdateRequest, CollectionCategoriesCreateResult, CollectionCategoriesDefaultsCreateResult, CollectionCategoriesListResult, CollectionCategoriesUpdateResult, CollectionsCreateResult, CollectionsItemsUpdateResult, CollectionsListResult, CollectionsReleasesListResult, CollectionsRetrieveResult, CollectionsStatusUpdateResult, CollectionsUpdateResult, CreateUpstreamAccountCredentialRequest, CreateUpstreamAccountGroupRequest, CreateUpstreamAccountRequest, CreateUpstreamSupplierRechargeOrderRequest, CreateUpstreamSupplierRequest, ExplainUpstreamAccountGroupRouteRequest, ReplaceUpstreamAccountGroupMembersRequest, ReplaceUpstreamAccountGroupResourcePricesRequest, ReplaceUpstreamAccountGroupResourcesRequest, ReplaceUpstreamAccountResourcesRequest, ReplaceUpstreamSupplierAuthMethodsRequest, ReplaceUpstreamSupplierEndpointsRequest, ReplaceUpstreamSupplierResourcesRequest, UpdateUpstreamAccountGroupRequest, UpdateUpstreamAccountRequest, UpdateUpstreamSupplierRequest, UpstreamAccountGroupsCreateResult, UpstreamAccountGroupsExplainResult, UpstreamAccountGroupsListResult, UpstreamAccountGroupsMembersListResult, UpstreamAccountGroupsMembersUpdateResult, UpstreamAccountGroupsPricesListResult, UpstreamAccountGroupsPricesUpdateResult, UpstreamAccountGroupsResourcesListResult, UpstreamAccountGroupsResourcesUpdateResult, UpstreamAccountGroupsRetrieveResult, UpstreamAccountGroupsUpdateResult, UpstreamAccountsCreateResult, UpstreamAccountsCredentialsCreateResult, UpstreamAccountsCredentialsListResult, UpstreamAccountsCredentialsSecretsRetrieveResult, UpstreamAccountsListResult, UpstreamAccountsResourcesListResult, UpstreamAccountsResourcesUpdateResult, UpstreamAccountsRetrieveResult, UpstreamAccountsUpdateResult, UpstreamAccountsVerifyResult, UpstreamResourceCatalogRetrieveResult, UpstreamSuppliersAuthMethodsListResult, UpstreamSuppliersAuthMethodsUpdateResult, UpstreamSuppliersCreateResult, UpstreamSuppliersEndpointsListResult, UpstreamSuppliersEndpointsUpdateResult, UpstreamSuppliersListResult, UpstreamSuppliersRechargeOrdersCreateResult, UpstreamSuppliersRechargeOrdersRetrieveResult, UpstreamSuppliersRechargeRetrieveResult, UpstreamSuppliersResourcesListResult, UpstreamSuppliersResourcesUpdateResult, UpstreamSuppliersRetrieveResult, UpstreamSuppliersUpdateResult, VerifyUpstreamAccountRequest
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -242,75 +242,13 @@ class AiApi:
 
     def __init__(self, client: HttpClient):
         self._client = client
-        self.agent_categories = AiAgentCategoriesApi(client)
-        self.agents = AiAgentsApi(client)
         self.collection_categories = AiCollectionCategoriesApi(client)
         self.collections = AiCollectionsApi(client)
-        self.plugin_categories = AiPluginCategoriesApi(client)
-        self.plugins = AiPluginsApi(client)
-        self.skill_capabilities = AiSkillCapabilitiesApi(client)
-        self.skills = AiSkillsApi(client)
-        self.skill_categories = AiSkillCategoriesApi(client)
-        self.skill_packages = AiSkillPackagesApi(client)
         self.upstream_account_groups = AiUpstreamAccountGroupsApi(client)
         self.upstream_accounts = AiUpstreamAccountsApi(client)
         self.upstream_resource_catalog = AiUpstreamResourceCatalogApi(client)
         self.upstream_suppliers = AiUpstreamSuppliersApi(client)
 
-
-class AiAgentCategoriesApi:
-    """ai ai.agent_categories API client."""
-
-    def __init__(self, client: HttpClient):
-        self._client = client
-
-
-    def list(self) -> AgentCategoriesListResult:
-        """List agent categories"""
-        return self._client.get(f"/backend/v3/api/ai/agent_categories")
-
-    def update(self, category_code: str) -> AgentCategoriesUpdateResult:
-        """Upsert agent category"""
-        return self._client.put(f"/backend/v3/api/ai/agent_categories/{serialize_path_parameter(category_code, {'name': 'categoryCode', 'style': 'simple', 'explode': False})}")
-
-class AiAgentsApi:
-    """ai ai.agents API client."""
-
-    def __init__(self, client: HttpClient):
-        self._client = client
-        self.status = AiAgentsStatusApi(client)
-
-
-    def list(self) -> AgentsListResult:
-        """List managed agents"""
-        return self._client.get(f"/backend/v3/api/ai/agents")
-
-    def create(self) -> AgentsCreateResult:
-        """Create managed agent"""
-        return self._client.post(f"/backend/v3/api/ai/agents")
-
-    def retrieve(self, agent_id: str) -> AgentsRetrieveResult:
-        """Retrieve managed agent"""
-        return self._client.get(f"/backend/v3/api/ai/agents/{serialize_path_parameter(agent_id, {'name': 'agentId', 'style': 'simple', 'explode': False})}")
-
-    def update(self, agent_id: str) -> AgentsUpdateResult:
-        """Update managed agent"""
-        return self._client.patch(f"/backend/v3/api/ai/agents/{serialize_path_parameter(agent_id, {'name': 'agentId', 'style': 'simple', 'explode': False})}")
-
-    def restore(self, agent_id: str) -> AgentsRestoreResult:
-        """Restore managed agent"""
-        return self._client.post(f"/backend/v3/api/ai/agents/{serialize_path_parameter(agent_id, {'name': 'agentId', 'style': 'simple', 'explode': False})}/restore")
-
-class AiAgentsStatusApi:
-    """ai ai.agents.status API client."""
-
-    def __init__(self, client: HttpClient):
-        self._client = client
-
-
-    def create(self, agent_id: str) -> AgentsStatusCreateResult:
-        """Update managed agent status"""
-        return self._client.post(f"/backend/v3/api/ai/agents/{serialize_path_parameter(agent_id, {'name': 'agentId', 'style': 'simple', 'explode': False})}/status")
 
 class AiCollectionCategoriesApi:
     """ai ai.collection_categories API client."""
@@ -430,144 +368,6 @@ class AiCollectionsStatusApi:
     def update(self, collection_id: str, body: AiCollectionStatusUpdateRequest) -> CollectionsStatusUpdateResult:
         """Update collection status"""
         return self._client.put(f"/backend/v3/api/ai/collections/{serialize_path_parameter(collection_id, {'name': 'collectionId', 'style': 'simple', 'explode': False})}/status", json=body)
-
-class AiPluginCategoriesApi:
-    """ai ai.plugin_categories API client."""
-
-    def __init__(self, client: HttpClient):
-        self._client = client
-
-
-    def list(self) -> PluginCategoriesListResult:
-        """List plugin categories"""
-        return self._client.get(f"/backend/v3/api/ai/plugin_categories")
-
-    def create(self) -> PluginCategoriesCreateResult:
-        """Upsert plugin category"""
-        return self._client.post(f"/backend/v3/api/ai/plugin_categories")
-
-class AiPluginsApi:
-    """ai ai.plugins API client."""
-
-    def __init__(self, client: HttpClient):
-        self._client = client
-
-
-    def list(self) -> PluginsListResult:
-        """List plugins"""
-        return self._client.get(f"/backend/v3/api/ai/plugins")
-
-    def create(self) -> PluginsCreateResult:
-        """Create plugin"""
-        return self._client.post(f"/backend/v3/api/ai/plugins")
-
-    def delete(self, plugin_key: str) -> None:
-        """Delete plugin"""
-        return self._client.delete(f"/backend/v3/api/ai/plugins/{serialize_path_parameter(plugin_key, {'name': 'pluginKey', 'style': 'simple', 'explode': False})}")
-
-    def update(self, plugin_key: str) -> PluginsUpdateResult:
-        """Update plugin"""
-        return self._client.put(f"/backend/v3/api/ai/plugins/{serialize_path_parameter(plugin_key, {'name': 'pluginKey', 'style': 'simple', 'explode': False})}")
-
-class AiSkillCapabilitiesApi:
-    """ai ai.skill_capabilities API client."""
-
-    def __init__(self, client: HttpClient):
-        self._client = client
-
-
-    def list(self) -> SkillCapabilitiesListResult:
-        """List skill capabilities"""
-        return self._client.get(f"/backend/v3/api/ai/skill_capabilities")
-
-    def create(self) -> SkillCapabilitiesCreateResult:
-        """Create skill capability"""
-        return self._client.post(f"/backend/v3/api/ai/skill_capabilities")
-
-    def update(self, capability_id: str) -> SkillCapabilitiesUpdateResult:
-        """Update skill capability"""
-        return self._client.patch(f"/backend/v3/api/ai/skill_capabilities/{serialize_path_parameter(capability_id, {'name': 'capabilityId', 'style': 'simple', 'explode': False})}")
-
-class AiSkillsApi:
-    """ai ai.skills API client."""
-
-    def __init__(self, client: HttpClient):
-        self._client = client
-        self.skill_categories = AiSkillsSkillCategoriesApi(client)
-        self.skill_packages = AiSkillsSkillPackagesApi(client)
-
-
-class AiSkillsSkillCategoriesApi:
-    """ai ai.skills.skill_categories API client."""
-
-    def __init__(self, client: HttpClient):
-        self._client = client
-
-
-    def list(self) -> SkillsSkillCategoriesListResult:
-        """List managed skill categories"""
-        return self._client.get(f"/backend/v3/api/ai/skill_categories")
-
-class AiSkillsSkillPackagesApi:
-    """ai ai.skills.skill_packages API client."""
-
-    def __init__(self, client: HttpClient):
-        self._client = client
-
-
-    def list(self) -> SkillsSkillPackagesListResult:
-        """List managed skill packages"""
-        return self._client.get(f"/backend/v3/api/ai/skill_packages")
-
-class AiSkillCategoriesApi:
-    """ai ai.skill_categories API client."""
-
-    def __init__(self, client: HttpClient):
-        self._client = client
-
-
-    def create(self) -> SkillCategoriesCreateResult:
-        """Create skill category"""
-        return self._client.post(f"/backend/v3/api/ai/skill_categories")
-
-    def update(self, category_id: str) -> SkillCategoriesUpdateResult:
-        """Update skill category"""
-        return self._client.patch(f"/backend/v3/api/ai/skill_categories/{serialize_path_parameter(category_id, {'name': 'categoryId', 'style': 'simple', 'explode': False})}")
-
-class AiSkillPackagesApi:
-    """ai ai.skill_packages API client."""
-
-    def __init__(self, client: HttpClient):
-        self._client = client
-        self.artifacts = AiSkillPackagesArtifactsApi(client)
-
-
-    def create(self) -> SkillPackagesCreateResult:
-        """Create skill package"""
-        return self._client.post(f"/backend/v3/api/ai/skill_packages")
-
-    def delete(self, package_id: str) -> None:
-        """Delete skill package"""
-        return self._client.delete(f"/backend/v3/api/ai/skill_packages/{serialize_path_parameter(package_id, {'name': 'packageId', 'style': 'simple', 'explode': False})}")
-
-    def update(self, package_id: str) -> SkillPackagesUpdateResult:
-        """Update skill package"""
-        return self._client.patch(f"/backend/v3/api/ai/skill_packages/{serialize_path_parameter(package_id, {'name': 'packageId', 'style': 'simple', 'explode': False})}")
-
-class AiSkillPackagesArtifactsApi:
-    """ai ai.skill_packages.artifacts API client."""
-
-    def __init__(self, client: HttpClient):
-        self._client = client
-
-
-    def list(self, package_id: str) -> SkillPackagesArtifactsListResult:
-        """List package artifacts"""
-        return self._client.get(f"/backend/v3/api/ai/skill_packages/{serialize_path_parameter(package_id, {'name': 'packageId', 'style': 'simple', 'explode': False})}/artifacts")
-
-    def create(self, package_id: str) -> SkillPackagesArtifactsCreateResult:
-        """Create skill artifact"""
-        return self._client.post(f"/backend/v3/api/ai/skill_packages/{serialize_path_parameter(package_id, {'name': 'packageId', 'style': 'simple', 'explode': False})}/artifacts")
 
 class AiUpstreamAccountGroupsApi:
     """ai ai.upstream_account_groups API client."""

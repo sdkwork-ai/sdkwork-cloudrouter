@@ -12,7 +12,7 @@
   "mode": "apply",
   "hasChanges": true,
   "hasDestructiveChanges": false,
-  "changeFingerprint": "30ea1f19d53eed1bcd59cdd8b84e789fbacfb50119c29cb9e74154d8842fd646",
+  "changeFingerprint": "a1c85be0752bedec33b72136be553148af8ca716e9dea8bd1396e3ec0ef48cd0",
   "changeImpact": {
     "schemaVersion": 1,
     "areas": [
@@ -469,10 +469,10 @@
     "localVersions": []
   },
   "stats": {
-    "totalFiles": 437,
-    "models": 406,
+    "totalFiles": 413,
+    "models": 382,
     "apis": 8,
-    "types": 408
+    "types": 384
   },
   "warnings": [
     {
@@ -486,10 +486,6 @@
     {
       "code": "CLOUDROUTER_STRICT_TYPESCRIPT_CONTRACT",
       "message": "Applied CloudRouter strict TypeScript contract normalization to src/types/index.ts"
-    },
-    {
-      "code": "CLOUDROUTER_STRICT_TYPESCRIPT_CONTRACT",
-      "message": "Applied CloudRouter strict TypeScript contract normalization to src/api/ai.ts"
     },
     {
       "code": "CLOUDROUTER_STRICT_TYPESCRIPT_CONTRACT",
@@ -528,7 +524,7 @@
     "skippedUnchangedGeneratedFiles": 0,
     "deletedGeneratedFiles": 0,
     "changeSummaryPath": ".sdkwork/sdkwork-generator-changes.json",
-    "changeFingerprint": "30ea1f19d53eed1bcd59cdd8b84e789fbacfb50119c29cb9e74154d8842fd646",
+    "changeFingerprint": "a1c85be0752bedec33b72136be553148af8ca716e9dea8bd1396e3ec0ef48cd0",
     "changes": {
       "createdGeneratedFiles": [
         "bin/publish-core.mjs",

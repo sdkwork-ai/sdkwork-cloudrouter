@@ -35,7 +35,7 @@ public class Main {
 client.setAccessToken("your-access-token");
 
         // Use the SDK
-        AgentCategoriesListResult result = client.getAi().agentCategoriesList();
+        UpstreamResourceCatalogRetrieveResult result = client.getAi().upstreamResourceCatalogRetrieve();
         System.out.println(result);
     }
 }
@@ -75,8 +75,8 @@ client.getHttpClient().setHeader("X-Custom-Header", "value");
 ### ai
 
 ```java
-// List agent categories
-AgentCategoriesListResult result = client.getAi().agentCategoriesList();
+// List upstream resource catalog
+UpstreamResourceCatalogRetrieveResult result = client.getAi().upstreamResourceCatalogRetrieve();
 System.out.println(result);
 ```
 
@@ -160,7 +160,7 @@ System.out.println(result);
 
 ```java
 try {
-    AgentCategoriesListResult result = client.getAi().agentCategoriesList();
+    UpstreamResourceCatalogRetrieveResult result = client.getAi().upstreamResourceCatalogRetrieve();
     System.out.println(result);
 } catch (Exception e) {
     System.err.println("Error: " + e.getMessage());

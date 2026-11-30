@@ -20,7 +20,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     client.set_auth_token("your-auth-token");
 client.set_access_token("your-access-token");
 
-    let result = client.ai().agent_categories_list().await?;
+    let result = client.ai().upstream_resource_catalog_retrieve().await?;
     println!("{result:?}");
     Ok(())
 }
@@ -57,8 +57,8 @@ client.set_header("X-Custom-Header", "value");
 ### ai
 
 ```rust
-// List agent categories
-let result = client.ai().agent_categories_list().await?;
+// List upstream resource catalog
+let result = client.ai().upstream_resource_catalog_retrieve().await?;
 println!("{result:?}");
 ```
 
@@ -151,7 +151,7 @@ use cloudrouter_backend_sdk::{SdkworkBackendClient, SdkworkConfig};
 let client = SdkworkBackendClient::new(SdkworkConfig::new("http://localhost:18081"))?;
 
 let outcome: Result<(), _> = async {
-    client.ai().agent_categories_list().await?;
+    client.ai().upstream_resource_catalog_retrieve().await?;
     Ok(())
 }.await;
 

@@ -24,7 +24,7 @@ client.setAuthToken("your-auth-token")
 client.setAccessToken("your-access-token")
 
 // Use the SDK
-let result = try await client.ai.agentCategoriesList()
+let result = try await client.ai.upstreamResourceCatalogRetrieve()
 print(result)
 ```
 
@@ -62,8 +62,8 @@ client.setHeader("X-Custom-Header", value: "value")
 ### ai
 
 ```swift
-// List agent categories
-let result = try await client.ai.agentCategoriesList()
+// List upstream resource catalog
+let result = try await client.ai.upstreamResourceCatalogRetrieve()
 print(result)
 ```
 
@@ -151,7 +151,7 @@ print(result)
 
 ```swift
 do {
-    try await client.ai.agentCategoriesList()
+    try await client.ai.upstreamResourceCatalogRetrieve()
 } catch {
     print("Error: \(error)")
 }
