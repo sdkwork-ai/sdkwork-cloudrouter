@@ -5,11 +5,15 @@ import { maskPromotionCode } from './marketingService';
  *
  * `masked` 表示该列在界面上以脱敏形式展示：普通导出写脱敏值，绝不写接口原值。
  * 标签页的券码列直接读取已脱敏的 `codeMasked`，因此不需要再声明 `masked`。
+ * `exportValue` 用于界面上由多字段合成的一列（例如「库存编号 / 券码编号」）：
+ * 界面只有一个单元格，CSV 仍要写出两个值的合并文本。
  */
-export interface MarketingCsvColumn {
+export interface MarketingCsvColumn<T extends object = object> {
   key: string;
   label: string;
   masked?: boolean;
+  /** 该列的导出值；省略时按 `key` 读取记录原值。 */
+  exportValue?: (record: T) => string;
 }
 
 /** UTF-8 BOM（Excel 打开中文 CSV 需要；粘贴进单元格时不可见）。 */
@@ -38,9 +42,12 @@ export function buildCsvText(
  */
 export function buildMarketingCsv<T extends object>(
   records: readonly T[],
-  columns: readonly MarketingCsvColumn[],
+  columns: readonly MarketingCsvColumn<T>[],
 ): string {
-  const readCell = (record: T, column: MarketingCsvColumn): string => {
+  const readCell = (record: T, column: MarketingCsvColumn<T>): string => {
+    if (column.exportValue) {
+      return column.exportValue(record).trim();
+    }
     const rawValue = (record as Record<string, unknown>)[column.key];
     const text = rawValue === null || rawValue === undefined ? '' : String(rawValue);
     if (column.masked && text !== '') {
@@ -68,7 +75,7 @@ export function downloadMarketingCsv(fileName: string, csv: string): void {
 /** 列表导出的便捷入口：按 `masked` 契约生成并下载 CSV。 */
 export function exportMarketingCsv<T extends object>(
   records: readonly T[],
-  columns: readonly MarketingCsvColumn[],
+  columns: readonly MarketingCsvColumn<T>[],
   fileName: string,
 ): void {
   downloadMarketingCsv(fileName, buildMarketingCsv(records, columns));

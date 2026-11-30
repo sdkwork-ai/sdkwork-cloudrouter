@@ -49,6 +49,13 @@ export type MarketingColumn<T extends object> = {
    * 券码列表直接使用后端返回的 `codeMasked`，因此不需要再声明该标记。
    */
   masked?: boolean;
+  /**
+   * 该列的 CSV 导出值；省略时按 `key` 读取记录原值。
+   *
+   * 用于界面上由多个字段合成的单列（如「库存编号 / 券码编号」）：
+   * 单元格只有一个 `key`，导出仍需要写出两个值的合并文本。
+   */
+  exportValue?: (record: T) => string;
 };
 
 export type MarketingLoadParams = {

@@ -10,7 +10,7 @@ import {
   MarketingIconActionButton,
   MarketingTableActions,
 } from '../components/MarketingPageControls';
-import { marketingEnumLabel } from '../components/MarketingValueBadge';
+import { marketingEnumLabel, type MarketingTranslate } from '../components/MarketingValueBadge';
 import { CopyablePromotionCode } from '../components/CopyablePromotionCode';
 import {
   backendDisablePromotionCode,
@@ -47,6 +47,39 @@ function readPromotionCodeRowLabel(record: ApiRecord): string {
     return masked;
   }
   return String(record['codeNo'] ?? '').trim();
+}
+
+/**
+ * 合并列里的库存编号：优先展示库存编号（`stockNo`），名称映射缺失时回退库存 id，
+ * 与「库存编号 / 券码编号」合并单元格的语义一致（不隐藏无法解析的引用）。
+ */
+function readPromotionCodeStockNo(
+  record: ApiRecord,
+  stockNames: Record<string, string>,
+): string {
+  const stockId = String(record['stockId'] ?? '').trim();
+  if (!stockId) {
+    return '';
+  }
+  return String(stockNames[stockId] ?? '').trim() || stockId;
+}
+
+/**
+ * 券码使用状态文案。
+ *
+ * 后端把「是否已被使用」总结为闭集 `unclaimed | claimed | used`：未领取、
+ * 已领取但未使用、已使用。空值按未领取处理，保证运维在旧数据上也能读到确定文案，
+ * 而不是一个空白单元格。
+ */
+function promotionCodeUsageLabel(value: unknown, t: MarketingTranslate): string {
+  switch (String(value ?? '').trim().toLowerCase()) {
+    case 'used':
+      return t('admin.marketing.promotions.codes.usage.used', 'Used');
+    case 'claimed':
+      return t('admin.marketing.promotions.codes.usage.claimed', 'Claimed');
+    default:
+      return t('admin.marketing.promotions.codes.usage.unclaimed', 'Unclaimed');
+  }
 }
 
 /**
@@ -377,7 +410,6 @@ export function CodesPage() {
   }, [revealed]);
 
   const columns: MarketingColumn<ApiRecord>[] = [
-    { key: 'codeNo', label: t('admin.col.codeNo', 'Code No') },
     {
       // 券码列只展示后端脱敏值；完整码即便仍在列表响应里也不进入 DOM。
       // 点击单元格 = 一次受审计的揭示 + 写入剪贴板，明文不出现在列表里。
@@ -431,8 +463,34 @@ export function CodesPage() {
         );
       },
     },
+    {
+      // 库存编号与券码编号合并为一列：运维按「券码 → 所在库存」的顺序定位记录，
+      // 两个编号共享一个单元格，CSV 导出同样写出合并文本而不是丢掉库存编号。
+      key: 'stockCodeNo',
+      label: t('admin.col.stockCodeNo', 'Stock / Code No'),
+      exportValue: (record) => {
+        const stockNo = readPromotionCodeStockNo(record, stockNames);
+        const codeNo = String(record['codeNo'] ?? '').trim();
+        return [stockNo, codeNo].filter(Boolean).join(' / ');
+      },
+      render: (_value, record) => {
+        const combined = [
+          readPromotionCodeStockNo(record, stockNames),
+          String(record['codeNo'] ?? '').trim(),
+        ]
+          .filter(Boolean)
+          .join(' / ');
+        if (!combined) {
+          return MARKETING_EMPTY_VALUE;
+        }
+        return (
+          <span className="block max-w-[18rem] truncate font-mono text-xs" title={combined}>
+            {combined}
+          </span>
+        );
+      },
+    },
     { key: 'codeType', label: t('admin.col.type', 'Type'), render: (value) => marketingEnumLabel(value, 'admin.marketing.enums.codeType', t) },
-    { key: 'stockId', label: t('admin.col.stock', 'Stock'), render: (value) => stockNames[String(value)] || String(value) },
     { key: 'offerId', label: t('admin.col.offer', 'Offer'), render: (value) => offerNames[String(value)] || String(value) },
     { key: 'maxClaims', label: t('admin.col.maxClaims', 'Max Claims'), align: 'right' },
     { key: 'claimedQuantity', label: t('admin.col.claimed', 'Claimed'), align: 'right' },
@@ -448,6 +506,21 @@ export function CodesPage() {
         />
       ),
     },
+    {
+      key: 'usageStatus',
+      label: t('admin.col.usageStatus', 'Usage Status'),
+      render: (value) => {
+        const raw = String(value ?? '').trim().toLowerCase();
+        return (
+          <MarketingStatusBadge
+            status={raw || 'unclaimed'}
+            domain="userCoupon"
+            label={promotionCodeUsageLabel(raw, t)}
+          />
+        );
+      },
+    },
+    { key: 'usedAt', label: t('admin.col.usedAt', 'Used At') },
     { key: 'startsAt', label: t('admin.col.starts', 'Valid From') },
     { key: 'expiresAt', label: t('admin.col.expires', 'Valid Until') },
   ];

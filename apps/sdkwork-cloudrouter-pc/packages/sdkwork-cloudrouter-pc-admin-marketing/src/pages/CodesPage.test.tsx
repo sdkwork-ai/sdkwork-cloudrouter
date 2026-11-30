@@ -36,7 +36,11 @@ vi.mock('react-i18next', () => {
 });
 
 vi.mock('../usePromotionReferences', () => ({
-  usePromotionReferences: () => ({ offerNames: {}, stockNames: {}, stockByOffer: {} }),
+  usePromotionReferences: () => ({
+    offerNames: {},
+    stockNames: { s1: 'STK-1' },
+    stockByOffer: {},
+  }),
 }));
 
 vi.mock('../marketingService', async (importOriginal) => {
@@ -57,6 +61,7 @@ const MASKED_CODE = '3C76****4E21';
 
 const codeRow = {
   id: 'c1',
+  stockId: 's1',
   codeNo: 'CN-1',
   // 后端列表仍返回已废弃的完整码；页面不得展示、复制或导出它。
   promotionCode: FULL_CODE,
@@ -66,6 +71,8 @@ const codeRow = {
   maxClaims: 1,
   claimedQuantity: 0,
   status: 'active',
+  usageStatus: 'unclaimed',
+  usedAt: null,
 };
 
 class MockBlob {
@@ -143,6 +150,65 @@ describe('CodesPage masked list', () => {
     expect(downloadedFiles).toEqual(['codes.csv']);
     // 页面不再提供任何“完整券码”客户端导出入口。
     expect(screen.queryByRole('button', { name: 'Export full codes (CSV)' })).not.toBeInTheDocument();
+  });
+});
+
+describe('CodesPage list columns', () => {
+  it('puts the code first and merges the stock and code numbers into one column', async () => {
+    render(<CodesPage />);
+
+    await screen.findByText(MASKED_CODE);
+    const headers = screen.getAllByRole('columnheader').map((header) => header.textContent);
+    expect(headers[0]).toBe('Code');
+    expect(headers[1]).toBe('Stock / Code No');
+    expect(headers).toContain('Usage Status');
+    expect(headers).toContain('Used At');
+    // 库存编号与券码编号共享同一个单元格，不再各占一列。
+    expect(headers).not.toContain('Code No');
+    expect(headers).not.toContain('Stock');
+    expect(screen.getByText('STK-1 / CN-1')).toBeInTheDocument();
+  });
+
+  it('renders the usage status and the redemption time returned by the list', async () => {
+    vi.mocked(backendPromotionCodesList).mockResolvedValue({
+      items: [{ ...codeRow, usageStatus: 'used', usedAt: '2026-11-30 09:15:00' }],
+      pageInfo,
+    } as never);
+    render(<CodesPage />);
+
+    await screen.findByText(MASKED_CODE);
+    expect(screen.getByText('Used')).toBeInTheDocument();
+    // 时间列统一格式化，完整原文保留在 title 中。
+    const usedAtCell = screen.getByTitle('2026-11-30 09:15:00');
+    expect(usedAtCell.textContent).toMatch(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}/u);
+  });
+
+  it('falls back to unclaimed when an older list response has no usage status', async () => {
+    vi.mocked(backendPromotionCodesList).mockResolvedValue({
+      items: [{ ...codeRow, usageStatus: undefined, usedAt: undefined }],
+      pageInfo,
+    } as never);
+    render(<CodesPage />);
+
+    await screen.findByText(MASKED_CODE);
+    expect(screen.getByText('Unclaimed')).toBeInTheDocument();
+  });
+
+  it('exports the merged numbers and the usage state to CSV', async () => {
+    vi.mocked(backendPromotionCodesList).mockResolvedValue({
+      items: [{ ...codeRow, usageStatus: 'claimed' }],
+      pageInfo,
+    } as never);
+    render(<CodesPage />);
+
+    await screen.findByText(MASKED_CODE);
+    const exportButton = screen.getByRole('button', { name: 'Export CSV' });
+    await waitFor(() => expect(exportButton).toBeEnabled());
+    fireEvent.click(exportButton);
+
+    await waitFor(() => expect(exportedCsv).toHaveLength(1));
+    expect(exportedCsv[0]).toContain('"STK-1 / CN-1"');
+    expect(exportedCsv[0]).toContain('"claimed"');
   });
 });
 
