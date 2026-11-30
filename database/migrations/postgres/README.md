@@ -115,6 +115,16 @@ development lifecycle history stays readable.
   for any model call. The table is soft-deleted with the standard column
   contract and a partial unique index over the scope plus group.
 
+- `0056_data_center_tables.up.sql` forward-fixes the unversioned baseline drift
+  that added the ten data-center administration tables (`dc_workspace`,
+  `dc_data_source`, `dc_data_source_credential`,
+  `dc_data_source_test_log`, `dc_table`, `dc_table_column`, `dc_dataset`,
+  `dc_dataset_field`, `dc_export_job`, `dc_audit_log`) and their indexes to the
+  baseline without an incremental migration. Databases installed from an
+  earlier baseline never received them, so the `postgres-runtime-schema`
+  readiness probe failed closed; the migration provisions them idempotently so
+  migrated and fresh-install schemas converge.
+
 - `0055_ai_capability_collections.up.sql` creates the AI capability collection
   plane behind the admin AI-foundation surface (`/admin/collection`):
   `ai_collection_category` (typed taxonomy: `mixed` / `skill` / `mcp` / `agent`
