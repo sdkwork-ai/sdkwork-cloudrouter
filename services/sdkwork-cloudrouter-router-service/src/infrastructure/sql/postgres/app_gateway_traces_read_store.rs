@@ -1,6 +1,9 @@
 use sqlx::{PgPool, Row};
 
 use crate::domain::{DomainError, DomainResult};
+use crate::infrastructure::sql::postgres::usage_attribution_projection::{
+    attribution_projection, map_attribution,
+};
 use crate::ports::{
     AppGatewayTraceItem, AppGatewayTracesCursor, AppGatewayTracesPage, AppGatewayTracesQuery,
     AppGatewayTracesReadFuture, AppGatewayTracesReadStore, AppGatewayTracesSubject,
@@ -17,11 +20,12 @@ SELECT
     t.latency_ms AS latency_ms,
     COALESCE(NULLIF(t.account_name_snapshot, ''), '-') AS upstream_account,
     CAST(TRUNC(EXTRACT(EPOCH FROM t.started_at) * 1000000) AS BIGINT) AS cursor_started_at_micros,
-    t.id AS cursor_id
+    t.id AS cursor_id,
+    __ATTRIBUTION_PROJECTION__
 FROM ai_metering_request_trace t
 WHERE t.status = 1
   AND t.tenant_id = $1
-  AND t.organization_id = $2
+  AND COALESCE(t.authorization_organization_id, t.organization_id) = $2
   AND t.user_id = $3
   AND (
       $4::bigint IS NULL
@@ -70,7 +74,9 @@ impl AppGatewayTracesReadStore for PostgresAppGatewayTracesReadStore {
             let fetch_limit = query.page_size.checked_add(1).ok_or_else(|| {
                 DomainError::new("gateway traces page size exceeds the supported range")
             })?;
-            let rows = sqlx::query(LOAD_GATEWAY_TRACES)
+            let sql = LOAD_GATEWAY_TRACES
+                .replace("__ATTRIBUTION_PROJECTION__", &attribution_projection("t"));
+            let rows = sqlx::query(sqlx::AssertSqlSafe(sql))
                 .bind(subject.tenant_id)
                 .bind(subject.organization_id)
                 .bind(subject.user_id)
@@ -156,6 +162,7 @@ fn row_to_gateway_trace(row: sqlx::postgres::PgRow) -> DomainResult<MappedGatewa
                 "upstream_account",
                 "gateway trace upstream account",
             )?,
+            attribution: map_attribution(&row)?,
         },
         cursor: AppGatewayTracesCursor {
             started_at_micros: required_integer_cell(
@@ -244,5 +251,17 @@ fn sql_error_kind(error: &sqlx::Error) -> &'static str {
         sqlx::Error::PoolClosed => "pool_closed",
         sqlx::Error::WorkerCrashed => "worker_crashed",
         _ => "unknown",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::LOAD_GATEWAY_TRACES;
+
+    #[test]
+    fn gateway_traces_use_authorization_org_with_legacy_fallback() {
+        assert!(LOAD_GATEWAY_TRACES
+            .contains("COALESCE(t.authorization_organization_id, t.organization_id) = $2"));
+        assert!(LOAD_GATEWAY_TRACES.contains("__ATTRIBUTION_PROJECTION__"));
     }
 }

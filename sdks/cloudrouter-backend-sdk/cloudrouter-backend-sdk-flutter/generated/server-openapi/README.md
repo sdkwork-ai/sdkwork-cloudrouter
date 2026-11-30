@@ -21,7 +21,7 @@ client.setAuthToken('your-auth-token');
 client.setAccessToken('your-access-token');
 
 // Use the SDK
-final result = await client.ai.channelGroupsList();
+final result = await client.ai.pluginCategoriesList();
 print(result);
 ```
 
@@ -45,37 +45,85 @@ client.setHeader('X-Custom-Header', 'value');
 ## API Modules
 
 - `client.ai` - ai API
-- `client.integration` - integration API
-- `client.sites` - sites API
+- `client.billing` - billing API
 - `client.system` - system API
+- `client.payments` - payments API
+- `client.pricing` - pricing API
+- `client.recharges` - recharges API
+- `client.storage` - storage API
 
 ## Usage Examples
 
 ### ai
 ```dart
-// List
-final result = await client.ai.channelGroupsList();
+// List plugin categories
+final result = await client.ai.pluginCategoriesList();
 print(result);
 ```
 
-### integration
+### billing
 ```dart
-// List
-final result = await client.integration.channelsList();
-print(result);
-```
-
-### sites
-```dart
-// List
-final result = await client.sites.siteCatalogList();
+// List recharge records
+final params = <String, dynamic>{
+  'page': 1,
+  'page_size': 2,
+};
+final result = await client.billing.rechargeRecordsList(params);
 print(result);
 ```
 
 ### system
 ```dart
+// List overview
+final result = await client.system.overviewRetrieve();
+print(result);
+```
+
+### payments
+```dart
+// Backend payments providers list
+final params = <String, dynamic>{
+  'page': 1,
+  'page_size': 2,
+  'status': 'active',
+  'provider_code': 'wechat_pay',
+};
+final result = await client.payments.providersList(params);
+print(result);
+```
+
+### pricing
+```dart
+// List pricing default regions
+final params = <String, dynamic>{
+  'q': 'q',
+  'page': 2,
+  'page_size': 3,
+};
+final result = await client.pricing.defaultRegionsList(params);
+print(result);
+```
+
+### recharges
+```dart
 // Retrieve
-final result = await client.system.authSettingsRetrieve();
+final result = await client.recharges.settingsRetrieve();
+print(result);
+```
+
+### storage
+```dart
+// Backend storage default buckets list
+final params = <String, dynamic>{
+  'cursor': 'cursor',
+  'page_size': 2,
+  'status': 'status',
+  'logical_scope': 'logical-scope',
+  'scope_type': 'scope-type',
+  'scope_id': '1',
+  'run_type': 'run-type',
+};
+final result = await client.storage.defaultBucketsList(params);
 print(result);
 ```
 
@@ -83,7 +131,7 @@ print(result);
 
 ```dart
 try {
-  final result = await client.ai.channelGroupsList();
+  final result = await client.ai.pluginCategoriesList();
   print(result);
 } catch (e) {
   print('Error: $e');

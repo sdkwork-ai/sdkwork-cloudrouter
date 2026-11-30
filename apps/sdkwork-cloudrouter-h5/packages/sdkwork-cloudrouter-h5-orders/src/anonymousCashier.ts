@@ -13,8 +13,10 @@ export {
   isCashierCapabilityToken,
 } from './capabilityToken.js';
 export {
+  isCashierLinkGoneError,
   resolveAnonymousMethodOptions,
   resolveCashierLaunch,
+  resolveCashierPhaseFromView,
 } from './anonymousPaymentLaunch.js';
 export type {
   AnonymousMethodOption,
@@ -87,14 +89,46 @@ export async function loadAnonymousCashierStatus(token: string): Promise<Cashier
   return client.orderCashier.cashier.status.retrieve(token);
 }
 
+/**
+ * Resolves the signed-in cashier order behind a scanned capability token.
+ *
+ * A scanned QR must stay payable without signing in, so the anonymous page is
+ * always a valid destination. When the browser already has a session and the
+ * order belongs to that user, the signed-in cashier is the better surface: it
+ * can use balance, show the payer's own order, and keep the order-center links.
+ * A 404/403 from the owner-scoped retrieve means "not this user's order", which
+ * is the ordinary proxy-payment case and falls back to the anonymous page.
+ */
+export async function resolveOwnCashierOrderId(token: string): Promise<string | undefined> {
+  const view = await loadAnonymousCashier(token);
+  const orderId = view.orderId?.trim();
+  if (!orderId) {
+    return undefined;
+  }
+  const client: SdkworkAppClient = requireCloudRouterOrderAppClient();
+  try {
+    const order = await client.orderOrders.orders.retrieve(orderId);
+    const resolvedId = (order as { orderId?: string } | undefined)?.orderId?.trim();
+    return resolvedId === orderId ? orderId : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** True when a cashier order status means the payment settled. */
 export function isCashierPaidStatus(status: string | undefined): boolean {
   const normalized = (status ?? '').trim().toLowerCase();
   return ['paid', 'fulfilled', 'completed', 'refunding', 'refunded'].includes(normalized);
 }
 
+/** True when the payment window is over because the order or trade expired. */
+export function isCashierExpiredStatus(status: string | undefined): boolean {
+  const normalized = (status ?? '').trim().toLowerCase();
+  return ['expired', 'timeout', 'timed_out', 'timed-out'].includes(normalized);
+}
+
 /** True when a cashier order status is terminal and unpaid. */
 export function isCashierClosedStatus(status: string | undefined): boolean {
   const normalized = (status ?? '').trim().toLowerCase();
-  return ['cancelled', 'closed', 'expired', 'timeout', 'refund'].includes(normalized);
+  return ['cancelled', 'canceled', 'closed', 'expired', 'timeout', 'refund'].includes(normalized);
 }

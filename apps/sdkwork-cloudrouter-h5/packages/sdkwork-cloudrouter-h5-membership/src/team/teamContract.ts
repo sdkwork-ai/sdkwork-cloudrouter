@@ -296,18 +296,21 @@ function readString(record: Record<string, unknown>, keys: readonly string[]): s
 }
 
 /** Parses the caller's own IAM organization memberships (tolerant of casing). */
-export function parseOwnMemberships(items: readonly Record<string, unknown>[]): TeamOwnMembership[] {
+export function parseOwnMemberships(items: readonly object[]): TeamOwnMembership[] {
   const memberships: TeamOwnMembership[] = [];
   for (const item of items) {
-    const organizationId = readString(item, ['organizationId', 'organization_id']);
+    // The generated SDK returns a closed interface without an index signature;
+    // the parser is deliberately tolerant, so read it as a string-keyed record.
+    const record = item as Record<string, unknown>;
+    const organizationId = readString(record, ['organizationId', 'organization_id']);
     if (!organizationId) {
       continue;
     }
     const role = normalizeMembershipKind(
-      readString(item, ['membershipKind', 'membership_kind', 'membershipType', 'membership_type']),
+      readString(record, ['membershipKind', 'membership_kind', 'membershipType', 'membership_type']),
     );
-    const status = readString(item, ['status']);
-    const isPrimary = item.isPrimary === true || item.primary === true;
+    const status = readString(record, ['status']);
+    const isPrimary = record.isPrimary === true || record.primary === true;
     memberships.push({
       isPrimary,
       organizationId,

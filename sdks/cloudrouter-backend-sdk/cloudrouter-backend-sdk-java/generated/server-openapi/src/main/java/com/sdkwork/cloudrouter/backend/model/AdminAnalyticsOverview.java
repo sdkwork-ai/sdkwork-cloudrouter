@@ -1,20 +1,19 @@
 package com.sdkwork.cloudrouter.backend.model;
 
 import java.util.List;
-import java.util.Map;
 
 public class AdminAnalyticsOverview {
     private String endTime;
-    private List<Map<String, Object>> insights;
-    private List<Map<String, Object>> modalityDistribution;
-    private List<Map<String, Object>> modelDistribution;
-    private Map<String, Object> modelRankings;
+    private List<AdminAnalyticsInsight> insights;
+    private List<AdminAnalyticsPieItem> modalityDistribution;
+    private List<AdminAnalyticsPieItem> modelDistribution;
+    private AdminAnalyticsModelRankings modelRankings;
     private Integer rankingSize;
     private String startTime;
-    private Map<String, Object> summary;
+    private AdminAnalyticsSummary summary;
     private String timeRange;
-    private List<Map<String, Object>> trend;
-    private Map<String, Object> userRankings;
+    private List<AdminAnalyticsTrendPoint> trend;
+    private AdminAnalyticsUserRankings userRankings;
 
     public String getEndTime() {
         return this.endTime;
@@ -24,35 +23,35 @@ public class AdminAnalyticsOverview {
         this.endTime = endTime;
     }
 
-    public List<Map<String, Object>> getInsights() {
+    public List<AdminAnalyticsInsight> getInsights() {
         return this.insights;
     }
 
-    public void setInsights(List<Map<String, Object>> insights) {
+    public void setInsights(List<AdminAnalyticsInsight> insights) {
         this.insights = insights;
     }
 
-    public List<Map<String, Object>> getModalityDistribution() {
+    public List<AdminAnalyticsPieItem> getModalityDistribution() {
         return this.modalityDistribution;
     }
 
-    public void setModalityDistribution(List<Map<String, Object>> modalityDistribution) {
+    public void setModalityDistribution(List<AdminAnalyticsPieItem> modalityDistribution) {
         this.modalityDistribution = modalityDistribution;
     }
 
-    public List<Map<String, Object>> getModelDistribution() {
+    public List<AdminAnalyticsPieItem> getModelDistribution() {
         return this.modelDistribution;
     }
 
-    public void setModelDistribution(List<Map<String, Object>> modelDistribution) {
+    public void setModelDistribution(List<AdminAnalyticsPieItem> modelDistribution) {
         this.modelDistribution = modelDistribution;
     }
 
-    public Map<String, Object> getModelRankings() {
+    public AdminAnalyticsModelRankings getModelRankings() {
         return this.modelRankings;
     }
 
-    public void setModelRankings(Map<String, Object> modelRankings) {
+    public void setModelRankings(AdminAnalyticsModelRankings modelRankings) {
         this.modelRankings = modelRankings;
     }
 
@@ -72,11 +71,11 @@ public class AdminAnalyticsOverview {
         this.startTime = startTime;
     }
 
-    public Map<String, Object> getSummary() {
+    public AdminAnalyticsSummary getSummary() {
         return this.summary;
     }
 
-    public void setSummary(Map<String, Object> summary) {
+    public void setSummary(AdminAnalyticsSummary summary) {
         this.summary = summary;
     }
 
@@ -88,19 +87,19 @@ public class AdminAnalyticsOverview {
         this.timeRange = timeRange;
     }
 
-    public List<Map<String, Object>> getTrend() {
+    public List<AdminAnalyticsTrendPoint> getTrend() {
         return this.trend;
     }
 
-    public void setTrend(List<Map<String, Object>> trend) {
+    public void setTrend(List<AdminAnalyticsTrendPoint> trend) {
         this.trend = trend;
     }
 
-    public Map<String, Object> getUserRankings() {
+    public AdminAnalyticsUserRankings getUserRankings() {
         return this.userRankings;
     }
 
-    public void setUserRankings(Map<String, Object> userRankings) {
+    public void setUserRankings(AdminAnalyticsUserRankings userRankings) {
         this.userRankings = userRankings;
     }
 }

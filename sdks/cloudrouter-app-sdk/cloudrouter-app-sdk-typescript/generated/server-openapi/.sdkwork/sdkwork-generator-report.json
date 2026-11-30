@@ -12,7 +12,7 @@
   "mode": "apply",
   "hasChanges": true,
   "hasDestructiveChanges": false,
-  "changeFingerprint": "fee0e18186f9057d998815c7ec71b8322226fe508f92f1e2ef2416974875f4a6",
+  "changeFingerprint": "02c1467b2012ef02c1e572e750d6e7f183d34ed8dcfc6949dff6e2397c4cb43c",
   "changeImpact": {
     "schemaVersion": 1,
     "areas": [
@@ -147,6 +147,7 @@
           "src/types/update-settings-notifications-request.ts",
           "src/types/update-settings-request.ts",
           "src/types/update-settings-response.ts",
+          "src/types/usage-attribution-view.ts",
           "src/types/usage-log-item.ts",
           "src/types/usage-logs-response.ts"
         ]
@@ -316,10 +317,10 @@
     "localVersions": []
   },
   "stats": {
-    "totalFiles": 170,
-    "models": 142,
+    "totalFiles": 171,
+    "models": 143,
     "apis": 5,
-    "types": 144
+    "types": 145
   },
   "warnings": [
     {
@@ -366,12 +367,12 @@
   "syncSummary": {
     "dryRun": false,
     "controlPlaneEnabled": true,
-    "writtenFiles": 131,
+    "writtenFiles": 132,
     "skippedScaffoldFiles": 0,
     "skippedUnchangedGeneratedFiles": 0,
     "deletedGeneratedFiles": 0,
     "changeSummaryPath": ".sdkwork/sdkwork-generator-changes.json",
-    "changeFingerprint": "fee0e18186f9057d998815c7ec71b8322226fe508f92f1e2ef2416974875f4a6",
+    "changeFingerprint": "02c1467b2012ef02c1e572e750d6e7f183d34ed8dcfc6949dff6e2397c4cb43c",
     "changes": {
       "createdGeneratedFiles": [
         "bin/publish-core.mjs",
@@ -500,6 +501,7 @@
         "src/types/update-settings-notifications-request.ts",
         "src/types/update-settings-request.ts",
         "src/types/update-settings-response.ts",
+        "src/types/usage-attribution-view.ts",
         "src/types/usage-log-item.ts",
         "src/types/usage-logs-response.ts",
         "tsconfig.json"
@@ -648,6 +650,7 @@
             "src/types/update-settings-notifications-request.ts",
             "src/types/update-settings-request.ts",
             "src/types/update-settings-response.ts",
+            "src/types/usage-attribution-view.ts",
             "src/types/usage-log-item.ts",
             "src/types/usage-logs-response.ts"
           ]

@@ -3,8 +3,6 @@ export { backendApiPath } from './paths';
 export * from './ai';
 export * from './billing';
 export * from './system';
-export * from './mcp';
-export * from './memory';
 export * from './payments';
 export * from './pricing';
 export * from './recharges';

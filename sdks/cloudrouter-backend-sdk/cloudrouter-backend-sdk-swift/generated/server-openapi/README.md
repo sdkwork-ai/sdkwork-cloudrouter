@@ -24,7 +24,7 @@ client.setAuthToken("your-auth-token")
 client.setAccessToken("your-access-token")
 
 // Use the SDK
-let result = try await client.ai.channelGroupsList()
+let result = try await client.ai.pluginCategoriesList()
 print(result)
 ```
 
@@ -49,41 +49,92 @@ client.setHeader("X-Custom-Header", value: "value")
 ## API Modules
 
 - `client.ai` - ai API
-- `client.integration` - integration API
-- `client.sites` - sites API
+- `client.billing` - billing API
 - `client.system` - system API
+- `client.payments` - payments API
+- `client.pricing` - pricing API
+- `client.recharges` - recharges API
+- `client.storage` - storage API
 
 ## Usage Examples
 
 ### ai
 
 ```swift
-// List
-let result = try await client.ai.channelGroupsList()
+// List plugin categories
+let result = try await client.ai.pluginCategoriesList()
 print(result)
 ```
 
-### integration
+### billing
 
 ```swift
-// List
-let result = try await client.integration.channelsList()
-print(result)
-```
-
-### sites
-
-```swift
-// List
-let result = try await client.sites.siteCatalogList()
+// List recharge records
+let params: [String: Any] = [
+    "page": 1,
+    "page_size": 2
+]
+let result = try await client.billing.rechargeRecordsList(params: params)
 print(result)
 ```
 
 ### system
 
 ```swift
+// List overview
+let result = try await client.system.overviewRetrieve()
+print(result)
+```
+
+### payments
+
+```swift
+// Backend payments providers list
+let params: [String: Any] = [
+    "page": 1,
+    "page_size": 2,
+    "status": "active",
+    "provider_code": "wechat_pay"
+]
+let result = try await client.payments.providersList(params: params)
+print(result)
+```
+
+### pricing
+
+```swift
+// List pricing default regions
+let params: [String: Any] = [
+    "q": "q",
+    "page": 2,
+    "page_size": 3
+]
+let result = try await client.pricing.defaultRegionsList(params: params)
+print(result)
+```
+
+### recharges
+
+```swift
 // Retrieve
-let result = try await client.system.authSettingsRetrieve()
+let result = try await client.recharges.settingsRetrieve()
+print(result)
+```
+
+### storage
+
+```swift
+// Backend storage default buckets list
+let params: [String: Any] = [
+    "cursor": "cursor",
+    "page_size": 2,
+    "status": "status",
+    "logical_scope": "logical-scope",
+    "scope_type": "scope-type",
+    "scope_id": "1",
+    "run_type": "run-type"
+]
+let result = try await client.storage.defaultBucketsList(params: params)
 print(result)
 ```
 
@@ -91,7 +142,7 @@ print(result)
 
 ```swift
 do {
-    try await client.ai.channelGroupsList()
+    try await client.ai.pluginCategoriesList()
 } catch {
     print("Error: \(error)")
 }

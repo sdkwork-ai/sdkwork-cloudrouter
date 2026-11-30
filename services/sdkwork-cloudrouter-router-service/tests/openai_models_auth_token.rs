@@ -106,6 +106,8 @@ impl OpenAiAuthTokenAuthenticator for CannedAuthTokenAuthenticator {
             tenant_id: 100_001,
             organization_id: 0,
             user_id: 3001,
+            usage_attribution:
+                sdkwork_cloudrouter_router_service::ports::GatewayUsageAttribution::default(),
         })
     }
 }

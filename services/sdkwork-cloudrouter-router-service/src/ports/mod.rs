@@ -74,6 +74,7 @@ mod site_settings_store;
 mod sticky_route_store;
 mod upstream_account_route_catalog;
 mod upstream_credential_rotation_store;
+mod usage_attribution_view;
 mod usage_logs_read_store;
 mod usage_retention_store;
 mod usage_settlement_store;
@@ -205,8 +206,9 @@ pub use admin_pricing_store::{
     UpdateAdminRateCardCommand,
 };
 pub use admin_record_store::{
-    AdminRecordCursor, AdminRecordListPage, AdminRecordLogItem, AdminRecordReadFuture,
-    AdminRecordStore, AdminRecordSubject, ListAdminRecordLogsQuery,
+    AdminRecordCursor, AdminRecordCurrencyAmount, AdminRecordListPage, AdminRecordLogItem,
+    AdminRecordReadFuture, AdminRecordStore, AdminRecordSubject, AdminRecordSummary,
+    AdminRecordSummaryQuery, ListAdminRecordLogsQuery,
 };
 pub use admin_referral_store::{
     AdminReferralCommandFuture, AdminReferralListPage, AdminReferralRelationItem,
@@ -332,7 +334,8 @@ pub use gateway_usage_recorder::{
     hash_optional_text, GatewayAccountingRecordContext, GatewayOfficialRateReference,
     GatewayPricingFormula, GatewayPricingFormulaTerm, GatewayPricingRateCondition,
     GatewayPricingRateTier, GatewayRatingRecordIdentity, GatewayRequestTraceCommand,
-    GatewayTraceAttribution, GatewayUsageQuantity, GatewayUsageRecordCommand,
+    GatewaySeatAttributionStatus, GatewayTraceAttribution, GatewayUsageAttribution,
+    GatewayUsageAttributionStatus, GatewayUsageQuantity, GatewayUsageRecordCommand,
     GatewayUsageRecordFuture, GatewayUsageRecorder,
 };
 pub use invocation_dispatcher::{
@@ -423,6 +426,7 @@ pub use upstream_credential_rotation_store::{
     TryRotateCredentialCommand, UpstreamCredentialRotationStore,
     UpstreamCredentialRotationStoreFuture,
 };
+pub use usage_attribution_view::UsageAttributionView;
 pub use usage_logs_read_store::{
     UsageLogItem, UsageLogsCursor, UsageLogsPage, UsageLogsQuery, UsageLogsReadFuture,
     UsageLogsReadStore, UsageLogsStatus, UsageLogsSubject,

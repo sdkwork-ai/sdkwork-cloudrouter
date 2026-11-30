@@ -230,6 +230,45 @@ test('the cashier entry never falls back to the login gate', () => {
   assert.match(routeSource, /CloudRouterCashierEntryErrorPage/u);
 });
 
+test('a signed-in payer keeps the signed-in cashier only for their own order', () => {
+  const routeSource = read('src/routes/OrderRoutes.tsx');
+  // A scanned link is payable anonymously for anyone. Only the order's owner
+  // is upgraded to the signed-in cashier (balance/order-center); a proxy payer
+  // must stay on the anonymous page instead of being pushed to a login wall.
+  assert.match(routeSource, /resolveOwnCashierOrderId/u);
+  assert.match(routeSource, /<Navigate/u);
+  assert.match(routeSource, /runtime\.authenticated/u);
+  assert.match(
+    routeSource,
+    /to=\{`\/me\/orders\/\$\{encodeURIComponent\(ownCashierOrderId\)\}\/cashier`\}/u,
+  );
+});
+
+test('the anonymous OAuth callback strips its single-use parameters', () => {
+  const page = read(
+    'packages/sdkwork-cloudrouter-h5-orders/src/AnonymousCashierPage.tsx',
+  );
+  // The openid binding is authorization material, not page state: it must be
+  // captured once and removed from the address bar so a copied/re-opened link
+  // cannot replay it or leak it through browser history.
+  assert.match(page, /strippedOAuthParamsRef/u);
+  assert.match(page, /next\.delete\('openid'\)/u);
+  assert.match(page, /next\.delete\('openidBinding'\)/u);
+  assert.match(page, /setSearchParams\(next, \{ replace: true \}\)/u);
+});
+
+test('a lone WeChat openid restarts authorization instead of failing forever', () => {
+  const page = read(
+    'packages/sdkwork-cloudrouter-h5-orders/src/AnonymousCashierPage.tsx',
+  );
+  // The JSAPI payment endpoint requires the openid AND its token binding.
+  // A callback that returns only the openid (lost cookie, expired state) must
+  // fall back to a fresh authorization, not submit an unbound payment.
+  assert.match(page, /Boolean\(openid && openidBinding\)/u);
+  assert.match(page, /if \(!openid \|\| !openidBinding\)/u);
+  assert.match(page, /setPayerAuthorization\(\{ openid: null, openidBinding: null \}\)/u);
+});
+
 test('the cashier entry exchanges legacy links through the generated Order SDK', () => {
   const routeSource = read('src/routes/OrderRoutes.tsx');
   assert.match(routeSource, /resolveLegacyCashierToken/u);

@@ -13,7 +13,10 @@ This README is the SDKWork module entrypoint for `sdkwork-cloudrouter-pc-admin-r
 
 ## Required SDK Surface
 
-- None declared in `specs/component.spec.json`.
+- `@sdkwork/cloudrouter-backend-sdk` through `@sdkwork/cloudroutes-pc-commons/runtime`.
+- `system.records.list` supplies request records; `system.records.summary` supplies exact seat,
+  enterprise-order, token, point, and per-currency aggregates. Seat totals are never derived from
+  paginated record rows.
 
 ## Configuration
 
@@ -34,6 +37,7 @@ Extension points are limited to public exports, runtime entrypoints, SDK clients
 ## Verification
 
 - `pnpm --filter sdkwork-cloudrouter-pc-admin-record typecheck`
+- `pnpm --filter sdkwork-cloudrouter-pc-admin-record test`
 
 ## Owner And Status
 

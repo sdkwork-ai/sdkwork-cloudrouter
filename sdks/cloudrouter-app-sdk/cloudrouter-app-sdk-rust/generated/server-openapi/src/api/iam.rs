@@ -1,8 +1,12 @@
 use std::sync::Arc;
 
+use reqwest::Method;
+
+use crate::api::base::{RequestHeaders};
 use crate::api::paths::app_path;
+use crate::api::paths::append_query_string;
 use crate::http::{SdkworkError, SdkworkHttpClient};
-use crate::models::{ApiKeysCreateResult, ApiKeysDeleteResult, ApiKeysListResult, ApiKeysUpdateResult, UsersSettingsRetrieveResult, UsersSettingsUpdateResult};
+use crate::models::{AppApiKeyItem, AppApiKeyListResponse, AppAuthRuntimeSettingsResponse, AppInviteClaimRequest, AppInviteClaimResponse, AppInvitePolicyResponse, AppInviteValidateRequest, AppInviteValidateResponse, CreateApiKeyRequest, CreateApiKeyResponse, SettingsDataResponse, UpdateApiKeyRequest, UpdateSettingsRequest, UpdateSettingsResponse};
 
 #[derive(Clone)]
 pub struct IamApi {
@@ -14,40 +18,83 @@ impl IamApi {
         Self { client }
     }
 
-    /// List
-    pub async fn api_keys_list(&self) -> Result<ApiKeysListResult, SdkworkError> {
-        let path = app_path(&"/iam/api_keys".to_string());
+    /// List keys
+    pub async fn api_keys_list(&self, page: Option<i64>, page_size: Option<i64>, q: Option<&str>) -> Result<AppApiKeyListResponse, SdkworkError> {
+        let query = build_query_string(&[
+            QueryParameterSpec::new("page", page, "form", true, false, None),
+            QueryParameterSpec::new("page_size", page_size, "form", true, false, None),
+            QueryParameterSpec::new("q", q, "form", true, false, None),
+        ]);
+        let path = append_query_string(app_path(&"/iam/api_keys".to_string()), &query);
         self.client.get(&path, None, None).await
     }
 
-    /// Create
-    pub async fn api_keys_create(&self) -> Result<ApiKeysCreateResult, SdkworkError> {
+    /// Create key
+    pub async fn api_keys_create(&self, body: &CreateApiKeyRequest, idempotency_key: &str) -> Result<CreateApiKeyResponse, SdkworkError> {
         let path = app_path(&"/iam/api_keys".to_string());
-        self.client.post(&path, Option::<&serde_json::Value>::None, None, None, None).await
+        let headers = build_request_headers(
+            &[
+                ("Idempotency-Key", HeaderParameterSpec::new(idempotency_key, "simple", false, None)),
+            ],
+            &[],
+        );
+        self.client.post(&path, Some(body), None, headers.as_ref(), Some("application/json")).await
     }
 
-    /// Delete
-    pub async fn api_keys_delete(&self, api_key_id: &str) -> Result<ApiKeysDeleteResult, SdkworkError> {
+    /// Delete key
+    pub async fn api_keys_delete(&self, api_key_id: &str) -> Result<(), SdkworkError> {
         let path = app_path(&format!("/iam/api_keys/{}", serialize_path_parameter(api_key_id, PathParameterSpec::new("apiKeyId", "simple", false))));
         self.client.delete(&path, None, None).await
     }
 
-    /// Update
-    pub async fn api_keys_update(&self, api_key_id: &str) -> Result<ApiKeysUpdateResult, SdkworkError> {
+    /// Update key
+    pub async fn api_keys_update(&self, api_key_id: &str, body: &UpdateApiKeyRequest) -> Result<AppApiKeyItem, SdkworkError> {
         let path = app_path(&format!("/iam/api_keys/{}", serialize_path_parameter(api_key_id, PathParameterSpec::new("apiKeyId", "simple", false))));
-        self.client.patch(&path, Option::<&serde_json::Value>::None, None, None, None).await
+        self.client.patch(&path, Some(body), None, None, Some("application/json")).await
     }
 
-    /// Retrieve
-    pub async fn users_settings_retrieve(&self) -> Result<UsersSettingsRetrieveResult, SdkworkError> {
+    /// List auth runtime config
+    pub async fn auth_runtime_retrieve(&self, tenant_code: Option<&str>, organization_code: Option<&str>) -> Result<AppAuthRuntimeSettingsResponse, SdkworkError> {
+        let query = build_query_string(&[
+            QueryParameterSpec::new("tenant_code", tenant_code, "form", true, false, None),
+            QueryParameterSpec::new("organization_code", organization_code, "form", true, false, None),
+        ]);
+        let path = append_query_string(app_path(&"/iam/auth/runtime".to_string()), &query);
+        self.client.request_method(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, true, false).await
+    }
+
+    /// List invite policy
+    pub async fn invite_policy_retrieve(&self, tenant_code: Option<&str>, organization_code: Option<&str>) -> Result<AppInvitePolicyResponse, SdkworkError> {
+        let query = build_query_string(&[
+            QueryParameterSpec::new("tenant_code", tenant_code, "form", true, false, None),
+            QueryParameterSpec::new("organization_code", organization_code, "form", true, false, None),
+        ]);
+        let path = append_query_string(app_path(&"/iam/invite/policy".to_string()), &query);
+        self.client.request_method(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, true, false).await
+    }
+
+    /// Claim invite relation
+    pub async fn invites_claim_create(&self, body: &AppInviteClaimRequest) -> Result<AppInviteClaimResponse, SdkworkError> {
+        let path = app_path(&"/iam/invites/claim".to_string());
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
+    }
+
+    /// Validate invite code
+    pub async fn invites_validate_create(&self, body: &AppInviteValidateRequest) -> Result<AppInviteValidateResponse, SdkworkError> {
+        let path = app_path(&"/iam/invites/validate".to_string());
+        self.client.request_method(Method::POST, &path, Some(body), None, None, Some("application/json"), true, false).await
+    }
+
+    /// List settings
+    pub async fn users_settings_retrieve(&self) -> Result<SettingsDataResponse, SdkworkError> {
         let path = app_path(&"/iam/users/settings".to_string());
         self.client.get(&path, None, None).await
     }
 
-    /// Update
-    pub async fn users_settings_update(&self) -> Result<UsersSettingsUpdateResult, SdkworkError> {
+    /// Update settings
+    pub async fn users_settings_update(&self, body: &UpdateSettingsRequest) -> Result<UpdateSettingsResponse, SdkworkError> {
         let path = app_path(&"/iam/users/settings".to_string());
-        self.client.put(&path, Option::<&serde_json::Value>::None, None, None, None).await
+        self.client.put(&path, Some(body), None, None, Some("application/json")).await
     }
 
 }
@@ -150,7 +197,253 @@ fn path_primitive_prefix(name: &str, style: &str) -> String {
     }
 }
 
+struct HeaderParameterSpec {
+    value: serde_json::Value,
+    explode: bool,
+    content_type: Option<&'static str>,
+}
 
+impl HeaderParameterSpec {
+    fn new<T: serde::Serialize>(
+        value: T,
+        _style: &'static str,
+        explode: bool,
+        content_type: Option<&'static str>,
+    ) -> Self {
+        Self {
+            value: serde_json::to_value(value).unwrap_or(serde_json::Value::Null),
+            explode,
+            content_type,
+        }
+    }
+}
+
+fn build_request_headers(headers: &[(&str, HeaderParameterSpec)], cookies: &[(&str, HeaderParameterSpec)]) -> Option<RequestHeaders> {
+    let mut request_headers = RequestHeaders::new();
+    for (name, parameter) in headers {
+        if let Some(value) = serialize_header_parameter(parameter) {
+            request_headers.insert((*name).to_string(), value);
+        }
+    }
+
+    let cookie_header = build_cookie_header(cookies);
+    if !cookie_header.is_empty() {
+        request_headers
+            .entry("Cookie".to_string())
+            .and_modify(|existing| {
+                existing.push_str("; ");
+                existing.push_str(&cookie_header);
+            })
+            .or_insert(cookie_header);
+    }
+
+    if request_headers.is_empty() {
+        None
+    } else {
+        Some(request_headers)
+    }
+}
+
+fn build_cookie_header(cookies: &[(&str, HeaderParameterSpec)]) -> String {
+    cookies
+        .iter()
+        .filter_map(|(name, value)| {
+            serialize_header_parameter(value)
+                .map(|value| format!("{}={}", percent_encode(name), percent_encode(&value)))
+        })
+        .collect::<Vec<_>>()
+        .join("; ")
+}
+
+fn serialize_header_parameter(parameter: &HeaderParameterSpec) -> Option<String> {
+    if parameter.value.is_null() {
+        return None;
+    }
+    if parameter.content_type.is_some() {
+        return Some(parameter.value.to_string());
+    }
+    match &parameter.value {
+        serde_json::Value::Null => None,
+        serde_json::Value::String(value) => Some(value.clone()),
+        serde_json::Value::Number(value) => Some(value.to_string()),
+        serde_json::Value::Bool(value) => Some(value.to_string()),
+        serde_json::Value::Array(values) => {
+            let serialized = values
+                .iter()
+                .filter_map(serialize_json_value)
+                .collect::<Vec<_>>();
+            if serialized.is_empty() {
+                None
+            } else {
+                Some(serialized.join(","))
+            }
+        }
+        serde_json::Value::Object(values) => {
+            let serialized = values
+                .iter()
+                .filter_map(|(key, value)| {
+                    serialize_json_value(value).map(|serialized| {
+                        if parameter.explode {
+                            format!("{}={}", key, serialized)
+                        } else {
+                            format!("{},{}", key, serialized)
+                        }
+                    })
+                })
+                .collect::<Vec<_>>();
+            if serialized.is_empty() {
+                None
+            } else {
+                Some(serialized.join(","))
+            }
+        }
+    }
+}
+
+fn serialize_json_value(value: &serde_json::Value) -> Option<String> {
+    match value {
+        serde_json::Value::Null => None,
+        serde_json::Value::String(value) => Some(value.clone()),
+        serde_json::Value::Number(value) => Some(value.to_string()),
+        serde_json::Value::Bool(value) => Some(value.to_string()),
+        other => Some(other.to_string()),
+    }
+}
+
+struct QueryParameterSpec<'a> {
+    name: &'a str,
+    value: serde_json::Value,
+    style: &'a str,
+    explode: bool,
+    allow_reserved: bool,
+    content_type: Option<&'a str>,
+}
+
+impl<'a> QueryParameterSpec<'a> {
+    fn new<T: serde::Serialize>(
+        name: &'a str,
+        value: T,
+        style: &'a str,
+        explode: bool,
+        allow_reserved: bool,
+        content_type: Option<&'a str>,
+    ) -> Self {
+        Self {
+            name,
+            value: serde_json::to_value(value).unwrap_or(serde_json::Value::Null),
+            style,
+            explode,
+            allow_reserved,
+            content_type,
+        }
+    }
+}
+
+fn build_query_string(parameters: &[QueryParameterSpec<'_>]) -> String {
+    let mut pairs = Vec::new();
+    for parameter in parameters {
+        append_serialized_parameter(&mut pairs, parameter);
+    }
+    pairs.join("&")
+}
+
+fn append_serialized_parameter(pairs: &mut Vec<String>, parameter: &QueryParameterSpec<'_>) {
+    if parameter.value.is_null() {
+        return;
+    }
+    if parameter.content_type.is_some() {
+        pairs.push(format!(
+            "{}={}",
+            percent_encode(parameter.name),
+            encode_query_value(&parameter.value.to_string(), parameter.allow_reserved)
+        ));
+        return;
+    }
+
+    let style = if parameter.style.is_empty() { "form" } else { parameter.style };
+    match &parameter.value {
+        serde_json::Value::Array(values) => append_array_parameter(pairs, parameter.name, values, style, parameter.explode, parameter.allow_reserved),
+        serde_json::Value::Object(values) if style == "deepObject" => append_deep_object_parameter(pairs, parameter.name, values, parameter.allow_reserved),
+        serde_json::Value::Object(values) => append_object_parameter(pairs, parameter.name, values, style, parameter.explode, parameter.allow_reserved),
+        value => pairs.push(format!("{}={}", percent_encode(parameter.name), encode_query_value(&primitive_to_string(value), parameter.allow_reserved))),
+    }
+}
+
+fn append_array_parameter(
+    pairs: &mut Vec<String>,
+    name: &str,
+    values: &[serde_json::Value],
+    style: &str,
+    explode: bool,
+    allow_reserved: bool,
+) {
+    let serialized = values.iter().filter(|value| !value.is_null()).map(primitive_to_string).collect::<Vec<_>>();
+    if serialized.is_empty() {
+        return;
+    }
+    if style == "form" && explode {
+        for item in serialized {
+            pairs.push(format!("{}={}", percent_encode(name), encode_query_value(&item, allow_reserved)));
+        }
+        return;
+    }
+    pairs.push(format!("{}={}", percent_encode(name), encode_query_value(&serialized.join(","), allow_reserved)));
+}
+
+fn append_object_parameter(
+    pairs: &mut Vec<String>,
+    name: &str,
+    values: &serde_json::Map<String, serde_json::Value>,
+    style: &str,
+    explode: bool,
+    allow_reserved: bool,
+) {
+    let mut serialized = Vec::new();
+    for (key, value) in values {
+        if value.is_null() {
+            continue;
+        }
+        if style == "form" && explode {
+            pairs.push(format!("{}={}", percent_encode(key), encode_query_value(&primitive_to_string(value), allow_reserved)));
+        } else {
+            serialized.push(key.clone());
+            serialized.push(primitive_to_string(value));
+        }
+    }
+    if !serialized.is_empty() {
+        pairs.push(format!("{}={}", percent_encode(name), encode_query_value(&serialized.join(","), allow_reserved)));
+    }
+}
+
+fn append_deep_object_parameter(
+    pairs: &mut Vec<String>,
+    name: &str,
+    values: &serde_json::Map<String, serde_json::Value>,
+    allow_reserved: bool,
+) {
+    for (key, value) in values {
+        if !value.is_null() {
+            pairs.push(format!("{}={}", percent_encode(&format!("{}[{}]", name, key)), encode_query_value(&primitive_to_string(value), allow_reserved)));
+        }
+    }
+}
+
+fn encode_query_value(value: &str, allow_reserved: bool) -> String {
+    let mut encoded = percent_encode(value);
+    if !allow_reserved {
+        return encoded;
+    }
+    for (escaped, reserved) in [
+        ("%3A", ":"), ("%2F", "/"), ("%3F", "?"), ("%23", "#"),
+        ("%5B", "["), ("%5D", "]"), ("%40", "@"), ("%21", "!"),
+        ("%24", "$"), ("%26", "&"), ("%27", "'"), ("%28", "("),
+        ("%29", ")"), ("%2A", "*"), ("%2B", "+"), ("%2C", ","),
+        ("%3B", ";"), ("%3D", "="),
+    ] {
+        encoded = encoded.replace(escaped, reserved);
+    }
+    encoded
+}
 
 fn primitive_to_string(value: &serde_json::Value) -> String {
     match value {

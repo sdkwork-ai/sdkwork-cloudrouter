@@ -716,6 +716,7 @@ mod voice_clone_billing_tests {
     fn voice_clone_invocation() -> Invocation {
         let request = InvocationRequest::new(Method::POST, "/v1/voices/add");
         let subject = InvocationSubject {
+            session_usage_attribution: None,
             auth_type: InvocationAuthType::GatewayApiKey,
             api_key_id: Some(1),
             api_key_name_snapshot: None,

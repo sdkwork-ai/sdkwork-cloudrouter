@@ -5,11 +5,11 @@ from typing import TYPE_CHECKING, Optional, List, Dict, Any
 
 @dataclass
 class CacheOperationOutcome:
-    """Cache operation outcome schema exposed by Cloud Router."""
-    cache_key: Optional[str]
+    """CacheOperationOutcome contract."""
+    cache_key: str
     deleted_entries: str
-    instance_name: Optional[str]
-    namespace: Optional[str]
+    instance_name: str
+    namespace: str
     operation: str
     refreshed_entries: str
     status: str

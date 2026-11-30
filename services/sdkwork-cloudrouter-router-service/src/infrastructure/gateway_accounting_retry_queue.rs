@@ -920,6 +920,7 @@ mod tests {
 
     fn trace_envelope(request_id: &str) -> GatewayAccountingRetryEnvelope {
         let command = GatewayRequestTraceCommand {
+            usage_attribution: Default::default(),
             request_id: request_id.to_owned(),
             trace_id: Some(format!("trace-{request_id}")),
             tenant_id: 100_001,

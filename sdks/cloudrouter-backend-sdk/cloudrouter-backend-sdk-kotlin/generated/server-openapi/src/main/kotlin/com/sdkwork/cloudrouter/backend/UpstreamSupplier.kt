@@ -1,0 +1,30 @@
+package com.sdkwork.cloudrouter.backend
+
+data class UpstreamSupplier(
+    val adapterCode: String,
+    val balanceAmount: String,
+    val balanceCurrency: String,
+    val balanceUpdatedAt: String,
+    val defaultBaseUrl: String,
+    val defaultVendorCode: String,
+    val description: String,
+    val displayName: String,
+    val docsUrl: String,
+    val environment: Int,
+    val healthStatus: Int,
+    val id: String,
+    val modelBlacklist: List<UpstreamSupplierModelListEntry>,
+    val modelWhitelist: List<UpstreamSupplierModelListEntry>,
+    val protocolCode: String,
+    val protocols: List<LlmProtocolConfig>,
+    val regionCode: String,
+    val sortOrder: Int,
+    val status: Int,
+    val supplierCode: String,
+    val supplierName: String,
+    val supplierType: String,
+    val updatedAt: String,
+    val uuid: String,
+    val version: String,
+    val websiteUrl: String
+)

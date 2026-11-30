@@ -12,7 +12,7 @@
   "mode": "apply",
   "hasChanges": true,
   "hasDestructiveChanges": false,
-  "changeFingerprint": "2a9c86ae9892f4a911deb0067291d65d1b0e1391aa4817a6c916aab972a59860",
+  "changeFingerprint": "f864f33f45bb579d279d4ddfb92293df851a060571dc50474064c5b29ff4ffcc",
   "changeImpact": {
     "schemaVersion": 1,
     "areas": [
@@ -32,10 +32,13 @@
           "lib/backend_client.dart",
           "lib/src/api/ai.dart",
           "lib/src/api/api.dart",
-          "lib/src/api/integration.dart",
+          "lib/src/api/billing.dart",
           "lib/src/api/paths.dart",
+          "lib/src/api/payments.dart",
+          "lib/src/api/pricing.dart",
+          "lib/src/api/recharges.dart",
           "lib/src/api/response_helpers.dart",
-          "lib/src/api/sites.dart",
+          "lib/src/api/storage.dart",
           "lib/src/api/system.dart",
           "lib/src/http/client.dart"
         ]
@@ -116,7 +119,7 @@
         "title": "Unified package check",
         "required": true,
         "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface, models, runtime, build-metadata, publish-workflow, documentation, custom-scaffold, unknown.",
-        "workingDirectory": "E:\\sdkwork-space\\sdkwork-cloudrouter\\sdks\\cloudrouter-backend-sdk\\cloudrouter-backend-sdk-flutter\\generated\\server-openapi",
+        "workingDirectory": "D:\\sdkwork-space\\sdkwork-cloudrouter\\sdks\\cloudrouter-backend-sdk\\cloudrouter-backend-sdk-flutter\\generated\\server-openapi",
         "command": "node",
         "args": [
           "./bin/publish-core.mjs",
@@ -141,7 +144,7 @@
         "title": "Unified package check",
         "required": true,
         "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface, models, runtime, build-metadata, publish-workflow, documentation, custom-scaffold, unknown.",
-        "workingDirectory": "E:\\sdkwork-space\\sdkwork-cloudrouter\\sdks\\cloudrouter-backend-sdk\\cloudrouter-backend-sdk-flutter\\generated\\server-openapi",
+        "workingDirectory": "D:\\sdkwork-space\\sdkwork-cloudrouter\\sdks\\cloudrouter-backend-sdk\\cloudrouter-backend-sdk-flutter\\generated\\server-openapi",
         "command": "node",
         "args": [
           "./bin/publish-core.mjs",
@@ -162,7 +165,7 @@
     "language": "flutter",
     "sdkType": "backend",
     "protocol": "http",
-    "outputPath": "E:\\sdkwork-space\\sdkwork-cloudrouter\\sdks\\cloudrouter-backend-sdk\\cloudrouter-backend-sdk-flutter\\generated\\server-openapi",
+    "outputPath": "D:\\sdkwork-space\\sdkwork-cloudrouter\\sdks\\cloudrouter-backend-sdk\\cloudrouter-backend-sdk-flutter\\generated\\server-openapi",
     "packageName": "cloudrouter_backend_sdk"
   },
   "versioning": {
@@ -170,21 +173,21 @@
     "localVersions": []
   },
   "stats": {
-    "totalFiles": 21,
-    "models": 129,
-    "apis": 4,
+    "totalFiles": 24,
+    "models": 415,
+    "apis": 7,
     "types": 1
   },
   "warnings": [],
   "syncSummary": {
     "dryRun": false,
     "controlPlaneEnabled": true,
-    "writtenFiles": 21,
+    "writtenFiles": 24,
     "skippedScaffoldFiles": 0,
     "skippedUnchangedGeneratedFiles": 0,
     "deletedGeneratedFiles": 0,
     "changeSummaryPath": ".sdkwork/sdkwork-generator-changes.json",
-    "changeFingerprint": "2a9c86ae9892f4a911deb0067291d65d1b0e1391aa4817a6c916aab972a59860",
+    "changeFingerprint": "f864f33f45bb579d279d4ddfb92293df851a060571dc50474064c5b29ff4ffcc",
     "changes": {
       "createdGeneratedFiles": [
         "bin/publish-core.mjs",
@@ -195,10 +198,13 @@
         "lib/cloudrouter_backend_sdk.dart",
         "lib/src/api/ai.dart",
         "lib/src/api/api.dart",
-        "lib/src/api/integration.dart",
+        "lib/src/api/billing.dart",
         "lib/src/api/paths.dart",
+        "lib/src/api/payments.dart",
+        "lib/src/api/pricing.dart",
+        "lib/src/api/recharges.dart",
         "lib/src/api/response_helpers.dart",
-        "lib/src/api/sites.dart",
+        "lib/src/api/storage.dart",
         "lib/src/api/system.dart",
         "lib/src/http/client.dart",
         "lib/src/models.dart",
@@ -236,10 +242,13 @@
             "lib/backend_client.dart",
             "lib/src/api/ai.dart",
             "lib/src/api/api.dart",
-            "lib/src/api/integration.dart",
+            "lib/src/api/billing.dart",
             "lib/src/api/paths.dart",
+            "lib/src/api/payments.dart",
+            "lib/src/api/pricing.dart",
+            "lib/src/api/recharges.dart",
             "lib/src/api/response_helpers.dart",
-            "lib/src/api/sites.dart",
+            "lib/src/api/storage.dart",
             "lib/src/api/system.dart",
             "lib/src/http/client.dart"
           ]
@@ -307,7 +316,7 @@
           "title": "Unified package check",
           "required": true,
           "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface, models, runtime, build-metadata, publish-workflow, documentation, custom-scaffold, unknown.",
-          "workingDirectory": "E:\\sdkwork-space\\sdkwork-cloudrouter\\sdks\\cloudrouter-backend-sdk\\cloudrouter-backend-sdk-flutter\\generated\\server-openapi",
+          "workingDirectory": "D:\\sdkwork-space\\sdkwork-cloudrouter\\sdks\\cloudrouter-backend-sdk\\cloudrouter-backend-sdk-flutter\\generated\\server-openapi",
           "command": "node",
           "args": [
             "./bin/publish-core.mjs",

@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  buildResourceLinkChangeSet,
   isEnvironmentIntegrationEmpty,
   linkApplication,
+  mapApplicationResourceLink,
+  normalizeOfficialAccountLoginConfig,
   readApplicationIntegrationDocument,
   unlinkApplication,
   readEnvironmentIntegration,
@@ -502,6 +505,127 @@ describe("application integration validation", () => {
     });
 
     expect(issues.some((issue) => issue.code === "payment-partner-sub-merchant-missing")).toBe(true);
+  });
+
+  it("persists the per-application official-account login policy on the binding row", () => {
+    const link = mapApplicationResourceLink({
+      id: "link-1",
+      environment: "production",
+      resourceKind: "official_account",
+      resourceRef: "wx-official-1",
+      providerCode: "wechat",
+      bindingStatus: "ACTIVE",
+      metadata: {
+        accountId: "ra-official-1",
+        displayName: "Acme Official",
+        loginAuthorization: {
+          enabled: true,
+          scope: "userinfo",
+          accountAssociation: {
+            enabled: true,
+            channel: "email",
+            autoLinkVerifiedContact: false,
+            requireContactBinding: true,
+          },
+          autoRegistrationEnabled: false,
+        },
+      },
+    });
+    expect(link?.metadata.loginAuthorization).toMatchObject({
+      enabled: true,
+      scope: "userinfo",
+      accountAssociation: { channel: "email" },
+      autoRegistrationEnabled: false,
+    });
+
+    const changes = buildResourceLinkChangeSet({
+      environment: "production",
+      existingLinks: [],
+      integration: environmentIntegration({
+        officialAccount: {
+          id: "ra-official-1",
+          appId: "wx-official-1",
+          displayName: "Acme Official",
+          providerCode: "wechat",
+          resourceAccountKind: "official-account",
+          enabled: true,
+          loginAuthorization: {
+            enabled: true,
+            scope: "base",
+            accountAssociation: {
+              enabled: true,
+              channel: "phone",
+              autoLinkVerifiedContact: true,
+              requireContactBinding: false,
+            },
+            autoRegistrationEnabled: true,
+          },
+        },
+      }),
+    });
+    expect(changes.upserts).toHaveLength(1);
+    expect(changes.upserts[0].metadata.loginAuthorization).toEqual({
+      enabled: true,
+      scope: "base",
+      accountAssociation: {
+        channel: "phone",
+        enabled: true,
+        autoLinkVerifiedContact: true,
+        requireContactBinding: false,
+      },
+      autoRegistrationEnabled: true,
+    });
+  });
+
+  it("does not invent a login policy for a legacy binding without one", () => {
+    expect(normalizeOfficialAccountLoginConfig(undefined)).toBeUndefined();
+    const changes = buildResourceLinkChangeSet({
+      environment: "production",
+      existingLinks: [],
+      integration: environmentIntegration({
+        officialAccount: {
+          id: "ra-official-1",
+          appId: "wx-official-1",
+          displayName: "Acme Official",
+          providerCode: "wechat",
+          resourceAccountKind: "official-account",
+          enabled: true,
+        },
+      }),
+    });
+    expect(changes.upserts[0].metadata).not.toHaveProperty("loginAuthorization");
+  });
+
+  it("removes the login policy when the operator switches back to the tenant default", () => {
+    const stored = mapApplicationResourceLink({
+      id: "link-1",
+      environment: "production",
+      resourceKind: "official_account",
+      resourceRef: "wx-official-1",
+      providerCode: "wechat",
+      bindingStatus: "ACTIVE",
+      metadata: {
+        accountId: "ra-official-1",
+        loginAuthorization: { enabled: true, scope: "base" },
+      },
+    });
+    expect(stored).toBeDefined();
+    const changes = buildResourceLinkChangeSet({
+      environment: "production",
+      existingLinks: stored ? [stored] : [],
+      integration: environmentIntegration({
+        officialAccount: {
+          id: "ra-official-1",
+          appId: "wx-official-1",
+          displayName: "Acme Official",
+          providerCode: "wechat",
+          resourceAccountKind: "official-account",
+          enabled: true,
+        },
+      }),
+    });
+    expect(changes.upserts).toHaveLength(1);
+    expect(changes.upserts[0].metadata).not.toHaveProperty("loginAuthorization");
   });
 
   it("keeps the metadata key name stable for other Deploy writers", () => {

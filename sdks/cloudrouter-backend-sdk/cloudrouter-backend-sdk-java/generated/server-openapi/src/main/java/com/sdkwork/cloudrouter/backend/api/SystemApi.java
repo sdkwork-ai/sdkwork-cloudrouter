@@ -13,13 +13,57 @@ public class SystemApi {
         this.client = client;
     }
 
-    /** Create */
-    public AfterSalesReviewsCreateResult afterSalesReviewsCreate(String afterSalesRequestId) throws Exception {
-        Object raw = client.post(ApiPaths.backendPath("/system/after_sales/requests/" + serializePathParameter(afterSalesRequestId, new PathParameterSpec("afterSalesRequestId", "simple", false)) + "/reviews"), null);
-        return client.convertValue(raw, new TypeReference<AfterSalesReviewsCreateResult>() {});
+    /** List audits */
+    public DataCenterAuditsListResult dataCenterAuditsList(Integer page, Integer pageSize, String q) throws Exception {
+        String query = buildQueryString(List.of(
+            new QueryParameterSpec("page", page, "form", true, false, null),
+            new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
+            new QueryParameterSpec("q", q, "form", true, false, null)
+        ));
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/datacenter/audits"), query));
+        return client.convertValue(raw, new TypeReference<DataCenterAuditsListResult>() {});
     }
 
-    /** Retrieve */
+    /** List sources */
+    public DataSourcesListResult dataSourcesList(Integer page, Integer pageSize, String q) throws Exception {
+        String query = buildQueryString(List.of(
+            new QueryParameterSpec("page", page, "form", true, false, null),
+            new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
+            new QueryParameterSpec("q", q, "form", true, false, null)
+        ));
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/datacenter/data_sources"), query));
+        return client.convertValue(raw, new TypeReference<DataSourcesListResult>() {});
+    }
+
+    /** List exports */
+    public DataCenterExportsListResult dataCenterExportsList(Integer page, Integer pageSize, String q) throws Exception {
+        String query = buildQueryString(List.of(
+            new QueryParameterSpec("page", page, "form", true, false, null),
+            new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
+            new QueryParameterSpec("q", q, "form", true, false, null)
+        ));
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/datacenter/exports"), query));
+        return client.convertValue(raw, new TypeReference<DataCenterExportsListResult>() {});
+    }
+
+    /** List overview */
+    public OverviewRetrieveResult overviewRetrieve() throws Exception {
+        Object raw = client.get(ApiPaths.backendPath("/datacenter/overview"));
+        return client.convertValue(raw, new TypeReference<OverviewRetrieveResult>() {});
+    }
+
+    /** List tables */
+    public DataCenterTablesListResult dataCenterTablesList(Integer page, Integer pageSize, String q) throws Exception {
+        String query = buildQueryString(List.of(
+            new QueryParameterSpec("page", page, "form", true, false, null),
+            new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
+            new QueryParameterSpec("q", q, "form", true, false, null)
+        ));
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/datacenter/tables"), query));
+        return client.convertValue(raw, new TypeReference<DataCenterTablesListResult>() {});
+    }
+
+    /** List overview */
     public AnalyticsAdminOverviewRetrieveResult analyticsAdminOverviewRetrieve(String timeRange, String startTime, String endTime, Integer rankingSize) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("time_range", timeRange, "form", true, false, null),
@@ -31,37 +75,37 @@ public class SystemApi {
         return client.convertValue(raw, new TypeReference<AnalyticsAdminOverviewRetrieveResult>() {});
     }
 
-    /** Retrieve */
+    /** List cloud router auth settings */
     public AuthSettingsRetrieveResult authSettingsRetrieve() throws Exception {
         Object raw = client.get(ApiPaths.backendPath("/system/auth/settings"));
         return client.convertValue(raw, new TypeReference<AuthSettingsRetrieveResult>() {});
     }
 
-    /** Update */
-    public AuthSettingsUpdateResult authSettingsUpdate() throws Exception {
-        Object raw = client.patch(ApiPaths.backendPath("/system/auth/settings"), null);
+    /** Update cloud router auth settings */
+    public AuthSettingsUpdateResult authSettingsUpdate(AdminAuthSettingsUpdateRequest body) throws Exception {
+        Object raw = client.patch(ApiPaths.backendPath("/system/auth/settings"), body, null, null, "application/json");
         return client.convertValue(raw, new TypeReference<AuthSettingsUpdateResult>() {});
     }
 
-    /** Delete */
-    public CacheInstancesDeleteResult cacheInstancesDelete(String instanceName) throws Exception {
-        Object raw = client.delete(ApiPaths.backendPath("/system/cache/instances/" + serializePathParameter(instanceName, new PathParameterSpec("instanceName", "simple", false)) + ""));
-        return client.convertValue(raw, new TypeReference<CacheInstancesDeleteResult>() {});
+    /** Delete instance */
+    public Void cacheInstancesDelete(String instanceName) throws Exception {
+        client.delete(ApiPaths.backendPath("/system/cache/instances/" + serializePathParameter(instanceName, new PathParameterSpec("instanceName", "simple", false)) + ""));
+        return null;
     }
 
-    /** Create */
-    public CacheInstancesRefreshCreateResult cacheInstancesRefreshCreate(String instanceName) throws Exception {
+    /** Refresh instance */
+    public CacheInstancesRefreshResult cacheInstancesRefresh(String instanceName) throws Exception {
         Object raw = client.post(ApiPaths.backendPath("/system/cache/instances/" + serializePathParameter(instanceName, new PathParameterSpec("instanceName", "simple", false)) + "/refresh"), null);
-        return client.convertValue(raw, new TypeReference<CacheInstancesRefreshCreateResult>() {});
+        return client.convertValue(raw, new TypeReference<CacheInstancesRefreshResult>() {});
     }
 
-    /** Delete */
-    public CacheNamespacesDeleteResult cacheNamespacesDelete(String namespace) throws Exception {
-        Object raw = client.delete(ApiPaths.backendPath("/system/cache/namespaces/" + serializePathParameter(namespace, new PathParameterSpec("namespace", "simple", false)) + ""));
-        return client.convertValue(raw, new TypeReference<CacheNamespacesDeleteResult>() {});
+    /** Delete namespace */
+    public Void cacheNamespacesDelete(String namespace) throws Exception {
+        client.delete(ApiPaths.backendPath("/system/cache/namespaces/" + serializePathParameter(namespace, new PathParameterSpec("namespace", "simple", false)) + ""));
+        return null;
     }
 
-    /** List */
+    /** List keys */
     public CacheNamespacesKeysListResult cacheNamespacesKeysList(String namespace, Integer pageSize, String cursor) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
@@ -71,357 +115,265 @@ public class SystemApi {
         return client.convertValue(raw, new TypeReference<CacheNamespacesKeysListResult>() {});
     }
 
-    /** Delete */
-    public CacheNamespacesKeysDeleteResult cacheNamespacesKeysDelete(String namespace, String key) throws Exception {
-        Object raw = client.delete(ApiPaths.backendPath("/system/cache/namespaces/" + serializePathParameter(namespace, new PathParameterSpec("namespace", "simple", false)) + "/keys/" + serializePathParameter(key, new PathParameterSpec("key", "simple", false)) + ""));
-        return client.convertValue(raw, new TypeReference<CacheNamespacesKeysDeleteResult>() {});
+    /** Delete key */
+    public Void cacheNamespacesKeysDelete(String namespace, String key) throws Exception {
+        client.delete(ApiPaths.backendPath("/system/cache/namespaces/" + serializePathParameter(namespace, new PathParameterSpec("namespace", "simple", false)) + "/keys/" + serializePathParameter(key, new PathParameterSpec("key", "simple", false)) + ""));
+        return null;
     }
 
-    /** Create */
-    public CacheNamespacesRefreshCreateResult cacheNamespacesRefreshCreate(String namespace) throws Exception {
+    /** Refresh namespace */
+    public CacheNamespacesRefreshResult cacheNamespacesRefresh(String namespace) throws Exception {
         Object raw = client.post(ApiPaths.backendPath("/system/cache/namespaces/" + serializePathParameter(namespace, new PathParameterSpec("namespace", "simple", false)) + "/refresh"), null);
-        return client.convertValue(raw, new TypeReference<CacheNamespacesRefreshCreateResult>() {});
+        return client.convertValue(raw, new TypeReference<CacheNamespacesRefreshResult>() {});
     }
 
-    /** Retrieve */
+    /** List overview */
     public CacheOverviewRetrieveResult cacheOverviewRetrieve() throws Exception {
         Object raw = client.get(ApiPaths.backendPath("/system/cache/overview"));
         return client.convertValue(raw, new TypeReference<CacheOverviewRetrieveResult>() {});
     }
 
-    /** Create */
-    public CacheRefreshCreateResult cacheRefreshCreate() throws Exception {
+    /** Refresh all */
+    public CacheRefreshResult cacheRefresh() throws Exception {
         Object raw = client.post(ApiPaths.backendPath("/system/cache/refresh"), null);
-        return client.convertValue(raw, new TypeReference<CacheRefreshCreateResult>() {});
+        return client.convertValue(raw, new TypeReference<CacheRefreshResult>() {});
     }
 
-    /** Retrieve */
+    /** List chain policy */
+    public ChainsPolicyRetrieveResult chainsPolicyRetrieve() throws Exception {
+        Object raw = client.get(ApiPaths.backendPath("/system/chains/policy"));
+        return client.convertValue(raw, new TypeReference<ChainsPolicyRetrieveResult>() {});
+    }
+
+    /** Update chain policy */
+    public ChainsPolicyUpdateResult chainsPolicyUpdate(ChainPolicyInput body) throws Exception {
+        Object raw = client.patch(ApiPaths.backendPath("/system/chains/policy"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<ChainsPolicyUpdateResult>() {});
+    }
+
+    /** List API key chain policy */
+    public ChainsPolicyApiKeyRetrieveResult chainsPolicyApiKeyRetrieve(String apiKeyId) throws Exception {
+        Object raw = client.get(ApiPaths.backendPath("/system/chains/policy/keys/" + serializePathParameter(apiKeyId, new PathParameterSpec("apiKeyId", "simple", false)) + ""));
+        return client.convertValue(raw, new TypeReference<ChainsPolicyApiKeyRetrieveResult>() {});
+    }
+
+    /** List cors settings */
+    public CorsSettingsRetrieveResult corsSettingsRetrieve(String environment) throws Exception {
+        String query = buildQueryString(List.of(
+            new QueryParameterSpec("environment", environment, "form", true, false, null)
+        ));
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/cors/settings"), query));
+        return client.convertValue(raw, new TypeReference<CorsSettingsRetrieveResult>() {});
+    }
+
+    /** Update cors settings */
+    public CorsSettingsUpdateResult corsSettingsUpdate(AdminCorsSettingsUpdateRequest body) throws Exception {
+        Object raw = client.patch(ApiPaths.backendPath("/system/cors/settings"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<CorsSettingsUpdateResult>() {});
+    }
+
+    /** List dashboard data */
     public DashboardAdminOverviewRetrieveResult dashboardAdminOverviewRetrieve() throws Exception {
         Object raw = client.get(ApiPaths.backendPath("/system/dashboard/admin/overview"));
         return client.convertValue(raw, new TypeReference<DashboardAdminOverviewRetrieveResult>() {});
     }
 
-    /** List */
-    public FirewallsRulesListResult firewallsRulesList() throws Exception {
-        Object raw = client.get(ApiPaths.backendPath("/system/firewalls/rules"));
+    /** List firewalls */
+    public FirewallsRulesListResult firewallsRulesList(Integer page, Integer pageSize, String q) throws Exception {
+        String query = buildQueryString(List.of(
+            new QueryParameterSpec("page", page, "form", true, false, null),
+            new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
+            new QueryParameterSpec("q", q, "form", true, false, null)
+        ));
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/firewalls/rules"), query));
         return client.convertValue(raw, new TypeReference<FirewallsRulesListResult>() {});
     }
 
-    /** Create */
-    public FirewallsRulesCreateResult firewallsRulesCreate() throws Exception {
-        Object raw = client.post(ApiPaths.backendPath("/system/firewalls/rules"), null);
+    /** Create firewall */
+    public FirewallsRulesCreateResult firewallsRulesCreate(AdminFirewallRuleCreateRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.backendPath("/system/firewalls/rules"), body, null, null, "application/json");
         return client.convertValue(raw, new TypeReference<FirewallsRulesCreateResult>() {});
     }
 
-    /** Delete */
-    public FirewallsRulesDeleteResult firewallsRulesDelete(String ruleId) throws Exception {
-        Object raw = client.delete(ApiPaths.backendPath("/system/firewalls/rules/" + serializePathParameter(ruleId, new PathParameterSpec("ruleId", "simple", false)) + ""));
-        return client.convertValue(raw, new TypeReference<FirewallsRulesDeleteResult>() {});
+    /** Delete firewall */
+    public Void firewallsRulesDelete(String ruleId) throws Exception {
+        client.delete(ApiPaths.backendPath("/system/firewalls/rules/" + serializePathParameter(ruleId, new PathParameterSpec("ruleId", "simple", false)) + ""));
+        return null;
     }
 
-    /** Retrieve */
+    /** List installation status */
     public InstallationStatusRetrieveResult installationStatusRetrieve() throws Exception {
         Object raw = client.get(ApiPaths.backendPath("/system/installation/status"));
         return client.convertValue(raw, new TypeReference<InstallationStatusRetrieveResult>() {});
     }
 
-    /** List */
-    public MarketingReferralStatsListResult marketingReferralStatsList() throws Exception {
-        Object raw = client.get(ApiPaths.backendPath("/system/marketing/referral_stats"));
-        return client.convertValue(raw, new TypeReference<MarketingReferralStatsListResult>() {});
-    }
-
-    /** List */
-    public MonitorAlertsListResult monitorAlertsList() throws Exception {
-        Object raw = client.get(ApiPaths.backendPath("/system/monitor/alerts"));
+    /** List alerts */
+    public MonitorAlertsListResult monitorAlertsList(Integer page, Integer pageSize, String q) throws Exception {
+        String query = buildQueryString(List.of(
+            new QueryParameterSpec("page", page, "form", true, false, null),
+            new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
+            new QueryParameterSpec("q", q, "form", true, false, null)
+        ));
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/monitor/alerts"), query));
         return client.convertValue(raw, new TypeReference<MonitorAlertsListResult>() {});
     }
 
-    /** List */
-    public MonitorNodesListResult monitorNodesList() throws Exception {
-        Object raw = client.get(ApiPaths.backendPath("/system/monitor/nodes"));
+    /** List nodes */
+    public MonitorNodesListResult monitorNodesList(Integer page, Integer pageSize, String q) throws Exception {
+        String query = buildQueryString(List.of(
+            new QueryParameterSpec("page", page, "form", true, false, null),
+            new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
+            new QueryParameterSpec("q", q, "form", true, false, null)
+        ));
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/monitor/nodes"), query));
         return client.convertValue(raw, new TypeReference<MonitorNodesListResult>() {});
     }
 
-    /** List */
-    public MonitorPerformanceListResult monitorPerformanceList() throws Exception {
-        Object raw = client.get(ApiPaths.backendPath("/system/monitor/performance"));
+    /** List performance data */
+    public MonitorPerformanceListResult monitorPerformanceList(Integer page, Integer pageSize, String q) throws Exception {
+        String query = buildQueryString(List.of(
+            new QueryParameterSpec("page", page, "form", true, false, null),
+            new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
+            new QueryParameterSpec("q", q, "form", true, false, null)
+        ));
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/monitor/performance"), query));
         return client.convertValue(raw, new TypeReference<MonitorPerformanceListResult>() {});
     }
 
-    /** List */
-    public RateLimitsApiKeysListResult rateLimitsApiKeysList() throws Exception {
-        Object raw = client.get(ApiPaths.backendPath("/system/rate_limits/api_keys"));
+    /** List token limits */
+    public RateLimitsApiKeysListResult rateLimitsApiKeysList(Integer page, Integer pageSize, String q) throws Exception {
+        String query = buildQueryString(List.of(
+            new QueryParameterSpec("page", page, "form", true, false, null),
+            new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
+            new QueryParameterSpec("q", q, "form", true, false, null)
+        ));
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/rate_limits/api_keys"), query));
         return client.convertValue(raw, new TypeReference<RateLimitsApiKeysListResult>() {});
     }
 
-    /** Create */
-    public RateLimitsApiKeysCreateResult rateLimitsApiKeysCreate() throws Exception {
-        Object raw = client.post(ApiPaths.backendPath("/system/rate_limits/api_keys"), null);
+    /** Create token limit */
+    public RateLimitsApiKeysCreateResult rateLimitsApiKeysCreate(AdminTokenLimitCreateRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.backendPath("/system/rate_limits/api_keys"), body, null, null, "application/json");
         return client.convertValue(raw, new TypeReference<RateLimitsApiKeysCreateResult>() {});
     }
 
-    /** List */
-    public RateLimitsIpListResult rateLimitsIpList() throws Exception {
-        Object raw = client.get(ApiPaths.backendPath("/system/rate_limits/ip"));
+    /** List IP limits */
+    public RateLimitsIpListResult rateLimitsIpList(Integer page, Integer pageSize, String q) throws Exception {
+        String query = buildQueryString(List.of(
+            new QueryParameterSpec("page", page, "form", true, false, null),
+            new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
+            new QueryParameterSpec("q", q, "form", true, false, null)
+        ));
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/rate_limits/ip"), query));
         return client.convertValue(raw, new TypeReference<RateLimitsIpListResult>() {});
     }
 
-    /** Create */
-    public RateLimitsIpCreateResult rateLimitsIpCreate() throws Exception {
-        Object raw = client.post(ApiPaths.backendPath("/system/rate_limits/ip"), null);
+    /** Create IP limit */
+    public RateLimitsIpCreateResult rateLimitsIpCreate(AdminIpLimitCreateRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.backendPath("/system/rate_limits/ip"), body, null, null, "application/json");
         return client.convertValue(raw, new TypeReference<RateLimitsIpCreateResult>() {});
     }
 
-    /** List */
-    public RateLimitsModelsListResult rateLimitsModelsList() throws Exception {
-        Object raw = client.get(ApiPaths.backendPath("/system/rate_limits/models"));
+    /** List model limits */
+    public RateLimitsModelsListResult rateLimitsModelsList(Integer page, Integer pageSize, String q) throws Exception {
+        String query = buildQueryString(List.of(
+            new QueryParameterSpec("page", page, "form", true, false, null),
+            new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
+            new QueryParameterSpec("q", q, "form", true, false, null)
+        ));
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/rate_limits/models"), query));
         return client.convertValue(raw, new TypeReference<RateLimitsModelsListResult>() {});
     }
 
-    /** Create */
-    public RateLimitsModelsCreateResult rateLimitsModelsCreate() throws Exception {
-        Object raw = client.post(ApiPaths.backendPath("/system/rate_limits/models"), null);
+    /** Create model limit */
+    public RateLimitsModelsCreateResult rateLimitsModelsCreate(AdminModelLimitCreateRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.backendPath("/system/rate_limits/models"), body, null, null, "application/json");
         return client.convertValue(raw, new TypeReference<RateLimitsModelsCreateResult>() {});
     }
 
-    /** List */
-    public RecordsListResult recordsList() throws Exception {
-        Object raw = client.get(ApiPaths.backendPath("/system/records"));
+    /** Summarize seat logs */
+    public RecordsSummaryResult recordsSummary(String seatId, String user, String enterpriseOrderId) throws Exception {
+        String query = buildQueryString(List.of(
+            new QueryParameterSpec("user", user, "form", true, false, null),
+            new QueryParameterSpec("seat_id", seatId, "form", true, false, null),
+            new QueryParameterSpec("enterprise_order_id", enterpriseOrderId, "form", true, false, null)
+        ));
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/records/summary"), query));
+        return client.convertValue(raw, new TypeReference<RecordsSummaryResult>() {});
+    }
+
+    /** List logs */
+    public RecordsListResult recordsList(String cursor, Integer pageSize, String user, String token, String model, String seatId, String enterpriseOrderId) throws Exception {
+        String query = buildQueryString(List.of(
+            new QueryParameterSpec("cursor", cursor, "form", true, false, null),
+            new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
+            new QueryParameterSpec("user", user, "form", true, false, null),
+            new QueryParameterSpec("token", token, "form", true, false, null),
+            new QueryParameterSpec("model", model, "form", true, false, null),
+            new QueryParameterSpec("seat_id", seatId, "form", true, false, null),
+            new QueryParameterSpec("enterprise_order_id", enterpriseOrderId, "form", true, false, null)
+        ));
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/records"), query));
         return client.convertValue(raw, new TypeReference<RecordsListResult>() {});
     }
 
-    /** Retrieve */
+    /** List settings */
     public RuntimeRegionSettingsRetrieveResult runtimeRegionSettingsRetrieve() throws Exception {
         Object raw = client.get(ApiPaths.backendPath("/system/runtime_region/settings"));
         return client.convertValue(raw, new TypeReference<RuntimeRegionSettingsRetrieveResult>() {});
     }
 
-    /** Update */
-    public RuntimeRegionSettingsUpdateResult runtimeRegionSettingsUpdate() throws Exception {
-        Object raw = client.patch(ApiPaths.backendPath("/system/runtime_region/settings"), null);
+    /** Update settings */
+    public RuntimeRegionSettingsUpdateResult runtimeRegionSettingsUpdate(AdminRuntimeRegionSettingsUpdateRequest body) throws Exception {
+        Object raw = client.patch(ApiPaths.backendPath("/system/runtime_region/settings"), body, null, null, "application/json");
         return client.convertValue(raw, new TypeReference<RuntimeRegionSettingsUpdateResult>() {});
     }
 
-    /** List */
-    public ServiceNodesListResult serviceNodesList() throws Exception {
-        Object raw = client.get(ApiPaths.backendPath("/system/service_nodes"));
+    /** List nodes */
+    public ServiceNodesListResult serviceNodesList(String q, String status, Integer page, Integer pageSize) throws Exception {
+        String query = buildQueryString(List.of(
+            new QueryParameterSpec("q", q, "form", true, false, null),
+            new QueryParameterSpec("status", status, "form", true, false, null),
+            new QueryParameterSpec("page", page, "form", true, false, null),
+            new QueryParameterSpec("page_size", pageSize, "form", true, false, null)
+        ));
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/service_nodes"), query));
         return client.convertValue(raw, new TypeReference<ServiceNodesListResult>() {});
     }
 
-    /** Create */
-    public ServiceNodesCreateResult serviceNodesCreate() throws Exception {
-        Object raw = client.post(ApiPaths.backendPath("/system/service_nodes"), null);
+    /** Create node */
+    public ServiceNodesCreateResult serviceNodesCreate(AdminServiceNodeCreateRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.backendPath("/system/service_nodes"), body, null, null, "application/json");
         return client.convertValue(raw, new TypeReference<ServiceNodesCreateResult>() {});
     }
 
-    /** Delete */
-    public ServiceNodesDeleteResult serviceNodesDelete(String nodeId) throws Exception {
-        Object raw = client.delete(ApiPaths.backendPath("/system/service_nodes/" + serializePathParameter(nodeId, new PathParameterSpec("nodeId", "simple", false)) + ""));
-        return client.convertValue(raw, new TypeReference<ServiceNodesDeleteResult>() {});
+    /** Delete node */
+    public Void serviceNodesDelete(String nodeId) throws Exception {
+        client.delete(ApiPaths.backendPath("/system/service_nodes/" + serializePathParameter(nodeId, new PathParameterSpec("nodeId", "simple", false)) + ""));
+        return null;
     }
 
-    /** Update */
-    public ServiceNodesUpdateResult serviceNodesUpdate(String nodeId) throws Exception {
-        Object raw = client.put(ApiPaths.backendPath("/system/service_nodes/" + serializePathParameter(nodeId, new PathParameterSpec("nodeId", "simple", false)) + ""), null);
+    /** Update node */
+    public ServiceNodesUpdateResult serviceNodesUpdate(String nodeId, AdminServiceNodeUpdateRequest body) throws Exception {
+        Object raw = client.put(ApiPaths.backendPath("/system/service_nodes/" + serializePathParameter(nodeId, new PathParameterSpec("nodeId", "simple", false)) + ""), body, null, null, "application/json");
         return client.convertValue(raw, new TypeReference<ServiceNodesUpdateResult>() {});
     }
 
-    /** Update */
-    public ServiceNodesStatusUpdateResult serviceNodesStatusUpdate(String nodeId) throws Exception {
-        Object raw = client.put(ApiPaths.backendPath("/system/service_nodes/" + serializePathParameter(nodeId, new PathParameterSpec("nodeId", "simple", false)) + "/status"), null);
+    /** Update node status */
+    public ServiceNodesStatusUpdateResult serviceNodesStatusUpdate(String nodeId, AdminServiceNodeStatusUpdateRequest body) throws Exception {
+        Object raw = client.put(ApiPaths.backendPath("/system/service_nodes/" + serializePathParameter(nodeId, new PathParameterSpec("nodeId", "simple", false)) + "/status"), body, null, null, "application/json");
         return client.convertValue(raw, new TypeReference<ServiceNodesStatusUpdateResult>() {});
     }
 
-    /** Create */
-    public ShopsCreateResult shopsCreate() throws Exception {
-        Object raw = client.post(ApiPaths.backendPath("/system/shops"), null);
-        return client.convertValue(raw, new TypeReference<ShopsCreateResult>() {});
-    }
-
-    /** Update */
-    public ShopsUpdateResult shopsUpdate(String shopId) throws Exception {
-        Object raw = client.patch(ApiPaths.backendPath("/system/shops/" + serializePathParameter(shopId, new PathParameterSpec("shopId", "simple", false)) + ""), null);
-        return client.convertValue(raw, new TypeReference<ShopsUpdateResult>() {});
-    }
-
-    /** Approve */
-    public ShopsApproveResult shopsApprove(String shopId) throws Exception {
-        Object raw = client.post(ApiPaths.backendPath("/system/shops/" + serializePathParameter(shopId, new PathParameterSpec("shopId", "simple", false)) + "/approve"), null);
-        return client.convertValue(raw, new TypeReference<ShopsApproveResult>() {});
-    }
-
-    /** Upsert */
-    public ShopsBrandAuthorizationsUpsertResult shopsBrandAuthorizationsUpsert(String shopId) throws Exception {
-        Object raw = client.put(ApiPaths.backendPath("/system/shops/" + serializePathParameter(shopId, new PathParameterSpec("shopId", "simple", false)) + "/brand_authorizations"), null);
-        return client.convertValue(raw, new TypeReference<ShopsBrandAuthorizationsUpsertResult>() {});
-    }
-
-    /** Update */
-    public ShopsBusinessHoursUpdateResult shopsBusinessHoursUpdate(String shopId) throws Exception {
-        Object raw = client.patch(ApiPaths.backendPath("/system/shops/" + serializePathParameter(shopId, new PathParameterSpec("shopId", "simple", false)) + "/business_hours"), null);
-        return client.convertValue(raw, new TypeReference<ShopsBusinessHoursUpdateResult>() {});
-    }
-
-    /** Upsert */
-    public ShopsCategoryBindingsUpsertResult shopsCategoryBindingsUpsert(String shopId) throws Exception {
-        Object raw = client.put(ApiPaths.backendPath("/system/shops/" + serializePathParameter(shopId, new PathParameterSpec("shopId", "simple", false)) + "/category_bindings"), null);
-        return client.convertValue(raw, new TypeReference<ShopsCategoryBindingsUpsertResult>() {});
-    }
-
-    /** Create */
-    public ShopsChannelsCreateResult shopsChannelsCreate(String shopId) throws Exception {
-        Object raw = client.post(ApiPaths.backendPath("/system/shops/" + serializePathParameter(shopId, new PathParameterSpec("shopId", "simple", false)) + "/channels"), null);
-        return client.convertValue(raw, new TypeReference<ShopsChannelsCreateResult>() {});
-    }
-
-    /** Update */
-    public ShopsChannelsUpdateResult shopsChannelsUpdate(String shopId, String channelId) throws Exception {
-        Object raw = client.patch(ApiPaths.backendPath("/system/shops/" + serializePathParameter(shopId, new PathParameterSpec("shopId", "simple", false)) + "/channels/" + serializePathParameter(channelId, new PathParameterSpec("channelId", "simple", false)) + ""), null);
-        return client.convertValue(raw, new TypeReference<ShopsChannelsUpdateResult>() {});
-    }
-
-    /** Close */
-    public ShopsCloseResult shopsClose(String shopId) throws Exception {
-        Object raw = client.post(ApiPaths.backendPath("/system/shops/" + serializePathParameter(shopId, new PathParameterSpec("shopId", "simple", false)) + "/close"), null);
-        return client.convertValue(raw, new TypeReference<ShopsCloseResult>() {});
-    }
-
-    /** Upsert */
-    public ShopsCustomerServicesUpsertResult shopsCustomerServicesUpsert(String shopId) throws Exception {
-        Object raw = client.put(ApiPaths.backendPath("/system/shops/" + serializePathParameter(shopId, new PathParameterSpec("shopId", "simple", false)) + "/customer_services"), null);
-        return client.convertValue(raw, new TypeReference<ShopsCustomerServicesUpsertResult>() {});
-    }
-
-    /** Update */
-    public ShopsDepositAccountUpdateResult shopsDepositAccountUpdate(String shopId) throws Exception {
-        Object raw = client.patch(ApiPaths.backendPath("/system/shops/" + serializePathParameter(shopId, new PathParameterSpec("shopId", "simple", false)) + "/deposit_account"), null);
-        return client.convertValue(raw, new TypeReference<ShopsDepositAccountUpdateResult>() {});
-    }
-
-    /** Review */
-    public ShopsDepositAccountReviewResult shopsDepositAccountReview(String shopId) throws Exception {
-        Object raw = client.post(ApiPaths.backendPath("/system/shops/" + serializePathParameter(shopId, new PathParameterSpec("shopId", "simple", false)) + "/deposit_account/review"), null);
-        return client.convertValue(raw, new TypeReference<ShopsDepositAccountReviewResult>() {});
-    }
-
-    /** Update */
-    public ShopsFulfillmentProfileUpdateResult shopsFulfillmentProfileUpdate(String shopId) throws Exception {
-        Object raw = client.patch(ApiPaths.backendPath("/system/shops/" + serializePathParameter(shopId, new PathParameterSpec("shopId", "simple", false)) + "/fulfillment_profile"), null);
-        return client.convertValue(raw, new TypeReference<ShopsFulfillmentProfileUpdateResult>() {});
-    }
-
-    /** Create */
-    public ShopsPoliciesCreateResult shopsPoliciesCreate(String shopId) throws Exception {
-        Object raw = client.post(ApiPaths.backendPath("/system/shops/" + serializePathParameter(shopId, new PathParameterSpec("shopId", "simple", false)) + "/policies"), null);
-        return client.convertValue(raw, new TypeReference<ShopsPoliciesCreateResult>() {});
-    }
-
-    /** Update */
-    public ShopsPoliciesUpdateResult shopsPoliciesUpdate(String shopId, String policyId) throws Exception {
-        Object raw = client.patch(ApiPaths.backendPath("/system/shops/" + serializePathParameter(shopId, new PathParameterSpec("shopId", "simple", false)) + "/policies/" + serializePathParameter(policyId, new PathParameterSpec("policyId", "simple", false)) + ""), null);
-        return client.convertValue(raw, new TypeReference<ShopsPoliciesUpdateResult>() {});
-    }
-
-    /** Upsert */
-    public ShopsQualificationsUpsertResult shopsQualificationsUpsert(String shopId) throws Exception {
-        Object raw = client.put(ApiPaths.backendPath("/system/shops/" + serializePathParameter(shopId, new PathParameterSpec("shopId", "simple", false)) + "/qualifications"), null);
-        return client.convertValue(raw, new TypeReference<ShopsQualificationsUpsertResult>() {});
-    }
-
-    /** Reject */
-    public ShopsRejectResult shopsReject(String shopId) throws Exception {
-        Object raw = client.post(ApiPaths.backendPath("/system/shops/" + serializePathParameter(shopId, new PathParameterSpec("shopId", "simple", false)) + "/reject"), null);
-        return client.convertValue(raw, new TypeReference<ShopsRejectResult>() {});
-    }
-
-    /** Resume */
-    public ShopsResumeResult shopsResume(String shopId) throws Exception {
-        Object raw = client.post(ApiPaths.backendPath("/system/shops/" + serializePathParameter(shopId, new PathParameterSpec("shopId", "simple", false)) + "/resume"), null);
-        return client.convertValue(raw, new TypeReference<ShopsResumeResult>() {});
-    }
-
-    /** Upsert */
-    public ShopsReturnAddressesUpsertResult shopsReturnAddressesUpsert(String shopId) throws Exception {
-        Object raw = client.put(ApiPaths.backendPath("/system/shops/" + serializePathParameter(shopId, new PathParameterSpec("shopId", "simple", false)) + "/return_addresses"), null);
-        return client.convertValue(raw, new TypeReference<ShopsReturnAddressesUpsertResult>() {});
-    }
-
-    /** Create */
-    public ShopsRiskSignalsCreateResult shopsRiskSignalsCreate(String shopId) throws Exception {
-        Object raw = client.post(ApiPaths.backendPath("/system/shops/" + serializePathParameter(shopId, new PathParameterSpec("shopId", "simple", false)) + "/risk_signals"), null);
-        return client.convertValue(raw, new TypeReference<ShopsRiskSignalsCreateResult>() {});
-    }
-
-    /** Resolve */
-    public ShopsRiskSignalsResolveResult shopsRiskSignalsResolve(String shopId, String riskSignalId) throws Exception {
-        Object raw = client.post(ApiPaths.backendPath("/system/shops/" + serializePathParameter(shopId, new PathParameterSpec("shopId", "simple", false)) + "/risk_signals/" + serializePathParameter(riskSignalId, new PathParameterSpec("riskSignalId", "simple", false)) + "/resolve"), null);
-        return client.convertValue(raw, new TypeReference<ShopsRiskSignalsResolveResult>() {});
-    }
-
-    /** Create */
-    public ShopsServiceAreasCreateResult shopsServiceAreasCreate(String shopId) throws Exception {
-        Object raw = client.post(ApiPaths.backendPath("/system/shops/" + serializePathParameter(shopId, new PathParameterSpec("shopId", "simple", false)) + "/service_areas"), null);
-        return client.convertValue(raw, new TypeReference<ShopsServiceAreasCreateResult>() {});
-    }
-
-    /** Update */
-    public ShopsServiceAreasUpdateResult shopsServiceAreasUpdate(String shopId, String serviceAreaId) throws Exception {
-        Object raw = client.patch(ApiPaths.backendPath("/system/shops/" + serializePathParameter(shopId, new PathParameterSpec("shopId", "simple", false)) + "/service_areas/" + serializePathParameter(serviceAreaId, new PathParameterSpec("serviceAreaId", "simple", false)) + ""), null);
-        return client.convertValue(raw, new TypeReference<ShopsServiceAreasUpdateResult>() {});
-    }
-
-    /** Update */
-    public ShopsSettlementProfileUpdateResult shopsSettlementProfileUpdate(String shopId) throws Exception {
-        Object raw = client.patch(ApiPaths.backendPath("/system/shops/" + serializePathParameter(shopId, new PathParameterSpec("shopId", "simple", false)) + "/settlement_profile"), null);
-        return client.convertValue(raw, new TypeReference<ShopsSettlementProfileUpdateResult>() {});
-    }
-
-    /** Approve */
-    public ShopsSettlementProfileApproveResult shopsSettlementProfileApprove(String shopId) throws Exception {
-        Object raw = client.post(ApiPaths.backendPath("/system/shops/" + serializePathParameter(shopId, new PathParameterSpec("shopId", "simple", false)) + "/settlement_profile/approve"), null);
-        return client.convertValue(raw, new TypeReference<ShopsSettlementProfileApproveResult>() {});
-    }
-
-    /** Reject */
-    public ShopsSettlementProfileRejectResult shopsSettlementProfileReject(String shopId) throws Exception {
-        Object raw = client.post(ApiPaths.backendPath("/system/shops/" + serializePathParameter(shopId, new PathParameterSpec("shopId", "simple", false)) + "/settlement_profile/reject"), null);
-        return client.convertValue(raw, new TypeReference<ShopsSettlementProfileRejectResult>() {});
-    }
-
-    /** Upsert */
-    public ShopsShippingTemplatesUpsertResult shopsShippingTemplatesUpsert(String shopId) throws Exception {
-        Object raw = client.put(ApiPaths.backendPath("/system/shops/" + serializePathParameter(shopId, new PathParameterSpec("shopId", "simple", false)) + "/shipping_templates"), null);
-        return client.convertValue(raw, new TypeReference<ShopsShippingTemplatesUpsertResult>() {});
-    }
-
-    /** Create review */
-    public ShopsSubmitReviewResult shopsSubmitReview(String shopId) throws Exception {
-        Object raw = client.post(ApiPaths.backendPath("/system/shops/" + serializePathParameter(shopId, new PathParameterSpec("shopId", "simple", false)) + "/submit_review"), null);
-        return client.convertValue(raw, new TypeReference<ShopsSubmitReviewResult>() {});
-    }
-
-    /** Suspend */
-    public ShopsSuspendResult shopsSuspend(String shopId) throws Exception {
-        Object raw = client.post(ApiPaths.backendPath("/system/shops/" + serializePathParameter(shopId, new PathParameterSpec("shopId", "simple", false)) + "/suspend"), null);
-        return client.convertValue(raw, new TypeReference<ShopsSuspendResult>() {});
-    }
-
-    /** Update */
-    public ShopsVerificationsUpdateResult shopsVerificationsUpdate(String shopId, String verificationId) throws Exception {
-        Object raw = client.patch(ApiPaths.backendPath("/system/shops/" + serializePathParameter(shopId, new PathParameterSpec("shopId", "simple", false)) + "/verifications/" + serializePathParameter(verificationId, new PathParameterSpec("verificationId", "simple", false)) + ""), null);
-        return client.convertValue(raw, new TypeReference<ShopsVerificationsUpdateResult>() {});
-    }
-
-    /** Retrieve */
+    /** List settings */
     public SiteSettingsRetrieveResult siteSettingsRetrieve() throws Exception {
         Object raw = client.get(ApiPaths.backendPath("/system/site/settings"));
         return client.convertValue(raw, new TypeReference<SiteSettingsRetrieveResult>() {});
     }
 
-    /** Update */
-    public SiteSettingsUpdateResult siteSettingsUpdate() throws Exception {
-        Object raw = client.patch(ApiPaths.backendPath("/system/site/settings"), null);
+    /** Update settings */
+    public SiteSettingsUpdateResult siteSettingsUpdate(AdminSiteSettingsUpdateRequest body) throws Exception {
+        Object raw = client.patch(ApiPaths.backendPath("/system/site/settings"), body, null, null, "application/json");
         return client.convertValue(raw, new TypeReference<SiteSettingsUpdateResult>() {});
     }
 

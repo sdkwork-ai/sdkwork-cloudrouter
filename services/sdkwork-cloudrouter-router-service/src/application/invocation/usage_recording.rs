@@ -6,7 +6,9 @@ use super::{
     InvocationError, InvocationErrorKind, InvocationFuture, InvocationInterceptor, InvocationShape,
 };
 use crate::domain::{provider_native_model_id, BillingOwnerKind};
-use crate::ports::{GatewayRequestTraceCommand, GatewayUsageQuantity, GatewayUsageRecorder};
+use crate::ports::{
+    now_epoch_millis, GatewayRequestTraceCommand, GatewayUsageQuantity, GatewayUsageRecorder,
+};
 
 #[derive(Clone)]
 pub struct UsageRecordingInterceptor {
@@ -214,6 +216,9 @@ fn trace_command_from_invocation(
             BillingOwnerKind::Personal => invocation.subject.organization_id,
         },
         user_id: invocation.subject.user_id,
+        usage_attribution: invocation
+            .subject
+            .usage_attribution(now_epoch_millis() as i64),
         billing_owner: invocation.subject.billing_owner,
         billing_owner_name: None,
         api_key_id: invocation.subject.api_key_id.unwrap_or_default(),

@@ -10,8 +10,8 @@ use crate::domain::{
     provider_native_model_id, BillingMeter, BillingOwnerKind, DecimalValue, RoutingCapability,
 };
 use crate::ports::{
-    allocate_request_debit_points, parse_recharge_settings_model, GatewayUsageQuantity,
-    GatewayUsageRecordCommand,
+    allocate_request_debit_points, now_epoch_millis, parse_recharge_settings_model,
+    GatewayUsageQuantity, GatewayUsageRecordCommand,
 };
 
 // 10_000.. is reserved for provider-adapter usage lines. Keep the first
@@ -271,6 +271,9 @@ fn command_from_pricing_decision(
             BillingOwnerKind::Personal => invocation.subject.organization_id,
         },
         user_id: invocation.subject.user_id,
+        usage_attribution: invocation
+            .subject
+            .usage_attribution(now_epoch_millis() as i64),
         billing_owner: invocation.subject.billing_owner,
         billing_owner_name: None,
         api_key_id: invocation.subject.api_key_id.unwrap_or_default(),

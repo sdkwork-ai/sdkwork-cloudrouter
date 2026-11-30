@@ -464,6 +464,7 @@ mod tests {
                     serde_json::json!({"input_file_id": "file-1"}),
                 )),
             InvocationSubject {
+                session_usage_attribution: None,
                 auth_type: crate::application::InvocationAuthType::GatewayApiKey,
                 api_key_id: Some(100),
                 api_key_name_snapshot: Some("test".to_owned()),

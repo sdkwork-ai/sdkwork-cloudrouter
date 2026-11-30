@@ -266,7 +266,27 @@ export interface ApplicationCatalogMessages {
       miniProgram: string;
       officialAccount: string;
       payment: string;
-    };    appKinds: {
+    };
+    loginConfig: {
+      title: string;
+      description: string;
+      inheritedHint: string;
+      useTenantDefault: string;
+      enabled: string;
+      scopeLabel: string;
+      scopeBase: string;
+      scopeUserinfo: string;
+      scopeBaseHint: string;
+      scopeUserinfoHint: string;
+      associationEnabled: string;
+      associationChannelLabel: string;
+      associationChannelPhone: string;
+      associationChannelEmail: string;
+      autoLink: string;
+      requireBinding: string;
+      autoRegistration: string;
+    };
+    appKinds: {
       "android": string;
       "api": string;
       "desktop": string;
@@ -469,6 +489,8 @@ export interface ApplicationCatalogMessages {
       "channel-unauthorized": string;
       "checkout-not-ready": string;
       "environment-not-bindable": string;
+      "official-account-login-channel-invalid": string;
+      "official-account-login-scope-invalid": string;
       "payment-capability-missing": string;
       "payment-default-duplicate": string;
       "payment-default-missing": string;

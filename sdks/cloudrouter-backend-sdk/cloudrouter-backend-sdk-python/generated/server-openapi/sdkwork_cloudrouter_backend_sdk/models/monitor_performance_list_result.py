@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Optional, List, Dict, Any
 
 if TYPE_CHECKING:
-    from .no_data import NoData
+    from .monitor_performance_page import MonitorPerformancePage
 
 
 @dataclass

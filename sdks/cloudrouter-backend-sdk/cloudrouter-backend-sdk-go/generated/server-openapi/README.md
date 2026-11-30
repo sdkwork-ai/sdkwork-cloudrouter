@@ -27,7 +27,7 @@ func main() {
 client.SetAccessToken("your-access-token")
 
     // Use the SDK
-    result, err := client.Ai.ChannelGroupsList()
+    result, err := client.Ai.PluginCategoriesList()
     if err != nil {
         panic(err)
     }
@@ -56,39 +56,35 @@ client.SetHeader("X-Custom-Header", "value")
 ## API Modules
 
 - `client.Ai` - ai API
-- `client.Integration` - integration API
-- `client.Sites` - sites API
+- `client.Billing` - billing API
 - `client.System` - system API
+- `client.Payments` - payments API
+- `client.Pricing` - pricing API
+- `client.Recharges` - recharges API
+- `client.Storage` - storage API
 
 ## Usage Examples
 
 ### ai
 
 ```go
-// List
-result, err := client.Ai.ChannelGroupsList()
+// List plugin categories
+result, err := client.Ai.PluginCategoriesList()
 if err != nil {
     panic(err)
 }
 fmt.Println(result)
 ```
 
-### integration
+### billing
 
 ```go
-// List
-result, err := client.Integration.ChannelsList()
-if err != nil {
-    panic(err)
+// List recharge records
+params := map[string]interface{}{
+    "page": 1,
+    "page_size": 2,
 }
-fmt.Println(result)
-```
-
-### sites
-
-```go
-// List
-result, err := client.Sites.SiteCatalogList()
+result, err := client.Billing.RechargeRecordsList(params)
 if err != nil {
     panic(err)
 }
@@ -98,8 +94,72 @@ fmt.Println(result)
 ### system
 
 ```go
+// List overview
+result, err := client.System.OverviewRetrieve()
+if err != nil {
+    panic(err)
+}
+fmt.Println(result)
+```
+
+### payments
+
+```go
+// Backend payments providers list
+params := map[string]interface{}{
+    "page": 1,
+    "page_size": 2,
+    "status": "active",
+    "provider_code": "wechat_pay",
+}
+result, err := client.Payments.ProvidersList(params)
+if err != nil {
+    panic(err)
+}
+fmt.Println(result)
+```
+
+### pricing
+
+```go
+// List pricing default regions
+params := map[string]interface{}{
+    "q": "q",
+    "page": 2,
+    "page_size": 3,
+}
+result, err := client.Pricing.DefaultRegionsList(params)
+if err != nil {
+    panic(err)
+}
+fmt.Println(result)
+```
+
+### recharges
+
+```go
 // Retrieve
-result, err := client.System.AuthSettingsRetrieve()
+result, err := client.Recharges.SettingsRetrieve()
+if err != nil {
+    panic(err)
+}
+fmt.Println(result)
+```
+
+### storage
+
+```go
+// Backend storage default buckets list
+params := map[string]interface{}{
+    "cursor": "cursor",
+    "page_size": 2,
+    "status": "status",
+    "logical_scope": "logical_scope",
+    "scope_type": "scope_type",
+    "scope_id": "scope_id",
+    "run_type": "run_type",
+}
+result, err := client.Storage.DefaultBucketsList(params)
 if err != nil {
     panic(err)
 }
@@ -109,7 +169,7 @@ fmt.Println(result)
 ## Error Handling
 
 ```go
-_, err := client.Ai.ChannelGroupsList()
+_, err := client.Ai.PluginCategoriesList()
 if err != nil {
     // Handle error
     fmt.Println("Error:", err)

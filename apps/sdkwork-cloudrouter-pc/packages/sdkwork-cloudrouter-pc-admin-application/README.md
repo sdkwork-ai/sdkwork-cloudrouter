@@ -72,6 +72,17 @@ Both taxonomies render through the shared
   (`development`, `test`, `staging`, `demo`, `production`); the drawer explains
   that limit for a custom Deploy environment key instead of sending a request
   the API rejects.
+- **Official-account login authorization** — the official-account drawer edits
+  `metadata.loginAuthorization` on the same `deploy_application_resource_link`
+  row: whether the application exposes official-account login, the WeChat web
+  scope (`base` = silent `snsapi_base`, `userinfo` = consent
+  `snsapi_userinfo`), the existing-account association channel (`phone` or
+  `email`), whether a provider-verified contact may link silently, whether an
+  untrusted contact must be proven first, and whether an unmatched identity may
+  auto-register. The policy is per application environment, because one official
+  account may be bound by several applications with different login rules. IAM
+  reads it from the binding when the H5 runtime app starts a login and enforces
+  the tenant policy as the outer gate.
 - **App-kind matrix** — `services/application-integration-requirements.ts` maps
   every Deploy `appKind` (H5, PC, WeChat/Douyin mini program, Flutter, iOS,
   Android, HarmonyOS, desktop, API, legacy web) to the channel and payment
@@ -124,9 +135,12 @@ empty/error/permission state.
 ## Configuration & operational notes
 
 - Auto-login readiness validates the account a surface depends on (official
-  account for H5/PC, mini program for `wx.login`). The tenant-level URL-login and
-  scan-login switches remain in the IAM OAuth admin surface; they are not
-  per-application account bindings.
+  account for H5/PC, mini program for `wx.login`). The tenant-wide URL-login and
+  scan-login switches remain in the IAM OAuth admin surface. The same official
+  account binding now also owns the application-level `loginAuthorization`
+  policy (entry switch, `base`/`userinfo`, phone/email association,
+  auto-registration); it is stored on the Deploy binding, not on the IAM
+  resource account, so two applications binding one account can differ.
 - The list-row readiness chips sample the first configured environment; the
   drawer evaluates the environment currently selected.
 - `VITE_SDKWORK_DEPLOYMENTS_BACKEND_API_BASE_URL` is required for template

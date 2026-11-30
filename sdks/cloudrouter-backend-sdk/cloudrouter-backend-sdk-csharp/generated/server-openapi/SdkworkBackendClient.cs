@@ -10,26 +10,35 @@ namespace Sdkwork.CloudRouter.Backend
         private readonly SdkHttpClient _httpClient;
 
         public AiApi Ai { get; }
-        public IntegrationApi Integration { get; }
-        public SitesApi Sites { get; }
+        public BillingApi Billing { get; }
         public SystemApi System { get; }
+        public PaymentsApi Payments { get; }
+        public PricingApi Pricing { get; }
+        public RechargesApi Recharges { get; }
+        public StorageApi Storage { get; }
 
         public SdkworkBackendClient(string baseUrl)
         {
             _httpClient = new SdkHttpClient(baseUrl);
             Ai = new AiApi(_httpClient);
-            Integration = new IntegrationApi(_httpClient);
-            Sites = new SitesApi(_httpClient);
+            Billing = new BillingApi(_httpClient);
             System = new SystemApi(_httpClient);
+            Payments = new PaymentsApi(_httpClient);
+            Pricing = new PricingApi(_httpClient);
+            Recharges = new RechargesApi(_httpClient);
+            Storage = new StorageApi(_httpClient);
         }
 
         public SdkworkBackendClient(SdkConfig config)
         {
             _httpClient = new SdkHttpClient(config);
             Ai = new AiApi(_httpClient);
-            Integration = new IntegrationApi(_httpClient);
-            Sites = new SitesApi(_httpClient);
+            Billing = new BillingApi(_httpClient);
             System = new SystemApi(_httpClient);
+            Payments = new PaymentsApi(_httpClient);
+            Pricing = new PricingApi(_httpClient);
+            Recharges = new RechargesApi(_httpClient);
+            Storage = new StorageApi(_httpClient);
         }
         public SdkworkBackendClient SetAuthToken(string token)
         {

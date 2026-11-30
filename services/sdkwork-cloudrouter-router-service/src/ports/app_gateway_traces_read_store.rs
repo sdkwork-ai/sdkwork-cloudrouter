@@ -4,6 +4,7 @@ use std::pin::Pin;
 use serde::Serialize;
 
 use crate::domain::DomainResult;
+use crate::ports::UsageAttributionView;
 
 pub type AppGatewayTracesReadFuture<'a> =
     Pin<Box<dyn Future<Output = DomainResult<AppGatewayTracesPage>> + Send + 'a>>;
@@ -47,6 +48,7 @@ pub struct AppGatewayTraceItem {
     pub status: i64,
     pub duration: String,
     pub upstream_account: String,
+    pub attribution: UsageAttributionView,
 }
 
 pub trait AppGatewayTracesReadStore {

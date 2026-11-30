@@ -405,15 +405,17 @@ where
         .and_then(|value| value.to_str().ok())
         .map(str::trim)
         .filter(|value| !value.is_empty());
-    let auth_context = match identity {
-        crate::gateway_api_key_auth::GatewayIdentity::ApiKey(context) => {
+    let (auth_context, session_usage_attribution) = match identity {
+        crate::gateway_api_key_auth::GatewayIdentity::ApiKey(context) => (
             sdkwork_cloudrouter_router_service::api::apply_api_key_account_group_override(
                 state.catalog.as_ref(),
                 context,
                 requested_group,
-            )
-        }
+            ),
+            None,
+        ),
         crate::gateway_api_key_auth::GatewayIdentity::Session(identity) => {
+            let usage_attribution = identity.usage_attribution.clone();
             match sdkwork_cloudrouter_router_service::api::authenticated_context_from_auth_token_identity_with_routing(
                 state.catalog.as_ref(),
                 identity,
@@ -421,7 +423,7 @@ where
                 requested_model.as_deref(),
                 requested_group,
             ) {
-                Ok(context) => context,
+                Ok(context) => (context, Some(usage_attribution)),
                 Err(mut response) => {
                     sdkwork_cloudrouter_http::mark_gateway_generated_error_response(&mut response);
                     return *response;
@@ -475,7 +477,9 @@ where
     };
     // 内部网关请求携带独立的 auth_type（InternalService），管道可据此
     // 对内部/外部调用应用差异化策略（限流、审计、决策日志等）。
-    let mut subject = if internal {
+    let mut subject = if let Some(usage_attribution) = session_usage_attribution {
+        InvocationSubject::from_app_session_context(auth_context, usage_attribution)
+    } else if internal {
         InvocationSubject::from_internal_api_key_context(auth_context)
     } else {
         InvocationSubject::from_api_key_context(auth_context)

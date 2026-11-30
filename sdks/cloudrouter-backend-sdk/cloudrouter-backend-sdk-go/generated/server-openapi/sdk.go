@@ -8,9 +8,12 @@ import (
 type SdkworkBackendClient struct {
     http *sdkhttp.Client
     Ai *api.AiApi
-    Integration *api.IntegrationApi
-    Sites *api.SitesApi
+    Billing *api.BillingApi
     System *api.SystemApi
+    Payments *api.PaymentsApi
+    Pricing *api.PricingApi
+    Recharges *api.RechargesApi
+    Storage *api.StorageApi
 }
 
 func NewSdkworkBackendClient(baseURL string) *SdkworkBackendClient {
@@ -23,9 +26,12 @@ func NewSdkworkBackendClientWithConfig(config sdkhttp.Config) *SdkworkBackendCli
     return &SdkworkBackendClient{
         http: client,
         Ai: api.NewAiApi(client),
-        Integration: api.NewIntegrationApi(client),
-        Sites: api.NewSitesApi(client),
+        Billing: api.NewBillingApi(client),
         System: api.NewSystemApi(client),
+        Payments: api.NewPaymentsApi(client),
+        Pricing: api.NewPricingApi(client),
+        Recharges: api.NewRechargesApi(client),
+        Storage: api.NewStorageApi(client),
     }
 }
 

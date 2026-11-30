@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use crate::api::{AiApi, IntegrationApi, SitesApi, SystemApi};
+use crate::api::{AiApi, BillingApi, SystemApi, PaymentsApi, PricingApi, RechargesApi, StorageApi};
 use crate::http::{SdkworkConfig, SdkworkError, SdkworkHttpClient};
 
 #[derive(Clone)]
@@ -28,6 +28,7 @@ impl SdkworkBackendClient {
         self
     }
 
+
     pub fn set_header(&self, key: impl Into<String>, value: impl Into<String>) -> &Self {
         self.http.set_header(key, value);
         self
@@ -41,15 +42,27 @@ impl SdkworkBackendClient {
             AiApi::new(Arc::clone(&self.http))
         }
 
-    pub fn integration(&self) -> IntegrationApi {
-            IntegrationApi::new(Arc::clone(&self.http))
-        }
-
-    pub fn sites(&self) -> SitesApi {
-            SitesApi::new(Arc::clone(&self.http))
+    pub fn billing(&self) -> BillingApi {
+            BillingApi::new(Arc::clone(&self.http))
         }
 
     pub fn system(&self) -> SystemApi {
             SystemApi::new(Arc::clone(&self.http))
+        }
+
+    pub fn payments(&self) -> PaymentsApi {
+            PaymentsApi::new(Arc::clone(&self.http))
+        }
+
+    pub fn pricing(&self) -> PricingApi {
+            PricingApi::new(Arc::clone(&self.http))
+        }
+
+    pub fn recharges(&self) -> RechargesApi {
+            RechargesApi::new(Arc::clone(&self.http))
+        }
+
+    pub fn storage(&self) -> StorageApi {
+            StorageApi::new(Arc::clone(&self.http))
         }
 }

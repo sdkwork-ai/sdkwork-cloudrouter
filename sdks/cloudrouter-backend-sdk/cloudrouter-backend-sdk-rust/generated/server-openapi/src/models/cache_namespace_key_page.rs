@@ -2,32 +2,32 @@ use serde::{Deserialize, Serialize};
 
 use crate::models::{PageInfo};
 
-/// Cache namespace key page schema exposed by Cloud Router.
+/// CacheNamespaceKeyPage contract.
 #[derive(Serialize, Deserialize, Debug, Clone, Default)]
 pub struct CacheNamespaceKeyPage {
-    /// Instance name field on cache namespace key page.
+    /// instanceName field on CacheNamespaceKeyPage.
     #[serde(rename = "instanceName")]
     pub instance_name: String,
 
-    /// Items field on cache namespace key page.
-    pub items: Vec<serde_json::Value>,
+    /// items field on CacheNamespaceKeyPage.
+    pub items: Vec<std::collections::HashMap<String, String>>,
 
-    /// Namespace field on cache namespace key page.
+    /// namespace field on CacheNamespaceKeyPage.
     pub namespace: String,
 
     /// Page info field on cache namespace key page.
     #[serde(rename = "pageInfo")]
     pub page_info: PageInfo,
 
-    /// Returned items field on cache namespace key page.
+    /// returnedItems field on CacheNamespaceKeyPage.
     #[serde(rename = "returnedItems")]
     pub returned_items: String,
 
-    /// Scan complete field on cache namespace key page.
+    /// scanComplete field on CacheNamespaceKeyPage.
     #[serde(rename = "scanComplete")]
     pub scan_complete: bool,
 
-    /// Scanned items field on cache namespace key page.
+    /// scannedItems field on CacheNamespaceKeyPage.
     #[serde(rename = "scannedItems")]
     pub scanned_items: String,
 }

@@ -3,6 +3,8 @@ use std::pin::Pin;
 
 use serde::Serialize;
 
+use crate::ports::UsageAttributionView;
+
 use crate::domain::DomainResult;
 
 pub type UsageLogsReadFuture<'a> =
@@ -98,6 +100,7 @@ pub struct UsageLogItem {
     pub reasoning_effort: String,
     pub ip: String,
     pub user_agent: String,
+    pub attribution: UsageAttributionView,
 }
 
 pub trait UsageLogsReadStore {

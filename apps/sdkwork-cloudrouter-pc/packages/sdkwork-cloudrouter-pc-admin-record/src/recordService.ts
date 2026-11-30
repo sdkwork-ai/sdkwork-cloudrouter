@@ -15,6 +15,7 @@ import {
 
 const MAX_RECORD_LOG_PAGE_SIZE = 200;
 const MAX_RECORD_LOG_FILTER_LENGTH = 128;
+const MAX_RECORD_ATTRIBUTION_FILTER_LENGTH = 64;
 const MAX_RECORD_LOG_CURSOR_LENGTH = 512;
 
 type RecordLogFilters = Record<string, unknown>;
@@ -63,6 +64,33 @@ export interface LogRecord {
   userAgent: string;
 }
 
+export interface SeatRecordCost {
+  currency: string;
+  amount: string;
+}
+
+export interface SeatRecordSummary {
+  seatId: string;
+  enterpriseOrderId?: string;
+  requestCount: string;
+  inputTokens: string;
+  cacheReadTokens: string;
+  outputTokens: string;
+  totalTokens: string;
+  points: string;
+  costs: SeatRecordCost[];
+  firstRequestAt?: string;
+  lastRequestAt?: string;
+  resolvedSeatRequestCount: string;
+  unresolvedSeatRequestCount: string;
+}
+
+export interface SeatRecordSummaryFilters {
+  readonly seatId?: unknown;
+  readonly enterpriseOrderId?: unknown;
+  readonly user?: unknown;
+}
+
 export class RecordService {
   static async fetchLogs(
     filters: RecordLogFilters = {},
@@ -80,6 +108,27 @@ export class RecordService {
       nextCursor,
     };
   }
+
+  static async fetchSeatSummary(filters: SeatRecordSummaryFilters = {}): Promise<SeatRecordSummary> {
+    const params = buildSeatRecordSummaryParams(filters);
+    const result = await getCloudRouterBackendSdkClient().system.records.summary(params);
+    ensureSdkworkApiSuccess(result, 'Failed to fetch seat record summary');
+    return normalizeSeatRecordSummary(readApiRecord(result));
+  }
+}
+
+export function buildSeatRecordSummaryParams(filters: SeatRecordSummaryFilters): { seatId: string; user?: string; enterpriseOrderId?: string } {
+  const seatId = optionalAttributionId(filters.seatId, 'seatId');
+  if (!seatId) {
+    throw new Error('seatId is required');
+  }
+  const user = optionalVisibleAsciiText(filters.user, 'user');
+  const enterpriseOrderId = optionalAttributionId(filters.enterpriseOrderId, 'enterpriseOrderId');
+  return {
+    seatId,
+    ...(user === undefined ? {} : { user }),
+    ...(enterpriseOrderId === undefined ? {} : { enterpriseOrderId }),
+  };
 }
 
 function toRecordLogQueryParams(filters: RecordLogFilters = {}): Record<string, string | number> {
@@ -91,6 +140,8 @@ function toRecordLogQueryParams(filters: RecordLogFilters = {}): Record<string, 
     user: optionalVisibleAsciiText(filters.user, 'user'),
     token: optionalVisibleAsciiText(filters.token, 'token'),
     model: optionalVisibleAsciiText(filters.model, 'model'),
+    seatId: optionalAttributionId(filters.seatId, 'seatId'),
+    enterpriseOrderId: optionalAttributionId(filters.enterpriseOrderId, 'enterpriseOrderId'),
   });
 }
 
@@ -214,6 +265,91 @@ function normalizeLogRecord(value: unknown): LogRecord {
     ip: readRequiredString(item, 'ip', 'Log ip is required'),
     userAgent: readOptionalString(item, 'userAgent'),
   };
+}
+
+function optionalAttributionId(value: unknown, fieldName: string): string | undefined {
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+  if (typeof value !== 'string') {
+    throw new Error(`${fieldName} must be a string`);
+  }
+  const normalized = value.trim();
+  if (!normalized) {
+    return undefined;
+  }
+  if (
+    normalized.length > MAX_RECORD_ATTRIBUTION_FILTER_LENGTH
+    || !Array.from(normalized).every((character) => {
+      const code = character.charCodeAt(0);
+      return code >= 0x20 && code <= 0x7e;
+    })
+  ) {
+    throw new Error(`${fieldName} must be visible ASCII and at most ${MAX_RECORD_ATTRIBUTION_FILTER_LENGTH} characters`);
+  }
+  return normalized;
+}
+
+export function normalizeSeatRecordSummary(record: ApiRecord): SeatRecordSummary {
+  const rawCosts = record.costs;
+  if (!Array.isArray(rawCosts)) {
+    throw new Error('Seat record summary costs are required');
+  }
+  const costs = rawCosts.map((value) => {
+    const cost = readRequiredRecord(value, 'Seat record cost is required');
+    return {
+      currency: readRequiredString(cost, 'currency', 'Seat record cost currency is required'),
+      amount: readSeatDecimalString(cost, 'amount', 'Seat record cost amount is required'),
+    };
+  });
+  const enterpriseOrderId = readOptionalString(record, 'enterpriseOrderId');
+  const firstRequestAt = readOptionalString(record, 'firstRequestAt');
+  const lastRequestAt = readOptionalString(record, 'lastRequestAt');
+  const seatId = readRequiredString(record, 'seatId', 'Seat record summary seatId is required');
+  const requestCount = readSeatCounter(record, 'requestCount', 'Seat record request count is required');
+  const inputTokens = readSeatCounter(record, 'inputTokens', 'Seat record input tokens are required');
+  const cacheReadTokens = readSeatCounter(record, 'cacheReadTokens', 'Seat record cache-read tokens are required');
+  const outputTokens = readSeatCounter(record, 'outputTokens', 'Seat record output tokens are required');
+  const totalTokens = readSeatCounter(record, 'totalTokens', 'Seat record total tokens are required');
+  const resolvedSeatRequestCount = readSeatCounter(record, 'resolvedSeatRequestCount', 'Seat record resolved request count is required');
+  const unresolvedSeatRequestCount = readSeatCounter(record, 'unresolvedSeatRequestCount', 'Seat record unresolved request count is required');
+  if (BigInt(inputTokens) + BigInt(cacheReadTokens) + BigInt(outputTokens) !== BigInt(totalTokens)) {
+    throw new Error('Seat record token totals are inconsistent');
+  }
+  if (BigInt(resolvedSeatRequestCount) + BigInt(unresolvedSeatRequestCount) !== BigInt(requestCount)) {
+    throw new Error('Seat record request attribution totals are inconsistent');
+  }
+  return {
+    seatId,
+    ...(enterpriseOrderId ? { enterpriseOrderId } : {}),
+    requestCount,
+    inputTokens,
+    cacheReadTokens,
+    outputTokens,
+    totalTokens,
+    points: readSeatDecimalString(record, 'points', 'Seat record points are required'),
+    costs,
+    ...(firstRequestAt ? { firstRequestAt } : {}),
+    ...(lastRequestAt ? { lastRequestAt } : {}),
+    resolvedSeatRequestCount,
+    unresolvedSeatRequestCount,
+  };
+}
+
+function readSeatCounter(record: ApiRecord, key: string, message: string): string {
+  const value = readRequiredNonNegativeInt64String(record, key, message);
+  if (BigInt(value) > 9_223_372_036_854_775_807n) {
+    throw new Error(message);
+  }
+  return value;
+}
+
+function readSeatDecimalString(record: ApiRecord, key: string, message: string): string {
+  const value = record[key];
+  if (typeof value !== 'string' || !/^[0-9]+(?:\.[0-9]{1,12})?$/.test(value)) {
+    throw new Error(message);
+  }
+  return value;
 }
 
 function readRequiredRecord(value: unknown, message: string): ApiRecord {

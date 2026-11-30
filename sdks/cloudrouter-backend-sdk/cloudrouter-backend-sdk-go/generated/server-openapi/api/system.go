@@ -17,17 +17,77 @@ func NewSystemApi(client *sdkhttp.Client) *SystemApi {
     return &SystemApi{client: client}
 }
 
-// Create
-func (a *SystemApi) AfterSalesReviewsCreate(afterSalesRequestId string) (sdktypes.AfterSalesReviewsCreateResult, error) {
-    raw, err := a.client.Post(BackendApiPath(fmt.Sprintf("/system/after_sales/requests/%s/reviews", SerializePathParameter(afterSalesRequestId, PathParameterSpec{Name: "afterSalesRequestId", Style: "simple", Explode: false}))), nil, nil, nil, "")
+// List audits
+func (a *SystemApi) DataCenterAuditsList(page *int, pageSize *int, q *string) (sdktypes.DataCenterAuditsListResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "page", Value: func() interface{} { if page == nil { return nil }; return *page }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "q", Value: func() interface{} { if q == nil { return nil }; return *q }(), Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Get(AppendQueryString(BackendApiPath("/datacenter/audits"), query), nil, nil)
     if err != nil {
-        var zero sdktypes.AfterSalesReviewsCreateResult
+        var zero sdktypes.DataCenterAuditsListResult
         return zero, err
     }
-    return decodeResult[sdktypes.AfterSalesReviewsCreateResult](raw)
+    return decodeResult[sdktypes.DataCenterAuditsListResult](raw)
 }
 
-// Retrieve
+// List sources
+func (a *SystemApi) DataSourcesList(page *int, pageSize *int, q *string) (sdktypes.DataSourcesListResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "page", Value: func() interface{} { if page == nil { return nil }; return *page }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "q", Value: func() interface{} { if q == nil { return nil }; return *q }(), Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Get(AppendQueryString(BackendApiPath("/datacenter/data_sources"), query), nil, nil)
+    if err != nil {
+        var zero sdktypes.DataSourcesListResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.DataSourcesListResult](raw)
+}
+
+// List exports
+func (a *SystemApi) DataCenterExportsList(page *int, pageSize *int, q *string) (sdktypes.DataCenterExportsListResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "page", Value: func() interface{} { if page == nil { return nil }; return *page }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "q", Value: func() interface{} { if q == nil { return nil }; return *q }(), Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Get(AppendQueryString(BackendApiPath("/datacenter/exports"), query), nil, nil)
+    if err != nil {
+        var zero sdktypes.DataCenterExportsListResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.DataCenterExportsListResult](raw)
+}
+
+// List overview
+func (a *SystemApi) OverviewRetrieve() (sdktypes.OverviewRetrieveResult, error) {
+    raw, err := a.client.Get(BackendApiPath("/datacenter/overview"), nil, nil)
+    if err != nil {
+        var zero sdktypes.OverviewRetrieveResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.OverviewRetrieveResult](raw)
+}
+
+// List tables
+func (a *SystemApi) DataCenterTablesList(page *int, pageSize *int, q *string) (sdktypes.DataCenterTablesListResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "page", Value: func() interface{} { if page == nil { return nil }; return *page }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "q", Value: func() interface{} { if q == nil { return nil }; return *q }(), Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Get(AppendQueryString(BackendApiPath("/datacenter/tables"), query), nil, nil)
+    if err != nil {
+        var zero sdktypes.DataCenterTablesListResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.DataCenterTablesListResult](raw)
+}
+
+// List overview
 func (a *SystemApi) AnalyticsAdminOverviewRetrieve(timeRange *string, startTime *string, endTime *string, rankingSize *int) (sdktypes.AnalyticsAdminOverviewRetrieveResult, error) {
     query := BuildQueryString([]QueryParameterSpec{
         {Name: "time_range", Value: func() interface{} { if timeRange == nil { return nil }; return *timeRange }(), Style: "form", Explode: true, AllowReserved: false},
@@ -43,7 +103,7 @@ func (a *SystemApi) AnalyticsAdminOverviewRetrieve(timeRange *string, startTime 
     return decodeResult[sdktypes.AnalyticsAdminOverviewRetrieveResult](raw)
 }
 
-// Retrieve
+// List cloud router auth settings
 func (a *SystemApi) AuthSettingsRetrieve() (sdktypes.AuthSettingsRetrieveResult, error) {
     raw, err := a.client.Get(BackendApiPath("/system/auth/settings"), nil, nil)
     if err != nil {
@@ -53,9 +113,9 @@ func (a *SystemApi) AuthSettingsRetrieve() (sdktypes.AuthSettingsRetrieveResult,
     return decodeResult[sdktypes.AuthSettingsRetrieveResult](raw)
 }
 
-// Update
-func (a *SystemApi) AuthSettingsUpdate() (sdktypes.AuthSettingsUpdateResult, error) {
-    raw, err := a.client.Patch(BackendApiPath("/system/auth/settings"), nil, nil, nil, "")
+// Update cloud router auth settings
+func (a *SystemApi) AuthSettingsUpdate(body sdktypes.AdminAuthSettingsUpdateRequest) (sdktypes.AuthSettingsUpdateResult, error) {
+    raw, err := a.client.Patch(BackendApiPath("/system/auth/settings"), body, nil, nil, "application/json")
     if err != nil {
         var zero sdktypes.AuthSettingsUpdateResult
         return zero, err
@@ -63,37 +123,37 @@ func (a *SystemApi) AuthSettingsUpdate() (sdktypes.AuthSettingsUpdateResult, err
     return decodeResult[sdktypes.AuthSettingsUpdateResult](raw)
 }
 
-// Delete
-func (a *SystemApi) CacheInstancesDelete(instanceName string) (sdktypes.CacheInstancesDeleteResult, error) {
+// Delete instance
+func (a *SystemApi) CacheInstancesDelete(instanceName string) (struct{}, error) {
     raw, err := a.client.Delete(BackendApiPath(fmt.Sprintf("/system/cache/instances/%s", SerializePathParameter(instanceName, PathParameterSpec{Name: "instanceName", Style: "simple", Explode: false}))), nil, nil)
     if err != nil {
-        var zero sdktypes.CacheInstancesDeleteResult
+        var zero struct{}
         return zero, err
     }
-    return decodeResult[sdktypes.CacheInstancesDeleteResult](raw)
+    return decodeResult[struct{}](raw)
 }
 
-// Create
-func (a *SystemApi) CacheInstancesRefreshCreate(instanceName string) (sdktypes.CacheInstancesRefreshCreateResult, error) {
+// Refresh instance
+func (a *SystemApi) CacheInstancesRefresh(instanceName string) (sdktypes.CacheInstancesRefreshResult, error) {
     raw, err := a.client.Post(BackendApiPath(fmt.Sprintf("/system/cache/instances/%s/refresh", SerializePathParameter(instanceName, PathParameterSpec{Name: "instanceName", Style: "simple", Explode: false}))), nil, nil, nil, "")
     if err != nil {
-        var zero sdktypes.CacheInstancesRefreshCreateResult
+        var zero sdktypes.CacheInstancesRefreshResult
         return zero, err
     }
-    return decodeResult[sdktypes.CacheInstancesRefreshCreateResult](raw)
+    return decodeResult[sdktypes.CacheInstancesRefreshResult](raw)
 }
 
-// Delete
-func (a *SystemApi) CacheNamespacesDelete(namespace string) (sdktypes.CacheNamespacesDeleteResult, error) {
+// Delete namespace
+func (a *SystemApi) CacheNamespacesDelete(namespace string) (struct{}, error) {
     raw, err := a.client.Delete(BackendApiPath(fmt.Sprintf("/system/cache/namespaces/%s", SerializePathParameter(namespace, PathParameterSpec{Name: "namespace", Style: "simple", Explode: false}))), nil, nil)
     if err != nil {
-        var zero sdktypes.CacheNamespacesDeleteResult
+        var zero struct{}
         return zero, err
     }
-    return decodeResult[sdktypes.CacheNamespacesDeleteResult](raw)
+    return decodeResult[struct{}](raw)
 }
 
-// List
+// List keys
 func (a *SystemApi) CacheNamespacesKeysList(namespace string, pageSize *int, cursor *string) (sdktypes.CacheNamespacesKeysListResult, error) {
     query := BuildQueryString([]QueryParameterSpec{
         {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
@@ -107,27 +167,27 @@ func (a *SystemApi) CacheNamespacesKeysList(namespace string, pageSize *int, cur
     return decodeResult[sdktypes.CacheNamespacesKeysListResult](raw)
 }
 
-// Delete
-func (a *SystemApi) CacheNamespacesKeysDelete(namespace string, key string) (sdktypes.CacheNamespacesKeysDeleteResult, error) {
+// Delete key
+func (a *SystemApi) CacheNamespacesKeysDelete(namespace string, key string) (struct{}, error) {
     raw, err := a.client.Delete(BackendApiPath(fmt.Sprintf("/system/cache/namespaces/%s/keys/%s", SerializePathParameter(namespace, PathParameterSpec{Name: "namespace", Style: "simple", Explode: false}), SerializePathParameter(key, PathParameterSpec{Name: "key", Style: "simple", Explode: false}))), nil, nil)
     if err != nil {
-        var zero sdktypes.CacheNamespacesKeysDeleteResult
+        var zero struct{}
         return zero, err
     }
-    return decodeResult[sdktypes.CacheNamespacesKeysDeleteResult](raw)
+    return decodeResult[struct{}](raw)
 }
 
-// Create
-func (a *SystemApi) CacheNamespacesRefreshCreate(namespace string) (sdktypes.CacheNamespacesRefreshCreateResult, error) {
+// Refresh namespace
+func (a *SystemApi) CacheNamespacesRefresh(namespace string) (sdktypes.CacheNamespacesRefreshResult, error) {
     raw, err := a.client.Post(BackendApiPath(fmt.Sprintf("/system/cache/namespaces/%s/refresh", SerializePathParameter(namespace, PathParameterSpec{Name: "namespace", Style: "simple", Explode: false}))), nil, nil, nil, "")
     if err != nil {
-        var zero sdktypes.CacheNamespacesRefreshCreateResult
+        var zero sdktypes.CacheNamespacesRefreshResult
         return zero, err
     }
-    return decodeResult[sdktypes.CacheNamespacesRefreshCreateResult](raw)
+    return decodeResult[sdktypes.CacheNamespacesRefreshResult](raw)
 }
 
-// Retrieve
+// List overview
 func (a *SystemApi) CacheOverviewRetrieve() (sdktypes.CacheOverviewRetrieveResult, error) {
     raw, err := a.client.Get(BackendApiPath("/system/cache/overview"), nil, nil)
     if err != nil {
@@ -137,17 +197,70 @@ func (a *SystemApi) CacheOverviewRetrieve() (sdktypes.CacheOverviewRetrieveResul
     return decodeResult[sdktypes.CacheOverviewRetrieveResult](raw)
 }
 
-// Create
-func (a *SystemApi) CacheRefreshCreate() (sdktypes.CacheRefreshCreateResult, error) {
+// Refresh all
+func (a *SystemApi) CacheRefresh() (sdktypes.CacheRefreshResult, error) {
     raw, err := a.client.Post(BackendApiPath("/system/cache/refresh"), nil, nil, nil, "")
     if err != nil {
-        var zero sdktypes.CacheRefreshCreateResult
+        var zero sdktypes.CacheRefreshResult
         return zero, err
     }
-    return decodeResult[sdktypes.CacheRefreshCreateResult](raw)
+    return decodeResult[sdktypes.CacheRefreshResult](raw)
 }
 
-// Retrieve
+// List chain policy
+func (a *SystemApi) ChainsPolicyRetrieve() (sdktypes.ChainsPolicyRetrieveResult, error) {
+    raw, err := a.client.Get(BackendApiPath("/system/chains/policy"), nil, nil)
+    if err != nil {
+        var zero sdktypes.ChainsPolicyRetrieveResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.ChainsPolicyRetrieveResult](raw)
+}
+
+// Update chain policy
+func (a *SystemApi) ChainsPolicyUpdate(body sdktypes.ChainPolicyInput) (sdktypes.ChainsPolicyUpdateResult, error) {
+    raw, err := a.client.Patch(BackendApiPath("/system/chains/policy"), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.ChainsPolicyUpdateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.ChainsPolicyUpdateResult](raw)
+}
+
+// List API key chain policy
+func (a *SystemApi) ChainsPolicyApiKeyRetrieve(apiKeyId string) (sdktypes.ChainsPolicyApiKeyRetrieveResult, error) {
+    raw, err := a.client.Get(BackendApiPath(fmt.Sprintf("/system/chains/policy/keys/%s", SerializePathParameter(apiKeyId, PathParameterSpec{Name: "apiKeyId", Style: "simple", Explode: false}))), nil, nil)
+    if err != nil {
+        var zero sdktypes.ChainsPolicyApiKeyRetrieveResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.ChainsPolicyApiKeyRetrieveResult](raw)
+}
+
+// List cors settings
+func (a *SystemApi) CorsSettingsRetrieve(environment *string) (sdktypes.CorsSettingsRetrieveResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "environment", Value: func() interface{} { if environment == nil { return nil }; return *environment }(), Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Get(AppendQueryString(BackendApiPath("/system/cors/settings"), query), nil, nil)
+    if err != nil {
+        var zero sdktypes.CorsSettingsRetrieveResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.CorsSettingsRetrieveResult](raw)
+}
+
+// Update cors settings
+func (a *SystemApi) CorsSettingsUpdate(body sdktypes.AdminCorsSettingsUpdateRequest) (sdktypes.CorsSettingsUpdateResult, error) {
+    raw, err := a.client.Patch(BackendApiPath("/system/cors/settings"), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.CorsSettingsUpdateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.CorsSettingsUpdateResult](raw)
+}
+
+// List dashboard data
 func (a *SystemApi) DashboardAdminOverviewRetrieve() (sdktypes.DashboardAdminOverviewRetrieveResult, error) {
     raw, err := a.client.Get(BackendApiPath("/system/dashboard/admin/overview"), nil, nil)
     if err != nil {
@@ -157,9 +270,14 @@ func (a *SystemApi) DashboardAdminOverviewRetrieve() (sdktypes.DashboardAdminOve
     return decodeResult[sdktypes.DashboardAdminOverviewRetrieveResult](raw)
 }
 
-// List
-func (a *SystemApi) FirewallsRulesList() (sdktypes.FirewallsRulesListResult, error) {
-    raw, err := a.client.Get(BackendApiPath("/system/firewalls/rules"), nil, nil)
+// List firewalls
+func (a *SystemApi) FirewallsRulesList(page *int, pageSize *int, q *string) (sdktypes.FirewallsRulesListResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "page", Value: func() interface{} { if page == nil { return nil }; return *page }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "q", Value: func() interface{} { if q == nil { return nil }; return *q }(), Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Get(AppendQueryString(BackendApiPath("/system/firewalls/rules"), query), nil, nil)
     if err != nil {
         var zero sdktypes.FirewallsRulesListResult
         return zero, err
@@ -167,9 +285,9 @@ func (a *SystemApi) FirewallsRulesList() (sdktypes.FirewallsRulesListResult, err
     return decodeResult[sdktypes.FirewallsRulesListResult](raw)
 }
 
-// Create
-func (a *SystemApi) FirewallsRulesCreate() (sdktypes.FirewallsRulesCreateResult, error) {
-    raw, err := a.client.Post(BackendApiPath("/system/firewalls/rules"), nil, nil, nil, "")
+// Create firewall
+func (a *SystemApi) FirewallsRulesCreate(body sdktypes.AdminFirewallRuleCreateRequest) (sdktypes.FirewallsRulesCreateResult, error) {
+    raw, err := a.client.Post(BackendApiPath("/system/firewalls/rules"), body, nil, nil, "application/json")
     if err != nil {
         var zero sdktypes.FirewallsRulesCreateResult
         return zero, err
@@ -177,17 +295,17 @@ func (a *SystemApi) FirewallsRulesCreate() (sdktypes.FirewallsRulesCreateResult,
     return decodeResult[sdktypes.FirewallsRulesCreateResult](raw)
 }
 
-// Delete
-func (a *SystemApi) FirewallsRulesDelete(ruleId string) (sdktypes.FirewallsRulesDeleteResult, error) {
+// Delete firewall
+func (a *SystemApi) FirewallsRulesDelete(ruleId string) (struct{}, error) {
     raw, err := a.client.Delete(BackendApiPath(fmt.Sprintf("/system/firewalls/rules/%s", SerializePathParameter(ruleId, PathParameterSpec{Name: "ruleId", Style: "simple", Explode: false}))), nil, nil)
     if err != nil {
-        var zero sdktypes.FirewallsRulesDeleteResult
+        var zero struct{}
         return zero, err
     }
-    return decodeResult[sdktypes.FirewallsRulesDeleteResult](raw)
+    return decodeResult[struct{}](raw)
 }
 
-// Retrieve
+// List installation status
 func (a *SystemApi) InstallationStatusRetrieve() (sdktypes.InstallationStatusRetrieveResult, error) {
     raw, err := a.client.Get(BackendApiPath("/system/installation/status"), nil, nil)
     if err != nil {
@@ -197,19 +315,14 @@ func (a *SystemApi) InstallationStatusRetrieve() (sdktypes.InstallationStatusRet
     return decodeResult[sdktypes.InstallationStatusRetrieveResult](raw)
 }
 
-// List
-func (a *SystemApi) MarketingReferralStatsList() (sdktypes.MarketingReferralStatsListResult, error) {
-    raw, err := a.client.Get(BackendApiPath("/system/marketing/referral_stats"), nil, nil)
-    if err != nil {
-        var zero sdktypes.MarketingReferralStatsListResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.MarketingReferralStatsListResult](raw)
-}
-
-// List
-func (a *SystemApi) MonitorAlertsList() (sdktypes.MonitorAlertsListResult, error) {
-    raw, err := a.client.Get(BackendApiPath("/system/monitor/alerts"), nil, nil)
+// List alerts
+func (a *SystemApi) MonitorAlertsList(page *int, pageSize *int, q *string) (sdktypes.MonitorAlertsListResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "page", Value: func() interface{} { if page == nil { return nil }; return *page }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "q", Value: func() interface{} { if q == nil { return nil }; return *q }(), Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Get(AppendQueryString(BackendApiPath("/system/monitor/alerts"), query), nil, nil)
     if err != nil {
         var zero sdktypes.MonitorAlertsListResult
         return zero, err
@@ -217,9 +330,14 @@ func (a *SystemApi) MonitorAlertsList() (sdktypes.MonitorAlertsListResult, error
     return decodeResult[sdktypes.MonitorAlertsListResult](raw)
 }
 
-// List
-func (a *SystemApi) MonitorNodesList() (sdktypes.MonitorNodesListResult, error) {
-    raw, err := a.client.Get(BackendApiPath("/system/monitor/nodes"), nil, nil)
+// List nodes
+func (a *SystemApi) MonitorNodesList(page *int, pageSize *int, q *string) (sdktypes.MonitorNodesListResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "page", Value: func() interface{} { if page == nil { return nil }; return *page }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "q", Value: func() interface{} { if q == nil { return nil }; return *q }(), Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Get(AppendQueryString(BackendApiPath("/system/monitor/nodes"), query), nil, nil)
     if err != nil {
         var zero sdktypes.MonitorNodesListResult
         return zero, err
@@ -227,9 +345,14 @@ func (a *SystemApi) MonitorNodesList() (sdktypes.MonitorNodesListResult, error) 
     return decodeResult[sdktypes.MonitorNodesListResult](raw)
 }
 
-// List
-func (a *SystemApi) MonitorPerformanceList() (sdktypes.MonitorPerformanceListResult, error) {
-    raw, err := a.client.Get(BackendApiPath("/system/monitor/performance"), nil, nil)
+// List performance data
+func (a *SystemApi) MonitorPerformanceList(page *int, pageSize *int, q *string) (sdktypes.MonitorPerformanceListResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "page", Value: func() interface{} { if page == nil { return nil }; return *page }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "q", Value: func() interface{} { if q == nil { return nil }; return *q }(), Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Get(AppendQueryString(BackendApiPath("/system/monitor/performance"), query), nil, nil)
     if err != nil {
         var zero sdktypes.MonitorPerformanceListResult
         return zero, err
@@ -237,9 +360,14 @@ func (a *SystemApi) MonitorPerformanceList() (sdktypes.MonitorPerformanceListRes
     return decodeResult[sdktypes.MonitorPerformanceListResult](raw)
 }
 
-// List
-func (a *SystemApi) RateLimitsApiKeysList() (sdktypes.RateLimitsApiKeysListResult, error) {
-    raw, err := a.client.Get(BackendApiPath("/system/rate_limits/api_keys"), nil, nil)
+// List token limits
+func (a *SystemApi) RateLimitsApiKeysList(page *int, pageSize *int, q *string) (sdktypes.RateLimitsApiKeysListResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "page", Value: func() interface{} { if page == nil { return nil }; return *page }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "q", Value: func() interface{} { if q == nil { return nil }; return *q }(), Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Get(AppendQueryString(BackendApiPath("/system/rate_limits/api_keys"), query), nil, nil)
     if err != nil {
         var zero sdktypes.RateLimitsApiKeysListResult
         return zero, err
@@ -247,9 +375,9 @@ func (a *SystemApi) RateLimitsApiKeysList() (sdktypes.RateLimitsApiKeysListResul
     return decodeResult[sdktypes.RateLimitsApiKeysListResult](raw)
 }
 
-// Create
-func (a *SystemApi) RateLimitsApiKeysCreate() (sdktypes.RateLimitsApiKeysCreateResult, error) {
-    raw, err := a.client.Post(BackendApiPath("/system/rate_limits/api_keys"), nil, nil, nil, "")
+// Create token limit
+func (a *SystemApi) RateLimitsApiKeysCreate(body sdktypes.AdminTokenLimitCreateRequest) (sdktypes.RateLimitsApiKeysCreateResult, error) {
+    raw, err := a.client.Post(BackendApiPath("/system/rate_limits/api_keys"), body, nil, nil, "application/json")
     if err != nil {
         var zero sdktypes.RateLimitsApiKeysCreateResult
         return zero, err
@@ -257,9 +385,14 @@ func (a *SystemApi) RateLimitsApiKeysCreate() (sdktypes.RateLimitsApiKeysCreateR
     return decodeResult[sdktypes.RateLimitsApiKeysCreateResult](raw)
 }
 
-// List
-func (a *SystemApi) RateLimitsIpList() (sdktypes.RateLimitsIpListResult, error) {
-    raw, err := a.client.Get(BackendApiPath("/system/rate_limits/ip"), nil, nil)
+// List IP limits
+func (a *SystemApi) RateLimitsIpList(page *int, pageSize *int, q *string) (sdktypes.RateLimitsIpListResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "page", Value: func() interface{} { if page == nil { return nil }; return *page }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "q", Value: func() interface{} { if q == nil { return nil }; return *q }(), Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Get(AppendQueryString(BackendApiPath("/system/rate_limits/ip"), query), nil, nil)
     if err != nil {
         var zero sdktypes.RateLimitsIpListResult
         return zero, err
@@ -267,9 +400,9 @@ func (a *SystemApi) RateLimitsIpList() (sdktypes.RateLimitsIpListResult, error) 
     return decodeResult[sdktypes.RateLimitsIpListResult](raw)
 }
 
-// Create
-func (a *SystemApi) RateLimitsIpCreate() (sdktypes.RateLimitsIpCreateResult, error) {
-    raw, err := a.client.Post(BackendApiPath("/system/rate_limits/ip"), nil, nil, nil, "")
+// Create IP limit
+func (a *SystemApi) RateLimitsIpCreate(body sdktypes.AdminIpLimitCreateRequest) (sdktypes.RateLimitsIpCreateResult, error) {
+    raw, err := a.client.Post(BackendApiPath("/system/rate_limits/ip"), body, nil, nil, "application/json")
     if err != nil {
         var zero sdktypes.RateLimitsIpCreateResult
         return zero, err
@@ -277,9 +410,14 @@ func (a *SystemApi) RateLimitsIpCreate() (sdktypes.RateLimitsIpCreateResult, err
     return decodeResult[sdktypes.RateLimitsIpCreateResult](raw)
 }
 
-// List
-func (a *SystemApi) RateLimitsModelsList() (sdktypes.RateLimitsModelsListResult, error) {
-    raw, err := a.client.Get(BackendApiPath("/system/rate_limits/models"), nil, nil)
+// List model limits
+func (a *SystemApi) RateLimitsModelsList(page *int, pageSize *int, q *string) (sdktypes.RateLimitsModelsListResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "page", Value: func() interface{} { if page == nil { return nil }; return *page }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "q", Value: func() interface{} { if q == nil { return nil }; return *q }(), Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Get(AppendQueryString(BackendApiPath("/system/rate_limits/models"), query), nil, nil)
     if err != nil {
         var zero sdktypes.RateLimitsModelsListResult
         return zero, err
@@ -287,9 +425,9 @@ func (a *SystemApi) RateLimitsModelsList() (sdktypes.RateLimitsModelsListResult,
     return decodeResult[sdktypes.RateLimitsModelsListResult](raw)
 }
 
-// Create
-func (a *SystemApi) RateLimitsModelsCreate() (sdktypes.RateLimitsModelsCreateResult, error) {
-    raw, err := a.client.Post(BackendApiPath("/system/rate_limits/models"), nil, nil, nil, "")
+// Create model limit
+func (a *SystemApi) RateLimitsModelsCreate(body sdktypes.AdminModelLimitCreateRequest) (sdktypes.RateLimitsModelsCreateResult, error) {
+    raw, err := a.client.Post(BackendApiPath("/system/rate_limits/models"), body, nil, nil, "application/json")
     if err != nil {
         var zero sdktypes.RateLimitsModelsCreateResult
         return zero, err
@@ -297,9 +435,33 @@ func (a *SystemApi) RateLimitsModelsCreate() (sdktypes.RateLimitsModelsCreateRes
     return decodeResult[sdktypes.RateLimitsModelsCreateResult](raw)
 }
 
-// List
-func (a *SystemApi) RecordsList() (sdktypes.RecordsListResult, error) {
-    raw, err := a.client.Get(BackendApiPath("/system/records"), nil, nil)
+// Summarize seat logs
+func (a *SystemApi) RecordsSummary(seatId string, user *string, enterpriseOrderId *string) (sdktypes.RecordsSummaryResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "user", Value: func() interface{} { if user == nil { return nil }; return *user }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "seat_id", Value: seatId, Style: "form", Explode: true, AllowReserved: false},
+        {Name: "enterprise_order_id", Value: func() interface{} { if enterpriseOrderId == nil { return nil }; return *enterpriseOrderId }(), Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Get(AppendQueryString(BackendApiPath("/system/records/summary"), query), nil, nil)
+    if err != nil {
+        var zero sdktypes.RecordsSummaryResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.RecordsSummaryResult](raw)
+}
+
+// List logs
+func (a *SystemApi) RecordsList(cursor *string, pageSize *int, user *string, token *string, model *string, seatId *string, enterpriseOrderId *string) (sdktypes.RecordsListResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "cursor", Value: func() interface{} { if cursor == nil { return nil }; return *cursor }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "user", Value: func() interface{} { if user == nil { return nil }; return *user }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "token", Value: func() interface{} { if token == nil { return nil }; return *token }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "model", Value: func() interface{} { if model == nil { return nil }; return *model }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "seat_id", Value: func() interface{} { if seatId == nil { return nil }; return *seatId }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "enterprise_order_id", Value: func() interface{} { if enterpriseOrderId == nil { return nil }; return *enterpriseOrderId }(), Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Get(AppendQueryString(BackendApiPath("/system/records"), query), nil, nil)
     if err != nil {
         var zero sdktypes.RecordsListResult
         return zero, err
@@ -307,7 +469,7 @@ func (a *SystemApi) RecordsList() (sdktypes.RecordsListResult, error) {
     return decodeResult[sdktypes.RecordsListResult](raw)
 }
 
-// Retrieve
+// List settings
 func (a *SystemApi) RuntimeRegionSettingsRetrieve() (sdktypes.RuntimeRegionSettingsRetrieveResult, error) {
     raw, err := a.client.Get(BackendApiPath("/system/runtime_region/settings"), nil, nil)
     if err != nil {
@@ -317,9 +479,9 @@ func (a *SystemApi) RuntimeRegionSettingsRetrieve() (sdktypes.RuntimeRegionSetti
     return decodeResult[sdktypes.RuntimeRegionSettingsRetrieveResult](raw)
 }
 
-// Update
-func (a *SystemApi) RuntimeRegionSettingsUpdate() (sdktypes.RuntimeRegionSettingsUpdateResult, error) {
-    raw, err := a.client.Patch(BackendApiPath("/system/runtime_region/settings"), nil, nil, nil, "")
+// Update settings
+func (a *SystemApi) RuntimeRegionSettingsUpdate(body sdktypes.AdminRuntimeRegionSettingsUpdateRequest) (sdktypes.RuntimeRegionSettingsUpdateResult, error) {
+    raw, err := a.client.Patch(BackendApiPath("/system/runtime_region/settings"), body, nil, nil, "application/json")
     if err != nil {
         var zero sdktypes.RuntimeRegionSettingsUpdateResult
         return zero, err
@@ -327,9 +489,15 @@ func (a *SystemApi) RuntimeRegionSettingsUpdate() (sdktypes.RuntimeRegionSetting
     return decodeResult[sdktypes.RuntimeRegionSettingsUpdateResult](raw)
 }
 
-// List
-func (a *SystemApi) ServiceNodesList() (sdktypes.ServiceNodesListResult, error) {
-    raw, err := a.client.Get(BackendApiPath("/system/service_nodes"), nil, nil)
+// List nodes
+func (a *SystemApi) ServiceNodesList(q *string, status *string, page *int, pageSize *int) (sdktypes.ServiceNodesListResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "q", Value: func() interface{} { if q == nil { return nil }; return *q }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "status", Value: func() interface{} { if status == nil { return nil }; return *status }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "page", Value: func() interface{} { if page == nil { return nil }; return *page }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Get(AppendQueryString(BackendApiPath("/system/service_nodes"), query), nil, nil)
     if err != nil {
         var zero sdktypes.ServiceNodesListResult
         return zero, err
@@ -337,9 +505,9 @@ func (a *SystemApi) ServiceNodesList() (sdktypes.ServiceNodesListResult, error) 
     return decodeResult[sdktypes.ServiceNodesListResult](raw)
 }
 
-// Create
-func (a *SystemApi) ServiceNodesCreate() (sdktypes.ServiceNodesCreateResult, error) {
-    raw, err := a.client.Post(BackendApiPath("/system/service_nodes"), nil, nil, nil, "")
+// Create node
+func (a *SystemApi) ServiceNodesCreate(body sdktypes.AdminServiceNodeCreateRequest) (sdktypes.ServiceNodesCreateResult, error) {
+    raw, err := a.client.Post(BackendApiPath("/system/service_nodes"), body, nil, nil, "application/json")
     if err != nil {
         var zero sdktypes.ServiceNodesCreateResult
         return zero, err
@@ -347,19 +515,19 @@ func (a *SystemApi) ServiceNodesCreate() (sdktypes.ServiceNodesCreateResult, err
     return decodeResult[sdktypes.ServiceNodesCreateResult](raw)
 }
 
-// Delete
-func (a *SystemApi) ServiceNodesDelete(nodeId string) (sdktypes.ServiceNodesDeleteResult, error) {
+// Delete node
+func (a *SystemApi) ServiceNodesDelete(nodeId string) (struct{}, error) {
     raw, err := a.client.Delete(BackendApiPath(fmt.Sprintf("/system/service_nodes/%s", SerializePathParameter(nodeId, PathParameterSpec{Name: "nodeId", Style: "simple", Explode: false}))), nil, nil)
     if err != nil {
-        var zero sdktypes.ServiceNodesDeleteResult
+        var zero struct{}
         return zero, err
     }
-    return decodeResult[sdktypes.ServiceNodesDeleteResult](raw)
+    return decodeResult[struct{}](raw)
 }
 
-// Update
-func (a *SystemApi) ServiceNodesUpdate(nodeId string) (sdktypes.ServiceNodesUpdateResult, error) {
-    raw, err := a.client.Put(BackendApiPath(fmt.Sprintf("/system/service_nodes/%s", SerializePathParameter(nodeId, PathParameterSpec{Name: "nodeId", Style: "simple", Explode: false}))), nil, nil, nil, "")
+// Update node
+func (a *SystemApi) ServiceNodesUpdate(nodeId string, body sdktypes.AdminServiceNodeUpdateRequest) (sdktypes.ServiceNodesUpdateResult, error) {
+    raw, err := a.client.Put(BackendApiPath(fmt.Sprintf("/system/service_nodes/%s", SerializePathParameter(nodeId, PathParameterSpec{Name: "nodeId", Style: "simple", Explode: false}))), body, nil, nil, "application/json")
     if err != nil {
         var zero sdktypes.ServiceNodesUpdateResult
         return zero, err
@@ -367,9 +535,9 @@ func (a *SystemApi) ServiceNodesUpdate(nodeId string) (sdktypes.ServiceNodesUpda
     return decodeResult[sdktypes.ServiceNodesUpdateResult](raw)
 }
 
-// Update
-func (a *SystemApi) ServiceNodesStatusUpdate(nodeId string) (sdktypes.ServiceNodesStatusUpdateResult, error) {
-    raw, err := a.client.Put(BackendApiPath(fmt.Sprintf("/system/service_nodes/%s/status", SerializePathParameter(nodeId, PathParameterSpec{Name: "nodeId", Style: "simple", Explode: false}))), nil, nil, nil, "")
+// Update node status
+func (a *SystemApi) ServiceNodesStatusUpdate(nodeId string, body sdktypes.AdminServiceNodeStatusUpdateRequest) (sdktypes.ServiceNodesStatusUpdateResult, error) {
+    raw, err := a.client.Put(BackendApiPath(fmt.Sprintf("/system/service_nodes/%s/status", SerializePathParameter(nodeId, PathParameterSpec{Name: "nodeId", Style: "simple", Explode: false}))), body, nil, nil, "application/json")
     if err != nil {
         var zero sdktypes.ServiceNodesStatusUpdateResult
         return zero, err
@@ -377,307 +545,7 @@ func (a *SystemApi) ServiceNodesStatusUpdate(nodeId string) (sdktypes.ServiceNod
     return decodeResult[sdktypes.ServiceNodesStatusUpdateResult](raw)
 }
 
-// Create
-func (a *SystemApi) ShopsCreate() (sdktypes.ShopsCreateResult, error) {
-    raw, err := a.client.Post(BackendApiPath("/system/shops"), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.ShopsCreateResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ShopsCreateResult](raw)
-}
-
-// Update
-func (a *SystemApi) ShopsUpdate(shopId string) (sdktypes.ShopsUpdateResult, error) {
-    raw, err := a.client.Patch(BackendApiPath(fmt.Sprintf("/system/shops/%s", SerializePathParameter(shopId, PathParameterSpec{Name: "shopId", Style: "simple", Explode: false}))), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.ShopsUpdateResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ShopsUpdateResult](raw)
-}
-
-// Approve
-func (a *SystemApi) ShopsApprove(shopId string) (sdktypes.ShopsApproveResult, error) {
-    raw, err := a.client.Post(BackendApiPath(fmt.Sprintf("/system/shops/%s/approve", SerializePathParameter(shopId, PathParameterSpec{Name: "shopId", Style: "simple", Explode: false}))), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.ShopsApproveResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ShopsApproveResult](raw)
-}
-
-// Upsert
-func (a *SystemApi) ShopsBrandAuthorizationsUpsert(shopId string) (sdktypes.ShopsBrandAuthorizationsUpsertResult, error) {
-    raw, err := a.client.Put(BackendApiPath(fmt.Sprintf("/system/shops/%s/brand_authorizations", SerializePathParameter(shopId, PathParameterSpec{Name: "shopId", Style: "simple", Explode: false}))), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.ShopsBrandAuthorizationsUpsertResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ShopsBrandAuthorizationsUpsertResult](raw)
-}
-
-// Update
-func (a *SystemApi) ShopsBusinessHoursUpdate(shopId string) (sdktypes.ShopsBusinessHoursUpdateResult, error) {
-    raw, err := a.client.Patch(BackendApiPath(fmt.Sprintf("/system/shops/%s/business_hours", SerializePathParameter(shopId, PathParameterSpec{Name: "shopId", Style: "simple", Explode: false}))), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.ShopsBusinessHoursUpdateResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ShopsBusinessHoursUpdateResult](raw)
-}
-
-// Upsert
-func (a *SystemApi) ShopsCategoryBindingsUpsert(shopId string) (sdktypes.ShopsCategoryBindingsUpsertResult, error) {
-    raw, err := a.client.Put(BackendApiPath(fmt.Sprintf("/system/shops/%s/category_bindings", SerializePathParameter(shopId, PathParameterSpec{Name: "shopId", Style: "simple", Explode: false}))), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.ShopsCategoryBindingsUpsertResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ShopsCategoryBindingsUpsertResult](raw)
-}
-
-// Create
-func (a *SystemApi) ShopsChannelsCreate(shopId string) (sdktypes.ShopsChannelsCreateResult, error) {
-    raw, err := a.client.Post(BackendApiPath(fmt.Sprintf("/system/shops/%s/channels", SerializePathParameter(shopId, PathParameterSpec{Name: "shopId", Style: "simple", Explode: false}))), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.ShopsChannelsCreateResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ShopsChannelsCreateResult](raw)
-}
-
-// Update
-func (a *SystemApi) ShopsChannelsUpdate(shopId string, channelId string) (sdktypes.ShopsChannelsUpdateResult, error) {
-    raw, err := a.client.Patch(BackendApiPath(fmt.Sprintf("/system/shops/%s/channels/%s", SerializePathParameter(shopId, PathParameterSpec{Name: "shopId", Style: "simple", Explode: false}), SerializePathParameter(channelId, PathParameterSpec{Name: "channelId", Style: "simple", Explode: false}))), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.ShopsChannelsUpdateResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ShopsChannelsUpdateResult](raw)
-}
-
-// Close
-func (a *SystemApi) ShopsClose(shopId string) (sdktypes.ShopsCloseResult, error) {
-    raw, err := a.client.Post(BackendApiPath(fmt.Sprintf("/system/shops/%s/close", SerializePathParameter(shopId, PathParameterSpec{Name: "shopId", Style: "simple", Explode: false}))), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.ShopsCloseResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ShopsCloseResult](raw)
-}
-
-// Upsert
-func (a *SystemApi) ShopsCustomerServicesUpsert(shopId string) (sdktypes.ShopsCustomerServicesUpsertResult, error) {
-    raw, err := a.client.Put(BackendApiPath(fmt.Sprintf("/system/shops/%s/customer_services", SerializePathParameter(shopId, PathParameterSpec{Name: "shopId", Style: "simple", Explode: false}))), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.ShopsCustomerServicesUpsertResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ShopsCustomerServicesUpsertResult](raw)
-}
-
-// Update
-func (a *SystemApi) ShopsDepositAccountUpdate(shopId string) (sdktypes.ShopsDepositAccountUpdateResult, error) {
-    raw, err := a.client.Patch(BackendApiPath(fmt.Sprintf("/system/shops/%s/deposit_account", SerializePathParameter(shopId, PathParameterSpec{Name: "shopId", Style: "simple", Explode: false}))), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.ShopsDepositAccountUpdateResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ShopsDepositAccountUpdateResult](raw)
-}
-
-// Review
-func (a *SystemApi) ShopsDepositAccountReview(shopId string) (sdktypes.ShopsDepositAccountReviewResult, error) {
-    raw, err := a.client.Post(BackendApiPath(fmt.Sprintf("/system/shops/%s/deposit_account/review", SerializePathParameter(shopId, PathParameterSpec{Name: "shopId", Style: "simple", Explode: false}))), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.ShopsDepositAccountReviewResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ShopsDepositAccountReviewResult](raw)
-}
-
-// Update
-func (a *SystemApi) ShopsFulfillmentProfileUpdate(shopId string) (sdktypes.ShopsFulfillmentProfileUpdateResult, error) {
-    raw, err := a.client.Patch(BackendApiPath(fmt.Sprintf("/system/shops/%s/fulfillment_profile", SerializePathParameter(shopId, PathParameterSpec{Name: "shopId", Style: "simple", Explode: false}))), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.ShopsFulfillmentProfileUpdateResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ShopsFulfillmentProfileUpdateResult](raw)
-}
-
-// Create
-func (a *SystemApi) ShopsPoliciesCreate(shopId string) (sdktypes.ShopsPoliciesCreateResult, error) {
-    raw, err := a.client.Post(BackendApiPath(fmt.Sprintf("/system/shops/%s/policies", SerializePathParameter(shopId, PathParameterSpec{Name: "shopId", Style: "simple", Explode: false}))), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.ShopsPoliciesCreateResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ShopsPoliciesCreateResult](raw)
-}
-
-// Update
-func (a *SystemApi) ShopsPoliciesUpdate(shopId string, policyId string) (sdktypes.ShopsPoliciesUpdateResult, error) {
-    raw, err := a.client.Patch(BackendApiPath(fmt.Sprintf("/system/shops/%s/policies/%s", SerializePathParameter(shopId, PathParameterSpec{Name: "shopId", Style: "simple", Explode: false}), SerializePathParameter(policyId, PathParameterSpec{Name: "policyId", Style: "simple", Explode: false}))), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.ShopsPoliciesUpdateResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ShopsPoliciesUpdateResult](raw)
-}
-
-// Upsert
-func (a *SystemApi) ShopsQualificationsUpsert(shopId string) (sdktypes.ShopsQualificationsUpsertResult, error) {
-    raw, err := a.client.Put(BackendApiPath(fmt.Sprintf("/system/shops/%s/qualifications", SerializePathParameter(shopId, PathParameterSpec{Name: "shopId", Style: "simple", Explode: false}))), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.ShopsQualificationsUpsertResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ShopsQualificationsUpsertResult](raw)
-}
-
-// Reject
-func (a *SystemApi) ShopsReject(shopId string) (sdktypes.ShopsRejectResult, error) {
-    raw, err := a.client.Post(BackendApiPath(fmt.Sprintf("/system/shops/%s/reject", SerializePathParameter(shopId, PathParameterSpec{Name: "shopId", Style: "simple", Explode: false}))), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.ShopsRejectResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ShopsRejectResult](raw)
-}
-
-// Resume
-func (a *SystemApi) ShopsResume(shopId string) (sdktypes.ShopsResumeResult, error) {
-    raw, err := a.client.Post(BackendApiPath(fmt.Sprintf("/system/shops/%s/resume", SerializePathParameter(shopId, PathParameterSpec{Name: "shopId", Style: "simple", Explode: false}))), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.ShopsResumeResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ShopsResumeResult](raw)
-}
-
-// Upsert
-func (a *SystemApi) ShopsReturnAddressesUpsert(shopId string) (sdktypes.ShopsReturnAddressesUpsertResult, error) {
-    raw, err := a.client.Put(BackendApiPath(fmt.Sprintf("/system/shops/%s/return_addresses", SerializePathParameter(shopId, PathParameterSpec{Name: "shopId", Style: "simple", Explode: false}))), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.ShopsReturnAddressesUpsertResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ShopsReturnAddressesUpsertResult](raw)
-}
-
-// Create
-func (a *SystemApi) ShopsRiskSignalsCreate(shopId string) (sdktypes.ShopsRiskSignalsCreateResult, error) {
-    raw, err := a.client.Post(BackendApiPath(fmt.Sprintf("/system/shops/%s/risk_signals", SerializePathParameter(shopId, PathParameterSpec{Name: "shopId", Style: "simple", Explode: false}))), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.ShopsRiskSignalsCreateResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ShopsRiskSignalsCreateResult](raw)
-}
-
-// Resolve
-func (a *SystemApi) ShopsRiskSignalsResolve(shopId string, riskSignalId string) (sdktypes.ShopsRiskSignalsResolveResult, error) {
-    raw, err := a.client.Post(BackendApiPath(fmt.Sprintf("/system/shops/%s/risk_signals/%s/resolve", SerializePathParameter(shopId, PathParameterSpec{Name: "shopId", Style: "simple", Explode: false}), SerializePathParameter(riskSignalId, PathParameterSpec{Name: "riskSignalId", Style: "simple", Explode: false}))), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.ShopsRiskSignalsResolveResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ShopsRiskSignalsResolveResult](raw)
-}
-
-// Create
-func (a *SystemApi) ShopsServiceAreasCreate(shopId string) (sdktypes.ShopsServiceAreasCreateResult, error) {
-    raw, err := a.client.Post(BackendApiPath(fmt.Sprintf("/system/shops/%s/service_areas", SerializePathParameter(shopId, PathParameterSpec{Name: "shopId", Style: "simple", Explode: false}))), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.ShopsServiceAreasCreateResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ShopsServiceAreasCreateResult](raw)
-}
-
-// Update
-func (a *SystemApi) ShopsServiceAreasUpdate(shopId string, serviceAreaId string) (sdktypes.ShopsServiceAreasUpdateResult, error) {
-    raw, err := a.client.Patch(BackendApiPath(fmt.Sprintf("/system/shops/%s/service_areas/%s", SerializePathParameter(shopId, PathParameterSpec{Name: "shopId", Style: "simple", Explode: false}), SerializePathParameter(serviceAreaId, PathParameterSpec{Name: "serviceAreaId", Style: "simple", Explode: false}))), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.ShopsServiceAreasUpdateResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ShopsServiceAreasUpdateResult](raw)
-}
-
-// Update
-func (a *SystemApi) ShopsSettlementProfileUpdate(shopId string) (sdktypes.ShopsSettlementProfileUpdateResult, error) {
-    raw, err := a.client.Patch(BackendApiPath(fmt.Sprintf("/system/shops/%s/settlement_profile", SerializePathParameter(shopId, PathParameterSpec{Name: "shopId", Style: "simple", Explode: false}))), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.ShopsSettlementProfileUpdateResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ShopsSettlementProfileUpdateResult](raw)
-}
-
-// Approve
-func (a *SystemApi) ShopsSettlementProfileApprove(shopId string) (sdktypes.ShopsSettlementProfileApproveResult, error) {
-    raw, err := a.client.Post(BackendApiPath(fmt.Sprintf("/system/shops/%s/settlement_profile/approve", SerializePathParameter(shopId, PathParameterSpec{Name: "shopId", Style: "simple", Explode: false}))), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.ShopsSettlementProfileApproveResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ShopsSettlementProfileApproveResult](raw)
-}
-
-// Reject
-func (a *SystemApi) ShopsSettlementProfileReject(shopId string) (sdktypes.ShopsSettlementProfileRejectResult, error) {
-    raw, err := a.client.Post(BackendApiPath(fmt.Sprintf("/system/shops/%s/settlement_profile/reject", SerializePathParameter(shopId, PathParameterSpec{Name: "shopId", Style: "simple", Explode: false}))), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.ShopsSettlementProfileRejectResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ShopsSettlementProfileRejectResult](raw)
-}
-
-// Upsert
-func (a *SystemApi) ShopsShippingTemplatesUpsert(shopId string) (sdktypes.ShopsShippingTemplatesUpsertResult, error) {
-    raw, err := a.client.Put(BackendApiPath(fmt.Sprintf("/system/shops/%s/shipping_templates", SerializePathParameter(shopId, PathParameterSpec{Name: "shopId", Style: "simple", Explode: false}))), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.ShopsShippingTemplatesUpsertResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ShopsShippingTemplatesUpsertResult](raw)
-}
-
-// Create review
-func (a *SystemApi) ShopsSubmitReview(shopId string) (sdktypes.ShopsSubmitReviewResult, error) {
-    raw, err := a.client.Post(BackendApiPath(fmt.Sprintf("/system/shops/%s/submit_review", SerializePathParameter(shopId, PathParameterSpec{Name: "shopId", Style: "simple", Explode: false}))), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.ShopsSubmitReviewResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ShopsSubmitReviewResult](raw)
-}
-
-// Suspend
-func (a *SystemApi) ShopsSuspend(shopId string) (sdktypes.ShopsSuspendResult, error) {
-    raw, err := a.client.Post(BackendApiPath(fmt.Sprintf("/system/shops/%s/suspend", SerializePathParameter(shopId, PathParameterSpec{Name: "shopId", Style: "simple", Explode: false}))), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.ShopsSuspendResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ShopsSuspendResult](raw)
-}
-
-// Update
-func (a *SystemApi) ShopsVerificationsUpdate(shopId string, verificationId string) (sdktypes.ShopsVerificationsUpdateResult, error) {
-    raw, err := a.client.Patch(BackendApiPath(fmt.Sprintf("/system/shops/%s/verifications/%s", SerializePathParameter(shopId, PathParameterSpec{Name: "shopId", Style: "simple", Explode: false}), SerializePathParameter(verificationId, PathParameterSpec{Name: "verificationId", Style: "simple", Explode: false}))), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.ShopsVerificationsUpdateResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ShopsVerificationsUpdateResult](raw)
-}
-
-// Retrieve
+// List settings
 func (a *SystemApi) SiteSettingsRetrieve() (sdktypes.SiteSettingsRetrieveResult, error) {
     raw, err := a.client.Get(BackendApiPath("/system/site/settings"), nil, nil)
     if err != nil {
@@ -687,9 +555,9 @@ func (a *SystemApi) SiteSettingsRetrieve() (sdktypes.SiteSettingsRetrieveResult,
     return decodeResult[sdktypes.SiteSettingsRetrieveResult](raw)
 }
 
-// Update
-func (a *SystemApi) SiteSettingsUpdate() (sdktypes.SiteSettingsUpdateResult, error) {
-    raw, err := a.client.Patch(BackendApiPath("/system/site/settings"), nil, nil, nil, "")
+// Update settings
+func (a *SystemApi) SiteSettingsUpdate(body sdktypes.AdminSiteSettingsUpdateRequest) (sdktypes.SiteSettingsUpdateResult, error) {
+    raw, err := a.client.Patch(BackendApiPath("/system/site/settings"), body, nil, nil, "application/json")
     if err != nil {
         var zero sdktypes.SiteSettingsUpdateResult
         return zero, err

@@ -536,6 +536,8 @@ async fn seed_chargeable_pricing(pool: &PgPool) {
 
 fn usage_command(request_id: &str, http_status: u16) -> GatewayUsageRecordCommand {
     GatewayUsageRecordCommand {
+        usage_attribution: Default::default(),
+        pricing_layer: String::new(),
         request_id: request_id.to_owned(),
         trace_id: Some("trace-chat-usage-postgres".to_owned()),
         tenant_id: 100001,

@@ -2586,10 +2586,43 @@
         ],
         "type": "object"
       },
+      "UsageAttributionView": {
+        "additionalProperties": false,
+        "description": "Immutable request-time attribution. Nullable references remain unknown rather than being inferred for legacy rows.",
+        "properties": {
+          "tenantId": { "type": "string", "maxLength": 128 },
+          "userId": { "type": "string", "maxLength": 128 },
+          "authorizationOrganizationId": { "type": "string", "maxLength": 128 },
+          "billingOrganizationId": { "type": "string", "maxLength": 128 },
+          "applicationId": { "type": "string", "maxLength": 128 },
+          "enterpriseOrderId": { "type": "string", "maxLength": 64 },
+          "enterpriseOrderNo": { "type": "string", "maxLength": 64 },
+          "seatId": { "type": "string", "maxLength": 64 },
+          "seatNameSnapshot": { "type": "string", "maxLength": 128 },
+          "seatAssignedAtEpochMillis": { "type": "string", "pattern": "^[0-9]+$", "x-sdkwork-int64-string": true, "x-sdkwork-rust-type": "i64" },
+          "seatAllocationMethod": { "type": "string", "maxLength": 32 },
+          "seatPolicyId": { "type": "string", "maxLength": 64 },
+          "userNameSnapshot": { "type": "string", "maxLength": 200 },
+          "authorizationOrganizationNameSnapshot": { "type": "string", "maxLength": 200 },
+          "billingOrganizationNameSnapshot": { "type": "string", "maxLength": 200 },
+          "status": { "type": "string", "enum": ["resolved", "unresolved", "not_applicable", "legacy_unresolved"] },
+          "seatStatus": { "type": "string", "enum": ["resolved", "unresolved", "not_applicable", "legacy_unresolved"] },
+          "reasonCode": { "type": "string", "maxLength": 96 },
+          "resolvedAtEpochMillis": { "type": "string", "pattern": "^[0-9]+$", "x-sdkwork-int64-string": true, "x-sdkwork-rust-type": "i64" },
+          "commerceOrderId": { "type": "string", "maxLength": 64 },
+          "commerceSubscriptionId": { "type": "string", "maxLength": 64 },
+          "commercePaymentId": { "type": "string", "maxLength": 64 },
+          "billingWalletId": { "type": "string", "maxLength": 64 },
+          "snapshot": { "type": "object", "additionalProperties": true }
+        },
+        "required": ["status", "seatStatus"],
+        "type": "object"
+      },
       "AdminRecordLogItem": {
         "additionalProperties": false,
         "description": "Admin record log item schema exposed by Cloud Router.",
         "properties": {
+          "attribution": { "$ref": "#/components/schemas/UsageAttributionView" },
           "baseInputPrice": {
             "description": "Base input price field on admin record log item.",
             "pattern": "^[0-9]+(?:\\.[0-9]{1,6})?$",
@@ -2796,6 +2829,7 @@
           }
         },
         "required": [
+          "attribution",
           "id",
           "user",
           "time",
@@ -2831,6 +2865,45 @@
           "ip",
           "userAgent"
         ],
+        "type": "object"
+      },
+      "AdminRecordCurrencyAmount": {
+        "additionalProperties": false,
+        "description": "Currency-scoped admin record cost total.",
+        "properties": {
+          "amount": {
+            "description": "Total customer charge in the currency minor-unit decimal representation.",
+            "pattern": "^[0-9]+(\\.[0-9]{1,6})?$",
+            "type": "string"
+          },
+          "currency": {
+            "description": "ISO currency code.",
+            "maxLength": 16,
+            "type": "string"
+          }
+        },
+        "required": ["amount", "currency"],
+        "type": "object"
+      },
+      "AdminRecordSummary": {
+        "additionalProperties": false,
+        "description": "Complete request and consumption totals for one attributed seat.",
+        "properties": {
+          "cacheReadTokens": { "description": "Cache read tokens.", "pattern": "^[0-9]+$", "type": "string", "x-sdkwork-int64-string": true, "x-sdkwork-rust-type": "i64" },
+          "costs": { "description": "Cost totals separated by currency.", "items": { "$ref": "#/components/schemas/AdminRecordCurrencyAmount" }, "type": "array" },
+          "enterpriseOrderId": { "description": "Enterprise authorization order filter.", "maxLength": 64, "type": "string" },
+          "firstRequestAt": { "description": "First request timestamp.", "type": "string" },
+          "inputTokens": { "description": "Input tokens.", "pattern": "^[0-9]+$", "type": "string", "x-sdkwork-int64-string": true, "x-sdkwork-rust-type": "i64" },
+          "lastRequestAt": { "description": "Last request timestamp.", "type": "string" },
+          "outputTokens": { "description": "Output tokens.", "pattern": "^[0-9]+$", "type": "string", "x-sdkwork-int64-string": true, "x-sdkwork-rust-type": "i64" },
+          "points": { "description": "Total debited points.", "pattern": "^[0-9]+(\\.[0-9]{1,6})?$", "type": "string" },
+          "requestCount": { "description": "Request attempt count.", "pattern": "^[0-9]+$", "type": "string", "x-sdkwork-int64-string": true, "x-sdkwork-rust-type": "i64" },
+          "resolvedSeatRequestCount": { "description": "Request attempts with resolved seat attribution.", "pattern": "^[0-9]+$", "type": "string", "x-sdkwork-int64-string": true, "x-sdkwork-rust-type": "i64" },
+          "seatId": { "description": "Seat id.", "maxLength": 64, "type": "string" },
+          "totalTokens": { "description": "Input plus cache-read plus output tokens.", "pattern": "^[0-9]+$", "type": "string", "x-sdkwork-int64-string": true, "x-sdkwork-rust-type": "i64" },
+          "unresolvedSeatRequestCount": { "description": "Request attempts without resolved seat attribution.", "pattern": "^[0-9]+$", "type": "string", "x-sdkwork-int64-string": true, "x-sdkwork-rust-type": "i64" }
+        },
+        "required": ["seatId", "requestCount", "inputTokens", "cacheReadTokens", "outputTokens", "totalTokens", "points", "costs", "resolvedSeatRequestCount", "unresolvedSeatRequestCount"],
         "type": "object"
       },
       "AdminRecordPage": {
@@ -13865,6 +13938,25 @@
           "currencyToCnyRates"
         ],
         "type": "object"
+      },
+      "RecordsSummaryResult": {
+        "allOf": [
+          { "$ref": "#/components/schemas/SdkWorkApiResponse" },
+          {
+            "additionalProperties": false,
+            "description": "Object schema used by records summary result.",
+            "properties": {
+              "data": {
+                "allOf": [{ "$ref": "#/components/schemas/AdminRecordSummary" }],
+                "description": "Data field on records summary result."
+              }
+            },
+            "required": ["data"],
+            "type": "object"
+          }
+        ],
+        "description": "Records summary result schema exposed by Cloud Router.",
+        "x-operation-id": "records.summary"
       },
       "RecordsListResult": {
         "allOf": [
@@ -36279,6 +36371,77 @@
         ]
       }
     },
+    "/backend/v3/api/system/records/summary": {
+      "get": {
+        "description": "Summarize complete request and consumption totals for one attributed seat. Usage is aggregated once per request so retry attempts never multiply charges. Reads ai_request_trace, ai_usage, ai_routing_decision_log. Writes none. File targets none.",
+        "operationId": "records.summary",
+        "parameters": [
+          {
+            "description": "User label, email, or numeric id filter.",
+            "in": "query",
+            "name": "user",
+            "required": false,
+            "schema": { "maxLength": 128, "type": "string" }
+          },
+          {
+            "description": "Exact seat id to summarize.",
+            "in": "query",
+            "name": "seat_id",
+            "required": true,
+            "schema": { "maxLength": 64, "type": "string" }
+          },
+          {
+            "description": "Exact enterprise authorization order id filter.",
+            "in": "query",
+            "name": "enterprise_order_id",
+            "required": false,
+            "schema": { "maxLength": 64, "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RecordsSummaryResult" } } },
+            "description": "OK"
+          },
+          "400": {
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/ProblemDetail" } } },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/ProblemDetail" } } },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/ProblemDetail" } } },
+            "description": "Server Error"
+          },
+          "default": {
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/ProblemDetail" } } },
+            "description": "Error response."
+          }
+        },
+        "security": [{ "AccessToken": [], "AuthToken": [] }],
+        "summary": "Summarize seat logs",
+        "tags": ["system"],
+        "x-contract-kind": "read",
+        "x-file-targets": [],
+        "x-read-sources": ["ai_request_trace", "ai_usage", "ai_routing_decision_log"],
+        "x-route-scope": "admin",
+        "x-sdk-domain": "system",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter-backend-api",
+        "x-sdkwork-api-surface": "backend-api",
+        "x-sdkwork-auth-mode": "dual-token",
+        "x-sdkwork-domain": "system",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-resource": "records",
+        "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-record/src/recordService.ts",
+        "x-write-tables": [],
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
+        "x-sdkwork-permission": "cloudrouter.records.read",
+        "x-sdkwork-required-surface": "organizationMember"
+      }
+    },
     "/backend/v3/api/system/records": {
       "get": {
         "description": "List gateway request attempts newest first with an opaque keyset cursor. Each retry attempt is an independent row, so a page never ranks or counts the whole tenant. Reads ai_request_trace, ai_usage, ai_routing_decision_log. Writes none. File targets none.",
@@ -36333,6 +36496,26 @@
             "required": false,
             "schema": {
               "maxLength": 128,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Exact seat id attribution filter.",
+            "in": "query",
+            "name": "seat_id",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Exact enterprise authorization order id filter.",
+            "in": "query",
+            "name": "enterprise_order_id",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
               "type": "string"
             }
           }

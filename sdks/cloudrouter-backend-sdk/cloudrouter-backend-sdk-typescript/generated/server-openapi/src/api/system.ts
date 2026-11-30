@@ -1,7 +1,7 @@
 import { backendApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { AdminAnalyticsOverview, AdminAuthSettingsResponse, AdminAuthSettingsUpdateRequest, AdminCorsSettingsResponse, AdminCorsSettingsUpdateRequest, AdminDashboardOverview, AdminFirewallRuleCreateRequest, AdminIpLimitCreateRequest, AdminModelLimitCreateRequest, AdminRecordPage, AdminRuntimeRegionSettingsResponse, AdminRuntimeRegionSettingsUpdateRequest, AdminServiceNodeCreateRequest, AdminServiceNodeItem, AdminServiceNodePage, AdminServiceNodeStatusUpdateRequest, AdminServiceNodeUpdateRequest, AdminSiteSettingsResponse, AdminSiteSettingsUpdateRequest, AdminTokenLimitCreateRequest, CacheNamespaceKeyPage, CacheOperationOutcome, CacheOverview, ChainPolicyInput, DataCenterAuditPage, DataCenterExportPage, DataCenterOverview, DataCenterSourcePage, DataCenterTablePage, FirewallRuleItem, FirewallRulePage, InstallationStatusResponse, IpLimitRuleItem, IpLimitRulePage, JsonValue, ModelLimitRuleItem, ModelLimitRulePage, MonitorAlertPage, MonitorNodePage, MonitorPerformancePage, TokenLimitRuleItem, TokenLimitRulePage } from '../types';
+import type { AdminAnalyticsOverview, AdminAuthSettingsResponse, AdminAuthSettingsUpdateRequest, AdminCorsSettingsResponse, AdminCorsSettingsUpdateRequest, AdminDashboardOverview, AdminFirewallRuleCreateRequest, AdminIpLimitCreateRequest, AdminModelLimitCreateRequest, AdminRecordPage, AdminRecordSummary, AdminRuntimeRegionSettingsResponse, AdminRuntimeRegionSettingsUpdateRequest, AdminServiceNodeCreateRequest, AdminServiceNodeItem, AdminServiceNodePage, AdminServiceNodeStatusUpdateRequest, AdminServiceNodeUpdateRequest, AdminSiteSettingsResponse, AdminSiteSettingsUpdateRequest, AdminTokenLimitCreateRequest, CacheNamespaceKeyPage, CacheOperationOutcome, CacheOverview, ChainPolicyInput, DataCenterAuditPage, DataCenterExportPage, DataCenterOverview, DataCenterSourcePage, DataCenterTablePage, FirewallRuleItem, FirewallRulePage, InstallationStatusResponse, IpLimitRuleItem, IpLimitRulePage, JsonValue, ModelLimitRuleItem, ModelLimitRulePage, MonitorAlertPage, MonitorNodePage, MonitorPerformancePage, TokenLimitRuleItem, TokenLimitRulePage } from '../types';
 
 
 export class SystemSiteSettingsApi {
@@ -118,12 +118,20 @@ export class SystemRuntimeRegionApi {
 
 }
 
+export interface SystemRecordsSummaryParams {
+  user?: string;
+  seatId: string;
+  enterpriseOrderId?: string;
+}
+
 export interface SystemRecordsListParams {
   cursor?: string;
   pageSize?: number;
   user?: string;
   token?: string;
   model?: string;
+  seatId?: string;
+  enterpriseOrderId?: string;
 }
 
 export class SystemRecordsApi {
@@ -134,6 +142,16 @@ export class SystemRecordsApi {
   }
 
 
+/** Summarize seat logs */
+  async summary(params: SystemRecordsSummaryParams, requestOptions?: ApiRequestOptions): Promise<AdminRecordSummary> {
+    const query = buildQueryString([
+      { name: 'user', value: params.user, style: 'form', explode: true, allowReserved: false },
+      { name: 'seat_id', value: params.seatId, style: 'form', explode: true, allowReserved: false },
+      { name: 'enterprise_order_id', value: params.enterpriseOrderId, style: 'form', explode: true, allowReserved: false },
+    ]);
+    return this.client.request<AdminRecordSummary>(appendQueryString(backendApiPath(`/system/records/summary`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'data' });
+  }
+
 /** List logs */
   async list(params?: SystemRecordsListParams, requestOptions?: ApiRequestOptions): Promise<AdminRecordPage> {
     const query = buildQueryString([
@@ -142,6 +160,8 @@ export class SystemRecordsApi {
       { name: 'user', value: params?.user, style: 'form', explode: true, allowReserved: false },
       { name: 'token', value: params?.token, style: 'form', explode: true, allowReserved: false },
       { name: 'model', value: params?.model, style: 'form', explode: true, allowReserved: false },
+      { name: 'seat_id', value: params?.seatId, style: 'form', explode: true, allowReserved: false },
+      { name: 'enterprise_order_id', value: params?.enterpriseOrderId, style: 'form', explode: true, allowReserved: false },
     ]);
     return this.client.request<AdminRecordPage>(appendQueryString(backendApiPath(`/system/records`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'page' });
   }

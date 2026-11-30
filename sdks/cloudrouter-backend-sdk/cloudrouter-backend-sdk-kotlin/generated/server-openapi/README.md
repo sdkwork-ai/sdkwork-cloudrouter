@@ -31,7 +31,7 @@ fun main() = runBlocking {
 client.setAccessToken("your-access-token")
 
     // Use the SDK
-    val result = client.ai.channelGroupsList()
+    val result = client.ai.pluginCategoriesList()
     println(result)
 }
 ```
@@ -54,41 +54,92 @@ val client = SdkworkBackendClient(config)
 ## API Modules
 
 - `client.ai` - ai API
-- `client.integration` - integration API
-- `client.sites` - sites API
+- `client.billing` - billing API
 - `client.system` - system API
+- `client.payments` - payments API
+- `client.pricing` - pricing API
+- `client.recharges` - recharges API
+- `client.storage` - storage API
 
 ## Usage Examples
 
 ### ai
 
 ```kotlin
-// List
-val result = client.ai.channelGroupsList()
+// List plugin categories
+val result = client.ai.pluginCategoriesList()
 println(result)
 ```
 
-### integration
+### billing
 
 ```kotlin
-// List
-val result = client.integration.channelsList()
-println(result)
-```
-
-### sites
-
-```kotlin
-// List
-val result = client.sites.siteCatalogList()
+// List recharge records
+val params = linkedMapOf<String, Any>(
+    "page" to 1,
+    "page_size" to 2
+)
+val result = client.billing.rechargeRecordsList(params)
 println(result)
 ```
 
 ### system
 
 ```kotlin
+// List overview
+val result = client.system.overviewRetrieve()
+println(result)
+```
+
+### payments
+
+```kotlin
+// Backend payments providers list
+val params = linkedMapOf<String, Any>(
+    "page" to 1,
+    "page_size" to 2,
+    "status" to "active",
+    "provider_code" to "wechat_pay"
+)
+val result = client.payments.providersList(params)
+println(result)
+```
+
+### pricing
+
+```kotlin
+// List pricing default regions
+val params = linkedMapOf<String, Any>(
+    "q" to "q",
+    "page" to 2,
+    "page_size" to 3
+)
+val result = client.pricing.defaultRegionsList(params)
+println(result)
+```
+
+### recharges
+
+```kotlin
 // Retrieve
-val result = client.system.authSettingsRetrieve()
+val result = client.recharges.settingsRetrieve()
+println(result)
+```
+
+### storage
+
+```kotlin
+// Backend storage default buckets list
+val params = linkedMapOf<String, Any>(
+    "cursor" to "cursor",
+    "page_size" to 2,
+    "status" to "status",
+    "logical_scope" to "logical-scope",
+    "scope_type" to "scope-type",
+    "scope_id" to "1",
+    "run_type" to "run-type"
+)
+val result = client.storage.defaultBucketsList(params)
 println(result)
 ```
 
@@ -99,7 +150,7 @@ import kotlinx.coroutines.runBlocking
 
 fun main() = runBlocking {
     try {
-        val result = client.ai.channelGroupsList()
+        val result = client.ai.pluginCategoriesList()
         println(result)
     } catch (e: Exception) {
         println("Error: ${e.message}")

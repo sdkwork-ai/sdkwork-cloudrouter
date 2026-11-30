@@ -57,8 +57,8 @@ use sdkwork_cloudrouter_router_service::infrastructure::provider::{
     ProviderRelayHttpPoolConfig, DEFAULT_PROVIDER_RESPONSE_TIMEOUT_MILLIS,
 };
 use sdkwork_cloudrouter_router_service::ports::{
-    GatewayUsageQuantity, GatewayUsageRecordCommand, GatewayUsageRecorder, PricingCatalog,
-    ProviderSecretResolver,
+    now_epoch_millis, GatewayUsageAttribution, GatewayUsageQuantity, GatewayUsageRecordCommand,
+    GatewayUsageRecorder, PricingCatalog, ProviderSecretResolver,
 };
 use sdkwork_cloudrouter_security::OutboundTargetPolicy;
 use serde_json::json;
@@ -1215,6 +1215,11 @@ where
         trace_id: invocation.invocation.trace_id.clone(),
         tenant_id: context.tenant_id,
         organization_id: context.organization_id,
+        usage_attribution: GatewayUsageAttribution::resolved(
+            context.organization_id,
+            context.organization_id,
+            now_epoch_millis() as i64,
+        ),
         user_id: context.user_id,
         // passthrough 适配链路未接计费主体解析，保持个人主体（既有行为）。
         billing_owner: BillingOwnerKind::Personal,
@@ -2000,8 +2005,11 @@ fn adapter_invocation_response(response: AdapterInvocationResponse) -> Result<Re
         .map(|(_, value)| value.as_str())
         .map(HeaderValue::from_str)
         .transpose()
-        .map_err(|error| format!("provider adapter returned invalid response content type: {error}"))?;
-    let preserved_headers = sdkwork_cloudrouter_http::preserve_adapter_response_headers(&response.headers);
+        .map_err(|error| {
+            format!("provider adapter returned invalid response content type: {error}")
+        })?;
+    let preserved_headers =
+        sdkwork_cloudrouter_http::preserve_adapter_response_headers(&response.headers);
     for (name, value) in &preserved_headers {
         builder = builder.header(name, value);
     }

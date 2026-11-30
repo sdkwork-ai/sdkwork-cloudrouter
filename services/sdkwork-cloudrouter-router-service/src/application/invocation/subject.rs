@@ -1,6 +1,9 @@
 use crate::application::AuthenticatedApiKeyContext;
 use crate::domain::BillingOwnerKind;
-use crate::ports::{BillingSubjectSource, ResolvedBillingSubject};
+use crate::ports::{
+    BillingSubjectSource, GatewaySeatAttributionStatus, GatewayUsageAttribution,
+    GatewayUsageAttributionStatus, ResolvedBillingSubject,
+};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum InvocationAuthType {
@@ -29,6 +32,7 @@ pub struct InvocationSubject {
     pub pricing_plan_code: Option<String>,
     pub roles: Vec<String>,
     pub scopes: Vec<String>,
+    pub session_usage_attribution: Option<GatewayUsageAttribution>,
 }
 
 impl InvocationSubject {
@@ -50,7 +54,28 @@ impl InvocationSubject {
             pricing_plan_code: Some(context.pricing_plan_code),
             roles: Vec::new(),
             scopes: Vec::new(),
+            session_usage_attribution: None,
         }
+    }
+
+    pub fn from_app_session_context(
+        context: AuthenticatedApiKeyContext,
+        usage_attribution: GatewayUsageAttribution,
+    ) -> Self {
+        let mut subject = Self::from_api_key_context(context);
+        subject.auth_type = InvocationAuthType::AppSession;
+        subject.session_usage_attribution = Some(
+            if usage_attribution.status == GatewayUsageAttributionStatus::LegacyUnresolved {
+                GatewayUsageAttribution::unresolved(
+                    subject.organization_id,
+                    subject.organization_id,
+                    "active_enterprise_seat_unresolved",
+                )
+            } else {
+                usage_attribution
+            },
+        );
+        subject
     }
 
     /// 应用计费主体解析结果。
@@ -68,6 +93,39 @@ impl InvocationSubject {
                 self.billing_organization_id = 0;
             }
         }
+    }
+
+    pub fn usage_attribution(&self, resolved_at_epoch_millis: i64) -> GatewayUsageAttribution {
+        let billing_organization_id = match self.billing_owner {
+            BillingOwnerKind::Organization => self.billing_organization_id,
+            BillingOwnerKind::Personal => self.organization_id,
+        };
+        if let Some(mut attribution) = self.session_usage_attribution.clone() {
+            attribution.authorization_organization_id = self.organization_id;
+            attribution.billing_organization_id = billing_organization_id;
+            if attribution.status == GatewayUsageAttributionStatus::Resolved {
+                attribution.resolved_at_epoch_millis = Some(resolved_at_epoch_millis);
+            }
+            return attribution;
+        }
+        let mut attribution = GatewayUsageAttribution::resolved(
+            self.organization_id,
+            billing_organization_id,
+            resolved_at_epoch_millis,
+        );
+        attribution.billing_organization_name_snapshot = None;
+        if self.auth_type == InvocationAuthType::AnonymousFree {
+            attribution.status = GatewayUsageAttributionStatus::Unresolved;
+            attribution.reason_code = Some("anonymous_user_unresolved".to_owned());
+            attribution.resolved_at_epoch_millis = None;
+        }
+        if self.auth_type == InvocationAuthType::AppSession {
+            attribution.status = GatewayUsageAttributionStatus::Unresolved;
+            attribution.seat_status = GatewaySeatAttributionStatus::Unresolved;
+            attribution.reason_code = Some("active_enterprise_seat_unresolved".to_owned());
+            attribution.resolved_at_epoch_millis = None;
+        }
+        attribution
     }
 
     /// 计费主体来源标签（usage 归因审计用；个人默认行为无解析来源）。
@@ -101,6 +159,64 @@ impl InvocationSubject {
             pricing_plan_code: None,
             roles: Vec::new(),
             scopes: Vec::new(),
+            session_usage_attribution: None,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn context() -> AuthenticatedApiKeyContext {
+        AuthenticatedApiKeyContext {
+            api_key_id: 0,
+            api_key_name_snapshot: "session".to_owned(),
+            tenant_id: 1,
+            organization_id: 2,
+            user_id: 3,
+            group_id: 4,
+            group_code: "group".to_owned(),
+            pricing_plan_code: "plan".to_owned(),
+        }
+    }
+
+    #[test]
+    fn app_session_preserves_verified_seat_while_applying_billing_owner() {
+        let mut attribution = GatewayUsageAttribution::resolved(2, 2, 1_000);
+        attribution.application_id = Some("app-1".to_owned());
+        attribution.enterprise_order_id = Some("order-1".to_owned());
+        attribution.enterprise_order_no = Some("EO-1".to_owned());
+        attribution.seat_id = Some("seat-1".to_owned());
+        attribution.seat_assigned_at_epoch_millis = Some(900);
+        attribution.seat_allocation_method = Some("manual".to_owned());
+        attribution.seat_status = GatewaySeatAttributionStatus::Resolved;
+        let mut subject = InvocationSubject::from_app_session_context(context(), attribution);
+        subject.billing_owner = BillingOwnerKind::Organization;
+        subject.billing_organization_id = 9;
+
+        let usage = subject.usage_attribution(2_000);
+
+        assert_eq!(usage.authorization_organization_id, 2);
+        assert_eq!(usage.billing_organization_id, 9);
+        assert_eq!(usage.seat_id.as_deref(), Some("seat-1"));
+        assert_eq!(usage.resolved_at_epoch_millis, Some(2_000));
+        usage.validate().expect("valid session attribution");
+    }
+
+    #[test]
+    fn anonymous_usage_does_not_claim_a_resolved_user() {
+        let usage = InvocationSubject::anonymous_free(1, 2).usage_attribution(1_000);
+
+        assert_eq!(usage.status, GatewayUsageAttributionStatus::Unresolved);
+        assert_eq!(
+            usage.seat_status,
+            GatewaySeatAttributionStatus::NotApplicable
+        );
+        assert_eq!(
+            usage.reason_code.as_deref(),
+            Some("anonymous_user_unresolved")
+        );
+        usage.validate().expect("valid anonymous attribution");
     }
 }

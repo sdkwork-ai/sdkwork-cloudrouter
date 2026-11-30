@@ -1,5 +1,9 @@
+const CLOUDROUTER_BASELINE: &str =
+    include_str!("../../../database/ddl/baseline/postgres/0001_cloudrouter_baseline.sql");
 const POSTGRES_GATEWAY_USAGE_RECORDER: &str =
     include_str!("../src/infrastructure/sql/postgres/gateway_usage_recorder.rs");
+const POSTGRES_USAGE_RETENTION_STORE: &str =
+    include_str!("../src/infrastructure/sql/postgres/usage_retention_store.rs");
 const PRICING_BASELINE: &str = include_str!(
     "../../../database/modules/pricing/ddl/baseline/postgres/0001_pricing_baseline.sql"
 );
@@ -52,6 +56,87 @@ fn numbered_placeholders(source: &str, marker: char) -> std::collections::BTreeS
     placeholders
 }
 
+const POSTGRES_ADMIN_RECORD_STORE: &str =
+    include_str!("../src/infrastructure/sql/postgres/admin_record_store.rs");
+const ATTRIBUTION_CONTRACT_MIGRATION: &str =
+    include_str!("../../../database/migrations/postgres/0059_usage_attribution_contract.up.sql");
+const ATTRIBUTION_VERIFY_MIGRATION: &str =
+    include_str!("../../../database/migrations/postgres/0058_usage_attribution_verify.up.sql");
+
+#[test]
+fn admin_record_cursor_bindings_precede_the_fetch_limit() {
+    let list_logs = function_block(
+        POSTGRES_ADMIN_RECORD_STORE,
+        "fn list_logs<'a>(",
+        "fn row_to_log",
+    );
+    let cursor_time = list_logs
+        .find(".bind(query.cursor.as_ref().map(|cursor| cursor.started_at_micros))")
+        .expect("cursor timestamp binding");
+    let cursor_id = list_logs
+        .find(".bind(query.cursor.as_ref().map(|cursor| cursor.id))")
+        .expect("cursor id binding");
+    let limit = list_logs
+        .find(".bind(fetch_limit)")
+        .expect("fetch limit binding");
+    assert!(cursor_time < cursor_id && cursor_id < limit);
+}
+
+#[test]
+fn admin_record_summary_separates_cost_currencies_without_duplicating_tokens() {
+    let summary = function_block(
+        POSTGRES_ADMIN_RECORD_STORE,
+        "const SUMMARIZE_ADMIN_RECORD_LOGS",
+        "#[derive(Debug, Clone)]",
+    );
+    let costs = function_block(&summary, ", usage_by_request AS (", "SELECT\n    (SELECT COUNT(*)");
+    assert!(costs.contains("b.currency,"));
+    assert!(!costs.contains("MAX(b.currency)"));
+    assert!(costs.contains(
+        "GROUP BY b.tenant_id, b.organization_id, b.authorization_organization_id, b.request_id, b.currency"
+    ));
+    for total in ["input_tokens", "cache_read_tokens", "output_tokens", "points"] {
+        let line = summary
+            .lines()
+            .find(|line| line.contains(&format!("AS {total}")))
+            .expect("summary total");
+        assert!(line.contains("usage_tokens_by_request"), "{total}");
+    }
+}
+
+#[test]
+fn attribution_snapshots_require_present_non_null_identity_fields() {
+    let check = function_block(
+        ATTRIBUTION_CONTRACT_MIGRATION,
+        "AND (usage_attribution_snapshot IS NULL OR (",
+        "AND (seat_attribution_status <> 'resolved'",
+    );
+    assert!(check.contains("?& ARRAY['schemaVersion', 'status', 'seatStatus']"));
+    for field in ["schemaVersion", "status", "seatStatus"] {
+        assert!(check.contains(&format!("->>'{field}' IS NOT NULL")));
+    }
+    assert_eq!(
+        2,
+        ATTRIBUTION_CONTRACT_MIGRATION
+            .matches("?& ARRAY['schemaVersion', 'status', 'seatStatus']")
+            .count()
+    );
+    for field in ["schemaVersion", "status", "seatStatus"] {
+        assert_eq!(
+            2,
+            ATTRIBUTION_CONTRACT_MIGRATION
+                .matches(&format!("->>'{field}' IS NOT NULL"))
+                .count()
+        );
+    }
+    assert_eq!(
+        6,
+        ATTRIBUTION_VERIFY_MIGRATION
+            .matches("IS DISTINCT FROM")
+            .count()
+    );
+}
+
 #[test]
 fn gateway_usage_recorder_upserts_trace_and_usage_fact_by_business_unique_keys() {
     for expected in [
@@ -86,10 +171,10 @@ fn gateway_trace_upsert_placeholder_order_matches_all_postgres_bindings() {
         "async fn usage_fact_is_frozen(",
     );
     assert_eq!(
-        (1..=44).collect::<std::collections::BTreeSet<_>>(),
+        (1..=67).collect::<std::collections::BTreeSet<_>>(),
         numbered_placeholders(postgres_sql, '$')
     );
-    assert_eq!(44, postgres_bindings.matches(".bind(").count());
+    assert_eq!(67, postgres_bindings.matches(".bind(").count());
     assert_sql_contains(
         postgres_sql,
         "$28, to_timestamp($29::double precision / 1000.0), to_timestamp($30::double precision / 1000.0), $31",
@@ -109,23 +194,67 @@ fn gateway_usage_upsert_placeholder_order_matches_all_postgres_bindings() {
         "async fn upsert_billing_ledger(",
     );
     assert_eq!(
-        (1..=50).collect::<std::collections::BTreeSet<_>>(),
+        (1..=74).collect::<std::collections::BTreeSet<_>>(),
         numbered_placeholders(postgres_sql, '$')
     );
-    assert_eq!(50, postgres_bindings.matches(".bind(").count());
+    assert_eq!(74, postgres_bindings.matches(".bind(").count());
     assert_sql_contains(
         postgres_sql,
-        "$43, $44, $45::jsonb, to_timestamp($46::double precision / 1000.0), $47, $48, $49, $50",
+        "$43, $44, $45::jsonb, to_timestamp($46::double precision / 1000.0), $47, $48, $49, $50, $51",
     );
+    assert_sql_contains(postgres_sql, "$73, $74::jsonb)");
     // The usage fact persists the billing owner's display-name snapshot in
     // `owner_name_snapshot` (column + VALUES slot + ON CONFLICT projection);
     // dropping any of the three halves breaks the bind/placeholder contract.
-    assert_sql_contains(postgres_sql, "debit_points, owner_name_snapshot)");
-    assert_sql_contains(postgres_sql, "$49, $50)");
+    assert_sql_contains(postgres_sql, "debit_points, owner_name_snapshot,");
+    assert_sql_contains(postgres_sql, "$50, $51,");
     assert_sql_contains(
         postgres_sql,
         "owner_name_snapshot = excluded.owner_name_snapshot",
     );
+}
+
+#[test]
+fn gateway_attribution_is_inserted_without_rewriting_persisted_identity() {
+    for (start, end, snapshot_placeholder) in [
+        (
+            "const UPSERT_TRACE: &str = r#\"",
+            "const UPSERT_USAGE_FACT",
+            "$67::jsonb",
+        ),
+        (
+            "const UPSERT_USAGE_FACT: &str = r#\"",
+            "const UPSERT_USAGE_MEASUREMENT",
+            "$74::jsonb",
+        ),
+    ] {
+        let sql = function_block(POSTGRES_GATEWAY_USAGE_RECORDER, start, end);
+        for expected in [
+            "authorization_organization_id, billing_organization_id, application_id",
+            "enterprise_order_id, enterprise_order_no, seat_id, seat_name_snapshot",
+            "usage_attribution_status, seat_attribution_status, attribution_reason_code",
+            "commerce_order_id, commerce_subscription_id, commerce_payment_id, billing_wallet_id",
+            "usage_attribution_schema_version, usage_attribution_snapshot)",
+            snapshot_placeholder,
+        ] {
+            assert_sql_contains(sql, expected);
+        }
+        assert!(
+            !sql.contains("authorization_organization_id = excluded.authorization_organization_id")
+        );
+        assert!(!sql.contains("seat_id = excluded.seat_id"));
+        assert!(!sql.contains("usage_attribution_snapshot = excluded.usage_attribution_snapshot"));
+    }
+    for expected in [
+        "ck_ai_metering_usage_attribution",
+        "ck_ai_metering_request_trace_attribution",
+        "usage_attribution_snapshot->>'schemaVersion' = usage_attribution_schema_version",
+        "seat_attribution_status = 'resolved' OR seat_id IS NULL",
+        "idx_ai_metering_usage_attribution_seat",
+        "idx_ai_metering_request_trace_attribution_user",
+    ] {
+        assert_sql_contains(CLOUDROUTER_BASELINE, expected);
+    }
 }
 
 #[test]
@@ -139,7 +268,7 @@ fn billing_ledger_placeholder_order_matches_all_postgres_bindings() {
         (
             "const UPSERT_RATING_DECISION: &str = r#\"",
             "const UPSERT_CHARGE_LINE",
-            42,
+            43,
         ),
         (
             "const UPSERT_CHARGE_LINE: &str = r#\"",
@@ -169,7 +298,7 @@ fn billing_ledger_placeholder_order_matches_all_postgres_bindings() {
         "async fn upsert_billing_ledger(",
         "fn ledger_product_code(",
     );
-    assert_eq!(121, bindings.matches(".bind(").count());
+    assert_eq!(122, bindings.matches(".bind(").count());
 }
 
 #[test]
@@ -283,6 +412,8 @@ fn billing_ledger_preserves_cross_scope_price_and_plan_identities() {
 fn billing_ledger_rejects_idempotency_payload_drift() {
     for expected in [
         "usage measurement payload changed during replay",
+        "usage fact payload changed during replay",
+        "settled usage fact payload changed during replay",
         "rating decision payload changed during replay",
         "charge line payload changed during replay",
         "cloudrouter_usage_measurement.quantity = excluded.quantity",
@@ -291,6 +422,9 @@ fn billing_ledger_rejects_idempotency_payload_drift() {
         "cloudrouter_rating_decision.account_rate_card_id IS NOT DISTINCT FROM excluded.account_rate_card_id",
         "cloudrouter_rating_decision.pricing_plan_id IS NOT DISTINCT FROM excluded.pricing_plan_id",
         "cloudrouter_charge_line.amount = excluded.amount",
+        "ai_metering_usage.idempotency_key IS NOT DISTINCT FROM excluded.idempotency_key",
+        "ai_metering_usage.payload_hash = excluded.payload_hash",
+        "RETURNING id",
     ] {
         assert_sql_contains(POSTGRES_GATEWAY_USAGE_RECORDER, expected);
     }
@@ -444,10 +578,52 @@ fn gateway_usage_recorder_scopes_rows_and_projects_meter_amounts() {
 }
 
 #[test]
+fn usage_retention_backfill_and_delete_are_tenant_organization_scoped() {
+    let usage_backfill = function_block(
+        POSTGRES_USAGE_RETENTION_STORE,
+        "UPDATE ai_metering_usage",
+        "let mut deleted_usage_facts",
+    );
+    for expected in [
+        "AND settlement_status = 2",
+        "AND ($1 <= 0 OR tenant_id = $1)",
+        "AND ($2 <= 0 OR organization_id = $2)",
+    ] {
+        assert_sql_contains(usage_backfill, expected);
+    }
+
+    let usage_delete = function_block(
+        POSTGRES_USAGE_RETENTION_STORE,
+        "DELETE FROM ai_metering_usage",
+        "let mut deleted_traces",
+    );
+    for expected in [
+        "AND settlement_status = 2",
+        "AND legal_hold = false",
+        "AND ($1 <= 0 OR tenant_id = $1)",
+        "AND ($2 <= 0 OR organization_id = $2)",
+    ] {
+        assert_sql_contains(usage_delete, expected);
+    }
+
+    let trace_backfill = function_block(
+        POSTGRES_USAGE_RETENTION_STORE,
+        "UPDATE ai_metering_request_trace",
+        "let trace_result",
+    );
+    for expected in [
+        "AND ($1 <= 0 OR tenant_id = $1)",
+        "AND ($2 <= 0 OR organization_id = $2)",
+    ] {
+        assert_sql_contains(trace_backfill, expected);
+    }
+}
+
+#[test]
 fn gateway_usage_recorder_does_not_persist_plaintext_provider_or_gateway_secrets() {
     for forbidden in [
-        "authorization",
-        "bearer",
+        "authorization_header",
+        "authorization: bearer",
         "api_key_secret",
         "provider_secret",
         "openai_bearer_token",

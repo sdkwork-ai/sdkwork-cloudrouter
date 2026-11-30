@@ -31,6 +31,14 @@ test('WeChat webview launches JSAPI and falls back to WeChat H5', () => {
   assert.deepEqual(resolveAnonymousMethodOptions('wechat', ['alipay_wap'], true), []);
 });
 
+test('WeChat desktop has no payment bridge and gets the scannable trade', () => {
+  assert.deepEqual(
+    resolveAnonymousMethodOptions('wechat', ALL, false).map((option) => option.method),
+    ['wechat_pay'],
+  );
+  assert.deepEqual(resolveAnonymousMethodOptions('wechat', ['wechat_jsapi'], false), []);
+});
+
 test('Alipay webview launches the in-app WAP cashier only', () => {
   assert.deepEqual(
     resolveAnonymousMethodOptions('alipay', ALL, true).map((option) => option.method),
@@ -40,17 +48,17 @@ test('Alipay webview launches the in-app WAP cashier only', () => {
 
 test('a plain mobile browser launches provider H5 trades', () => {
   assert.deepEqual(
-    resolveAnonymousMethodOptions('web', ALL, true).map((option) => option.method),
+    resolveAnonymousMethodOptions('browser', ALL, true).map((option) => option.method),
     ['wechat_h5', 'alipay_wap'],
   );
 });
 
 test('a desktop browser gets native QR trades, never a mobile H5 redirect', () => {
   assert.deepEqual(
-    resolveAnonymousMethodOptions('web', ALL, false).map((option) => option.method),
+    resolveAnonymousMethodOptions('browser', ALL, false).map((option) => option.method),
     ['wechat_pay', 'alipay'],
   );
-  assert.deepEqual(resolveAnonymousMethodOptions('web', ['wechat_h5', 'alipay_wap'], false), []);
+  assert.deepEqual(resolveAnonymousMethodOptions('browser', ['wechat_h5', 'alipay_wap'], false), []);
 });
 
 test('launch projection keeps JSAPI, native QR and WAP redirects distinct', () => {
@@ -82,13 +90,36 @@ test('launch projection keeps JSAPI, native QR and WAP redirects distinct', () =
     }),
     { kind: 'redirect', url: 'https://openapi.alipay.com/gateway.do?...' },
   );
-  // The cashier's own capability URL must never become QR content: scanning it
-  // would reopen the cashier instead of paying.
+  // A bare cashier link is not QR content; only the explicit qrCodePayload the
+  // backend builds (which may itself be the configured cashier deep link for
+  // "another person scans and pays") is rendered.
   assert.deepEqual(
     resolveCashierLaunch({
       paymentMethod: 'wechat_pay',
       paymentParams: { cashierUrl: 'https://h5.example.com/cashier/v1.token' },
     }),
     { kind: 'unavailable' },
+  );
+  assert.deepEqual(
+    resolveCashierLaunch({
+      paymentMethod: 'wechat_pay',
+      paymentParams: { qrCodePayload: 'https://h5.example.com/cashier/s1.token' },
+    }),
+    { kind: 'qr', payload: 'https://h5.example.com/cashier/s1.token' },
+  );
+});
+
+test('an Alipay signed form is posted, not opened as a GET link', () => {
+  const html = '<form action="https://mclient.alipay.com/cashier/wapPay.htm?biz=1" method="post">'
+    + '<input type="hidden" name="biz_content" value="{}"/></form>';
+  assert.deepEqual(
+    resolveCashierLaunch({
+      paymentMethod: 'alipay_wap',
+      paymentParams: {
+        payForm: html,
+        payUrl: 'https://mclient.alipay.com/cashier/wapPay.htm?biz=1',
+      },
+    }),
+    { kind: 'form', html },
   );
 });

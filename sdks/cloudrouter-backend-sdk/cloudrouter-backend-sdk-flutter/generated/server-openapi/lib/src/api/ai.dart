@@ -11,342 +11,773 @@ class AiApi {
 
   AiApi(this._client);
 
-  /// List
-  Future<ChannelGroupsListResult?> channelGroupsList() async {
-    final response = await _client.get(ApiPaths.backendPath('/ai/channel_groups'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ChannelGroupsListResult.fromJson(map);
-    })();
-  }
-
-  /// Create
-  Future<ChannelGroupsCreateResult?> channelGroupsCreate() async {
-    final response = await _client.post(ApiPaths.backendPath('/ai/channel_groups'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ChannelGroupsCreateResult.fromJson(map);
-    })();
-  }
-
-  /// Delete
-  Future<ChannelGroupsDeleteResult?> channelGroupsDelete(String channelGroupId) async {
-    final response = await _client.delete(ApiPaths.backendPath('/ai/channel_groups/${serializePathParameter(channelGroupId, const PathParameterSpec('channelGroupId', 'simple', false))}'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ChannelGroupsDeleteResult.fromJson(map);
-    })();
-  }
-
-  /// Update
-  Future<ChannelGroupsUpdateResult?> channelGroupsUpdate(String channelGroupId) async {
-    final response = await _client.patch(ApiPaths.backendPath('/ai/channel_groups/${serializePathParameter(channelGroupId, const PathParameterSpec('channelGroupId', 'simple', false))}'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ChannelGroupsUpdateResult.fromJson(map);
-    })();
-  }
-
-  /// List
-  Future<ChannelGroupsChannelBindingsListResult?> channelGroupsBindingsList(String channelGroupId) async {
-    final response = await _client.get(ApiPaths.backendPath('/ai/channel_groups/${serializePathParameter(channelGroupId, const PathParameterSpec('channelGroupId', 'simple', false))}/channel_bindings'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ChannelGroupsChannelBindingsListResult.fromJson(map);
-    })();
-  }
-
-  /// Update
-  Future<ChannelGroupsChannelBindingsUpdateResult?> channelGroupsBindingsUpdate(String channelGroupId) async {
-    final response = await _client.put(ApiPaths.backendPath('/ai/channel_groups/${serializePathParameter(channelGroupId, const PathParameterSpec('channelGroupId', 'simple', false))}/channel_bindings'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ChannelGroupsChannelBindingsUpdateResult.fromJson(map);
-    })();
-  }
-
-  /// Retrieve
-  Future<ChannelGroupsRouteExplainRetrieveResult?> channelGroupsRouteExplainRetrieve(String channelGroupId) async {
-    final response = await _client.get(ApiPaths.backendPath('/ai/channel_groups/${serializePathParameter(channelGroupId, const PathParameterSpec('channelGroupId', 'simple', false))}/route_explain'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ChannelGroupsRouteExplainRetrieveResult.fromJson(map);
-    })();
-  }
-
-  /// List
-  Future<ModelMappingOptionsListResult?> modelMappingOptionsList() async {
-    final response = await _client.get(ApiPaths.backendPath('/ai/model_mapping_options'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ModelMappingOptionsListResult.fromJson(map);
-    })();
-  }
-
-  /// List
-  Future<ModelMappingsListResult?> modelMappingsList() async {
-    final response = await _client.get(ApiPaths.backendPath('/ai/model_mappings'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ModelMappingsListResult.fromJson(map);
-    })();
-  }
-
-  /// Create
-  Future<ModelMappingsCreateResult?> modelMappingsCreate() async {
-    final response = await _client.post(ApiPaths.backendPath('/ai/model_mappings'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ModelMappingsCreateResult.fromJson(map);
-    })();
-  }
-
-  /// Replace
-  Future<ModelMappingsReplaceResult?> modelMappingsReplace() async {
-    final response = await _client.put(ApiPaths.backendPath('/ai/model_mappings'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ModelMappingsReplaceResult.fromJson(map);
-    })();
-  }
-
-  /// Create
-  Future<ModelMappingsResolveCreateResult?> modelMappingsResolveCreate() async {
-    final response = await _client.post(ApiPaths.backendPath('/ai/model_mappings/resolve'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ModelMappingsResolveCreateResult.fromJson(map);
-    })();
-  }
-
-  /// Delete
-  Future<ModelMappingsDeleteResult?> modelMappingsDelete(String mappingId) async {
-    final response = await _client.delete(ApiPaths.backendPath('/ai/model_mappings/${serializePathParameter(mappingId, const PathParameterSpec('mappingId', 'simple', false))}'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ModelMappingsDeleteResult.fromJson(map);
-    })();
-  }
-
-  /// Update
-  Future<ModelMappingsUpdateResult?> modelMappingsUpdate(String mappingId) async {
-    final response = await _client.patch(ApiPaths.backendPath('/ai/model_mappings/${serializePathParameter(mappingId, const PathParameterSpec('mappingId', 'simple', false))}'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ModelMappingsUpdateResult.fromJson(map);
-    })();
-  }
-
-  /// List
-  Future<ModelRankingsListResult?> modelRankingsList([String? rankScope, String? vendorCode, String? modality, String? q, int? pageSize]) async {
+  /// List collection categories
+  Future<CollectionCategoriesListResult?> collectionCategoriesList([String? collectionKind, String? status, String? q, int? page, int? pageSize]) async {
     final query = buildQueryString([
-      QueryParameterSpec('rank_scope', rankScope, 'form', true, false, null),
-      QueryParameterSpec('vendor_code', vendorCode, 'form', true, false, null),
-      QueryParameterSpec('modality', modality, 'form', true, false, null),
+      QueryParameterSpec('collection_kind', collectionKind, 'form', true, false, null),
+      QueryParameterSpec('status', status, 'form', true, false, null),
       QueryParameterSpec('q', q, 'form', true, false, null),
+      QueryParameterSpec('page', page, 'form', true, false, null),
       QueryParameterSpec('page_size', pageSize, 'form', true, false, null)
     ]);
-    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/ai/model_rankings'), query));
+    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/ai/collection_categories'), query));
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ModelRankingsListResult.fromJson(map);
+      return map == null ? null : CollectionCategoriesListResult.fromJson(map);
     })();
   }
 
-  /// List
-  Future<ModelRankingsJobsListResult?> modelRankingsJobsList([String? rankScope, int? pageSize]) async {
+  /// Create collection category
+  Future<CollectionCategoriesCreateResult?> collectionCategoriesCreate(AiCollectionCategoryCreateRequest body) async {
+    final payload = body.toJson();
+    final response = await _client.post(ApiPaths.backendPath('/ai/collection_categories'), body: payload, contentType: 'application/json');
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : CollectionCategoriesCreateResult.fromJson(map);
+    })();
+  }
+
+  /// Initialize collection categories
+  Future<CollectionCategoriesDefaultsCreateResult?> collectionCategoriesDefaultsCreate() async {
+    final response = await _client.post(ApiPaths.backendPath('/ai/collection_categories/defaults'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : CollectionCategoriesDefaultsCreateResult.fromJson(map);
+    })();
+  }
+
+  /// Delete collection category
+  Future<void> collectionCategoriesDelete(String categoryId) async {
+    await _client.delete(ApiPaths.backendPath('/ai/collection_categories/${serializePathParameter(categoryId, const PathParameterSpec('categoryId', 'simple', false))}'));
+  }
+
+  /// Update collection category
+  Future<CollectionCategoriesUpdateResult?> collectionCategoriesUpdate(String categoryId, AiCollectionCategoryUpdateRequest body) async {
+    final payload = body.toJson();
+    final response = await _client.patch(ApiPaths.backendPath('/ai/collection_categories/${serializePathParameter(categoryId, const PathParameterSpec('categoryId', 'simple', false))}'), body: payload, contentType: 'application/json');
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : CollectionCategoriesUpdateResult.fromJson(map);
+    })();
+  }
+
+  /// List collections
+  Future<CollectionsListResult?> collectionsList([String? collectionKind, String? categoryId, String? publishStatus, String? status, bool? featured, String? q, int? page, int? pageSize]) async {
     final query = buildQueryString([
-      QueryParameterSpec('rank_scope', rankScope, 'form', true, false, null),
+      QueryParameterSpec('collection_kind', collectionKind, 'form', true, false, null),
+      QueryParameterSpec('category_id', categoryId, 'form', true, false, null),
+      QueryParameterSpec('publish_status', publishStatus, 'form', true, false, null),
+      QueryParameterSpec('status', status, 'form', true, false, null),
+      QueryParameterSpec('featured', featured, 'form', true, false, null),
+      QueryParameterSpec('q', q, 'form', true, false, null),
+      QueryParameterSpec('page', page, 'form', true, false, null),
       QueryParameterSpec('page_size', pageSize, 'form', true, false, null)
     ]);
-    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/ai/model_rankings/jobs'), query));
+    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/ai/collections'), query));
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ModelRankingsJobsListResult.fromJson(map);
+      return map == null ? null : CollectionsListResult.fromJson(map);
     })();
   }
 
-  /// Refresh
-  Future<ModelRankingsRefreshResult?> modelRankingsRefresh() async {
-    final response = await _client.post(ApiPaths.backendPath('/ai/model_rankings/refresh'));
+  /// Create collection
+  Future<CollectionsCreateResult?> collectionsCreate(AiCollectionCreateRequest body) async {
+    final payload = body.toJson();
+    final response = await _client.post(ApiPaths.backendPath('/ai/collections'), body: payload, contentType: 'application/json');
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ModelRankingsRefreshResult.fromJson(map);
+      return map == null ? null : CollectionsCreateResult.fromJson(map);
     })();
   }
 
-  /// Retrieve
-  Future<ModelRankingsStatusRetrieveResult?> modelRankingsStatusRetrieve([int? page, int? pageSize, String? q, String? billingMeter, List<String>? vendorCodes, List<String>? modalities, List<String>? capabilities, List<String>? categories, List<String>? groups]) async {
+  /// Delete collection
+  Future<void> collectionsDelete(String collectionId) async {
+    await _client.delete(ApiPaths.backendPath('/ai/collections/${serializePathParameter(collectionId, const PathParameterSpec('collectionId', 'simple', false))}'));
+  }
+
+  /// Get collection
+  Future<CollectionsRetrieveResult?> collectionsRetrieve(String collectionId) async {
+    final response = await _client.get(ApiPaths.backendPath('/ai/collections/${serializePathParameter(collectionId, const PathParameterSpec('collectionId', 'simple', false))}'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : CollectionsRetrieveResult.fromJson(map);
+    })();
+  }
+
+  /// Update collection
+  Future<CollectionsUpdateResult?> collectionsUpdate(String collectionId, AiCollectionUpdateRequest body) async {
+    final payload = body.toJson();
+    final response = await _client.patch(ApiPaths.backendPath('/ai/collections/${serializePathParameter(collectionId, const PathParameterSpec('collectionId', 'simple', false))}'), body: payload, contentType: 'application/json');
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : CollectionsUpdateResult.fromJson(map);
+    })();
+  }
+
+  /// Replace collection items
+  Future<CollectionsItemsUpdateResult?> collectionsItemsUpdate(String collectionId, AiCollectionItemsReplaceRequest body) async {
+    final payload = body.toJson();
+    final response = await _client.put(ApiPaths.backendPath('/ai/collections/${serializePathParameter(collectionId, const PathParameterSpec('collectionId', 'simple', false))}/items'), body: payload, contentType: 'application/json');
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : CollectionsItemsUpdateResult.fromJson(map);
+    })();
+  }
+
+  /// List collection releases
+  Future<CollectionsReleasesListResult?> collectionsReleasesList(String collectionId, [int? page, int? pageSize]) async {
+    final query = buildQueryString([
+      QueryParameterSpec('page', page, 'form', true, false, null),
+      QueryParameterSpec('page_size', pageSize, 'form', true, false, null)
+    ]);
+    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/ai/collections/${serializePathParameter(collectionId, const PathParameterSpec('collectionId', 'simple', false))}/releases'), query));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : CollectionsReleasesListResult.fromJson(map);
+    })();
+  }
+
+  /// Update collection status
+  Future<CollectionsStatusUpdateResult?> collectionsStatusUpdate(String collectionId, AiCollectionStatusUpdateRequest body) async {
+    final payload = body.toJson();
+    final response = await _client.put(ApiPaths.backendPath('/ai/collections/${serializePathParameter(collectionId, const PathParameterSpec('collectionId', 'simple', false))}/status'), body: payload, contentType: 'application/json');
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : CollectionsStatusUpdateResult.fromJson(map);
+    })();
+  }
+
+  /// List plugin categories
+  Future<PluginCategoriesListResult?> pluginCategoriesList() async {
+    final response = await _client.get(ApiPaths.backendPath('/ai/plugin_categories'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : PluginCategoriesListResult.fromJson(map);
+    })();
+  }
+
+  /// Upsert plugin category
+  Future<PluginCategoriesCreateResult?> pluginCategoriesCreate() async {
+    final response = await _client.post(ApiPaths.backendPath('/ai/plugin_categories'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : PluginCategoriesCreateResult.fromJson(map);
+    })();
+  }
+
+  /// List plugins
+  Future<PluginsListResult?> pluginsList() async {
+    final response = await _client.get(ApiPaths.backendPath('/ai/plugins'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : PluginsListResult.fromJson(map);
+    })();
+  }
+
+  /// Create plugin
+  Future<PluginsCreateResult?> pluginsCreate() async {
+    final response = await _client.post(ApiPaths.backendPath('/ai/plugins'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : PluginsCreateResult.fromJson(map);
+    })();
+  }
+
+  /// Delete plugin
+  Future<void> pluginsDelete(String pluginKey) async {
+    await _client.delete(ApiPaths.backendPath('/ai/plugins/${serializePathParameter(pluginKey, const PathParameterSpec('pluginKey', 'simple', false))}'));
+  }
+
+  /// Update plugin
+  Future<PluginsUpdateResult?> pluginsUpdate(String pluginKey) async {
+    final response = await _client.put(ApiPaths.backendPath('/ai/plugins/${serializePathParameter(pluginKey, const PathParameterSpec('pluginKey', 'simple', false))}'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : PluginsUpdateResult.fromJson(map);
+    })();
+  }
+
+  /// List skill capabilities
+  Future<SkillCapabilitiesListResult?> skillCapabilitiesList() async {
+    final response = await _client.get(ApiPaths.backendPath('/ai/skill_capabilities'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : SkillCapabilitiesListResult.fromJson(map);
+    })();
+  }
+
+  /// Create skill capability
+  Future<SkillCapabilitiesCreateResult?> skillCapabilitiesCreate() async {
+    final response = await _client.post(ApiPaths.backendPath('/ai/skill_capabilities'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : SkillCapabilitiesCreateResult.fromJson(map);
+    })();
+  }
+
+  /// Update skill capability
+  Future<SkillCapabilitiesUpdateResult?> skillCapabilitiesUpdate(String capabilityId) async {
+    final response = await _client.patch(ApiPaths.backendPath('/ai/skill_capabilities/${serializePathParameter(capabilityId, const PathParameterSpec('capabilityId', 'simple', false))}'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : SkillCapabilitiesUpdateResult.fromJson(map);
+    })();
+  }
+
+  /// List managed skill categories
+  Future<SkillsSkillCategoriesListResult?> skillsCategoriesList() async {
+    final response = await _client.get(ApiPaths.backendPath('/ai/skill_categories'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : SkillsSkillCategoriesListResult.fromJson(map);
+    })();
+  }
+
+  /// Create skill category
+  Future<SkillCategoriesCreateResult?> skillCategoriesCreate() async {
+    final response = await _client.post(ApiPaths.backendPath('/ai/skill_categories'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : SkillCategoriesCreateResult.fromJson(map);
+    })();
+  }
+
+  /// Update skill category
+  Future<SkillCategoriesUpdateResult?> skillCategoriesUpdate(String categoryId) async {
+    final response = await _client.patch(ApiPaths.backendPath('/ai/skill_categories/${serializePathParameter(categoryId, const PathParameterSpec('categoryId', 'simple', false))}'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : SkillCategoriesUpdateResult.fromJson(map);
+    })();
+  }
+
+  /// List managed skill packages
+  Future<SkillsSkillPackagesListResult?> skillsPackagesList() async {
+    final response = await _client.get(ApiPaths.backendPath('/ai/skill_packages'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : SkillsSkillPackagesListResult.fromJson(map);
+    })();
+  }
+
+  /// Create skill package
+  Future<SkillPackagesCreateResult?> skillPackagesCreate() async {
+    final response = await _client.post(ApiPaths.backendPath('/ai/skill_packages'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : SkillPackagesCreateResult.fromJson(map);
+    })();
+  }
+
+  /// Delete skill package
+  Future<void> skillPackagesDelete(String packageId) async {
+    await _client.delete(ApiPaths.backendPath('/ai/skill_packages/${serializePathParameter(packageId, const PathParameterSpec('packageId', 'simple', false))}'));
+  }
+
+  /// Update skill package
+  Future<SkillPackagesUpdateResult?> skillPackagesUpdate(String packageId) async {
+    final response = await _client.patch(ApiPaths.backendPath('/ai/skill_packages/${serializePathParameter(packageId, const PathParameterSpec('packageId', 'simple', false))}'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : SkillPackagesUpdateResult.fromJson(map);
+    })();
+  }
+
+  /// List package artifacts
+  Future<SkillPackagesArtifactsListResult?> skillPackagesArtifactsList(String packageId) async {
+    final response = await _client.get(ApiPaths.backendPath('/ai/skill_packages/${serializePathParameter(packageId, const PathParameterSpec('packageId', 'simple', false))}/artifacts'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : SkillPackagesArtifactsListResult.fromJson(map);
+    })();
+  }
+
+  /// Create skill artifact
+  Future<SkillPackagesArtifactsCreateResult?> skillPackagesArtifactsCreate(String packageId) async {
+    final response = await _client.post(ApiPaths.backendPath('/ai/skill_packages/${serializePathParameter(packageId, const PathParameterSpec('packageId', 'simple', false))}/artifacts'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : SkillPackagesArtifactsCreateResult.fromJson(map);
+    })();
+  }
+
+  /// List upstream account groups
+  Future<UpstreamAccountGroupsListResult?> upstreamAccountGroupsList([int? page, int? pageSize, String? q]) async {
     final query = buildQueryString([
       QueryParameterSpec('page', page, 'form', true, false, null),
       QueryParameterSpec('page_size', pageSize, 'form', true, false, null),
-      QueryParameterSpec('q', q, 'form', true, false, null),
-      QueryParameterSpec('billing_meter', billingMeter, 'form', true, false, null),
-      QueryParameterSpec('vendor_codes', vendorCodes, 'form', false, false, null),
-      QueryParameterSpec('modalities', modalities, 'form', false, false, null),
-      QueryParameterSpec('capabilities', capabilities, 'form', false, false, null),
-      QueryParameterSpec('categories', categories, 'form', false, false, null),
-      QueryParameterSpec('groups', groups, 'form', false, false, null)
+      QueryParameterSpec('q', q, 'form', true, false, null)
     ]);
-    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/ai/model_rankings/status'), query));
+    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/ai/upstream_account_groups'), query));
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ModelRankingsStatusRetrieveResult.fromJson(map);
+      return map == null ? null : UpstreamAccountGroupsListResult.fromJson(map);
     })();
   }
 
-  /// List
-  Future<ModelVendorsListResult?> modelVendorsList() async {
-    final response = await _client.get(ApiPaths.backendPath('/ai/model_vendors'));
+  /// Create upstream account group
+  Future<UpstreamAccountGroupsCreateResult?> upstreamAccountGroupsCreate(CreateUpstreamAccountGroupRequest body, String idempotencyKey) async {
+    final requestHeaders = buildRequestHeaders(
+      <String, HeaderParameterSpec>{
+        'Idempotency-Key': HeaderParameterSpec(idempotencyKey, 'simple', false, null),
+      },
+      <String, HeaderParameterSpec>{},
+    );
+    final payload = body.toJson();
+    final response = await _client.post(ApiPaths.backendPath('/ai/upstream_account_groups'), body: payload, headers: requestHeaders, contentType: 'application/json');
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ModelVendorsListResult.fromJson(map);
+      return map == null ? null : UpstreamAccountGroupsCreateResult.fromJson(map);
     })();
   }
 
-  /// Create
-  Future<ModelVendorsCreateResult?> modelVendorsCreate() async {
-    final response = await _client.post(ApiPaths.backendPath('/ai/model_vendors'));
+  /// Delete upstream account group
+  Future<void> upstreamAccountGroupsDelete(String accountGroupId, String ifMatch) async {
+    final requestHeaders = buildRequestHeaders(
+      <String, HeaderParameterSpec>{
+        'If-Match': HeaderParameterSpec(ifMatch, 'simple', false, null),
+      },
+      <String, HeaderParameterSpec>{},
+    );
+    await _client.delete(ApiPaths.backendPath('/ai/upstream_account_groups/${serializePathParameter(accountGroupId, const PathParameterSpec('accountGroupId', 'simple', false))}'), headers: requestHeaders);
+  }
+
+  /// Get upstream account group
+  Future<UpstreamAccountGroupsRetrieveResult?> upstreamAccountGroupsRetrieve(String accountGroupId) async {
+    final response = await _client.get(ApiPaths.backendPath('/ai/upstream_account_groups/${serializePathParameter(accountGroupId, const PathParameterSpec('accountGroupId', 'simple', false))}'));
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ModelVendorsCreateResult.fromJson(map);
+      return map == null ? null : UpstreamAccountGroupsRetrieveResult.fromJson(map);
     })();
   }
 
-  /// List
-  Future<ModelsListResult?> modelsList([int? page, int? pageSize, String? q, String? billingMeter, List<String>? vendorCodes, List<String>? modalities, List<String>? capabilities, List<String>? categories, List<String>? groups]) async {
+  /// Update upstream account group
+  Future<UpstreamAccountGroupsUpdateResult?> upstreamAccountGroupsUpdate(String accountGroupId, UpdateUpstreamAccountGroupRequest body, String ifMatch) async {
+    final requestHeaders = buildRequestHeaders(
+      <String, HeaderParameterSpec>{
+        'If-Match': HeaderParameterSpec(ifMatch, 'simple', false, null),
+      },
+      <String, HeaderParameterSpec>{},
+    );
+    final payload = body.toJson();
+    final response = await _client.patch(ApiPaths.backendPath('/ai/upstream_account_groups/${serializePathParameter(accountGroupId, const PathParameterSpec('accountGroupId', 'simple', false))}'), body: payload, headers: requestHeaders, contentType: 'application/json');
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : UpstreamAccountGroupsUpdateResult.fromJson(map);
+    })();
+  }
+
+  /// List upstream account group members
+  Future<UpstreamAccountGroupsMembersListResult?> upstreamAccountGroupsMembersList(String accountGroupId) async {
+    final response = await _client.get(ApiPaths.backendPath('/ai/upstream_account_groups/${serializePathParameter(accountGroupId, const PathParameterSpec('accountGroupId', 'simple', false))}/members'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : UpstreamAccountGroupsMembersListResult.fromJson(map);
+    })();
+  }
+
+  /// Update upstream account group members
+  Future<UpstreamAccountGroupsMembersUpdateResult?> upstreamAccountGroupsMembersUpdate(String accountGroupId, ReplaceUpstreamAccountGroupMembersRequest body, String ifMatch) async {
+    final requestHeaders = buildRequestHeaders(
+      <String, HeaderParameterSpec>{
+        'If-Match': HeaderParameterSpec(ifMatch, 'simple', false, null),
+      },
+      <String, HeaderParameterSpec>{},
+    );
+    final payload = body.toJson();
+    final response = await _client.put(ApiPaths.backendPath('/ai/upstream_account_groups/${serializePathParameter(accountGroupId, const PathParameterSpec('accountGroupId', 'simple', false))}/members'), body: payload, headers: requestHeaders, contentType: 'application/json');
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : UpstreamAccountGroupsMembersUpdateResult.fromJson(map);
+    })();
+  }
+
+  /// List upstream account group prices
+  Future<UpstreamAccountGroupsPricesListResult?> upstreamAccountGroupsPricesList(String accountGroupId) async {
+    final response = await _client.get(ApiPaths.backendPath('/ai/upstream_account_groups/${serializePathParameter(accountGroupId, const PathParameterSpec('accountGroupId', 'simple', false))}/prices'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : UpstreamAccountGroupsPricesListResult.fromJson(map);
+    })();
+  }
+
+  /// Update upstream account group prices
+  Future<UpstreamAccountGroupsPricesUpdateResult?> upstreamAccountGroupsPricesUpdate(String accountGroupId, ReplaceUpstreamAccountGroupResourcePricesRequest body, String ifMatch) async {
+    final requestHeaders = buildRequestHeaders(
+      <String, HeaderParameterSpec>{
+        'If-Match': HeaderParameterSpec(ifMatch, 'simple', false, null),
+      },
+      <String, HeaderParameterSpec>{},
+    );
+    final payload = body.toJson();
+    final response = await _client.put(ApiPaths.backendPath('/ai/upstream_account_groups/${serializePathParameter(accountGroupId, const PathParameterSpec('accountGroupId', 'simple', false))}/prices'), body: payload, headers: requestHeaders, contentType: 'application/json');
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : UpstreamAccountGroupsPricesUpdateResult.fromJson(map);
+    })();
+  }
+
+  /// List upstream account group resources
+  Future<UpstreamAccountGroupsResourcesListResult?> upstreamAccountGroupsResourcesList(String accountGroupId) async {
+    final response = await _client.get(ApiPaths.backendPath('/ai/upstream_account_groups/${serializePathParameter(accountGroupId, const PathParameterSpec('accountGroupId', 'simple', false))}/resources'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : UpstreamAccountGroupsResourcesListResult.fromJson(map);
+    })();
+  }
+
+  /// Update upstream account group resources
+  Future<UpstreamAccountGroupsResourcesUpdateResult?> upstreamAccountGroupsResourcesUpdate(String accountGroupId, ReplaceUpstreamAccountGroupResourcesRequest body, String ifMatch) async {
+    final requestHeaders = buildRequestHeaders(
+      <String, HeaderParameterSpec>{
+        'If-Match': HeaderParameterSpec(ifMatch, 'simple', false, null),
+      },
+      <String, HeaderParameterSpec>{},
+    );
+    final payload = body.toJson();
+    final response = await _client.put(ApiPaths.backendPath('/ai/upstream_account_groups/${serializePathParameter(accountGroupId, const PathParameterSpec('accountGroupId', 'simple', false))}/resources'), body: payload, headers: requestHeaders, contentType: 'application/json');
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : UpstreamAccountGroupsResourcesUpdateResult.fromJson(map);
+    })();
+  }
+
+  /// Explain upstream account group route
+  Future<UpstreamAccountGroupsExplainResult?> upstreamAccountGroupsExplain(String accountGroupId, ExplainUpstreamAccountGroupRouteRequest body) async {
+    final payload = body.toJson();
+    final response = await _client.post(ApiPaths.backendPath('/ai/upstream_account_groups/${serializePathParameter(accountGroupId, const PathParameterSpec('accountGroupId', 'simple', false))}/route_explain'), body: payload, contentType: 'application/json');
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : UpstreamAccountGroupsExplainResult.fromJson(map);
+    })();
+  }
+
+  /// List upstream accounts
+  Future<UpstreamAccountsListResult?> upstreamAccountsList([int? page, int? pageSize, String? q]) async {
     final query = buildQueryString([
       QueryParameterSpec('page', page, 'form', true, false, null),
       QueryParameterSpec('page_size', pageSize, 'form', true, false, null),
-      QueryParameterSpec('q', q, 'form', true, false, null),
-      QueryParameterSpec('billing_meter', billingMeter, 'form', true, false, null),
-      QueryParameterSpec('vendor_codes', vendorCodes, 'form', false, false, null),
-      QueryParameterSpec('modalities', modalities, 'form', false, false, null),
-      QueryParameterSpec('capabilities', capabilities, 'form', false, false, null),
-      QueryParameterSpec('categories', categories, 'form', false, false, null),
-      QueryParameterSpec('groups', groups, 'form', false, false, null)
+      QueryParameterSpec('q', q, 'form', true, false, null)
     ]);
-    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/ai/models'), query));
+    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/ai/upstream_accounts'), query));
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ModelsListResult.fromJson(map);
+      return map == null ? null : UpstreamAccountsListResult.fromJson(map);
     })();
   }
 
-  /// Create
-  Future<ModelsCreateResult?> modelsCreate() async {
-    final response = await _client.post(ApiPaths.backendPath('/ai/models'));
+  /// Create upstream account
+  Future<UpstreamAccountsCreateResult?> upstreamAccountsCreate(CreateUpstreamAccountRequest body, String idempotencyKey) async {
+    final requestHeaders = buildRequestHeaders(
+      <String, HeaderParameterSpec>{
+        'Idempotency-Key': HeaderParameterSpec(idempotencyKey, 'simple', false, null),
+      },
+      <String, HeaderParameterSpec>{},
+    );
+    final payload = body.toJson();
+    final response = await _client.post(ApiPaths.backendPath('/ai/upstream_accounts'), body: payload, headers: requestHeaders, contentType: 'application/json');
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ModelsCreateResult.fromJson(map);
+      return map == null ? null : UpstreamAccountsCreateResult.fromJson(map);
     })();
   }
 
-  /// Refresh
-  Future<ModelsRefreshResult?> modelsRefresh() async {
-    final response = await _client.post(ApiPaths.backendPath('/ai/models/refresh'));
+  /// Delete upstream account
+  Future<void> upstreamAccountsDelete(String accountId, String ifMatch) async {
+    final requestHeaders = buildRequestHeaders(
+      <String, HeaderParameterSpec>{
+        'If-Match': HeaderParameterSpec(ifMatch, 'simple', false, null),
+      },
+      <String, HeaderParameterSpec>{},
+    );
+    await _client.delete(ApiPaths.backendPath('/ai/upstream_accounts/${serializePathParameter(accountId, const PathParameterSpec('accountId', 'simple', false))}'), headers: requestHeaders);
+  }
+
+  /// Get upstream account
+  Future<UpstreamAccountsRetrieveResult?> upstreamAccountsRetrieve(String accountId) async {
+    final response = await _client.get(ApiPaths.backendPath('/ai/upstream_accounts/${serializePathParameter(accountId, const PathParameterSpec('accountId', 'simple', false))}'));
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ModelsRefreshResult.fromJson(map);
+      return map == null ? null : UpstreamAccountsRetrieveResult.fromJson(map);
     })();
   }
 
-  /// Delete
-  Future<ModelsDeleteResult?> modelsDelete(String modelId) async {
-    final response = await _client.delete(ApiPaths.backendPath('/ai/models/${serializePathParameter(modelId, const PathParameterSpec('modelId', 'simple', false))}'));
+  /// Update upstream account
+  Future<UpstreamAccountsUpdateResult?> upstreamAccountsUpdate(String accountId, UpdateUpstreamAccountRequest body, String ifMatch) async {
+    final requestHeaders = buildRequestHeaders(
+      <String, HeaderParameterSpec>{
+        'If-Match': HeaderParameterSpec(ifMatch, 'simple', false, null),
+      },
+      <String, HeaderParameterSpec>{},
+    );
+    final payload = body.toJson();
+    final response = await _client.patch(ApiPaths.backendPath('/ai/upstream_accounts/${serializePathParameter(accountId, const PathParameterSpec('accountId', 'simple', false))}'), body: payload, headers: requestHeaders, contentType: 'application/json');
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ModelsDeleteResult.fromJson(map);
+      return map == null ? null : UpstreamAccountsUpdateResult.fromJson(map);
     })();
   }
 
-  /// Update
-  Future<ModelsUpdateResult?> modelsUpdate(String modelId) async {
-    final response = await _client.patch(ApiPaths.backendPath('/ai/models/${serializePathParameter(modelId, const PathParameterSpec('modelId', 'simple', false))}'));
+  /// List upstream account credentials
+  Future<UpstreamAccountsCredentialsListResult?> upstreamAccountsCredentialsList(String accountId, [int? page, int? pageSize, String? q]) async {
+    final query = buildQueryString([
+      QueryParameterSpec('page', page, 'form', true, false, null),
+      QueryParameterSpec('page_size', pageSize, 'form', true, false, null),
+      QueryParameterSpec('q', q, 'form', true, false, null)
+    ]);
+    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/ai/upstream_accounts/${serializePathParameter(accountId, const PathParameterSpec('accountId', 'simple', false))}/credentials'), query));
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ModelsUpdateResult.fromJson(map);
+      return map == null ? null : UpstreamAccountsCredentialsListResult.fromJson(map);
     })();
   }
 
-  /// List
-  Future<AiResourceGroupsListResult?> getResourceGroupsList() async {
-    final response = await _client.get(ApiPaths.backendPath('/ai/resource_groups'));
+  /// Create upstream account credential
+  Future<UpstreamAccountsCredentialsCreateResult?> upstreamAccountsCredentialsCreate(String accountId, CreateUpstreamAccountCredentialRequest body, String idempotencyKey) async {
+    final requestHeaders = buildRequestHeaders(
+      <String, HeaderParameterSpec>{
+        'Idempotency-Key': HeaderParameterSpec(idempotencyKey, 'simple', false, null),
+      },
+      <String, HeaderParameterSpec>{},
+    );
+    final payload = body.toJson();
+    final response = await _client.post(ApiPaths.backendPath('/ai/upstream_accounts/${serializePathParameter(accountId, const PathParameterSpec('accountId', 'simple', false))}/credentials'), body: payload, headers: requestHeaders, contentType: 'application/json');
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : AiResourceGroupsListResult.fromJson(map);
+      return map == null ? null : UpstreamAccountsCredentialsCreateResult.fromJson(map);
     })();
   }
 
-  /// Create
-  Future<AiResourceGroupsCreateResult?> resourceGroupsCreate() async {
-    final response = await _client.post(ApiPaths.backendPath('/ai/resource_groups'));
+  /// Delete upstream account credential
+  Future<void> upstreamAccountsCredentialsDelete(String accountId, String credentialId) async {
+    await _client.delete(ApiPaths.backendPath('/ai/upstream_accounts/${serializePathParameter(accountId, const PathParameterSpec('accountId', 'simple', false))}/credentials/${serializePathParameter(credentialId, const PathParameterSpec('credentialId', 'simple', false))}'));
+  }
+
+  /// Reveal upstream account credential secret
+  Future<UpstreamAccountsCredentialsSecretsRetrieveResult?> upstreamAccountsCredentialsSecretsRetrieve(String accountId, String credentialId) async {
+    final response = await _client.get(ApiPaths.backendPath('/ai/upstream_accounts/${serializePathParameter(accountId, const PathParameterSpec('accountId', 'simple', false))}/credentials/${serializePathParameter(credentialId, const PathParameterSpec('credentialId', 'simple', false))}/secret'));
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : AiResourceGroupsCreateResult.fromJson(map);
+      return map == null ? null : UpstreamAccountsCredentialsSecretsRetrieveResult.fromJson(map);
     })();
   }
 
-  /// List
-  Future<AiResourceGroupsResourcesListResult?> getResourceGroupsListResourceGroups(String groupIdOrCode) async {
-    final response = await _client.get(ApiPaths.backendPath('/ai/resource_groups/${serializePathParameter(groupIdOrCode, const PathParameterSpec('groupIdOrCode', 'simple', false))}/resources'));
+  /// List upstream account resources
+  Future<UpstreamAccountsResourcesListResult?> upstreamAccountsResourcesList(String accountId) async {
+    final response = await _client.get(ApiPaths.backendPath('/ai/upstream_accounts/${serializePathParameter(accountId, const PathParameterSpec('accountId', 'simple', false))}/resources'));
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : AiResourceGroupsResourcesListResult.fromJson(map);
+      return map == null ? null : UpstreamAccountsResourcesListResult.fromJson(map);
     })();
   }
 
-  /// Delete
-  Future<AiResourceGroupsDeleteResult?> resourceGroupsDelete(String groupId) async {
-    final response = await _client.delete(ApiPaths.backendPath('/ai/resource_groups/${serializePathParameter(groupId, const PathParameterSpec('groupId', 'simple', false))}'));
+  /// Update upstream account resources
+  Future<UpstreamAccountsResourcesUpdateResult?> upstreamAccountsResourcesUpdate(String accountId, ReplaceUpstreamAccountResourcesRequest body, String ifMatch) async {
+    final requestHeaders = buildRequestHeaders(
+      <String, HeaderParameterSpec>{
+        'If-Match': HeaderParameterSpec(ifMatch, 'simple', false, null),
+      },
+      <String, HeaderParameterSpec>{},
+    );
+    final payload = body.toJson();
+    final response = await _client.put(ApiPaths.backendPath('/ai/upstream_accounts/${serializePathParameter(accountId, const PathParameterSpec('accountId', 'simple', false))}/resources'), body: payload, headers: requestHeaders, contentType: 'application/json');
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : AiResourceGroupsDeleteResult.fromJson(map);
+      return map == null ? null : UpstreamAccountsResourcesUpdateResult.fromJson(map);
     })();
   }
 
-  /// Update
-  Future<AiResourceGroupsUpdateResult?> resourceGroupsUpdate(String groupId) async {
-    final response = await _client.patch(ApiPaths.backendPath('/ai/resource_groups/${serializePathParameter(groupId, const PathParameterSpec('groupId', 'simple', false))}'));
+  /// Verify upstream account
+  Future<UpstreamAccountsVerifyResult?> upstreamAccountsVerify(String accountId, VerifyUpstreamAccountRequest body) async {
+    final payload = body.toJson();
+    final response = await _client.post(ApiPaths.backendPath('/ai/upstream_accounts/${serializePathParameter(accountId, const PathParameterSpec('accountId', 'simple', false))}/verify'), body: payload, contentType: 'application/json');
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : AiResourceGroupsUpdateResult.fromJson(map);
+      return map == null ? null : UpstreamAccountsVerifyResult.fromJson(map);
     })();
   }
 
-  /// List
-  Future<AiResourcesListResult?> resourcesList() async {
-    final response = await _client.get(ApiPaths.backendPath('/ai/resources'));
+  /// List upstream resource catalog
+  Future<UpstreamResourceCatalogRetrieveResult?> upstreamResourceCatalogRetrieve() async {
+    final response = await _client.get(ApiPaths.backendPath('/ai/upstream_resource_catalog'));
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : AiResourcesListResult.fromJson(map);
+      return map == null ? null : UpstreamResourceCatalogRetrieveResult.fromJson(map);
     })();
   }
 
-  /// Create
-  Future<AiResourcesCreateResult?> resourcesCreate() async {
-    final response = await _client.post(ApiPaths.backendPath('/ai/resources'));
+  /// List upstream suppliers
+  Future<UpstreamSuppliersListResult?> upstreamSuppliersList([int? page, int? pageSize, String? q]) async {
+    final query = buildQueryString([
+      QueryParameterSpec('page', page, 'form', true, false, null),
+      QueryParameterSpec('page_size', pageSize, 'form', true, false, null),
+      QueryParameterSpec('q', q, 'form', true, false, null)
+    ]);
+    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/ai/upstream_suppliers'), query));
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : AiResourcesCreateResult.fromJson(map);
+      return map == null ? null : UpstreamSuppliersListResult.fromJson(map);
     })();
   }
 
-  /// Update
-  Future<AiResourcesUpdateResult?> resourcesUpdate(String resourceId) async {
-    final response = await _client.put(ApiPaths.backendPath('/ai/resources/${serializePathParameter(resourceId, const PathParameterSpec('resourceId', 'simple', false))}'));
+  /// Create upstream supplier
+  Future<UpstreamSuppliersCreateResult?> upstreamSuppliersCreate(CreateUpstreamSupplierRequest body, String idempotencyKey) async {
+    final requestHeaders = buildRequestHeaders(
+      <String, HeaderParameterSpec>{
+        'Idempotency-Key': HeaderParameterSpec(idempotencyKey, 'simple', false, null),
+      },
+      <String, HeaderParameterSpec>{},
+    );
+    final payload = body.toJson();
+    final response = await _client.post(ApiPaths.backendPath('/ai/upstream_suppliers'), body: payload, headers: requestHeaders, contentType: 'application/json');
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : AiResourcesUpdateResult.fromJson(map);
+      return map == null ? null : UpstreamSuppliersCreateResult.fromJson(map);
     })();
   }
 
-  /// Create
-  Future<RouteExplainCreateResult?> routeExplainCreate() async {
-    final response = await _client.post(ApiPaths.backendPath('/ai/route_explain'));
+  /// Delete upstream supplier
+  Future<void> upstreamSuppliersDelete(String supplierId, String ifMatch) async {
+    final requestHeaders = buildRequestHeaders(
+      <String, HeaderParameterSpec>{
+        'If-Match': HeaderParameterSpec(ifMatch, 'simple', false, null),
+      },
+      <String, HeaderParameterSpec>{},
+    );
+    await _client.delete(ApiPaths.backendPath('/ai/upstream_suppliers/${serializePathParameter(supplierId, const PathParameterSpec('supplierId', 'simple', false))}'), headers: requestHeaders);
+  }
+
+  /// Get upstream supplier
+  Future<UpstreamSuppliersRetrieveResult?> upstreamSuppliersRetrieve(String supplierId) async {
+    final response = await _client.get(ApiPaths.backendPath('/ai/upstream_suppliers/${serializePathParameter(supplierId, const PathParameterSpec('supplierId', 'simple', false))}'));
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : RouteExplainCreateResult.fromJson(map);
+      return map == null ? null : UpstreamSuppliersRetrieveResult.fromJson(map);
+    })();
+  }
+
+  /// Update upstream supplier
+  Future<UpstreamSuppliersUpdateResult?> upstreamSuppliersUpdate(String supplierId, UpdateUpstreamSupplierRequest body, String ifMatch) async {
+    final requestHeaders = buildRequestHeaders(
+      <String, HeaderParameterSpec>{
+        'If-Match': HeaderParameterSpec(ifMatch, 'simple', false, null),
+      },
+      <String, HeaderParameterSpec>{},
+    );
+    final payload = body.toJson();
+    final response = await _client.patch(ApiPaths.backendPath('/ai/upstream_suppliers/${serializePathParameter(supplierId, const PathParameterSpec('supplierId', 'simple', false))}'), body: payload, headers: requestHeaders, contentType: 'application/json');
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : UpstreamSuppliersUpdateResult.fromJson(map);
+    })();
+  }
+
+  /// List upstream supplier auth methods
+  Future<UpstreamSuppliersAuthMethodsListResult?> upstreamSuppliersAuthMethodsList(String supplierId) async {
+    final response = await _client.get(ApiPaths.backendPath('/ai/upstream_suppliers/${serializePathParameter(supplierId, const PathParameterSpec('supplierId', 'simple', false))}/auth_methods'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : UpstreamSuppliersAuthMethodsListResult.fromJson(map);
+    })();
+  }
+
+  /// Update upstream supplier auth methods
+  Future<UpstreamSuppliersAuthMethodsUpdateResult?> upstreamSuppliersAuthMethodsUpdate(String supplierId, ReplaceUpstreamSupplierAuthMethodsRequest body, String ifMatch) async {
+    final requestHeaders = buildRequestHeaders(
+      <String, HeaderParameterSpec>{
+        'If-Match': HeaderParameterSpec(ifMatch, 'simple', false, null),
+      },
+      <String, HeaderParameterSpec>{},
+    );
+    final payload = body.toJson();
+    final response = await _client.put(ApiPaths.backendPath('/ai/upstream_suppliers/${serializePathParameter(supplierId, const PathParameterSpec('supplierId', 'simple', false))}/auth_methods'), body: payload, headers: requestHeaders, contentType: 'application/json');
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : UpstreamSuppliersAuthMethodsUpdateResult.fromJson(map);
+    })();
+  }
+
+  /// List upstream supplier endpoints
+  Future<UpstreamSuppliersEndpointsListResult?> upstreamSuppliersEndpointsList(String supplierId) async {
+    final response = await _client.get(ApiPaths.backendPath('/ai/upstream_suppliers/${serializePathParameter(supplierId, const PathParameterSpec('supplierId', 'simple', false))}/endpoints'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : UpstreamSuppliersEndpointsListResult.fromJson(map);
+    })();
+  }
+
+  /// Update upstream supplier endpoints
+  Future<UpstreamSuppliersEndpointsUpdateResult?> upstreamSuppliersEndpointsUpdate(String supplierId, ReplaceUpstreamSupplierEndpointsRequest body, String ifMatch) async {
+    final requestHeaders = buildRequestHeaders(
+      <String, HeaderParameterSpec>{
+        'If-Match': HeaderParameterSpec(ifMatch, 'simple', false, null),
+      },
+      <String, HeaderParameterSpec>{},
+    );
+    final payload = body.toJson();
+    final response = await _client.put(ApiPaths.backendPath('/ai/upstream_suppliers/${serializePathParameter(supplierId, const PathParameterSpec('supplierId', 'simple', false))}/endpoints'), body: payload, headers: requestHeaders, contentType: 'application/json');
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : UpstreamSuppliersEndpointsUpdateResult.fromJson(map);
+    })();
+  }
+
+  /// Get upstream supplier recharge
+  Future<UpstreamSuppliersRechargeRetrieveResult?> upstreamSuppliersRechargeRetrieve(String supplierId) async {
+    final response = await _client.get(ApiPaths.backendPath('/ai/upstream_suppliers/${serializePathParameter(supplierId, const PathParameterSpec('supplierId', 'simple', false))}/recharge'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : UpstreamSuppliersRechargeRetrieveResult.fromJson(map);
+    })();
+  }
+
+  /// Create upstream supplier recharge order
+  Future<UpstreamSuppliersRechargeOrdersCreateResult?> upstreamSuppliersRechargeOrdersCreate(String supplierId, CreateUpstreamSupplierRechargeOrderRequest body, String idempotencyKey) async {
+    final requestHeaders = buildRequestHeaders(
+      <String, HeaderParameterSpec>{
+        'Idempotency-Key': HeaderParameterSpec(idempotencyKey, 'simple', false, null),
+      },
+      <String, HeaderParameterSpec>{},
+    );
+    final payload = body.toJson();
+    final response = await _client.post(ApiPaths.backendPath('/ai/upstream_suppliers/${serializePathParameter(supplierId, const PathParameterSpec('supplierId', 'simple', false))}/recharge/orders'), body: payload, headers: requestHeaders, contentType: 'application/json');
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : UpstreamSuppliersRechargeOrdersCreateResult.fromJson(map);
+    })();
+  }
+
+  /// Get upstream supplier recharge order
+  Future<UpstreamSuppliersRechargeOrdersRetrieveResult?> upstreamSuppliersRechargeOrdersRetrieve(String supplierId, String orderId) async {
+    final response = await _client.get(ApiPaths.backendPath('/ai/upstream_suppliers/${serializePathParameter(supplierId, const PathParameterSpec('supplierId', 'simple', false))}/recharge/orders/${serializePathParameter(orderId, const PathParameterSpec('orderId', 'simple', false))}'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : UpstreamSuppliersRechargeOrdersRetrieveResult.fromJson(map);
+    })();
+  }
+
+  /// List upstream supplier resources
+  Future<UpstreamSuppliersResourcesListResult?> upstreamSuppliersResourcesList(String supplierId) async {
+    final response = await _client.get(ApiPaths.backendPath('/ai/upstream_suppliers/${serializePathParameter(supplierId, const PathParameterSpec('supplierId', 'simple', false))}/resources'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : UpstreamSuppliersResourcesListResult.fromJson(map);
+    })();
+  }
+
+  /// Update upstream supplier resources
+  Future<UpstreamSuppliersResourcesUpdateResult?> upstreamSuppliersResourcesUpdate(String supplierId, ReplaceUpstreamSupplierResourcesRequest body, String ifMatch) async {
+    final requestHeaders = buildRequestHeaders(
+      <String, HeaderParameterSpec>{
+        'If-Match': HeaderParameterSpec(ifMatch, 'simple', false, null),
+      },
+      <String, HeaderParameterSpec>{},
+    );
+    final payload = body.toJson();
+    final response = await _client.put(ApiPaths.backendPath('/ai/upstream_suppliers/${serializePathParameter(supplierId, const PathParameterSpec('supplierId', 'simple', false))}/resources'), body: payload, headers: requestHeaders, contentType: 'application/json');
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : UpstreamSuppliersResourcesUpdateResult.fromJson(map);
     })();
   }
 }
@@ -554,3 +985,75 @@ String encodeQueryValue(String value, bool allowReserved) {
 }
 
 String urlEncode(String value) => Uri.encodeQueryComponent(value);
+class HeaderParameterSpec {
+  final dynamic value;
+  final String style;
+  final bool explode;
+  final String? contentType;
+
+  HeaderParameterSpec(this.value, this.style, this.explode, this.contentType);
+}
+
+Map<String, String>? buildRequestHeaders(
+  Map<String, HeaderParameterSpec> headers, [
+  Map<String, HeaderParameterSpec> cookies = const {},
+]) {
+  final requestHeaders = <String, String>{};
+
+  headers.forEach((name, parameter) {
+    final serialized = serializeParameterValue(parameter);
+    if (serialized != null) {
+      requestHeaders[name] = serialized;
+    }
+  });
+
+  final cookieHeader = buildCookieHeader(cookies);
+  if (cookieHeader != null && cookieHeader.isNotEmpty) {
+    requestHeaders['Cookie'] = requestHeaders.containsKey('Cookie')
+        ? '${requestHeaders['Cookie']}; $cookieHeader'
+        : cookieHeader;
+  }
+
+  return requestHeaders.isEmpty ? null : requestHeaders;
+}
+
+String? buildCookieHeader(Map<String, HeaderParameterSpec> cookies) {
+  final pairs = <String>[];
+  cookies.forEach((name, parameter) {
+    final serialized = serializeParameterValue(parameter);
+    if (serialized != null) {
+      pairs.add('${Uri.encodeComponent(name)}=${Uri.encodeComponent(serialized)}');
+    }
+  });
+  return pairs.isEmpty ? null : pairs.join('; ');
+}
+
+String? serializeParameterValue(HeaderParameterSpec? parameter) {
+  final value = parameter?.value;
+  if (value == null) return null;
+  if (parameter!.contentType != null && parameter.contentType!.trim().isNotEmpty) {
+    return jsonEncode(value);
+  }
+  if (value is DateTime) return value.toIso8601String();
+  if (value is Iterable) {
+    return value
+        .where((item) => item != null)
+        .map((item) => item.toString())
+        .whereType<String>()
+        .join(',');
+  }
+  if (value is Map) {
+    final serialized = <String>[];
+    value.forEach((key, item) {
+      if (item == null) return;
+      if (parameter.explode) {
+        serialized.add('$key=$item');
+      } else {
+        serialized.add(key.toString());
+        serialized.add(item.toString());
+      }
+    });
+    return serialized.join(',');
+  }
+  return value.toString();
+}

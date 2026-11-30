@@ -1,5 +1,8 @@
+import type { UsageAttributionView } from './usage-attribution-view';
+
 /** Admin record log item schema exposed by Cloud Router. */
 export interface AdminRecordLogItem {
+  attribution: UsageAttributionView;
   /** Base input price field on admin record log item. */
   baseInputPrice: string;
   /** Base output price field on admin record log item. */

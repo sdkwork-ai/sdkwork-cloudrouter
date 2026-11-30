@@ -93,6 +93,33 @@
       "lock": "exclusive",
       "lock_timeout": "2s",
       "statement_timeout": "30s"
+    },
+    "0057_usage_attribution_expand.up.sql": {
+      "engine": "postgres",
+      "reversible": "true",
+      "rollback": "down-migration",
+      "transactional": "true",
+      "lock": "exclusive",
+      "lock_timeout": "2s",
+      "statement_timeout": "30s"
+    },
+    "0058_usage_attribution_verify.up.sql": {
+      "engine": "postgres",
+      "reversible": "true",
+      "rollback": "down-migration",
+      "transactional": "false",
+      "lock": "share-update-exclusive",
+      "lock_timeout": "2s",
+      "statement_timeout": "0"
+    },
+    "0059_usage_attribution_contract.up.sql": {
+      "engine": "postgres",
+      "reversible": "false",
+      "rollback": "forward-fix",
+      "transactional": "true",
+      "lock": "exclusive",
+      "lock_timeout": "2s",
+      "statement_timeout": "30s"
     }
   }
 }

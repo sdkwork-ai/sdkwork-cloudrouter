@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use crate::api::{SystemApi, AiApi, ChatApi, IamApi, NotificationApi, RuntimeApi};
+use crate::api::{AiApi, IamApi, SystemApi, NotificationApi, RuntimeApi};
 use crate::http::{SdkworkConfig, SdkworkError, SdkworkHttpClient};
 
 #[derive(Clone)]
@@ -28,6 +28,7 @@ impl SdkworkAppClient {
         self
     }
 
+
     pub fn set_header(&self, key: impl Into<String>, value: impl Into<String>) -> &Self {
         self.http.set_header(key, value);
         self
@@ -37,20 +38,16 @@ impl SdkworkAppClient {
         Arc::clone(&self.http)
     }
 
-    pub fn system(&self) -> SystemApi {
-            SystemApi::new(Arc::clone(&self.http))
-        }
-
     pub fn ai(&self) -> AiApi {
             AiApi::new(Arc::clone(&self.http))
         }
 
-    pub fn chat(&self) -> ChatApi {
-            ChatApi::new(Arc::clone(&self.http))
-        }
-
     pub fn iam(&self) -> IamApi {
             IamApi::new(Arc::clone(&self.http))
+        }
+
+    pub fn system(&self) -> SystemApi {
+            SystemApi::new(Arc::clone(&self.http))
         }
 
     pub fn notification(&self) -> NotificationApi {

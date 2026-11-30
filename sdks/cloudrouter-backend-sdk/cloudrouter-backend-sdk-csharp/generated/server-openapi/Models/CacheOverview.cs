@@ -6,8 +6,8 @@ namespace Sdkwork.CloudRouter.Backend.Models
 {
     public class CacheOverview
     {
-        public List<Dictionary<string, object>> Instances { get; set; }
-        public List<Dictionary<string, object>> NamespacePolicies { get; set; }
-        public Dictionary<string, object> Summary { get; set; }
+        public List<Dictionary<string, string>> Instances { get; set; }
+        public List<Dictionary<string, string>> NamespacePolicies { get; set; }
+        public Dictionary<string, string> Summary { get; set; }
     }
 }

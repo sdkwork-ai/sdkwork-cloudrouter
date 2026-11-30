@@ -20,7 +20,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     client.set_auth_token("your-auth-token");
 client.set_access_token("your-access-token");
 
-    let result = client.ai().channel_groups_list().await?;
+    let result = client.ai().agents_list().await?;
     println!("{result:?}");
     Ok(())
 }
@@ -43,60 +43,66 @@ client.set_header("X-Custom-Header", "value");
 
 ## API Modules
 
-- `client.system()` - system API
 - `client.ai()` - ai API
-- `client.chat()` - chat API
 - `client.iam()` - iam API
+- `client.system()` - system API
 - `client.notification()` - notification API
 - `client.runtime()` - runtime API
 
 ## Usage Examples
 
-### system
-
-```rust
-// List
-let result = client.system().after_sales_requests_list().await?;
-println!("{result:?}");
-```
-
 ### ai
 
 ```rust
-// List
-let result = client.ai().channel_groups_list().await?;
-println!("{result:?}");
-```
-
-### chat
-
-```rust
-// List
-let result = client.chat().conversations_list().await?;
+// Resolve console hardware agents
+let result = client.ai().agents_list().await?;
 println!("{result:?}");
 ```
 
 ### iam
 
 ```rust
-// List
-let result = client.iam().api_keys_list().await?;
+// List settings
+let result = client.iam().users_settings_retrieve().await?;
+println!("{result:?}");
+```
+
+### system
+
+```rust
+// Resolve console hardware devices
+let result = client.system().iot_devices_list().await?;
 println!("{result:?}");
 ```
 
 ### notification
 
 ```rust
-// List
-let result = client.notification().notifications_list().await?;
+use std::collections::HashMap;
+// List notifications
+let mut query = HashMap::new();
+query.insert("app_id".to_string(), serde_json::json!("1"));
+query.insert("include_archived".to_string(), serde_json::json!(false));
+query.insert("page".to_string(), serde_json::json!(3));
+query.insert("page_size".to_string(), serde_json::json!(4));
+let result = client.notification().notifications_list(Some(&query)).await?;
 println!("{result:?}");
 ```
 
 ### runtime
 
 ```rust
-// List
-let result = client.runtime().invocations_list().await?;
+use std::collections::HashMap;
+// List runtime invocations
+let mut query = HashMap::new();
+query.insert("page".to_string(), serde_json::json!(1));
+query.insert("page_size".to_string(), serde_json::json!(2));
+query.insert("conversation_id".to_string(), serde_json::json!("1"));
+query.insert("chat_turn_id".to_string(), serde_json::json!("1"));
+query.insert("agent_session_id".to_string(), serde_json::json!("1"));
+query.insert("runtime".to_string(), serde_json::json!("runtime"));
+query.insert("status".to_string(), serde_json::json!("pending"));
+let result = client.runtime().invocations_list(Some(&query)).await?;
 println!("{result:?}");
 ```
 
@@ -109,7 +115,7 @@ use cloudrouter_app_sdk::{SdkworkAppClient, SdkworkConfig};
 let client = SdkworkAppClient::new(SdkworkConfig::new("http://localhost:18082"))?;
 
 let outcome: Result<(), _> = async {
-    client.ai().channel_groups_list().await?;
+    client.ai().agents_list().await?;
     Ok(())
 }.await;
 

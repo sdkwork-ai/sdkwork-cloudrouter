@@ -114,6 +114,7 @@ impl GatewayAccountingRetryQueue for TestQueue {
 
 fn trace_command() -> GatewayRequestTraceCommand {
     GatewayRequestTraceCommand {
+        usage_attribution: Default::default(),
         request_id: "timeout-test-request".to_owned(),
         trace_id: Some("timeout-test-trace".to_owned()),
         tenant_id: 1,

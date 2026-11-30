@@ -113,9 +113,20 @@
       "src/index.tsx"
     ],
     "runtimeEntrypoints": [
-      "package.json#scripts.typecheck"
+      "package.json#scripts.typecheck",
+      "package.json#scripts.test"
     ],
     "sdkClients": [],
+    "sdkDependencies": [
+      {
+        "workspace": "sdkwork-cloudrouter-backend-sdk",
+        "permissionModuleId": "cloudrouter",
+        "surface": "backend-api",
+        "credentialMode": "dual-token",
+        "packageName": "@sdkwork/cloudrouter-backend-sdk",
+        "architecture": "pc"
+      }
+    ],
     "events": [],
     "configKeys": [],
     "routeManifest": null
@@ -128,7 +139,8 @@
   },
   "verification": {
     "commands": [
-      "pnpm --filter sdkwork-cloudrouter-pc-admin-record typecheck"
+      "pnpm --filter sdkwork-cloudrouter-pc-admin-record typecheck",
+      "pnpm --filter sdkwork-cloudrouter-pc-admin-record test"
     ]
   },
   "metadata": {

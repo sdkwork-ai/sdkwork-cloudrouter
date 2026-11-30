@@ -1,30 +1,30 @@
 use serde::{Deserialize, Serialize};
 
-/// Cache operation outcome schema exposed by Cloud Router.
+/// CacheOperationOutcome contract.
 #[derive(Serialize, Deserialize, Debug, Clone, Default)]
 pub struct CacheOperationOutcome {
-    /// Cache key field on cache operation outcome.
+    /// cacheKey field on CacheOperationOutcome.
     #[serde(rename = "cacheKey")]
     pub cache_key: String,
 
-    /// Deleted entries field on cache operation outcome.
+    /// deletedEntries field on CacheOperationOutcome.
     #[serde(rename = "deletedEntries")]
     pub deleted_entries: String,
 
-    /// Instance name field on cache operation outcome.
+    /// instanceName field on CacheOperationOutcome.
     #[serde(rename = "instanceName")]
     pub instance_name: String,
 
-    /// Namespace field on cache operation outcome.
+    /// namespace field on CacheOperationOutcome.
     pub namespace: String,
 
-    /// Operation field on cache operation outcome.
+    /// operation field on CacheOperationOutcome.
     pub operation: String,
 
-    /// Refreshed entries field on cache operation outcome.
+    /// refreshedEntries field on CacheOperationOutcome.
     #[serde(rename = "refreshedEntries")]
     pub refreshed_entries: String,
 
-    /// Status field on cache operation outcome.
+    /// status field on CacheOperationOutcome.
     pub status: String,
 }

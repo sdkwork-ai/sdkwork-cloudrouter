@@ -11,6 +11,9 @@ import type {
   ApplicationChannelAccountBinding,
   ApplicationChannelAccountOption,
   ApplicationEnvironmentIntegration,
+  ApplicationOfficialAccountLoginConfig,
+  OfficialAccountAssociationChannel,
+  OfficialAccountLoginScope,
   ApplicationIntegrationBindings,
   ApplicationIntegrationDocument,
   ApplicationIntegrationIssue,
@@ -26,6 +29,7 @@ import type {
 import {
   APPLICATION_INTEGRATION_METADATA_KEY,
   APPLICATION_INTEGRATION_SCHEMA,
+  DEFAULT_OFFICIAL_ACCOUNT_LOGIN_CONFIG,
 } from "../types/application-integrations";
 import {
   evaluateApplicationIntegrationReadiness,
@@ -485,6 +489,20 @@ function bindingDiffers(
   const metadata = link.metadata;
   const storedAppId = readString(metadata.appId);
   const storedDisplayName = readString(metadata.displayName);
+  if (binding.resourceAccountKind === "official-account") {
+    const storedLogin = normalizeOfficialAccountLoginConfig(
+      metadata.loginAuthorization ?? metadata.login_authorization,
+    );
+    if (binding.loginAuthorization) {
+      if (JSON.stringify(storedLogin) !== JSON.stringify(binding.loginAuthorization)) {
+        return true;
+      }
+    } else if (storedLogin) {
+      // "Use tenant default" deletes the key. A PUT replaces metadata, so the
+      // row must be written even though no new policy object exists.
+      return true;
+    }
+  }
   return link.resourceRef !== binding.appId
     || (link.providerCode ?? undefined) !== binding.providerCode
     || (storedAppId !== undefined && storedAppId !== binding.appId)
@@ -515,6 +533,11 @@ function channelUpsert(
       ...(binding.domainVerifyStatus === undefined
         ? {}
         : { domainVerifyStatus: binding.domainVerifyStatus }),
+      ...(binding.resourceAccountKind === "official-account" && binding.loginAuthorization
+        ? {
+          loginAuthorization: serializeOfficialAccountLoginConfig(binding.loginAuthorization),
+        }
+        : {}),
       source: "sdkwork-application-center",
     },
     providerCode: binding.providerCode,
@@ -553,6 +576,11 @@ function channelBindingFromResourceLink(
   kind: "mini-program" | "official-account",
 ): ApplicationChannelAccountBinding {
   const metadata = link.metadata;
+  const loginAuthorization = kind === "official-account"
+    ? normalizeOfficialAccountLoginConfig(
+      metadata.loginAuthorization ?? metadata.login_authorization,
+    )
+    : undefined;
   return {
     id: readString(metadata.accountId ?? metadata.sourceAccountId) ?? link.id,
     appId: link.resourceRef,
@@ -572,6 +600,7 @@ function channelBindingFromResourceLink(
     ...(readString(metadata.domainVerifyStatus) === undefined
       ? {}
       : { domainVerifyStatus: readString(metadata.domainVerifyStatus) }),
+    ...(loginAuthorization === undefined ? {} : { loginAuthorization }),
   };
 }
 
@@ -1185,6 +1214,14 @@ function normalizeChannelBinding(
     ...(readString(record.domainVerifyStatus ?? record.domain_verify_status) === undefined
       ? {}
       : { domainVerifyStatus: readString(record.domainVerifyStatus ?? record.domain_verify_status) }),
+    ...(kind === "official-account"
+      ? (() => {
+        const loginAuthorization = normalizeOfficialAccountLoginConfig(
+          record.loginAuthorization ?? record.login_authorization,
+        );
+        return loginAuthorization === undefined ? {} : { loginAuthorization };
+      })()
+      : {}),
   };
 }
 
@@ -1207,6 +1244,61 @@ function normalizePaymentBinding(value: unknown): ApplicationPaymentAccountBindi
     ...(settlementCurrency === undefined ? {} : { settlementCurrency }),
     ...(countryCode === undefined ? {} : { countryCode }),
     isDefault: readBoolean(record.isDefault ?? record.is_default) ?? false,
+  };
+}
+
+/**
+ * Reads the official-account login policy from a binding metadata value.
+ *
+ * Unknown or absent fields fall back to the conservative defaults so a row
+ * written by an older console still opens with a complete form.
+ */
+export function normalizeOfficialAccountLoginConfig(
+  value: unknown,
+): ApplicationOfficialAccountLoginConfig | undefined {
+  const record = asRecord(value);
+  if (Object.keys(record).length === 0) {
+    return undefined;
+  }
+  const rawScope = (readString(record.scope) ?? "").toLowerCase();
+  const scope: OfficialAccountLoginScope = rawScope === "userinfo" || rawScope === "snsapi_userinfo"
+    ? "userinfo"
+    : "base";
+  const association = asRecord(record.accountAssociation ?? record.account_association);
+  const rawChannel = (readString(association.channel) ?? "phone").toLowerCase();
+  const channel: OfficialAccountAssociationChannel = rawChannel === "email" ? "email" : "phone";
+  return {
+    enabled: readBoolean(record.enabled) ?? true,
+    scope,
+    accountAssociation: {
+      enabled: readBoolean(association.enabled) ?? false,
+      channel,
+      autoLinkVerifiedContact:
+        readBoolean(association.autoLinkVerifiedContact ?? association.auto_link_verified_contact)
+        ?? true,
+      requireContactBinding:
+        readBoolean(association.requireContactBinding ?? association.require_contact_binding)
+        ?? false,
+    },
+    autoRegistrationEnabled:
+      readBoolean(record.autoRegistrationEnabled ?? record.auto_registration_enabled) ?? true,
+  };
+}
+
+/** Serializes the login policy to the metadata wire shape the IAM resolver reads. */
+export function serializeOfficialAccountLoginConfig(
+  config: ApplicationOfficialAccountLoginConfig,
+): Record<string, unknown> {
+  return {
+    enabled: config.enabled,
+    scope: config.scope,
+    accountAssociation: {
+      enabled: config.accountAssociation.enabled,
+      channel: config.accountAssociation.channel,
+      autoLinkVerifiedContact: config.accountAssociation.autoLinkVerifiedContact,
+      requireContactBinding: config.accountAssociation.requireContactBinding,
+    },
+    autoRegistrationEnabled: config.autoRegistrationEnabled,
   };
 }
 
@@ -1291,6 +1383,13 @@ function serializeChannelBinding(binding: ApplicationChannelAccountBinding): Rec
     ...(binding.domainVerifyStatus === undefined
       ? {}
       : { domainVerifyStatus: binding.domainVerifyStatus }),
+    ...(binding.resourceAccountKind === "official-account"
+      ? {
+        loginAuthorization: serializeOfficialAccountLoginConfig(
+          binding.loginAuthorization ?? DEFAULT_OFFICIAL_ACCOUNT_LOGIN_CONFIG,
+        ),
+      }
+      : {}),
   };
 }
 

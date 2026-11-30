@@ -17,377 +17,817 @@ func NewAiApi(client *sdkhttp.Client) *AiApi {
     return &AiApi{client: client}
 }
 
-// List
-func (a *AiApi) ChannelGroupsList() (sdktypes.ChannelGroupsListResult, error) {
-    raw, err := a.client.Get(BackendApiPath("/ai/channel_groups"), nil, nil)
-    if err != nil {
-        var zero sdktypes.ChannelGroupsListResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ChannelGroupsListResult](raw)
-}
-
-// Create
-func (a *AiApi) ChannelGroupsCreate() (sdktypes.ChannelGroupsCreateResult, error) {
-    raw, err := a.client.Post(BackendApiPath("/ai/channel_groups"), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.ChannelGroupsCreateResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ChannelGroupsCreateResult](raw)
-}
-
-// Delete
-func (a *AiApi) ChannelGroupsDelete(channelGroupId string) (sdktypes.ChannelGroupsDeleteResult, error) {
-    raw, err := a.client.Delete(BackendApiPath(fmt.Sprintf("/ai/channel_groups/%s", SerializePathParameter(channelGroupId, PathParameterSpec{Name: "channelGroupId", Style: "simple", Explode: false}))), nil, nil)
-    if err != nil {
-        var zero sdktypes.ChannelGroupsDeleteResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ChannelGroupsDeleteResult](raw)
-}
-
-// Update
-func (a *AiApi) ChannelGroupsUpdate(channelGroupId string) (sdktypes.ChannelGroupsUpdateResult, error) {
-    raw, err := a.client.Patch(BackendApiPath(fmt.Sprintf("/ai/channel_groups/%s", SerializePathParameter(channelGroupId, PathParameterSpec{Name: "channelGroupId", Style: "simple", Explode: false}))), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.ChannelGroupsUpdateResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ChannelGroupsUpdateResult](raw)
-}
-
-// List
-func (a *AiApi) ChannelGroupsBindingsList(channelGroupId string) (sdktypes.ChannelGroupsChannelBindingsListResult, error) {
-    raw, err := a.client.Get(BackendApiPath(fmt.Sprintf("/ai/channel_groups/%s/channel_bindings", SerializePathParameter(channelGroupId, PathParameterSpec{Name: "channelGroupId", Style: "simple", Explode: false}))), nil, nil)
-    if err != nil {
-        var zero sdktypes.ChannelGroupsChannelBindingsListResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ChannelGroupsChannelBindingsListResult](raw)
-}
-
-// Update
-func (a *AiApi) ChannelGroupsBindingsUpdate(channelGroupId string) (sdktypes.ChannelGroupsChannelBindingsUpdateResult, error) {
-    raw, err := a.client.Put(BackendApiPath(fmt.Sprintf("/ai/channel_groups/%s/channel_bindings", SerializePathParameter(channelGroupId, PathParameterSpec{Name: "channelGroupId", Style: "simple", Explode: false}))), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.ChannelGroupsChannelBindingsUpdateResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ChannelGroupsChannelBindingsUpdateResult](raw)
-}
-
-// Retrieve
-func (a *AiApi) ChannelGroupsRouteExplainRetrieve(channelGroupId string) (sdktypes.ChannelGroupsRouteExplainRetrieveResult, error) {
-    raw, err := a.client.Get(BackendApiPath(fmt.Sprintf("/ai/channel_groups/%s/route_explain", SerializePathParameter(channelGroupId, PathParameterSpec{Name: "channelGroupId", Style: "simple", Explode: false}))), nil, nil)
-    if err != nil {
-        var zero sdktypes.ChannelGroupsRouteExplainRetrieveResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ChannelGroupsRouteExplainRetrieveResult](raw)
-}
-
-// List
-func (a *AiApi) ModelMappingOptionsList() (sdktypes.ModelMappingOptionsListResult, error) {
-    raw, err := a.client.Get(BackendApiPath("/ai/model_mapping_options"), nil, nil)
-    if err != nil {
-        var zero sdktypes.ModelMappingOptionsListResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ModelMappingOptionsListResult](raw)
-}
-
-// List
-func (a *AiApi) ModelMappingsList() (sdktypes.ModelMappingsListResult, error) {
-    raw, err := a.client.Get(BackendApiPath("/ai/model_mappings"), nil, nil)
-    if err != nil {
-        var zero sdktypes.ModelMappingsListResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ModelMappingsListResult](raw)
-}
-
-// Create
-func (a *AiApi) ModelMappingsCreate() (sdktypes.ModelMappingsCreateResult, error) {
-    raw, err := a.client.Post(BackendApiPath("/ai/model_mappings"), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.ModelMappingsCreateResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ModelMappingsCreateResult](raw)
-}
-
-// Replace
-func (a *AiApi) ModelMappingsReplace() (sdktypes.ModelMappingsReplaceResult, error) {
-    raw, err := a.client.Put(BackendApiPath("/ai/model_mappings"), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.ModelMappingsReplaceResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ModelMappingsReplaceResult](raw)
-}
-
-// Create
-func (a *AiApi) ModelMappingsResolveCreate() (sdktypes.ModelMappingsResolveCreateResult, error) {
-    raw, err := a.client.Post(BackendApiPath("/ai/model_mappings/resolve"), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.ModelMappingsResolveCreateResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ModelMappingsResolveCreateResult](raw)
-}
-
-// Delete
-func (a *AiApi) ModelMappingsDelete(mappingId string) (sdktypes.ModelMappingsDeleteResult, error) {
-    raw, err := a.client.Delete(BackendApiPath(fmt.Sprintf("/ai/model_mappings/%s", SerializePathParameter(mappingId, PathParameterSpec{Name: "mappingId", Style: "simple", Explode: false}))), nil, nil)
-    if err != nil {
-        var zero sdktypes.ModelMappingsDeleteResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ModelMappingsDeleteResult](raw)
-}
-
-// Update
-func (a *AiApi) ModelMappingsUpdate(mappingId string) (sdktypes.ModelMappingsUpdateResult, error) {
-    raw, err := a.client.Patch(BackendApiPath(fmt.Sprintf("/ai/model_mappings/%s", SerializePathParameter(mappingId, PathParameterSpec{Name: "mappingId", Style: "simple", Explode: false}))), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.ModelMappingsUpdateResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ModelMappingsUpdateResult](raw)
-}
-
-// List
-func (a *AiApi) ModelRankingsList(rankScope *string, vendorCode *string, modality *string, q *string, pageSize *int) (sdktypes.ModelRankingsListResult, error) {
+// List collection categories
+func (a *AiApi) CollectionCategoriesList(collectionKind *string, status *string, q *string, page *int, pageSize *int) (sdktypes.CollectionCategoriesListResult, error) {
     query := BuildQueryString([]QueryParameterSpec{
-        {Name: "rank_scope", Value: func() interface{} { if rankScope == nil { return nil }; return *rankScope }(), Style: "form", Explode: true, AllowReserved: false},
-        {Name: "vendor_code", Value: func() interface{} { if vendorCode == nil { return nil }; return *vendorCode }(), Style: "form", Explode: true, AllowReserved: false},
-        {Name: "modality", Value: func() interface{} { if modality == nil { return nil }; return *modality }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "collection_kind", Value: func() interface{} { if collectionKind == nil { return nil }; return *collectionKind }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "status", Value: func() interface{} { if status == nil { return nil }; return *status }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "q", Value: func() interface{} { if q == nil { return nil }; return *q }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "page", Value: func() interface{} { if page == nil { return nil }; return *page }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
     })
-    raw, err := a.client.Get(AppendQueryString(BackendApiPath("/ai/model_rankings"), query), nil, nil)
+    raw, err := a.client.Get(AppendQueryString(BackendApiPath("/ai/collection_categories"), query), nil, nil)
     if err != nil {
-        var zero sdktypes.ModelRankingsListResult
+        var zero sdktypes.CollectionCategoriesListResult
         return zero, err
     }
-    return decodeResult[sdktypes.ModelRankingsListResult](raw)
+    return decodeResult[sdktypes.CollectionCategoriesListResult](raw)
 }
 
-// List
-func (a *AiApi) ModelRankingsJobsList(rankScope *string, pageSize *int) (sdktypes.ModelRankingsJobsListResult, error) {
+// Create collection category
+func (a *AiApi) CollectionCategoriesCreate(body sdktypes.AiCollectionCategoryCreateRequest) (sdktypes.CollectionCategoriesCreateResult, error) {
+    raw, err := a.client.Post(BackendApiPath("/ai/collection_categories"), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.CollectionCategoriesCreateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.CollectionCategoriesCreateResult](raw)
+}
+
+// Initialize collection categories
+func (a *AiApi) CollectionCategoriesDefaultsCreate() (sdktypes.CollectionCategoriesDefaultsCreateResult, error) {
+    raw, err := a.client.Post(BackendApiPath("/ai/collection_categories/defaults"), nil, nil, nil, "")
+    if err != nil {
+        var zero sdktypes.CollectionCategoriesDefaultsCreateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.CollectionCategoriesDefaultsCreateResult](raw)
+}
+
+// Delete collection category
+func (a *AiApi) CollectionCategoriesDelete(categoryId string) (struct{}, error) {
+    raw, err := a.client.Delete(BackendApiPath(fmt.Sprintf("/ai/collection_categories/%s", SerializePathParameter(categoryId, PathParameterSpec{Name: "categoryId", Style: "simple", Explode: false}))), nil, nil)
+    if err != nil {
+        var zero struct{}
+        return zero, err
+    }
+    return decodeResult[struct{}](raw)
+}
+
+// Update collection category
+func (a *AiApi) CollectionCategoriesUpdate(categoryId string, body sdktypes.AiCollectionCategoryUpdateRequest) (sdktypes.CollectionCategoriesUpdateResult, error) {
+    raw, err := a.client.Patch(BackendApiPath(fmt.Sprintf("/ai/collection_categories/%s", SerializePathParameter(categoryId, PathParameterSpec{Name: "categoryId", Style: "simple", Explode: false}))), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.CollectionCategoriesUpdateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.CollectionCategoriesUpdateResult](raw)
+}
+
+// List collections
+func (a *AiApi) CollectionsList(collectionKind *string, categoryId *string, publishStatus *string, status *string, featured *bool, q *string, page *int, pageSize *int) (sdktypes.CollectionsListResult, error) {
     query := BuildQueryString([]QueryParameterSpec{
-        {Name: "rank_scope", Value: func() interface{} { if rankScope == nil { return nil }; return *rankScope }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "collection_kind", Value: func() interface{} { if collectionKind == nil { return nil }; return *collectionKind }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "category_id", Value: func() interface{} { if categoryId == nil { return nil }; return *categoryId }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "publish_status", Value: func() interface{} { if publishStatus == nil { return nil }; return *publishStatus }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "status", Value: func() interface{} { if status == nil { return nil }; return *status }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "featured", Value: func() interface{} { if featured == nil { return nil }; return *featured }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "q", Value: func() interface{} { if q == nil { return nil }; return *q }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "page", Value: func() interface{} { if page == nil { return nil }; return *page }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
     })
-    raw, err := a.client.Get(AppendQueryString(BackendApiPath("/ai/model_rankings/jobs"), query), nil, nil)
+    raw, err := a.client.Get(AppendQueryString(BackendApiPath("/ai/collections"), query), nil, nil)
     if err != nil {
-        var zero sdktypes.ModelRankingsJobsListResult
+        var zero sdktypes.CollectionsListResult
         return zero, err
     }
-    return decodeResult[sdktypes.ModelRankingsJobsListResult](raw)
+    return decodeResult[sdktypes.CollectionsListResult](raw)
 }
 
-// Refresh
-func (a *AiApi) ModelRankingsRefresh() (sdktypes.ModelRankingsRefreshResult, error) {
-    raw, err := a.client.Post(BackendApiPath("/ai/model_rankings/refresh"), nil, nil, nil, "")
+// Create collection
+func (a *AiApi) CollectionsCreate(body sdktypes.AiCollectionCreateRequest) (sdktypes.CollectionsCreateResult, error) {
+    raw, err := a.client.Post(BackendApiPath("/ai/collections"), body, nil, nil, "application/json")
     if err != nil {
-        var zero sdktypes.ModelRankingsRefreshResult
+        var zero sdktypes.CollectionsCreateResult
         return zero, err
     }
-    return decodeResult[sdktypes.ModelRankingsRefreshResult](raw)
+    return decodeResult[sdktypes.CollectionsCreateResult](raw)
 }
 
-// Retrieve
-func (a *AiApi) ModelRankingsStatusRetrieve(page *int, pageSize *int, q *string, billingMeter *string, vendorCodes []string, modalities []string, capabilities []string, categories []string, groups []string) (sdktypes.ModelRankingsStatusRetrieveResult, error) {
+// Delete collection
+func (a *AiApi) CollectionsDelete(collectionId string) (struct{}, error) {
+    raw, err := a.client.Delete(BackendApiPath(fmt.Sprintf("/ai/collections/%s", SerializePathParameter(collectionId, PathParameterSpec{Name: "collectionId", Style: "simple", Explode: false}))), nil, nil)
+    if err != nil {
+        var zero struct{}
+        return zero, err
+    }
+    return decodeResult[struct{}](raw)
+}
+
+// Get collection
+func (a *AiApi) CollectionsRetrieve(collectionId string) (sdktypes.CollectionsRetrieveResult, error) {
+    raw, err := a.client.Get(BackendApiPath(fmt.Sprintf("/ai/collections/%s", SerializePathParameter(collectionId, PathParameterSpec{Name: "collectionId", Style: "simple", Explode: false}))), nil, nil)
+    if err != nil {
+        var zero sdktypes.CollectionsRetrieveResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.CollectionsRetrieveResult](raw)
+}
+
+// Update collection
+func (a *AiApi) CollectionsUpdate(collectionId string, body sdktypes.AiCollectionUpdateRequest) (sdktypes.CollectionsUpdateResult, error) {
+    raw, err := a.client.Patch(BackendApiPath(fmt.Sprintf("/ai/collections/%s", SerializePathParameter(collectionId, PathParameterSpec{Name: "collectionId", Style: "simple", Explode: false}))), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.CollectionsUpdateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.CollectionsUpdateResult](raw)
+}
+
+// Replace collection items
+func (a *AiApi) CollectionsItemsUpdate(collectionId string, body sdktypes.AiCollectionItemsReplaceRequest) (sdktypes.CollectionsItemsUpdateResult, error) {
+    raw, err := a.client.Put(BackendApiPath(fmt.Sprintf("/ai/collections/%s/items", SerializePathParameter(collectionId, PathParameterSpec{Name: "collectionId", Style: "simple", Explode: false}))), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.CollectionsItemsUpdateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.CollectionsItemsUpdateResult](raw)
+}
+
+// List collection releases
+func (a *AiApi) CollectionsReleasesList(collectionId string, page *int, pageSize *int) (sdktypes.CollectionsReleasesListResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "page", Value: func() interface{} { if page == nil { return nil }; return *page }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Get(AppendQueryString(BackendApiPath(fmt.Sprintf("/ai/collections/%s/releases", SerializePathParameter(collectionId, PathParameterSpec{Name: "collectionId", Style: "simple", Explode: false}))), query), nil, nil)
+    if err != nil {
+        var zero sdktypes.CollectionsReleasesListResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.CollectionsReleasesListResult](raw)
+}
+
+// Update collection status
+func (a *AiApi) CollectionsStatusUpdate(collectionId string, body sdktypes.AiCollectionStatusUpdateRequest) (sdktypes.CollectionsStatusUpdateResult, error) {
+    raw, err := a.client.Put(BackendApiPath(fmt.Sprintf("/ai/collections/%s/status", SerializePathParameter(collectionId, PathParameterSpec{Name: "collectionId", Style: "simple", Explode: false}))), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.CollectionsStatusUpdateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.CollectionsStatusUpdateResult](raw)
+}
+
+// List plugin categories
+func (a *AiApi) PluginCategoriesList() (sdktypes.PluginCategoriesListResult, error) {
+    raw, err := a.client.Get(BackendApiPath("/ai/plugin_categories"), nil, nil)
+    if err != nil {
+        var zero sdktypes.PluginCategoriesListResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.PluginCategoriesListResult](raw)
+}
+
+// Upsert plugin category
+func (a *AiApi) PluginCategoriesCreate() (sdktypes.PluginCategoriesCreateResult, error) {
+    raw, err := a.client.Post(BackendApiPath("/ai/plugin_categories"), nil, nil, nil, "")
+    if err != nil {
+        var zero sdktypes.PluginCategoriesCreateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.PluginCategoriesCreateResult](raw)
+}
+
+// List plugins
+func (a *AiApi) PluginsList() (sdktypes.PluginsListResult, error) {
+    raw, err := a.client.Get(BackendApiPath("/ai/plugins"), nil, nil)
+    if err != nil {
+        var zero sdktypes.PluginsListResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.PluginsListResult](raw)
+}
+
+// Create plugin
+func (a *AiApi) PluginsCreate() (sdktypes.PluginsCreateResult, error) {
+    raw, err := a.client.Post(BackendApiPath("/ai/plugins"), nil, nil, nil, "")
+    if err != nil {
+        var zero sdktypes.PluginsCreateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.PluginsCreateResult](raw)
+}
+
+// Delete plugin
+func (a *AiApi) PluginsDelete(pluginKey string) (struct{}, error) {
+    raw, err := a.client.Delete(BackendApiPath(fmt.Sprintf("/ai/plugins/%s", SerializePathParameter(pluginKey, PathParameterSpec{Name: "pluginKey", Style: "simple", Explode: false}))), nil, nil)
+    if err != nil {
+        var zero struct{}
+        return zero, err
+    }
+    return decodeResult[struct{}](raw)
+}
+
+// Update plugin
+func (a *AiApi) PluginsUpdate(pluginKey string) (sdktypes.PluginsUpdateResult, error) {
+    raw, err := a.client.Put(BackendApiPath(fmt.Sprintf("/ai/plugins/%s", SerializePathParameter(pluginKey, PathParameterSpec{Name: "pluginKey", Style: "simple", Explode: false}))), nil, nil, nil, "")
+    if err != nil {
+        var zero sdktypes.PluginsUpdateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.PluginsUpdateResult](raw)
+}
+
+// List skill capabilities
+func (a *AiApi) SkillCapabilitiesList() (sdktypes.SkillCapabilitiesListResult, error) {
+    raw, err := a.client.Get(BackendApiPath("/ai/skill_capabilities"), nil, nil)
+    if err != nil {
+        var zero sdktypes.SkillCapabilitiesListResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.SkillCapabilitiesListResult](raw)
+}
+
+// Create skill capability
+func (a *AiApi) SkillCapabilitiesCreate() (sdktypes.SkillCapabilitiesCreateResult, error) {
+    raw, err := a.client.Post(BackendApiPath("/ai/skill_capabilities"), nil, nil, nil, "")
+    if err != nil {
+        var zero sdktypes.SkillCapabilitiesCreateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.SkillCapabilitiesCreateResult](raw)
+}
+
+// Update skill capability
+func (a *AiApi) SkillCapabilitiesUpdate(capabilityId string) (sdktypes.SkillCapabilitiesUpdateResult, error) {
+    raw, err := a.client.Patch(BackendApiPath(fmt.Sprintf("/ai/skill_capabilities/%s", SerializePathParameter(capabilityId, PathParameterSpec{Name: "capabilityId", Style: "simple", Explode: false}))), nil, nil, nil, "")
+    if err != nil {
+        var zero sdktypes.SkillCapabilitiesUpdateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.SkillCapabilitiesUpdateResult](raw)
+}
+
+// List managed skill categories
+func (a *AiApi) SkillsCategoriesList() (sdktypes.SkillsSkillCategoriesListResult, error) {
+    raw, err := a.client.Get(BackendApiPath("/ai/skill_categories"), nil, nil)
+    if err != nil {
+        var zero sdktypes.SkillsSkillCategoriesListResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.SkillsSkillCategoriesListResult](raw)
+}
+
+// Create skill category
+func (a *AiApi) SkillCategoriesCreate() (sdktypes.SkillCategoriesCreateResult, error) {
+    raw, err := a.client.Post(BackendApiPath("/ai/skill_categories"), nil, nil, nil, "")
+    if err != nil {
+        var zero sdktypes.SkillCategoriesCreateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.SkillCategoriesCreateResult](raw)
+}
+
+// Update skill category
+func (a *AiApi) SkillCategoriesUpdate(categoryId string) (sdktypes.SkillCategoriesUpdateResult, error) {
+    raw, err := a.client.Patch(BackendApiPath(fmt.Sprintf("/ai/skill_categories/%s", SerializePathParameter(categoryId, PathParameterSpec{Name: "categoryId", Style: "simple", Explode: false}))), nil, nil, nil, "")
+    if err != nil {
+        var zero sdktypes.SkillCategoriesUpdateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.SkillCategoriesUpdateResult](raw)
+}
+
+// List managed skill packages
+func (a *AiApi) SkillsPackagesList() (sdktypes.SkillsSkillPackagesListResult, error) {
+    raw, err := a.client.Get(BackendApiPath("/ai/skill_packages"), nil, nil)
+    if err != nil {
+        var zero sdktypes.SkillsSkillPackagesListResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.SkillsSkillPackagesListResult](raw)
+}
+
+// Create skill package
+func (a *AiApi) SkillPackagesCreate() (sdktypes.SkillPackagesCreateResult, error) {
+    raw, err := a.client.Post(BackendApiPath("/ai/skill_packages"), nil, nil, nil, "")
+    if err != nil {
+        var zero sdktypes.SkillPackagesCreateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.SkillPackagesCreateResult](raw)
+}
+
+// Delete skill package
+func (a *AiApi) SkillPackagesDelete(packageId string) (struct{}, error) {
+    raw, err := a.client.Delete(BackendApiPath(fmt.Sprintf("/ai/skill_packages/%s", SerializePathParameter(packageId, PathParameterSpec{Name: "packageId", Style: "simple", Explode: false}))), nil, nil)
+    if err != nil {
+        var zero struct{}
+        return zero, err
+    }
+    return decodeResult[struct{}](raw)
+}
+
+// Update skill package
+func (a *AiApi) SkillPackagesUpdate(packageId string) (sdktypes.SkillPackagesUpdateResult, error) {
+    raw, err := a.client.Patch(BackendApiPath(fmt.Sprintf("/ai/skill_packages/%s", SerializePathParameter(packageId, PathParameterSpec{Name: "packageId", Style: "simple", Explode: false}))), nil, nil, nil, "")
+    if err != nil {
+        var zero sdktypes.SkillPackagesUpdateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.SkillPackagesUpdateResult](raw)
+}
+
+// List package artifacts
+func (a *AiApi) SkillPackagesArtifactsList(packageId string) (sdktypes.SkillPackagesArtifactsListResult, error) {
+    raw, err := a.client.Get(BackendApiPath(fmt.Sprintf("/ai/skill_packages/%s/artifacts", SerializePathParameter(packageId, PathParameterSpec{Name: "packageId", Style: "simple", Explode: false}))), nil, nil)
+    if err != nil {
+        var zero sdktypes.SkillPackagesArtifactsListResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.SkillPackagesArtifactsListResult](raw)
+}
+
+// Create skill artifact
+func (a *AiApi) SkillPackagesArtifactsCreate(packageId string) (sdktypes.SkillPackagesArtifactsCreateResult, error) {
+    raw, err := a.client.Post(BackendApiPath(fmt.Sprintf("/ai/skill_packages/%s/artifacts", SerializePathParameter(packageId, PathParameterSpec{Name: "packageId", Style: "simple", Explode: false}))), nil, nil, nil, "")
+    if err != nil {
+        var zero sdktypes.SkillPackagesArtifactsCreateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.SkillPackagesArtifactsCreateResult](raw)
+}
+
+// List upstream account groups
+func (a *AiApi) UpstreamAccountGroupsList(page *int, pageSize *int, q *string) (sdktypes.UpstreamAccountGroupsListResult, error) {
     query := BuildQueryString([]QueryParameterSpec{
         {Name: "page", Value: func() interface{} { if page == nil { return nil }; return *page }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "q", Value: func() interface{} { if q == nil { return nil }; return *q }(), Style: "form", Explode: true, AllowReserved: false},
-        {Name: "billing_meter", Value: func() interface{} { if billingMeter == nil { return nil }; return *billingMeter }(), Style: "form", Explode: true, AllowReserved: false},
-        {Name: "vendor_codes", Value: func() interface{} { if vendorCodes == nil { return nil }; return *vendorCodes }(), Style: "form", Explode: false, AllowReserved: false},
-        {Name: "modalities", Value: func() interface{} { if modalities == nil { return nil }; return *modalities }(), Style: "form", Explode: false, AllowReserved: false},
-        {Name: "capabilities", Value: func() interface{} { if capabilities == nil { return nil }; return *capabilities }(), Style: "form", Explode: false, AllowReserved: false},
-        {Name: "categories", Value: func() interface{} { if categories == nil { return nil }; return *categories }(), Style: "form", Explode: false, AllowReserved: false},
-        {Name: "groups", Value: func() interface{} { if groups == nil { return nil }; return *groups }(), Style: "form", Explode: false, AllowReserved: false},
     })
-    raw, err := a.client.Get(AppendQueryString(BackendApiPath("/ai/model_rankings/status"), query), nil, nil)
+    raw, err := a.client.Get(AppendQueryString(BackendApiPath("/ai/upstream_account_groups"), query), nil, nil)
     if err != nil {
-        var zero sdktypes.ModelRankingsStatusRetrieveResult
+        var zero sdktypes.UpstreamAccountGroupsListResult
         return zero, err
     }
-    return decodeResult[sdktypes.ModelRankingsStatusRetrieveResult](raw)
+    return decodeResult[sdktypes.UpstreamAccountGroupsListResult](raw)
 }
 
-// List
-func (a *AiApi) ModelVendorsList() (sdktypes.ModelVendorsListResult, error) {
-    raw, err := a.client.Get(BackendApiPath("/ai/model_vendors"), nil, nil)
+// Create upstream account group
+func (a *AiApi) UpstreamAccountGroupsCreate(body sdktypes.CreateUpstreamAccountGroupRequest, idempotencyKey string) (sdktypes.UpstreamAccountGroupsCreateResult, error) {
+    headers := BuildRequestHeaders(
+        map[string]ParameterSpec{"Idempotency-Key": ParameterSpec{Value: idempotencyKey, Style: "simple", Explode: false},},
+        map[string]ParameterSpec{},
+    )
+    raw, err := a.client.Post(BackendApiPath("/ai/upstream_account_groups"), body, nil, headers, "application/json")
     if err != nil {
-        var zero sdktypes.ModelVendorsListResult
+        var zero sdktypes.UpstreamAccountGroupsCreateResult
         return zero, err
     }
-    return decodeResult[sdktypes.ModelVendorsListResult](raw)
+    return decodeResult[sdktypes.UpstreamAccountGroupsCreateResult](raw)
 }
 
-// Create
-func (a *AiApi) ModelVendorsCreate() (sdktypes.ModelVendorsCreateResult, error) {
-    raw, err := a.client.Post(BackendApiPath("/ai/model_vendors"), nil, nil, nil, "")
+// Delete upstream account group
+func (a *AiApi) UpstreamAccountGroupsDelete(accountGroupId string, ifMatch string) (struct{}, error) {
+    headers := BuildRequestHeaders(
+        map[string]ParameterSpec{"If-Match": ParameterSpec{Value: ifMatch, Style: "simple", Explode: false},},
+        map[string]ParameterSpec{},
+    )
+    raw, err := a.client.Delete(BackendApiPath(fmt.Sprintf("/ai/upstream_account_groups/%s", SerializePathParameter(accountGroupId, PathParameterSpec{Name: "accountGroupId", Style: "simple", Explode: false}))), nil, headers)
     if err != nil {
-        var zero sdktypes.ModelVendorsCreateResult
+        var zero struct{}
         return zero, err
     }
-    return decodeResult[sdktypes.ModelVendorsCreateResult](raw)
+    return decodeResult[struct{}](raw)
 }
 
-// List
-func (a *AiApi) ModelsList(page *int, pageSize *int, q *string, billingMeter *string, vendorCodes []string, modalities []string, capabilities []string, categories []string, groups []string) (sdktypes.ModelsListResult, error) {
+// Get upstream account group
+func (a *AiApi) UpstreamAccountGroupsRetrieve(accountGroupId string) (sdktypes.UpstreamAccountGroupsRetrieveResult, error) {
+    raw, err := a.client.Get(BackendApiPath(fmt.Sprintf("/ai/upstream_account_groups/%s", SerializePathParameter(accountGroupId, PathParameterSpec{Name: "accountGroupId", Style: "simple", Explode: false}))), nil, nil)
+    if err != nil {
+        var zero sdktypes.UpstreamAccountGroupsRetrieveResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.UpstreamAccountGroupsRetrieveResult](raw)
+}
+
+// Update upstream account group
+func (a *AiApi) UpstreamAccountGroupsUpdate(accountGroupId string, body sdktypes.UpdateUpstreamAccountGroupRequest, ifMatch string) (sdktypes.UpstreamAccountGroupsUpdateResult, error) {
+    headers := BuildRequestHeaders(
+        map[string]ParameterSpec{"If-Match": ParameterSpec{Value: ifMatch, Style: "simple", Explode: false},},
+        map[string]ParameterSpec{},
+    )
+    raw, err := a.client.Patch(BackendApiPath(fmt.Sprintf("/ai/upstream_account_groups/%s", SerializePathParameter(accountGroupId, PathParameterSpec{Name: "accountGroupId", Style: "simple", Explode: false}))), body, nil, headers, "application/json")
+    if err != nil {
+        var zero sdktypes.UpstreamAccountGroupsUpdateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.UpstreamAccountGroupsUpdateResult](raw)
+}
+
+// List upstream account group members
+func (a *AiApi) UpstreamAccountGroupsMembersList(accountGroupId string) (sdktypes.UpstreamAccountGroupsMembersListResult, error) {
+    raw, err := a.client.Get(BackendApiPath(fmt.Sprintf("/ai/upstream_account_groups/%s/members", SerializePathParameter(accountGroupId, PathParameterSpec{Name: "accountGroupId", Style: "simple", Explode: false}))), nil, nil)
+    if err != nil {
+        var zero sdktypes.UpstreamAccountGroupsMembersListResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.UpstreamAccountGroupsMembersListResult](raw)
+}
+
+// Update upstream account group members
+func (a *AiApi) UpstreamAccountGroupsMembersUpdate(accountGroupId string, body sdktypes.ReplaceUpstreamAccountGroupMembersRequest, ifMatch string) (sdktypes.UpstreamAccountGroupsMembersUpdateResult, error) {
+    headers := BuildRequestHeaders(
+        map[string]ParameterSpec{"If-Match": ParameterSpec{Value: ifMatch, Style: "simple", Explode: false},},
+        map[string]ParameterSpec{},
+    )
+    raw, err := a.client.Put(BackendApiPath(fmt.Sprintf("/ai/upstream_account_groups/%s/members", SerializePathParameter(accountGroupId, PathParameterSpec{Name: "accountGroupId", Style: "simple", Explode: false}))), body, nil, headers, "application/json")
+    if err != nil {
+        var zero sdktypes.UpstreamAccountGroupsMembersUpdateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.UpstreamAccountGroupsMembersUpdateResult](raw)
+}
+
+// List upstream account group prices
+func (a *AiApi) UpstreamAccountGroupsPricesList(accountGroupId string) (sdktypes.UpstreamAccountGroupsPricesListResult, error) {
+    raw, err := a.client.Get(BackendApiPath(fmt.Sprintf("/ai/upstream_account_groups/%s/prices", SerializePathParameter(accountGroupId, PathParameterSpec{Name: "accountGroupId", Style: "simple", Explode: false}))), nil, nil)
+    if err != nil {
+        var zero sdktypes.UpstreamAccountGroupsPricesListResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.UpstreamAccountGroupsPricesListResult](raw)
+}
+
+// Update upstream account group prices
+func (a *AiApi) UpstreamAccountGroupsPricesUpdate(accountGroupId string, body sdktypes.ReplaceUpstreamAccountGroupResourcePricesRequest, ifMatch string) (sdktypes.UpstreamAccountGroupsPricesUpdateResult, error) {
+    headers := BuildRequestHeaders(
+        map[string]ParameterSpec{"If-Match": ParameterSpec{Value: ifMatch, Style: "simple", Explode: false},},
+        map[string]ParameterSpec{},
+    )
+    raw, err := a.client.Put(BackendApiPath(fmt.Sprintf("/ai/upstream_account_groups/%s/prices", SerializePathParameter(accountGroupId, PathParameterSpec{Name: "accountGroupId", Style: "simple", Explode: false}))), body, nil, headers, "application/json")
+    if err != nil {
+        var zero sdktypes.UpstreamAccountGroupsPricesUpdateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.UpstreamAccountGroupsPricesUpdateResult](raw)
+}
+
+// List upstream account group resources
+func (a *AiApi) UpstreamAccountGroupsResourcesList(accountGroupId string) (sdktypes.UpstreamAccountGroupsResourcesListResult, error) {
+    raw, err := a.client.Get(BackendApiPath(fmt.Sprintf("/ai/upstream_account_groups/%s/resources", SerializePathParameter(accountGroupId, PathParameterSpec{Name: "accountGroupId", Style: "simple", Explode: false}))), nil, nil)
+    if err != nil {
+        var zero sdktypes.UpstreamAccountGroupsResourcesListResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.UpstreamAccountGroupsResourcesListResult](raw)
+}
+
+// Update upstream account group resources
+func (a *AiApi) UpstreamAccountGroupsResourcesUpdate(accountGroupId string, body sdktypes.ReplaceUpstreamAccountGroupResourcesRequest, ifMatch string) (sdktypes.UpstreamAccountGroupsResourcesUpdateResult, error) {
+    headers := BuildRequestHeaders(
+        map[string]ParameterSpec{"If-Match": ParameterSpec{Value: ifMatch, Style: "simple", Explode: false},},
+        map[string]ParameterSpec{},
+    )
+    raw, err := a.client.Put(BackendApiPath(fmt.Sprintf("/ai/upstream_account_groups/%s/resources", SerializePathParameter(accountGroupId, PathParameterSpec{Name: "accountGroupId", Style: "simple", Explode: false}))), body, nil, headers, "application/json")
+    if err != nil {
+        var zero sdktypes.UpstreamAccountGroupsResourcesUpdateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.UpstreamAccountGroupsResourcesUpdateResult](raw)
+}
+
+// Explain upstream account group route
+func (a *AiApi) UpstreamAccountGroupsExplain(accountGroupId string, body sdktypes.ExplainUpstreamAccountGroupRouteRequest) (sdktypes.UpstreamAccountGroupsExplainResult, error) {
+    raw, err := a.client.Post(BackendApiPath(fmt.Sprintf("/ai/upstream_account_groups/%s/route_explain", SerializePathParameter(accountGroupId, PathParameterSpec{Name: "accountGroupId", Style: "simple", Explode: false}))), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.UpstreamAccountGroupsExplainResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.UpstreamAccountGroupsExplainResult](raw)
+}
+
+// List upstream accounts
+func (a *AiApi) UpstreamAccountsList(page *int, pageSize *int, q *string) (sdktypes.UpstreamAccountsListResult, error) {
     query := BuildQueryString([]QueryParameterSpec{
         {Name: "page", Value: func() interface{} { if page == nil { return nil }; return *page }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "q", Value: func() interface{} { if q == nil { return nil }; return *q }(), Style: "form", Explode: true, AllowReserved: false},
-        {Name: "billing_meter", Value: func() interface{} { if billingMeter == nil { return nil }; return *billingMeter }(), Style: "form", Explode: true, AllowReserved: false},
-        {Name: "vendor_codes", Value: func() interface{} { if vendorCodes == nil { return nil }; return *vendorCodes }(), Style: "form", Explode: false, AllowReserved: false},
-        {Name: "modalities", Value: func() interface{} { if modalities == nil { return nil }; return *modalities }(), Style: "form", Explode: false, AllowReserved: false},
-        {Name: "capabilities", Value: func() interface{} { if capabilities == nil { return nil }; return *capabilities }(), Style: "form", Explode: false, AllowReserved: false},
-        {Name: "categories", Value: func() interface{} { if categories == nil { return nil }; return *categories }(), Style: "form", Explode: false, AllowReserved: false},
-        {Name: "groups", Value: func() interface{} { if groups == nil { return nil }; return *groups }(), Style: "form", Explode: false, AllowReserved: false},
     })
-    raw, err := a.client.Get(AppendQueryString(BackendApiPath("/ai/models"), query), nil, nil)
+    raw, err := a.client.Get(AppendQueryString(BackendApiPath("/ai/upstream_accounts"), query), nil, nil)
     if err != nil {
-        var zero sdktypes.ModelsListResult
+        var zero sdktypes.UpstreamAccountsListResult
         return zero, err
     }
-    return decodeResult[sdktypes.ModelsListResult](raw)
+    return decodeResult[sdktypes.UpstreamAccountsListResult](raw)
 }
 
-// Create
-func (a *AiApi) ModelsCreate() (sdktypes.ModelsCreateResult, error) {
-    raw, err := a.client.Post(BackendApiPath("/ai/models"), nil, nil, nil, "")
+// Create upstream account
+func (a *AiApi) UpstreamAccountsCreate(body sdktypes.CreateUpstreamAccountRequest, idempotencyKey string) (sdktypes.UpstreamAccountsCreateResult, error) {
+    headers := BuildRequestHeaders(
+        map[string]ParameterSpec{"Idempotency-Key": ParameterSpec{Value: idempotencyKey, Style: "simple", Explode: false},},
+        map[string]ParameterSpec{},
+    )
+    raw, err := a.client.Post(BackendApiPath("/ai/upstream_accounts"), body, nil, headers, "application/json")
     if err != nil {
-        var zero sdktypes.ModelsCreateResult
+        var zero sdktypes.UpstreamAccountsCreateResult
         return zero, err
     }
-    return decodeResult[sdktypes.ModelsCreateResult](raw)
+    return decodeResult[sdktypes.UpstreamAccountsCreateResult](raw)
 }
 
-// Refresh
-func (a *AiApi) ModelsRefresh() (sdktypes.ModelsRefreshResult, error) {
-    raw, err := a.client.Post(BackendApiPath("/ai/models/refresh"), nil, nil, nil, "")
+// Delete upstream account
+func (a *AiApi) UpstreamAccountsDelete(accountId string, ifMatch string) (struct{}, error) {
+    headers := BuildRequestHeaders(
+        map[string]ParameterSpec{"If-Match": ParameterSpec{Value: ifMatch, Style: "simple", Explode: false},},
+        map[string]ParameterSpec{},
+    )
+    raw, err := a.client.Delete(BackendApiPath(fmt.Sprintf("/ai/upstream_accounts/%s", SerializePathParameter(accountId, PathParameterSpec{Name: "accountId", Style: "simple", Explode: false}))), nil, headers)
     if err != nil {
-        var zero sdktypes.ModelsRefreshResult
+        var zero struct{}
         return zero, err
     }
-    return decodeResult[sdktypes.ModelsRefreshResult](raw)
+    return decodeResult[struct{}](raw)
 }
 
-// Delete
-func (a *AiApi) ModelsDelete(modelId string) (sdktypes.ModelsDeleteResult, error) {
-    raw, err := a.client.Delete(BackendApiPath(fmt.Sprintf("/ai/models/%s", SerializePathParameter(modelId, PathParameterSpec{Name: "modelId", Style: "simple", Explode: false}))), nil, nil)
+// Get upstream account
+func (a *AiApi) UpstreamAccountsRetrieve(accountId string) (sdktypes.UpstreamAccountsRetrieveResult, error) {
+    raw, err := a.client.Get(BackendApiPath(fmt.Sprintf("/ai/upstream_accounts/%s", SerializePathParameter(accountId, PathParameterSpec{Name: "accountId", Style: "simple", Explode: false}))), nil, nil)
     if err != nil {
-        var zero sdktypes.ModelsDeleteResult
+        var zero sdktypes.UpstreamAccountsRetrieveResult
         return zero, err
     }
-    return decodeResult[sdktypes.ModelsDeleteResult](raw)
+    return decodeResult[sdktypes.UpstreamAccountsRetrieveResult](raw)
 }
 
-// Update
-func (a *AiApi) ModelsUpdate(modelId string) (sdktypes.ModelsUpdateResult, error) {
-    raw, err := a.client.Patch(BackendApiPath(fmt.Sprintf("/ai/models/%s", SerializePathParameter(modelId, PathParameterSpec{Name: "modelId", Style: "simple", Explode: false}))), nil, nil, nil, "")
+// Update upstream account
+func (a *AiApi) UpstreamAccountsUpdate(accountId string, body sdktypes.UpdateUpstreamAccountRequest, ifMatch string) (sdktypes.UpstreamAccountsUpdateResult, error) {
+    headers := BuildRequestHeaders(
+        map[string]ParameterSpec{"If-Match": ParameterSpec{Value: ifMatch, Style: "simple", Explode: false},},
+        map[string]ParameterSpec{},
+    )
+    raw, err := a.client.Patch(BackendApiPath(fmt.Sprintf("/ai/upstream_accounts/%s", SerializePathParameter(accountId, PathParameterSpec{Name: "accountId", Style: "simple", Explode: false}))), body, nil, headers, "application/json")
     if err != nil {
-        var zero sdktypes.ModelsUpdateResult
+        var zero sdktypes.UpstreamAccountsUpdateResult
         return zero, err
     }
-    return decodeResult[sdktypes.ModelsUpdateResult](raw)
+    return decodeResult[sdktypes.UpstreamAccountsUpdateResult](raw)
 }
 
-// List
-func (a *AiApi) GetResourceGroupsList() (sdktypes.AiResourceGroupsListResult, error) {
-    raw, err := a.client.Get(BackendApiPath("/ai/resource_groups"), nil, nil)
+// List upstream account credentials
+func (a *AiApi) UpstreamAccountsCredentialsList(accountId string, page *int, pageSize *int, q *string) (sdktypes.UpstreamAccountsCredentialsListResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "page", Value: func() interface{} { if page == nil { return nil }; return *page }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "q", Value: func() interface{} { if q == nil { return nil }; return *q }(), Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Get(AppendQueryString(BackendApiPath(fmt.Sprintf("/ai/upstream_accounts/%s/credentials", SerializePathParameter(accountId, PathParameterSpec{Name: "accountId", Style: "simple", Explode: false}))), query), nil, nil)
     if err != nil {
-        var zero sdktypes.AiResourceGroupsListResult
+        var zero sdktypes.UpstreamAccountsCredentialsListResult
         return zero, err
     }
-    return decodeResult[sdktypes.AiResourceGroupsListResult](raw)
+    return decodeResult[sdktypes.UpstreamAccountsCredentialsListResult](raw)
 }
 
-// Create
-func (a *AiApi) ResourceGroupsCreate() (sdktypes.AiResourceGroupsCreateResult, error) {
-    raw, err := a.client.Post(BackendApiPath("/ai/resource_groups"), nil, nil, nil, "")
+// Create upstream account credential
+func (a *AiApi) UpstreamAccountsCredentialsCreate(accountId string, body sdktypes.CreateUpstreamAccountCredentialRequest, idempotencyKey string) (sdktypes.UpstreamAccountsCredentialsCreateResult, error) {
+    headers := BuildRequestHeaders(
+        map[string]ParameterSpec{"Idempotency-Key": ParameterSpec{Value: idempotencyKey, Style: "simple", Explode: false},},
+        map[string]ParameterSpec{},
+    )
+    raw, err := a.client.Post(BackendApiPath(fmt.Sprintf("/ai/upstream_accounts/%s/credentials", SerializePathParameter(accountId, PathParameterSpec{Name: "accountId", Style: "simple", Explode: false}))), body, nil, headers, "application/json")
     if err != nil {
-        var zero sdktypes.AiResourceGroupsCreateResult
+        var zero sdktypes.UpstreamAccountsCredentialsCreateResult
         return zero, err
     }
-    return decodeResult[sdktypes.AiResourceGroupsCreateResult](raw)
+    return decodeResult[sdktypes.UpstreamAccountsCredentialsCreateResult](raw)
 }
 
-// List
-func (a *AiApi) GetResourceGroupsListResourceGroups(groupIdOrCode string) (sdktypes.AiResourceGroupsResourcesListResult, error) {
-    raw, err := a.client.Get(BackendApiPath(fmt.Sprintf("/ai/resource_groups/%s/resources", SerializePathParameter(groupIdOrCode, PathParameterSpec{Name: "groupIdOrCode", Style: "simple", Explode: false}))), nil, nil)
+// Delete upstream account credential
+func (a *AiApi) UpstreamAccountsCredentialsDelete(accountId string, credentialId string) (struct{}, error) {
+    raw, err := a.client.Delete(BackendApiPath(fmt.Sprintf("/ai/upstream_accounts/%s/credentials/%s", SerializePathParameter(accountId, PathParameterSpec{Name: "accountId", Style: "simple", Explode: false}), SerializePathParameter(credentialId, PathParameterSpec{Name: "credentialId", Style: "simple", Explode: false}))), nil, nil)
     if err != nil {
-        var zero sdktypes.AiResourceGroupsResourcesListResult
+        var zero struct{}
         return zero, err
     }
-    return decodeResult[sdktypes.AiResourceGroupsResourcesListResult](raw)
+    return decodeResult[struct{}](raw)
 }
 
-// Delete
-func (a *AiApi) ResourceGroupsDelete(groupId string) (sdktypes.AiResourceGroupsDeleteResult, error) {
-    raw, err := a.client.Delete(BackendApiPath(fmt.Sprintf("/ai/resource_groups/%s", SerializePathParameter(groupId, PathParameterSpec{Name: "groupId", Style: "simple", Explode: false}))), nil, nil)
+// Reveal upstream account credential secret
+func (a *AiApi) UpstreamAccountsCredentialsSecretsRetrieve(accountId string, credentialId string) (sdktypes.UpstreamAccountsCredentialsSecretsRetrieveResult, error) {
+    raw, err := a.client.Get(BackendApiPath(fmt.Sprintf("/ai/upstream_accounts/%s/credentials/%s/secret", SerializePathParameter(accountId, PathParameterSpec{Name: "accountId", Style: "simple", Explode: false}), SerializePathParameter(credentialId, PathParameterSpec{Name: "credentialId", Style: "simple", Explode: false}))), nil, nil)
     if err != nil {
-        var zero sdktypes.AiResourceGroupsDeleteResult
+        var zero sdktypes.UpstreamAccountsCredentialsSecretsRetrieveResult
         return zero, err
     }
-    return decodeResult[sdktypes.AiResourceGroupsDeleteResult](raw)
+    return decodeResult[sdktypes.UpstreamAccountsCredentialsSecretsRetrieveResult](raw)
 }
 
-// Update
-func (a *AiApi) ResourceGroupsUpdate(groupId string) (sdktypes.AiResourceGroupsUpdateResult, error) {
-    raw, err := a.client.Patch(BackendApiPath(fmt.Sprintf("/ai/resource_groups/%s", SerializePathParameter(groupId, PathParameterSpec{Name: "groupId", Style: "simple", Explode: false}))), nil, nil, nil, "")
+// List upstream account resources
+func (a *AiApi) UpstreamAccountsResourcesList(accountId string) (sdktypes.UpstreamAccountsResourcesListResult, error) {
+    raw, err := a.client.Get(BackendApiPath(fmt.Sprintf("/ai/upstream_accounts/%s/resources", SerializePathParameter(accountId, PathParameterSpec{Name: "accountId", Style: "simple", Explode: false}))), nil, nil)
     if err != nil {
-        var zero sdktypes.AiResourceGroupsUpdateResult
+        var zero sdktypes.UpstreamAccountsResourcesListResult
         return zero, err
     }
-    return decodeResult[sdktypes.AiResourceGroupsUpdateResult](raw)
+    return decodeResult[sdktypes.UpstreamAccountsResourcesListResult](raw)
 }
 
-// List
-func (a *AiApi) ResourcesList() (sdktypes.AiResourcesListResult, error) {
-    raw, err := a.client.Get(BackendApiPath("/ai/resources"), nil, nil)
+// Update upstream account resources
+func (a *AiApi) UpstreamAccountsResourcesUpdate(accountId string, body sdktypes.ReplaceUpstreamAccountResourcesRequest, ifMatch string) (sdktypes.UpstreamAccountsResourcesUpdateResult, error) {
+    headers := BuildRequestHeaders(
+        map[string]ParameterSpec{"If-Match": ParameterSpec{Value: ifMatch, Style: "simple", Explode: false},},
+        map[string]ParameterSpec{},
+    )
+    raw, err := a.client.Put(BackendApiPath(fmt.Sprintf("/ai/upstream_accounts/%s/resources", SerializePathParameter(accountId, PathParameterSpec{Name: "accountId", Style: "simple", Explode: false}))), body, nil, headers, "application/json")
     if err != nil {
-        var zero sdktypes.AiResourcesListResult
+        var zero sdktypes.UpstreamAccountsResourcesUpdateResult
         return zero, err
     }
-    return decodeResult[sdktypes.AiResourcesListResult](raw)
+    return decodeResult[sdktypes.UpstreamAccountsResourcesUpdateResult](raw)
 }
 
-// Create
-func (a *AiApi) ResourcesCreate() (sdktypes.AiResourcesCreateResult, error) {
-    raw, err := a.client.Post(BackendApiPath("/ai/resources"), nil, nil, nil, "")
+// Verify upstream account
+func (a *AiApi) UpstreamAccountsVerify(accountId string, body sdktypes.VerifyUpstreamAccountRequest) (sdktypes.UpstreamAccountsVerifyResult, error) {
+    raw, err := a.client.Post(BackendApiPath(fmt.Sprintf("/ai/upstream_accounts/%s/verify", SerializePathParameter(accountId, PathParameterSpec{Name: "accountId", Style: "simple", Explode: false}))), body, nil, nil, "application/json")
     if err != nil {
-        var zero sdktypes.AiResourcesCreateResult
+        var zero sdktypes.UpstreamAccountsVerifyResult
         return zero, err
     }
-    return decodeResult[sdktypes.AiResourcesCreateResult](raw)
+    return decodeResult[sdktypes.UpstreamAccountsVerifyResult](raw)
 }
 
-// Update
-func (a *AiApi) ResourcesUpdate(resourceId string) (sdktypes.AiResourcesUpdateResult, error) {
-    raw, err := a.client.Put(BackendApiPath(fmt.Sprintf("/ai/resources/%s", SerializePathParameter(resourceId, PathParameterSpec{Name: "resourceId", Style: "simple", Explode: false}))), nil, nil, nil, "")
+// List upstream resource catalog
+func (a *AiApi) UpstreamResourceCatalogRetrieve() (sdktypes.UpstreamResourceCatalogRetrieveResult, error) {
+    raw, err := a.client.Get(BackendApiPath("/ai/upstream_resource_catalog"), nil, nil)
     if err != nil {
-        var zero sdktypes.AiResourcesUpdateResult
+        var zero sdktypes.UpstreamResourceCatalogRetrieveResult
         return zero, err
     }
-    return decodeResult[sdktypes.AiResourcesUpdateResult](raw)
+    return decodeResult[sdktypes.UpstreamResourceCatalogRetrieveResult](raw)
 }
 
-// Create
-func (a *AiApi) RouteExplainCreate() (sdktypes.RouteExplainCreateResult, error) {
-    raw, err := a.client.Post(BackendApiPath("/ai/route_explain"), nil, nil, nil, "")
+// List upstream suppliers
+func (a *AiApi) UpstreamSuppliersList(page *int, pageSize *int, q *string) (sdktypes.UpstreamSuppliersListResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "page", Value: func() interface{} { if page == nil { return nil }; return *page }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "q", Value: func() interface{} { if q == nil { return nil }; return *q }(), Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Get(AppendQueryString(BackendApiPath("/ai/upstream_suppliers"), query), nil, nil)
     if err != nil {
-        var zero sdktypes.RouteExplainCreateResult
+        var zero sdktypes.UpstreamSuppliersListResult
         return zero, err
     }
-    return decodeResult[sdktypes.RouteExplainCreateResult](raw)
+    return decodeResult[sdktypes.UpstreamSuppliersListResult](raw)
+}
+
+// Create upstream supplier
+func (a *AiApi) UpstreamSuppliersCreate(body sdktypes.CreateUpstreamSupplierRequest, idempotencyKey string) (sdktypes.UpstreamSuppliersCreateResult, error) {
+    headers := BuildRequestHeaders(
+        map[string]ParameterSpec{"Idempotency-Key": ParameterSpec{Value: idempotencyKey, Style: "simple", Explode: false},},
+        map[string]ParameterSpec{},
+    )
+    raw, err := a.client.Post(BackendApiPath("/ai/upstream_suppliers"), body, nil, headers, "application/json")
+    if err != nil {
+        var zero sdktypes.UpstreamSuppliersCreateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.UpstreamSuppliersCreateResult](raw)
+}
+
+// Delete upstream supplier
+func (a *AiApi) UpstreamSuppliersDelete(supplierId string, ifMatch string) (struct{}, error) {
+    headers := BuildRequestHeaders(
+        map[string]ParameterSpec{"If-Match": ParameterSpec{Value: ifMatch, Style: "simple", Explode: false},},
+        map[string]ParameterSpec{},
+    )
+    raw, err := a.client.Delete(BackendApiPath(fmt.Sprintf("/ai/upstream_suppliers/%s", SerializePathParameter(supplierId, PathParameterSpec{Name: "supplierId", Style: "simple", Explode: false}))), nil, headers)
+    if err != nil {
+        var zero struct{}
+        return zero, err
+    }
+    return decodeResult[struct{}](raw)
+}
+
+// Get upstream supplier
+func (a *AiApi) UpstreamSuppliersRetrieve(supplierId string) (sdktypes.UpstreamSuppliersRetrieveResult, error) {
+    raw, err := a.client.Get(BackendApiPath(fmt.Sprintf("/ai/upstream_suppliers/%s", SerializePathParameter(supplierId, PathParameterSpec{Name: "supplierId", Style: "simple", Explode: false}))), nil, nil)
+    if err != nil {
+        var zero sdktypes.UpstreamSuppliersRetrieveResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.UpstreamSuppliersRetrieveResult](raw)
+}
+
+// Update upstream supplier
+func (a *AiApi) UpstreamSuppliersUpdate(supplierId string, body sdktypes.UpdateUpstreamSupplierRequest, ifMatch string) (sdktypes.UpstreamSuppliersUpdateResult, error) {
+    headers := BuildRequestHeaders(
+        map[string]ParameterSpec{"If-Match": ParameterSpec{Value: ifMatch, Style: "simple", Explode: false},},
+        map[string]ParameterSpec{},
+    )
+    raw, err := a.client.Patch(BackendApiPath(fmt.Sprintf("/ai/upstream_suppliers/%s", SerializePathParameter(supplierId, PathParameterSpec{Name: "supplierId", Style: "simple", Explode: false}))), body, nil, headers, "application/json")
+    if err != nil {
+        var zero sdktypes.UpstreamSuppliersUpdateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.UpstreamSuppliersUpdateResult](raw)
+}
+
+// List upstream supplier auth methods
+func (a *AiApi) UpstreamSuppliersAuthMethodsList(supplierId string) (sdktypes.UpstreamSuppliersAuthMethodsListResult, error) {
+    raw, err := a.client.Get(BackendApiPath(fmt.Sprintf("/ai/upstream_suppliers/%s/auth_methods", SerializePathParameter(supplierId, PathParameterSpec{Name: "supplierId", Style: "simple", Explode: false}))), nil, nil)
+    if err != nil {
+        var zero sdktypes.UpstreamSuppliersAuthMethodsListResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.UpstreamSuppliersAuthMethodsListResult](raw)
+}
+
+// Update upstream supplier auth methods
+func (a *AiApi) UpstreamSuppliersAuthMethodsUpdate(supplierId string, body sdktypes.ReplaceUpstreamSupplierAuthMethodsRequest, ifMatch string) (sdktypes.UpstreamSuppliersAuthMethodsUpdateResult, error) {
+    headers := BuildRequestHeaders(
+        map[string]ParameterSpec{"If-Match": ParameterSpec{Value: ifMatch, Style: "simple", Explode: false},},
+        map[string]ParameterSpec{},
+    )
+    raw, err := a.client.Put(BackendApiPath(fmt.Sprintf("/ai/upstream_suppliers/%s/auth_methods", SerializePathParameter(supplierId, PathParameterSpec{Name: "supplierId", Style: "simple", Explode: false}))), body, nil, headers, "application/json")
+    if err != nil {
+        var zero sdktypes.UpstreamSuppliersAuthMethodsUpdateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.UpstreamSuppliersAuthMethodsUpdateResult](raw)
+}
+
+// List upstream supplier endpoints
+func (a *AiApi) UpstreamSuppliersEndpointsList(supplierId string) (sdktypes.UpstreamSuppliersEndpointsListResult, error) {
+    raw, err := a.client.Get(BackendApiPath(fmt.Sprintf("/ai/upstream_suppliers/%s/endpoints", SerializePathParameter(supplierId, PathParameterSpec{Name: "supplierId", Style: "simple", Explode: false}))), nil, nil)
+    if err != nil {
+        var zero sdktypes.UpstreamSuppliersEndpointsListResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.UpstreamSuppliersEndpointsListResult](raw)
+}
+
+// Update upstream supplier endpoints
+func (a *AiApi) UpstreamSuppliersEndpointsUpdate(supplierId string, body sdktypes.ReplaceUpstreamSupplierEndpointsRequest, ifMatch string) (sdktypes.UpstreamSuppliersEndpointsUpdateResult, error) {
+    headers := BuildRequestHeaders(
+        map[string]ParameterSpec{"If-Match": ParameterSpec{Value: ifMatch, Style: "simple", Explode: false},},
+        map[string]ParameterSpec{},
+    )
+    raw, err := a.client.Put(BackendApiPath(fmt.Sprintf("/ai/upstream_suppliers/%s/endpoints", SerializePathParameter(supplierId, PathParameterSpec{Name: "supplierId", Style: "simple", Explode: false}))), body, nil, headers, "application/json")
+    if err != nil {
+        var zero sdktypes.UpstreamSuppliersEndpointsUpdateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.UpstreamSuppliersEndpointsUpdateResult](raw)
+}
+
+// Get upstream supplier recharge
+func (a *AiApi) UpstreamSuppliersRechargeRetrieve(supplierId string) (sdktypes.UpstreamSuppliersRechargeRetrieveResult, error) {
+    raw, err := a.client.Get(BackendApiPath(fmt.Sprintf("/ai/upstream_suppliers/%s/recharge", SerializePathParameter(supplierId, PathParameterSpec{Name: "supplierId", Style: "simple", Explode: false}))), nil, nil)
+    if err != nil {
+        var zero sdktypes.UpstreamSuppliersRechargeRetrieveResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.UpstreamSuppliersRechargeRetrieveResult](raw)
+}
+
+// Create upstream supplier recharge order
+func (a *AiApi) UpstreamSuppliersRechargeOrdersCreate(supplierId string, body sdktypes.CreateUpstreamSupplierRechargeOrderRequest, idempotencyKey string) (sdktypes.UpstreamSuppliersRechargeOrdersCreateResult, error) {
+    headers := BuildRequestHeaders(
+        map[string]ParameterSpec{"Idempotency-Key": ParameterSpec{Value: idempotencyKey, Style: "simple", Explode: false},},
+        map[string]ParameterSpec{},
+    )
+    raw, err := a.client.Post(BackendApiPath(fmt.Sprintf("/ai/upstream_suppliers/%s/recharge/orders", SerializePathParameter(supplierId, PathParameterSpec{Name: "supplierId", Style: "simple", Explode: false}))), body, nil, headers, "application/json")
+    if err != nil {
+        var zero sdktypes.UpstreamSuppliersRechargeOrdersCreateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.UpstreamSuppliersRechargeOrdersCreateResult](raw)
+}
+
+// Get upstream supplier recharge order
+func (a *AiApi) UpstreamSuppliersRechargeOrdersRetrieve(supplierId string, orderId string) (sdktypes.UpstreamSuppliersRechargeOrdersRetrieveResult, error) {
+    raw, err := a.client.Get(BackendApiPath(fmt.Sprintf("/ai/upstream_suppliers/%s/recharge/orders/%s", SerializePathParameter(supplierId, PathParameterSpec{Name: "supplierId", Style: "simple", Explode: false}), SerializePathParameter(orderId, PathParameterSpec{Name: "orderId", Style: "simple", Explode: false}))), nil, nil)
+    if err != nil {
+        var zero sdktypes.UpstreamSuppliersRechargeOrdersRetrieveResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.UpstreamSuppliersRechargeOrdersRetrieveResult](raw)
+}
+
+// List upstream supplier resources
+func (a *AiApi) UpstreamSuppliersResourcesList(supplierId string) (sdktypes.UpstreamSuppliersResourcesListResult, error) {
+    raw, err := a.client.Get(BackendApiPath(fmt.Sprintf("/ai/upstream_suppliers/%s/resources", SerializePathParameter(supplierId, PathParameterSpec{Name: "supplierId", Style: "simple", Explode: false}))), nil, nil)
+    if err != nil {
+        var zero sdktypes.UpstreamSuppliersResourcesListResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.UpstreamSuppliersResourcesListResult](raw)
+}
+
+// Update upstream supplier resources
+func (a *AiApi) UpstreamSuppliersResourcesUpdate(supplierId string, body sdktypes.ReplaceUpstreamSupplierResourcesRequest, ifMatch string) (sdktypes.UpstreamSuppliersResourcesUpdateResult, error) {
+    headers := BuildRequestHeaders(
+        map[string]ParameterSpec{"If-Match": ParameterSpec{Value: ifMatch, Style: "simple", Explode: false},},
+        map[string]ParameterSpec{},
+    )
+    raw, err := a.client.Put(BackendApiPath(fmt.Sprintf("/ai/upstream_suppliers/%s/resources", SerializePathParameter(supplierId, PathParameterSpec{Name: "supplierId", Style: "simple", Explode: false}))), body, nil, headers, "application/json")
+    if err != nil {
+        var zero sdktypes.UpstreamSuppliersResourcesUpdateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.UpstreamSuppliersResourcesUpdateResult](raw)
 }
 
 type PathParameterSpec struct {
@@ -616,7 +1056,92 @@ func EncodeQueryValue(value string, allowReserved bool) string {
 }
 
 
+type ParameterSpec struct {
+    Value       interface{}
+    Style       string
+    Explode     bool
+    ContentType string
+}
 
+func BuildRequestHeaders(headers map[string]ParameterSpec, cookies map[string]ParameterSpec) map[string]string {
+    requestHeaders := map[string]string{}
+    for name, parameter := range headers {
+        if serialized, ok := SerializeParameterValue(parameter); ok {
+            requestHeaders[name] = serialized
+        }
+    }
+
+    if cookieHeader := BuildCookieHeader(cookies); cookieHeader != "" {
+        if existing, ok := requestHeaders["Cookie"]; ok && existing != "" {
+            requestHeaders["Cookie"] = existing + "; " + cookieHeader
+        } else {
+            requestHeaders["Cookie"] = cookieHeader
+        }
+    }
+
+    if len(requestHeaders) == 0 {
+        return nil
+    }
+    return requestHeaders
+}
+
+func BuildCookieHeader(cookies map[string]ParameterSpec) string {
+    pairs := make([]string, 0, len(cookies))
+    for name, parameter := range cookies {
+        if serialized, ok := SerializeParameterValue(parameter); ok {
+            pairs = append(pairs, url.QueryEscape(name)+"="+url.QueryEscape(serialized))
+        }
+    }
+    return strings.Join(pairs, "; ")
+}
+
+func SerializeParameterValue(parameter ParameterSpec) (string, bool) {
+    value := parameter.Value
+    if value == nil {
+        return "", false
+    }
+    if parameter.ContentType != "" {
+        encoded, _ := json.Marshal(value)
+        return string(encoded), true
+    }
+    switch typed := value.(type) {
+    case string:
+        return typed, true
+    case fmt.Stringer:
+        return typed.String(), true
+    case []string:
+        return strings.Join(typed, ","), true
+    case []int:
+        values := make([]string, 0, len(typed))
+        for _, item := range typed {
+            values = append(values, fmt.Sprint(item))
+        }
+        return strings.Join(values, ","), true
+    case map[string]string:
+        return SerializeHeaderObject(stringMapToInterface(typed), parameter.Explode), true
+    case map[string]int:
+        return SerializeHeaderObject(intMapToInterface(typed), parameter.Explode), true
+    case map[string]interface{}:
+        return SerializeHeaderObject(typed, parameter.Explode), true
+    default:
+        return fmt.Sprint(value), true
+    }
+}
+
+func SerializeHeaderObject(values map[string]interface{}, explode bool) string {
+    serialized := make([]string, 0, len(values)*2)
+    for key, value := range values {
+        if value == nil {
+            continue
+        }
+        if explode {
+            serialized = append(serialized, key+"="+fmt.Sprint(value))
+        } else {
+            serialized = append(serialized, key, fmt.Sprint(value))
+        }
+    }
+    return strings.Join(serialized, ",")
+}
 func stringSliceToInterface(values []string) []interface{} {
     result := make([]interface{}, 0, len(values))
     for _, value := range values {

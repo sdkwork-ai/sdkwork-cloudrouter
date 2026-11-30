@@ -67,11 +67,19 @@ Implemented in `sdkwork-iam`:
   program surfaces, so a WeChat Pay account whose `metadata.appId` differs from
   the bound channel AppID cannot be saved.
 
-**Remaining contract.** Full OAuth **login** (`resolve_oauth_login_user`) still
-resolves the IAM-owned integration: the authorization state carries the runtime
-app but not its environment, so wiring it needs a state-field change rather than
-a resolver swap. The anonymous cashier link still resolves tenant-wide because
-its capability token carries no deploy application id.
+**State (2026-11-30).** Full WeChat OAuth **login** also resolves the Deploy
+binding through `..._for_runtime_app` (it carries the session environment), so
+the openid used for login matches the app's bound official account. A signed-in
+browser authorizing an openid linked to another IAM user now receives
+`409 iam_oauth_account_link_conflict` instead of being switched; an unlinked
+openid authorized by a signed-in user is bound to that user.
+
+**Remaining contract.** The anonymous cashier capability token carries no deploy
+application id. Its OAuth now uses the tenant's single active WeChat Pay
+account's `metadata.appId` (pinned in `WECHAT_APP_COOKIE`) so the openid matches
+the merchant AppID even with several official accounts; with two or more active
+WeChat Pay accounts it still falls back to the tenant-wide binding until the
+token or payment-account routing is app/environment-scoped.
 
 **Verification:** `cargo test -p sdkwork-iam-web-adapter --lib`,
 `cargo test -p sdkwork-routes-iam-app-api --lib`, and the App Center suite

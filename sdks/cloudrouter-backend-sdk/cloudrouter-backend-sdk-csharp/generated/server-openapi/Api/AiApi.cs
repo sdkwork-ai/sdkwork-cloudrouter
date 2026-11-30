@@ -16,312 +16,737 @@ namespace Sdkwork.CloudRouter.Backend.Api
         }
 
         /// <summary>
-        /// List
+        /// List collection categories
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.ChannelGroupsListResult?> ChannelGroupsListAsync()
-        {
-            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.ChannelGroupsListResult>(ApiPaths.BackendPath("/ai/channel_groups"));
-        }
-
-        /// <summary>
-        /// Create
-        /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.ChannelGroupsCreateResult?> ChannelGroupsCreateAsync()
-        {
-            return await _client.PostAsync<Sdkwork.CloudRouter.Backend.Models.ChannelGroupsCreateResult>(ApiPaths.BackendPath("/ai/channel_groups"), null);
-        }
-
-        /// <summary>
-        /// Delete
-        /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.ChannelGroupsDeleteResult?> ChannelGroupsDeleteAsync(string channelGroupId)
-        {
-            return await _client.DeleteAsync<Sdkwork.CloudRouter.Backend.Models.ChannelGroupsDeleteResult>(ApiPaths.BackendPath($"/ai/channel_groups/{SerializePathParameter(channelGroupId, new PathParameterSpec("channelGroupId", "simple", false))}"));
-        }
-
-        /// <summary>
-        /// Update
-        /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.ChannelGroupsUpdateResult?> ChannelGroupsUpdateAsync(string channelGroupId)
-        {
-            return await _client.PatchAsync<Sdkwork.CloudRouter.Backend.Models.ChannelGroupsUpdateResult>(ApiPaths.BackendPath($"/ai/channel_groups/{SerializePathParameter(channelGroupId, new PathParameterSpec("channelGroupId", "simple", false))}"), null);
-        }
-
-        /// <summary>
-        /// List
-        /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.ChannelGroupsChannelBindingsListResult?> ChannelGroupsBindingsListAsync(string channelGroupId)
-        {
-            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.ChannelGroupsChannelBindingsListResult>(ApiPaths.BackendPath($"/ai/channel_groups/{SerializePathParameter(channelGroupId, new PathParameterSpec("channelGroupId", "simple", false))}/channel_bindings"));
-        }
-
-        /// <summary>
-        /// Update
-        /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.ChannelGroupsChannelBindingsUpdateResult?> ChannelGroupsBindingsUpdateAsync(string channelGroupId)
-        {
-            return await _client.PutAsync<Sdkwork.CloudRouter.Backend.Models.ChannelGroupsChannelBindingsUpdateResult>(ApiPaths.BackendPath($"/ai/channel_groups/{SerializePathParameter(channelGroupId, new PathParameterSpec("channelGroupId", "simple", false))}/channel_bindings"), null);
-        }
-
-        /// <summary>
-        /// Retrieve
-        /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.ChannelGroupsRouteExplainRetrieveResult?> ChannelGroupsRouteExplainRetrieveAsync(string channelGroupId)
-        {
-            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.ChannelGroupsRouteExplainRetrieveResult>(ApiPaths.BackendPath($"/ai/channel_groups/{SerializePathParameter(channelGroupId, new PathParameterSpec("channelGroupId", "simple", false))}/route_explain"));
-        }
-
-        /// <summary>
-        /// List
-        /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.ModelMappingOptionsListResult?> ModelMappingOptionsListAsync()
-        {
-            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.ModelMappingOptionsListResult>(ApiPaths.BackendPath("/ai/model_mapping_options"));
-        }
-
-        /// <summary>
-        /// List
-        /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.ModelMappingsListResult?> ModelMappingsListAsync()
-        {
-            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.ModelMappingsListResult>(ApiPaths.BackendPath("/ai/model_mappings"));
-        }
-
-        /// <summary>
-        /// Create
-        /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.ModelMappingsCreateResult?> ModelMappingsCreateAsync()
-        {
-            return await _client.PostAsync<Sdkwork.CloudRouter.Backend.Models.ModelMappingsCreateResult>(ApiPaths.BackendPath("/ai/model_mappings"), null);
-        }
-
-        /// <summary>
-        /// Replace
-        /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.ModelMappingsReplaceResult?> ModelMappingsReplaceAsync()
-        {
-            return await _client.PutAsync<Sdkwork.CloudRouter.Backend.Models.ModelMappingsReplaceResult>(ApiPaths.BackendPath("/ai/model_mappings"), null);
-        }
-
-        /// <summary>
-        /// Create
-        /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.ModelMappingsResolveCreateResult?> ModelMappingsResolveCreateAsync()
-        {
-            return await _client.PostAsync<Sdkwork.CloudRouter.Backend.Models.ModelMappingsResolveCreateResult>(ApiPaths.BackendPath("/ai/model_mappings/resolve"), null);
-        }
-
-        /// <summary>
-        /// Delete
-        /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.ModelMappingsDeleteResult?> ModelMappingsDeleteAsync(string mappingId)
-        {
-            return await _client.DeleteAsync<Sdkwork.CloudRouter.Backend.Models.ModelMappingsDeleteResult>(ApiPaths.BackendPath($"/ai/model_mappings/{SerializePathParameter(mappingId, new PathParameterSpec("mappingId", "simple", false))}"));
-        }
-
-        /// <summary>
-        /// Update
-        /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.ModelMappingsUpdateResult?> ModelMappingsUpdateAsync(string mappingId)
-        {
-            return await _client.PatchAsync<Sdkwork.CloudRouter.Backend.Models.ModelMappingsUpdateResult>(ApiPaths.BackendPath($"/ai/model_mappings/{SerializePathParameter(mappingId, new PathParameterSpec("mappingId", "simple", false))}"), null);
-        }
-
-        /// <summary>
-        /// List
-        /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.ModelRankingsListResult?> ModelRankingsListAsync(string? rankScope = null, string? vendorCode = null, string? modality = null, string? q = null, int? pageSize = null)
+        public async Task<Sdkwork.CloudRouter.Backend.Models.CollectionCategoriesListResult?> CollectionCategoriesListAsync(string? collectionKind = null, string? status = null, string? q = null, int? page = null, int? pageSize = null)
         {
             var queryString = BuildQueryString(new[]
             {
-                new QueryParameterSpec("rank_scope", rankScope, "form", true, false, null),
-                new QueryParameterSpec("vendor_code", vendorCode, "form", true, false, null),
-                new QueryParameterSpec("modality", modality, "form", true, false, null),
+                new QueryParameterSpec("collection_kind", collectionKind, "form", true, false, null),
+                new QueryParameterSpec("status", status, "form", true, false, null),
                 new QueryParameterSpec("q", q, "form", true, false, null),
+                new QueryParameterSpec("page", page, "form", true, false, null),
                 new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
             });
-            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.ModelRankingsListResult>(ApiPaths.AppendQueryString(ApiPaths.BackendPath("/ai/model_rankings"), queryString));
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.CollectionCategoriesListResult>(ApiPaths.AppendQueryString(ApiPaths.BackendPath("/ai/collection_categories"), queryString));
         }
 
         /// <summary>
-        /// List
+        /// Create collection category
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.ModelRankingsJobsListResult?> ModelRankingsJobsListAsync(string? rankScope = null, int? pageSize = null)
+        public async Task<Sdkwork.CloudRouter.Backend.Models.CollectionCategoriesCreateResult?> CollectionCategoriesCreateAsync(Sdkwork.CloudRouter.Backend.Models.AiCollectionCategoryCreateRequest body)
+        {
+            return await _client.PostAsync<Sdkwork.CloudRouter.Backend.Models.CollectionCategoriesCreateResult>(ApiPaths.BackendPath("/ai/collection_categories"), body, null, null, "application/json");
+        }
+
+        /// <summary>
+        /// Initialize collection categories
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.CollectionCategoriesDefaultsCreateResult?> CollectionCategoriesDefaultsCreateAsync()
+        {
+            return await _client.PostAsync<Sdkwork.CloudRouter.Backend.Models.CollectionCategoriesDefaultsCreateResult>(ApiPaths.BackendPath("/ai/collection_categories/defaults"), null);
+        }
+
+        /// <summary>
+        /// Delete collection category
+        /// </summary>
+        public async Task CollectionCategoriesDeleteAsync(string categoryId)
+        {
+            await _client.DeleteAsync<object>(ApiPaths.BackendPath($"/ai/collection_categories/{SerializePathParameter(categoryId, new PathParameterSpec("categoryId", "simple", false))}"));
+        }
+
+        /// <summary>
+        /// Update collection category
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.CollectionCategoriesUpdateResult?> CollectionCategoriesUpdateAsync(string categoryId, Sdkwork.CloudRouter.Backend.Models.AiCollectionCategoryUpdateRequest body)
+        {
+            return await _client.PatchAsync<Sdkwork.CloudRouter.Backend.Models.CollectionCategoriesUpdateResult>(ApiPaths.BackendPath($"/ai/collection_categories/{SerializePathParameter(categoryId, new PathParameterSpec("categoryId", "simple", false))}"), body, null, null, "application/json");
+        }
+
+        /// <summary>
+        /// List collections
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.CollectionsListResult?> CollectionsListAsync(string? collectionKind = null, string? categoryId = null, string? publishStatus = null, string? status = null, bool? featured = null, string? q = null, int? page = null, int? pageSize = null)
         {
             var queryString = BuildQueryString(new[]
             {
-                new QueryParameterSpec("rank_scope", rankScope, "form", true, false, null),
+                new QueryParameterSpec("collection_kind", collectionKind, "form", true, false, null),
+                new QueryParameterSpec("category_id", categoryId, "form", true, false, null),
+                new QueryParameterSpec("publish_status", publishStatus, "form", true, false, null),
+                new QueryParameterSpec("status", status, "form", true, false, null),
+                new QueryParameterSpec("featured", featured, "form", true, false, null),
+                new QueryParameterSpec("q", q, "form", true, false, null),
+                new QueryParameterSpec("page", page, "form", true, false, null),
                 new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
             });
-            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.ModelRankingsJobsListResult>(ApiPaths.AppendQueryString(ApiPaths.BackendPath("/ai/model_rankings/jobs"), queryString));
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.CollectionsListResult>(ApiPaths.AppendQueryString(ApiPaths.BackendPath("/ai/collections"), queryString));
         }
 
         /// <summary>
-        /// Refresh
+        /// Create collection
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.ModelRankingsRefreshResult?> ModelRankingsRefreshAsync()
+        public async Task<Sdkwork.CloudRouter.Backend.Models.CollectionsCreateResult?> CollectionsCreateAsync(Sdkwork.CloudRouter.Backend.Models.AiCollectionCreateRequest body)
         {
-            return await _client.PostAsync<Sdkwork.CloudRouter.Backend.Models.ModelRankingsRefreshResult>(ApiPaths.BackendPath("/ai/model_rankings/refresh"), null);
+            return await _client.PostAsync<Sdkwork.CloudRouter.Backend.Models.CollectionsCreateResult>(ApiPaths.BackendPath("/ai/collections"), body, null, null, "application/json");
         }
 
         /// <summary>
-        /// Retrieve
+        /// Delete collection
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.ModelRankingsStatusRetrieveResult?> ModelRankingsStatusRetrieveAsync(int? page = null, int? pageSize = null, string? q = null, string? billingMeter = null, List<string>? vendorCodes = null, List<string>? modalities = null, List<string>? capabilities = null, List<string>? categories = null, List<string>? groups = null)
+        public async Task CollectionsDeleteAsync(string collectionId)
+        {
+            await _client.DeleteAsync<object>(ApiPaths.BackendPath($"/ai/collections/{SerializePathParameter(collectionId, new PathParameterSpec("collectionId", "simple", false))}"));
+        }
+
+        /// <summary>
+        /// Get collection
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.CollectionsRetrieveResult?> CollectionsRetrieveAsync(string collectionId)
+        {
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.CollectionsRetrieveResult>(ApiPaths.BackendPath($"/ai/collections/{SerializePathParameter(collectionId, new PathParameterSpec("collectionId", "simple", false))}"));
+        }
+
+        /// <summary>
+        /// Update collection
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.CollectionsUpdateResult?> CollectionsUpdateAsync(string collectionId, Sdkwork.CloudRouter.Backend.Models.AiCollectionUpdateRequest body)
+        {
+            return await _client.PatchAsync<Sdkwork.CloudRouter.Backend.Models.CollectionsUpdateResult>(ApiPaths.BackendPath($"/ai/collections/{SerializePathParameter(collectionId, new PathParameterSpec("collectionId", "simple", false))}"), body, null, null, "application/json");
+        }
+
+        /// <summary>
+        /// Replace collection items
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.CollectionsItemsUpdateResult?> CollectionsItemsUpdateAsync(string collectionId, Sdkwork.CloudRouter.Backend.Models.AiCollectionItemsReplaceRequest body)
+        {
+            return await _client.PutAsync<Sdkwork.CloudRouter.Backend.Models.CollectionsItemsUpdateResult>(ApiPaths.BackendPath($"/ai/collections/{SerializePathParameter(collectionId, new PathParameterSpec("collectionId", "simple", false))}/items"), body, null, null, "application/json");
+        }
+
+        /// <summary>
+        /// List collection releases
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.CollectionsReleasesListResult?> CollectionsReleasesListAsync(string collectionId, int? page = null, int? pageSize = null)
+        {
+            var queryString = BuildQueryString(new[]
+            {
+                new QueryParameterSpec("page", page, "form", true, false, null),
+                new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
+            });
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.CollectionsReleasesListResult>(ApiPaths.AppendQueryString(ApiPaths.BackendPath($"/ai/collections/{SerializePathParameter(collectionId, new PathParameterSpec("collectionId", "simple", false))}/releases"), queryString));
+        }
+
+        /// <summary>
+        /// Update collection status
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.CollectionsStatusUpdateResult?> CollectionsStatusUpdateAsync(string collectionId, Sdkwork.CloudRouter.Backend.Models.AiCollectionStatusUpdateRequest body)
+        {
+            return await _client.PutAsync<Sdkwork.CloudRouter.Backend.Models.CollectionsStatusUpdateResult>(ApiPaths.BackendPath($"/ai/collections/{SerializePathParameter(collectionId, new PathParameterSpec("collectionId", "simple", false))}/status"), body, null, null, "application/json");
+        }
+
+        /// <summary>
+        /// List plugin categories
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.PluginCategoriesListResult?> PluginCategoriesListAsync()
+        {
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.PluginCategoriesListResult>(ApiPaths.BackendPath("/ai/plugin_categories"));
+        }
+
+        /// <summary>
+        /// Upsert plugin category
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.PluginCategoriesCreateResult?> PluginCategoriesCreateAsync()
+        {
+            return await _client.PostAsync<Sdkwork.CloudRouter.Backend.Models.PluginCategoriesCreateResult>(ApiPaths.BackendPath("/ai/plugin_categories"), null);
+        }
+
+        /// <summary>
+        /// List plugins
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.PluginsListResult?> PluginsListAsync()
+        {
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.PluginsListResult>(ApiPaths.BackendPath("/ai/plugins"));
+        }
+
+        /// <summary>
+        /// Create plugin
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.PluginsCreateResult?> PluginsCreateAsync()
+        {
+            return await _client.PostAsync<Sdkwork.CloudRouter.Backend.Models.PluginsCreateResult>(ApiPaths.BackendPath("/ai/plugins"), null);
+        }
+
+        /// <summary>
+        /// Delete plugin
+        /// </summary>
+        public async Task PluginsDeleteAsync(string pluginKey)
+        {
+            await _client.DeleteAsync<object>(ApiPaths.BackendPath($"/ai/plugins/{SerializePathParameter(pluginKey, new PathParameterSpec("pluginKey", "simple", false))}"));
+        }
+
+        /// <summary>
+        /// Update plugin
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.PluginsUpdateResult?> PluginsUpdateAsync(string pluginKey)
+        {
+            return await _client.PutAsync<Sdkwork.CloudRouter.Backend.Models.PluginsUpdateResult>(ApiPaths.BackendPath($"/ai/plugins/{SerializePathParameter(pluginKey, new PathParameterSpec("pluginKey", "simple", false))}"), null);
+        }
+
+        /// <summary>
+        /// List skill capabilities
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.SkillCapabilitiesListResult?> SkillCapabilitiesListAsync()
+        {
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.SkillCapabilitiesListResult>(ApiPaths.BackendPath("/ai/skill_capabilities"));
+        }
+
+        /// <summary>
+        /// Create skill capability
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.SkillCapabilitiesCreateResult?> SkillCapabilitiesCreateAsync()
+        {
+            return await _client.PostAsync<Sdkwork.CloudRouter.Backend.Models.SkillCapabilitiesCreateResult>(ApiPaths.BackendPath("/ai/skill_capabilities"), null);
+        }
+
+        /// <summary>
+        /// Update skill capability
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.SkillCapabilitiesUpdateResult?> SkillCapabilitiesUpdateAsync(string capabilityId)
+        {
+            return await _client.PatchAsync<Sdkwork.CloudRouter.Backend.Models.SkillCapabilitiesUpdateResult>(ApiPaths.BackendPath($"/ai/skill_capabilities/{SerializePathParameter(capabilityId, new PathParameterSpec("capabilityId", "simple", false))}"), null);
+        }
+
+        /// <summary>
+        /// List managed skill categories
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.SkillsSkillCategoriesListResult?> SkillsCategoriesListAsync()
+        {
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.SkillsSkillCategoriesListResult>(ApiPaths.BackendPath("/ai/skill_categories"));
+        }
+
+        /// <summary>
+        /// Create skill category
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.SkillCategoriesCreateResult?> SkillCategoriesCreateAsync()
+        {
+            return await _client.PostAsync<Sdkwork.CloudRouter.Backend.Models.SkillCategoriesCreateResult>(ApiPaths.BackendPath("/ai/skill_categories"), null);
+        }
+
+        /// <summary>
+        /// Update skill category
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.SkillCategoriesUpdateResult?> SkillCategoriesUpdateAsync(string categoryId)
+        {
+            return await _client.PatchAsync<Sdkwork.CloudRouter.Backend.Models.SkillCategoriesUpdateResult>(ApiPaths.BackendPath($"/ai/skill_categories/{SerializePathParameter(categoryId, new PathParameterSpec("categoryId", "simple", false))}"), null);
+        }
+
+        /// <summary>
+        /// List managed skill packages
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.SkillsSkillPackagesListResult?> SkillsPackagesListAsync()
+        {
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.SkillsSkillPackagesListResult>(ApiPaths.BackendPath("/ai/skill_packages"));
+        }
+
+        /// <summary>
+        /// Create skill package
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.SkillPackagesCreateResult?> SkillPackagesCreateAsync()
+        {
+            return await _client.PostAsync<Sdkwork.CloudRouter.Backend.Models.SkillPackagesCreateResult>(ApiPaths.BackendPath("/ai/skill_packages"), null);
+        }
+
+        /// <summary>
+        /// Delete skill package
+        /// </summary>
+        public async Task SkillPackagesDeleteAsync(string packageId)
+        {
+            await _client.DeleteAsync<object>(ApiPaths.BackendPath($"/ai/skill_packages/{SerializePathParameter(packageId, new PathParameterSpec("packageId", "simple", false))}"));
+        }
+
+        /// <summary>
+        /// Update skill package
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.SkillPackagesUpdateResult?> SkillPackagesUpdateAsync(string packageId)
+        {
+            return await _client.PatchAsync<Sdkwork.CloudRouter.Backend.Models.SkillPackagesUpdateResult>(ApiPaths.BackendPath($"/ai/skill_packages/{SerializePathParameter(packageId, new PathParameterSpec("packageId", "simple", false))}"), null);
+        }
+
+        /// <summary>
+        /// List package artifacts
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.SkillPackagesArtifactsListResult?> SkillPackagesArtifactsListAsync(string packageId)
+        {
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.SkillPackagesArtifactsListResult>(ApiPaths.BackendPath($"/ai/skill_packages/{SerializePathParameter(packageId, new PathParameterSpec("packageId", "simple", false))}/artifacts"));
+        }
+
+        /// <summary>
+        /// Create skill artifact
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.SkillPackagesArtifactsCreateResult?> SkillPackagesArtifactsCreateAsync(string packageId)
+        {
+            return await _client.PostAsync<Sdkwork.CloudRouter.Backend.Models.SkillPackagesArtifactsCreateResult>(ApiPaths.BackendPath($"/ai/skill_packages/{SerializePathParameter(packageId, new PathParameterSpec("packageId", "simple", false))}/artifacts"), null);
+        }
+
+        /// <summary>
+        /// List upstream account groups
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountGroupsListResult?> UpstreamAccountGroupsListAsync(int? page = null, int? pageSize = null, string? q = null)
         {
             var queryString = BuildQueryString(new[]
             {
                 new QueryParameterSpec("page", page, "form", true, false, null),
                 new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
                 new QueryParameterSpec("q", q, "form", true, false, null),
-                new QueryParameterSpec("billing_meter", billingMeter, "form", true, false, null),
-                new QueryParameterSpec("vendor_codes", vendorCodes, "form", false, false, null),
-                new QueryParameterSpec("modalities", modalities, "form", false, false, null),
-                new QueryParameterSpec("capabilities", capabilities, "form", false, false, null),
-                new QueryParameterSpec("categories", categories, "form", false, false, null),
-                new QueryParameterSpec("groups", groups, "form", false, false, null),
             });
-            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.ModelRankingsStatusRetrieveResult>(ApiPaths.AppendQueryString(ApiPaths.BackendPath("/ai/model_rankings/status"), queryString));
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountGroupsListResult>(ApiPaths.AppendQueryString(ApiPaths.BackendPath("/ai/upstream_account_groups"), queryString));
         }
 
         /// <summary>
-        /// List
+        /// Create upstream account group
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.ModelVendorsListResult?> ModelVendorsListAsync()
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountGroupsCreateResult?> UpstreamAccountGroupsCreateAsync(Sdkwork.CloudRouter.Backend.Models.CreateUpstreamAccountGroupRequest body, string idempotencyKey)
         {
-            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.ModelVendorsListResult>(ApiPaths.BackendPath("/ai/model_vendors"));
+            var requestHeaders = BuildRequestHeaders(
+                new Dictionary<string, HeaderParameterSpec>
+                {
+                    ["Idempotency-Key"] = new HeaderParameterSpec(idempotencyKey, "simple", false, null),
+                },
+                new Dictionary<string, HeaderParameterSpec>()
+            );
+            return await _client.PostAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountGroupsCreateResult>(ApiPaths.BackendPath("/ai/upstream_account_groups"), body, null, requestHeaders, "application/json");
         }
 
         /// <summary>
-        /// Create
+        /// Delete upstream account group
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.ModelVendorsCreateResult?> ModelVendorsCreateAsync()
+        public async Task UpstreamAccountGroupsDeleteAsync(string accountGroupId, string ifMatch)
         {
-            return await _client.PostAsync<Sdkwork.CloudRouter.Backend.Models.ModelVendorsCreateResult>(ApiPaths.BackendPath("/ai/model_vendors"), null);
+            var requestHeaders = BuildRequestHeaders(
+                new Dictionary<string, HeaderParameterSpec>
+                {
+                    ["If-Match"] = new HeaderParameterSpec(ifMatch, "simple", false, null),
+                },
+                new Dictionary<string, HeaderParameterSpec>()
+            );
+            await _client.DeleteAsync<object>(ApiPaths.BackendPath($"/ai/upstream_account_groups/{SerializePathParameter(accountGroupId, new PathParameterSpec("accountGroupId", "simple", false))}"), null, requestHeaders);
         }
 
         /// <summary>
-        /// List
+        /// Get upstream account group
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.ModelsListResult?> ModelsListAsync(int? page = null, int? pageSize = null, string? q = null, string? billingMeter = null, List<string>? vendorCodes = null, List<string>? modalities = null, List<string>? capabilities = null, List<string>? categories = null, List<string>? groups = null)
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountGroupsRetrieveResult?> UpstreamAccountGroupsRetrieveAsync(string accountGroupId)
+        {
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountGroupsRetrieveResult>(ApiPaths.BackendPath($"/ai/upstream_account_groups/{SerializePathParameter(accountGroupId, new PathParameterSpec("accountGroupId", "simple", false))}"));
+        }
+
+        /// <summary>
+        /// Update upstream account group
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountGroupsUpdateResult?> UpstreamAccountGroupsUpdateAsync(string accountGroupId, Sdkwork.CloudRouter.Backend.Models.UpdateUpstreamAccountGroupRequest body, string ifMatch)
+        {
+            var requestHeaders = BuildRequestHeaders(
+                new Dictionary<string, HeaderParameterSpec>
+                {
+                    ["If-Match"] = new HeaderParameterSpec(ifMatch, "simple", false, null),
+                },
+                new Dictionary<string, HeaderParameterSpec>()
+            );
+            return await _client.PatchAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountGroupsUpdateResult>(ApiPaths.BackendPath($"/ai/upstream_account_groups/{SerializePathParameter(accountGroupId, new PathParameterSpec("accountGroupId", "simple", false))}"), body, null, requestHeaders, "application/json");
+        }
+
+        /// <summary>
+        /// List upstream account group members
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountGroupsMembersListResult?> UpstreamAccountGroupsMembersListAsync(string accountGroupId)
+        {
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountGroupsMembersListResult>(ApiPaths.BackendPath($"/ai/upstream_account_groups/{SerializePathParameter(accountGroupId, new PathParameterSpec("accountGroupId", "simple", false))}/members"));
+        }
+
+        /// <summary>
+        /// Update upstream account group members
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountGroupsMembersUpdateResult?> UpstreamAccountGroupsMembersUpdateAsync(string accountGroupId, Sdkwork.CloudRouter.Backend.Models.ReplaceUpstreamAccountGroupMembersRequest body, string ifMatch)
+        {
+            var requestHeaders = BuildRequestHeaders(
+                new Dictionary<string, HeaderParameterSpec>
+                {
+                    ["If-Match"] = new HeaderParameterSpec(ifMatch, "simple", false, null),
+                },
+                new Dictionary<string, HeaderParameterSpec>()
+            );
+            return await _client.PutAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountGroupsMembersUpdateResult>(ApiPaths.BackendPath($"/ai/upstream_account_groups/{SerializePathParameter(accountGroupId, new PathParameterSpec("accountGroupId", "simple", false))}/members"), body, null, requestHeaders, "application/json");
+        }
+
+        /// <summary>
+        /// List upstream account group prices
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountGroupsPricesListResult?> UpstreamAccountGroupsPricesListAsync(string accountGroupId)
+        {
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountGroupsPricesListResult>(ApiPaths.BackendPath($"/ai/upstream_account_groups/{SerializePathParameter(accountGroupId, new PathParameterSpec("accountGroupId", "simple", false))}/prices"));
+        }
+
+        /// <summary>
+        /// Update upstream account group prices
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountGroupsPricesUpdateResult?> UpstreamAccountGroupsPricesUpdateAsync(string accountGroupId, Sdkwork.CloudRouter.Backend.Models.ReplaceUpstreamAccountGroupResourcePricesRequest body, string ifMatch)
+        {
+            var requestHeaders = BuildRequestHeaders(
+                new Dictionary<string, HeaderParameterSpec>
+                {
+                    ["If-Match"] = new HeaderParameterSpec(ifMatch, "simple", false, null),
+                },
+                new Dictionary<string, HeaderParameterSpec>()
+            );
+            return await _client.PutAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountGroupsPricesUpdateResult>(ApiPaths.BackendPath($"/ai/upstream_account_groups/{SerializePathParameter(accountGroupId, new PathParameterSpec("accountGroupId", "simple", false))}/prices"), body, null, requestHeaders, "application/json");
+        }
+
+        /// <summary>
+        /// List upstream account group resources
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountGroupsResourcesListResult?> UpstreamAccountGroupsResourcesListAsync(string accountGroupId)
+        {
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountGroupsResourcesListResult>(ApiPaths.BackendPath($"/ai/upstream_account_groups/{SerializePathParameter(accountGroupId, new PathParameterSpec("accountGroupId", "simple", false))}/resources"));
+        }
+
+        /// <summary>
+        /// Update upstream account group resources
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountGroupsResourcesUpdateResult?> UpstreamAccountGroupsResourcesUpdateAsync(string accountGroupId, Sdkwork.CloudRouter.Backend.Models.ReplaceUpstreamAccountGroupResourcesRequest body, string ifMatch)
+        {
+            var requestHeaders = BuildRequestHeaders(
+                new Dictionary<string, HeaderParameterSpec>
+                {
+                    ["If-Match"] = new HeaderParameterSpec(ifMatch, "simple", false, null),
+                },
+                new Dictionary<string, HeaderParameterSpec>()
+            );
+            return await _client.PutAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountGroupsResourcesUpdateResult>(ApiPaths.BackendPath($"/ai/upstream_account_groups/{SerializePathParameter(accountGroupId, new PathParameterSpec("accountGroupId", "simple", false))}/resources"), body, null, requestHeaders, "application/json");
+        }
+
+        /// <summary>
+        /// Explain upstream account group route
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountGroupsExplainResult?> UpstreamAccountGroupsExplainAsync(string accountGroupId, Sdkwork.CloudRouter.Backend.Models.ExplainUpstreamAccountGroupRouteRequest body)
+        {
+            return await _client.PostAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountGroupsExplainResult>(ApiPaths.BackendPath($"/ai/upstream_account_groups/{SerializePathParameter(accountGroupId, new PathParameterSpec("accountGroupId", "simple", false))}/route_explain"), body, null, null, "application/json");
+        }
+
+        /// <summary>
+        /// List upstream accounts
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountsListResult?> UpstreamAccountsListAsync(int? page = null, int? pageSize = null, string? q = null)
         {
             var queryString = BuildQueryString(new[]
             {
                 new QueryParameterSpec("page", page, "form", true, false, null),
                 new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
                 new QueryParameterSpec("q", q, "form", true, false, null),
-                new QueryParameterSpec("billing_meter", billingMeter, "form", true, false, null),
-                new QueryParameterSpec("vendor_codes", vendorCodes, "form", false, false, null),
-                new QueryParameterSpec("modalities", modalities, "form", false, false, null),
-                new QueryParameterSpec("capabilities", capabilities, "form", false, false, null),
-                new QueryParameterSpec("categories", categories, "form", false, false, null),
-                new QueryParameterSpec("groups", groups, "form", false, false, null),
             });
-            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.ModelsListResult>(ApiPaths.AppendQueryString(ApiPaths.BackendPath("/ai/models"), queryString));
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountsListResult>(ApiPaths.AppendQueryString(ApiPaths.BackendPath("/ai/upstream_accounts"), queryString));
         }
 
         /// <summary>
-        /// Create
+        /// Create upstream account
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.ModelsCreateResult?> ModelsCreateAsync()
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountsCreateResult?> UpstreamAccountsCreateAsync(Sdkwork.CloudRouter.Backend.Models.CreateUpstreamAccountRequest body, string idempotencyKey)
         {
-            return await _client.PostAsync<Sdkwork.CloudRouter.Backend.Models.ModelsCreateResult>(ApiPaths.BackendPath("/ai/models"), null);
+            var requestHeaders = BuildRequestHeaders(
+                new Dictionary<string, HeaderParameterSpec>
+                {
+                    ["Idempotency-Key"] = new HeaderParameterSpec(idempotencyKey, "simple", false, null),
+                },
+                new Dictionary<string, HeaderParameterSpec>()
+            );
+            return await _client.PostAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountsCreateResult>(ApiPaths.BackendPath("/ai/upstream_accounts"), body, null, requestHeaders, "application/json");
         }
 
         /// <summary>
-        /// Refresh
+        /// Delete upstream account
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.ModelsRefreshResult?> ModelsRefreshAsync()
+        public async Task UpstreamAccountsDeleteAsync(string accountId, string ifMatch)
         {
-            return await _client.PostAsync<Sdkwork.CloudRouter.Backend.Models.ModelsRefreshResult>(ApiPaths.BackendPath("/ai/models/refresh"), null);
+            var requestHeaders = BuildRequestHeaders(
+                new Dictionary<string, HeaderParameterSpec>
+                {
+                    ["If-Match"] = new HeaderParameterSpec(ifMatch, "simple", false, null),
+                },
+                new Dictionary<string, HeaderParameterSpec>()
+            );
+            await _client.DeleteAsync<object>(ApiPaths.BackendPath($"/ai/upstream_accounts/{SerializePathParameter(accountId, new PathParameterSpec("accountId", "simple", false))}"), null, requestHeaders);
         }
 
         /// <summary>
-        /// Delete
+        /// Get upstream account
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.ModelsDeleteResult?> ModelsDeleteAsync(string modelId)
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountsRetrieveResult?> UpstreamAccountsRetrieveAsync(string accountId)
         {
-            return await _client.DeleteAsync<Sdkwork.CloudRouter.Backend.Models.ModelsDeleteResult>(ApiPaths.BackendPath($"/ai/models/{SerializePathParameter(modelId, new PathParameterSpec("modelId", "simple", false))}"));
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountsRetrieveResult>(ApiPaths.BackendPath($"/ai/upstream_accounts/{SerializePathParameter(accountId, new PathParameterSpec("accountId", "simple", false))}"));
         }
 
         /// <summary>
-        /// Update
+        /// Update upstream account
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.ModelsUpdateResult?> ModelsUpdateAsync(string modelId)
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountsUpdateResult?> UpstreamAccountsUpdateAsync(string accountId, Sdkwork.CloudRouter.Backend.Models.UpdateUpstreamAccountRequest body, string ifMatch)
         {
-            return await _client.PatchAsync<Sdkwork.CloudRouter.Backend.Models.ModelsUpdateResult>(ApiPaths.BackendPath($"/ai/models/{SerializePathParameter(modelId, new PathParameterSpec("modelId", "simple", false))}"), null);
+            var requestHeaders = BuildRequestHeaders(
+                new Dictionary<string, HeaderParameterSpec>
+                {
+                    ["If-Match"] = new HeaderParameterSpec(ifMatch, "simple", false, null),
+                },
+                new Dictionary<string, HeaderParameterSpec>()
+            );
+            return await _client.PatchAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountsUpdateResult>(ApiPaths.BackendPath($"/ai/upstream_accounts/{SerializePathParameter(accountId, new PathParameterSpec("accountId", "simple", false))}"), body, null, requestHeaders, "application/json");
         }
 
         /// <summary>
-        /// List
+        /// List upstream account credentials
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.AiResourceGroupsListResult?> GetResourceGroupsListAsync()
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountsCredentialsListResult?> UpstreamAccountsCredentialsListAsync(string accountId, int? page = null, int? pageSize = null, string? q = null)
         {
-            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.AiResourceGroupsListResult>(ApiPaths.BackendPath("/ai/resource_groups"));
+            var queryString = BuildQueryString(new[]
+            {
+                new QueryParameterSpec("page", page, "form", true, false, null),
+                new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
+                new QueryParameterSpec("q", q, "form", true, false, null),
+            });
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountsCredentialsListResult>(ApiPaths.AppendQueryString(ApiPaths.BackendPath($"/ai/upstream_accounts/{SerializePathParameter(accountId, new PathParameterSpec("accountId", "simple", false))}/credentials"), queryString));
         }
 
         /// <summary>
-        /// Create
+        /// Create upstream account credential
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.AiResourceGroupsCreateResult?> ResourceGroupsCreateAsync()
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountsCredentialsCreateResult?> UpstreamAccountsCredentialsCreateAsync(string accountId, Sdkwork.CloudRouter.Backend.Models.CreateUpstreamAccountCredentialRequest body, string idempotencyKey)
         {
-            return await _client.PostAsync<Sdkwork.CloudRouter.Backend.Models.AiResourceGroupsCreateResult>(ApiPaths.BackendPath("/ai/resource_groups"), null);
+            var requestHeaders = BuildRequestHeaders(
+                new Dictionary<string, HeaderParameterSpec>
+                {
+                    ["Idempotency-Key"] = new HeaderParameterSpec(idempotencyKey, "simple", false, null),
+                },
+                new Dictionary<string, HeaderParameterSpec>()
+            );
+            return await _client.PostAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountsCredentialsCreateResult>(ApiPaths.BackendPath($"/ai/upstream_accounts/{SerializePathParameter(accountId, new PathParameterSpec("accountId", "simple", false))}/credentials"), body, null, requestHeaders, "application/json");
         }
 
         /// <summary>
-        /// List
+        /// Delete upstream account credential
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.AiResourceGroupsResourcesListResult?> GetResourceGroupsListResourceGroupsAsync(string groupIdOrCode)
+        public async Task UpstreamAccountsCredentialsDeleteAsync(string accountId, string credentialId)
         {
-            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.AiResourceGroupsResourcesListResult>(ApiPaths.BackendPath($"/ai/resource_groups/{SerializePathParameter(groupIdOrCode, new PathParameterSpec("groupIdOrCode", "simple", false))}/resources"));
+            await _client.DeleteAsync<object>(ApiPaths.BackendPath($"/ai/upstream_accounts/{SerializePathParameter(accountId, new PathParameterSpec("accountId", "simple", false))}/credentials/{SerializePathParameter(credentialId, new PathParameterSpec("credentialId", "simple", false))}"));
         }
 
         /// <summary>
-        /// Delete
+        /// Reveal upstream account credential secret
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.AiResourceGroupsDeleteResult?> ResourceGroupsDeleteAsync(string groupId)
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountsCredentialsSecretsRetrieveResult?> UpstreamAccountsCredentialsSecretsRetrieveAsync(string accountId, string credentialId)
         {
-            return await _client.DeleteAsync<Sdkwork.CloudRouter.Backend.Models.AiResourceGroupsDeleteResult>(ApiPaths.BackendPath($"/ai/resource_groups/{SerializePathParameter(groupId, new PathParameterSpec("groupId", "simple", false))}"));
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountsCredentialsSecretsRetrieveResult>(ApiPaths.BackendPath($"/ai/upstream_accounts/{SerializePathParameter(accountId, new PathParameterSpec("accountId", "simple", false))}/credentials/{SerializePathParameter(credentialId, new PathParameterSpec("credentialId", "simple", false))}/secret"));
         }
 
         /// <summary>
-        /// Update
+        /// List upstream account resources
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.AiResourceGroupsUpdateResult?> ResourceGroupsUpdateAsync(string groupId)
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountsResourcesListResult?> UpstreamAccountsResourcesListAsync(string accountId)
         {
-            return await _client.PatchAsync<Sdkwork.CloudRouter.Backend.Models.AiResourceGroupsUpdateResult>(ApiPaths.BackendPath($"/ai/resource_groups/{SerializePathParameter(groupId, new PathParameterSpec("groupId", "simple", false))}"), null);
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountsResourcesListResult>(ApiPaths.BackendPath($"/ai/upstream_accounts/{SerializePathParameter(accountId, new PathParameterSpec("accountId", "simple", false))}/resources"));
         }
 
         /// <summary>
-        /// List
+        /// Update upstream account resources
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.AiResourcesListResult?> ResourcesListAsync()
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountsResourcesUpdateResult?> UpstreamAccountsResourcesUpdateAsync(string accountId, Sdkwork.CloudRouter.Backend.Models.ReplaceUpstreamAccountResourcesRequest body, string ifMatch)
         {
-            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.AiResourcesListResult>(ApiPaths.BackendPath("/ai/resources"));
+            var requestHeaders = BuildRequestHeaders(
+                new Dictionary<string, HeaderParameterSpec>
+                {
+                    ["If-Match"] = new HeaderParameterSpec(ifMatch, "simple", false, null),
+                },
+                new Dictionary<string, HeaderParameterSpec>()
+            );
+            return await _client.PutAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountsResourcesUpdateResult>(ApiPaths.BackendPath($"/ai/upstream_accounts/{SerializePathParameter(accountId, new PathParameterSpec("accountId", "simple", false))}/resources"), body, null, requestHeaders, "application/json");
         }
 
         /// <summary>
-        /// Create
+        /// Verify upstream account
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.AiResourcesCreateResult?> ResourcesCreateAsync()
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountsVerifyResult?> UpstreamAccountsVerifyAsync(string accountId, Sdkwork.CloudRouter.Backend.Models.VerifyUpstreamAccountRequest body)
         {
-            return await _client.PostAsync<Sdkwork.CloudRouter.Backend.Models.AiResourcesCreateResult>(ApiPaths.BackendPath("/ai/resources"), null);
+            return await _client.PostAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountsVerifyResult>(ApiPaths.BackendPath($"/ai/upstream_accounts/{SerializePathParameter(accountId, new PathParameterSpec("accountId", "simple", false))}/verify"), body, null, null, "application/json");
         }
 
         /// <summary>
-        /// Update
+        /// List upstream resource catalog
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.AiResourcesUpdateResult?> ResourcesUpdateAsync(string resourceId)
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamResourceCatalogRetrieveResult?> UpstreamResourceCatalogRetrieveAsync()
         {
-            return await _client.PutAsync<Sdkwork.CloudRouter.Backend.Models.AiResourcesUpdateResult>(ApiPaths.BackendPath($"/ai/resources/{SerializePathParameter(resourceId, new PathParameterSpec("resourceId", "simple", false))}"), null);
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamResourceCatalogRetrieveResult>(ApiPaths.BackendPath("/ai/upstream_resource_catalog"));
         }
 
         /// <summary>
-        /// Create
+        /// List upstream suppliers
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.RouteExplainCreateResult?> RouteExplainCreateAsync()
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamSuppliersListResult?> UpstreamSuppliersListAsync(int? page = null, int? pageSize = null, string? q = null)
         {
-            return await _client.PostAsync<Sdkwork.CloudRouter.Backend.Models.RouteExplainCreateResult>(ApiPaths.BackendPath("/ai/route_explain"), null);
+            var queryString = BuildQueryString(new[]
+            {
+                new QueryParameterSpec("page", page, "form", true, false, null),
+                new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
+                new QueryParameterSpec("q", q, "form", true, false, null),
+            });
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamSuppliersListResult>(ApiPaths.AppendQueryString(ApiPaths.BackendPath("/ai/upstream_suppliers"), queryString));
+        }
+
+        /// <summary>
+        /// Create upstream supplier
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamSuppliersCreateResult?> UpstreamSuppliersCreateAsync(Sdkwork.CloudRouter.Backend.Models.CreateUpstreamSupplierRequest body, string idempotencyKey)
+        {
+            var requestHeaders = BuildRequestHeaders(
+                new Dictionary<string, HeaderParameterSpec>
+                {
+                    ["Idempotency-Key"] = new HeaderParameterSpec(idempotencyKey, "simple", false, null),
+                },
+                new Dictionary<string, HeaderParameterSpec>()
+            );
+            return await _client.PostAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamSuppliersCreateResult>(ApiPaths.BackendPath("/ai/upstream_suppliers"), body, null, requestHeaders, "application/json");
+        }
+
+        /// <summary>
+        /// Delete upstream supplier
+        /// </summary>
+        public async Task UpstreamSuppliersDeleteAsync(string supplierId, string ifMatch)
+        {
+            var requestHeaders = BuildRequestHeaders(
+                new Dictionary<string, HeaderParameterSpec>
+                {
+                    ["If-Match"] = new HeaderParameterSpec(ifMatch, "simple", false, null),
+                },
+                new Dictionary<string, HeaderParameterSpec>()
+            );
+            await _client.DeleteAsync<object>(ApiPaths.BackendPath($"/ai/upstream_suppliers/{SerializePathParameter(supplierId, new PathParameterSpec("supplierId", "simple", false))}"), null, requestHeaders);
+        }
+
+        /// <summary>
+        /// Get upstream supplier
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamSuppliersRetrieveResult?> UpstreamSuppliersRetrieveAsync(string supplierId)
+        {
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamSuppliersRetrieveResult>(ApiPaths.BackendPath($"/ai/upstream_suppliers/{SerializePathParameter(supplierId, new PathParameterSpec("supplierId", "simple", false))}"));
+        }
+
+        /// <summary>
+        /// Update upstream supplier
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamSuppliersUpdateResult?> UpstreamSuppliersUpdateAsync(string supplierId, Sdkwork.CloudRouter.Backend.Models.UpdateUpstreamSupplierRequest body, string ifMatch)
+        {
+            var requestHeaders = BuildRequestHeaders(
+                new Dictionary<string, HeaderParameterSpec>
+                {
+                    ["If-Match"] = new HeaderParameterSpec(ifMatch, "simple", false, null),
+                },
+                new Dictionary<string, HeaderParameterSpec>()
+            );
+            return await _client.PatchAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamSuppliersUpdateResult>(ApiPaths.BackendPath($"/ai/upstream_suppliers/{SerializePathParameter(supplierId, new PathParameterSpec("supplierId", "simple", false))}"), body, null, requestHeaders, "application/json");
+        }
+
+        /// <summary>
+        /// List upstream supplier auth methods
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamSuppliersAuthMethodsListResult?> UpstreamSuppliersAuthMethodsListAsync(string supplierId)
+        {
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamSuppliersAuthMethodsListResult>(ApiPaths.BackendPath($"/ai/upstream_suppliers/{SerializePathParameter(supplierId, new PathParameterSpec("supplierId", "simple", false))}/auth_methods"));
+        }
+
+        /// <summary>
+        /// Update upstream supplier auth methods
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamSuppliersAuthMethodsUpdateResult?> UpstreamSuppliersAuthMethodsUpdateAsync(string supplierId, Sdkwork.CloudRouter.Backend.Models.ReplaceUpstreamSupplierAuthMethodsRequest body, string ifMatch)
+        {
+            var requestHeaders = BuildRequestHeaders(
+                new Dictionary<string, HeaderParameterSpec>
+                {
+                    ["If-Match"] = new HeaderParameterSpec(ifMatch, "simple", false, null),
+                },
+                new Dictionary<string, HeaderParameterSpec>()
+            );
+            return await _client.PutAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamSuppliersAuthMethodsUpdateResult>(ApiPaths.BackendPath($"/ai/upstream_suppliers/{SerializePathParameter(supplierId, new PathParameterSpec("supplierId", "simple", false))}/auth_methods"), body, null, requestHeaders, "application/json");
+        }
+
+        /// <summary>
+        /// List upstream supplier endpoints
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamSuppliersEndpointsListResult?> UpstreamSuppliersEndpointsListAsync(string supplierId)
+        {
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamSuppliersEndpointsListResult>(ApiPaths.BackendPath($"/ai/upstream_suppliers/{SerializePathParameter(supplierId, new PathParameterSpec("supplierId", "simple", false))}/endpoints"));
+        }
+
+        /// <summary>
+        /// Update upstream supplier endpoints
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamSuppliersEndpointsUpdateResult?> UpstreamSuppliersEndpointsUpdateAsync(string supplierId, Sdkwork.CloudRouter.Backend.Models.ReplaceUpstreamSupplierEndpointsRequest body, string ifMatch)
+        {
+            var requestHeaders = BuildRequestHeaders(
+                new Dictionary<string, HeaderParameterSpec>
+                {
+                    ["If-Match"] = new HeaderParameterSpec(ifMatch, "simple", false, null),
+                },
+                new Dictionary<string, HeaderParameterSpec>()
+            );
+            return await _client.PutAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamSuppliersEndpointsUpdateResult>(ApiPaths.BackendPath($"/ai/upstream_suppliers/{SerializePathParameter(supplierId, new PathParameterSpec("supplierId", "simple", false))}/endpoints"), body, null, requestHeaders, "application/json");
+        }
+
+        /// <summary>
+        /// Get upstream supplier recharge
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamSuppliersRechargeRetrieveResult?> UpstreamSuppliersRechargeRetrieveAsync(string supplierId)
+        {
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamSuppliersRechargeRetrieveResult>(ApiPaths.BackendPath($"/ai/upstream_suppliers/{SerializePathParameter(supplierId, new PathParameterSpec("supplierId", "simple", false))}/recharge"));
+        }
+
+        /// <summary>
+        /// Create upstream supplier recharge order
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamSuppliersRechargeOrdersCreateResult?> UpstreamSuppliersRechargeOrdersCreateAsync(string supplierId, Sdkwork.CloudRouter.Backend.Models.CreateUpstreamSupplierRechargeOrderRequest body, string idempotencyKey)
+        {
+            var requestHeaders = BuildRequestHeaders(
+                new Dictionary<string, HeaderParameterSpec>
+                {
+                    ["Idempotency-Key"] = new HeaderParameterSpec(idempotencyKey, "simple", false, null),
+                },
+                new Dictionary<string, HeaderParameterSpec>()
+            );
+            return await _client.PostAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamSuppliersRechargeOrdersCreateResult>(ApiPaths.BackendPath($"/ai/upstream_suppliers/{SerializePathParameter(supplierId, new PathParameterSpec("supplierId", "simple", false))}/recharge/orders"), body, null, requestHeaders, "application/json");
+        }
+
+        /// <summary>
+        /// Get upstream supplier recharge order
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamSuppliersRechargeOrdersRetrieveResult?> UpstreamSuppliersRechargeOrdersRetrieveAsync(string supplierId, string orderId)
+        {
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamSuppliersRechargeOrdersRetrieveResult>(ApiPaths.BackendPath($"/ai/upstream_suppliers/{SerializePathParameter(supplierId, new PathParameterSpec("supplierId", "simple", false))}/recharge/orders/{SerializePathParameter(orderId, new PathParameterSpec("orderId", "simple", false))}"));
+        }
+
+        /// <summary>
+        /// List upstream supplier resources
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamSuppliersResourcesListResult?> UpstreamSuppliersResourcesListAsync(string supplierId)
+        {
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamSuppliersResourcesListResult>(ApiPaths.BackendPath($"/ai/upstream_suppliers/{SerializePathParameter(supplierId, new PathParameterSpec("supplierId", "simple", false))}/resources"));
+        }
+
+        /// <summary>
+        /// Update upstream supplier resources
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamSuppliersResourcesUpdateResult?> UpstreamSuppliersResourcesUpdateAsync(string supplierId, Sdkwork.CloudRouter.Backend.Models.ReplaceUpstreamSupplierResourcesRequest body, string ifMatch)
+        {
+            var requestHeaders = BuildRequestHeaders(
+                new Dictionary<string, HeaderParameterSpec>
+                {
+                    ["If-Match"] = new HeaderParameterSpec(ifMatch, "simple", false, null),
+                },
+                new Dictionary<string, HeaderParameterSpec>()
+            );
+            return await _client.PutAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamSuppliersResourcesUpdateResult>(ApiPaths.BackendPath($"/ai/upstream_suppliers/{SerializePathParameter(supplierId, new PathParameterSpec("supplierId", "simple", false))}/resources"), body, null, requestHeaders, "application/json");
         }
 
         private sealed record PathParameterSpec(string Name, string Style, bool Explode);
@@ -551,5 +976,92 @@ namespace Sdkwork.CloudRouter.Backend.Api
                 .Replace("%3B", ";").Replace("%3D", "=");
         }
 
+        private sealed record HeaderParameterSpec(object? Value, string Style, bool Explode, string? ContentType);
+
+        private static Dictionary<string, string>? BuildRequestHeaders(
+            Dictionary<string, HeaderParameterSpec> headers,
+            Dictionary<string, HeaderParameterSpec> cookies)
+        {
+            var requestHeaders = new Dictionary<string, string>();
+            foreach (var item in headers)
+            {
+                var serialized = SerializeParameterValue(item.Value);
+                if (serialized is not null)
+                {
+                    requestHeaders[item.Key] = serialized;
+                }
+            }
+
+            var cookieHeader = BuildCookieHeader(cookies);
+            if (!string.IsNullOrEmpty(cookieHeader))
+            {
+                requestHeaders["Cookie"] = requestHeaders.TryGetValue("Cookie", out var existing) && !string.IsNullOrEmpty(existing)
+                    ? existing + "; " + cookieHeader
+                    : cookieHeader;
+            }
+
+            return requestHeaders.Count == 0 ? null : requestHeaders;
+        }
+
+        private static string BuildCookieHeader(Dictionary<string, HeaderParameterSpec> cookies)
+        {
+            var pairs = new List<string>();
+            foreach (var item in cookies)
+            {
+                var serialized = SerializeParameterValue(item.Value);
+                if (serialized is not null)
+                {
+                    pairs.Add(Uri.EscapeDataString(item.Key) + "=" + Uri.EscapeDataString(serialized));
+                }
+            }
+            return string.Join("; ", pairs);
+        }
+
+        private static string? SerializeParameterValue(HeaderParameterSpec? parameter)
+        {
+            var value = parameter?.Value;
+            if (value is null)
+            {
+                return null;
+            }
+            if (!string.IsNullOrWhiteSpace(parameter!.ContentType))
+            {
+                return System.Text.Json.JsonSerializer.Serialize(value);
+            }
+            if (value is System.Collections.IEnumerable enumerable && value is not string)
+            {
+                var values = new List<string>();
+                foreach (var item in enumerable)
+                {
+                    if (item is not null)
+                    {
+                        values.Add(item.ToString() ?? string.Empty);
+                    }
+                }
+                return string.Join(",", values);
+            }
+            if (value is System.Collections.IDictionary dictionary)
+            {
+                var values = new List<string>();
+                foreach (System.Collections.DictionaryEntry item in dictionary)
+                {
+                    if (item.Value is null)
+                    {
+                        continue;
+                    }
+                    if (parameter.Explode)
+                    {
+                        values.Add((item.Key.ToString() ?? string.Empty) + "=" + (item.Value.ToString() ?? string.Empty));
+                    }
+                    else
+                    {
+                        values.Add(item.Key.ToString() ?? string.Empty);
+                        values.Add(item.Value.ToString() ?? string.Empty);
+                    }
+                }
+                return string.Join(",", values);
+            }
+            return value.ToString();
+        }
     }
 }

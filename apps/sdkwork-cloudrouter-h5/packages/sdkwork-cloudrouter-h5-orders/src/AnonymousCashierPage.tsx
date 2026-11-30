@@ -12,17 +12,21 @@ import {
   isWechatJsapiResultCancelled,
   isWechatJsapiResultOk,
   localizeOrderTitle,
+  submitPaymentForm,
   type PaymentEnvironment,
 } from '@sdkwork/order-mobile-react-orders';
 
 import {
   createAnonymousCashierPayment,
   isCashierClosedStatus,
+  isCashierExpiredStatus,
+  isCashierLinkGoneError,
   isCashierPaidStatus,
   loadAnonymousCashier,
   loadAnonymousCashierStatus,
   resolveAnonymousMethodOptions,
   resolveCashierLaunch,
+  resolveCashierPhaseFromView,
   type AnonymousWireMethod,
 } from './anonymousCashier.js';
 import { resolveAutoLaunchMethod } from './cashierAutoLaunch.js';
@@ -31,6 +35,8 @@ import { resolveAutoLaunchMethod } from './cashierAutoLaunch.js';
 const CASHIER_TTL_SECONDS = 15 * 60;
 /** Payment status poll cadence while the payer is on a provider page. */
 const POLL_INTERVAL_MS = 2000;
+/** Slower status poll while the QR/cashier is still ready for a payer. */
+const READY_POLL_INTERVAL_MS = 5000;
 /** Session marker preventing an automatic OAuth redirect loop. */
 const AUTO_OAUTH_ATTEMPT_PREFIX = 'cloudrouter.cashier.auto-oauth.';
 
@@ -38,7 +44,10 @@ function autoOAuthAttempted(token: string): boolean {
   try {
     return window.sessionStorage.getItem(`${AUTO_OAUTH_ATTEMPT_PREFIX}${token}`) === '1';
   } catch {
-    return false;
+    // Storage is unavailable (private mode): fail closed so the page cannot
+    // enter an unbounded WeChat authorize redirect loop. The payer can still
+    // start the authorization from the method button.
+    return true;
   }
 }
 
@@ -66,6 +75,7 @@ type CashierPhase =
   | 'paid'
   | 'expired'
   | 'cancelled'
+  | 'link_invalid'
   | 'not_payable'
   | 'failed';
 
@@ -104,12 +114,23 @@ export function AnonymousCashierPage({
 }: AnonymousCashierPageProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const environment = useMemo<PaymentEnvironment>(() => detectPaymentEnvironment(), []);
   const isMobile = useMemo(() => isMobileDevice(), []);
-  /** Payer openid returned by the anonymous payment OAuth, bound to this token. */
-  const openid = searchParams.get('openid');
-  const openidBinding = searchParams.get('openidBinding');
+  /**
+   * Payer openid returned by the anonymous payment OAuth, bound to this token.
+   *
+   * Captured once at mount because the parameters are stripped from the address
+   * bar immediately: the binding is single-use authorization material and must
+   * not stay in browser history or a copied link.
+   */
+  const [{ openid, openidBinding }, setPayerAuthorization] = useState<{
+    openid: string | null;
+    openidBinding: string | null;
+  }>(() => ({
+    openid: searchParams.get('openid'),
+    openidBinding: searchParams.get('openidBinding'),
+  }));
 
   const [phase, setPhase] = useState<CashierPhase>('loading');
   const [subject, setSubject] = useState('');
@@ -134,6 +155,7 @@ export function AnonymousCashierPage({
   /** One automatic provider launch per capability token / page load. */
   const autoLaunchedForTokenRef = useRef<string | null>(null);
 
+  const strippedOAuthParamsRef = useRef(false);
   const clearTimers = useCallback(() => {
     if (pollTimerRef.current) {
       clearTimeout(pollTimerRef.current);
@@ -159,10 +181,20 @@ export function AnonymousCashierPage({
         stopAt('paid');
         return;
       }
+      if (isCashierExpiredStatus(status.status)) {
+        stopAt('expired');
+        return;
+      }
       if (isCashierClosedStatus(status.status)) {
         stopAt('cancelled');
       }
-    } catch {
+    } catch (error) {
+      // A 404 means the capability itself is gone (expired/revoked), not a
+      // transient network failure; retrying the poll cannot recover it.
+      if (isCashierLinkGoneError(error)) {
+        stopAt('link_invalid');
+        return;
+      }
       // Transient failures keep the payer pending; the countdown owns expiry. After
       // a few in a row the page says so — a silent catch makes a dying connection
       // look like a payment that is simply waiting.
@@ -172,6 +204,27 @@ export function AnonymousCashierPage({
       }
     }
   }, [stopAt, token]);
+
+  const startCountdown = useCallback(() => {
+    if (countdownTimerRef.current) {
+      return;
+    }
+    countdownTimerRef.current = setInterval(() => {
+      setRemainingSeconds((previous) => {
+        const next = Math.max(previous - 1, 0);
+        // The capability deadline applies before a payment exists too: the QR
+        // on screen stops being payable at the same instant as the token.
+        if (
+          next === 0
+          && previous > 0
+          && (phaseRef.current === 'ready' || phaseRef.current === 'pending')
+        ) {
+          stopAt('expired');
+        }
+        return next;
+      });
+    }, 1000);
+  }, [stopAt]);
 
   const startPolling = useCallback(() => {
     clearTimers();
@@ -183,16 +236,8 @@ export function AnonymousCashierPage({
       }, POLL_INTERVAL_MS);
     };
     schedule();
-    countdownTimerRef.current = setInterval(() => {
-      setRemainingSeconds((previous) => {
-        const next = Math.max(previous - 1, 0);
-        if (next === 0 && previous > 0 && phaseRef.current === 'pending') {
-          stopAt('expired');
-        }
-        return next;
-      });
-    }, 1000);
-  }, [clearTimers, pollStatus, stopAt]);
+    startCountdown();
+  }, [clearTimers, pollStatus, startCountdown]);
 
   useEffect(() => {
     let cancelled = false;
@@ -215,16 +260,18 @@ export function AnonymousCashierPage({
         const deadline = Number.isFinite(expiry)
           ? expiry
           : Date.now() + CASHIER_TTL_SECONDS * 1000;
-        setRemainingSeconds(Math.max(Math.floor((deadline - Date.now()) / 1000), 0));
-        if (!view.payable) {
-          setPhase(isCashierClosedStatus(view.status) ? 'cancelled' : 'not_payable');
-          return;
-        }
-        setPhase('ready');
+        const remaining = Math.max(Math.floor((deadline - Date.now()) / 1000), 0);
+        setRemainingSeconds(remaining);
+        // A pay-capable order whose capability deadline already passed is an
+        // expired cashier, not a payable one. A settled/closed view keeps its
+        // own terminal state even after the token deadline (re-opening a paid
+        // QR must still say 支付成功, not 支付超时).
+        const resolvedPhase = resolveCashierPhaseFromView(view);
+        setPhase(resolvedPhase === 'ready' && remaining <= 0 ? 'expired' : resolvedPhase);
       } catch (error) {
         if (cancelled) return;
         setErrorText(errorMessage(error));
-        setPhase('failed');
+        setPhase(isCashierLinkGoneError(error) ? 'link_invalid' : 'failed');
       }
     })();
     return () => {
@@ -234,6 +281,41 @@ export function AnonymousCashierPage({
   }, [clearTimers, token]);
 
   useEffect(() => () => clearTimers(), [clearTimers]);
+
+  // The OAuth callback lands with `openid`/`openidBinding` in the query. Keep
+  // the values for this page lifetime, then remove them so the single-use
+  // payer authorization never lingers in history or a copied link.
+  useEffect(() => {
+    if (strippedOAuthParamsRef.current || (!openid && !openidBinding)) {
+      return;
+    }
+    strippedOAuthParamsRef.current = true;
+    const next = new URLSearchParams(searchParams);
+    next.delete('openid');
+    next.delete('openidBinding');
+    setSearchParams(next, { replace: true });
+  }, [openid, openidBinding, searchParams, setSearchParams]);
+
+  // The capability deadline counts down already on the ready screen, not only
+  // after the payer starts a payment: the QR/token stops being payable then.
+  useEffect(() => {
+    if (phase === 'ready') {
+      startCountdown();
+    }
+  }, [phase, startCountdown]);
+
+  // A second person (or the payer's phone after scanning the desktop QR) can
+  // pay the same order at any time. Poll while ready so this page flips to the
+  // paid state instead of continuing to offer a payable QR.
+  useEffect(() => {
+    if (phase !== 'ready') {
+      return undefined;
+    }
+    const timer = setInterval(() => {
+      void pollStatus();
+    }, READY_POLL_INTERVAL_MS);
+    return () => clearInterval(timer);
+  }, [phase, pollStatus]);
 
   const options = useMemo(
     () => resolveAnonymousMethodOptions(environment, allowedMethods, isMobile),
@@ -250,10 +332,12 @@ export function AnonymousCashierPage({
 
   const launch = useCallback(async (method: AnonymousWireMethod) => {
     if (createInFlightRef.current) return;
-    // Inside WeChat the JSAPI trade needs the payer openid. Fetch the IAM start
-    // result first, then hand the browser to the returned WeChat authorize URL.
-    // Navigating to the API endpoint directly would show the JSON response page.
-    if (method === 'wechat_jsapi' && !openid) {
+    // The JSAPI trade is only authorized when the callback returned BOTH the
+    // payer openid and its token binding. A lone openid (lost cookie, expired
+    // state, manually opened callback) must restart the authorization instead
+    // of calling the payment endpoint without a binding and failing forever.
+    const payerAuthorized = Boolean(openid && openidBinding);
+    if (method === 'wechat_jsapi' && !payerAuthorized) {
       if (requestWechatAuthorizeUrl) {
         if (createInFlightRef.current) {
           return;
@@ -284,7 +368,7 @@ export function AnonymousCashierPage({
     setQrDataUrl(null);
     try {
       const authorization =
-        method === 'wechat_jsapi' && openid && openidBinding
+        method === 'wechat_jsapi' && payerAuthorized && openid && openidBinding
           ? { openid, openidBinding }
           : undefined;
       const payment = await createAnonymousCashierPayment(token, method, authorization);
@@ -309,18 +393,33 @@ export function AnonymousCashierPage({
         }
         return;
       }
+      if (target.kind === 'form') {
+        // Alipay WAP/PC: post the signed form. GETting its action URL would
+        // drop every signed field and the gateway would reject the payment.
+        if (!submitPaymentForm(target.html)) {
+          setNotice(t('orders.cashier_pay_ready_tip', '支付尚未完成，请选择支付方式后重试'));
+        }
+        return;
+      }
       if (target.kind === 'redirect') {
         window.location.assign(target.url);
         return;
       }
       setNotice(t('orders.cashier_pay_ready_tip', '支付尚未完成，请选择支付方式后重试'));
     } catch (error) {
+      // A rejected payer authorization (stale openid, different AppID, expired
+      // binding) is sticky unless it is dropped: clear it so the next tap starts
+      // a fresh WeChat authorization instead of replaying the rejected values.
+      if (openid && isPayerAuthorizationError(error)) {
+        setPayerAuthorization({ openid: null, openidBinding: null });
+        setNotice(t('orders.cashier_wechat_authorize_retry', '微信支付授权未完成，请点击下方微信支付重试'));
+      }
       setErrorText(errorMessage(error));
-      setPhase('ready');
+      setPhase(isCashierLinkGoneError(error) ? 'link_invalid' : 'ready');
     } finally {
       createInFlightRef.current = false;
     }
-  }, [openid, openidBinding, requestWechatAuthorizeUrl, startPolling, t, token]);
+  }, [openid, openidBinding, requestWechatAuthorizeUrl, setPayerAuthorization, startPolling, t, token]);
 
   // In WeChat/Alipay the host app is already running: wake its native payment
   // sheet immediately. In a plain browser there is nothing to wake, so the
@@ -336,9 +435,9 @@ export function AnonymousCashierPage({
     }
     autoLaunchedForTokenRef.current = token;
     if (method === 'wechat_jsapi') {
-      if (!openid) {
+      if (!openid || !openidBinding) {
         // Prevent an auto-redirect loop when the OAuth callback came back
-        // without an openid. A manual tap can still retry the authorization.
+        // without a complete authorization. A manual tap can still retry it.
         if (autoOAuthAttempted(token)) {
           setNotice(t(
             'orders.cashier_wechat_authorize_retry',
@@ -387,22 +486,28 @@ export function AnonymousCashierPage({
     </Layout>;
   }
 
-  if (phase === 'expired' || phase === 'cancelled' || phase === 'not_payable' || phase === 'failed') {
+  if (phase === 'expired' || phase === 'cancelled' || phase === 'link_invalid' || phase === 'not_payable' || phase === 'failed') {
     const title = phase === 'expired'
       ? t('orders.cashier_expired_title', '支付超时')
       : phase === 'cancelled'
         ? t('orders.cashier_cancelled_title', '订单已取消')
-        : phase === 'not_payable'
-          ? t('orders.cashier_not_payable_title', '订单不可支付')
-          : t('orders.cashier_failed_title', '支付创建失败');
-    const description = errorText
-      ?? (phase === 'expired'
-        ? t('orders.cashier_expired_desc', '支付已超时，订单已自动关闭。')
-        : phase === 'cancelled'
-          ? t('orders.cashier_cancelled_desc', '订单已取消，如有疑问请联系商家。')
+        : phase === 'link_invalid'
+          ? t('orders.cashier_link_invalid_title', '支付链接已失效')
           : phase === 'not_payable'
-            ? t('orders.cashier_not_payable_desc', '该订单当前状态不支持支付。')
-            : t('orders.cashier_failed_desc', '请重试或稍后再试。'));
+            ? t('orders.cashier_not_payable_title', '订单不可支付')
+            : t('orders.cashier_failed_title', '支付创建失败');
+    const description = phase === 'link_invalid'
+      // A 404 covers unknown, tampered and expired links alike. Do not surface
+      // the raw provider/SDK error here: the payer can only act on "scan again".
+      ? t('orders.cashier_link_invalid_desc', '请重新扫码，或向商家索取新的二维码。')
+      : errorText
+        ?? (phase === 'expired'
+          ? t('orders.cashier_expired_desc', '支付已超时，订单已自动关闭。')
+          : phase === 'cancelled'
+            ? t('orders.cashier_cancelled_desc', '订单已取消，如有疑问请联系商家。')
+            : phase === 'not_payable'
+              ? t('orders.cashier_not_payable_desc', '该订单当前状态不支持支付。')
+              : t('orders.cashier_failed_desc', '请重试或稍后再试。'));
     return <Layout title={title}>
       <p className="text-text-sub text-sm">{description}</p>
       <button onClick={goSignIn} className="mt-6 w-full border border-border-color text-text-main font-medium text-[15px] py-3 rounded-xl">
@@ -496,4 +601,14 @@ function Layout({ title, children }: { title: string; children: ReactNode }) {
 function errorMessage(error: unknown): string {
   if (error instanceof Error && error.message) return error.message;
   return '支付请求失败，请稍后重试。';
+}
+
+/** True when a payment failure is a rejected payer authorization. */
+function isPayerAuthorizationError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') {
+    return false;
+  }
+  const record = error as { code?: unknown; status?: unknown; statusCode?: unknown };
+  const code = Number(record.code ?? record.status ?? record.statusCode);
+  return code === 400 || code === 401 || code === 403;
 }

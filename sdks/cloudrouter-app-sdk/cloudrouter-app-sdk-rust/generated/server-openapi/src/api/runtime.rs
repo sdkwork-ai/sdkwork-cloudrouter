@@ -1,8 +1,9 @@
 use std::sync::Arc;
 
 use crate::api::paths::app_path;
+use crate::api::paths::append_query_string;
 use crate::http::{SdkworkError, SdkworkHttpClient};
-use crate::models::{ArtifactsCreateResult, ArtifactsListResult, InvocationEventStreamsListResult, InvocationEventsCreateResult, InvocationEventsListResult, InvocationsCreateResult, InvocationsListResult, InvocationsRetrieveResult, InvocationsSubmitResult};
+use crate::models::{CompleteRuntimeInvocationRequest, CreateRuntimeArtifactRequest, CreateRuntimeEventRequest, CreateRuntimeInvocationRequest, NoData, RuntimeArtifactItem, RuntimeArtifactListResponse, RuntimeEventItem, RuntimeEventListResponse, RuntimeInvocationItem, RuntimeInvocationListResponse};
 
 #[derive(Clone)]
 pub struct RuntimeApi {
@@ -14,57 +15,77 @@ impl RuntimeApi {
         Self { client }
     }
 
-    /// List
-    pub async fn invocations_list(&self) -> Result<InvocationsListResult, SdkworkError> {
-        let path = app_path(&"/runtime/invocations".to_string());
+    /// List runtime invocations
+    pub async fn invocations_list(&self, page: Option<i64>, page_size: Option<i64>, conversation_id: Option<&str>, chat_turn_id: Option<&str>, agent_session_id: Option<&str>, runtime: Option<&str>, status: Option<&str>) -> Result<RuntimeInvocationListResponse, SdkworkError> {
+        let query = build_query_string(&[
+            QueryParameterSpec::new("page", page, "form", true, false, None),
+            QueryParameterSpec::new("page_size", page_size, "form", true, false, None),
+            QueryParameterSpec::new("conversation_id", conversation_id, "form", true, false, None),
+            QueryParameterSpec::new("chat_turn_id", chat_turn_id, "form", true, false, None),
+            QueryParameterSpec::new("agent_session_id", agent_session_id, "form", true, false, None),
+            QueryParameterSpec::new("runtime", runtime, "form", true, false, None),
+            QueryParameterSpec::new("status", status, "form", true, false, None),
+        ]);
+        let path = append_query_string(app_path(&"/runtime/invocations".to_string()), &query);
         self.client.get(&path, None, None).await
     }
 
-    /// Create
-    pub async fn invocations_create(&self) -> Result<InvocationsCreateResult, SdkworkError> {
+    /// Create runtime invocation
+    pub async fn invocations_create(&self, body: &CreateRuntimeInvocationRequest) -> Result<RuntimeInvocationItem, SdkworkError> {
         let path = app_path(&"/runtime/invocations".to_string());
-        self.client.post(&path, Option::<&serde_json::Value>::None, None, None, None).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
-    /// Retrieve
-    pub async fn invocations_retrieve(&self, invocation_id: &str) -> Result<InvocationsRetrieveResult, SdkworkError> {
+    /// Retrieve runtime invocation
+    pub async fn invocations_retrieve(&self, invocation_id: &str) -> Result<RuntimeInvocationItem, SdkworkError> {
         let path = app_path(&format!("/runtime/invocations/{}", serialize_path_parameter(invocation_id, PathParameterSpec::new("invocationId", "simple", false))));
         self.client.get(&path, None, None).await
     }
 
-    /// List
-    pub async fn artifacts_list(&self, invocation_id: &str) -> Result<ArtifactsListResult, SdkworkError> {
-        let path = app_path(&format!("/runtime/invocations/{}/artifacts", serialize_path_parameter(invocation_id, PathParameterSpec::new("invocationId", "simple", false))));
+    /// List runtime artifacts
+    pub async fn invocations_artifacts_list(&self, invocation_id: &str, page: Option<i64>, page_size: Option<i64>) -> Result<RuntimeArtifactListResponse, SdkworkError> {
+        let query = build_query_string(&[
+            QueryParameterSpec::new("page", page, "form", true, false, None),
+            QueryParameterSpec::new("page_size", page_size, "form", true, false, None),
+        ]);
+        let path = append_query_string(app_path(&format!("/runtime/invocations/{}/artifacts", serialize_path_parameter(invocation_id, PathParameterSpec::new("invocationId", "simple", false)))), &query);
         self.client.get(&path, None, None).await
     }
 
-    /// Create
-    pub async fn artifacts_create(&self, invocation_id: &str) -> Result<ArtifactsCreateResult, SdkworkError> {
+    /// Create runtime artifact
+    pub async fn invocations_artifacts_create(&self, invocation_id: &str, body: &CreateRuntimeArtifactRequest) -> Result<RuntimeArtifactItem, SdkworkError> {
         let path = app_path(&format!("/runtime/invocations/{}/artifacts", serialize_path_parameter(invocation_id, PathParameterSpec::new("invocationId", "simple", false))));
-        self.client.post(&path, Option::<&serde_json::Value>::None, None, None, None).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
-    /// Create
-    pub async fn invocations_submit(&self, invocation_id: &str) -> Result<InvocationsSubmitResult, SdkworkError> {
-        let path = app_path(&format!("/runtime/invocations/{}/complete", serialize_path_parameter(invocation_id, PathParameterSpec::new("invocationId", "simple", false))));
-        self.client.post(&path, Option::<&serde_json::Value>::None, None, None, None).await
+    /// Complete runtime invocation
+    pub async fn invocations_completions_create(&self, invocation_id: &str, body: &CompleteRuntimeInvocationRequest) -> Result<RuntimeInvocationItem, SdkworkError> {
+        let path = app_path(&format!("/runtime/invocations/{}/completions", serialize_path_parameter(invocation_id, PathParameterSpec::new("invocationId", "simple", false))));
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
-    /// List
-    pub async fn invocation_events_list(&self, invocation_id: &str) -> Result<InvocationEventsListResult, SdkworkError> {
-        let path = app_path(&format!("/runtime/invocations/{}/events", serialize_path_parameter(invocation_id, PathParameterSpec::new("invocationId", "simple", false))));
+    /// List runtime events
+    pub async fn invocations_events_list(&self, invocation_id: &str, page: Option<i64>, page_size: Option<i64>) -> Result<RuntimeEventListResponse, SdkworkError> {
+        let query = build_query_string(&[
+            QueryParameterSpec::new("page", page, "form", true, false, None),
+            QueryParameterSpec::new("page_size", page_size, "form", true, false, None),
+        ]);
+        let path = append_query_string(app_path(&format!("/runtime/invocations/{}/events", serialize_path_parameter(invocation_id, PathParameterSpec::new("invocationId", "simple", false)))), &query);
         self.client.get(&path, None, None).await
     }
 
-    /// Create
-    pub async fn invocation_events_create(&self, invocation_id: &str) -> Result<InvocationEventsCreateResult, SdkworkError> {
+    /// Create runtime event
+    pub async fn invocations_events_create(&self, invocation_id: &str, body: &CreateRuntimeEventRequest) -> Result<RuntimeEventItem, SdkworkError> {
         let path = app_path(&format!("/runtime/invocations/{}/events", serialize_path_parameter(invocation_id, PathParameterSpec::new("invocationId", "simple", false))));
-        self.client.post(&path, Option::<&serde_json::Value>::None, None, None, None).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
-    /// List
-    pub async fn invocation_event_streams_list(&self, invocation_id: &str) -> Result<InvocationEventStreamsListResult, SdkworkError> {
-        let path = app_path(&format!("/runtime/invocations/{}/events/stream", serialize_path_parameter(invocation_id, PathParameterSpec::new("invocationId", "simple", false))));
+    /// Stream runtime events
+    pub async fn invocations_events_stream_retrieve(&self, invocation_id: &str, after_event_no: Option<&str>) -> Result<NoData, SdkworkError> {
+        let query = build_query_string(&[
+            QueryParameterSpec::new("after_event_no", after_event_no, "form", true, false, None),
+        ]);
+        let path = append_query_string(app_path(&format!("/runtime/invocations/{}/events/stream", serialize_path_parameter(invocation_id, PathParameterSpec::new("invocationId", "simple", false)))), &query);
         self.client.get(&path, None, None).await
     }
 
@@ -169,6 +190,140 @@ fn path_primitive_prefix(name: &str, style: &str) -> String {
 }
 
 
+struct QueryParameterSpec<'a> {
+    name: &'a str,
+    value: serde_json::Value,
+    style: &'a str,
+    explode: bool,
+    allow_reserved: bool,
+    content_type: Option<&'a str>,
+}
+
+impl<'a> QueryParameterSpec<'a> {
+    fn new<T: serde::Serialize>(
+        name: &'a str,
+        value: T,
+        style: &'a str,
+        explode: bool,
+        allow_reserved: bool,
+        content_type: Option<&'a str>,
+    ) -> Self {
+        Self {
+            name,
+            value: serde_json::to_value(value).unwrap_or(serde_json::Value::Null),
+            style,
+            explode,
+            allow_reserved,
+            content_type,
+        }
+    }
+}
+
+fn build_query_string(parameters: &[QueryParameterSpec<'_>]) -> String {
+    let mut pairs = Vec::new();
+    for parameter in parameters {
+        append_serialized_parameter(&mut pairs, parameter);
+    }
+    pairs.join("&")
+}
+
+fn append_serialized_parameter(pairs: &mut Vec<String>, parameter: &QueryParameterSpec<'_>) {
+    if parameter.value.is_null() {
+        return;
+    }
+    if parameter.content_type.is_some() {
+        pairs.push(format!(
+            "{}={}",
+            percent_encode(parameter.name),
+            encode_query_value(&parameter.value.to_string(), parameter.allow_reserved)
+        ));
+        return;
+    }
+
+    let style = if parameter.style.is_empty() { "form" } else { parameter.style };
+    match &parameter.value {
+        serde_json::Value::Array(values) => append_array_parameter(pairs, parameter.name, values, style, parameter.explode, parameter.allow_reserved),
+        serde_json::Value::Object(values) if style == "deepObject" => append_deep_object_parameter(pairs, parameter.name, values, parameter.allow_reserved),
+        serde_json::Value::Object(values) => append_object_parameter(pairs, parameter.name, values, style, parameter.explode, parameter.allow_reserved),
+        value => pairs.push(format!("{}={}", percent_encode(parameter.name), encode_query_value(&primitive_to_string(value), parameter.allow_reserved))),
+    }
+}
+
+fn append_array_parameter(
+    pairs: &mut Vec<String>,
+    name: &str,
+    values: &[serde_json::Value],
+    style: &str,
+    explode: bool,
+    allow_reserved: bool,
+) {
+    let serialized = values.iter().filter(|value| !value.is_null()).map(primitive_to_string).collect::<Vec<_>>();
+    if serialized.is_empty() {
+        return;
+    }
+    if style == "form" && explode {
+        for item in serialized {
+            pairs.push(format!("{}={}", percent_encode(name), encode_query_value(&item, allow_reserved)));
+        }
+        return;
+    }
+    pairs.push(format!("{}={}", percent_encode(name), encode_query_value(&serialized.join(","), allow_reserved)));
+}
+
+fn append_object_parameter(
+    pairs: &mut Vec<String>,
+    name: &str,
+    values: &serde_json::Map<String, serde_json::Value>,
+    style: &str,
+    explode: bool,
+    allow_reserved: bool,
+) {
+    let mut serialized = Vec::new();
+    for (key, value) in values {
+        if value.is_null() {
+            continue;
+        }
+        if style == "form" && explode {
+            pairs.push(format!("{}={}", percent_encode(key), encode_query_value(&primitive_to_string(value), allow_reserved)));
+        } else {
+            serialized.push(key.clone());
+            serialized.push(primitive_to_string(value));
+        }
+    }
+    if !serialized.is_empty() {
+        pairs.push(format!("{}={}", percent_encode(name), encode_query_value(&serialized.join(","), allow_reserved)));
+    }
+}
+
+fn append_deep_object_parameter(
+    pairs: &mut Vec<String>,
+    name: &str,
+    values: &serde_json::Map<String, serde_json::Value>,
+    allow_reserved: bool,
+) {
+    for (key, value) in values {
+        if !value.is_null() {
+            pairs.push(format!("{}={}", percent_encode(&format!("{}[{}]", name, key)), encode_query_value(&primitive_to_string(value), allow_reserved)));
+        }
+    }
+}
+
+fn encode_query_value(value: &str, allow_reserved: bool) -> String {
+    let mut encoded = percent_encode(value);
+    if !allow_reserved {
+        return encoded;
+    }
+    for (escaped, reserved) in [
+        ("%3A", ":"), ("%2F", "/"), ("%3F", "?"), ("%23", "#"),
+        ("%5B", "["), ("%5D", "]"), ("%40", "@"), ("%21", "!"),
+        ("%24", "$"), ("%26", "&"), ("%27", "'"), ("%28", "("),
+        ("%29", ")"), ("%2A", "*"), ("%2B", "+"), ("%2C", ","),
+        ("%3B", ";"), ("%3D", "="),
+    ] {
+        encoded = encoded.replace(escaped, reserved);
+    }
+    encoded
+}
 
 fn primitive_to_string(value: &serde_json::Value) -> String {
     match value {

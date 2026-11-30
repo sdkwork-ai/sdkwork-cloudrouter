@@ -1,10 +1,13 @@
 package com.sdkwork.cloudrouter.backend.model;
 
+import java.util.Map;
 
 public class FieldError {
     private Integer code;
     private String field;
+    private String i18nKey;
     private String message;
+    private Map<String, String> params;
 
     public Integer getCode() {
         return this.code;
@@ -22,11 +25,27 @@ public class FieldError {
         this.field = field;
     }
 
+    public String getI18nKey() {
+        return this.i18nKey;
+    }
+
+    public void setI18nKey(String i18nKey) {
+        this.i18nKey = i18nKey;
+    }
+
     public String getMessage() {
         return this.message;
     }
 
     public void setMessage(String message) {
         this.message = message;
+    }
+
+    public Map<String, String> getParams() {
+        return this.params;
+    }
+
+    public void setParams(Map<String, String> params) {
+        this.params = params;
     }
 }

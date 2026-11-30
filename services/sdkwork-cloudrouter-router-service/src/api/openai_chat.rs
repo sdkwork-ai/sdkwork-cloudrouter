@@ -605,6 +605,7 @@ where
     let requested_group = headers
         .get(crate::domain::ACCOUNT_GROUP_ROUTING_HEADER)
         .and_then(|value| value.to_str().ok());
+    let mut session_usage_attribution = None;
     let context = match state.bearer_classifier.classify(credential_secret) {
         OpenApiCredentialKind::ApiKey => match authenticate_api_key(
             state.catalog.as_ref(),
@@ -639,6 +640,7 @@ where
                 Ok(identity) => identity,
                 Err(response) => return *response,
             };
+            session_usage_attribution = Some(identity.usage_attribution.clone());
             match authenticated_context_from_auth_token_identity_with_routing(
                 state.catalog.as_ref(),
                 identity,
@@ -669,7 +671,8 @@ where
         &headers,
         &uri,
     )
-    .with_billing(billing_resolution);
+    .with_billing(billing_resolution)
+    .with_session_usage_attribution(session_usage_attribution);
     if let Err(error) = notify_before_route_selection(&state.plugins, &invocation_context).await {
         record_request_trace(
             state.usage_recorder.as_ref(),

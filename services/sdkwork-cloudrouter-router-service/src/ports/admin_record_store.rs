@@ -1,9 +1,10 @@
 use std::future::Future;
 use std::pin::Pin;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::domain::DomainResult;
+use crate::ports::UsageAttributionView;
 
 pub type AdminRecordReadFuture<'a, T> = Pin<Box<dyn Future<Output = DomainResult<T>> + Send + 'a>>;
 
@@ -29,6 +30,48 @@ pub struct ListAdminRecordLogsQuery {
     pub user: Option<String>,
     pub token: Option<String>,
     pub model: Option<String>,
+    pub seat_id: Option<String>,
+    pub enterprise_order_id: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AdminRecordSummaryQuery {
+    pub subject: AdminRecordSubject,
+    pub user: Option<String>,
+    pub seat_id: String,
+    pub enterprise_order_id: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AdminRecordCurrencyAmount {
+    pub currency: String,
+    pub amount: String,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AdminRecordSummary {
+    pub seat_id: String,
+    pub enterprise_order_id: Option<String>,
+    #[serde(with = "sdkwork_utils_rust::serde_int64")]
+    pub request_count: i64,
+    #[serde(with = "sdkwork_utils_rust::serde_int64")]
+    pub input_tokens: i64,
+    #[serde(with = "sdkwork_utils_rust::serde_int64")]
+    pub cache_read_tokens: i64,
+    #[serde(with = "sdkwork_utils_rust::serde_int64")]
+    pub output_tokens: i64,
+    #[serde(with = "sdkwork_utils_rust::serde_int64")]
+    pub total_tokens: i64,
+    pub points: String,
+    pub costs: Vec<AdminRecordCurrencyAmount>,
+    pub first_request_at: Option<String>,
+    pub last_request_at: Option<String>,
+    #[serde(with = "sdkwork_utils_rust::serde_int64")]
+    pub resolved_seat_request_count: i64,
+    #[serde(with = "sdkwork_utils_rust::serde_int64")]
+    pub unresolved_seat_request_count: i64,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -86,6 +129,7 @@ pub struct AdminRecordLogItem {
     pub reasoning_effort: String,
     pub ip: String,
     pub user_agent: String,
+    pub attribution: UsageAttributionView,
 }
 
 pub trait AdminRecordStore {
@@ -93,4 +137,9 @@ pub trait AdminRecordStore {
         &'a self,
         query: ListAdminRecordLogsQuery,
     ) -> AdminRecordReadFuture<'a, AdminRecordListPage>;
+
+    fn summarize_logs<'a>(
+        &'a self,
+        query: AdminRecordSummaryQuery,
+    ) -> AdminRecordReadFuture<'a, AdminRecordSummary>;
 }

@@ -110,6 +110,7 @@ export type { UpdateApiKeyResponse } from './update-api-key-response';
 export type { UpdateSettingsNotificationsRequest } from './update-settings-notifications-request';
 export type { UpdateSettingsRequest } from './update-settings-request';
 export type { UpdateSettingsResponse } from './update-settings-response';
+export type { UsageAttributionView } from './usage-attribution-view';
 export type { UsageLogItem } from './usage-log-item';
 
 export type { UsageLogsResponse } from './usage-logs-response';

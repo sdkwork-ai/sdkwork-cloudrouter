@@ -12,7 +12,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use sdkwork_cloudrouter_router_service::infrastructure::sql::postgres::PostgresAdminRecordStore;
 use sdkwork_cloudrouter_router_service::ports::{
-    AdminRecordCursor, AdminRecordStore, AdminRecordSubject, ListAdminRecordLogsQuery,
+    AdminRecordCursor, AdminRecordStore, AdminRecordSubject, AdminRecordSummaryQuery,
+    ListAdminRecordLogsQuery,
 };
 use sqlx::postgres::PgPoolOptions;
 use sqlx::PgPool;
@@ -155,6 +156,8 @@ fn query(page_size: i64, cursor: Option<AdminRecordCursor>) -> ListAdminRecordLo
         user: None,
         token: None,
         model: None,
+        seat_id: None,
+        enterprise_order_id: None,
     }
 }
 
@@ -261,6 +264,120 @@ async fn admin_record_store_pages_by_keyset_and_keeps_filters() {
     assert_eq!(2, filtered_page.items.len());
     assert_eq!("req-3", filtered_page.items[0].request_id);
     assert_eq!("req-1", filtered_page.items[1].request_id);
+
+    context.cleanup().await;
+}
+
+#[tokio::test]
+async fn admin_record_store_scopes_cross_org_attribution_and_filters_seats() {
+    let Some(context) = PostgresTestContext::new("seat_attribution").await else {
+        return;
+    };
+    seed_trace(
+        &context.pool,
+        11,
+        "req-seat-1",
+        30,
+        "Owner One",
+        "2026-01-01T00:00:00Z",
+        200,
+    )
+    .await;
+    seed_trace(
+        &context.pool,
+        12,
+        "req-seat-2",
+        31,
+        "Owner Two",
+        "2026-01-01T00:01:00Z",
+        200,
+    )
+    .await;
+    for (id, seat_id) in [(11, "seat-1"), (12, "seat-2")] {
+        sqlx::query(
+            r#"
+            UPDATE ai_metering_request_trace
+               SET authorization_organization_id = 700,
+                   billing_organization_id = 900,
+                   enterprise_order_id = 'enterprise-order-1',
+                   seat_id = $2,
+                   usage_attribution_status = 'resolved',
+                   seat_attribution_status = 'resolved'
+             WHERE id = $1
+            "#,
+        )
+        .bind(id)
+        .bind(seat_id)
+        .execute(&context.pool)
+        .await
+        .expect("seed attribution");
+    }
+
+    let store = PostgresAdminRecordStore::new(context.pool.clone());
+    let mut authorization_subject = query(10, None);
+    authorization_subject.subject.organization_id = 700;
+    let authorization_page = store
+        .list_logs(authorization_subject)
+        .await
+        .expect("authorization organization page");
+    assert_eq!(2, authorization_page.items.len());
+    assert_eq!(
+        Some("700".to_owned()),
+        authorization_page.items[0]
+            .attribution
+            .authorization_organization_id
+    );
+    assert_eq!(
+        Some("900".to_owned()),
+        authorization_page.items[0].attribution.billing_organization_id
+    );
+
+    let mut billing_subject = query(10, None);
+    billing_subject.subject.organization_id = 900;
+    assert_eq!(2, store.list_logs(billing_subject).await.unwrap().items.len());
+
+    let mut unrelated_subject = query(10, None);
+    unrelated_subject.subject.organization_id = 800;
+    assert!(store
+        .list_logs(unrelated_subject)
+        .await
+        .expect("unrelated organization page")
+        .items
+        .is_empty());
+
+    let mut seat_query = query(10, None);
+    seat_query.subject.organization_id = 700;
+    seat_query.seat_id = Some("seat-2".to_owned());
+    seat_query.enterprise_order_id = Some("enterprise-order-1".to_owned());
+    let seat_page = store
+        .list_logs(seat_query)
+        .await
+        .expect("seat filtered page");
+    assert_eq!(1, seat_page.items.len());
+    assert_eq!("req-seat-2", seat_page.items[0].request_id);
+    assert_eq!(
+        Some("seat-2".to_owned()),
+        seat_page.items[0].attribution.seat_id
+    );
+
+    let summary = store
+        .summarize_logs(AdminRecordSummaryQuery {
+            subject: AdminRecordSubject {
+                tenant_id: TENANT_ID,
+                organization_id: 700,
+                operator_id: 30,
+                operator_type: 1,
+            },
+            user: None,
+            seat_id: "seat-2".to_owned(),
+            enterprise_order_id: Some("enterprise-order-1".to_owned()),
+        })
+        .await
+        .expect("seat summary");
+    assert_eq!("seat-2", summary.seat_id);
+    assert_eq!(1, summary.request_count);
+    assert_eq!(1, summary.resolved_seat_request_count);
+    assert_eq!(0, summary.unresolved_seat_request_count);
 
     context.cleanup().await;
 }

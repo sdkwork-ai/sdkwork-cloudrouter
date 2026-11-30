@@ -9,7 +9,7 @@
     "protocol": "http",
     "packageName": "@sdkwork/cloudrouter-app-sdk"
   },
-  "changeFingerprint": "fee0e18186f9057d998815c7ec71b8322226fe508f92f1e2ef2416974875f4a6",
+  "changeFingerprint": "02c1467b2012ef02c1e572e750d6e7f183d34ed8dcfc6949dff6e2397c4cb43c",
   "changes": {
     "createdGeneratedFiles": [
       "bin/publish-core.mjs",
@@ -138,6 +138,7 @@
       "src/types/update-settings-notifications-request.ts",
       "src/types/update-settings-request.ts",
       "src/types/update-settings-response.ts",
+      "src/types/usage-attribution-view.ts",
       "src/types/usage-log-item.ts",
       "src/types/usage-logs-response.ts",
       "tsconfig.json"
@@ -286,6 +287,7 @@
           "src/types/update-settings-notifications-request.ts",
           "src/types/update-settings-request.ts",
           "src/types/update-settings-response.ts",
+          "src/types/usage-attribution-view.ts",
           "src/types/usage-log-item.ts",
           "src/types/usage-logs-response.ts"
         ]

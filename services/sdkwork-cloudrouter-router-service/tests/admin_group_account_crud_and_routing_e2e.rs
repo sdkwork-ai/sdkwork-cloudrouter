@@ -181,6 +181,8 @@ impl OpenAiAuthTokenAuthenticator for RealTestAuthTokenAuthenticator {
                 tenant_id: bearer_subject.tenant_id,
                 organization_id: bearer_subject.organization_id,
                 user_id: bearer_subject.user_id,
+                usage_attribution:
+                    sdkwork_cloudrouter_router_service::ports::GatewayUsageAttribution::default(),
             },
         )
     }

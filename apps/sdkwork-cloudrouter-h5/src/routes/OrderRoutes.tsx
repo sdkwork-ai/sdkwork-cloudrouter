@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ComponentType, type LazyExoticComponent } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 
 import type { SdkworkConsoleLocale } from '@sdkwork/cloudrouter-h5-i18n';
 import { resolveCloudRouterAppApiBaseUrl } from '@sdkwork/cloudrouter-h5-core/sdk';
@@ -198,9 +198,44 @@ function useCashierEntryResolution(orderId: string | undefined): CashierEntryRes
  */
 export function CashierEntryRoute() {
   const { orderId } = useParams<{ orderId: string }>();
-  const { locale, translate } = useConsoleRuntime();
+  const runtime = useConsoleRuntime();
+  const { locale, translate } = runtime;
   const resolution = useCashierEntryResolution(orderId);
   const resolvedToken = resolution.kind === 'resolved' ? resolution.token : '';
+  /**
+   * A signed-in payer opening a scanned link should land on the signed-in
+   * cashier when the order is theirs (balance, order center), and stay on the
+   * anonymous cashier when it belongs to someone else (proxy payment).
+   */
+  const [ownCashierOrderId, setOwnCashierOrderId] = useState<string>();
+  const [ownershipResolved, setOwnershipResolved] = useState(() => !runtime.authenticated);
+
+  useEffect(() => {
+    if (!runtime.authenticated || !resolvedToken) {
+      setOwnCashierOrderId(undefined);
+      setOwnershipResolved(true);
+      return undefined;
+    }
+    let cancelled = false;
+    setOwnershipResolved(false);
+    void import('@sdkwork/cloudrouter-h5-orders')
+      .then(({ resolveOwnCashierOrderId }) => resolveOwnCashierOrderId(resolvedToken))
+      .then((resolvedOrderId) => {
+        if (!cancelled) {
+          setOwnCashierOrderId(resolvedOrderId);
+          setOwnershipResolved(true);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setOwnCashierOrderId(undefined);
+          setOwnershipResolved(true);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [resolvedToken, runtime.authenticated]);
   const wechatOAuthStartUrl = useMemo(() => {
     if (!resolvedToken) {
       return '';
@@ -258,6 +293,23 @@ export function CashierEntryRoute() {
       >
         <CloudRouterCashierEntryErrorPage locale={locale} message={resolution.message} />
       </Suspense>
+    );
+  }
+
+  if (!ownershipResolved) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-[var(--cr-canvas)] text-sm text-[var(--cr-ink-muted)]">
+        {translate('cloudrouter.console.shared.loading')}
+      </div>
+    );
+  }
+
+  if (ownCashierOrderId) {
+    return (
+      <Navigate
+        replace
+        to={`/me/orders/${encodeURIComponent(ownCashierOrderId)}/cashier`}
+      />
     );
   }
 

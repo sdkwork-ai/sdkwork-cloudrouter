@@ -1,13 +1,11 @@
 pub mod base;
 pub mod paths;
-pub mod system;
-pub use system::SystemApi;
 pub mod ai;
 pub use ai::AiApi;
-pub mod chat;
-pub use chat::ChatApi;
 pub mod iam;
 pub use iam::IamApi;
+pub mod system;
+pub use system::SystemApi;
 pub mod notification;
 pub use notification::NotificationApi;
 pub mod runtime;
