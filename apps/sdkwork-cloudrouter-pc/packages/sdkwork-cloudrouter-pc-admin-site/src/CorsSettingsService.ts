@@ -21,7 +21,20 @@ export type CorsResolvedOrigin = {
   source: CorsOriginSource;
 };
 
+/**
+ * Which contract the connected backend answered with.
+ *
+ * - `layered`: the Cloud Router admin API (deployment floor + defaults + the
+ *   current environment's override).
+ * - `flat`: the platform gateway's legacy edge document (`framework_cors_policy`
+ *   row: one flat origin list for the deployment). Used while a deployment has
+ *   not yet rolled out the layered API; the page then edits exactly what that
+ *   edge enforces.
+ */
+export type CorsSettingsMode = 'layered' | 'flat';
+
 export type CorsSettings = {
+  mode: CorsSettingsMode;
   environment: string;
   productionLike: boolean;
   version: string;
@@ -40,6 +53,7 @@ export type CorsSettings = {
 };
 
 export type CorsSettingsUpdate = {
+  mode?: CorsSettingsMode;
   environment?: string;
   expectedVersion?: string;
   defaults: CorsLayerSettings;
@@ -113,9 +127,18 @@ function parseOrigins(value: unknown): CorsResolvedOrigin[] {
 
 function parseSettings(value: unknown): CorsSettings {
   const record = asRecord(value);
+  // The Cloud Router API answers the layered document directly; the platform
+  // gateway's legacy edge document answers `{ item: { ...flat } }`.
+  return record.effective === undefined && record.environment === undefined
+    ? parseFlatSettings(record)
+    : parseLayeredSettings(record);
+}
+
+function parseLayeredSettings(record: ApiRecord): CorsSettings {
   const effective = asRecord(record.effective);
   const environmentOptions = stringArray(record.environmentOptions);
   return {
+    mode: 'layered',
     environment: typeof record.environment === 'string' ? record.environment : 'production',
     productionLike: record.productionLike === true,
     version: typeof record.version === 'string' ? record.version : String(record.version ?? '0'),
@@ -141,6 +164,39 @@ function parseSettings(value: unknown): CorsSettings {
   };
 }
 
+/**
+ * Parses the platform gateway's flat edge document.
+ *
+ * There is no deployment/inheritance model on that surface: the row is the
+ * whole policy for the running deployment, so it is presented as the defaults
+ * layer with no environment override and no floor breakdown.
+ */
+function parseFlatSettings(record: ApiRecord): CorsSettings {
+  const item = asRecord(record.item ?? record);
+  const allowedOrigins = stringArray(item.allowedOrigins);
+  const flatLayer: CorsLayerSettings = {
+    allowAllOrigins: item.allowAllOrigins === true,
+    allowCredentials: item.allowCredentials !== false,
+    allowedOrigins,
+  };
+  return {
+    mode: 'flat',
+    environment: '',
+    productionLike: false,
+    version: typeof item.version === 'string' ? item.version : String(item.version ?? '0'),
+    cacheTtlSeconds: 0,
+    effective: {
+      allowAllOrigins: flatLayer.allowAllOrigins === true,
+      allowCredentials: flatLayer.allowCredentials !== false,
+      allowedOrigins,
+    },
+    origins: allowedOrigins.map((origin) => ({ origin, source: 'policyDefault' })),
+    deployment: { allowedOrigins: [] },
+    defaults: flatLayer,
+    environmentOptions: [],
+  };
+}
+
 export async function fetchCorsSettings(environment?: string): Promise<CorsSettings> {
   const result = await backendClient().system.cors.settings.retrieve(
     environment ? { environment } : undefined,
@@ -150,6 +206,19 @@ export async function fetchCorsSettings(environment?: string): Promise<CorsSetti
 }
 
 export async function updateCorsSettings(input: CorsSettingsUpdate): Promise<CorsSettings> {
+  if (input.mode === 'flat') {
+    // The legacy platform edge only understands its flat document. The generated
+    // layered request type cannot describe it, so this branch narrows the body;
+    // it is the single place in this service that speaks the older contract.
+    const flatBody = {
+      allowAllOrigins: input.defaults.allowAllOrigins === true,
+      allowedOrigins: input.defaults.allowedOrigins,
+      allowCredentials: input.defaults.allowCredentials !== false,
+    };
+    const result = await backendClient().system.cors.settings.update(flatBody as never);
+    ensureSdkworkApiSuccess(result, 'Unable to save the platform CORS policy');
+    return parseSettings(readApiRecord(result));
+  }
   const body: CorsSettingsUpdate = {
     defaults: input.defaults,
   };

@@ -20,6 +20,16 @@ export const adminCorsPolicyMessages: I18nMessageBundle = {
       "Origins are union-merged in this order: deployment, defaults, environment override. A save is applied by every process within the cache window below; no restart or redeploy is needed.",
     "admin.corsPolicy.loading": "Loading the CORS policy",
     "admin.corsPolicy.productionBadge": "production-like",
+    "admin.corsPolicy.flat.badge": "platform gateway (flat policy)",
+    "admin.corsPolicy.flat.environment": "running deployment",
+    "admin.corsPolicy.flat.notice":
+      "The connected platform edge still serves its flat policy document, so this page edits the single origin allowlist that edge enforces. The layered view (deployment floor, per-environment inheritance) appears automatically once that edge is upgraded to the layered API.",
+    "admin.corsPolicy.flat.policyTitle": "Platform CORS policy (edge allowlist)",
+    "admin.corsPolicy.flat.policyDescription":
+      "One origin list enforced by the connected platform edge. Exact origins and host wildcards are supported; a save is picked up on the edge's next scan.",
+    "admin.corsPolicy.messages.savedFlat": "CORS policy saved; the edge applies it on its next scan.",
+    "admin.corsPolicy.errors.originsRequired":
+      "Enter at least one origin, or enable \"Allow all origins\".",
     "admin.corsPolicy.environmentLabel": "Environment",
     "admin.corsPolicy.boolean.yes": "Yes",
     "admin.corsPolicy.boolean.no": "No",
@@ -96,6 +106,15 @@ export const adminCorsPolicyMessages: I18nMessageBundle = {
       "来源按「部署配置 → 默认策略 → 环境覆盖」顺序取并集合并。保存后各进程在下方的缓存窗口内自动生效，无需重启或重新部署。",
     "admin.corsPolicy.loading": "正在加载 CORS 策略",
     "admin.corsPolicy.productionBadge": "生产类环境",
+    "admin.corsPolicy.flat.badge": "平台网关（扁平策略）",
+    "admin.corsPolicy.flat.environment": "当前部署",
+    "admin.corsPolicy.flat.notice":
+      "当前连接的平台网关仍在使用扁平策略文档，本页编辑的就是该网关实际执行的唯一来源白名单。待该网关升级到分层接口后，页面会自动切换为「部署继承 / 默认策略 / 环境覆盖」分层视图。",
+    "admin.corsPolicy.flat.policyTitle": "平台 CORS 策略（网关白名单）",
+    "admin.corsPolicy.flat.policyDescription":
+      "由当前连接的平台网关执行的单一来源清单。支持精确来源与泛域名；保存后网关在下一个扫描周期生效。",
+    "admin.corsPolicy.messages.savedFlat": "CORS 策略已保存，网关将在下一个扫描周期应用。",
+    "admin.corsPolicy.errors.originsRequired": "请至少填写一个来源，或勾选“允许所有来源”。",
     "admin.corsPolicy.environmentLabel": "环境",
     "admin.corsPolicy.boolean.yes": "是",
     "admin.corsPolicy.boolean.no": "否",

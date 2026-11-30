@@ -138,6 +138,25 @@ Operations (`运维管理`) → **CORS** → `/admin/cors`.
 The route requires `cloudrouter.admin.access` both in the route table and in the
 sidebar permission hints.
 
+## Deployment compatibility
+
+A deployment whose platform edge still runs the gateway's flat CORS document
+answers `{ data: { item: { allowAllOrigins, allowedOrigins, allowCredentials,
+version } } }`. The console detects that shape and switches to **flat mode**: it
+edits exactly the single allowlist that edge enforces, hides the unavailable
+layer sections, and shows a notice. Once the edge is rebuilt with this
+repository's module, the same path is served by the layered API (the composed
+module registers first) and the page switches back to the layered view without
+a code change.
+
+Related authorization fix in the platform gateway
+(`sdkwork-api-cloud-gateway/src/cors_admin.rs`): the route used to compare the
+caller's tenant with `cors.dynamic.tenantId` (shipped as `"0"`), so a legitimate
+platform administrator signing in under the platform tenant received `40301`.
+It now accepts the configured storage scope or an active `admin`/`owner`
+membership — the same administrator definition as the Cloud Router admin
+boundary.
+
 ## Verification
 
 ```bash
