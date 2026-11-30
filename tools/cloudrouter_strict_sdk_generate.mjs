@@ -1096,6 +1096,8 @@ function removeNoDataPublicTypeReferences(content) {
   return content
     .replace(/^\s*import\s+type\s+\{\s*NoData\s*\}\s+from\s+['"]\.\/no-data['"];\s*\r?\n\r?\n?/gm, '')
     .replace(/^\s*export\s+type\s+\{\s*NoData\s*\}\s+from\s+['"]\.\/no-data['"];\s*\r?\n?/gm, '')
+    .replace(/\b(?:unknown\b|Record<\s*string,\s*unknown\s*>)\s*&\s*NoData\b/g, 'never')
+    .replace(/\bNoData\s*&\s*(?:unknown\b|Record<\s*string,\s*unknown\s*>)/g, 'never')
     .replace(/(\bdata\??\s*:\s*)NoData(\s*[;,])/g, '$1never$2');
 }
 

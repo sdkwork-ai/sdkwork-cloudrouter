@@ -663,9 +663,17 @@ function capabilityModelCells(record: HardwareCapabilityModel): Record<string, s
 // --------------------------------------------------------- firmware artifact
 
 export function createFirmwareArtifactResource(service: HardwareService): HardwareResourceDescriptor {
-  const buildResource = (fields: Record<string, string>): AiotMediaResource => {
+  // The AIoT backend schema declaration lags its app schema and the runtime
+  // payload: firmware archives are addressed by `objectBlobId`, which the
+  // backend `MediaResource` type has not declared yet. Keep the wire field
+  // typed locally instead of dropping it from the create request.
+  type FirmwareMediaResource = AiotMediaResource & { objectBlobId?: string };
+  const buildResource = (fields: Record<string, string>): FirmwareMediaResource => {
     const source = requireField(fields, 'resourceSource') || 'external_url';
-    const resource: AiotMediaResource = { kind: 'archive', source: source as AiotMediaResource['source'] };
+    const resource: FirmwareMediaResource = {
+      kind: 'archive',
+      source: source as AiotMediaResource['source'],
+    };
     if (source === 'external_url') {
       const url = requireField(fields, 'resourceUrl');
       if (url) {
@@ -945,7 +953,6 @@ function firmwareRolloutCells(record: HardwareFirmwareRollout): Record<string, s
     updatedAt: record.updatedAt,
   };
 }
-
 
 
 

@@ -102,6 +102,24 @@ async fn settlement_debits_user_token_bank_wallet_and_marks_facts_settled() {
         4_200_000_000, debits,
         "exactly one usage_settlement ledger entry must exist for the batch"
     );
+    let links = usage_ledger_links(&ctx.pool).await;
+    assert_eq!(
+        2,
+        links.len(),
+        "each usage fact must link to the batch ledger entry"
+    );
+    assert_eq!(
+        1,
+        links
+            .iter()
+            .map(|(entry, _, _)| entry)
+            .collect::<std::collections::BTreeSet<_>>()
+            .len()
+    );
+    assert!(links
+        .iter()
+        .all(|(_, relation, request)| relation == "adjustment"
+            && request.starts_with("settle-e2e-fact-")));
 
     ctx.cleanup().await;
 }
@@ -184,6 +202,11 @@ async fn settlement_replays_idempotently_without_double_debit() {
     assert_eq!(
         1_400_000_000, debits,
         "only one usage_settlement ledger entry may exist"
+    );
+    assert_eq!(
+        1,
+        usage_ledger_links(&ctx.pool).await.len(),
+        "replay must not duplicate usage ledger links"
     );
 
     ctx.cleanup().await;
@@ -905,6 +928,8 @@ async fn append_token_bank_ledger_with_request_no(
         account_purpose: None,
         expires_at: None,
         reversed_ledger_id: None,
+        fencing_key: None,
+        fence_resource_id: None,
     };
     let digest = sha256_hash(transaction_no.as_bytes());
     let request_hash =
@@ -1098,6 +1123,31 @@ async fn usage_fact_settlement(pool: &PgPool, id: i64) -> (i32, Option<String>) 
     (row.get::<i32, _>("settlement_status"), settled_at)
 }
 
+async fn usage_ledger_links(pool: &PgPool) -> Vec<(String, String, String)> {
+    let rows = sqlx::query(
+        r#"
+        SELECT ledger_entry_id, relation_type, request_id
+        FROM ai_metering_usage_ledger_link
+        WHERE tenant_id = $1 AND organization_id = $2
+        ORDER BY usage_id, ledger_entry_id, relation_type
+        "#,
+    )
+    .bind(TENANT_ID)
+    .bind(ORGANIZATION_ID)
+    .fetch_all(pool)
+    .await
+    .expect("read usage ledger links");
+    rows.into_iter()
+        .map(|row| {
+            (
+                row.get("ledger_entry_id"),
+                row.get("relation_type"),
+                row.get("request_id"),
+            )
+        })
+        .collect()
+}
+
 async fn token_bank_balance(pool: &PgPool, user_id: i64) -> i64 {
     let row = sqlx::query(
         r#"
@@ -1150,6 +1200,7 @@ struct PostgresTestContext {
 
 impl PostgresTestContext {
     async fn new(label: &str) -> Option<Self> {
+        env::set_var("SDKWORK_CLOUDROUTER_SNOWFLAKE_NODE_ID", "1");
         let _ = tracing_subscriber::fmt()
             .with_max_level(tracing::level_filters::LevelFilter::ERROR)
             .with_test_writer()

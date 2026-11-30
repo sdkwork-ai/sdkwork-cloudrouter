@@ -526,6 +526,7 @@ async fn trace_only_recording_failure_is_observable_but_non_fatal() {
 async fn usage_recording_records_trace_only_when_no_settlement_command_exists() {
     let recorder = Arc::new(RecordingGatewayUsageRecorder::default());
     let mut invocation = model_invocation();
+    invocation.charging.billing_wallet_id = Some("wallet-uuid-1".to_owned());
     invocation.usage.lines.push(
         sdkwork_cloudrouter_router_service::application::InvocationUsageLine::new(
             BillingMeter::LlmInputToken,
@@ -547,6 +548,10 @@ async fn usage_recording_records_trace_only_when_no_settlement_command_exists() 
     assert_eq!(100001, trace.tenant_id);
     assert_eq!(0, trace.organization_id);
     assert_eq!(30, trace.user_id);
+    assert_eq!(
+        trace.usage_attribution.billing_wallet_id.as_deref(),
+        Some("wallet-uuid-1")
+    );
     assert_eq!(101, trace.api_key_id);
     assert_eq!("openai/gpt-4o-mini", trace.catalog_key);
     assert_eq!("gpt-4o-mini", trace.requested_model);

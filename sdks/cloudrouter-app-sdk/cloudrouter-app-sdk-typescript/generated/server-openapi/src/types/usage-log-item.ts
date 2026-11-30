@@ -1,8 +1,5 @@
-import type { UsageAttributionView } from './usage-attribution-view';
-
 /** Usage log item schema exposed by Cloud Router. */
 export interface UsageLogItem {
-  attribution: UsageAttributionView;
   /** Base input price field on usage log item. */
   baseInputPrice: string;
   /** Base output price field on usage log item. */

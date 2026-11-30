@@ -130,6 +130,8 @@ const IamInstallationsAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-
 const IamOrganizationApplicationsAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-application'), 'CloudRouterOrganizationApplicationsPage');
 const ApplicationCenterAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-application'), 'CloudRouterApplicationCenterPage');
 const DeployApplicationDetailAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-application'), 'CloudRouterDeployApplicationDetailPage');
+const DeployApplicationHistoryAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-application'), 'CloudRouterDeployApplicationHistoryPage');
+const DownloadManagementAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-application'), 'CloudRouterDownloadManagementPage');
 const AppCenterOverviewAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-application'), 'AppCenterOverviewPage');
 const AppCenterAnalyticsAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-application'), 'AppCenterAnalyticsPage');
 const ApplicationScaffoldManagementAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-application'), 'ApplicationScaffoldManagementPage');
@@ -387,6 +389,16 @@ export const CLOUDROUTER_ADMIN_ROUTE_CONTRIBUTIONS: readonly CloudRouterAdminRou
   // it wins over the catalog switch and wins the sidebar highlight for the
   // `/admin/applications/deploy` entry.
   route('applications/deploy/:appId', 'sdkwork-cloudrouter', '@sdkwork/cloudrouter-pc-admin-application', ['sdkwork-deployments-app-sdk', 'cloudrouter-app-sdk', 'cloudrouter-backend-sdk'], 'cloudrouter.admin.access', <DeployApplicationDetailAdmin />),
+  // Deployment history is the delivery ledger of one deploy application. It is
+  // a route of its own (not a drawer) so a filtered history survives a refresh
+  // and can be shared with support; it is registered before the wildcard as well.
+  route('applications/deploy/:appId/history', 'sdkwork-cloudrouter', '@sdkwork/cloudrouter-pc-admin-application', ['sdkwork-deployments-app-sdk'], 'cloudrouter.admin.access', <DeployApplicationHistoryAdmin />),
+  // Update & download management: one Deploy download catalog per product,
+  // surfaces and installers per platform/architecture, per-installer update
+  // policies, and the linked application's release history. Registered before
+  // the wildcard because it is a first-class App Center view.
+  route('applications/downloads', 'sdkwork-cloudrouter', '@sdkwork/cloudrouter-pc-admin-application', ['sdkwork-deployments-backend-sdk', 'sdkwork-deployments-app-sdk'], 'cloudrouter.admin.access', <DownloadManagementAdmin />),
+  route('applications/downloads/:catalogKey', 'sdkwork-cloudrouter', '@sdkwork/cloudrouter-pc-admin-application', ['sdkwork-deployments-backend-sdk', 'sdkwork-deployments-app-sdk'], 'cloudrouter.admin.access', <DownloadManagementAdmin />),
   // The operator URL named in the refactor request renders the scaffold
   // library directly, and the scaffold-vocabulary URLs remain canonical for
   // links and the shell menu. Both paths resolve to the same surface.

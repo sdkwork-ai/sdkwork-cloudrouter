@@ -12,7 +12,7 @@
   "mode": "apply",
   "hasChanges": true,
   "hasDestructiveChanges": false,
-  "changeFingerprint": "02c1467b2012ef02c1e572e750d6e7f183d34ed8dcfc6949dff6e2397c4cb43c",
+  "changeFingerprint": "9c7007af8ba7e3841e9acdd9e050b69c5ab0c10c147d42366ce909f5598d5c5c",
   "changeImpact": {
     "schemaVersion": 1,
     "areas": [
@@ -47,6 +47,7 @@
           "src/types/acknowledge-notification-response.ts",
           "src/types/app-api-key-item.ts",
           "src/types/app-api-key-list-response.ts",
+          "src/types/app-api-key-reveal-response.ts",
           "src/types/app-auth-runtime-settings-response.ts",
           "src/types/app-invite-claim-request.ts",
           "src/types/app-invite-claim-response.ts",
@@ -147,7 +148,6 @@
           "src/types/update-settings-notifications-request.ts",
           "src/types/update-settings-request.ts",
           "src/types/update-settings-response.ts",
-          "src/types/usage-attribution-view.ts",
           "src/types/usage-log-item.ts",
           "src/types/usage-logs-response.ts"
         ]
@@ -227,7 +227,7 @@
         "title": "Unified package check",
         "required": true,
         "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface, models, runtime, build-metadata, publish-workflow, documentation, custom-scaffold, unknown.",
-        "workingDirectory": "/opt/source/sdkwork-space/sdkwork-cloudrouter/sdks/cloudrouter-app-sdk/cloudrouter-app-sdk-typescript/generated/server-openapi",
+        "workingDirectory": "D:\\sdkwork-space\\sdkwork-cloudrouter\\sdks\\cloudrouter-app-sdk\\cloudrouter-app-sdk-typescript\\generated\\server-openapi",
         "command": "node",
         "args": [
           "./bin/publish-core.mjs",
@@ -245,7 +245,7 @@
         "title": "Unified package build",
         "required": true,
         "rationale": "Run the full package build because this language uses a lighter check path than the final build. Triggered by: api-surface, models, runtime, build-metadata, publish-workflow, documentation, custom-scaffold, unknown.",
-        "workingDirectory": "/opt/source/sdkwork-space/sdkwork-cloudrouter/sdks/cloudrouter-app-sdk/cloudrouter-app-sdk-typescript/generated/server-openapi",
+        "workingDirectory": "D:\\sdkwork-space\\sdkwork-cloudrouter\\sdks\\cloudrouter-app-sdk\\cloudrouter-app-sdk-typescript\\generated\\server-openapi",
         "command": "node",
         "args": [
           "./bin/publish-core.mjs",
@@ -270,7 +270,7 @@
         "title": "Unified package check",
         "required": true,
         "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface, models, runtime, build-metadata, publish-workflow, documentation, custom-scaffold, unknown.",
-        "workingDirectory": "/opt/source/sdkwork-space/sdkwork-cloudrouter/sdks/cloudrouter-app-sdk/cloudrouter-app-sdk-typescript/generated/server-openapi",
+        "workingDirectory": "D:\\sdkwork-space\\sdkwork-cloudrouter\\sdks\\cloudrouter-app-sdk\\cloudrouter-app-sdk-typescript\\generated\\server-openapi",
         "command": "node",
         "args": [
           "./bin/publish-core.mjs",
@@ -288,7 +288,7 @@
         "title": "Unified package build",
         "required": true,
         "rationale": "Run the full package build because this language uses a lighter check path than the final build. Triggered by: api-surface, models, runtime, build-metadata, publish-workflow, documentation, custom-scaffold, unknown.",
-        "workingDirectory": "/opt/source/sdkwork-space/sdkwork-cloudrouter/sdks/cloudrouter-app-sdk/cloudrouter-app-sdk-typescript/generated/server-openapi",
+        "workingDirectory": "D:\\sdkwork-space\\sdkwork-cloudrouter\\sdks\\cloudrouter-app-sdk\\cloudrouter-app-sdk-typescript\\generated\\server-openapi",
         "command": "node",
         "args": [
           "./bin/publish-core.mjs",
@@ -309,7 +309,7 @@
     "language": "typescript",
     "sdkType": "app",
     "protocol": "http",
-    "outputPath": "/opt/source/sdkwork-space/sdkwork-cloudrouter/sdks/cloudrouter-app-sdk/cloudrouter-app-sdk-typescript/generated/server-openapi",
+    "outputPath": "D:\\sdkwork-space\\sdkwork-cloudrouter\\sdks\\cloudrouter-app-sdk\\cloudrouter-app-sdk-typescript\\generated\\server-openapi",
     "packageName": "@sdkwork/cloudrouter-app-sdk"
   },
   "versioning": {
@@ -317,10 +317,10 @@
     "localVersions": []
   },
   "stats": {
-    "totalFiles": 171,
-    "models": 143,
+    "totalFiles": 172,
+    "models": 144,
     "apis": 5,
-    "types": 145
+    "types": 146
   },
   "warnings": [
     {
@@ -372,7 +372,7 @@
     "skippedUnchangedGeneratedFiles": 0,
     "deletedGeneratedFiles": 0,
     "changeSummaryPath": ".sdkwork/sdkwork-generator-changes.json",
-    "changeFingerprint": "02c1467b2012ef02c1e572e750d6e7f183d34ed8dcfc6949dff6e2397c4cb43c",
+    "changeFingerprint": "9c7007af8ba7e3841e9acdd9e050b69c5ab0c10c147d42366ce909f5598d5c5c",
     "changes": {
       "createdGeneratedFiles": [
         "bin/publish-core.mjs",
@@ -401,6 +401,7 @@
         "src/types/acknowledge-notification-response.ts",
         "src/types/app-api-key-item.ts",
         "src/types/app-api-key-list-response.ts",
+        "src/types/app-api-key-reveal-response.ts",
         "src/types/app-auth-runtime-settings-response.ts",
         "src/types/app-invite-claim-request.ts",
         "src/types/app-invite-claim-response.ts",
@@ -501,7 +502,6 @@
         "src/types/update-settings-notifications-request.ts",
         "src/types/update-settings-request.ts",
         "src/types/update-settings-response.ts",
-        "src/types/usage-attribution-view.ts",
         "src/types/usage-log-item.ts",
         "src/types/usage-logs-response.ts",
         "tsconfig.json"
@@ -550,6 +550,7 @@
             "src/types/acknowledge-notification-response.ts",
             "src/types/app-api-key-item.ts",
             "src/types/app-api-key-list-response.ts",
+            "src/types/app-api-key-reveal-response.ts",
             "src/types/app-auth-runtime-settings-response.ts",
             "src/types/app-invite-claim-request.ts",
             "src/types/app-invite-claim-response.ts",
@@ -650,7 +651,6 @@
             "src/types/update-settings-notifications-request.ts",
             "src/types/update-settings-request.ts",
             "src/types/update-settings-response.ts",
-            "src/types/usage-attribution-view.ts",
             "src/types/usage-log-item.ts",
             "src/types/usage-logs-response.ts"
           ]
@@ -717,7 +717,7 @@
           "title": "Unified package check",
           "required": true,
           "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface, models, runtime, build-metadata, publish-workflow, documentation, custom-scaffold, unknown.",
-          "workingDirectory": "/opt/source/sdkwork-space/sdkwork-cloudrouter/sdks/cloudrouter-app-sdk/cloudrouter-app-sdk-typescript/generated/server-openapi",
+          "workingDirectory": "D:\\sdkwork-space\\sdkwork-cloudrouter\\sdks\\cloudrouter-app-sdk\\cloudrouter-app-sdk-typescript\\generated\\server-openapi",
           "command": "node",
           "args": [
             "./bin/publish-core.mjs",
@@ -735,7 +735,7 @@
           "title": "Unified package build",
           "required": true,
           "rationale": "Run the full package build because this language uses a lighter check path than the final build. Triggered by: api-surface, models, runtime, build-metadata, publish-workflow, documentation, custom-scaffold, unknown.",
-          "workingDirectory": "/opt/source/sdkwork-space/sdkwork-cloudrouter/sdks/cloudrouter-app-sdk/cloudrouter-app-sdk-typescript/generated/server-openapi",
+          "workingDirectory": "D:\\sdkwork-space\\sdkwork-cloudrouter\\sdks\\cloudrouter-app-sdk\\cloudrouter-app-sdk-typescript\\generated\\server-openapi",
           "command": "node",
           "args": [
             "./bin/publish-core.mjs",

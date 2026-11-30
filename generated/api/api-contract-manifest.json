@@ -8911,10 +8911,10 @@
       "route_scope": "admin",
       "sdk_api_prefix": "/backend/v3/api",
       "sdk_client": "SdkworkBackendClient",
-      "sdk_domain": "system",
+      "sdk_domain": "datacenter",
       "sdk_family": "cloudrouter-backend-sdk",
       "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-data/src/dataCenterService.ts",
-      "tag": "system",
+      "tag": "datacenter",
       "write_tables": []
     },
     {
@@ -9056,10 +9056,10 @@
       "route_scope": "admin",
       "sdk_api_prefix": "/backend/v3/api",
       "sdk_client": "SdkworkBackendClient",
-      "sdk_domain": "system",
+      "sdk_domain": "datacenter",
       "sdk_family": "cloudrouter-backend-sdk",
       "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-data/src/dataCenterService.ts",
-      "tag": "system",
+      "tag": "datacenter",
       "write_tables": []
     },
     {
@@ -9195,10 +9195,10 @@
       "route_scope": "admin",
       "sdk_api_prefix": "/backend/v3/api",
       "sdk_client": "SdkworkBackendClient",
-      "sdk_domain": "system",
+      "sdk_domain": "datacenter",
       "sdk_family": "cloudrouter-backend-sdk",
       "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-data/src/dataCenterService.ts",
-      "tag": "system",
+      "tag": "datacenter",
       "write_tables": []
     },
     {
@@ -9339,10 +9339,10 @@
       "route_scope": "admin",
       "sdk_api_prefix": "/backend/v3/api",
       "sdk_client": "SdkworkBackendClient",
-      "sdk_domain": "system",
+      "sdk_domain": "datacenter",
       "sdk_family": "cloudrouter-backend-sdk",
       "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-data/src/dataCenterService.ts",
-      "tag": "system",
+      "tag": "datacenter",
       "write_tables": []
     },
     {
@@ -9477,10 +9477,10 @@
       "route_scope": "admin",
       "sdk_api_prefix": "/backend/v3/api",
       "sdk_client": "SdkworkBackendClient",
-      "sdk_domain": "system",
+      "sdk_domain": "datacenter",
       "sdk_family": "cloudrouter-backend-sdk",
       "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-data/src/dataCenterService.ts",
-      "tag": "system",
+      "tag": "datacenter",
       "write_tables": []
     },
     {
@@ -18921,6 +18921,26 @@
             "maxLength": 128,
             "type": "string"
           }
+        },
+        {
+          "description": "Attributed enterprise seat filter.",
+          "in": "query",
+          "name": "seat_id",
+          "required": false,
+          "schema": {
+            "maxLength": 128,
+            "type": "string"
+          }
+        },
+        {
+          "description": "Enterprise authorization order filter.",
+          "in": "query",
+          "name": "enterprise_order_id",
+          "required": false,
+          "schema": {
+            "maxLength": 128,
+            "type": "string"
+          }
         }
       ],
       "query_parameters_declared": true,
@@ -19163,6 +19183,183 @@
           "required": [
             "items",
             "pageInfo"
+          ],
+          "type": "object"
+        }
+      },
+      "route": "/admin/record",
+      "route_scope": "admin",
+      "sdk_api_prefix": "/backend/v3/api",
+      "sdk_client": "SdkworkBackendClient",
+      "sdk_domain": "system",
+      "sdk_family": "cloudrouter-backend-sdk",
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-record/src/recordService.ts",
+      "tag": "system",
+      "write_tables": []
+    },
+    {
+      "api_method": "GET",
+      "api_path": "/backend/v3/api/system/records/summary",
+      "api_surface": "backend",
+      "description": "Summarize one attributed seat's request and consumption totals.",
+      "file_targets": [],
+      "idempotency_required": false,
+      "if_match_required": false,
+      "key": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-record/src/recordService.ts#fetchSeatSummary@/admin/record",
+      "kind": "read",
+      "module": "pc-admin-record",
+      "openapi_exposed": true,
+      "operation": "fetchSeatSummary",
+      "operation_id": "records.summary.retrieve",
+      "path_params": [],
+      "query_parameters": [
+        {
+          "description": "User label, email, or numeric id filter.",
+          "in": "query",
+          "name": "user",
+          "required": false,
+          "schema": {
+            "maxLength": 128,
+            "type": "string"
+          }
+        },
+        {
+          "description": "Attributed enterprise seat the summary is scoped to.",
+          "in": "query",
+          "name": "seat_id",
+          "required": true,
+          "schema": {
+            "maxLength": 128,
+            "type": "string"
+          }
+        },
+        {
+          "description": "Enterprise authorization order filter.",
+          "in": "query",
+          "name": "enterprise_order_id",
+          "required": false,
+          "schema": {
+            "maxLength": 128,
+            "type": "string"
+          }
+        }
+      ],
+      "query_parameters_declared": true,
+      "read_sources": [
+        "ai_request_trace",
+        "ai_usage",
+        "ai_routing_decision_log"
+      ],
+      "request_body_required": null,
+      "request_id_header": false,
+      "response_schema": {
+        "name": "AdminRecordSummary",
+        "schema": {
+          "additionalProperties": false,
+          "description": "Complete request and consumption totals for one attributed seat.",
+          "properties": {
+            "cacheReadTokens": {
+              "format": "int64",
+              "pattern": "^[0-9]+$",
+              "type": "string",
+              "x-sdkwork-int64-string": true,
+              "x-sdkwork-rust-type": "i64"
+            },
+            "costs": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "amount": {
+                    "pattern": "^[0-9]+(?:\\.[0-9]{1,12})?$",
+                    "type": "string"
+                  },
+                  "currency": {
+                    "maxLength": 10,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "currency"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "enterpriseOrderId": {
+              "maxLength": 128,
+              "type": "string"
+            },
+            "firstRequestAt": {
+              "maxLength": 64,
+              "type": "string"
+            },
+            "inputTokens": {
+              "format": "int64",
+              "pattern": "^[0-9]+$",
+              "type": "string",
+              "x-sdkwork-int64-string": true,
+              "x-sdkwork-rust-type": "i64"
+            },
+            "lastRequestAt": {
+              "maxLength": 64,
+              "type": "string"
+            },
+            "outputTokens": {
+              "format": "int64",
+              "pattern": "^[0-9]+$",
+              "type": "string",
+              "x-sdkwork-int64-string": true,
+              "x-sdkwork-rust-type": "i64"
+            },
+            "points": {
+              "pattern": "^[0-9]+(?:\\.[0-9]{1,12})?$",
+              "type": "string"
+            },
+            "requestCount": {
+              "format": "int64",
+              "pattern": "^[0-9]+$",
+              "type": "string",
+              "x-sdkwork-int64-string": true,
+              "x-sdkwork-rust-type": "i64"
+            },
+            "resolvedSeatRequestCount": {
+              "format": "int64",
+              "pattern": "^[0-9]+$",
+              "type": "string",
+              "x-sdkwork-int64-string": true,
+              "x-sdkwork-rust-type": "i64"
+            },
+            "seatId": {
+              "maxLength": 128,
+              "type": "string"
+            },
+            "totalTokens": {
+              "format": "int64",
+              "pattern": "^[0-9]+$",
+              "type": "string",
+              "x-sdkwork-int64-string": true,
+              "x-sdkwork-rust-type": "i64"
+            },
+            "unresolvedSeatRequestCount": {
+              "format": "int64",
+              "pattern": "^[0-9]+$",
+              "type": "string",
+              "x-sdkwork-int64-string": true,
+              "x-sdkwork-rust-type": "i64"
+            }
+          },
+          "required": [
+            "cacheReadTokens",
+            "costs",
+            "inputTokens",
+            "outputTokens",
+            "points",
+            "requestCount",
+            "resolvedSeatRequestCount",
+            "seatId",
+            "totalTokens",
+            "unresolvedSeatRequestCount"
           ],
           "type": "object"
         }
@@ -19964,7 +20161,7 @@
       "file_targets": [],
       "idempotency_required": false,
       "if_match_required": false,
-      "key": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-site/src/AuthSettingsService.ts#fetchCloudRouterAuthSettings@/admin/settings",
+      "key": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-site/src/AuthSettingsService.ts#fetchCloudRouterAuthSettings@/admin/iam/auth-settings",
       "kind": "read",
       "module": "pc-admin-site",
       "openapi_exposed": true,
@@ -20069,6 +20266,14 @@
               },
               "type": "array"
             },
+            "sessionTtlDays": {
+              "default": 30,
+              "description": "sessionTtlDays field on AdminAuthSettingsResponse.",
+              "format": "int32",
+              "maximum": 30,
+              "minimum": 1,
+              "type": "integer"
+            },
             "verificationPolicy": {
               "additionalProperties": true,
               "description": "verificationPolicy field on AdminAuthSettingsResponse.",
@@ -20090,6 +20295,7 @@
             "qrLoginType",
             "recoveryMethods",
             "registerMethods",
+            "sessionTtlDays",
             "verificationPolicy",
             "wechat",
             "inviteCodePolicy"
@@ -20097,7 +20303,7 @@
           "type": "object"
         }
       },
-      "route": "/admin/settings",
+      "route": "/admin/iam/auth-settings",
       "route_scope": "admin",
       "sdk_api_prefix": "/backend/v3/api",
       "sdk_client": "SdkworkBackendClient",
@@ -20114,7 +20320,7 @@
       "file_targets": [],
       "idempotency_required": false,
       "if_match_required": false,
-      "key": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-site/src/AuthSettingsService.ts#updateCloudRouterAuthSettings@/admin/settings",
+      "key": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-site/src/AuthSettingsService.ts#updateCloudRouterAuthSettings@/admin/iam/auth-settings",
       "kind": "update",
       "module": "pc-admin-site",
       "openapi_exposed": true,
@@ -20219,6 +20425,13 @@
                 "type": "string"
               },
               "type": "array"
+            },
+            "sessionTtlDays": {
+              "description": "sessionTtlDays field on AdminAuthSettingsUpdateRequest.",
+              "format": "int32",
+              "maximum": 30,
+              "minimum": 1,
+              "type": "integer"
             },
             "verificationPolicy": {
               "additionalProperties": true,
@@ -20325,6 +20538,14 @@
               },
               "type": "array"
             },
+            "sessionTtlDays": {
+              "default": 30,
+              "description": "sessionTtlDays field on AdminAuthSettingsResponse.",
+              "format": "int32",
+              "maximum": 30,
+              "minimum": 1,
+              "type": "integer"
+            },
             "verificationPolicy": {
               "additionalProperties": true,
               "description": "verificationPolicy field on AdminAuthSettingsResponse.",
@@ -20346,6 +20567,7 @@
             "qrLoginType",
             "recoveryMethods",
             "registerMethods",
+            "sessionTtlDays",
             "verificationPolicy",
             "wechat",
             "inviteCodePolicy"
@@ -20353,7 +20575,7 @@
           "type": "object"
         }
       },
-      "route": "/admin/settings",
+      "route": "/admin/iam/auth-settings",
       "route_scope": "admin",
       "sdk_api_prefix": "/backend/v3/api",
       "sdk_client": "SdkworkBackendClient",
@@ -29643,6 +29865,64 @@
       "write_tables": []
     },
     {
+      "api_method": "POST",
+      "api_path": "/app/v3/api/iam/api_keys/{apiKeyId}/reveal",
+      "api_surface": "app",
+      "file_targets": [],
+      "idempotency_required": false,
+      "if_match_required": false,
+      "key": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-console-api-keys/src/apiKeyService.ts#revealKey@/console/api-keys",
+      "kind": "action",
+      "module": "pc-console-api-keys",
+      "openapi_exposed": true,
+      "operation": "revealKey",
+      "operation_id": "apiKeys.reveal",
+      "path_params": [
+        "apiKeyId"
+      ],
+      "query_parameters": [],
+      "query_parameters_declared": false,
+      "read_sources": [
+        "iam_gateway_api_key"
+      ],
+      "request_body_required": false,
+      "request_id_header": false,
+      "response_schema": {
+        "name": "AppApiKeyRevealResponse",
+        "schema": {
+          "additionalProperties": false,
+          "name": "AppApiKeyRevealResponse",
+          "properties": {
+            "item": {
+              "$ref": "#/components/schemas/AppApiKeyItem"
+            },
+            "rawKey": {
+              "description": "Plaintext of the revealed key, returned only by this audited operation.",
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "item",
+            "rawKey"
+          ],
+          "type": "object"
+        }
+      },
+      "route": "/console/api-keys",
+      "route_scope": "console",
+      "sdk_api_prefix": "/app/v3/api",
+      "sdk_client": "SdkworkAppClient",
+      "sdk_domain": "iam",
+      "sdk_family": "cloudrouter-app-sdk",
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-console-api-keys/src/apiKeyService.ts",
+      "tag": "iam",
+      "write_tables": [
+        "iam_gateway_api_key",
+        "ops_audit_log"
+      ]
+    },
+    {
       "api_method": "PATCH",
       "api_path": "/app/v3/api/iam/api_keys/{apiKeyId}",
       "api_surface": "app",
@@ -37876,11 +38156,11 @@
       "file_targets": [],
       "idempotency_required": false,
       "if_match_required": false,
-      "key": "apps/sdkwork-cloudrouter-pc/src/auth/authRuntimeConfig.ts#fetchAuthRuntimeConfig@/auth/login",
+      "key": "apps/sdkwork-cloudrouter-pc/src/auth/cloudRouterAuthConfig.ts#fetchCloudRouterAuthRuntimeConfig@/auth/login",
       "kind": "read",
       "module": "login",
       "openapi_exposed": true,
-      "operation": "fetchAuthRuntimeConfig",
+      "operation": "fetchCloudRouterAuthRuntimeConfig",
       "operation_id": "auth.runtime.retrieve",
       "path_params": [],
       "query_parameters": [
@@ -38047,7 +38327,7 @@
       "sdk_client": "SdkworkAppClient",
       "sdk_domain": "iam",
       "sdk_family": "cloudrouter-app-sdk",
-      "source": "apps/sdkwork-cloudrouter-pc/src/auth/authRuntimeConfig.ts",
+      "source": "apps/sdkwork-cloudrouter-pc/src/auth/cloudRouterAuthConfig.ts",
       "tag": "iam",
       "write_tables": []
     },
@@ -40131,24 +40411,24 @@
   "summary": {
     "api_method_counts": {
       "DELETE": 27,
-      "GET": 147,
+      "GET": 148,
       "PATCH": 27,
-      "POST": 78,
+      "POST": 79,
       "PUT": 19
     },
     "api_surface_counts": {
-      "app": 82,
-      "backend": 216
+      "app": 83,
+      "backend": 217
     },
-    "operation_count": 298,
+    "operation_count": 300,
     "route_scope_counts": {
-      "admin": 216,
-      "console": 38,
+      "admin": 217,
+      "console": 39,
       "public": 44
     },
     "sdk_client_counts": {
-      "SdkworkAppClient": 82,
-      "SdkworkBackendClient": 216
+      "SdkworkAppClient": 83,
+      "SdkworkBackendClient": 217
     }
   }
 }

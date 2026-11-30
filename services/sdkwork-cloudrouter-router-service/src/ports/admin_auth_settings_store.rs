@@ -6,6 +6,24 @@ use crate::domain::DomainResult;
 pub type AdminAuthSettingsFuture<'a, T> =
     Pin<Box<dyn Future<Output = DomainResult<T>> + Send + 'a>>;
 
+/// Platform default lifetime of a login credential (`auth token`), in days.
+///
+/// The embedded IAM issuer signs every login session with the configured
+/// lifetime, so an installation without an explicit auth-settings snapshot
+/// keeps the historical 30-day session exactly as before.
+pub const DEFAULT_AUTH_SESSION_TTL_DAYS: u32 = 30;
+pub const MIN_AUTH_SESSION_TTL_DAYS: u32 = 1;
+/// Upper bound shared with the token verifier
+/// (`AppSessionConfig::MAX_SESSION_TTL_SECONDS`): a session may never be
+/// configured to outlive the maximum lifetime a verifier accepts.
+pub const MAX_AUTH_SESSION_TTL_DAYS: u32 = 30;
+pub const SECONDS_PER_DAY: u64 = 86_400;
+
+/// Converts a configured session lifetime in days to wire/session seconds.
+pub fn auth_session_ttl_seconds(days: u32) -> u64 {
+    u64::from(days).saturating_mul(SECONDS_PER_DAY)
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AdminAuthSettingsSubject {
     pub tenant_id: i64,
@@ -71,6 +89,8 @@ pub struct AdminAuthSettings {
     pub oauth_region: String,
     pub qr_login_enabled: bool,
     pub qr_login_type: String,
+    /// Login credential (`auth token`) lifetime in days.
+    pub session_ttl_days: u32,
     pub recovery_methods: Vec<String>,
     pub register_methods: Vec<String>,
     pub verification_policy: AdminAuthVerificationPolicy,
@@ -88,6 +108,7 @@ impl Default for AdminAuthSettings {
             oauth_region: "mainland".to_owned(),
             qr_login_enabled: true,
             qr_login_type: "web".to_owned(),
+            session_ttl_days: DEFAULT_AUTH_SESSION_TTL_DAYS,
             recovery_methods: vec!["email".to_owned(), "phone".to_owned()],
             register_methods: vec![
                 "username".to_owned(),
@@ -113,6 +134,14 @@ impl AdminAuthSettings {
             self.oauth_region = "mainland".to_owned();
         }
         self.qr_login_type = normalize_qr_login_type(&self.qr_login_type);
+        // A persisted or imported value outside the supported window falls back
+        // to the platform default instead of being silently clamped: the login
+        // lifetime is a security policy and its effective value must be one the
+        // operator actually chose.
+        if !(MIN_AUTH_SESSION_TTL_DAYS..=MAX_AUTH_SESSION_TTL_DAYS).contains(&self.session_ttl_days)
+        {
+            self.session_ttl_days = DEFAULT_AUTH_SESSION_TTL_DAYS;
+        }
         normalize_wechat_settings(&mut self.wechat);
 
         sync_login_method(
@@ -302,4 +331,33 @@ pub trait AdminAuthSettingsStore {
         &'a self,
         command: UpdateAdminAuthSettingsCommand,
     ) -> AdminAuthSettingsFuture<'a, AdminAuthSettings>;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{
+        auth_session_ttl_seconds, DEFAULT_AUTH_SESSION_TTL_DAYS, MAX_AUTH_SESSION_TTL_DAYS,
+    };
+    use sdkwork_cloudrouter_config::AppSessionConfig;
+
+    /// The admin default must stay the verifier's default: a fresh installation
+    /// that never opened the settings page must issue exactly the 30-day session
+    /// the token verifier was built for.
+    #[test]
+    fn login_ttl_default_matches_the_app_session_verifier_default() {
+        assert_eq!(
+            AppSessionConfig::DEFAULT_SESSION_TTL_SECONDS,
+            auth_session_ttl_seconds(DEFAULT_AUTH_SESSION_TTL_DAYS)
+        );
+    }
+
+    /// The admin maximum must stay the verifier's maximum: a longer configured
+    /// lifetime would mint credentials the verifier rejects.
+    #[test]
+    fn login_ttl_max_matches_the_app_session_verifier_max() {
+        assert_eq!(
+            AppSessionConfig::MAX_SESSION_TTL_SECONDS,
+            auth_session_ttl_seconds(MAX_AUTH_SESSION_TTL_DAYS)
+        );
+    }
 }

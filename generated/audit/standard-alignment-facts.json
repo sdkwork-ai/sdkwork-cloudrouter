@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-10-17T14:07:59.290Z",
+  "generatedAt": "2026-11-30T07:51:58.018Z",
   "facts": {
-    "generatedAt": "2026-10-17T14:07:59.290Z",
+    "generatedAt": "2026-11-30T07:51:58.018Z",
     "identity": {
       "appKey": "sdkwork-cloudrouter",
-      "version": "0.4.11",
+      "version": "0.4.13",
       "releaseChannels": [
         "STABLE"
       ],
@@ -28,16 +28,16 @@
     },
     "ciSecurity": {
       "exists": true,
-      "runsPostgresService": true,
-      "runsCargoAudit": true,
-      "runsCargoDeny": true,
-      "runsTrivy": true,
-      "runsGitleaks": true,
-      "runsPnpmAudit": true,
-      "runsRustTests": true,
-      "runsBrowserSmoke": true,
-      "runsEdgeDevSmoke": true,
-      "runsPostgresRequired": true
+      "runsPostgresService": false,
+      "runsCargoAudit": false,
+      "runsCargoDeny": false,
+      "runsTrivy": false,
+      "runsGitleaks": false,
+      "runsPnpmAudit": false,
+      "runsRustTests": false,
+      "runsBrowserSmoke": false,
+      "runsEdgeDevSmoke": false,
+      "runsPostgresRequired": false
     },
     "migrations": {
       "postgresMigrationFiles": [
@@ -94,14 +94,44 @@
         "0043_payment_reconciliation_tables.down.sql",
         "0043_payment_reconciliation_tables.up.sql",
         "0044_ops_audit_log_idempotency.down.sql",
-        "0044_ops_audit_log_idempotency.up.sql"
+        "0044_ops_audit_log_idempotency.up.sql",
+        "0046_ai_metering_async_task.up.sql",
+        "0047_payment_runtime_shape_guard.up.sql",
+        "0048_soft_delete_active_unique_indexes.up.sql",
+        "0049_retire_legacy_routing_control_plane.up.sql",
+        "0050_converge_routing_strategy_default_and_check.up.sql",
+        "0051_storage_center_governance.down.sql",
+        "0051_storage_center_governance.up.sql",
+        "0052_upstream_account_group_default_per_modality.down.sql",
+        "0052_upstream_account_group_default_per_modality.up.sql",
+        "0053_generation_asset_delivery.down.sql",
+        "0053_generation_asset_delivery.up.sql",
+        "0054_user_model_group_routing.down.sql",
+        "0054_user_model_group_routing.up.sql",
+        "0055_ai_capability_collections.down.sql",
+        "0055_ai_capability_collections.up.sql",
+        "0056_data_center_tables.down.sql",
+        "0056_data_center_tables.up.sql",
+        "0057_usage_attribution_expand.down.sql",
+        "0057_usage_attribution_expand.up.sql",
+        "0058_usage_attribution_verify.down.sql",
+        "0058_usage_attribution_verify.up.sql",
+        "0059_usage_attribution_contract.up.sql",
+        "0060_ai_metering_usage_ledger_link.up.sql"
       ],
       "postgresBaselineExists": true,
       "postgresPairs": {
         "complete": false,
         "missingDown": [
           "0015_upstream_account_resource",
-          "0019_organization_id_not_null_legacy_tables"
+          "0019_organization_id_not_null_legacy_tables",
+          "0046_ai_metering_async_task",
+          "0047_payment_runtime_shape_guard",
+          "0048_soft_delete_active_unique_indexes",
+          "0049_retire_legacy_routing_control_plane",
+          "0050_converge_routing_strategy_default_and_check",
+          "0059_usage_attribution_contract",
+          "0060_ai_metering_usage_ledger_link"
         ],
         "missingUp": []
       },
@@ -183,7 +213,7 @@
     "circuitBreaker": {
       "exists": true,
       "implemented": true,
-      "lineCount": 1622,
+      "lineCount": 2341,
       "hasStateMachine": true,
       "hasRedisDistributedStore": true,
       "hasChannelIdScope": false
@@ -191,7 +221,7 @@
     "idempotency": {
       "exists": true,
       "implemented": true,
-      "lineCount": 1482,
+      "lineCount": 1761,
       "hasRedisStore": true,
       "hasStreamingExclusion": true,
       "hasSyntheticLocalResponse": true
@@ -243,7 +273,7 @@
     },
     "techArch": {
       "exists": true,
-      "lineCount": 772,
+      "lineCount": 783,
       "emptySections": [
         "## 4. Directory And Package Layout",
         "## 5. API, SDK, And Data Ownership",
@@ -260,8 +290,8 @@
     },
     "tableConsistency": {
       "counts": {
-        "ddl": 77,
-        "registry": 38,
+        "ddl": 97,
+        "registry": 59,
         "schemaYaml": 0
       },
       "consistent": false,
@@ -431,7 +461,7 @@
           "## 6. Security, Privacy, And Observability",
           "## 7. Deployment And Runtime Topology"
         ],
-        "lineCount": 772
+        "lineCount": 783
       }
     },
     {
@@ -440,8 +470,8 @@
       "status": "pending",
       "evidence": {
         "counts": {
-          "ddl": 77,
-          "registry": 38,
+          "ddl": 97,
+          "registry": 59,
           "schemaYaml": 0
         },
         "consistent": false,

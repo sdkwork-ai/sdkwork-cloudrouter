@@ -3,7 +3,7 @@ use std::sync::Arc;
 use crate::api::paths::backend_path;
 use crate::api::paths::append_query_string;
 use crate::http::{SdkworkError, SdkworkHttpClient};
-use crate::models::{AdminAnalyticsOverview, AdminAuthSettingsResponse, AdminAuthSettingsUpdateRequest, AdminCorsSettingsResponse, AdminCorsSettingsUpdateRequest, AdminDashboardOverview, AdminFirewallRuleCreateRequest, AdminIpLimitCreateRequest, AdminModelLimitCreateRequest, AdminRecordPage, AdminRecordSummary, AdminRuntimeRegionSettingsResponse, AdminRuntimeRegionSettingsUpdateRequest, AdminServiceNodeCreateRequest, AdminServiceNodeItem, AdminServiceNodePage, AdminServiceNodeStatusUpdateRequest, AdminServiceNodeUpdateRequest, AdminSiteSettingsResponse, AdminSiteSettingsUpdateRequest, AdminTokenLimitCreateRequest, CacheNamespaceKeyPage, CacheOperationOutcome, CacheOverview, ChainPolicyInput, DataCenterAuditPage, DataCenterExportPage, DataCenterOverview, DataCenterSourcePage, DataCenterTablePage, FirewallRuleItem, FirewallRulePage, InstallationStatusResponse, IpLimitRuleItem, IpLimitRulePage, ModelLimitRuleItem, ModelLimitRulePage, MonitorAlertPage, MonitorNodePage, MonitorPerformancePage, TokenLimitRuleItem, TokenLimitRulePage};
+use crate::models::{AdminAnalyticsOverview, AdminAuthSettingsResponse, AdminAuthSettingsUpdateRequest, AdminDashboardOverview, AdminFirewallRuleCreateRequest, AdminIpLimitCreateRequest, AdminModelLimitCreateRequest, AdminRecordPage, AdminRecordSummary, AdminRuntimeRegionSettingsResponse, AdminRuntimeRegionSettingsUpdateRequest, AdminServiceNodeCreateRequest, AdminServiceNodeItem, AdminServiceNodePage, AdminServiceNodeStatusUpdateRequest, AdminServiceNodeUpdateRequest, AdminSiteSettingsResponse, AdminSiteSettingsUpdateRequest, AdminTokenLimitCreateRequest, CacheNamespaceKeyPage, CacheOperationOutcome, CacheOverview, ChainPolicyInput, DataCenterAuditPage, DataCenterExportPage, DataCenterOverview, DataCenterSourcePage, DataCenterTablePage, FirewallRuleItem, FirewallRulePage, InstallationStatusResponse, IpLimitRuleItem, IpLimitRulePage, ModelLimitRuleItem, ModelLimitRulePage, MonitorAlertPage, MonitorNodePage, MonitorPerformancePage, TokenLimitRuleItem, TokenLimitRulePage};
 
 #[derive(Clone)]
 pub struct SystemApi {
@@ -159,21 +159,6 @@ impl SystemApi {
         self.client.get(&path, None, None).await
     }
 
-    /// List cors settings
-    pub async fn cors_settings_retrieve(&self, environment: Option<&str>) -> Result<AdminCorsSettingsResponse, SdkworkError> {
-        let query = build_query_string(&[
-            QueryParameterSpec::new("environment", environment, "form", true, false, None),
-        ]);
-        let path = append_query_string(backend_path(&"/system/cors/settings".to_string()), &query);
-        self.client.get(&path, None, None).await
-    }
-
-    /// Update cors settings
-    pub async fn cors_settings_update(&self, body: &AdminCorsSettingsUpdateRequest) -> Result<AdminCorsSettingsResponse, SdkworkError> {
-        let path = backend_path(&"/system/cors/settings".to_string());
-        self.client.patch(&path, Some(body), None, None, Some("application/json")).await
-    }
-
     /// List dashboard data
     pub async fn dashboard_admin_overview_retrieve(&self) -> Result<AdminDashboardOverview, SdkworkError> {
         let path = backend_path(&"/system/dashboard/admin/overview".to_string());
@@ -294,7 +279,7 @@ impl SystemApi {
     }
 
     /// Summarize seat logs
-    pub async fn records_summary(&self, seat_id: &str, user: Option<&str>, enterprise_order_id: Option<&str>) -> Result<AdminRecordSummary, SdkworkError> {
+    pub async fn records_summary_retrieve(&self, seat_id: &str, user: Option<&str>, enterprise_order_id: Option<&str>) -> Result<AdminRecordSummary, SdkworkError> {
         let query = build_query_string(&[
             QueryParameterSpec::new("user", user, "form", true, false, None),
             QueryParameterSpec::new("seat_id", seat_id, "form", true, false, None),

@@ -2,8 +2,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::domain::{DomainError, DomainResult};
 use crate::ports::{
-    AdminAuthInviteCodePolicy, AdminAuthSettings, AdminAuthVerificationPolicy, AdminAuthWechatMini,
-    AdminAuthWechatOfficial, AdminAuthWechatSettings,
+    auth_session_ttl_seconds, AdminAuthInviteCodePolicy, AdminAuthSettings,
+    AdminAuthVerificationPolicy, AdminAuthWechatMini, AdminAuthWechatOfficial,
+    AdminAuthWechatSettings,
 };
 
 pub(crate) const AUTH_SETTINGS_SOURCE_TABLE: &str = "iam_auth_runtime_settings";
@@ -22,6 +23,7 @@ pub(crate) struct StoredAuthSettings {
     pub oauth_region: String,
     pub qr_login_enabled: bool,
     pub qr_login_type: String,
+    pub session_ttl_days: u32,
     pub recovery_methods: Vec<String>,
     pub register_methods: Vec<String>,
     pub verification_policy: StoredAuthVerificationPolicy,
@@ -162,6 +164,7 @@ impl From<AdminAuthSettings> for StoredAuthSettings {
             oauth_region: value.oauth_region,
             qr_login_enabled: value.qr_login_enabled,
             qr_login_type: value.qr_login_type,
+            session_ttl_days: value.session_ttl_days,
             recovery_methods: value.recovery_methods,
             register_methods: value.register_methods,
             verification_policy: value.verification_policy.into(),
@@ -181,6 +184,7 @@ impl From<StoredAuthSettings> for AdminAuthSettings {
             oauth_region: value.oauth_region,
             qr_login_enabled: value.qr_login_enabled,
             qr_login_type: value.qr_login_type,
+            session_ttl_days: value.session_ttl_days,
             recovery_methods: value.recovery_methods,
             register_methods: value.register_methods,
             verification_policy: value.verification_policy.into(),
@@ -346,9 +350,19 @@ pub(crate) fn settings_from_payload(payload: &str) -> DomainResult<AdminAuthSett
         .map_err(|error| DomainError::new(error.to_string()))
 }
 
+/// Reads the effective login-credential lifetime from a stored snapshot payload.
+///
+/// A legacy payload without `sessionTtlDays` (or with an out-of-range value)
+/// resolves to the platform default through [`AdminAuthSettings::normalized`],
+/// so existing installations keep their 30-day sessions.
+pub(crate) fn session_ttl_seconds_from_payload(payload: &str) -> DomainResult<u64> {
+    let settings = settings_from_payload(payload)?;
+    Ok(auth_session_ttl_seconds(settings.session_ttl_days))
+}
+
 #[cfg(test)]
 mod tests {
-    use super::settings_from_payload;
+    use super::{session_ttl_seconds_from_payload, settings_from_payload};
 
     #[test]
     fn settings_from_payload_accepts_legacy_partial_snapshot() {
@@ -388,6 +402,35 @@ mod tests {
 
         assert!(settings.register_methods.is_empty());
         assert!(settings.recovery_methods.is_empty());
+    }
+
+    #[test]
+    fn legacy_snapshot_defaults_login_ttl_to_thirty_days() {
+        let seconds =
+            session_ttl_seconds_from_payload(r#"{"settings":{"leftRailMode":"auto"}}"#).unwrap();
+
+        assert_eq!(30 * 24 * 60 * 60, seconds);
+    }
+
+    #[test]
+    fn snapshot_login_ttl_round_trips_configured_days() {
+        let seconds =
+            session_ttl_seconds_from_payload(r#"{"settings":{"sessionTtlDays":7}}"#).unwrap();
+
+        assert_eq!(7 * 24 * 60 * 60, seconds);
+    }
+
+    #[test]
+    fn out_of_range_snapshot_login_ttl_falls_back_to_default() {
+        for payload in [
+            r#"{"settings":{"sessionTtlDays":0}}"#,
+            r#"{"settings":{"sessionTtlDays":31}}"#,
+        ] {
+            assert_eq!(
+                30 * 24 * 60 * 60,
+                session_ttl_seconds_from_payload(payload).unwrap()
+            );
+        }
     }
 
     #[test]

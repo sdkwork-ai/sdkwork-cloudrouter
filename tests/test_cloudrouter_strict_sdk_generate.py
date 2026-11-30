@@ -42,6 +42,24 @@ class CloudRouterStrictSdkGenerateTest(unittest.TestCase):
                                 },
                             }
                         },
+                        "/app/v3/api/empty-intersection": {
+                            "get": {
+                                "operationId": "empty-intersection.retrieve",
+                                "tags": ["session"],
+                                "responses": {
+                                    "200": {
+                                        "description": "OK",
+                                        "content": {
+                                            "application/json": {
+                                                "schema": {
+                                                    "$ref": "#/components/schemas/EmptyIntersectionResult"
+                                                }
+                                            }
+                                        },
+                                    }
+                                },
+                            }
+                        },
                         "/app/v3/api/content/forum/attachments": {
                             "post": {
                                 "operationId": "forum.attachments.create",
@@ -129,6 +147,19 @@ class CloudRouterStrictSdkGenerateTest(unittest.TestCase):
                                     },
                                 },
                             },
+                            "EmptyIntersectionResult": {
+                                "type": "object",
+                                "additionalProperties": False,
+                                "required": ["data"],
+                                "properties": {
+                                    "data": {
+                                        "allOf": [
+                                            {"$ref": "#/components/schemas/NoData"},
+                                            {"type": "object", "additionalProperties": True},
+                                        ]
+                                    }
+                                },
+                            },
                             "AdminApiKeyItem": {
                                 "type": "object",
                                 "additionalProperties": False,
@@ -199,6 +230,53 @@ class CloudRouterStrictSdkGenerateTest(unittest.TestCase):
             encoding="utf-8",
         )
         return spec_path
+
+    def test_empty_intersection_does_not_reference_removed_no_data_type(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            temp_root = Path(tmp)
+            output = temp_root / "sdk"
+            spec_path = self.write_openapi(temp_root)
+
+            completed = subprocess.run(
+                [
+                    "node",
+                    "tools/cloudrouter_strict_sdk_generate.mjs",
+                    "generate",
+                    "-i",
+                    str(spec_path),
+                    "-o",
+                    str(output),
+                    "-n",
+                    "cloudrouter-app-sdk",
+                    "-t",
+                    "app",
+                    "-l",
+                    "typescript",
+                    "--base-url",
+                    "http://localhost:18082",
+                    "--api-prefix",
+                    "/app/v3/api",
+                    "--package-name",
+                    "@sdkwork/cloudrouter-app-sdk",
+                    "--fixed-sdk-version",
+                    "0.1.0",
+                    "--no-sync-published-version",
+                    "--dry-run",
+                    "--json",
+                ],
+                cwd=ROOT,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            )
+
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            payload = json.loads(completed.stdout)
+            files = {file["path"]: file["content"] for file in payload["files"]}
+            self.assertIn("data: never;", files["src/types/empty-intersection-result.ts"])
+            for path, content in files.items():
+                if path.startswith("src/types/") and path.endswith(".ts"):
+                    self.assertNotIn("NoData", content, path)
 
     def test_dry_run_strict_generation_removes_page_result_and_closes_empty_dtos(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

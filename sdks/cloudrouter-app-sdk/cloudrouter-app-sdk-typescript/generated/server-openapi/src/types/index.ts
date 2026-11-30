@@ -3,6 +3,7 @@ export type { AcknowledgeNotificationResponse } from './acknowledge-notification
 
 export type { AppApiKeyItem } from './app-api-key-item';
 export type { AppApiKeyListResponse } from './app-api-key-list-response';
+export type { AppApiKeyRevealResponse } from './app-api-key-reveal-response';
 export type { AppAuthRuntimeSettingsResponse } from './app-auth-runtime-settings-response';
 export type { AppInviteClaimRequest } from './app-invite-claim-request';
 export type { AppInviteClaimResponse } from './app-invite-claim-response';
@@ -110,7 +111,6 @@ export type { UpdateApiKeyResponse } from './update-api-key-response';
 export type { UpdateSettingsNotificationsRequest } from './update-settings-notifications-request';
 export type { UpdateSettingsRequest } from './update-settings-request';
 export type { UpdateSettingsResponse } from './update-settings-response';
-export type { UsageAttributionView } from './usage-attribution-view';
 export type { UsageLogItem } from './usage-log-item';
 
 export type { UsageLogsResponse } from './usage-logs-response';

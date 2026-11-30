@@ -111,7 +111,7 @@ export class RecordService {
 
   static async fetchSeatSummary(filters: SeatRecordSummaryFilters = {}): Promise<SeatRecordSummary> {
     const params = buildSeatRecordSummaryParams(filters);
-    const result = await getCloudRouterBackendSdkClient().system.records.summary(params);
+    const result = await getCloudRouterBackendSdkClient().system.records.summary.retrieve(params);
     ensureSdkworkApiSuccess(result, 'Failed to fetch seat record summary');
     return normalizeSeatRecordSummary(readApiRecord(result));
   }

@@ -89,13 +89,22 @@ fn admin_record_summary_separates_cost_currencies_without_duplicating_tokens() {
         "const SUMMARIZE_ADMIN_RECORD_LOGS",
         "#[derive(Debug, Clone)]",
     );
-    let costs = function_block(&summary, ", usage_by_request AS (", "SELECT\n    (SELECT COUNT(*)");
+    let costs = function_block(
+        &summary,
+        ", usage_by_request AS (",
+        "SELECT\n    (SELECT COUNT(*)",
+    );
     assert!(costs.contains("b.currency,"));
     assert!(!costs.contains("MAX(b.currency)"));
     assert!(costs.contains(
         "GROUP BY b.tenant_id, b.organization_id, b.authorization_organization_id, b.request_id, b.currency"
     ));
-    for total in ["input_tokens", "cache_read_tokens", "output_tokens", "points"] {
+    for total in [
+        "input_tokens",
+        "cache_read_tokens",
+        "output_tokens",
+        "points",
+    ] {
         let line = summary
             .lines()
             .find(|line| line.contains(&format!("AS {total}")))

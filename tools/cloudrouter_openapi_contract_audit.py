@@ -71,6 +71,7 @@ class CloudRouterOpenApiContractAudit:
         "reject",
         "renew",
         "replace",
+        "reveal",
         "render",
         "restore",
         "retrieve",

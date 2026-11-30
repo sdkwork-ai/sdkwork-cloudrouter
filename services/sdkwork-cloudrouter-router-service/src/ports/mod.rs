@@ -112,10 +112,12 @@ pub use admin_api_key_rate_limit_store::{
     ListAdminApiKeyRateLimitsQuery,
 };
 pub use admin_auth_settings_store::{
-    AdminAuthInviteCodePolicy, AdminAuthSettings, AdminAuthSettingsFuture, AdminAuthSettingsStore,
-    AdminAuthSettingsSubject, AdminAuthVerificationPolicy, AdminAuthWechatMini,
-    AdminAuthWechatOfficial, AdminAuthWechatSettings, GetAdminAuthSettingsQuery,
-    GetAdminAuthSettingsScopeQuery, UpdateAdminAuthSettingsCommand,
+    auth_session_ttl_seconds, AdminAuthInviteCodePolicy, AdminAuthSettings,
+    AdminAuthSettingsFuture, AdminAuthSettingsStore, AdminAuthSettingsSubject,
+    AdminAuthVerificationPolicy, AdminAuthWechatMini, AdminAuthWechatOfficial,
+    AdminAuthWechatSettings, GetAdminAuthSettingsQuery, GetAdminAuthSettingsScopeQuery,
+    UpdateAdminAuthSettingsCommand, DEFAULT_AUTH_SESSION_TTL_DAYS, MAX_AUTH_SESSION_TTL_DAYS,
+    MIN_AUTH_SESSION_TTL_DAYS, SECONDS_PER_DAY,
 };
 pub use admin_chain_policy_store::{
     AdminChainPolicyItem, AdminChainPolicyStore, AdminChainPolicyStoreError,

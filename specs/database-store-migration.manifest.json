@@ -538,12 +538,71 @@
       ],
       "priority": "MEDIUM",
       "migrationOrder": 32
+    },
+    {
+      "capability": "admin-billing-decision",
+      "targetCrate": "crates/sdkwork-cloudrouter-admin-billing-decision-repository-sqlx",
+      "storePaths": [
+        "services/sdkwork-cloudrouter-router-service/src/infrastructure/sql/postgres/admin_billing_decision_store.rs"
+      ],
+      "tables": [
+        "acct_hold",
+        "cloudrouter_charge_line",
+        "cloudrouter_usage_measurement"
+      ],
+      "priority": "HIGH",
+      "migrationOrder": 33,
+      "ownerReviewRequired": true
+    },
+    {
+      "capability": "admin-collection",
+      "targetCrate": "crates/sdkwork-cloudrouter-admin-collection-repository-sqlx",
+      "storePaths": [
+        "services/sdkwork-cloudrouter-router-service/src/infrastructure/sql/postgres/admin_collection_store.rs"
+      ],
+      "tables": [
+        "ai_collection_category",
+        "ai_collection",
+        "ai_collection_item",
+        "ai_collection_release"
+      ],
+      "priority": "HIGH",
+      "migrationOrder": 34,
+      "ownerReviewRequired": true
+    },
+    {
+      "capability": "app-model-group",
+      "targetCrate": "crates/sdkwork-cloudrouter-app-model-group-repository-sqlx",
+      "storePaths": [
+        "services/sdkwork-cloudrouter-router-service/src/infrastructure/sql/postgres/app_model_group_store.rs"
+      ],
+      "tables": [
+        "ai_user_account_group_route",
+        "ai_upstream_account_group"
+      ],
+      "priority": "HIGH",
+      "migrationOrder": 35,
+      "ownerReviewRequired": true
+    },
+    {
+      "capability": "cors-policy",
+      "targetCrate": "crates/sdkwork-cloudrouter-cors-policy-repository-sqlx",
+      "storePaths": [
+        "services/sdkwork-cloudrouter-router-service/src/infrastructure/sql/postgres/cors_policy_store.rs"
+      ],
+      "tables": [
+        "ops_audit_log",
+        "ops_config_snapshot"
+      ],
+      "priority": "HIGH",
+      "migrationOrder": 36,
+      "ownerReviewRequired": true
     }
   ],
   "inventoryStats": {
-    "activeStoreFiles": 36,
-    "coveredStoreFiles": 36,
-    "capabilityGroups": 32,
-    "logicalStores": 36
+    "activeStoreFiles": 40,
+    "coveredStoreFiles": 40,
+    "capabilityGroups": 36,
+    "logicalStores": 40
   }
 }

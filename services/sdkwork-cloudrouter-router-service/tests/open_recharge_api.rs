@@ -84,7 +84,11 @@ impl MockStore {
     }
 
     fn last_order_lookup(&self) -> Option<String> {
-        self.state.lock().expect("store lock").last_order_lookup.clone()
+        self.state
+            .lock()
+            .expect("store lock")
+            .last_order_lookup
+            .clone()
     }
 }
 
@@ -245,8 +249,9 @@ fn relay_harness_with_balance(
     store: Arc<MockStore>,
     balance: Arc<MockBalanceStore>,
 ) -> RelayHarness {
-    let hasher =
-        Arc::new(HmacSha256ApiKeySecretHasher::new("0123456789abcdef0123456789abcdef").expect("hasher"));
+    let hasher = Arc::new(
+        HmacSha256ApiKeySecretHasher::new("0123456789abcdef0123456789abcdef").expect("hasher"),
+    );
     let key_hash = hasher.hash_secret(RELAY_SECRET).expect("hash");
     let mut catalog = InMemoryPricingCatalog::default();
     catalog.add_upstream_account_group(UpstreamAccountGroup::new(
@@ -269,12 +274,7 @@ fn relay_harness_with_balance(
             OWNER_USER_ID,
         ),
     );
-    let router = open_recharge_router(
-        Arc::new(catalog),
-        hasher,
-        store.clone(),
-        balance.clone(),
-    );
+    let router = open_recharge_router(Arc::new(catalog), hasher, store.clone(), balance.clone());
     RelayHarness {
         router,
         store,
@@ -362,8 +362,16 @@ async fn relay_recharge_rejects_missing_and_unknown_api_keys_before_any_store_ca
         );
     }
 
-    assert_eq!(0, harness.balance.calls(), "balance store must not be reached");
-    assert_eq!(0, harness.store.create_calls(), "order store must not be reached");
+    assert_eq!(
+        0,
+        harness.balance.calls(),
+        "balance store must not be reached"
+    );
+    assert_eq!(
+        0,
+        harness.store.create_calls(),
+        "order store must not be reached"
+    );
 }
 
 #[tokio::test]
@@ -454,7 +462,10 @@ async fn relay_order_creation_validates_the_package_or_amount_contract() {
     // covered by the store unit tests instead of this router-level mock.
     for (body, expected) in [
         (r#"{}"#, StatusCode::UNPROCESSABLE_ENTITY),
-        (r#"{"packageId":"pkg-100","amount":"10.00"}"#, StatusCode::UNPROCESSABLE_ENTITY),
+        (
+            r#"{"packageId":"pkg-100","amount":"10.00"}"#,
+            StatusCode::UNPROCESSABLE_ENTITY,
+        ),
         (r#"{"amount":"-1"}"#, StatusCode::UNPROCESSABLE_ENTITY),
         (r#"{"amount":"0"}"#, StatusCode::UNPROCESSABLE_ENTITY),
     ] {
@@ -620,7 +631,8 @@ async fn relay_balance_failures_never_echo_internal_detail() {
 }
 
 #[tokio::test]
-async fn relay_catalog_is_scoped_to_the_api_key_owner() {    let harness = relay_harness(Arc::new(MockStore::default()));
+async fn relay_catalog_is_scoped_to_the_api_key_owner() {
+    let harness = relay_harness(Arc::new(MockStore::default()));
 
     let response = harness
         .router
@@ -635,10 +647,7 @@ async fn relay_catalog_is_scoped_to_the_api_key_owner() {    let harness = relay
     assert_eq!(1, harness.store.catalog_calls());
     let subject = harness.store.last_subject().expect("subject");
     assert_eq!(TENANT_ID.to_string(), subject.tenant_id);
-    assert_eq!(
-        Some(ORGANIZATION_ID.to_string()),
-        subject.organization_id
-    );
+    assert_eq!(Some(ORGANIZATION_ID.to_string()), subject.organization_id);
     assert_eq!(OWNER_USER_ID.to_string(), subject.user_id);
 }
 

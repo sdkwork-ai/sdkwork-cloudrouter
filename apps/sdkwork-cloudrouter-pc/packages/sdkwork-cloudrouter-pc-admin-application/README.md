@@ -2,7 +2,8 @@
 
 The App Center is the operator workspace for the platform's "app factory": it
 unifies the IAM, Deploy, and App Store application systems, app templates, and
-the App Store's governance surfaces behind one information architecture.
+the App Store's governance surfaces behind one information architecture, plus
+the product download and auto-update catalog.
 
 ## Navigation
 
@@ -21,6 +22,7 @@ the App Store's governance surfaces behind one information architecture.
 | Templates · Reviews | `/admin/applications/template-reviews` | Pending-review queue with backend-admin decisions |
 | Templates · Categories | `/admin/applications/template-categories` | Template taxonomy as a five-column cascade with per-level CRUD |
 | Operations · Analytics | `/admin/applications/analytics` | Exact totals: pending reviews, publishers, listings, collections, categories |
+| Update & downloads | `/admin/applications/downloads` | Product download catalog, surfaces, platform/CPU installers, per-installer update feeds, version history |
 
 ## Category cascade
 
@@ -103,6 +105,20 @@ Both taxonomies render through the shared
   backend base URL rules; configure it explicitly in deployments).
 - **App Store backend SDK** — categories, listings visibility, collections,
   publishers, featured slots, moderation.
+- **Deploy downloads backend SDK** — operator-authored product download catalogs:
+  `downloads.downloadCatalog.list|retrieve|update|publish`,
+  `downloads.downloadCard.update|delete`,
+  `downloads.downloadItem.update|delete`, and
+  `downloads.downloadUpdate.update` on `/backend/v3/api/downloads/...`.
+  One catalog is a product, one card is a product surface (desktop, mobile,
+  container, image, mini program, generic), and one item is a platform/CPU
+  architecture installer. Every item owns at most one update configuration
+  (provider, channel, support floor, interval, rollout, prerelease/downgrade).
+- **Deploy app SDK release history** — the version-history tab reads the linked
+  application's immutable `release.list` ledger. The download catalog itself has
+  no historical revision endpoint: it exposes the current revision plus the
+  linked application's release history, so the console never invents a
+  tenant-local snapshot that another operator could not see.
 - **Payment / IAM backend SDKs** — integration account catalogs and
   environment-scoped bindings.
 
@@ -150,6 +166,18 @@ empty/error/permission state.
   collection-item read endpoint, so the editor starts empty and warns that saving
   replaces the stored set.
 - Analytics is a snapshot of exact backend totals, not a time series.
+- Update & download management supports every Deploy installer platform
+  (`windows`, `macos`, `linux`, `android`, `ios`, `harmonyos`, `docker`, `helm`,
+  `generic`) and architecture (`x64`, `arm64`, `universal`). A mini-program
+  surface deliberately uses the `generic` transport platform; the surface kind
+  is what the UI and the public catalog presentation label.
+- Installers can point at an external URL or at a Drive node reference. The
+  structured item editor can upload an installer directly through the shared
+  `site-download-installer` Drive slot; the upload writes `drive.spaceId`,
+  `drive.nodeId`, the read-only share token, the file name and the size.
+- Publishing is guarded: a catalog needs at least one surface and one installer,
+  and every enabled installer needs a download URL or Drive node. The backend
+  increments the catalog revision on publish; a save alone does not.
 - The App Store menu is split into Store operations (categories, listings,
   collections, featured) and Trust & safety (publishers, moderation, appeals).
 - The package test suite is run with `--maxWorkers=1` on constrained Windows

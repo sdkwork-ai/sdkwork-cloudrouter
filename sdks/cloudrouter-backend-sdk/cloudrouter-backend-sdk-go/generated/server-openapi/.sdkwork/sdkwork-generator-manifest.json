@@ -48,7 +48,7 @@
     },
     {
       "path": "api/system.go",
-      "sha256": "a123f350c6f4b5c90fd00262affb963bc35feccea2c3072650f590dc9203387a"
+      "sha256": "7ecca192917616c4034277dd1109509b416bb898b6adf2668b4e65d53008dfae"
     },
     {
       "path": "bin/publish-core.mjs",

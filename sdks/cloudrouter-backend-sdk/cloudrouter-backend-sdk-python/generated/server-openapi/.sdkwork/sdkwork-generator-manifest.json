@@ -80,7 +80,7 @@
     },
     {
       "path": "sdkwork_cloudrouter_backend_sdk/api/system.py",
-      "sha256": "9279245d7a397014dc263ee75d2c88624d79d871becbf7bb7457e84f8c41cc14"
+      "sha256": "70c07a6390839bf4e16ba19d5c06d0261a5b32b74428e19b7f11783a5a15528e"
     },
     {
       "path": "sdkwork_cloudrouter_backend_sdk/client.py",

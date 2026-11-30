@@ -476,7 +476,7 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/api/SystemApi.kt",
-      "sha256": "25c3a221a7f910b43e9da2ff8f788da8606f36f9d5c082228aac037428a9935f"
+      "sha256": "5f4d2d1627d979a112b3f63c0613d2f1ee931e0f0d637400c85e9a465d86a528"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/AuthSettingsRetrieveResult.kt",

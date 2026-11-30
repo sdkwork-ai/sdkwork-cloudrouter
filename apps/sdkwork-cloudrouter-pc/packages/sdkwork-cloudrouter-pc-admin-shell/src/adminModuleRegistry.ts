@@ -396,6 +396,9 @@ export const ADMIN_MODULE_MENUS: AdminModuleMenu[] = [
       groupBlock('admin.menu.appCenter.analyticsGroup', [
         itemBlock({ path: '/admin/applications/analytics', labelKey: 'admin.menu.appCenter.analytics', icon: BarChart3 }),
       ]),
+      groupBlock('admin.menu.appCenter.downloadsGroup', [
+        itemBlock({ path: '/admin/applications/downloads', labelKey: 'admin.menu.appCenter.downloads', icon: Download }),
+      ]),
     ],
   },
   IAM_ADMIN_MENU,

@@ -139,7 +139,10 @@ bounded terminal lifecycle and records terminal usage before audited success.
 `PostgresUsageSettlementStore`. Selection uses `FOR UPDATE SKIP LOCKED`,
 deterministic account ordering, idempotent settlement/ledger identities, atomic
 balance guards, and capped retries for PostgreSQL serialization/deadlock
-errors only.
+errors only. Settled facts persist direct many-to-many links to Account ledger
+entries in the same local transaction, including charge, adjustment, and crash
+recovery relations. These links identify evidence; they do not allocate or
+duplicate ledger amounts, and financial totals must still be read from Account.
 
 ## 9. Payment Notify Boundary
 

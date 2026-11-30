@@ -77,6 +77,24 @@ fn usage_settlement_debits_through_account_port_without_legacy_ledger_sql() {
 }
 
 #[test]
+fn usage_settlement_persists_direct_ledger_links_for_charge_adjustment_and_recovery() {
+    for expected in [
+        "INSERT INTO ai_metering_usage_ledger_link",
+        "ON CONFLICT (tenant_id, organization_id, usage_id, ledger_entry_id, relation_type)",
+        "fn link_usage_ledger_entry",
+        "ledger_entry_id: outcome.ledger_entry.uuid",
+        "ledger_account_id: outcome.account.uuid",
+        "let relation_type = if tokens > 0 { \"adjustment\" } else { \"charge\" };",
+        "link_usage_ledger_entry(tx, &candidate.usage_fact, ledger_entry, \"recovery\")",
+    ] {
+        assert!(
+            POSTGRES_USAGE_SETTLEMENT_STORE.contains(expected),
+            "usage settlement must preserve direct ledger evidence: {expected}"
+        );
+    }
+}
+
+#[test]
 fn usage_settlement_uses_batch_no_as_idempotency_key_and_transaction_no() {
     for expected in [
         "USAGE_SETTLEMENT_BUSINESS_TYPE",
@@ -121,7 +139,7 @@ fn usage_settlement_recovery_lookup_is_organization_scoped() {
     for expected in [
         "fn has_existing_request_settlement",
         "AND organization_id = $3",
-        "AND business_no IN ($4, $5, $6, $7, $8, $9, $10, $11, $12)",
+        "AND entry.business_no IN ($4, $5, $6, $7, $8, $9, $10, $11, $12)",
         "cloudrouter:{request_id}:consumption",
         // The expired-hold ledger fallback is a real debit for the request, so
         // the recovery lookup must treat it as "already settled" too.

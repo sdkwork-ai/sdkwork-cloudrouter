@@ -12,7 +12,7 @@
   "mode": "apply",
   "hasChanges": true,
   "hasDestructiveChanges": false,
-  "changeFingerprint": "c02f46ce1c01d54b4a7001b535e1fc4b326e5f059bb5fdd743a19a945a8fa1e4",
+  "changeFingerprint": "884a0ecc142980acbc91388c1efcb2ea2ff16d39fc37310de4d348153c7b3376",
   "changeImpact": {
     "schemaVersion": 1,
     "areas": [
@@ -597,7 +597,7 @@
     "skippedUnchangedGeneratedFiles": 0,
     "deletedGeneratedFiles": 0,
     "changeSummaryPath": ".sdkwork/sdkwork-generator-changes.json",
-    "changeFingerprint": "c02f46ce1c01d54b4a7001b535e1fc4b326e5f059bb5fdd743a19a945a8fa1e4",
+    "changeFingerprint": "884a0ecc142980acbc91388c1efcb2ea2ff16d39fc37310de4d348153c7b3376",
     "changes": {
       "createdGeneratedFiles": [
         "Api/AiApi.cs",

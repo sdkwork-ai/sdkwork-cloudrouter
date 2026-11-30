@@ -3,6 +3,8 @@ import type {
   DeployAppKindTabId,
   DeployOwnershipMessageKey,
 } from "./application-catalog";
+import type { DeploymentHistoryMessages } from "./deployment-history-messages";
+import type { DownloadCatalogMessages } from "./download-catalog-messages";
 import type {
   DeployAppSourceIssueCode,
   DeployAppSourceReadinessReason,
@@ -217,6 +219,13 @@ export interface ApplicationCatalogMessages {
    * list offers it as a command that navigates instead of a drawer.
    */
   detailAction: string;
+  /**
+   * Deployment history surface: the row command that opens it and the copy the
+   * ledger page renders.
+   */
+  deploymentHistory: DeploymentHistoryMessages;
+  /** Update & download management copy. */
+  downloadCatalog: DownloadCatalogMessages;
   emptyDescription: string;
   emptyTitle: string;
   groups: {

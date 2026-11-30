@@ -23,6 +23,8 @@ export interface AdminAuthSettingsUpdateRequest {
   recoveryMethods?: ('email' | 'phone')[];
   /** registerMethods field on AdminAuthSettingsUpdateRequest. */
   registerMethods?: ('username' | 'email' | 'phone')[];
+  /** sessionTtlDays field on AdminAuthSettingsUpdateRequest. */
+  sessionTtlDays?: number;
   /** verificationPolicy field on AdminAuthSettingsUpdateRequest. */
   verificationPolicy?: Record<string, JsonValue>;
   /** wechat field on AdminAuthSettingsUpdateRequest. */

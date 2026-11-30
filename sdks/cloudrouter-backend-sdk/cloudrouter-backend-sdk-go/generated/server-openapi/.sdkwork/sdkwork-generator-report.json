@@ -12,7 +12,7 @@
   "mode": "apply",
   "hasChanges": true,
   "hasDestructiveChanges": false,
-  "changeFingerprint": "400de4552120be74532dabad6acc538ba5d49af6c7b900ba9b54fbd3ed688aa0",
+  "changeFingerprint": "4abb51c8d273fbab890337a6daebf789942a7f00a711399db364c35993d07f9c",
   "changeImpact": {
     "schemaVersion": 1,
     "areas": [
@@ -609,7 +609,7 @@
     "skippedUnchangedGeneratedFiles": 0,
     "deletedGeneratedFiles": 0,
     "changeSummaryPath": ".sdkwork/sdkwork-generator-changes.json",
-    "changeFingerprint": "400de4552120be74532dabad6acc538ba5d49af6c7b900ba9b54fbd3ed688aa0",
+    "changeFingerprint": "4abb51c8d273fbab890337a6daebf789942a7f00a711399db364c35993d07f9c",
     "changes": {
       "createdGeneratedFiles": [
         "api/ai.go",

@@ -4252,6 +4252,12 @@ mod tests {
             // it; it is an explicit-entry surface granted by
             // `official.alibaba.full`.
             "alibaba.speech",
+            // Instant voice cloning (`POST /v1/voices/add`) is a real upstream
+            // action that no model's `primaryCapability` selects: a catalog
+            // model describes a generation surface, while cloning is driven
+            // explicitly by api code. It therefore stays an explicit-entry
+            // surface and must be told to the closure guard.
+            "elevenlabs.voices_add",
             "deepseek.chat_completions",
             "meituan.chat_completions",
             "moonshot.chat_completions",

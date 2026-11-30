@@ -202,28 +202,6 @@ class SystemApi {
     })();
   }
 
-  /// List cors settings
-  Future<CorsSettingsRetrieveResult?> corsSettingsRetrieve([String? environment]) async {
-    final query = buildQueryString([
-      QueryParameterSpec('environment', environment, 'form', true, false, null)
-    ]);
-    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/system/cors/settings'), query));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : CorsSettingsRetrieveResult.fromJson(map);
-    })();
-  }
-
-  /// Update cors settings
-  Future<CorsSettingsUpdateResult?> corsSettingsUpdate(AdminCorsSettingsUpdateRequest body) async {
-    final payload = body.toJson();
-    final response = await _client.patch(ApiPaths.backendPath('/system/cors/settings'), body: payload, contentType: 'application/json');
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : CorsSettingsUpdateResult.fromJson(map);
-    })();
-  }
-
   /// List dashboard data
   Future<DashboardAdminOverviewRetrieveResult?> dashboardAdminOverviewRetrieve() async {
     final response = await _client.get(ApiPaths.backendPath('/system/dashboard/admin/overview'));
@@ -386,7 +364,7 @@ class SystemApi {
   }
 
   /// Summarize seat logs
-  Future<RecordsSummaryResult?> recordsSummary(String seatId, [String? user, String? enterpriseOrderId]) async {
+  Future<RecordsSummaryResult?> recordsSummaryRetrieve(String seatId, [String? user, String? enterpriseOrderId]) async {
     final query = buildQueryString([
       QueryParameterSpec('user', user, 'form', true, false, null),
       QueryParameterSpec('seat_id', seatId, 'form', true, false, null),

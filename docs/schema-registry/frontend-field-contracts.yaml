@@ -17,7 +17,7 @@ frontend_operations:
     api_path: /backend/v3/api/datacenter/overview
     description: 'Data-center overview counters for the caller workspace: configured sources, landed tables, data actions today,
       and export jobs still pending.'
-    sdk_domain: system
+    sdk_domain: datacenter
     read_sources:
     - dc_data_source
     - dc_table
@@ -75,7 +75,7 @@ frontend_operations:
     api_method: GET
     api_path: /backend/v3/api/datacenter/data_sources
     description: List configured data sources with their last connectivity result. Credentials are write-only and never returned.
-    sdk_domain: system
+    sdk_domain: datacenter
     read_sources:
     - dc_data_source
     - dc_data_source_test_log
@@ -166,7 +166,7 @@ frontend_operations:
     api_path: /backend/v3/api/datacenter/tables
     description: List the governed table catalog. Landed tables carry exact row counts as decimal strings; external tables and
       views stay read-only.
-    sdk_domain: system
+    sdk_domain: datacenter
     read_sources:
     - dc_table
     response_schema:
@@ -254,7 +254,7 @@ frontend_operations:
     api_method: GET
     api_path: /backend/v3/api/datacenter/exports
     description: List governed export jobs with their approval/generation status and signed-link expiry.
-    sdk_domain: system
+    sdk_domain: datacenter
     read_sources:
     - dc_export_job
     response_schema:
@@ -343,7 +343,7 @@ frontend_operations:
     api_path: /backend/v3/api/datacenter/audits
     description: 'List the data-access audit trail: who connected, queried, downloaded, changed, published, approved, or rolled
       back what, and the row count it touched.'
-    sdk_domain: system
+    sdk_domain: datacenter
     read_sources:
     - dc_audit_log
     response_schema:
@@ -3738,6 +3738,35 @@ frontend_operations:
             type: object
         required: [item]
         type: object
+  - route: /console/api-keys
+    source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-console-api-keys/src/apiKeyService.ts
+    operation: revealKey
+    operation_id: apiKeys.reveal
+    kind: action
+    api_surface: app
+    api_method: POST
+    api_path: /app/v3/api/iam/api_keys/{apiKeyId}/reveal
+    idempotency_required: false
+    request_body_required: false
+    read_sources:
+      - iam_gateway_api_key
+    write_tables:
+      - iam_gateway_api_key
+      - ops_audit_log
+    response_schema:
+      name: AppApiKeyRevealResponse
+      schema:
+        additionalProperties: false
+        name: AppApiKeyRevealResponse
+        properties:
+          item:
+            $ref: '#/components/schemas/AppApiKeyItem'
+          rawKey:
+            description: Plaintext of the revealed key, returned only by this audited operation.
+            minLength: 1
+            type: string
+        required: [item, rawKey]
+        type: object
   - route: /console/user
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudroutes-pc-commons/src/iamDirectoryApiOperations.ts
     operation: fetchIamDepartmentAssignments
@@ -3825,8 +3854,8 @@ frontend_operations:
       - name: organization_code
         schema: { type: string, maxLength: 64 }
   - route: /auth/login
-    source: apps/sdkwork-cloudrouter-pc/src/auth/authRuntimeConfig.ts
-    operation: fetchAuthRuntimeConfig
+    source: apps/sdkwork-cloudrouter-pc/src/auth/cloudRouterAuthConfig.ts
+    operation: fetchCloudRouterAuthRuntimeConfig
     operation_id: auth.runtime.retrieve
     kind: read
     api_surface: app
@@ -10274,7 +10303,7 @@ frontend_operations:
         schema: { type: string, format: date-time, maxLength: 35 }
       - name: ranking_size
         schema: { type: integer, format: int32, minimum: 3, maximum: 50, default: 10 }
-  - route: /admin/settings
+  - route: /admin/iam/auth-settings
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-site/src/AuthSettingsService.ts
     operation: fetchCloudRouterAuthSettings
     operation_id: auth.settings.retrieve
@@ -10329,6 +10358,19 @@ frontend_operations:
             description: registerMethods field on AdminAuthSettingsResponse.
             items: { enum: [username, email, phone], type: string }
             type: array
+          sessionTtlDays:
+            default: 30
+            description: sessionTtlDays field on AdminAuthSettingsResponse.
+            format: int32
+            maximum: 30
+            minimum: 1
+            type: integer
+          sessionTtlDaysMax:
+            description: sessionTtlDaysMax field on AdminAuthSettingsResponse.
+            format: int32
+            maximum: 30
+            minimum: 1
+            type: integer
           verificationPolicy:
             additionalProperties: true
             description: verificationPolicy field on AdminAuthSettingsResponse.
@@ -10337,10 +10379,10 @@ frontend_operations:
             additionalProperties: true
             description: wechat field on AdminAuthSettingsResponse.
             type: object
-        required: [leftRailMode, loginMethods, oauthLoginEnabled, oauthProviders, oauthRegion, qrLoginEnabled, qrLoginType, recoveryMethods, registerMethods, verificationPolicy, wechat, inviteCodePolicy]
+        required: [leftRailMode, loginMethods, oauthLoginEnabled, oauthProviders, oauthRegion, qrLoginEnabled, qrLoginType, recoveryMethods, registerMethods, sessionTtlDays, sessionTtlDaysMax, verificationPolicy, wechat, inviteCodePolicy]
         type: object
     query_parameters: []
-  - route: /admin/settings
+  - route: /admin/iam/auth-settings
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-site/src/AuthSettingsService.ts
     operation: updateCloudRouterAuthSettings
     operation_id: auth.settings.update
@@ -10395,6 +10437,19 @@ frontend_operations:
             description: registerMethods field on AdminAuthSettingsResponse.
             items: { enum: [username, email, phone], type: string }
             type: array
+          sessionTtlDays:
+            default: 30
+            description: sessionTtlDays field on AdminAuthSettingsResponse.
+            format: int32
+            maximum: 30
+            minimum: 1
+            type: integer
+          sessionTtlDaysMax:
+            description: sessionTtlDaysMax field on AdminAuthSettingsResponse.
+            format: int32
+            maximum: 30
+            minimum: 1
+            type: integer
           verificationPolicy:
             additionalProperties: true
             description: verificationPolicy field on AdminAuthSettingsResponse.
@@ -10403,7 +10458,7 @@ frontend_operations:
             additionalProperties: true
             description: wechat field on AdminAuthSettingsResponse.
             type: object
-        required: [leftRailMode, loginMethods, oauthLoginEnabled, oauthProviders, oauthRegion, qrLoginEnabled, qrLoginType, recoveryMethods, registerMethods, verificationPolicy, wechat, inviteCodePolicy]
+        required: [leftRailMode, loginMethods, oauthLoginEnabled, oauthProviders, oauthRegion, qrLoginEnabled, qrLoginType, recoveryMethods, registerMethods, sessionTtlDays, sessionTtlDaysMax, verificationPolicy, wechat, inviteCodePolicy]
         type: object
     request_body_required: false
     write_tables:
@@ -10454,6 +10509,12 @@ frontend_operations:
             description: registerMethods field on AdminAuthSettingsUpdateRequest.
             items: { enum: [username, email, phone], type: string }
             type: array
+          sessionTtlDays:
+            description: sessionTtlDays field on AdminAuthSettingsUpdateRequest.
+            format: int32
+            maximum: 30
+            minimum: 1
+            type: integer
           verificationPolicy:
             additionalProperties: true
             description: verificationPolicy field on AdminAuthSettingsUpdateRequest.
@@ -11579,6 +11640,95 @@ frontend_operations:
         schema: { type: string, maxLength: 128 }
       - name: model
         description: Requested or resolved model filter.
+        schema: { type: string, maxLength: 128 }
+      - name: seat_id
+        description: Attributed enterprise seat filter.
+        schema: { type: string, maxLength: 128 }
+      - name: enterprise_order_id
+        description: Enterprise authorization order filter.
+        schema: { type: string, maxLength: 128 }
+  - route: /admin/record
+    source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-record/src/recordService.ts
+    operation: fetchSeatSummary
+    operation_id: records.summary.retrieve
+    kind: read
+    api_surface: backend
+    api_method: GET
+    api_path: /backend/v3/api/system/records/summary
+    description: Summarize one attributed seat's request and consumption totals.
+    sdk_domain: system
+    read_sources:
+      - ai_request_trace
+      - ai_usage
+      - ai_routing_decision_log
+    response_schema:
+      name: AdminRecordSummary
+      schema:
+        additionalProperties: false
+        description: Complete request and consumption totals for one attributed seat.
+        properties:
+          cacheReadTokens:
+            format: int64
+            pattern: ^[0-9]+$
+            type: string
+            x-sdkwork-int64-string: true
+          costs:
+            items:
+              additionalProperties: false
+              properties:
+                amount: { pattern: '^[0-9]+(?:\.[0-9]{1,12})?$', type: string }
+                currency: { maxLength: 10, type: string }
+              required: [amount, currency]
+              type: object
+            type: array
+          enterpriseOrderId: { maxLength: 128, type: string }
+          firstRequestAt: { maxLength: 64, type: string }
+          inputTokens:
+            format: int64
+            pattern: ^[0-9]+$
+            type: string
+            x-sdkwork-int64-string: true
+          lastRequestAt: { maxLength: 64, type: string }
+          outputTokens:
+            format: int64
+            pattern: ^[0-9]+$
+            type: string
+            x-sdkwork-int64-string: true
+          points: { pattern: '^[0-9]+(?:\.[0-9]{1,12})?$', type: string }
+          requestCount:
+            format: int64
+            pattern: ^[0-9]+$
+            type: string
+            x-sdkwork-int64-string: true
+          resolvedSeatRequestCount:
+            format: int64
+            pattern: ^[0-9]+$
+            type: string
+            x-sdkwork-int64-string: true
+          seatId: { maxLength: 128, type: string }
+          totalTokens:
+            format: int64
+            pattern: ^[0-9]+$
+            type: string
+            x-sdkwork-int64-string: true
+          unresolvedSeatRequestCount:
+            format: int64
+            pattern: ^[0-9]+$
+            type: string
+            x-sdkwork-int64-string: true
+        required: [cacheReadTokens, costs, inputTokens, outputTokens, points, requestCount, resolvedSeatRequestCount, seatId, totalTokens, unresolvedSeatRequestCount]
+        type: object
+    query_parameters_declared: true
+    query_parameters:
+      - name: user
+        description: User label, email, or numeric id filter.
+        schema: { type: string, maxLength: 128 }
+      - name: seat_id
+        description: Attributed enterprise seat the summary is scoped to.
+        required: true
+        schema: { type: string, maxLength: 128 }
+      - name: enterprise_order_id
+        description: Enterprise authorization order filter.
         schema: { type: string, maxLength: 128 }
   - route: /admin/runtime-region
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-runtime-region/src/runtimeRegionService.ts
@@ -16206,7 +16356,7 @@ routes:
     dependency_sdk_family: sdkwork-cloudrouter-backend-sdk
     required_tables:
       - ops_gateway_instance
-  - route: /admin/settings
+  - route: /admin/iam/auth-settings
     dependency_owned: true
     dependency_sdk_family: sdkwork-cloudrouter-backend-sdk
     required_tables:

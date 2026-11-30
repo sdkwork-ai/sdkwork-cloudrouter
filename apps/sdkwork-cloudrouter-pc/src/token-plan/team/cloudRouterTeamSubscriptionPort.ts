@@ -182,7 +182,10 @@ export const cloudRouterTeamSubscriptionPort: SdkworkTeamSubscriptionPort = {
       const result = await iamDirectory().organizationMemberships.list({
         pageSize: TEAM_ROSTER_PAGE_SIZE,
       });
-      return parseOwnMemberships(result.items);
+      // The generated IAM item is a named interface; the shared membership
+      // parser accepts indexable records. Project each item into a plain record
+      // so the contract stays structural without a cast.
+      return parseOwnMemberships(result.items.map((membership) => ({ ...membership })));
     } catch (error) {
       throw normalizeSdkworkTeamError(error);
     }

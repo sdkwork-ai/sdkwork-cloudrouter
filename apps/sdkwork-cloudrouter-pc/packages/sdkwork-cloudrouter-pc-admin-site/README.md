@@ -6,6 +6,8 @@ Status: ready
 
 Backend-admin site branding for Cloud Router under `/admin/site`. Authentication settings are managed in the Identity & Access module under `/admin/iam/auth-settings`; `/admin/settings` redirects there.
 
+Authentication settings include the login credential (`auth token`) lifetime in days (`sessionTtlDays`, default `30`, supported range `1`–`30`). The embedded IAM issuer signs every new login, refresh, organization switch, and QR/desktop session with the saved value, so a shortened lifetime applies to the next login or refresh without a restart.
+
 ## Integration
 
 - **Admin routes:** `CloudRouterSiteSettingsPage` and `CloudRouterAuthSettingsPage` mounted from `apps/sdkwork-cloudrouter-pc/src/admin/cloudRouterAdminHostMount.tsx`.

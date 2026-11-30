@@ -3,6 +3,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use crate::infrastructure::decimal_math::{decimal_to_scaled, scaled_to_decimal, DecimalRounding};
+use crate::infrastructure::sql::runtime_id::next_cloud_runtime_id;
 use sdkwork_account_service::{AccountLedgerAppendPort, AppendLedgerEntryCommand};
 use sdkwork_contract_service::{
     CommerceAccountAssetType, CommerceLedgerDirection, CommerceMoney, CommerceRequestHash,
@@ -147,6 +148,13 @@ struct SettlementCandidate {
 #[derive(Debug, Clone)]
 struct SettlementGroup {
     candidates: Vec<SettlementCandidate>,
+}
+
+#[derive(Debug, Clone)]
+struct UsageLedgerEntry {
+    ledger_entry_id: String,
+    ledger_account_id: String,
+    transaction_no: String,
 }
 
 async fn settle_pending_usage(
@@ -440,8 +448,13 @@ async fn settle_usage_group(
         // is later picked up by this worker. Reusing the request-scoped
         // settlement marker makes that recovery idempotent instead of
         // charging the request a second time.
-        if has_existing_request_settlement(tx, first_usage_fact).await? {
+        let existing_settlement = has_existing_request_settlement(tx, first_usage_fact).await?;
+        if !existing_settlement.is_empty() {
             for candidate in &candidates {
+                for ledger_entry in &existing_settlement {
+                    link_usage_ledger_entry(tx, &candidate.usage_fact, ledger_entry, "recovery")
+                        .await?;
+                }
                 mark_settlement_success(
                     tx,
                     command,
@@ -559,7 +572,7 @@ fn micro_candidate_expired(candidate: &SettlementCandidate) -> bool {
 async fn has_existing_request_settlement(
     tx: &mut Transaction<'_, Postgres>,
     usage_fact: &UsageFactForSettlement,
-) -> SettlementResult<bool> {
+) -> SettlementResult<Vec<UsageLedgerEntry>> {
     let request_id = &usage_fact.request_id;
     // The synchronous gateway path now settles each hold with a single ledger
     // debit (`business_no = cloudrouter:<request_id>:consumption`), so recovery
@@ -583,17 +596,21 @@ async fn has_existing_request_settlement(
     // debit could charge the request again.
     let postpaid_single_fact = settlement_no(usage_fact.id);
     let postpaid_request = format!("usage-settlement-{request_id}");
-    let exists = sqlx::query_scalar::<_, bool>(
+    let entries = sqlx::query(
         r#"
-        SELECT EXISTS (
-            SELECT 1
-            FROM acct_ledger_entry
-            WHERE tenant_id = $1
-              AND request_no = $2
-              AND organization_id = $3
-              AND asset_code = 'token_bank'
-              AND business_no IN ($4, $5, $6, $7, $8, $9, $10, $11, $12)
-        )
+        SELECT entry.uuid AS ledger_entry_id,
+               account.uuid AS ledger_account_id,
+               entry.business_no AS transaction_no
+        FROM acct_ledger_entry entry
+        JOIN acct_account account
+          ON account.id = entry.account_id
+         AND account.tenant_id = entry.tenant_id
+        WHERE entry.tenant_id = $1
+          AND entry.request_no = $2
+          AND entry.organization_id = $3
+          AND entry.asset_code = 'token_bank'
+          AND entry.business_no IN ($4, $5, $6, $7, $8, $9, $10, $11, $12)
+        ORDER BY entry.id
         "#,
     )
     .bind(usage_fact.tenant_id)
@@ -608,10 +625,17 @@ async fn has_existing_request_settlement(
     .bind(sync_expired_hold_capture)
     .bind(postpaid_single_fact)
     .bind(postpaid_request)
-    .fetch_one(&mut **tx)
+    .fetch_all(&mut **tx)
     .await
     .map_err(|error| store_error("failed to load existing invocation settlement", error))?;
-    Ok(exists)
+    Ok(entries
+        .into_iter()
+        .map(|entry| UsageLedgerEntry {
+            ledger_entry_id: entry.get("ledger_entry_id"),
+            ledger_account_id: entry.get("ledger_account_id"),
+            transaction_no: entry.get("transaction_no"),
+        })
+        .collect())
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -655,7 +679,12 @@ async fn settle_candidates(
     // eligible for releasing a precharge reservation.
     let _ = allocate_candidate_tokens(candidates, actual_tokens, settings)?;
     let ledger_result = if tokens == 0 {
-        Ok(())
+        if reserved_tokens > 0 {
+            let entries = has_existing_request_settlement(tx, first_usage_fact).await?;
+            Ok(entries)
+        } else {
+            Ok(Vec::new())
+        }
     } else {
         append_user_token_bank(
             account_store,
@@ -665,10 +694,16 @@ async fn settle_candidates(
             &transaction_id,
         )
         .await
+        .map(|entry| vec![entry])
     };
     match ledger_result {
-        Ok(_) => {
+        Ok(ledger_entries) => {
+            let relation_type = if tokens > 0 { "adjustment" } else { "charge" };
             for candidate in candidates {
+                for ledger_entry in &ledger_entries {
+                    link_usage_ledger_entry(tx, &candidate.usage_fact, ledger_entry, relation_type)
+                        .await?;
+                }
                 mark_settlement_success(
                     tx,
                     command,
@@ -724,7 +759,7 @@ async fn append_user_token_bank(
     tokens: i64,
     direction: CommerceLedgerDirection,
     transaction_id: &str,
-) -> Result<(), CommerceServiceError> {
+) -> Result<UsageLedgerEntry, CommerceServiceError> {
     // 组织计费主体（usage owner_type=2）扣团队钱包：owner_type=ORGANIZATION
     // 且 owner_user_id=组织 id，与网关预扣的钱包定位约定一致；个人主体
     // 保持 USER 钱包（owner_type=None 默认）。
@@ -761,12 +796,53 @@ async fn append_user_token_bank(
         account_purpose: None,
         expires_at: None,
         reversed_ledger_id: None,
+        fencing_key: None,
+        fence_resource_id: None,
     };
     let request_hash = settlement_request_hash(&append);
     account_store
         .append_ledger_entry(append, request_hash)
         .await
-        .map(|_outcome| ())
+        .map(|outcome| UsageLedgerEntry {
+            ledger_entry_id: outcome.ledger_entry.uuid,
+            ledger_account_id: outcome.account.uuid,
+            transaction_no: outcome.ledger_entry.transaction_no,
+        })
+}
+
+async fn link_usage_ledger_entry(
+    tx: &mut Transaction<'_, Postgres>,
+    usage_fact: &UsageFactForSettlement,
+    ledger_entry: &UsageLedgerEntry,
+    relation_type: &str,
+) -> SettlementResult<()> {
+    let id = next_cloud_runtime_id("usage_ledger_link")?;
+    sqlx::query(
+        r#"
+        INSERT INTO ai_metering_usage_ledger_link
+            (id, uuid, tenant_id, organization_id, usage_id, settlement_id, request_id,
+             ledger_entry_id, ledger_account_id, transaction_no, relation_type, created_at)
+        VALUES
+            ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, CURRENT_TIMESTAMP)
+        ON CONFLICT (tenant_id, organization_id, usage_id, ledger_entry_id, relation_type)
+        DO UPDATE SET settlement_id = excluded.settlement_id
+        "#,
+    )
+    .bind(id)
+    .bind(id.to_string())
+    .bind(usage_fact.tenant_id)
+    .bind(usage_fact.organization_id)
+    .bind(usage_fact.id)
+    .bind(usage_fact.id)
+    .bind(&usage_fact.request_id)
+    .bind(&ledger_entry.ledger_entry_id)
+    .bind(&ledger_entry.ledger_account_id)
+    .bind(&ledger_entry.transaction_no)
+    .bind(relation_type)
+    .execute(&mut **tx)
+    .await
+    .map_err(|error| store_error("failed to link usage fact to account ledger", error))?;
+    Ok(())
 }
 
 async fn precharge_tokens(

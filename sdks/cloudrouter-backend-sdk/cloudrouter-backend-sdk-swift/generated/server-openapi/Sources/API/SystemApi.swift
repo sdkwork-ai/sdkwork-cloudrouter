@@ -132,19 +132,6 @@ public class SystemApi {
         return try await client.get(ApiPaths.backendPath("/system/chains/policy/keys/\(serializePathParameter(apiKeyId, PathParameterSpec(name: "apiKeyId", style: "simple", explode: false)))"), responseType: ChainsPolicyApiKeyRetrieveResult.self)
     }
 
-    /// List cors settings
-    public func corsSettingsRetrieve(environment: String? = nil) async throws -> CorsSettingsRetrieveResult? {
-        let query = buildQueryString([
-            QueryParameterSpec(name: "environment", value: environment, style: "form", explode: true, allowReserved: false, contentType: nil)
-        ])
-        return try await client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/cors/settings"), query), responseType: CorsSettingsRetrieveResult.self)
-    }
-
-    /// Update cors settings
-    public func corsSettingsUpdate(body: AdminCorsSettingsUpdateRequest) async throws -> CorsSettingsUpdateResult? {
-        return try await client.patch(ApiPaths.backendPath("/system/cors/settings"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: CorsSettingsUpdateResult.self)
-    }
-
     /// List dashboard data
     public func dashboardAdminOverviewRetrieve() async throws -> DashboardAdminOverviewRetrieveResult? {
         return try await client.get(ApiPaths.backendPath("/system/dashboard/admin/overview"), responseType: DashboardAdminOverviewRetrieveResult.self)
@@ -251,7 +238,7 @@ public class SystemApi {
     }
 
     /// Summarize seat logs
-    public func recordsSummary(seatId: String, user: String? = nil, enterpriseOrderId: String? = nil) async throws -> RecordsSummaryResult? {
+    public func recordsSummaryRetrieve(seatId: String, user: String? = nil, enterpriseOrderId: String? = nil) async throws -> RecordsSummaryResult? {
         let query = buildQueryString([
             QueryParameterSpec(name: "user", value: user, style: "form", explode: true, allowReserved: false, contentType: nil),
             QueryParameterSpec(name: "seat_id", value: seatId, style: "form", explode: true, allowReserved: false, contentType: nil),

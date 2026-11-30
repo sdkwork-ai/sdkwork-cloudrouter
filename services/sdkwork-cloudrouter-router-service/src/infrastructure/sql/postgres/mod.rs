@@ -53,7 +53,9 @@ mod usage_settlement_store;
 
 pub use admin_announcement_store::PostgresAdminAnnouncementStore;
 pub use admin_api_key_rate_limit_store::PostgresAdminApiKeyRateLimitStore;
-pub use admin_auth_settings_store::PostgresAdminAuthSettingsStore;
+pub use admin_auth_settings_store::{
+    resolve_tenant_auth_session_ttl_seconds, PostgresAdminAuthSettingsStore,
+};
 pub use admin_chain_policy_store::PostgresAdminChainPolicyStore;
 pub use admin_collection_store::PostgresAdminCollectionStore;
 pub use admin_finance_store::PostgresAdminFinanceStore;

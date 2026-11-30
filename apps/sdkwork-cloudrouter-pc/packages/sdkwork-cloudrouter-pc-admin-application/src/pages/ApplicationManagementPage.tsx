@@ -8,6 +8,7 @@ import {
   Eye,
   EyeOff,
   FolderTree,
+  History,
   Layers,
   MessageCircle,
   RefreshCw,
@@ -270,6 +271,7 @@ export function ApplicationManagementPage({
 }) {
   const messages = useApplicationCatalogMessages();
   const navigate = useNavigate();
+  const location = useLocation();
   // Extension seams are held in refs so an inline object in a host render does
   // not restart the load on every render.
   const loadersRef = useRef(loaders);
@@ -832,6 +834,25 @@ export function ApplicationManagementPage({
     return () => navigate(`/admin/applications/deploy/${encodeURIComponent(appId)}`);
   };
 
+  /**
+   * Deployment history route for one deploy row.
+   *
+   * The ledger is a page of its own (`/admin/applications/deploy/:appId/history`)
+   * because it is longer-lived than a drawer: an operator can filter it, expand
+   * a record, refresh, and share the URL. Only a Deploy row has a ledger; an IAM
+   * installation or an App Store library entry is not a deployment application.
+   */
+  const historyRouteFor = (application: ApplicationRecord): (() => void) | undefined => {
+    if (application.groupId !== "deploy") {
+      return undefined;
+    }
+    const appId = application.id;
+    return () => navigate(
+      `/admin/applications/deploy/${encodeURIComponent(appId)}/history`,
+      { state: { from: `${location.pathname}${location.search}` } },
+    );
+  };
+
   const handleIntegrationSaved = (result: ApplicationIntegrationSaveResult) => {
     const updatedMetadata = new Map<string, Record<string, unknown>>([
       [result.deployAppId, result.metadata],
@@ -1227,8 +1248,21 @@ export function ApplicationManagementPage({
             loading={activeState?.status === "loading"}
             rowActions={(item) => {
               const deployApplication = resolveDeployApplicationForRecord(item, deployApplications);
+              const openHistory = historyRouteFor(item);
               return (
-                <div data-application-row-actions>
+                <div className="flex items-center justify-end gap-2 whitespace-nowrap" data-application-row-actions>
+                  {openHistory ? (
+                    <Button
+                      data-application-history-action="open"
+                      onClick={openHistory}
+                      size="sm"
+                      type="button"
+                      variant="outline"
+                    >
+                      <History className="h-3.5 w-3.5" />
+                      {messages.deploymentHistory.action}
+                    </Button>
+                  ) : null}
                   <ApplicationRowActionsMenu
                     appKind={item.groupId === "deploy" ? item.kind : deployApplication?.kind}
                     canCorrectKind={item.groupId === "deploy"

@@ -14,7 +14,7 @@ This README is the SDKWork module entrypoint for `sdkwork-cloudrouter-pc-admin-r
 ## Required SDK Surface
 
 - `@sdkwork/cloudrouter-backend-sdk` through `@sdkwork/cloudroutes-pc-commons/runtime`.
-- `system.records.list` supplies request records; `system.records.summary` supplies exact seat,
+- `system.records.list` supplies request records; `system.records.summary.retrieve` supplies exact seat,
   enterprise-order, token, point, and per-currency aggregates. Seat totals are never derived from
   paginated record rows.
 

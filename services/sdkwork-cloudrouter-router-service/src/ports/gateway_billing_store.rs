@@ -83,6 +83,13 @@ pub trait GatewayBillingStore: Send + Sync {
         context: GatewayBillingContext,
     ) -> GatewayBillingFuture<'a, CustomerChargeMode>;
 
+    fn billing_wallet_id<'a>(
+        &'a self,
+        _context: GatewayBillingContext,
+    ) -> GatewayBillingFuture<'a, Option<String>> {
+        Box::pin(async { Ok(None) })
+    }
+
     /// Resolves the plan-level settlement mode and charge mode together.
     ///
     /// Both live in the same `cloudrouter_pricing_plan` row, so a store that can

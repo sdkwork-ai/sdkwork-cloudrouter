@@ -38,14 +38,22 @@ type AuthSettingsForm = Required<Pick<
   | 'oauthProviders'
   | 'qrLoginEnabled'
   | 'qrLoginType'
+  | 'sessionTtlDays'
   | 'recoveryMethods'
   | 'registerMethods'
   | 'verificationPolicy'
 >> & {
   oauthRegion: OAuthRegion;
   inviteCodePolicy: InviteCodePolicyForm;
+  /** Verifier-bounded maximum the login issuer may sign for this deployment. */
+  sessionTtlDaysMax: number;
   wechat: WechatSettingsForm;
 };
+
+/** Platform default login-credential lifetime, shared with the backend policy. */
+const DEFAULT_SESSION_TTL_DAYS = 30;
+const MIN_SESSION_TTL_DAYS = 1;
+const MAX_SESSION_TTL_DAYS = 30;
 
 const LOGIN_METHOD_OPTIONS: Array<{ labelKey: string, value: LoginMethod }> = [
   { labelKey: 'admin.authSettings.options.login.password', value: 'password' },
@@ -85,6 +93,8 @@ const DEFAULT_AUTH_SETTINGS_FORM: AuthSettingsForm = {
   oauthRegion: 'mainland',
   qrLoginEnabled: true,
   qrLoginType: 'web',
+  sessionTtlDays: DEFAULT_SESSION_TTL_DAYS,
+  sessionTtlDaysMax: DEFAULT_SESSION_TTL_DAYS,
   recoveryMethods: ['email', 'phone'],
   registerMethods: ['username', 'email', 'phone'],
   verificationPolicy: {
@@ -250,6 +260,14 @@ export function CloudRouterAuthSettingsPage() {
                 options={LOGIN_METHOD_OPTIONS.map((option) => ({ ...option, label: t(option.labelKey) }))}
                 values={form.loginMethods}
                 onChange={(loginMethods) => setForm((current) => withLoginMethods(current, loginMethods))}
+              />
+              <NumberField
+                label={t('admin.authSettings.fields.sessionTtlDays')}
+                hint={t('admin.authSettings.hints.sessionTtlDays')}
+                min={MIN_SESSION_TTL_DAYS}
+                max={form.sessionTtlDaysMax}
+                value={form.sessionTtlDays}
+                onChange={(sessionTtlDays) => setForm((current) => ({ ...current, sessionTtlDays }))}
               />
               <CheckboxGroup
                 label={t('admin.authSettings.fields.registrationMethods')}
@@ -774,6 +792,48 @@ function TextField({
   );
 }
 
+function NumberField({
+  label,
+  hint,
+  max,
+  min,
+  onChange,
+  value,
+}: {
+  label: string;
+  hint?: string;
+  max: number;
+  min: number;
+  onChange: (value: number) => void;
+  value: number;
+}) {
+  return (
+    <div>
+      <label className="mb-1.5 block text-xs font-medium text-slate-500 dark:text-slate-400">
+        {label}
+      </label>
+      <input
+        type="number"
+        inputMode="numeric"
+        min={min}
+        max={max}
+        step={1}
+        value={value}
+        onChange={(event) => {
+          const next = Number.parseInt(event.target.value, 10);
+          if (Number.isFinite(next)) {
+            onChange(next);
+          }
+        }}
+        className="h-9 w-full rounded-md border border-slate-200 bg-white px-2.5 text-sm text-slate-700 outline-none focus:border-lobster-500 dark:border-white/10 dark:bg-white/5 dark:text-slate-100"
+      />
+      {hint ? (
+        <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">{hint}</p>
+      ) : null}
+    </div>
+  );
+}
+
 export function toAuthSettingsForm(record: Record<string, unknown>): AuthSettingsForm {
   return {
     leftRailMode: readLeftRailMode(record.leftRailMode),
@@ -783,6 +843,8 @@ export function toAuthSettingsForm(record: Record<string, unknown>): AuthSetting
     oauthRegion: readOAuthRegion(record.oauthRegion),
     qrLoginEnabled: readBooleanSetting(record.qrLoginEnabled, DEFAULT_AUTH_SETTINGS_FORM.qrLoginEnabled, 'qrLoginEnabled'),
     qrLoginType: readQrLoginType(record.qrLoginType),
+    sessionTtlDays: readSessionTtlDays(record.sessionTtlDays),
+    sessionTtlDaysMax: readSessionTtlDaysMax(record.sessionTtlDaysMax),
     recoveryMethods: recoveryMethods(record.recoveryMethods),
     registerMethods: registerMethods(record.registerMethods),
     verificationPolicy: readVerificationPolicy(record.verificationPolicy),
@@ -805,6 +867,7 @@ export function toAuthSettingsRequest(form: AuthSettingsForm): AdminAuthSettings
     oauthRegion,
     qrLoginEnabled,
     qrLoginType,
+    sessionTtlDays: normalizeSessionTtlDays(form.sessionTtlDays, form.sessionTtlDaysMax),
     recoveryMethods: [...form.recoveryMethods],
     registerMethods: [...form.registerMethods],
     verificationPolicy: { ...form.verificationPolicy },
@@ -831,6 +894,31 @@ function effectiveLoginMethods(form: AuthSettingsForm): LoginMethod[] {
   return LOGIN_METHOD_OPTIONS
     .map((option) => option.value)
     .filter((value) => selected.has(value));
+}
+
+function readSessionTtlDays(value: unknown): number {
+  const parsed = typeof value === 'number' ? value : Number.parseInt(String(value ?? ''), 10);
+  return isSessionTtlDays(parsed) ? parsed : DEFAULT_SESSION_TTL_DAYS;
+}
+
+function readSessionTtlDaysMax(value: unknown): number {
+  const parsed = typeof value === 'number' ? value : Number.parseInt(String(value ?? ''), 10);
+  return Number.isInteger(parsed) && parsed >= MIN_SESSION_TTL_DAYS && parsed <= MAX_SESSION_TTL_DAYS
+    ? parsed
+    : DEFAULT_SESSION_TTL_DAYS;
+}
+
+function isSessionTtlDays(value: number): boolean {
+  return Number.isInteger(value) && value >= MIN_SESSION_TTL_DAYS && value <= MAX_SESSION_TTL_DAYS;
+}
+
+function normalizeSessionTtlDays(value: number, max: number): number {
+  if (!Number.isInteger(value) || value < MIN_SESSION_TTL_DAYS || value > max) {
+    throw new Error(
+      `sessionTtlDays must be between ${MIN_SESSION_TTL_DAYS} and ${max}`,
+    );
+  }
+  return value;
 }
 
 function updateVerificationPolicy(

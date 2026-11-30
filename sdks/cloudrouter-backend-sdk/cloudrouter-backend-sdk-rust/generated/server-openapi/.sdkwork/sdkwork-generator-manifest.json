@@ -80,7 +80,7 @@
     },
     {
       "path": "src/api/system.rs",
-      "sha256": "995d4229aa264b9f662cb01a5b79e356dd8bb897668ded7668b993139b59798b"
+      "sha256": "b4ff99d5e33a9cc5244b2ee073e45ee9512deb237e7727b515dac4ebf685875b"
     },
     {
       "path": "src/client.rs",

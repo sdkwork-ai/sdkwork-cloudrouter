@@ -9,7 +9,7 @@
     "protocol": "http",
     "packageName": "github.com/sdkwork/cloudrouter-backend-sdk"
   },
-  "changeFingerprint": "400de4552120be74532dabad6acc538ba5d49af6c7b900ba9b54fbd3ed688aa0",
+  "changeFingerprint": "4abb51c8d273fbab890337a6daebf789942a7f00a711399db364c35993d07f9c",
   "changes": {
     "createdGeneratedFiles": [
       "api/ai.go",

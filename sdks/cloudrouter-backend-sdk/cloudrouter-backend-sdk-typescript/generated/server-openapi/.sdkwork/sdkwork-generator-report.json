@@ -12,7 +12,7 @@
   "mode": "apply",
   "hasChanges": true,
   "hasDestructiveChanges": false,
-  "changeFingerprint": "ea070d40c47a30963d66238c45a92ceb2279707c1c52d5fb267f6b36a320e0aa",
+  "changeFingerprint": "96247c463bd08bd183c45cfef7834f21123de015e8599ec12adebf824efb8750",
   "changeImpact": {
     "schemaVersion": 1,
     "areas": [
@@ -32,7 +32,10 @@
           "src/api/ai.ts",
           "src/api/base.ts",
           "src/api/billing.ts",
+          "src/api/datacenter.ts",
           "src/api/index.ts",
+          "src/api/mcp.ts",
+          "src/api/memory.ts",
           "src/api/paths.ts",
           "src/api/payments.ts",
           "src/api/pricing.ts",
@@ -84,7 +87,6 @@
           "src/types/admin-recharge-record-page.ts",
           "src/types/admin-recharge-record.ts",
           "src/types/admin-recharge-settings.ts",
-          "src/types/admin-record-currency-amount.ts",
           "src/types/admin-record-log-item.ts",
           "src/types/admin-record-page.ts",
           "src/types/admin-record-summary.ts",
@@ -119,14 +121,6 @@
           "src/types/admin-storage-usage-list-response.ts",
           "src/types/admin-storage-usage.ts",
           "src/types/admin-token-limit-create-request.ts",
-          "src/types/agent-categories-list-result.ts",
-          "src/types/agent-categories-update-result.ts",
-          "src/types/agents-create-result.ts",
-          "src/types/agents-list-result.ts",
-          "src/types/agents-restore-result.ts",
-          "src/types/agents-retrieve-result.ts",
-          "src/types/agents-status-create-result.ts",
-          "src/types/agents-update-result.ts",
           "src/types/ai-collection-capability-counts.ts",
           "src/types/ai-collection-category-create-request.ts",
           "src/types/ai-collection-category-item-response.ts",
@@ -147,8 +141,6 @@
           "src/types/cache-namespace-key-page.ts",
           "src/types/cache-operation-outcome.ts",
           "src/types/cache-overview.ts",
-          "src/types/categories-create-result.ts",
-          "src/types/categories-list-result.ts",
           "src/types/chain-policy-input.ts",
           "src/types/chain-policy-result.ts",
           "src/types/chains-policy-api-key-retrieve-result.ts",
@@ -176,8 +168,6 @@
           "src/types/firewall-rule-page.ts",
           "src/types/index.ts",
           "src/types/installation-status-response.ts",
-          "src/types/invocations-create-result.ts",
-          "src/types/invocations-list-result.ts",
           "src/types/ip-limit-rule-item.ts",
           "src/types/ip-limit-rule-page.ts",
           "src/types/json-null.ts",
@@ -190,7 +180,6 @@
           "src/types/media-kind.ts",
           "src/types/media-resource.ts",
           "src/types/media-source.ts",
-          "src/types/memories-list-result.ts",
           "src/types/model-limit-rule-item.ts",
           "src/types/model-limit-rule-page.ts",
           "src/types/monitor-alert-page.ts",
@@ -244,15 +233,6 @@
           "src/types/sdk-work-platform-error-code.ts",
           "src/types/sdk-work-resource-data.ts",
           "src/types/sdk-work-resource-response.ts",
-          "src/types/servers-connectors-create-result.ts",
-          "src/types/servers-connectors-list-result.ts",
-          "src/types/servers-create-result.ts",
-          "src/types/servers-list-result.ts",
-          "src/types/servers-prompts-create-result.ts",
-          "src/types/servers-resources-create-result.ts",
-          "src/types/servers-tools-create-result.ts",
-          "src/types/servers-update-result.ts",
-          "src/types/spaces-list-result.ts",
           "src/types/token-limit-rule-item.ts",
           "src/types/token-limit-rule-page.ts",
           "src/types/update-payment-provider-request.ts",
@@ -322,7 +302,6 @@
           "src/types/upstream-supplier-resource-collection.ts",
           "src/types/upstream-supplier-resource-list-response.ts",
           "src/types/upstream-supplier.ts",
-          "src/types/usage-attribution-view.ts",
           "src/types/verify-upstream-account-request.ts"
         ]
       },
@@ -491,10 +470,10 @@
     "localVersions": []
   },
   "stats": {
-    "totalFiles": 451,
-    "models": 421,
-    "apis": 7,
-    "types": 423
+    "totalFiles": 452,
+    "models": 419,
+    "apis": 10,
+    "types": 421
   },
   "warnings": [
     {
@@ -503,95 +482,7 @@
     },
     {
       "code": "CLOUDROUTER_STRICT_TYPESCRIPT_CONTRACT",
-      "message": "Applied CloudRouter strict TypeScript contract normalization to src/types/agent-categories-list-result.ts"
-    },
-    {
-      "code": "CLOUDROUTER_STRICT_TYPESCRIPT_CONTRACT",
-      "message": "Applied CloudRouter strict TypeScript contract normalization to src/types/agent-categories-update-result.ts"
-    },
-    {
-      "code": "CLOUDROUTER_STRICT_TYPESCRIPT_CONTRACT",
-      "message": "Applied CloudRouter strict TypeScript contract normalization to src/types/agents-create-result.ts"
-    },
-    {
-      "code": "CLOUDROUTER_STRICT_TYPESCRIPT_CONTRACT",
-      "message": "Applied CloudRouter strict TypeScript contract normalization to src/types/agents-list-result.ts"
-    },
-    {
-      "code": "CLOUDROUTER_STRICT_TYPESCRIPT_CONTRACT",
-      "message": "Applied CloudRouter strict TypeScript contract normalization to src/types/agents-restore-result.ts"
-    },
-    {
-      "code": "CLOUDROUTER_STRICT_TYPESCRIPT_CONTRACT",
-      "message": "Applied CloudRouter strict TypeScript contract normalization to src/types/agents-retrieve-result.ts"
-    },
-    {
-      "code": "CLOUDROUTER_STRICT_TYPESCRIPT_CONTRACT",
-      "message": "Applied CloudRouter strict TypeScript contract normalization to src/types/agents-status-create-result.ts"
-    },
-    {
-      "code": "CLOUDROUTER_STRICT_TYPESCRIPT_CONTRACT",
-      "message": "Applied CloudRouter strict TypeScript contract normalization to src/types/agents-update-result.ts"
-    },
-    {
-      "code": "CLOUDROUTER_STRICT_TYPESCRIPT_CONTRACT",
-      "message": "Applied CloudRouter strict TypeScript contract normalization to src/types/categories-create-result.ts"
-    },
-    {
-      "code": "CLOUDROUTER_STRICT_TYPESCRIPT_CONTRACT",
-      "message": "Applied CloudRouter strict TypeScript contract normalization to src/types/categories-list-result.ts"
-    },
-    {
-      "code": "CLOUDROUTER_STRICT_TYPESCRIPT_CONTRACT",
-      "message": "Applied CloudRouter strict TypeScript contract normalization to src/types/invocations-create-result.ts"
-    },
-    {
-      "code": "CLOUDROUTER_STRICT_TYPESCRIPT_CONTRACT",
-      "message": "Applied CloudRouter strict TypeScript contract normalization to src/types/invocations-list-result.ts"
-    },
-    {
-      "code": "CLOUDROUTER_STRICT_TYPESCRIPT_CONTRACT",
       "message": "Applied CloudRouter strict TypeScript contract normalization to src/types/json-object.ts"
-    },
-    {
-      "code": "CLOUDROUTER_STRICT_TYPESCRIPT_CONTRACT",
-      "message": "Applied CloudRouter strict TypeScript contract normalization to src/types/memories-list-result.ts"
-    },
-    {
-      "code": "CLOUDROUTER_STRICT_TYPESCRIPT_CONTRACT",
-      "message": "Applied CloudRouter strict TypeScript contract normalization to src/types/servers-connectors-create-result.ts"
-    },
-    {
-      "code": "CLOUDROUTER_STRICT_TYPESCRIPT_CONTRACT",
-      "message": "Applied CloudRouter strict TypeScript contract normalization to src/types/servers-connectors-list-result.ts"
-    },
-    {
-      "code": "CLOUDROUTER_STRICT_TYPESCRIPT_CONTRACT",
-      "message": "Applied CloudRouter strict TypeScript contract normalization to src/types/servers-create-result.ts"
-    },
-    {
-      "code": "CLOUDROUTER_STRICT_TYPESCRIPT_CONTRACT",
-      "message": "Applied CloudRouter strict TypeScript contract normalization to src/types/servers-list-result.ts"
-    },
-    {
-      "code": "CLOUDROUTER_STRICT_TYPESCRIPT_CONTRACT",
-      "message": "Applied CloudRouter strict TypeScript contract normalization to src/types/servers-prompts-create-result.ts"
-    },
-    {
-      "code": "CLOUDROUTER_STRICT_TYPESCRIPT_CONTRACT",
-      "message": "Applied CloudRouter strict TypeScript contract normalization to src/types/servers-resources-create-result.ts"
-    },
-    {
-      "code": "CLOUDROUTER_STRICT_TYPESCRIPT_CONTRACT",
-      "message": "Applied CloudRouter strict TypeScript contract normalization to src/types/servers-tools-create-result.ts"
-    },
-    {
-      "code": "CLOUDROUTER_STRICT_TYPESCRIPT_CONTRACT",
-      "message": "Applied CloudRouter strict TypeScript contract normalization to src/types/servers-update-result.ts"
-    },
-    {
-      "code": "CLOUDROUTER_STRICT_TYPESCRIPT_CONTRACT",
-      "message": "Applied CloudRouter strict TypeScript contract normalization to src/types/spaces-list-result.ts"
     },
     {
       "code": "CLOUDROUTER_STRICT_TYPESCRIPT_CONTRACT",
@@ -600,6 +491,14 @@
     {
       "code": "CLOUDROUTER_STRICT_TYPESCRIPT_CONTRACT",
       "message": "Applied CloudRouter strict TypeScript contract normalization to src/api/ai.ts"
+    },
+    {
+      "code": "CLOUDROUTER_STRICT_TYPESCRIPT_CONTRACT",
+      "message": "Applied CloudRouter strict TypeScript contract normalization to src/api/mcp.ts"
+    },
+    {
+      "code": "CLOUDROUTER_STRICT_TYPESCRIPT_CONTRACT",
+      "message": "Applied CloudRouter strict TypeScript contract normalization to src/api/memory.ts"
     },
     {
       "code": "CLOUDROUTER_STRICT_TYPESCRIPT_CONTRACT",
@@ -633,12 +532,12 @@
   "syncSummary": {
     "dryRun": false,
     "controlPlaneEnabled": true,
-    "writtenFiles": 306,
+    "writtenFiles": 285,
     "skippedScaffoldFiles": 0,
     "skippedUnchangedGeneratedFiles": 0,
     "deletedGeneratedFiles": 0,
     "changeSummaryPath": ".sdkwork/sdkwork-generator-changes.json",
-    "changeFingerprint": "ea070d40c47a30963d66238c45a92ceb2279707c1c52d5fb267f6b36a320e0aa",
+    "changeFingerprint": "96247c463bd08bd183c45cfef7834f21123de015e8599ec12adebf824efb8750",
     "changes": {
       "createdGeneratedFiles": [
         "bin/publish-core.mjs",
@@ -654,7 +553,10 @@
         "src/api/ai.ts",
         "src/api/base.ts",
         "src/api/billing.ts",
+        "src/api/datacenter.ts",
         "src/api/index.ts",
+        "src/api/mcp.ts",
+        "src/api/memory.ts",
         "src/api/paths.ts",
         "src/api/payments.ts",
         "src/api/pricing.ts",
@@ -704,7 +606,6 @@
         "src/types/admin-recharge-record-page.ts",
         "src/types/admin-recharge-record.ts",
         "src/types/admin-recharge-settings.ts",
-        "src/types/admin-record-currency-amount.ts",
         "src/types/admin-record-log-item.ts",
         "src/types/admin-record-page.ts",
         "src/types/admin-record-summary.ts",
@@ -739,14 +640,6 @@
         "src/types/admin-storage-usage-list-response.ts",
         "src/types/admin-storage-usage.ts",
         "src/types/admin-token-limit-create-request.ts",
-        "src/types/agent-categories-list-result.ts",
-        "src/types/agent-categories-update-result.ts",
-        "src/types/agents-create-result.ts",
-        "src/types/agents-list-result.ts",
-        "src/types/agents-restore-result.ts",
-        "src/types/agents-retrieve-result.ts",
-        "src/types/agents-status-create-result.ts",
-        "src/types/agents-update-result.ts",
         "src/types/ai-collection-capability-counts.ts",
         "src/types/ai-collection-category-create-request.ts",
         "src/types/ai-collection-category-item-response.ts",
@@ -767,8 +660,6 @@
         "src/types/cache-namespace-key-page.ts",
         "src/types/cache-operation-outcome.ts",
         "src/types/cache-overview.ts",
-        "src/types/categories-create-result.ts",
-        "src/types/categories-list-result.ts",
         "src/types/chain-policy-input.ts",
         "src/types/chain-policy-result.ts",
         "src/types/chains-policy-api-key-retrieve-result.ts",
@@ -796,8 +687,6 @@
         "src/types/firewall-rule-page.ts",
         "src/types/index.ts",
         "src/types/installation-status-response.ts",
-        "src/types/invocations-create-result.ts",
-        "src/types/invocations-list-result.ts",
         "src/types/ip-limit-rule-item.ts",
         "src/types/ip-limit-rule-page.ts",
         "src/types/json-null.ts",
@@ -810,7 +699,6 @@
         "src/types/media-kind.ts",
         "src/types/media-resource.ts",
         "src/types/media-source.ts",
-        "src/types/memories-list-result.ts",
         "src/types/model-limit-rule-item.ts",
         "src/types/model-limit-rule-page.ts",
         "src/types/monitor-alert-page.ts",
@@ -864,15 +752,6 @@
         "src/types/sdk-work-platform-error-code.ts",
         "src/types/sdk-work-resource-data.ts",
         "src/types/sdk-work-resource-response.ts",
-        "src/types/servers-connectors-create-result.ts",
-        "src/types/servers-connectors-list-result.ts",
-        "src/types/servers-create-result.ts",
-        "src/types/servers-list-result.ts",
-        "src/types/servers-prompts-create-result.ts",
-        "src/types/servers-resources-create-result.ts",
-        "src/types/servers-tools-create-result.ts",
-        "src/types/servers-update-result.ts",
-        "src/types/spaces-list-result.ts",
         "src/types/token-limit-rule-item.ts",
         "src/types/token-limit-rule-page.ts",
         "src/types/update-payment-provider-request.ts",
@@ -942,7 +821,6 @@
         "src/types/upstream-supplier-resource-collection.ts",
         "src/types/upstream-supplier-resource-list-response.ts",
         "src/types/upstream-supplier.ts",
-        "src/types/usage-attribution-view.ts",
         "src/types/verify-upstream-account-request.ts",
         "tsconfig.json"
       ],
@@ -975,7 +853,10 @@
             "src/api/ai.ts",
             "src/api/base.ts",
             "src/api/billing.ts",
+            "src/api/datacenter.ts",
             "src/api/index.ts",
+            "src/api/mcp.ts",
+            "src/api/memory.ts",
             "src/api/paths.ts",
             "src/api/payments.ts",
             "src/api/pricing.ts",
@@ -1027,7 +908,6 @@
             "src/types/admin-recharge-record-page.ts",
             "src/types/admin-recharge-record.ts",
             "src/types/admin-recharge-settings.ts",
-            "src/types/admin-record-currency-amount.ts",
             "src/types/admin-record-log-item.ts",
             "src/types/admin-record-page.ts",
             "src/types/admin-record-summary.ts",
@@ -1062,14 +942,6 @@
             "src/types/admin-storage-usage-list-response.ts",
             "src/types/admin-storage-usage.ts",
             "src/types/admin-token-limit-create-request.ts",
-            "src/types/agent-categories-list-result.ts",
-            "src/types/agent-categories-update-result.ts",
-            "src/types/agents-create-result.ts",
-            "src/types/agents-list-result.ts",
-            "src/types/agents-restore-result.ts",
-            "src/types/agents-retrieve-result.ts",
-            "src/types/agents-status-create-result.ts",
-            "src/types/agents-update-result.ts",
             "src/types/ai-collection-capability-counts.ts",
             "src/types/ai-collection-category-create-request.ts",
             "src/types/ai-collection-category-item-response.ts",
@@ -1090,8 +962,6 @@
             "src/types/cache-namespace-key-page.ts",
             "src/types/cache-operation-outcome.ts",
             "src/types/cache-overview.ts",
-            "src/types/categories-create-result.ts",
-            "src/types/categories-list-result.ts",
             "src/types/chain-policy-input.ts",
             "src/types/chain-policy-result.ts",
             "src/types/chains-policy-api-key-retrieve-result.ts",
@@ -1119,8 +989,6 @@
             "src/types/firewall-rule-page.ts",
             "src/types/index.ts",
             "src/types/installation-status-response.ts",
-            "src/types/invocations-create-result.ts",
-            "src/types/invocations-list-result.ts",
             "src/types/ip-limit-rule-item.ts",
             "src/types/ip-limit-rule-page.ts",
             "src/types/json-null.ts",
@@ -1133,7 +1001,6 @@
             "src/types/media-kind.ts",
             "src/types/media-resource.ts",
             "src/types/media-source.ts",
-            "src/types/memories-list-result.ts",
             "src/types/model-limit-rule-item.ts",
             "src/types/model-limit-rule-page.ts",
             "src/types/monitor-alert-page.ts",
@@ -1187,15 +1054,6 @@
             "src/types/sdk-work-platform-error-code.ts",
             "src/types/sdk-work-resource-data.ts",
             "src/types/sdk-work-resource-response.ts",
-            "src/types/servers-connectors-create-result.ts",
-            "src/types/servers-connectors-list-result.ts",
-            "src/types/servers-create-result.ts",
-            "src/types/servers-list-result.ts",
-            "src/types/servers-prompts-create-result.ts",
-            "src/types/servers-resources-create-result.ts",
-            "src/types/servers-tools-create-result.ts",
-            "src/types/servers-update-result.ts",
-            "src/types/spaces-list-result.ts",
             "src/types/token-limit-rule-item.ts",
             "src/types/token-limit-rule-page.ts",
             "src/types/update-payment-provider-request.ts",
@@ -1265,7 +1123,6 @@
             "src/types/upstream-supplier-resource-collection.ts",
             "src/types/upstream-supplier-resource-list-response.ts",
             "src/types/upstream-supplier.ts",
-            "src/types/usage-attribution-view.ts",
             "src/types/verify-upstream-account-request.ts"
           ]
         },

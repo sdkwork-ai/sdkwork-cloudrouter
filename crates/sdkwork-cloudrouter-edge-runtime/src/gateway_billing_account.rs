@@ -381,6 +381,16 @@ impl PostgresGatewayBillingStore {
 }
 
 impl GatewayBillingStore for PostgresGatewayBillingStore {
+    fn billing_wallet_id<'a>(
+        &'a self,
+        context: GatewayBillingContext,
+    ) -> GatewayBillingFuture<'a, Option<String>> {
+        Box::pin(async move {
+            let account = self.account(&context).await?;
+            Ok(Some(account.uuid))
+        })
+    }
+
     /// Reads the funding policy the account service resolved for this subject.
     ///
     /// The policy store is a pool wrapper, so building one per call costs a

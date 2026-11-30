@@ -237,29 +237,6 @@ func (a *SystemApi) ChainsPolicyApiKeyRetrieve(apiKeyId string) (sdktypes.Chains
     return decodeResult[sdktypes.ChainsPolicyApiKeyRetrieveResult](raw)
 }
 
-// List cors settings
-func (a *SystemApi) CorsSettingsRetrieve(environment *string) (sdktypes.CorsSettingsRetrieveResult, error) {
-    query := BuildQueryString([]QueryParameterSpec{
-        {Name: "environment", Value: func() interface{} { if environment == nil { return nil }; return *environment }(), Style: "form", Explode: true, AllowReserved: false},
-    })
-    raw, err := a.client.Get(AppendQueryString(BackendApiPath("/system/cors/settings"), query), nil, nil)
-    if err != nil {
-        var zero sdktypes.CorsSettingsRetrieveResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.CorsSettingsRetrieveResult](raw)
-}
-
-// Update cors settings
-func (a *SystemApi) CorsSettingsUpdate(body sdktypes.AdminCorsSettingsUpdateRequest) (sdktypes.CorsSettingsUpdateResult, error) {
-    raw, err := a.client.Patch(BackendApiPath("/system/cors/settings"), body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.CorsSettingsUpdateResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.CorsSettingsUpdateResult](raw)
-}
-
 // List dashboard data
 func (a *SystemApi) DashboardAdminOverviewRetrieve() (sdktypes.DashboardAdminOverviewRetrieveResult, error) {
     raw, err := a.client.Get(BackendApiPath("/system/dashboard/admin/overview"), nil, nil)
@@ -436,7 +413,7 @@ func (a *SystemApi) RateLimitsModelsCreate(body sdktypes.AdminModelLimitCreateRe
 }
 
 // Summarize seat logs
-func (a *SystemApi) RecordsSummary(seatId string, user *string, enterpriseOrderId *string) (sdktypes.RecordsSummaryResult, error) {
+func (a *SystemApi) RecordsSummaryRetrieve(seatId string, user *string, enterpriseOrderId *string) (sdktypes.RecordsSummaryResult, error) {
     query := BuildQueryString([]QueryParameterSpec{
         {Name: "user", Value: func() interface{} { if user == nil { return nil }; return *user }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "seat_id", Value: seatId, Style: "form", Explode: true, AllowReserved: false},

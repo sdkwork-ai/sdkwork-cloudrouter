@@ -84,7 +84,7 @@ pub fn resolve_deploy_application_id() -> Result<String, DeployApplicationIdNotC
 /// Host audience allow-list for the application surfaces of this installation.
 ///
 /// The IAM adapter validates `principal.app_id()` against these audiences
-/// (`IamDatabaseWebRequestContextResolver::validate_production_principal`), and
+/// (`IamWebRequestContextResolver::validate_production_principal`), and
 /// a deployment credential's `app_id`/`aud` are both the deploy application, so
 /// the anchor is the only entry this host may allow. The retired IAM runtime app
 /// id is deliberately absent: allowing it would mean the host still accepts a

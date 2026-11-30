@@ -76,7 +76,7 @@
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/backend/api/SystemApi.java",
-      "sha256": "40d73bbb703cd134cc9bbf36b8d8497ebda88b7a6aca03cf0bd4ce6e8d3085c9"
+      "sha256": "81ec525a95cff670e66a843d2ff1ee6126adb772c8ec3d41c388210e5bfa2335"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/backend/http/HttpClient.java",

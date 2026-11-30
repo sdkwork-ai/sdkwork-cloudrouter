@@ -1,31 +1,29 @@
-import type { AdminRecordCurrencyAmount } from './admin-record-currency-amount';
-
 /** Complete request and consumption totals for one attributed seat. */
 export interface AdminRecordSummary {
-  /** Cache read tokens. */
+  /** Cache read tokens field on admin record summary. */
   cacheReadTokens: string;
-  /** Cost totals separated by currency. */
-  costs: AdminRecordCurrencyAmount[];
-  /** Enterprise authorization order filter. */
+  /** Costs field on admin record summary. */
+  costs: { amount: string; currency: string; }[];
+  /** Enterprise order id field on admin record summary. */
   enterpriseOrderId?: string;
-  /** First request timestamp. */
+  /** First request at field on admin record summary. */
   firstRequestAt?: string;
-  /** Input tokens. */
+  /** Input tokens field on admin record summary. */
   inputTokens: string;
-  /** Last request timestamp. */
+  /** Last request at field on admin record summary. */
   lastRequestAt?: string;
-  /** Output tokens. */
+  /** Output tokens field on admin record summary. */
   outputTokens: string;
-  /** Total debited points. */
+  /** Points field on admin record summary. */
   points: string;
-  /** Request attempt count. */
+  /** Request count field on admin record summary. */
   requestCount: string;
-  /** Request attempts with resolved seat attribution. */
+  /** Resolved seat request count field on admin record summary. */
   resolvedSeatRequestCount: string;
-  /** Seat id. */
+  /** Seat id field on admin record summary. */
   seatId: string;
-  /** Input plus cache-read plus output tokens. */
+  /** Total tokens field on admin record summary. */
   totalTokens: string;
-  /** Request attempts without resolved seat attribution. */
+  /** Unresolved seat request count field on admin record summary. */
   unresolvedSeatRequestCount: string;
 }

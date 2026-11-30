@@ -116,6 +116,11 @@ impl InvocationInterceptor for BillingTransactionInterceptor {
             if estimated.amount == "0" {
                 return Ok(());
             }
+            invocation.charging.billing_wallet_id = self
+                .store
+                .billing_wallet_id(context.clone())
+                .await
+                .map_err(billing_port_error)?;
             let admission = self
                 .store
                 .authorize_charge(context.clone(), estimated.clone())

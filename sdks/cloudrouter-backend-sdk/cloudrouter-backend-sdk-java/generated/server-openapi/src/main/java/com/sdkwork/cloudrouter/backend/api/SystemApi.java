@@ -157,21 +157,6 @@ public class SystemApi {
         return client.convertValue(raw, new TypeReference<ChainsPolicyApiKeyRetrieveResult>() {});
     }
 
-    /** List cors settings */
-    public CorsSettingsRetrieveResult corsSettingsRetrieve(String environment) throws Exception {
-        String query = buildQueryString(List.of(
-            new QueryParameterSpec("environment", environment, "form", true, false, null)
-        ));
-        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/cors/settings"), query));
-        return client.convertValue(raw, new TypeReference<CorsSettingsRetrieveResult>() {});
-    }
-
-    /** Update cors settings */
-    public CorsSettingsUpdateResult corsSettingsUpdate(AdminCorsSettingsUpdateRequest body) throws Exception {
-        Object raw = client.patch(ApiPaths.backendPath("/system/cors/settings"), body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<CorsSettingsUpdateResult>() {});
-    }
-
     /** List dashboard data */
     public DashboardAdminOverviewRetrieveResult dashboardAdminOverviewRetrieve() throws Exception {
         Object raw = client.get(ApiPaths.backendPath("/system/dashboard/admin/overview"));
@@ -292,7 +277,7 @@ public class SystemApi {
     }
 
     /** Summarize seat logs */
-    public RecordsSummaryResult recordsSummary(String seatId, String user, String enterpriseOrderId) throws Exception {
+    public RecordsSummaryResult recordsSummaryRetrieve(String seatId, String user, String enterpriseOrderId) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("user", user, "form", true, false, null),
             new QueryParameterSpec("seat_id", seatId, "form", true, false, null),

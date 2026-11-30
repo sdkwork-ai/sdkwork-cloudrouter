@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import AdminAuthSettingsUpdateRequest, AdminCorsSettingsUpdateRequest, AdminFirewallRuleCreateRequest, AdminIpLimitCreateRequest, AdminModelLimitCreateRequest, AdminRuntimeRegionSettingsUpdateRequest, AdminServiceNodeCreateRequest, AdminServiceNodeStatusUpdateRequest, AdminServiceNodeUpdateRequest, AdminSiteSettingsUpdateRequest, AdminTokenLimitCreateRequest, AnalyticsAdminOverviewRetrieveResult, AuthSettingsRetrieveResult, AuthSettingsUpdateResult, CacheInstancesRefreshResult, CacheNamespacesKeysListResult, CacheNamespacesRefreshResult, CacheOverviewRetrieveResult, CacheRefreshResult, ChainPolicyInput, ChainsPolicyApiKeyRetrieveResult, ChainsPolicyRetrieveResult, ChainsPolicyUpdateResult, CorsSettingsRetrieveResult, CorsSettingsUpdateResult, DashboardAdminOverviewRetrieveResult, DataCenterAuditsListResult, DataCenterExportsListResult, DataCenterTablesListResult, DataSourcesListResult, FirewallsRulesCreateResult, FirewallsRulesListResult, InstallationStatusRetrieveResult, MonitorAlertsListResult, MonitorNodesListResult, MonitorPerformanceListResult, OverviewRetrieveResult, RateLimitsApiKeysCreateResult, RateLimitsApiKeysListResult, RateLimitsIpCreateResult, RateLimitsIpListResult, RateLimitsModelsCreateResult, RateLimitsModelsListResult, RecordsListResult, RecordsSummaryResult, RuntimeRegionSettingsRetrieveResult, RuntimeRegionSettingsUpdateResult, ServiceNodesCreateResult, ServiceNodesListResult, ServiceNodesStatusUpdateResult, ServiceNodesUpdateResult, SiteSettingsRetrieveResult, SiteSettingsUpdateResult
+from ..models import AdminAuthSettingsUpdateRequest, AdminFirewallRuleCreateRequest, AdminIpLimitCreateRequest, AdminModelLimitCreateRequest, AdminRuntimeRegionSettingsUpdateRequest, AdminServiceNodeCreateRequest, AdminServiceNodeStatusUpdateRequest, AdminServiceNodeUpdateRequest, AdminSiteSettingsUpdateRequest, AdminTokenLimitCreateRequest, AnalyticsAdminOverviewRetrieveResult, AuthSettingsRetrieveResult, AuthSettingsUpdateResult, CacheInstancesRefreshResult, CacheNamespacesKeysListResult, CacheNamespacesRefreshResult, CacheOverviewRetrieveResult, CacheRefreshResult, ChainPolicyInput, ChainsPolicyApiKeyRetrieveResult, ChainsPolicyRetrieveResult, ChainsPolicyUpdateResult, DashboardAdminOverviewRetrieveResult, DataCenterAuditsListResult, DataCenterExportsListResult, DataCenterTablesListResult, DataSourcesListResult, FirewallsRulesCreateResult, FirewallsRulesListResult, InstallationStatusRetrieveResult, MonitorAlertsListResult, MonitorNodesListResult, MonitorPerformanceListResult, OverviewRetrieveResult, RateLimitsApiKeysCreateResult, RateLimitsApiKeysListResult, RateLimitsIpCreateResult, RateLimitsIpListResult, RateLimitsModelsCreateResult, RateLimitsModelsListResult, RecordsListResult, RecordsSummaryResult, RuntimeRegionSettingsRetrieveResult, RuntimeRegionSettingsUpdateResult, ServiceNodesCreateResult, ServiceNodesListResult, ServiceNodesStatusUpdateResult, ServiceNodesUpdateResult, SiteSettingsRetrieveResult, SiteSettingsUpdateResult
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -198,7 +198,6 @@ class SystemApi:
         self.auth = SystemAuthApi(client)
         self.cache = SystemCacheApi(client)
         self.chains = SystemChainsApi(client)
-        self.cors = SystemCorsApi(client)
         self.dashboard = SystemDashboardApi(client)
         self.firewalls = SystemFirewallsApi(client)
         self.installation = SystemInstallationApi(client)
@@ -451,32 +450,6 @@ class SystemChainsPolicyApiKeyApi:
         """List API key chain policy"""
         return self._client.get(f"/backend/v3/api/system/chains/policy/keys/{serialize_path_parameter(api_key_id, {'name': 'apiKeyId', 'style': 'simple', 'explode': False})}")
 
-class SystemCorsApi:
-    """system system.cors API client."""
-
-    def __init__(self, client: HttpClient):
-        self._client = client
-        self.settings = SystemCorsSettingsApi(client)
-
-
-class SystemCorsSettingsApi:
-    """system system.cors.settings API client."""
-
-    def __init__(self, client: HttpClient):
-        self._client = client
-
-
-    def retrieve(self, environment: Optional[str] = None) -> CorsSettingsRetrieveResult:
-        """List cors settings"""
-        query = build_query_string([
-            {'name': 'environment', 'value': environment, 'style': 'form', 'explode': True, 'allow_reserved': False},
-        ])
-        return self._client.get(_append_query_string(f"/backend/v3/api/system/cors/settings", query))
-
-    def update(self, body: AdminCorsSettingsUpdateRequest) -> CorsSettingsUpdateResult:
-        """Update cors settings"""
-        return self._client.patch(f"/backend/v3/api/system/cors/settings", json=body)
-
 class SystemDashboardApi:
     """system system.dashboard API client."""
 
@@ -688,16 +661,8 @@ class SystemRecordsApi:
 
     def __init__(self, client: HttpClient):
         self._client = client
+        self.summary = SystemRecordsSummaryApi(client)
 
-
-    def summary(self, seat_id: str, user: Optional[str] = None, enterprise_order_id: Optional[str] = None) -> RecordsSummaryResult:
-        """Summarize seat logs"""
-        query = build_query_string([
-            {'name': 'user', 'value': user, 'style': 'form', 'explode': True, 'allow_reserved': False},
-            {'name': 'seat_id', 'value': seat_id, 'style': 'form', 'explode': True, 'allow_reserved': False},
-            {'name': 'enterprise_order_id', 'value': enterprise_order_id, 'style': 'form', 'explode': True, 'allow_reserved': False},
-        ])
-        return self._client.get(_append_query_string(f"/backend/v3/api/system/records/summary", query))
 
     def list(self, cursor: Optional[str] = None, page_size: Optional[int] = None, user: Optional[str] = None, token: Optional[str] = None, model: Optional[str] = None, seat_id: Optional[str] = None, enterprise_order_id: Optional[str] = None) -> RecordsListResult:
         """List logs"""
@@ -711,6 +676,22 @@ class SystemRecordsApi:
             {'name': 'enterprise_order_id', 'value': enterprise_order_id, 'style': 'form', 'explode': True, 'allow_reserved': False},
         ])
         return self._client.get(_append_query_string(f"/backend/v3/api/system/records", query))
+
+class SystemRecordsSummaryApi:
+    """system system.records.summary API client."""
+
+    def __init__(self, client: HttpClient):
+        self._client = client
+
+
+    def retrieve(self, seat_id: str, user: Optional[str] = None, enterprise_order_id: Optional[str] = None) -> RecordsSummaryResult:
+        """Summarize seat logs"""
+        query = build_query_string([
+            {'name': 'user', 'value': user, 'style': 'form', 'explode': True, 'allow_reserved': False},
+            {'name': 'seat_id', 'value': seat_id, 'style': 'form', 'explode': True, 'allow_reserved': False},
+            {'name': 'enterprise_order_id', 'value': enterprise_order_id, 'style': 'form', 'explode': True, 'allow_reserved': False},
+        ])
+        return self._client.get(_append_query_string(f"/backend/v3/api/system/records/summary", query))
 
 class SystemRuntimeRegionApi:
     """system system.runtime_region API client."""

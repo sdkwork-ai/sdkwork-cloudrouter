@@ -104,6 +104,13 @@ impl GatewayBillingStore for RecordingBillingStore {
         Box::pin(async { Ok(CustomerChargeMode::PrepaidAdjustment) })
     }
 
+    fn billing_wallet_id<'a>(
+        &'a self,
+        _context: GatewayBillingContext,
+    ) -> GatewayBillingFuture<'a, Option<String>> {
+        Box::pin(async { Ok(Some("wallet-test-uuid".to_owned())) })
+    }
+
     fn load_cash_to_points_settings<'a>(
         &'a self,
         _context: GatewayBillingContext,
@@ -354,6 +361,10 @@ async fn video_bills_the_requested_seconds_up_front() {
     )
     .await;
     assert_micro("20", &reserved_amount(&mut invocation).await);
+    assert_eq!(
+        invocation.charging.billing_wallet_id.as_deref(),
+        Some("wallet-test-uuid")
+    );
 }
 
 #[tokio::test]

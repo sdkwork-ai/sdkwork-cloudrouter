@@ -204,26 +204,6 @@ namespace Sdkwork.CloudRouter.Backend.Api
         }
 
         /// <summary>
-        /// List cors settings
-        /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.CorsSettingsRetrieveResult?> CorsSettingsRetrieveAsync(string? environment = null)
-        {
-            var queryString = BuildQueryString(new[]
-            {
-                new QueryParameterSpec("environment", environment, "form", true, false, null),
-            });
-            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.CorsSettingsRetrieveResult>(ApiPaths.AppendQueryString(ApiPaths.BackendPath("/system/cors/settings"), queryString));
-        }
-
-        /// <summary>
-        /// Update cors settings
-        /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.CorsSettingsUpdateResult?> CorsSettingsUpdateAsync(Sdkwork.CloudRouter.Backend.Models.AdminCorsSettingsUpdateRequest body)
-        {
-            return await _client.PatchAsync<Sdkwork.CloudRouter.Backend.Models.CorsSettingsUpdateResult>(ApiPaths.BackendPath("/system/cors/settings"), body, null, null, "application/json");
-        }
-
-        /// <summary>
         /// List dashboard data
         /// </summary>
         public async Task<Sdkwork.CloudRouter.Backend.Models.DashboardAdminOverviewRetrieveResult?> DashboardAdminOverviewRetrieveAsync()
@@ -380,7 +360,7 @@ namespace Sdkwork.CloudRouter.Backend.Api
         /// <summary>
         /// Summarize seat logs
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.RecordsSummaryResult?> RecordsSummaryAsync(string seatId, string? user = null, string? enterpriseOrderId = null)
+        public async Task<Sdkwork.CloudRouter.Backend.Models.RecordsSummaryResult?> RecordsSummaryRetrieveAsync(string seatId, string? user = null, string? enterpriseOrderId = null)
         {
             var queryString = BuildQueryString(new[]
             {

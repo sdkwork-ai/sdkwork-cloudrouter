@@ -1,7 +1,7 @@
 import { appApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { AppApiKeyItem, AppApiKeyListResponse, AppAuthRuntimeSettingsResponse, AppInviteClaimRequest, AppInviteClaimResponse, AppInvitePolicyResponse, AppInviteValidateRequest, AppInviteValidateResponse, CreateApiKeyRequest, CreateApiKeyResponse, SettingsDataResponse, UpdateApiKeyRequest, UpdateSettingsRequest, UpdateSettingsResponse } from '../types';
+import type { AppApiKeyItem, AppApiKeyListResponse, AppApiKeyRevealResponse, AppAuthRuntimeSettingsResponse, AppInviteClaimRequest, AppInviteClaimResponse, AppInvitePolicyResponse, AppInviteValidateRequest, AppInviteValidateResponse, CreateApiKeyRequest, CreateApiKeyResponse, SettingsDataResponse, UpdateApiKeyRequest, UpdateSettingsRequest, UpdateSettingsResponse } from '../types';
 
 
 export class IamUsersSettingsApi {
@@ -109,7 +109,7 @@ export class IamAuthRuntimeApi {
   }
 
 
-/** List auth runtime config */
+/** List cloud router auth runtime config */
   async retrieve(params?: IamAuthRuntimeRetrieveParams, requestOptions?: ApiRequestOptions): Promise<AppAuthRuntimeSettingsResponse> {
     const query = buildQueryString([
       { name: 'tenant_code', value: params?.tenantCode, style: 'form', explode: true, allowReserved: false },
@@ -175,6 +175,11 @@ export class IamApiKeysApi {
 /** Update key */
   async update(apiKeyId: string, body: UpdateApiKeyRequest, requestOptions?: ApiRequestOptions): Promise<AppApiKeyItem> {
     return this.client.request<AppApiKeyItem>(appApiPath(`/iam/api_keys/${serializePathParameter(apiKeyId, { name: 'apiKeyId', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'PATCH' as any, body, contentType: 'application/json', sdkworkUnwrapKind: 'item' });
+  }
+
+/** Reveal key */
+  async reveal(apiKeyId: string, requestOptions?: ApiRequestOptions): Promise<AppApiKeyRevealResponse> {
+    return this.client.request<AppApiKeyRevealResponse>(appApiPath(`/iam/api_keys/${serializePathParameter(apiKeyId, { name: 'apiKeyId', style: 'simple', explode: false })}/reveal`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, sdkworkUnwrapKind: 'data' });
   }
 }
 

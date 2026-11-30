@@ -6,9 +6,9 @@ use crate::infrastructure::sql::iam_scope_resolver::{
 };
 use crate::infrastructure::sql::runtime_id::next_cloud_runtime_id;
 use crate::infrastructure::sql::sql_admin_auth_settings::{
-    settings_from_payload, settings_payload, settings_snapshot_payload,
-    AUTH_SETTINGS_AUDIT_TARGET_TYPE, AUTH_SETTINGS_SOURCE_TABLE, CONFIG_SCOPE_AUTH,
-    CONFIG_TYPE_AUTH_SETTINGS,
+    session_ttl_seconds_from_payload, settings_from_payload, settings_payload,
+    settings_snapshot_payload, AUTH_SETTINGS_AUDIT_TARGET_TYPE, AUTH_SETTINGS_SOURCE_TABLE,
+    CONFIG_SCOPE_AUTH, CONFIG_TYPE_AUTH_SETTINGS,
 };
 use crate::infrastructure::sql::sql_hash::digest_hex;
 use crate::infrastructure::sql::store_error::redacted_store_error;
@@ -26,6 +26,42 @@ impl PostgresAdminAuthSettingsStore {
     pub fn new(pool: PgPool) -> Self {
         Self { pool }
     }
+}
+
+/// Resolves a tenant's effective login-credential lifetime (`auth token`
+/// expiry) in seconds from its newest published auth-settings snapshot.
+///
+/// Returns `Ok(None)` when the tenant never saved auth settings, which lets the
+/// login issuer keep its platform default instead of inventing one here. A
+/// snapshot without the field (or with an unsupported value) also resolves to
+/// the platform default, exactly like the read model does.
+pub async fn resolve_tenant_auth_session_ttl_seconds(
+    pool: &PgPool,
+    tenant_id: i64,
+) -> Result<Option<u64>, String> {
+    let payload = sqlx::query_scalar::<_, String>(
+        r#"
+        SELECT COALESCE(config_payload::text, '')
+        FROM ops_config_snapshot
+        WHERE tenant_id = $1
+          AND status = 1
+          AND source_table = $2
+        ORDER BY published_at DESC NULLS LAST, created_at DESC NULLS LAST, id DESC
+        LIMIT 1
+        "#,
+    )
+    .bind(tenant_id)
+    .bind(AUTH_SETTINGS_SOURCE_TABLE)
+    .fetch_optional(pool)
+    .await
+    .map_err(|error| format!("failed to load auth session TTL: {error}"))?;
+
+    let Some(payload) = payload else {
+        return Ok(None);
+    };
+    session_ttl_seconds_from_payload(&payload)
+        .map(Some)
+        .map_err(|error| error.to_string())
 }
 
 impl AdminAuthSettingsStore for PostgresAdminAuthSettingsStore {

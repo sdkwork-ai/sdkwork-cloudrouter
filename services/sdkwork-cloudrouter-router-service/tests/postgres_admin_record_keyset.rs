@@ -329,12 +329,17 @@ async fn admin_record_store_scopes_cross_org_attribution_and_filters_seats() {
     );
     assert_eq!(
         Some("900".to_owned()),
-        authorization_page.items[0].attribution.billing_organization_id
+        authorization_page.items[0]
+            .attribution
+            .billing_organization_id
     );
 
     let mut billing_subject = query(10, None);
     billing_subject.subject.organization_id = 900;
-    assert_eq!(2, store.list_logs(billing_subject).await.unwrap().items.len());
+    assert_eq!(
+        2,
+        store.list_logs(billing_subject).await.unwrap().items.len()
+    );
 
     let mut unrelated_subject = query(10, None);
     unrelated_subject.subject.organization_id = 800;

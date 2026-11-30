@@ -15,9 +15,142 @@ export {
 export { AppCenterOverviewPage } from "./pages/AppCenterOverviewPage";
 export { CloudRouterDeployApplicationDetailPage } from "./pages/CloudRouterDeployApplicationDetailRoute";
 export {
+  CloudRouterDeployApplicationHistoryPage,
+  DeployApplicationHistoryPage,
+  DEPLOY_APPLICATION_LIST_ROUTE,
+} from "./pages/DeployApplicationHistoryPage";
+export {
   createCloudRouterDeploymentApplicationDetailDataSource,
 } from "./services/deployment-app-detail-adapter";
+export {
+  classifyDeploymentHistoryError,
+  createDeploymentHistoryService,
+  deploymentApplicationStatus,
+  deploymentDurationMs,
+  deploymentHistoryGroup,
+  getDeploymentHistoryService,
+  isDeploymentHistoryForbidden,
+  isDeploymentHistoryUnavailable,
+  isDeploymentInProgress,
+  mapDeploymentApplication as mapDeploymentHistoryApplication,
+  mapDeploymentHistoryPage,
+  mapDeploymentHistoryRecord,
+  matchesDeploymentHistoryFilter,
+  mergeDeploymentHistoryPages,
+  DeploymentHistoryServiceError,
+  resetDeploymentHistoryService,
+  sortDeploymentEnvironments,
+  sortDeploymentHistory,
+} from "./services/deployment-history";
+export {
+  DEPLOYMENT_HISTORY_FILTERS,
+  DEPLOYMENT_HISTORY_PAGE_SIZE,
+} from "./types/deployment-history";
+export type {
+  DeploymentApplicationStatus,
+  DeploymentApplicationSummary,
+  DeploymentHistoryErrorKind,
+  DeploymentHistoryFilterId,
+  DeploymentHistoryKind,
+  DeploymentHistoryPage,
+  DeploymentHistoryPageInfo,
+  DeploymentHistoryQuery,
+  DeploymentHistoryRecord,
+  DeploymentHistoryService,
+  DeploymentHistoryStatus,
+  DeploymentHistoryStrategy,
+  DeploymentHistoryTarget,
+  DeploymentHistoryTransport,
+} from "./types/deployment-history";
+export type { DeploymentHistoryMessages } from "./types/deployment-history-messages";
 export { AppCenterAnalyticsPage } from "./pages/AppCenterAnalyticsPage";
+export {
+  CloudRouterDownloadManagementPage,
+  DownloadManagementPage,
+  DOWNLOAD_MANAGEMENT_ROUTE,
+} from "./pages/DownloadManagementPage";
+export {
+  buildCatalogBody,
+  buildCardBody,
+  buildDownloadSource,
+  buildItemBody,
+  buildUpdateBody,
+  cardDraftFrom,
+  cardSurface,
+  catalogDraftFrom,
+  classifyDownloadCatalogError,
+  countDownloadInstallers,
+  countEnabledUpdates,
+  createDownloadCatalogAdminService,
+  DownloadCatalogAdminError,
+  emptyCardDraft,
+  emptyCatalogDraft,
+  emptyItemDraft,
+  emptyUpdateDraft,
+  getDownloadCatalogAdminService,
+  isDownloadCatalogForbidden,
+  isDownloadCatalogUnavailable,
+  isDuplicateCardKey,
+  isSafeDownloadHref,
+  itemDraftFrom,
+  listDownloadPlatforms,
+  mapApp as mapDownloadApp,
+  mapCard as mapDownloadCard,
+  mapCatalog as mapDownloadCatalog,
+  mapCatalogSummary as mapDownloadCatalogSummary,
+  mapItem as mapDownloadItem,
+  mapReleasePage as mapDownloadReleasePage,
+  mapUpdate as mapDownloadUpdate,
+  normalizeDownloadHref,
+  resetDownloadCatalogAdminService,
+  updateDraftFrom,
+  validateCardDraft,
+  validateCatalogDraft,
+  validateItemDraft,
+  validateUpdateDraft,
+} from "./services/download-catalog-admin";
+export type {
+  DownloadCatalogAdminService,
+  DownloadCatalogErrorKind,
+  DownloadCatalogTransport,
+} from "./services/download-catalog-admin";
+export {
+  DOWNLOAD_ARCHITECTURES,
+  DOWNLOAD_CATALOG_STATUSES,
+  DOWNLOAD_CHANNELS,
+  DOWNLOAD_PLATFORMS,
+  DOWNLOAD_PRIMARY_STRATEGIES,
+  DOWNLOAD_SURFACE_PRESETS,
+  DOWNLOAD_UPDATE_PROVIDERS,
+  downloadSurfaceSupportsPlatform,
+  resolveDownloadSurface,
+} from "./types/download-catalog";
+export type {
+  DownloadAppOption,
+  DownloadArchitecture,
+  DownloadCardDraft,
+  DownloadCardRecord,
+  DownloadCatalogDraft,
+  DownloadCatalogIssue,
+  DownloadCatalogIssueCode,
+  DownloadCatalogRecord,
+  DownloadCatalogStatus,
+  DownloadCatalogSummaryRecord,
+  DownloadChannelKey,
+  DownloadChannelOption,
+  DownloadItemDraft,
+  DownloadItemRecord,
+  DownloadPlatform,
+  DownloadPrimaryStrategy,
+  DownloadReleasePage,
+  DownloadReleaseRecord,
+  DownloadSourceKind,
+  DownloadSurfaceKind,
+  DownloadUpdateConfig,
+  DownloadUpdateDraft,
+  DownloadUpdateProvider,
+} from "./types/download-catalog";
+export type { DownloadCatalogMessages } from "./types/download-catalog-messages";
 export { AppModerationPage } from "./pages/AppModerationPage";
 export { AppAppealsPage } from "./pages/AppAppealsPage";
 export { AppPublishersPage } from "./pages/AppPublishersPage";

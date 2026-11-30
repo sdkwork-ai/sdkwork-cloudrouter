@@ -27,7 +27,7 @@ client.setAuthToken('your-auth-token');
 client.setAccessToken('your-access-token');
 
 // Use the SDK
-const result = await client.ai.pluginCategories.list();
+const result = await client.ai.agentCategories.list();
 ```
 
 ## Authentication
@@ -56,19 +56,22 @@ const client = new SdkworkBackendClient({
 
 - `client.ai` - ai API
 - `client.billing` - billing API
-- `client.system` - system API
+- `client.datacenter` - datacenter API
+- `client.mcp` - mcp API
+- `client.memory` - memory API
 - `client.payments` - payments API
 - `client.pricing` - pricing API
 - `client.recharges` - recharges API
 - `client.storage` - storage API
+- `client.system` - system API
 
 ## Usage Examples
 
 ### ai
 
 ```typescript
-// List plugin categories
-const result = await client.ai.pluginCategories.list();
+// List agent categories
+const result = await client.ai.agentCategories.list();
 ```
 
 ### billing
@@ -82,11 +85,25 @@ const params = {
 const result = await client.billing.rechargeRecords.list(params);
 ```
 
-### system
+### datacenter
 
 ```typescript
 // List overview
-const result = await client.system.overview.retrieve();
+const result = await client.datacenter.overview.retrieve();
+```
+
+### mcp
+
+```typescript
+// List admin categories
+const result = await client.mcp.categories.list();
+```
+
+### memory
+
+```typescript
+// List memory records
+const result = await client.memory.list();
 ```
 
 ### payments
@@ -137,13 +154,20 @@ const params = {
 const result = await client.storage.defaultBuckets.list(params);
 ```
 
+### system
+
+```typescript
+// List cloud router auth settings
+const result = await client.system.auth.settings.retrieve();
+```
+
 ## Error Handling
 
 ```typescript
 import { SdkworkBackendClient, NetworkError, TimeoutError, AuthenticationError } from '@sdkwork/cloudrouter-backend-sdk';
 
 try {
-  const result = await client.ai.pluginCategories.list();
+  const result = await client.ai.agentCategories.list();
 } catch (error) {
   if (error instanceof AuthenticationError) {
     console.error('Authentication failed:', error.message);

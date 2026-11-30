@@ -4911,6 +4911,7 @@ name = "sdkwork-api-cloudrouter-assembly"
 version = "0.4.7"
 dependencies = [
  "anyhow",
+ "async-trait",
  "axum",
  "sdkwork-account-repository-sqlx",
  "sdkwork-account-service-host",
@@ -4919,7 +4920,9 @@ dependencies = [
  "sdkwork-cloudrouter-config",
  "sdkwork-cloudrouter-edge-runtime",
  "sdkwork-cloudrouter-http",
+ "sdkwork-cloudrouter-router-service",
  "sdkwork-cloudrouter-security",
+ "sdkwork-database-sqlx",
  "sdkwork-iam-database-host",
  "sdkwork-iam-embedded-application-bootstrap",
  "sdkwork-iam-web-adapter",
@@ -7687,6 +7690,7 @@ dependencies = [
  "sdkwork-database-sqlx",
  "sdkwork-membership-repository-sqlx",
  "sdkwork-order-service",
+ "sqlx",
 ]
 
 [[package]]
@@ -9034,6 +9038,7 @@ dependencies = [
  "sdkwork-database-sqlx",
  "sdkwork-iam-context-service",
  "sdkwork-iam-web-adapter",
+ "sdkwork-order-integration-membership",
  "sdkwork-order-integration-payment",
  "sdkwork-order-repository-sqlx",
  "sdkwork-order-service",

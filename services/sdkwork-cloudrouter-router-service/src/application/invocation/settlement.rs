@@ -271,9 +271,7 @@ fn command_from_pricing_decision(
             BillingOwnerKind::Personal => invocation.subject.organization_id,
         },
         user_id: invocation.subject.user_id,
-        usage_attribution: invocation
-            .subject
-            .usage_attribution(now_epoch_millis() as i64),
+        usage_attribution: invocation.usage_attribution(now_epoch_millis() as i64),
         billing_owner: invocation.subject.billing_owner,
         billing_owner_name: None,
         api_key_id: invocation.subject.api_key_id.unwrap_or_default(),

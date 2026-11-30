@@ -762,10 +762,7 @@ async fn provision_accounts_after_registration(
     // its registration response. Only inspect a body that can be buffered and
     // replayed whole; an unprovable or oversized one is forwarded untouched and
     // provisioning is skipped (the lazy provision-on-read path still covers it).
-    if !sdkwork_web_core::body_contract::may_buffer_whole(
-        &body,
-        REGISTRATION_RESPONSE_BODY_LIMIT,
-    ) {
+    if !sdkwork_web_core::body_contract::may_buffer_whole(&body, REGISTRATION_RESPONSE_BODY_LIMIT) {
         tracing::warn!(
             target = "cloudrouter.assembly.registration",
             "registration response body exceeds the provisioning budget; skipping account provisioning"

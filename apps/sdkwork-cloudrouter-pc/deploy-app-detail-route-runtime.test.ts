@@ -47,3 +47,29 @@ test("the detail path stays inside the App Center module navigation", () => {
     ["/admin/applications/deploy"],
   );
 });
+
+test("the deployment history route is registered before the App Center wildcard", () => {
+  const history = CLOUDROUTER_ADMIN_ROUTE_CONTRIBUTIONS.find(
+    (contribution) => contribution.path === "applications/deploy/:appId/history",
+  );
+  assert.ok(history, "applications/deploy/:appId/history must be a registered admin route");
+  assert.equal(history.owner, "sdkwork-cloudrouter");
+
+  const historyIndex = CLOUDROUTER_ADMIN_ROUTE_CONTRIBUTIONS
+    .findIndex((contribution) => contribution.path === "applications/deploy/:appId/history");
+  const wildcardIndex = CLOUDROUTER_ADMIN_ROUTE_CONTRIBUTIONS
+    .findIndex((contribution) => contribution.path === "applications/*");
+  assert.ok(
+    historyIndex >= 0 && historyIndex < wildcardIndex,
+    "the history route must be registered before the App Center wildcard",
+  );
+});
+
+test("the history path stays inside the App Center module navigation", () => {
+  const path = "/admin/applications/deploy/6c4c0b8e-8d5e-4d5c-9b39-1c1c3c9f8a11/history";
+  assert.equal(getActiveModuleFromPath(path), "appCenter");
+  assert.deepEqual(
+    getActiveSidebarItemPaths(path, getAdminModuleMenu("appCenter")),
+    ["/admin/applications/deploy"],
+  );
+});

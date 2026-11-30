@@ -149,21 +149,6 @@ class SystemApi(private val client: HttpClient) {
         return client.convertValue(raw, object : TypeReference<ChainsPolicyApiKeyRetrieveResult>() {})
     }
 
-    /** List cors settings */
-    suspend fun corsSettingsRetrieve(environment: String? = null): CorsSettingsRetrieveResult? {
-        val query = buildQueryString(listOf(
-            QueryParameterSpec("environment", environment, "form", true, false, null)
-        ))
-        val raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/cors/settings"), query))
-        return client.convertValue(raw, object : TypeReference<CorsSettingsRetrieveResult>() {})
-    }
-
-    /** Update cors settings */
-    suspend fun corsSettingsUpdate(body: AdminCorsSettingsUpdateRequest): CorsSettingsUpdateResult? {
-        val raw = client.patch(ApiPaths.backendPath("/system/cors/settings"), body, null, null, "application/json")
-        return client.convertValue(raw, object : TypeReference<CorsSettingsUpdateResult>() {})
-    }
-
     /** List dashboard data */
     suspend fun dashboardAdminOverviewRetrieve(): DashboardAdminOverviewRetrieveResult? {
         val raw = client.get(ApiPaths.backendPath("/system/dashboard/admin/overview"))
@@ -283,7 +268,7 @@ class SystemApi(private val client: HttpClient) {
     }
 
     /** Summarize seat logs */
-    suspend fun recordsSummary(seatId: String, user: String? = null, enterpriseOrderId: String? = null): RecordsSummaryResult? {
+    suspend fun recordsSummaryRetrieve(seatId: String, user: String? = null, enterpriseOrderId: String? = null): RecordsSummaryResult? {
         val query = buildQueryString(listOf(
             QueryParameterSpec("user", user, "form", true, false, null),
             QueryParameterSpec("seat_id", seatId, "form", true, false, null),

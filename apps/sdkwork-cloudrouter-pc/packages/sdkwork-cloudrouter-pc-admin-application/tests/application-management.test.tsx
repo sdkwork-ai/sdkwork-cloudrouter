@@ -269,7 +269,7 @@ describe("application management page", () => {
     await screen.findByText(/当前账号没有签发应用访问令牌的权限/);
   });
 
-  it("keeps every application row action on one line", async () => {
+  it("keeps the history and configuration actions on one line", async () => {
     const loaders = createLoaders();
     const resolveContext = vi.fn().mockResolvedValue({ tenantId: "tenant-1", tenantName: "Acme" });
     renderPage({ loaders, resolveContext, tenantId: "tenant-1" });
@@ -277,8 +277,14 @@ describe("application management page", () => {
     await screen.findAllByText("Storefront");
     const actions = document.querySelector("[data-application-row-actions]");
     expect(actions).not.toBeNull();
-    // One configuration trigger keeps the name and the config actions visible.
-    expect(within(actions as HTMLElement).getAllByRole("button")).toHaveLength(1);
+    // The deploy ledger is a first-class row command next to the configuration
+    // trigger; both stay on the same line so the name column keeps its width.
+    const buttons = within(actions as HTMLElement).getAllByRole("button");
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0]?.textContent?.trim()).toBe("部署历史");
+    expect(buttons[1]?.textContent?.trim()).toBe("应用配置");
+    expect((actions as HTMLElement).className).toContain("flex");
+    expect((actions as HTMLElement).className).not.toContain("flex-wrap");
   });
 
   it("offers the detail page as a row command and navigates to it", async () => {

@@ -10,7 +10,10 @@ use super::{
     InvocationRouting, InvocationSubject, InvocationTelemetry, InvocationUsage, StickyRouting,
 };
 use crate::domain::AiRouteStrategy;
-use crate::ports::{CustomerChargeMode, GatewayBillingSettlementMode, RechargeSettingsModel};
+use crate::ports::{
+    CustomerChargeMode, GatewayBillingSettlementMode, GatewayUsageAttribution,
+    RechargeSettingsModel,
+};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InvocationId(pub String);
@@ -217,6 +220,7 @@ pub struct InvocationCharging {
     /// guarantees the wallet history never pairs a provisional "消费" with a
     /// later "返还" transaction.
     pub hold_id: Option<String>,
+    pub billing_wallet_id: Option<String>,
     /// Active cash→Token-Bank exchange settings (Loaded from the recharge rule)
     /// used to convert a priced charge into the same integer Token Bank units
     /// the wallet debits. Stashed by `BillingTransactionInterceptor` so the
@@ -255,6 +259,12 @@ fn normalize_path(value: &str) -> String {
 }
 
 impl Invocation {
+    pub fn usage_attribution(&self, resolved_at_epoch_millis: i64) -> GatewayUsageAttribution {
+        let mut attribution = self.subject.usage_attribution(resolved_at_epoch_millis);
+        attribution.billing_wallet_id = self.charging.billing_wallet_id.clone();
+        attribution
+    }
+
     pub fn new(
         request: InvocationRequest,
         subject: InvocationSubject,

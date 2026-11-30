@@ -358,10 +358,12 @@ impl AdminRecordStore for TestAdminRecordStore {
                 output_tokens: 300,
                 total_tokens: 1628,
                 points: "70.000000".to_owned(),
-                costs: vec![sdkwork_cloudrouter_router_service::ports::AdminRecordCurrencyAmount {
-                    currency: "USD".to_owned(),
-                    amount: "0.024600".to_owned(),
-                }],
+                costs: vec![
+                    sdkwork_cloudrouter_router_service::ports::AdminRecordCurrencyAmount {
+                        currency: "USD".to_owned(),
+                        amount: "0.024600".to_owned(),
+                    },
+                ],
                 first_request_at: Some("2026-04-29 09:30:00".to_owned()),
                 last_request_at: Some("2026-04-29 09:31:00".to_owned()),
                 resolved_seat_request_count: 2,

@@ -61,6 +61,7 @@ use sdkwork_cloudrouter_router_service::ports::{
     DataCenterStore, GatewayApiKeyCommandStore, ModelRankingRefreshStore,
     ModelRankingsReadModelStore, OfficialPricingCatalogReadStore, OfficialPricingRefreshStore,
     RuntimeRegionSettingsStore, SiteSettingsStore, UpstreamAccountRouteCatalog,
+    MAX_AUTH_SESSION_TTL_DAYS, MIN_AUTH_SESSION_TTL_DAYS,
 };
 use sdkwork_database_sqlx::DatabasePool;
 use sdkwork_models_catalog_repository_sqlx::{
@@ -510,11 +511,23 @@ where
             ));
         }
         if let Some(store) = auth_settings_store {
+            // The admin surface may never configure a login lifetime longer
+            // than the app-session verifier in this deployment accepts; the
+            // verifier cap is env/TOML-controlled and defaults to 30 days.
+            let max_session_ttl_days = app_session_config.as_ref().map_or(
+                MAX_AUTH_SESSION_TTL_DAYS,
+                |config| {
+                    u32::try_from(config.session_ttl_seconds() / 86_400)
+                        .unwrap_or(MAX_AUTH_SESSION_TTL_DAYS)
+                        .clamp(MIN_AUTH_SESSION_TTL_DAYS, MAX_AUTH_SESSION_TTL_DAYS)
+                },
+            );
             router = router.merge(layer_with_admin_subject_boundary(
                 admin_subject_boundary_config.clone(),
                 sdkwork_cloudrouter_router_service::api::admin_auth_settings_router_with_store(
                     store,
                     Arc::new(OsApiKeySecretGenerator),
+                    max_session_ttl_days,
                 ),
             ));
         }
