@@ -2,15 +2,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Optional, List, Dict, Any
 
-if TYPE_CHECKING:
-    from .admin_record_currency_amount import AdminRecordCurrencyAmount
-
 
 @dataclass
 class AdminRecordSummary:
     """Complete request and consumption totals for one attributed seat."""
     cache_read_tokens: str
-    costs: List[AdminRecordCurrencyAmount]
+    costs: List[Dict[str, Any]]
     input_tokens: str
     output_tokens: str
     points: str

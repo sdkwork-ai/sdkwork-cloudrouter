@@ -17,76 +17,6 @@ func NewSystemApi(client *sdkhttp.Client) *SystemApi {
     return &SystemApi{client: client}
 }
 
-// List audits
-func (a *SystemApi) DataCenterAuditsList(page *int, pageSize *int, q *string) (sdktypes.DataCenterAuditsListResult, error) {
-    query := BuildQueryString([]QueryParameterSpec{
-        {Name: "page", Value: func() interface{} { if page == nil { return nil }; return *page }(), Style: "form", Explode: true, AllowReserved: false},
-        {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
-        {Name: "q", Value: func() interface{} { if q == nil { return nil }; return *q }(), Style: "form", Explode: true, AllowReserved: false},
-    })
-    raw, err := a.client.Get(AppendQueryString(BackendApiPath("/datacenter/audits"), query), nil, nil)
-    if err != nil {
-        var zero sdktypes.DataCenterAuditsListResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.DataCenterAuditsListResult](raw)
-}
-
-// List sources
-func (a *SystemApi) DataSourcesList(page *int, pageSize *int, q *string) (sdktypes.DataSourcesListResult, error) {
-    query := BuildQueryString([]QueryParameterSpec{
-        {Name: "page", Value: func() interface{} { if page == nil { return nil }; return *page }(), Style: "form", Explode: true, AllowReserved: false},
-        {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
-        {Name: "q", Value: func() interface{} { if q == nil { return nil }; return *q }(), Style: "form", Explode: true, AllowReserved: false},
-    })
-    raw, err := a.client.Get(AppendQueryString(BackendApiPath("/datacenter/data_sources"), query), nil, nil)
-    if err != nil {
-        var zero sdktypes.DataSourcesListResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.DataSourcesListResult](raw)
-}
-
-// List exports
-func (a *SystemApi) DataCenterExportsList(page *int, pageSize *int, q *string) (sdktypes.DataCenterExportsListResult, error) {
-    query := BuildQueryString([]QueryParameterSpec{
-        {Name: "page", Value: func() interface{} { if page == nil { return nil }; return *page }(), Style: "form", Explode: true, AllowReserved: false},
-        {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
-        {Name: "q", Value: func() interface{} { if q == nil { return nil }; return *q }(), Style: "form", Explode: true, AllowReserved: false},
-    })
-    raw, err := a.client.Get(AppendQueryString(BackendApiPath("/datacenter/exports"), query), nil, nil)
-    if err != nil {
-        var zero sdktypes.DataCenterExportsListResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.DataCenterExportsListResult](raw)
-}
-
-// List overview
-func (a *SystemApi) OverviewRetrieve() (sdktypes.OverviewRetrieveResult, error) {
-    raw, err := a.client.Get(BackendApiPath("/datacenter/overview"), nil, nil)
-    if err != nil {
-        var zero sdktypes.OverviewRetrieveResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.OverviewRetrieveResult](raw)
-}
-
-// List tables
-func (a *SystemApi) DataCenterTablesList(page *int, pageSize *int, q *string) (sdktypes.DataCenterTablesListResult, error) {
-    query := BuildQueryString([]QueryParameterSpec{
-        {Name: "page", Value: func() interface{} { if page == nil { return nil }; return *page }(), Style: "form", Explode: true, AllowReserved: false},
-        {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
-        {Name: "q", Value: func() interface{} { if q == nil { return nil }; return *q }(), Style: "form", Explode: true, AllowReserved: false},
-    })
-    raw, err := a.client.Get(AppendQueryString(BackendApiPath("/datacenter/tables"), query), nil, nil)
-    if err != nil {
-        var zero sdktypes.DataCenterTablesListResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.DataCenterTablesListResult](raw)
-}
-
 // List overview
 func (a *SystemApi) AnalyticsAdminOverviewRetrieve(timeRange *string, startTime *string, endTime *string, rankingSize *int) (sdktypes.AnalyticsAdminOverviewRetrieveResult, error) {
     query := BuildQueryString([]QueryParameterSpec{
@@ -235,6 +165,29 @@ func (a *SystemApi) ChainsPolicyApiKeyRetrieve(apiKeyId string) (sdktypes.Chains
         return zero, err
     }
     return decodeResult[sdktypes.ChainsPolicyApiKeyRetrieveResult](raw)
+}
+
+// List cors settings
+func (a *SystemApi) CorsSettingsRetrieve(environment *string) (sdktypes.CorsSettingsRetrieveResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "environment", Value: func() interface{} { if environment == nil { return nil }; return *environment }(), Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Get(AppendQueryString(BackendApiPath("/system/cors/settings"), query), nil, nil)
+    if err != nil {
+        var zero sdktypes.CorsSettingsRetrieveResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.CorsSettingsRetrieveResult](raw)
+}
+
+// Update cors settings
+func (a *SystemApi) CorsSettingsUpdate(body sdktypes.AdminCorsSettingsUpdateRequest) (sdktypes.CorsSettingsUpdateResult, error) {
+    raw, err := a.client.Patch(BackendApiPath("/system/cors/settings"), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.CorsSettingsUpdateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.CorsSettingsUpdateResult](raw)
 }
 
 // List dashboard data
@@ -412,21 +365,6 @@ func (a *SystemApi) RateLimitsModelsCreate(body sdktypes.AdminModelLimitCreateRe
     return decodeResult[sdktypes.RateLimitsModelsCreateResult](raw)
 }
 
-// Summarize seat logs
-func (a *SystemApi) RecordsSummaryRetrieve(seatId string, user *string, enterpriseOrderId *string) (sdktypes.RecordsSummaryResult, error) {
-    query := BuildQueryString([]QueryParameterSpec{
-        {Name: "user", Value: func() interface{} { if user == nil { return nil }; return *user }(), Style: "form", Explode: true, AllowReserved: false},
-        {Name: "seat_id", Value: seatId, Style: "form", Explode: true, AllowReserved: false},
-        {Name: "enterprise_order_id", Value: func() interface{} { if enterpriseOrderId == nil { return nil }; return *enterpriseOrderId }(), Style: "form", Explode: true, AllowReserved: false},
-    })
-    raw, err := a.client.Get(AppendQueryString(BackendApiPath("/system/records/summary"), query), nil, nil)
-    if err != nil {
-        var zero sdktypes.RecordsSummaryResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.RecordsSummaryResult](raw)
-}
-
 // List logs
 func (a *SystemApi) RecordsList(cursor *string, pageSize *int, user *string, token *string, model *string, seatId *string, enterpriseOrderId *string) (sdktypes.RecordsListResult, error) {
     query := BuildQueryString([]QueryParameterSpec{
@@ -444,6 +382,21 @@ func (a *SystemApi) RecordsList(cursor *string, pageSize *int, user *string, tok
         return zero, err
     }
     return decodeResult[sdktypes.RecordsListResult](raw)
+}
+
+// List seat summary
+func (a *SystemApi) RecordsSummaryRetrieve(seatId string, user *string, enterpriseOrderId *string) (sdktypes.RecordsSummaryRetrieveResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "user", Value: func() interface{} { if user == nil { return nil }; return *user }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "seat_id", Value: seatId, Style: "form", Explode: true, AllowReserved: false},
+        {Name: "enterprise_order_id", Value: func() interface{} { if enterpriseOrderId == nil { return nil }; return *enterpriseOrderId }(), Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Get(AppendQueryString(BackendApiPath("/system/records/summary"), query), nil, nil)
+    if err != nil {
+        var zero sdktypes.RecordsSummaryRetrieveResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.RecordsSummaryRetrieveResult](raw)
 }
 
 // List settings

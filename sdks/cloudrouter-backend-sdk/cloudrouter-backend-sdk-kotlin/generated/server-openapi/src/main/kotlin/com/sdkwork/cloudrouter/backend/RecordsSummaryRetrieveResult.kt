@@ -1,6 +1,6 @@
 package com.sdkwork.cloudrouter.backend
 
-data class RecordsSummaryResult(
+data class RecordsSummaryRetrieveResult(
     val code: Int,
     val data_: Any,
     val traceId: String

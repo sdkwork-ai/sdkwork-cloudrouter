@@ -12,7 +12,7 @@
   "mode": "apply",
   "hasChanges": true,
   "hasDestructiveChanges": false,
-  "changeFingerprint": "2c2f0136745ce5760d17d2764cface3b0bad423f71c7b59babe9c8e9ab419971",
+  "changeFingerprint": "ab2b1d3d6231133548a22b6c56cb76669d94530ea5cda2413b1c558e8ce8b3e0",
   "changeImpact": {
     "schemaVersion": 1,
     "areas": [
@@ -33,6 +33,9 @@
           "lib/src/api/ai.dart",
           "lib/src/api/api.dart",
           "lib/src/api/billing.dart",
+          "lib/src/api/datacenter.dart",
+          "lib/src/api/mcp.dart",
+          "lib/src/api/memory.dart",
           "lib/src/api/paths.dart",
           "lib/src/api/payments.dart",
           "lib/src/api/pricing.dart",
@@ -173,21 +176,21 @@
     "localVersions": []
   },
   "stats": {
-    "totalFiles": 24,
-    "models": 415,
-    "apis": 7,
+    "totalFiles": 27,
+    "models": 414,
+    "apis": 10,
     "types": 1
   },
   "warnings": [],
   "syncSummary": {
     "dryRun": false,
     "controlPlaneEnabled": true,
-    "writtenFiles": 24,
+    "writtenFiles": 27,
     "skippedScaffoldFiles": 0,
     "skippedUnchangedGeneratedFiles": 0,
     "deletedGeneratedFiles": 0,
     "changeSummaryPath": ".sdkwork/sdkwork-generator-changes.json",
-    "changeFingerprint": "2c2f0136745ce5760d17d2764cface3b0bad423f71c7b59babe9c8e9ab419971",
+    "changeFingerprint": "ab2b1d3d6231133548a22b6c56cb76669d94530ea5cda2413b1c558e8ce8b3e0",
     "changes": {
       "createdGeneratedFiles": [
         "bin/publish-core.mjs",
@@ -199,6 +202,9 @@
         "lib/src/api/ai.dart",
         "lib/src/api/api.dart",
         "lib/src/api/billing.dart",
+        "lib/src/api/datacenter.dart",
+        "lib/src/api/mcp.dart",
+        "lib/src/api/memory.dart",
         "lib/src/api/paths.dart",
         "lib/src/api/payments.dart",
         "lib/src/api/pricing.dart",
@@ -243,6 +249,9 @@
             "lib/src/api/ai.dart",
             "lib/src/api/api.dart",
             "lib/src/api/billing.dart",
+            "lib/src/api/datacenter.dart",
+            "lib/src/api/mcp.dart",
+            "lib/src/api/memory.dart",
             "lib/src/api/paths.dart",
             "lib/src/api/payments.dart",
             "lib/src/api/pricing.dart",

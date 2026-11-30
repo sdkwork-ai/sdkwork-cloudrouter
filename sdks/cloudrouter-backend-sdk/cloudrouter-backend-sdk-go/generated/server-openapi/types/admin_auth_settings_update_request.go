@@ -12,6 +12,7 @@ type AdminAuthSettingsUpdateRequest struct {
 	QrLoginType string `json:"qrLoginType"`
 	RecoveryMethods []string `json:"recoveryMethods"`
 	RegisterMethods []string `json:"registerMethods"`
+	SessionTtlDays int `json:"sessionTtlDays"`
 	VerificationPolicy map[string]JsonValue `json:"verificationPolicy"`
 	Wechat map[string]JsonValue `json:"wechat"`
 }

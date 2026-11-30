@@ -27,7 +27,7 @@ func main() {
 client.SetAccessToken("your-access-token")
 
     // Use the SDK
-    result, err := client.Ai.PluginCategoriesList()
+    result, err := client.Ai.AgentCategoriesList()
     if err != nil {
         panic(err)
     }
@@ -57,19 +57,22 @@ client.SetHeader("X-Custom-Header", "value")
 
 - `client.Ai` - ai API
 - `client.Billing` - billing API
-- `client.System` - system API
+- `client.Datacenter` - datacenter API
+- `client.Mcp` - mcp API
+- `client.Memory` - memory API
 - `client.Payments` - payments API
 - `client.Pricing` - pricing API
 - `client.Recharges` - recharges API
 - `client.Storage` - storage API
+- `client.System` - system API
 
 ## Usage Examples
 
 ### ai
 
 ```go
-// List plugin categories
-result, err := client.Ai.PluginCategoriesList()
+// List agent categories
+result, err := client.Ai.AgentCategoriesList()
 if err != nil {
     panic(err)
 }
@@ -91,11 +94,33 @@ if err != nil {
 fmt.Println(result)
 ```
 
-### system
+### datacenter
 
 ```go
 // List overview
-result, err := client.System.OverviewRetrieve()
+result, err := client.Datacenter.OverviewRetrieve()
+if err != nil {
+    panic(err)
+}
+fmt.Println(result)
+```
+
+### mcp
+
+```go
+// List admin categories
+result, err := client.Mcp.CategoriesList()
+if err != nil {
+    panic(err)
+}
+fmt.Println(result)
+```
+
+### memory
+
+```go
+// List memory records
+result, err := client.Memory.MemoriesList()
 if err != nil {
     panic(err)
 }
@@ -166,10 +191,21 @@ if err != nil {
 fmt.Println(result)
 ```
 
+### system
+
+```go
+// List cloud router auth settings
+result, err := client.System.AuthSettingsRetrieve()
+if err != nil {
+    panic(err)
+}
+fmt.Println(result)
+```
+
 ## Error Handling
 
 ```go
-_, err := client.Ai.PluginCategoriesList()
+_, err := client.Ai.AgentCategoriesList()
 if err != nil {
     // Handle error
     fmt.Println("Error:", err)

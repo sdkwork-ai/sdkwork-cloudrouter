@@ -1,5 +1,9 @@
+import type { UsageAttributionView } from './usage-attribution-view';
+
 /** Admin record log item schema exposed by Cloud Router. */
 export interface AdminRecordLogItem {
+  /** Attribution field on admin record log item. */
+  attribution: UsageAttributionView;
   /** Base input price field on admin record log item. */
   baseInputPrice: string;
   /** Base output price field on admin record log item. */
@@ -18,6 +22,8 @@ export interface AdminRecordLogItem {
   errorMessage: string;
   /** Error type field on admin record log item. */
   errorType: string;
+  /** Gateway request id field on admin record log item. */
+  gatewayRequestId: string;
   /** Group field on admin record log item. */
   group: string;
   /** Http method field on admin record log item. */
@@ -46,6 +52,8 @@ export interface AdminRecordLogItem {
   path: string;
   /** Points field on admin record log item. */
   points: string;
+  /** Points per unit field on admin record log item. */
+  pointsPerUnit: string;
   /** Provider native model field on admin record log item. */
   providerNativeModel: string;
   /** Reasoning effort field on admin record log item. */

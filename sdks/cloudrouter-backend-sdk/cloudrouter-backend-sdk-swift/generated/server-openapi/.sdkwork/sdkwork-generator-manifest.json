@@ -36,7 +36,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "ef6c1429f7d14780c5d4891b086a39602ddc8421cbcef0f972abccd94f0c236b"
+      "sha256": "ed48ba12d3892da0ed5cf720ed257cd34564c307653e8f2eb8f38ea97f876f3b"
     },
     {
       "path": "sdkwork-sdk.json",
@@ -44,11 +44,11 @@
     },
     {
       "path": "Sources/API/AiApi.swift",
-      "sha256": "3c804772d021f4d15f14840947a8b266e3bccfcd03e5e6dd7f0602fb0fab21f1"
+      "sha256": "ef8e71a4e8eb72951ad32fbbf1bd1af9fe1a4680ef88b12f196dfe45be9efb16"
     },
     {
       "path": "Sources/API/API.swift",
-      "sha256": "18a08359d2e71f42eb5e2c42da85e450596290ad49cc846ea0e12acb60f17317"
+      "sha256": "709a1719c74c86c58a0fad6ffcf2eca84ce0e4adfb341f3cf4209069011a96ba"
     },
     {
       "path": "Sources/API/ApiPaths.swift",
@@ -57,6 +57,18 @@
     {
       "path": "Sources/API/BillingApi.swift",
       "sha256": "b462287aaedf40f7ee2ce1a484eeca8ac15b5d1b83f274b762fa2a0bedc952b2"
+    },
+    {
+      "path": "Sources/API/DatacenterApi.swift",
+      "sha256": "3c060ba80ed12026ea130b87d8fcc863f4acfb97375db57c0dc2f3c98e56d3d4"
+    },
+    {
+      "path": "Sources/API/McpApi.swift",
+      "sha256": "98d4dbcf2253c582222f3c8e592a3b832ab13e97ad971d9da757ba896b62f988"
+    },
+    {
+      "path": "Sources/API/MemoryApi.swift",
+      "sha256": "275cae81f5858bacc2081cf636ed10866e532d34c1fbe3a11ad825cba61e4b13"
     },
     {
       "path": "Sources/API/PaymentsApi.swift",
@@ -76,7 +88,7 @@
     },
     {
       "path": "Sources/API/SystemApi.swift",
-      "sha256": "1a895acff5da17d6aac989a5f66bb3cff945b2b6f95b5d4eb2c3a978262bc253"
+      "sha256": "096dbceed56ff8a8469a3dda93febd3856c93f0a5af65afab6ed713fd4e5fa5b"
     },
     {
       "path": "Sources/HTTP/HttpClient.swift",
@@ -84,11 +96,11 @@
     },
     {
       "path": "Sources/Models.swift",
-      "sha256": "c97852cb43df8166fc3b877c182e0726ab6629acf6fa7f66e0cd8d60dbc58539"
+      "sha256": "1200590c871d867383bbd6801b8e096915e03c26ed1cccb77c9ec7d0ee063e64"
     },
     {
       "path": "Sources/SdkworkBackendClient.swift",
-      "sha256": "847835b7a73db682a1fac0e978a6f7e60f8845e5cd124a2754b2570eeb930da8"
+      "sha256": "6992cd88c29c724c154ea9df8543de53452c0625953f6a99c721473af7ff256d"
     }
   ],
   "scaffoldFiles": [

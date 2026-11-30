@@ -12,7 +12,7 @@
   "mode": "apply",
   "hasChanges": true,
   "hasDestructiveChanges": false,
-  "changeFingerprint": "c4ce006d2b7cf4e2113a65504a3c8d9a62cec5df7c135cc00f31c4c2d2f5ab5d",
+  "changeFingerprint": "a0c9eb1060825f39bca4b12463c5ff366bc8dfec2058a7f19df84aaccdeb694a",
   "changeImpact": {
     "schemaVersion": 1,
     "areas": [
@@ -302,6 +302,7 @@
           "src/types/upstream-supplier-resource-collection.ts",
           "src/types/upstream-supplier-resource-list-response.ts",
           "src/types/upstream-supplier.ts",
+          "src/types/usage-attribution-view.ts",
           "src/types/verify-upstream-account-request.ts"
         ]
       },
@@ -470,10 +471,10 @@
     "localVersions": []
   },
   "stats": {
-    "totalFiles": 452,
-    "models": 419,
+    "totalFiles": 453,
+    "models": 420,
     "apis": 10,
-    "types": 421
+    "types": 422
   },
   "warnings": [
     {
@@ -532,12 +533,12 @@
   "syncSummary": {
     "dryRun": false,
     "controlPlaneEnabled": true,
-    "writtenFiles": 285,
+    "writtenFiles": 286,
     "skippedScaffoldFiles": 0,
     "skippedUnchangedGeneratedFiles": 0,
     "deletedGeneratedFiles": 0,
     "changeSummaryPath": ".sdkwork/sdkwork-generator-changes.json",
-    "changeFingerprint": "c4ce006d2b7cf4e2113a65504a3c8d9a62cec5df7c135cc00f31c4c2d2f5ab5d",
+    "changeFingerprint": "a0c9eb1060825f39bca4b12463c5ff366bc8dfec2058a7f19df84aaccdeb694a",
     "changes": {
       "createdGeneratedFiles": [
         "bin/publish-core.mjs",
@@ -821,6 +822,7 @@
         "src/types/upstream-supplier-resource-collection.ts",
         "src/types/upstream-supplier-resource-list-response.ts",
         "src/types/upstream-supplier.ts",
+        "src/types/usage-attribution-view.ts",
         "src/types/verify-upstream-account-request.ts",
         "tsconfig.json"
       ],
@@ -1123,6 +1125,7 @@
             "src/types/upstream-supplier-resource-collection.ts",
             "src/types/upstream-supplier-resource-list-response.ts",
             "src/types/upstream-supplier.ts",
+            "src/types/usage-attribution-view.ts",
             "src/types/verify-upstream-account-request.ts"
           ]
         },

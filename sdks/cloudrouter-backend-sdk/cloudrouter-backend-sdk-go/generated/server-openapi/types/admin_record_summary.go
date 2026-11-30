@@ -3,7 +3,7 @@ package types
 // Complete request and consumption totals for one attributed seat.
 type AdminRecordSummary struct {
 	CacheReadTokens string `json:"cacheReadTokens"`
-	Costs []AdminRecordCurrencyAmount `json:"costs"`
+	Costs []map[string]interface{} `json:"costs"`
 	EnterpriseOrderId string `json:"enterpriseOrderId"`
 	FirstRequestAt string `json:"firstRequestAt"`
 	InputTokens string `json:"inputTokens"`

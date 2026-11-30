@@ -220,11 +220,13 @@ public struct AdminAuthSettingsResponse: Codable {
     public let qrLoginType: String?
     public let recoveryMethods: [String]?
     public let registerMethods: [String]?
+    public let sessionTtlDays: Int?
+    public let sessionTtlDaysMax: Int?
     public let verificationPolicy: [String: String]?
     public let wechat: [String: String]?
 
 
-    public init(inviteCodePolicy: AdminAuthInviteCodePolicy? = nil, leftRailMode: String? = nil, loginMethods: [String]? = nil, oauthLoginEnabled: Bool? = nil, oauthProviders: [String]? = nil, oauthRegion: String? = nil, qrLoginEnabled: Bool? = nil, qrLoginType: String? = nil, recoveryMethods: [String]? = nil, registerMethods: [String]? = nil, verificationPolicy: [String: String]? = nil, wechat: [String: String]? = nil) {
+    public init(inviteCodePolicy: AdminAuthInviteCodePolicy? = nil, leftRailMode: String? = nil, loginMethods: [String]? = nil, oauthLoginEnabled: Bool? = nil, oauthProviders: [String]? = nil, oauthRegion: String? = nil, qrLoginEnabled: Bool? = nil, qrLoginType: String? = nil, recoveryMethods: [String]? = nil, registerMethods: [String]? = nil, sessionTtlDays: Int? = nil, sessionTtlDaysMax: Int? = nil, verificationPolicy: [String: String]? = nil, wechat: [String: String]? = nil) {
         self.inviteCodePolicy = inviteCodePolicy
         self.leftRailMode = leftRailMode
         self.loginMethods = loginMethods
@@ -235,6 +237,8 @@ public struct AdminAuthSettingsResponse: Codable {
         self.qrLoginType = qrLoginType
         self.recoveryMethods = recoveryMethods
         self.registerMethods = registerMethods
+        self.sessionTtlDays = sessionTtlDays
+        self.sessionTtlDaysMax = sessionTtlDaysMax
         self.verificationPolicy = verificationPolicy
         self.wechat = wechat
     }
@@ -251,11 +255,12 @@ public struct AdminAuthSettingsUpdateRequest: Codable {
     public let qrLoginType: String?
     public let recoveryMethods: [String]?
     public let registerMethods: [String]?
+    public let sessionTtlDays: Int?
     public let verificationPolicy: [String: String]?
     public let wechat: [String: String]?
 
 
-    public init(inviteCodePolicy: AdminAuthInviteCodePolicyUpdateRequest? = nil, leftRailMode: String? = nil, loginMethods: [String]? = nil, oauthLoginEnabled: Bool? = nil, oauthProviders: [String]? = nil, oauthRegion: String? = nil, qrLoginEnabled: Bool? = nil, qrLoginType: String? = nil, recoveryMethods: [String]? = nil, registerMethods: [String]? = nil, verificationPolicy: [String: String]? = nil, wechat: [String: String]? = nil) {
+    public init(inviteCodePolicy: AdminAuthInviteCodePolicyUpdateRequest? = nil, leftRailMode: String? = nil, loginMethods: [String]? = nil, oauthLoginEnabled: Bool? = nil, oauthProviders: [String]? = nil, oauthRegion: String? = nil, qrLoginEnabled: Bool? = nil, qrLoginType: String? = nil, recoveryMethods: [String]? = nil, registerMethods: [String]? = nil, sessionTtlDays: Int? = nil, verificationPolicy: [String: String]? = nil, wechat: [String: String]? = nil) {
         self.inviteCodePolicy = inviteCodePolicy
         self.leftRailMode = leftRailMode
         self.loginMethods = loginMethods
@@ -266,6 +271,7 @@ public struct AdminAuthSettingsUpdateRequest: Codable {
         self.qrLoginType = qrLoginType
         self.recoveryMethods = recoveryMethods
         self.registerMethods = registerMethods
+        self.sessionTtlDays = sessionTtlDays
         self.verificationPolicy = verificationPolicy
         self.wechat = wechat
     }
@@ -792,61 +798,6 @@ public struct AdminRechargeSettings: Codable {
     }
 }
 
-public struct UsageAttributionView: Codable {
-    public let tenantId: String?
-    public let userId: String?
-    public let authorizationOrganizationId: String?
-    public let billingOrganizationId: String?
-    public let applicationId: String?
-    public let enterpriseOrderId: String?
-    public let enterpriseOrderNo: String?
-    public let seatId: String?
-    public let seatNameSnapshot: String?
-    public let seatAssignedAtEpochMillis: String?
-    public let seatAllocationMethod: String?
-    public let seatPolicyId: String?
-    public let userNameSnapshot: String?
-    public let authorizationOrganizationNameSnapshot: String?
-    public let billingOrganizationNameSnapshot: String?
-    public let status: String?
-    public let seatStatus: String?
-    public let reasonCode: String?
-    public let resolvedAtEpochMillis: String?
-    public let commerceOrderId: String?
-    public let commerceSubscriptionId: String?
-    public let commercePaymentId: String?
-    public let billingWalletId: String?
-    public let snapshot: [String: Any]?
-
-
-    public init(tenantId: String? = nil, userId: String? = nil, authorizationOrganizationId: String? = nil, billingOrganizationId: String? = nil, applicationId: String? = nil, enterpriseOrderId: String? = nil, enterpriseOrderNo: String? = nil, seatId: String? = nil, seatNameSnapshot: String? = nil, seatAssignedAtEpochMillis: String? = nil, seatAllocationMethod: String? = nil, seatPolicyId: String? = nil, userNameSnapshot: String? = nil, authorizationOrganizationNameSnapshot: String? = nil, billingOrganizationNameSnapshot: String? = nil, status: String? = nil, seatStatus: String? = nil, reasonCode: String? = nil, resolvedAtEpochMillis: String? = nil, commerceOrderId: String? = nil, commerceSubscriptionId: String? = nil, commercePaymentId: String? = nil, billingWalletId: String? = nil, snapshot: [String: Any]? = nil) {
-        self.tenantId = tenantId
-        self.userId = userId
-        self.authorizationOrganizationId = authorizationOrganizationId
-        self.billingOrganizationId = billingOrganizationId
-        self.applicationId = applicationId
-        self.enterpriseOrderId = enterpriseOrderId
-        self.enterpriseOrderNo = enterpriseOrderNo
-        self.seatId = seatId
-        self.seatNameSnapshot = seatNameSnapshot
-        self.seatAssignedAtEpochMillis = seatAssignedAtEpochMillis
-        self.seatAllocationMethod = seatAllocationMethod
-        self.seatPolicyId = seatPolicyId
-        self.userNameSnapshot = userNameSnapshot
-        self.authorizationOrganizationNameSnapshot = authorizationOrganizationNameSnapshot
-        self.billingOrganizationNameSnapshot = billingOrganizationNameSnapshot
-        self.status = status
-        self.seatStatus = seatStatus
-        self.reasonCode = reasonCode
-        self.resolvedAtEpochMillis = resolvedAtEpochMillis
-        self.commerceOrderId = commerceOrderId
-        self.commerceSubscriptionId = commerceSubscriptionId
-        self.commercePaymentId = commercePaymentId
-        self.billingWalletId = billingWalletId
-        self.snapshot = snapshot
-    }
-}
-
 public struct AdminRecordLogItem: Codable {
     public let attribution: UsageAttributionView?
     public let baseInputPrice: String?
@@ -858,6 +809,7 @@ public struct AdminRecordLogItem: Codable {
     public let errorCode: String?
     public let errorMessage: String?
     public let errorType: String?
+    public let gatewayRequestId: String?
     public let group: String?
     public let httpMethod: String?
     public let httpStatus: Int?
@@ -872,6 +824,7 @@ public struct AdminRecordLogItem: Codable {
     public let outputTokens: String?
     public let path: String?
     public let points: String?
+    public let pointsPerUnit: String?
     public let providerNativeModel: String?
     public let reasoningEffort: String?
     public let regionCode: String?
@@ -887,7 +840,7 @@ public struct AdminRecordLogItem: Codable {
     public let userAgent: String?
 
 
-    public init(attribution: UsageAttributionView? = nil, baseInputPrice: String? = nil, baseOutputPrice: String? = nil, cacheReadPrice: String? = nil, cacheReadTokens: String? = nil, cost: String? = nil, currency: String? = nil, errorCode: String? = nil, errorMessage: String? = nil, errorType: String? = nil, group: String? = nil, httpMethod: String? = nil, httpStatus: Int? = nil, id: String? = nil, inputTokens: String? = nil, ip: String? = nil, isStream: Bool? = nil, model: String? = nil, multiplier: String? = nil, originalCurrencyAmount: String? = nil, originalCurrencyCode: String? = nil, outputTokens: String? = nil, path: String? = nil, points: String? = nil, providerNativeModel: String? = nil, reasoningEffort: String? = nil, regionCode: String? = nil, requestedModelCatalogKey: String? = nil, status: String? = nil, time: String? = nil, tokenName: String? = nil, totalTime: String? = nil, ttft: String? = nil, type: String? = nil, unitSize: String? = nil, user: String? = nil, userAgent: String? = nil) {
+    public init(attribution: UsageAttributionView? = nil, baseInputPrice: String? = nil, baseOutputPrice: String? = nil, cacheReadPrice: String? = nil, cacheReadTokens: String? = nil, cost: String? = nil, currency: String? = nil, errorCode: String? = nil, errorMessage: String? = nil, errorType: String? = nil, gatewayRequestId: String? = nil, group: String? = nil, httpMethod: String? = nil, httpStatus: Int? = nil, id: String? = nil, inputTokens: String? = nil, ip: String? = nil, isStream: Bool? = nil, model: String? = nil, multiplier: String? = nil, originalCurrencyAmount: String? = nil, originalCurrencyCode: String? = nil, outputTokens: String? = nil, path: String? = nil, points: String? = nil, pointsPerUnit: String? = nil, providerNativeModel: String? = nil, reasoningEffort: String? = nil, regionCode: String? = nil, requestedModelCatalogKey: String? = nil, status: String? = nil, time: String? = nil, tokenName: String? = nil, totalTime: String? = nil, ttft: String? = nil, type: String? = nil, unitSize: String? = nil, user: String? = nil, userAgent: String? = nil) {
         self.attribution = attribution
         self.baseInputPrice = baseInputPrice
         self.baseOutputPrice = baseOutputPrice
@@ -898,6 +851,7 @@ public struct AdminRecordLogItem: Codable {
         self.errorCode = errorCode
         self.errorMessage = errorMessage
         self.errorType = errorType
+        self.gatewayRequestId = gatewayRequestId
         self.group = group
         self.httpMethod = httpMethod
         self.httpStatus = httpStatus
@@ -912,6 +866,7 @@ public struct AdminRecordLogItem: Codable {
         self.outputTokens = outputTokens
         self.path = path
         self.points = points
+        self.pointsPerUnit = pointsPerUnit
         self.providerNativeModel = providerNativeModel
         self.reasoningEffort = reasoningEffort
         self.regionCode = regionCode
@@ -928,20 +883,20 @@ public struct AdminRecordLogItem: Codable {
     }
 }
 
-public struct AdminRecordCurrencyAmount: Codable {
-    public let amount: String?
-    public let currency: String?
+public struct AdminRecordPage: Codable {
+    public let items: [AdminRecordLogItem]?
+    public let pageInfo: PageInfo?
 
 
-    public init(amount: String? = nil, currency: String? = nil) {
-        self.amount = amount
-        self.currency = currency
+    public init(items: [AdminRecordLogItem]? = nil, pageInfo: PageInfo? = nil) {
+        self.items = items
+        self.pageInfo = pageInfo
     }
 }
 
 public struct AdminRecordSummary: Codable {
     public let cacheReadTokens: String?
-    public let costs: [AdminRecordCurrencyAmount]?
+    public let costs: [[String: Any]]?
     public let enterpriseOrderId: String?
     public let firstRequestAt: String?
     public let inputTokens: String?
@@ -955,7 +910,7 @@ public struct AdminRecordSummary: Codable {
     public let unresolvedSeatRequestCount: String?
 
 
-    public init(cacheReadTokens: String? = nil, costs: [AdminRecordCurrencyAmount]? = nil, enterpriseOrderId: String? = nil, firstRequestAt: String? = nil, inputTokens: String? = nil, lastRequestAt: String? = nil, outputTokens: String? = nil, points: String? = nil, requestCount: String? = nil, resolvedSeatRequestCount: String? = nil, seatId: String? = nil, totalTokens: String? = nil, unresolvedSeatRequestCount: String? = nil) {
+    public init(cacheReadTokens: String? = nil, costs: [[String: Any]]? = nil, enterpriseOrderId: String? = nil, firstRequestAt: String? = nil, inputTokens: String? = nil, lastRequestAt: String? = nil, outputTokens: String? = nil, points: String? = nil, requestCount: String? = nil, resolvedSeatRequestCount: String? = nil, seatId: String? = nil, totalTokens: String? = nil, unresolvedSeatRequestCount: String? = nil) {
         self.cacheReadTokens = cacheReadTokens
         self.costs = costs
         self.enterpriseOrderId = enterpriseOrderId
@@ -969,17 +924,6 @@ public struct AdminRecordSummary: Codable {
         self.seatId = seatId
         self.totalTokens = totalTokens
         self.unresolvedSeatRequestCount = unresolvedSeatRequestCount
-    }
-}
-
-public struct AdminRecordPage: Codable {
-    public let items: [AdminRecordLogItem]?
-    public let pageInfo: PageInfo?
-
-
-    public init(items: [AdminRecordLogItem]? = nil, pageInfo: PageInfo? = nil) {
-        self.items = items
-        self.pageInfo = pageInfo
     }
 }
 
@@ -4857,7 +4801,7 @@ public struct RechargeSettingsUpdateRequest: Codable {
     }
 }
 
-public struct RecordsSummaryResult: Codable {
+public struct RecordsListResult: Codable {
     public let code: Int?
     public let data: Any?
     public let traceId: String?
@@ -4870,7 +4814,7 @@ public struct RecordsSummaryResult: Codable {
     }
 }
 
-public struct RecordsListResult: Codable {
+public struct RecordsSummaryRetrieveResult: Codable {
     public let code: Int?
     public let data: Any?
     public let traceId: String?
@@ -7301,6 +7245,61 @@ public struct UpstreamSuppliersUpdateResult: Codable {
         self.code = code
         self.data = data
         self.traceId = traceId
+    }
+}
+
+public struct UsageAttributionView: Codable {
+    public let applicationId: String?
+    public let authorizationOrganizationId: String?
+    public let authorizationOrganizationNameSnapshot: String?
+    public let billingOrganizationId: String?
+    public let billingOrganizationNameSnapshot: String?
+    public let billingWalletId: String?
+    public let commerceOrderId: String?
+    public let commercePaymentId: String?
+    public let commerceSubscriptionId: String?
+    public let enterpriseOrderId: String?
+    public let enterpriseOrderNo: String?
+    public let reasonCode: String?
+    public let resolvedAtEpochMillis: String?
+    public let seatAllocationMethod: String?
+    public let seatAssignedAtEpochMillis: String?
+    public let seatId: String?
+    public let seatNameSnapshot: String?
+    public let seatPolicyId: String?
+    public let seatStatus: String?
+    public let snapshot: [String: String]?
+    public let status: String?
+    public let tenantId: String?
+    public let userId: String?
+    public let userNameSnapshot: String?
+
+
+    public init(applicationId: String? = nil, authorizationOrganizationId: String? = nil, authorizationOrganizationNameSnapshot: String? = nil, billingOrganizationId: String? = nil, billingOrganizationNameSnapshot: String? = nil, billingWalletId: String? = nil, commerceOrderId: String? = nil, commercePaymentId: String? = nil, commerceSubscriptionId: String? = nil, enterpriseOrderId: String? = nil, enterpriseOrderNo: String? = nil, reasonCode: String? = nil, resolvedAtEpochMillis: String? = nil, seatAllocationMethod: String? = nil, seatAssignedAtEpochMillis: String? = nil, seatId: String? = nil, seatNameSnapshot: String? = nil, seatPolicyId: String? = nil, seatStatus: String? = nil, snapshot: [String: String]? = nil, status: String? = nil, tenantId: String? = nil, userId: String? = nil, userNameSnapshot: String? = nil) {
+        self.applicationId = applicationId
+        self.authorizationOrganizationId = authorizationOrganizationId
+        self.authorizationOrganizationNameSnapshot = authorizationOrganizationNameSnapshot
+        self.billingOrganizationId = billingOrganizationId
+        self.billingOrganizationNameSnapshot = billingOrganizationNameSnapshot
+        self.billingWalletId = billingWalletId
+        self.commerceOrderId = commerceOrderId
+        self.commercePaymentId = commercePaymentId
+        self.commerceSubscriptionId = commerceSubscriptionId
+        self.enterpriseOrderId = enterpriseOrderId
+        self.enterpriseOrderNo = enterpriseOrderNo
+        self.reasonCode = reasonCode
+        self.resolvedAtEpochMillis = resolvedAtEpochMillis
+        self.seatAllocationMethod = seatAllocationMethod
+        self.seatAssignedAtEpochMillis = seatAssignedAtEpochMillis
+        self.seatId = seatId
+        self.seatNameSnapshot = seatNameSnapshot
+        self.seatPolicyId = seatPolicyId
+        self.seatStatus = seatStatus
+        self.snapshot = snapshot
+        self.status = status
+        self.tenantId = tenantId
+        self.userId = userId
+        self.userNameSnapshot = userNameSnapshot
     }
 }
 

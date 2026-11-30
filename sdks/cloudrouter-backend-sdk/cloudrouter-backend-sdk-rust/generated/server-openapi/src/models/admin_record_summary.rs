@@ -1,60 +1,58 @@
 use serde::{Deserialize, Serialize};
 
-use crate::models::{AdminRecordCurrencyAmount};
-
 /// Complete request and consumption totals for one attributed seat.
 #[derive(Serialize, Deserialize, Debug, Clone, Default)]
 pub struct AdminRecordSummary {
-    /// Cache read tokens.
+    /// Cache read tokens field on admin record summary.
     #[serde(rename = "cacheReadTokens")]
     pub cache_read_tokens: String,
 
-    /// Cost totals separated by currency.
-    pub costs: Vec<AdminRecordCurrencyAmount>,
+    /// Costs field on admin record summary.
+    pub costs: Vec<serde_json::Value>,
 
-    /// Enterprise authorization order filter.
+    /// Enterprise order id field on admin record summary.
     #[serde(rename = "enterpriseOrderId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enterprise_order_id: Option<String>,
 
-    /// First request timestamp.
+    /// First request at field on admin record summary.
     #[serde(rename = "firstRequestAt")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub first_request_at: Option<String>,
 
-    /// Input tokens.
+    /// Input tokens field on admin record summary.
     #[serde(rename = "inputTokens")]
     pub input_tokens: String,
 
-    /// Last request timestamp.
+    /// Last request at field on admin record summary.
     #[serde(rename = "lastRequestAt")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_request_at: Option<String>,
 
-    /// Output tokens.
+    /// Output tokens field on admin record summary.
     #[serde(rename = "outputTokens")]
     pub output_tokens: String,
 
-    /// Total debited points.
+    /// Points field on admin record summary.
     pub points: String,
 
-    /// Request attempt count.
+    /// resolvedSeatRequestCount plus unresolvedSeatRequestCount; token, point, and cost totals remain seat-only.
     #[serde(rename = "requestCount")]
     pub request_count: String,
 
-    /// Request attempts with resolved seat attribution.
+    /// Requests attributed to this exact seat.
     #[serde(rename = "resolvedSeatRequestCount")]
     pub resolved_seat_request_count: String,
 
-    /// Seat id.
+    /// Seat id field on admin record summary.
     #[serde(rename = "seatId")]
     pub seat_id: String,
 
-    /// Input plus cache-read plus output tokens.
+    /// Total tokens field on admin record summary.
     #[serde(rename = "totalTokens")]
     pub total_tokens: String,
 
-    /// Request attempts without resolved seat attribution.
+    /// Requests in the same tenant/authorization organization, from the seat's user and enterprise order (when provided), inside the seat's first..last request window whose seat attribution is not resolved.
     #[serde(rename = "unresolvedSeatRequestCount")]
     pub unresolved_seat_request_count: String,
 }

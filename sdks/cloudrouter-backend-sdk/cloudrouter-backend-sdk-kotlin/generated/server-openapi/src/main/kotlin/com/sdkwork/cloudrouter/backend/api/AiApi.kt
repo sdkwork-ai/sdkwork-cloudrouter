@@ -8,6 +8,54 @@ import com.sdkwork.cloudrouter.backend.http.HttpClient
 
 class AiApi(private val client: HttpClient) {
 
+    /** List agent categories */
+    suspend fun agentCategoriesList(): AgentCategoriesListResult? {
+        val raw = client.get(ApiPaths.backendPath("/ai/agent_categories"))
+        return client.convertValue(raw, object : TypeReference<AgentCategoriesListResult>() {})
+    }
+
+    /** Upsert agent category */
+    suspend fun agentCategoriesUpdate(categoryCode: String): AgentCategoriesUpdateResult? {
+        val raw = client.put(ApiPaths.backendPath("/ai/agent_categories/${serializePathParameter(categoryCode, PathParameterSpec("categoryCode", "simple", false))}"), null)
+        return client.convertValue(raw, object : TypeReference<AgentCategoriesUpdateResult>() {})
+    }
+
+    /** List managed agents */
+    suspend fun agentsList(): AgentsListResult? {
+        val raw = client.get(ApiPaths.backendPath("/ai/agents"))
+        return client.convertValue(raw, object : TypeReference<AgentsListResult>() {})
+    }
+
+    /** Create managed agent */
+    suspend fun agentsCreate(): AgentsCreateResult? {
+        val raw = client.post(ApiPaths.backendPath("/ai/agents"), null)
+        return client.convertValue(raw, object : TypeReference<AgentsCreateResult>() {})
+    }
+
+    /** Retrieve managed agent */
+    suspend fun agentsRetrieve(agentId: String): AgentsRetrieveResult? {
+        val raw = client.get(ApiPaths.backendPath("/ai/agents/${serializePathParameter(agentId, PathParameterSpec("agentId", "simple", false))}"))
+        return client.convertValue(raw, object : TypeReference<AgentsRetrieveResult>() {})
+    }
+
+    /** Update managed agent */
+    suspend fun agentsUpdate(agentId: String): AgentsUpdateResult? {
+        val raw = client.patch(ApiPaths.backendPath("/ai/agents/${serializePathParameter(agentId, PathParameterSpec("agentId", "simple", false))}"), null)
+        return client.convertValue(raw, object : TypeReference<AgentsUpdateResult>() {})
+    }
+
+    /** Restore managed agent */
+    suspend fun agentsRestore(agentId: String): AgentsRestoreResult? {
+        val raw = client.post(ApiPaths.backendPath("/ai/agents/${serializePathParameter(agentId, PathParameterSpec("agentId", "simple", false))}/restore"), null)
+        return client.convertValue(raw, object : TypeReference<AgentsRestoreResult>() {})
+    }
+
+    /** Update managed agent status */
+    suspend fun agentsStatusCreate(agentId: String): AgentsStatusCreateResult? {
+        val raw = client.post(ApiPaths.backendPath("/ai/agents/${serializePathParameter(agentId, PathParameterSpec("agentId", "simple", false))}/status"), null)
+        return client.convertValue(raw, object : TypeReference<AgentsStatusCreateResult>() {})
+    }
+
     /** List collection categories */
     suspend fun collectionCategoriesList(collectionKind: String? = null, status: String? = null, q: String? = null, page: Int? = null, pageSize: Int? = null): CollectionCategoriesListResult? {
         val query = buildQueryString(listOf(

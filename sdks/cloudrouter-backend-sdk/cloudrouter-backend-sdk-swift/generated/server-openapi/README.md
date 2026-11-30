@@ -24,7 +24,7 @@ client.setAuthToken("your-auth-token")
 client.setAccessToken("your-access-token")
 
 // Use the SDK
-let result = try await client.ai.pluginCategoriesList()
+let result = try await client.ai.agentCategoriesList()
 print(result)
 ```
 
@@ -50,19 +50,22 @@ client.setHeader("X-Custom-Header", value: "value")
 
 - `client.ai` - ai API
 - `client.billing` - billing API
-- `client.system` - system API
+- `client.datacenter` - datacenter API
+- `client.mcp` - mcp API
+- `client.memory` - memory API
 - `client.payments` - payments API
 - `client.pricing` - pricing API
 - `client.recharges` - recharges API
 - `client.storage` - storage API
+- `client.system` - system API
 
 ## Usage Examples
 
 ### ai
 
 ```swift
-// List plugin categories
-let result = try await client.ai.pluginCategoriesList()
+// List agent categories
+let result = try await client.ai.agentCategoriesList()
 print(result)
 ```
 
@@ -78,11 +81,27 @@ let result = try await client.billing.rechargeRecordsList(params: params)
 print(result)
 ```
 
-### system
+### datacenter
 
 ```swift
 // List overview
-let result = try await client.system.overviewRetrieve()
+let result = try await client.datacenter.overviewRetrieve()
+print(result)
+```
+
+### mcp
+
+```swift
+// List admin categories
+let result = try await client.mcp.categoriesList()
+print(result)
+```
+
+### memory
+
+```swift
+// List memory records
+let result = try await client.memory.memoriesList()
 print(result)
 ```
 
@@ -138,11 +157,19 @@ let result = try await client.storage.defaultBucketsList(params: params)
 print(result)
 ```
 
+### system
+
+```swift
+// List cloud router auth settings
+let result = try await client.system.authSettingsRetrieve()
+print(result)
+```
+
 ## Error Handling
 
 ```swift
 do {
-    try await client.ai.pluginCategoriesList()
+    try await client.ai.agentCategoriesList()
 } catch {
     print("Error: \(error)")
 }

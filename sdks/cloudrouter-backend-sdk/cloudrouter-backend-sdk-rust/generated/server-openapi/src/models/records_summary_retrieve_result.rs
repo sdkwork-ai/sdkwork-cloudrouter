@@ -1,8 +1,8 @@
 use serde::{Deserialize, Serialize};
 
-/// Records summary result schema exposed by Cloud Router.
+/// Records summary retrieve result schema exposed by Cloud Router.
 #[derive(Serialize, Deserialize, Debug, Clone, Default)]
-pub struct RecordsSummaryResult {
+pub struct RecordsSummaryRetrieveResult {
     pub code: i64,
 
     pub data: serde_json::Value,

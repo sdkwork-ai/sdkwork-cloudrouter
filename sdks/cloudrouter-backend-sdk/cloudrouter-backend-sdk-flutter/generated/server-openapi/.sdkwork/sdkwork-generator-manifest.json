@@ -28,7 +28,7 @@
     },
     {
       "path": "lib/backend_client.dart",
-      "sha256": "8c2834e168e7ebe7bedbc7fd1d9d50235f24e729d0712058d6966bc7316d2d75"
+      "sha256": "933b57b6e0f1e85c6fac291b342d3e3bb0e9dbb57704686abb8714eed19ccb0d"
     },
     {
       "path": "lib/cloudrouter_backend_sdk.dart",
@@ -36,15 +36,27 @@
     },
     {
       "path": "lib/src/api/ai.dart",
-      "sha256": "90802bf90da0cd5d6e24aaef49f9689df1121f12d6a97cf11eecb62bd254e2f8"
+      "sha256": "46754b930c00880b9a8f892594d873b6bff7209a632772838dca7b53d3c065fe"
     },
     {
       "path": "lib/src/api/api.dart",
-      "sha256": "2018e1a8a4062a63c4a22d49c3085b115aebabe53473f666a9a611f251cff0ea"
+      "sha256": "334936c64225dc2bdb204db36572f3b7c380811c18a684725798a27ee0a91cdf"
     },
     {
       "path": "lib/src/api/billing.dart",
       "sha256": "4c54cb4fb8c0c6b998ddc9e7b881761b2696edcbb74f5e40cad7d6f0f46bc170"
+    },
+    {
+      "path": "lib/src/api/datacenter.dart",
+      "sha256": "d66f54ccbd583bbd5945a8ab3ce18a1a619fc4154b8a522297f4c75244c6053b"
+    },
+    {
+      "path": "lib/src/api/mcp.dart",
+      "sha256": "b27c3f8c331da2e74725e0ffdbed788b91ca4cb6792984063e63686ddbd03022"
+    },
+    {
+      "path": "lib/src/api/memory.dart",
+      "sha256": "fdf06b0e05ecc800cf0171e4b458c0b9477ffa9beb0efad1dfb26d0a6e055a23"
     },
     {
       "path": "lib/src/api/paths.dart",
@@ -72,7 +84,7 @@
     },
     {
       "path": "lib/src/api/system.dart",
-      "sha256": "ffe78115acf6ab65096e0c7985760b4f2524e87455a6d431b533a87c5a76e82b"
+      "sha256": "0f07ccbf5cd678bcf136435c8f6a4679948225d9884f27904485684405767eff"
     },
     {
       "path": "lib/src/http/client.dart",
@@ -80,7 +92,7 @@
     },
     {
       "path": "lib/src/models.dart",
-      "sha256": "1deb0ad7d4d997042c7f50e2dcf739a0bd50142a207fdbac6bf30bc49a302bc3"
+      "sha256": "fd36aedef8a2e729188dee5cb991b9c3e892518536928fc7c0e291338707a11c"
     },
     {
       "path": "LICENSE",
@@ -96,7 +108,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "2af9eaeb03f4bc013e0e5cd13d3834deebdc0b9838f279934b430c979e0cfa63"
+      "sha256": "e77cc4704d9762ad065bc130f3fdf5176e3a6bf7c3bcb4b435ee0a16a566c035"
     },
     {
       "path": "sdkwork-sdk.json",

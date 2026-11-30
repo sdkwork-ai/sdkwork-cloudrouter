@@ -36,7 +36,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "1231f49af3afbe92be7cfac98e343329da94e4209767f9e248d5ad58a7ec59ce"
+      "sha256": "d1417b1260b2386f0eca5ab62b2078c4e0f85beb7cf1a783718646fe5d75c3a5"
     },
     {
       "path": "sdkwork-sdk.json",
@@ -44,7 +44,7 @@
     },
     {
       "path": "src/api/ai.rs",
-      "sha256": "3905f3f64fe8b4c53335bafc2bcb8989cb83869508e4043873d36edf2fa47058"
+      "sha256": "479a479d8fe44ac7bca8dddf81ac15d4355ab70bdb83fa8072c398b905614d68"
     },
     {
       "path": "src/api/base.rs",
@@ -55,8 +55,20 @@
       "sha256": "dda6eb71c58cca10c5b687c1da24c49d2f17ea550cddd0c9e188364273ec6962"
     },
     {
+      "path": "src/api/datacenter.rs",
+      "sha256": "82d116438425d53be90229a8231d091dca8f918b018cee4ac4b2bfada6a6555c"
+    },
+    {
+      "path": "src/api/mcp.rs",
+      "sha256": "b3bac4d88d871c1fbee3c533a6a4b596c63aeb55e9eb49827292f6e4319a37b4"
+    },
+    {
+      "path": "src/api/memory.rs",
+      "sha256": "950c1cb22c817755f70d939271816e8b13938dc7a367407afc58a80e6a3f1c5d"
+    },
+    {
       "path": "src/api/mod.rs",
-      "sha256": "af0174c0caacaf1f1b6152c9cb33274178463de1c790a2c7cc4acb1adc95f7ab"
+      "sha256": "99171bb44539594048515d07c2bd141a4e2a5e013776884d7d9f8b81558bd0d0"
     },
     {
       "path": "src/api/paths.rs",
@@ -80,11 +92,11 @@
     },
     {
       "path": "src/api/system.rs",
-      "sha256": "b4ff99d5e33a9cc5244b2ee073e45ee9512deb237e7727b515dac4ebf685875b"
+      "sha256": "9db1c1c7a7ebaa09e890c1123bcddca8ec60d007c9e09315c5c8bad46a6a2aee"
     },
     {
       "path": "src/client.rs",
-      "sha256": "c523b1cd4cffa4afe15d9a59b170f75312871718d3a6a47b0f83f36de20e6bb6"
+      "sha256": "b218e76bc4c09bf62ce7c621621f32a93135dfa91e8df5383437853e1e759dd7"
     },
     {
       "path": "src/http/client.rs",
@@ -144,11 +156,11 @@
     },
     {
       "path": "src/models/admin_auth_settings_response.rs",
-      "sha256": "a5c1ac43d52c199f2ccfb607a4260c3acff369012991d9175f892ca67050281b"
+      "sha256": "7d5a40420caf8679f9ed8e0776dd572c1a7b9fafb6c8038e82cdf6d1ddc81f23"
     },
     {
       "path": "src/models/admin_auth_settings_update_request.rs",
-      "sha256": "d76ad337d9b5a70a446ec97afed7ca54b150087d470765ef20629837df3ec674"
+      "sha256": "a939afbb576cefd858d599ce36020b628e827ad2ca9c550e7a1f77da101cb5a3"
     },
     {
       "path": "src/models/admin_cors_settings_response.rs",
@@ -251,12 +263,8 @@
       "sha256": "e268cc2502ee1a4a0ec98ee3ba26219cd55a107ff443e344a35b831de3ac34b5"
     },
     {
-      "path": "src/models/admin_record_currency_amount.rs",
-      "sha256": "8cad54f731d7cdce43d3ba07cd91cff10dd178fe4d7865dd79a402ad4aa25577"
-    },
-    {
       "path": "src/models/admin_record_log_item.rs",
-      "sha256": "30f77fe05e6e9d184578469caa9a33d4355b4f8c46213c829fa5e649969efcb0"
+      "sha256": "1bad42c9f4647f77afd2de6773da88964dfafd6720a4c99b2c7f5ae0e4d8c592"
     },
     {
       "path": "src/models/admin_record_page.rs",
@@ -264,7 +272,7 @@
     },
     {
       "path": "src/models/admin_record_summary.rs",
-      "sha256": "367c2c38bd67e6741ba56bfc0b2de9565a6a539a3067a390dd25f45a8c3b5de2"
+      "sha256": "7fa73e25459de6337f9607056629bdc17c098c9cd0954446e9565a2296fefdd8"
     },
     {
       "path": "src/models/admin_referral_relation_list_response.rs",
@@ -808,7 +816,7 @@
     },
     {
       "path": "src/models/mod.rs",
-      "sha256": "70a33550429bd1c55b59fb69ba3cd895b837e6219d92cd8e7584614b38822474"
+      "sha256": "879fa81cab54092504319d0e43024a6737675a9a9fa1d7954b74b7ccccfab349"
     },
     {
       "path": "src/models/model_limit_rule_item.rs",
@@ -1127,8 +1135,8 @@
       "sha256": "7d4033df1125aa0c6d79a49f05c40a56a41d71de782b303a23175dde6033479a"
     },
     {
-      "path": "src/models/records_summary_result.rs",
-      "sha256": "5d844df596e732e1c37aca2f1fedb1eb86da4d1176400ecf56724ed211af9a4f"
+      "path": "src/models/records_summary_retrieve_result.rs",
+      "sha256": "4bbad7e8e5cac37b051690f40e7bdaa73dfb679ea2855f200a1e9b479fac8d22"
     },
     {
       "path": "src/models/referral_relations_list_result.rs",
@@ -1760,7 +1768,7 @@
     },
     {
       "path": "src/models/usage_attribution_view.rs",
-      "sha256": "77a7ea3d888410f725ec13af62eb849c3040953cb8242bcefde94928a0faae9d"
+      "sha256": "0d02f3cabdb297ea631ee1736c46c7b1c52d31ea6a60b2041b66643588a73ad1"
     },
     {
       "path": "src/models/verify_upstream_account_request.rs",

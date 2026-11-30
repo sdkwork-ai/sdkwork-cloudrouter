@@ -1,9 +1,12 @@
 from .ai import AiApi
 from .billing import BillingApi
-from .system import SystemApi
+from .datacenter import DatacenterApi
+from .mcp import McpApi
+from .memory import MemoryApi
 from .payments import PaymentsApi
 from .pricing import PricingApi
 from .recharges import RechargesApi
 from .storage import StorageApi
+from .system import SystemApi
 
-__all__ = ['AiApi', 'BillingApi', 'SystemApi', 'PaymentsApi', 'PricingApi', 'RechargesApi', 'StorageApi']
+__all__ = ['AiApi', 'BillingApi', 'DatacenterApi', 'McpApi', 'MemoryApi', 'PaymentsApi', 'PricingApi', 'RechargesApi', 'StorageApi', 'SystemApi']

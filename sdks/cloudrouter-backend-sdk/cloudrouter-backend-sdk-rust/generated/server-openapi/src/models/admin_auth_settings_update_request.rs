@@ -55,6 +55,11 @@ pub struct AdminAuthSettingsUpdateRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub register_methods: Option<Vec<String>>,
 
+    /// sessionTtlDays field on AdminAuthSettingsUpdateRequest.
+    #[serde(rename = "sessionTtlDays")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub session_ttl_days: Option<i64>,
+
     /// verificationPolicy field on AdminAuthSettingsUpdateRequest.
     #[serde(rename = "verificationPolicy")]
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -7,6 +7,46 @@ public class AiApi {
         self.client = client
     }
 
+    /// List agent categories
+    public func agentCategoriesList() async throws -> AgentCategoriesListResult? {
+        return try await client.get(ApiPaths.backendPath("/ai/agent_categories"), responseType: AgentCategoriesListResult.self)
+    }
+
+    /// Upsert agent category
+    public func agentCategoriesUpdate(categoryCode: String) async throws -> AgentCategoriesUpdateResult? {
+        return try await client.put(ApiPaths.backendPath("/ai/agent_categories/\(serializePathParameter(categoryCode, PathParameterSpec(name: "categoryCode", style: "simple", explode: false)))"), body: nil, responseType: AgentCategoriesUpdateResult.self)
+    }
+
+    /// List managed agents
+    public func agentsList() async throws -> AgentsListResult? {
+        return try await client.get(ApiPaths.backendPath("/ai/agents"), responseType: AgentsListResult.self)
+    }
+
+    /// Create managed agent
+    public func agentsCreate() async throws -> AgentsCreateResult? {
+        return try await client.post(ApiPaths.backendPath("/ai/agents"), body: nil, responseType: AgentsCreateResult.self)
+    }
+
+    /// Retrieve managed agent
+    public func agentsRetrieve(agentId: String) async throws -> AgentsRetrieveResult? {
+        return try await client.get(ApiPaths.backendPath("/ai/agents/\(serializePathParameter(agentId, PathParameterSpec(name: "agentId", style: "simple", explode: false)))"), responseType: AgentsRetrieveResult.self)
+    }
+
+    /// Update managed agent
+    public func agentsUpdate(agentId: String) async throws -> AgentsUpdateResult? {
+        return try await client.patch(ApiPaths.backendPath("/ai/agents/\(serializePathParameter(agentId, PathParameterSpec(name: "agentId", style: "simple", explode: false)))"), body: nil, responseType: AgentsUpdateResult.self)
+    }
+
+    /// Restore managed agent
+    public func agentsRestore(agentId: String) async throws -> AgentsRestoreResult? {
+        return try await client.post(ApiPaths.backendPath("/ai/agents/\(serializePathParameter(agentId, PathParameterSpec(name: "agentId", style: "simple", explode: false)))/restore"), body: nil, responseType: AgentsRestoreResult.self)
+    }
+
+    /// Update managed agent status
+    public func agentsStatusCreate(agentId: String) async throws -> AgentsStatusCreateResult? {
+        return try await client.post(ApiPaths.backendPath("/ai/agents/\(serializePathParameter(agentId, PathParameterSpec(name: "agentId", style: "simple", explode: false)))/status"), body: nil, responseType: AgentsStatusCreateResult.self)
+    }
+
     /// List collection categories
     public func collectionCategoriesList(collectionKind: String? = nil, status: String? = nil, q: String? = nil, page: Int? = nil, pageSize: Int? = nil) async throws -> CollectionCategoriesListResult? {
         let query = buildQueryString([

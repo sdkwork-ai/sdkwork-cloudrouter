@@ -22,7 +22,7 @@ client.set_auth_token("your-auth-token")
 client.set_access_token("your-access-token")
 
 # Use the SDK
-result = client.ai.plugin_categories.list()
+result = client.ai.agent_categories.list()
 ```
 
 ## Authentication
@@ -50,19 +50,22 @@ client.set_header('X-Custom-Header', 'value')
 
 - `client.ai` - ai API
 - `client.billing` - billing API
-- `client.system` - system API
+- `client.datacenter` - datacenter API
+- `client.mcp` - mcp API
+- `client.memory` - memory API
 - `client.payments` - payments API
 - `client.pricing` - pricing API
 - `client.recharges` - recharges API
 - `client.storage` - storage API
+- `client.system` - system API
 
 ## Usage Examples
 
 ### ai
 
 ```python
-# List plugin categories
-result = client.ai.plugin_categories.list()
+# List agent categories
+result = client.ai.agent_categories.list()
 print(result)
 ```
 
@@ -78,11 +81,27 @@ result = client.billing.recharge_records.list(params)
 print(result)
 ```
 
-### system
+### datacenter
 
 ```python
 # List overview
-result = client.system.overview.retrieve()
+result = client.datacenter.overview.retrieve()
+print(result)
+```
+
+### mcp
+
+```python
+# List admin categories
+result = client.mcp.categories.list()
+print(result)
+```
+
+### memory
+
+```python
+# List memory records
+result = client.memory.list_memories()
 print(result)
 ```
 
@@ -138,11 +157,19 @@ result = client.storage.default_buckets.list(params)
 print(result)
 ```
 
+### system
+
+```python
+# List cloud router auth settings
+result = client.system.auth.settings.retrieve()
+print(result)
+```
+
 ## Error Handling
 
 ```python
 try:
-    client.ai.plugin_categories.list()
+    client.ai.agent_categories.list()
 except Exception as error:
     print(f"Error: {error}")
 ```

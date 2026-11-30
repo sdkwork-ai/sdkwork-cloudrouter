@@ -45,6 +45,14 @@ pub struct AdminAuthSettingsResponse {
     #[serde(rename = "registerMethods")]
     pub register_methods: Vec<String>,
 
+    /// sessionTtlDays field on AdminAuthSettingsResponse.
+    #[serde(rename = "sessionTtlDays")]
+    pub session_ttl_days: i64,
+
+    /// sessionTtlDaysMax field on AdminAuthSettingsResponse.
+    #[serde(rename = "sessionTtlDaysMax")]
+    pub session_ttl_days_max: i64,
+
     /// verificationPolicy field on AdminAuthSettingsResponse.
     #[serde(rename = "verificationPolicy")]
     pub verification_policy: std::collections::HashMap<String, String>,

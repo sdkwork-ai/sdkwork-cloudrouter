@@ -16,6 +16,70 @@ namespace Sdkwork.CloudRouter.Backend.Api
         }
 
         /// <summary>
+        /// List agent categories
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.AgentCategoriesListResult?> AgentCategoriesListAsync()
+        {
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.AgentCategoriesListResult>(ApiPaths.BackendPath("/ai/agent_categories"));
+        }
+
+        /// <summary>
+        /// Upsert agent category
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.AgentCategoriesUpdateResult?> AgentCategoriesUpdateAsync(string categoryCode)
+        {
+            return await _client.PutAsync<Sdkwork.CloudRouter.Backend.Models.AgentCategoriesUpdateResult>(ApiPaths.BackendPath($"/ai/agent_categories/{SerializePathParameter(categoryCode, new PathParameterSpec("categoryCode", "simple", false))}"), null);
+        }
+
+        /// <summary>
+        /// List managed agents
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.AgentsListResult?> AgentsListAsync()
+        {
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.AgentsListResult>(ApiPaths.BackendPath("/ai/agents"));
+        }
+
+        /// <summary>
+        /// Create managed agent
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.AgentsCreateResult?> AgentsCreateAsync()
+        {
+            return await _client.PostAsync<Sdkwork.CloudRouter.Backend.Models.AgentsCreateResult>(ApiPaths.BackendPath("/ai/agents"), null);
+        }
+
+        /// <summary>
+        /// Retrieve managed agent
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.AgentsRetrieveResult?> AgentsRetrieveAsync(string agentId)
+        {
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.AgentsRetrieveResult>(ApiPaths.BackendPath($"/ai/agents/{SerializePathParameter(agentId, new PathParameterSpec("agentId", "simple", false))}"));
+        }
+
+        /// <summary>
+        /// Update managed agent
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.AgentsUpdateResult?> AgentsUpdateAsync(string agentId)
+        {
+            return await _client.PatchAsync<Sdkwork.CloudRouter.Backend.Models.AgentsUpdateResult>(ApiPaths.BackendPath($"/ai/agents/{SerializePathParameter(agentId, new PathParameterSpec("agentId", "simple", false))}"), null);
+        }
+
+        /// <summary>
+        /// Restore managed agent
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.AgentsRestoreResult?> AgentsRestoreAsync(string agentId)
+        {
+            return await _client.PostAsync<Sdkwork.CloudRouter.Backend.Models.AgentsRestoreResult>(ApiPaths.BackendPath($"/ai/agents/{SerializePathParameter(agentId, new PathParameterSpec("agentId", "simple", false))}/restore"), null);
+        }
+
+        /// <summary>
+        /// Update managed agent status
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.AgentsStatusCreateResult?> AgentsStatusCreateAsync(string agentId)
+        {
+            return await _client.PostAsync<Sdkwork.CloudRouter.Backend.Models.AgentsStatusCreateResult>(ApiPaths.BackendPath($"/ai/agents/{SerializePathParameter(agentId, new PathParameterSpec("agentId", "simple", false))}/status"), null);
+        }
+
+        /// <summary>
         /// List collection categories
         /// </summary>
         public async Task<Sdkwork.CloudRouter.Backend.Models.CollectionCategoriesListResult?> CollectionCategoriesListAsync(string? collectionKind = null, string? status = null, string? q = null, int? page = null, int? pageSize = null)

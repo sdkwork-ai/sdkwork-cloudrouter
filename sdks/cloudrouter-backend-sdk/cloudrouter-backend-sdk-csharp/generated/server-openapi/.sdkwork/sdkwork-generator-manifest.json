@@ -12,11 +12,11 @@
   "generatedFiles": [
     {
       "path": "Api/AiApi.cs",
-      "sha256": "f195247a15c1933ad8ed7072581ea14e8c28787123a42689c0f75291d9fada4d"
+      "sha256": "0ca9a05cdc5f6f583e55df3909dcfe5836d6eb4d35bec3a48283d96adbe45c5f"
     },
     {
       "path": "Api/Api.cs",
-      "sha256": "d341879daa654ee8f4263535a02e1cf232c3e14c9b9bfad12b9a303a2b9af57f"
+      "sha256": "bc3cc7233cfe029edc68cc2348aafe27ae065962b2dd17986a39340c8ff70eab"
     },
     {
       "path": "Api/ApiPaths.cs",
@@ -25,6 +25,18 @@
     {
       "path": "Api/BillingApi.cs",
       "sha256": "fed7da1f835c676fa8aeb5efbbbedfe1bc7c234bc0d271275d35a04c9908bab0"
+    },
+    {
+      "path": "Api/DatacenterApi.cs",
+      "sha256": "76c4580d120780049d98b7324c8b1a79d2b58164bc08ba9cd7b5c046025ca849"
+    },
+    {
+      "path": "Api/McpApi.cs",
+      "sha256": "def1071db11ff9373543e359d91ccedeb65ec83baaafb8f40f54eefcf71b6f70"
+    },
+    {
+      "path": "Api/MemoryApi.cs",
+      "sha256": "511110af6f01cce6ab9b81f8a20e442df547dcfc0fecef7c0a8dd195e37a6ae7"
     },
     {
       "path": "Api/PaymentsApi.cs",
@@ -44,7 +56,7 @@
     },
     {
       "path": "Api/SystemApi.cs",
-      "sha256": "34a8921c1fe8b5ae5179916a555cff16d7c1bd3a8f8d6beba8190c065c923ce4"
+      "sha256": "d2d484286b099a75cc8093e52e1db005f352a76dc87c98155f032f89a0b42086"
     },
     {
       "path": "bin/publish-core.mjs",
@@ -116,11 +128,11 @@
     },
     {
       "path": "Models/AdminAuthSettingsResponse.cs",
-      "sha256": "bd8a07e4bcca8f4cf0dbbba041dc8e713c8ce33a3b452393eb2945709ce1d849"
+      "sha256": "c128130339c016e58da0327af895c2e07b50b044934e9bbb1432605f3478d95b"
     },
     {
       "path": "Models/AdminAuthSettingsUpdateRequest.cs",
-      "sha256": "23518e954c8495b28312575a49b26f1c8ec85dad571e04405b8a5a3bfd3f04df"
+      "sha256": "fdd217298928a985f9de25c806a050b31f9cb9794ff05d84dcd457ade52b85f5"
     },
     {
       "path": "Models/AdminCorsSettingsResponse.cs",
@@ -223,12 +235,8 @@
       "sha256": "c43b47e30156c29ba0ac4b5b94bc4903a2bd67eb7fe468e057a0fa310a246c06"
     },
     {
-      "path": "Models/AdminRecordCurrencyAmount.cs",
-      "sha256": "b2808a2cbae6d10351ecde929ecd354de27f432a5af0e61f03a7f8e06f6dfeb7"
-    },
-    {
       "path": "Models/AdminRecordLogItem.cs",
-      "sha256": "093857535d03c97b0f331cc00f6fe60c5ff71faa3de00ca181c7c19d3d52d9cc"
+      "sha256": "d4d128501790afe99904aa37255b4956ca619d3894a282e145276d933c7abf86"
     },
     {
       "path": "Models/AdminRecordPage.cs",
@@ -236,7 +244,7 @@
     },
     {
       "path": "Models/AdminRecordSummary.cs",
-      "sha256": "f01470548da1a7fb52b11a17e61a9b10dd1f504b7f728fc7e686b1a9486de848"
+      "sha256": "e0efabbf171776dfea8a1eff114fbddf369297b5026bca19b4e610701e006433"
     },
     {
       "path": "Models/AdminReferralRelation.cs",
@@ -1091,8 +1099,8 @@
       "sha256": "5ef2dc7c70d44c04fb4e6faebc1c78a3e67eec9c1939e9c427724be65f160340"
     },
     {
-      "path": "Models/RecordsSummaryResult.cs",
-      "sha256": "b5db7dbb7d6c6d3157ec0c30c5b70b5b38ac55e7a604693b44935e3af2a25abc"
+      "path": "Models/RecordsSummaryRetrieveResult.cs",
+      "sha256": "edbeb4e6f85d8f5b877a7fc32c79398559ea7cf4c08b59154f346e3f661a23cb"
     },
     {
       "path": "Models/ReferralRelationsListResult.cs",
@@ -1724,7 +1732,7 @@
     },
     {
       "path": "Models/UsageAttributionView.cs",
-      "sha256": "54e3077e6201bc723ccd2248bd92e5f8e65f4fcfd7c38d8e5836634ab19b08f4"
+      "sha256": "6194ffaac3545ca64340db82109788ec6fea424cef93d7aa5a9c6ba4c92a506e"
     },
     {
       "path": "Models/VerifyUpstreamAccountRequest.cs",
@@ -1732,7 +1740,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "de961a6bf404a01502a07fbc175e3e9113b5fa463d4ccc6edb74d89eef823aaf"
+      "sha256": "179633c74430d6d33ba1a934c9fa22d128d4ac2b00491f208c48648975517503"
     },
     {
       "path": "sdkwork-sdk.json",
@@ -1744,7 +1752,7 @@
     },
     {
       "path": "SdkworkBackendClient.cs",
-      "sha256": "5b18f2f21713c2ee98954e082e3b4ca5a15a1cb185eaa4691f84d5b96ee0134b"
+      "sha256": "102eac818b43e736d1b405438ade3340d601c7044430908660f76aede4697f5e"
     }
   ],
   "scaffoldFiles": [

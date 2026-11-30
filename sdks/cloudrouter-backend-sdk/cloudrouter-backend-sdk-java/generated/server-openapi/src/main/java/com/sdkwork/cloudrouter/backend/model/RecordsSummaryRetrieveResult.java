@@ -1,7 +1,7 @@
 package com.sdkwork.cloudrouter.backend.model;
 
 
-public class RecordsSummaryResult {
+public class RecordsSummaryRetrieveResult {
     private Integer code;
     private Object data;
     private String traceId;

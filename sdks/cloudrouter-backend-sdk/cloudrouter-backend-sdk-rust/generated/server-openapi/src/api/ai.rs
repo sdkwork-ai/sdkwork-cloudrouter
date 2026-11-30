@@ -16,6 +16,54 @@ impl AiApi {
         Self { client }
     }
 
+    /// List agent categories
+    pub async fn agent_categories_list(&self) -> Result<NoData, SdkworkError> {
+        let path = backend_path(&"/ai/agent_categories".to_string());
+        self.client.get(&path, None, None).await
+    }
+
+    /// Upsert agent category
+    pub async fn agent_categories_update(&self, category_code: &str) -> Result<NoData, SdkworkError> {
+        let path = backend_path(&format!("/ai/agent_categories/{}", serialize_path_parameter(category_code, PathParameterSpec::new("categoryCode", "simple", false))));
+        self.client.put(&path, Option::<&serde_json::Value>::None, None, None, None).await
+    }
+
+    /// List managed agents
+    pub async fn agents_list(&self) -> Result<NoData, SdkworkError> {
+        let path = backend_path(&"/ai/agents".to_string());
+        self.client.get(&path, None, None).await
+    }
+
+    /// Create managed agent
+    pub async fn agents_create(&self) -> Result<NoData, SdkworkError> {
+        let path = backend_path(&"/ai/agents".to_string());
+        self.client.post(&path, Option::<&serde_json::Value>::None, None, None, None).await
+    }
+
+    /// Retrieve managed agent
+    pub async fn agents_retrieve(&self, agent_id: &str) -> Result<NoData, SdkworkError> {
+        let path = backend_path(&format!("/ai/agents/{}", serialize_path_parameter(agent_id, PathParameterSpec::new("agentId", "simple", false))));
+        self.client.get(&path, None, None).await
+    }
+
+    /// Update managed agent
+    pub async fn agents_update(&self, agent_id: &str) -> Result<NoData, SdkworkError> {
+        let path = backend_path(&format!("/ai/agents/{}", serialize_path_parameter(agent_id, PathParameterSpec::new("agentId", "simple", false))));
+        self.client.patch(&path, Option::<&serde_json::Value>::None, None, None, None).await
+    }
+
+    /// Restore managed agent
+    pub async fn agents_restore(&self, agent_id: &str) -> Result<NoData, SdkworkError> {
+        let path = backend_path(&format!("/ai/agents/{}/restore", serialize_path_parameter(agent_id, PathParameterSpec::new("agentId", "simple", false))));
+        self.client.post(&path, Option::<&serde_json::Value>::None, None, None, None).await
+    }
+
+    /// Update managed agent status
+    pub async fn agents_status_create(&self, agent_id: &str) -> Result<NoData, SdkworkError> {
+        let path = backend_path(&format!("/ai/agents/{}/status", serialize_path_parameter(agent_id, PathParameterSpec::new("agentId", "simple", false))));
+        self.client.post(&path, Option::<&serde_json::Value>::None, None, None, None).await
+    }
+
     /// List collection categories
     pub async fn collection_categories_list(&self, collection_kind: Option<&str>, status: Option<&str>, q: Option<&str>, page: Option<i64>, page_size: Option<i64>) -> Result<AiCollectionCategoryPage, SdkworkError> {
         let query = build_query_string(&[

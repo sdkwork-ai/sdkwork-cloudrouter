@@ -8,9 +8,12 @@ import com.sdkwork.cloudrouter.backend.http.HttpClient
 class Api(private val client: HttpClient) {
     val ai: AiApi = AiApi(client)
     val billing: BillingApi = BillingApi(client)
-    val system: SystemApi = SystemApi(client)
+    val datacenter: DatacenterApi = DatacenterApi(client)
+    val mcp: McpApi = McpApi(client)
+    val memory: MemoryApi = MemoryApi(client)
     val payments: PaymentsApi = PaymentsApi(client)
     val pricing: PricingApi = PricingApi(client)
     val recharges: RechargesApi = RechargesApi(client)
     val storage: StorageApi = StorageApi(client)
+    val system: SystemApi = SystemApi(client)
 }

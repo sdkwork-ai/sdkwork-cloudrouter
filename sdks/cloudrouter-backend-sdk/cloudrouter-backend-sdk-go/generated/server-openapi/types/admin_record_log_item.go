@@ -12,6 +12,7 @@ type AdminRecordLogItem struct {
 	ErrorCode string `json:"errorCode"`
 	ErrorMessage string `json:"errorMessage"`
 	ErrorType string `json:"errorType"`
+	GatewayRequestId string `json:"gatewayRequestId"`
 	Group string `json:"group"`
 	HttpMethod string `json:"httpMethod"`
 	HttpStatus int `json:"httpStatus"`
@@ -26,6 +27,7 @@ type AdminRecordLogItem struct {
 	OutputTokens string `json:"outputTokens"`
 	Path string `json:"path"`
 	Points string `json:"points"`
+	PointsPerUnit string `json:"pointsPerUnit"`
 	ProviderNativeModel string `json:"providerNativeModel"`
 	ReasoningEffort string `json:"reasoningEffort"`
 	RegionCode string `json:"regionCode"`

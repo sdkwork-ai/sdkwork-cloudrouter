@@ -278,4 +278,5 @@ export type { UpstreamSupplierResourceCollection } from './upstream-supplier-res
 export type { UpstreamSupplierResourceCollectionResponse } from './upstream-supplier-resource-collection-response';
 export type { UpstreamSupplierResourceListResponse } from './upstream-supplier-resource-list-response';
 
+export type { UsageAttributionView } from './usage-attribution-view';
 export type { VerifyUpstreamAccountRequest } from './verify-upstream-account-request';

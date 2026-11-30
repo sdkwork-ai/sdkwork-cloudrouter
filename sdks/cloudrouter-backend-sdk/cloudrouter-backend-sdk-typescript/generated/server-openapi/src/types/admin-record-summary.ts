@@ -16,14 +16,14 @@ export interface AdminRecordSummary {
   outputTokens: string;
   /** Points field on admin record summary. */
   points: string;
-  /** Request count field on admin record summary. */
+  /** resolvedSeatRequestCount plus unresolvedSeatRequestCount; token, point, and cost totals remain seat-only. */
   requestCount: string;
-  /** Resolved seat request count field on admin record summary. */
+  /** Requests attributed to this exact seat. */
   resolvedSeatRequestCount: string;
   /** Seat id field on admin record summary. */
   seatId: string;
   /** Total tokens field on admin record summary. */
   totalTokens: string;
-  /** Unresolved seat request count field on admin record summary. */
+  /** Requests in the same tenant/authorization organization, from the seat's user and enterprise order (when provided), inside the seat's first..last request window whose seat attribution is not resolved. */
   unresolvedSeatRequestCount: string;
 }

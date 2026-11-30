@@ -11,71 +11,6 @@ class SystemApi {
 
   SystemApi(this._client);
 
-  /// List audits
-  Future<DataCenterAuditsListResult?> dataCenterAuditsList([int? page, int? pageSize, String? q]) async {
-    final query = buildQueryString([
-      QueryParameterSpec('page', page, 'form', true, false, null),
-      QueryParameterSpec('page_size', pageSize, 'form', true, false, null),
-      QueryParameterSpec('q', q, 'form', true, false, null)
-    ]);
-    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/datacenter/audits'), query));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : DataCenterAuditsListResult.fromJson(map);
-    })();
-  }
-
-  /// List sources
-  Future<DataSourcesListResult?> dataSourcesList([int? page, int? pageSize, String? q]) async {
-    final query = buildQueryString([
-      QueryParameterSpec('page', page, 'form', true, false, null),
-      QueryParameterSpec('page_size', pageSize, 'form', true, false, null),
-      QueryParameterSpec('q', q, 'form', true, false, null)
-    ]);
-    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/datacenter/data_sources'), query));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : DataSourcesListResult.fromJson(map);
-    })();
-  }
-
-  /// List exports
-  Future<DataCenterExportsListResult?> dataCenterExportsList([int? page, int? pageSize, String? q]) async {
-    final query = buildQueryString([
-      QueryParameterSpec('page', page, 'form', true, false, null),
-      QueryParameterSpec('page_size', pageSize, 'form', true, false, null),
-      QueryParameterSpec('q', q, 'form', true, false, null)
-    ]);
-    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/datacenter/exports'), query));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : DataCenterExportsListResult.fromJson(map);
-    })();
-  }
-
-  /// List overview
-  Future<OverviewRetrieveResult?> overviewRetrieve() async {
-    final response = await _client.get(ApiPaths.backendPath('/datacenter/overview'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : OverviewRetrieveResult.fromJson(map);
-    })();
-  }
-
-  /// List tables
-  Future<DataCenterTablesListResult?> dataCenterTablesList([int? page, int? pageSize, String? q]) async {
-    final query = buildQueryString([
-      QueryParameterSpec('page', page, 'form', true, false, null),
-      QueryParameterSpec('page_size', pageSize, 'form', true, false, null),
-      QueryParameterSpec('q', q, 'form', true, false, null)
-    ]);
-    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/datacenter/tables'), query));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : DataCenterTablesListResult.fromJson(map);
-    })();
-  }
-
   /// List overview
   Future<AnalyticsAdminOverviewRetrieveResult?> analyticsAdminOverviewRetrieve([String? timeRange, String? startTime, String? endTime, int? rankingSize]) async {
     final query = buildQueryString([
@@ -199,6 +134,28 @@ class SystemApi {
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : ChainsPolicyApiKeyRetrieveResult.fromJson(map);
+    })();
+  }
+
+  /// List cors settings
+  Future<CorsSettingsRetrieveResult?> corsSettingsRetrieve([String? environment]) async {
+    final query = buildQueryString([
+      QueryParameterSpec('environment', environment, 'form', true, false, null)
+    ]);
+    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/system/cors/settings'), query));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : CorsSettingsRetrieveResult.fromJson(map);
+    })();
+  }
+
+  /// Update cors settings
+  Future<CorsSettingsUpdateResult?> corsSettingsUpdate(AdminCorsSettingsUpdateRequest body) async {
+    final payload = body.toJson();
+    final response = await _client.patch(ApiPaths.backendPath('/system/cors/settings'), body: payload, contentType: 'application/json');
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : CorsSettingsUpdateResult.fromJson(map);
     })();
   }
 
@@ -363,20 +320,6 @@ class SystemApi {
     })();
   }
 
-  /// Summarize seat logs
-  Future<RecordsSummaryResult?> recordsSummaryRetrieve(String seatId, [String? user, String? enterpriseOrderId]) async {
-    final query = buildQueryString([
-      QueryParameterSpec('user', user, 'form', true, false, null),
-      QueryParameterSpec('seat_id', seatId, 'form', true, false, null),
-      QueryParameterSpec('enterprise_order_id', enterpriseOrderId, 'form', true, false, null)
-    ]);
-    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/system/records/summary'), query));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : RecordsSummaryResult.fromJson(map);
-    })();
-  }
-
   /// List logs
   Future<RecordsListResult?> recordsList([String? cursor, int? pageSize, String? user, String? token, String? model, String? seatId, String? enterpriseOrderId]) async {
     final query = buildQueryString([
@@ -392,6 +335,20 @@ class SystemApi {
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : RecordsListResult.fromJson(map);
+    })();
+  }
+
+  /// List seat summary
+  Future<RecordsSummaryRetrieveResult?> recordsSummaryRetrieve(String seatId, [String? user, String? enterpriseOrderId]) async {
+    final query = buildQueryString([
+      QueryParameterSpec('user', user, 'form', true, false, null),
+      QueryParameterSpec('seat_id', seatId, 'form', true, false, null),
+      QueryParameterSpec('enterprise_order_id', enterpriseOrderId, 'form', true, false, null)
+    ]);
+    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/system/records/summary'), query));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : RecordsSummaryRetrieveResult.fromJson(map);
     })();
   }
 

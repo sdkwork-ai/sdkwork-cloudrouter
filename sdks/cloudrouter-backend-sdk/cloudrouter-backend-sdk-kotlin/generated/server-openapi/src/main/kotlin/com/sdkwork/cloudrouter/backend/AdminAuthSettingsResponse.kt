@@ -11,6 +11,8 @@ data class AdminAuthSettingsResponse(
     val qrLoginType: String,
     val recoveryMethods: List<String>,
     val registerMethods: List<String>,
+    val sessionTtlDays: Int,
+    val sessionTtlDaysMax: Int,
     val verificationPolicy: Map<String, String>,
     val wechat: Map<String, String>
 )

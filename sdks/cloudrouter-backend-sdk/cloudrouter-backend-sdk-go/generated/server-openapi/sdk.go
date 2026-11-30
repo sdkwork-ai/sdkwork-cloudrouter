@@ -9,11 +9,14 @@ type SdkworkBackendClient struct {
     http *sdkhttp.Client
     Ai *api.AiApi
     Billing *api.BillingApi
-    System *api.SystemApi
+    Datacenter *api.DatacenterApi
+    Mcp *api.McpApi
+    Memory *api.MemoryApi
     Payments *api.PaymentsApi
     Pricing *api.PricingApi
     Recharges *api.RechargesApi
     Storage *api.StorageApi
+    System *api.SystemApi
 }
 
 func NewSdkworkBackendClient(baseURL string) *SdkworkBackendClient {
@@ -27,11 +30,14 @@ func NewSdkworkBackendClientWithConfig(config sdkhttp.Config) *SdkworkBackendCli
         http: client,
         Ai: api.NewAiApi(client),
         Billing: api.NewBillingApi(client),
-        System: api.NewSystemApi(client),
+        Datacenter: api.NewDatacenterApi(client),
+        Mcp: api.NewMcpApi(client),
+        Memory: api.NewMemoryApi(client),
         Payments: api.NewPaymentsApi(client),
         Pricing: api.NewPricingApi(client),
         Recharges: api.NewRechargesApi(client),
         Storage: api.NewStorageApi(client),
+        System: api.NewSystemApi(client),
     }
 }
 

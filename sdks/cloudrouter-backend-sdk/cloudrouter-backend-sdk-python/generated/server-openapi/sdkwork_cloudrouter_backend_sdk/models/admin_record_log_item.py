@@ -19,6 +19,7 @@ class AdminRecordLogItem:
     error_code: str
     error_message: str
     error_type: str
+    gateway_request_id: str
     group: str
     http_method: str
     http_status: int
@@ -31,6 +32,7 @@ class AdminRecordLogItem:
     output_tokens: str
     path: str
     points: str
+    points_per_unit: str
     provider_native_model: str
     reasoning_effort: str
     region_code: str

@@ -12,6 +12,7 @@ public class AdminRecordLogItem {
     private String errorCode;
     private String errorMessage;
     private String errorType;
+    private String gatewayRequestId;
     private String group;
     private String httpMethod;
     private Integer httpStatus;
@@ -26,6 +27,7 @@ public class AdminRecordLogItem {
     private String outputTokens;
     private String path;
     private String points;
+    private String pointsPerUnit;
     private String providerNativeModel;
     private String reasoningEffort;
     private String regionCode;
@@ -118,6 +120,14 @@ public class AdminRecordLogItem {
 
     public void setErrorType(String errorType) {
         this.errorType = errorType;
+    }
+
+    public String getGatewayRequestId() {
+        return this.gatewayRequestId;
+    }
+
+    public void setGatewayRequestId(String gatewayRequestId) {
+        this.gatewayRequestId = gatewayRequestId;
     }
 
     public String getGroup() {
@@ -230,6 +240,14 @@ public class AdminRecordLogItem {
 
     public void setPoints(String points) {
         this.points = points;
+    }
+
+    public String getPointsPerUnit() {
+        return this.pointsPerUnit;
+    }
+
+    public void setPointsPerUnit(String pointsPerUnit) {
+        this.pointsPerUnit = pointsPerUnit;
     }
 
     public String getProviderNativeModel() {

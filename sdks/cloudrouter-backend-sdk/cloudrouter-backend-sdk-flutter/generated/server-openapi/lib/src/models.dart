@@ -907,6 +907,8 @@ class AdminAuthSettingsResponse {
   final String qrLoginType;
   final List<String> recoveryMethods;
   final List<String> registerMethods;
+  final int sessionTtlDays;
+  final int sessionTtlDaysMax;
   final Map<String, dynamic> verificationPolicy;
   final Map<String, dynamic> wechat;
 
@@ -921,6 +923,8 @@ class AdminAuthSettingsResponse {
     required this.qrLoginType,
     required this.recoveryMethods,
     required this.registerMethods,
+    required this.sessionTtlDays,
+    required this.sessionTtlDaysMax,
     required this.verificationPolicy,
     required this.wechat
   });
@@ -1009,6 +1013,20 @@ class AdminAuthSettingsResponse {
             .whereType<String>()
             .toList();
       })(),
+      sessionTtlDays: (() {
+        final value = json['sessionTtlDays'];
+        if (value is! int) {
+          throw FormatException('AdminAuthSettingsResponse.sessionTtlDays is required');
+        }
+        return value;
+      })(),
+      sessionTtlDaysMax: (() {
+        final value = json['sessionTtlDaysMax'];
+        if (value is! int) {
+          throw FormatException('AdminAuthSettingsResponse.sessionTtlDaysMax is required');
+        }
+        return value;
+      })(),
       verificationPolicy: (() {
         final map = _sdkworkAsMap(json['verificationPolicy']);
         if (map == null) {
@@ -1052,6 +1070,8 @@ class AdminAuthSettingsResponse {
       'qrLoginType': qrLoginType,
       'recoveryMethods': recoveryMethods.map((item) => item).toList(),
       'registerMethods': registerMethods.map((item) => item).toList(),
+      'sessionTtlDays': sessionTtlDays,
+      'sessionTtlDaysMax': sessionTtlDaysMax,
       'verificationPolicy': verificationPolicy.map((key, item) => MapEntry(key, item)),
       'wechat': wechat.map((key, item) => MapEntry(key, item)),
     };
@@ -1069,6 +1089,7 @@ class AdminAuthSettingsUpdateRequest {
   final String? qrLoginType;
   final List<String>? recoveryMethods;
   final List<String>? registerMethods;
+  final int? sessionTtlDays;
   final Map<String, dynamic>? verificationPolicy;
   final Map<String, dynamic>? wechat;
 
@@ -1083,6 +1104,7 @@ class AdminAuthSettingsUpdateRequest {
     this.qrLoginType,
     this.recoveryMethods,
     this.registerMethods,
+    this.sessionTtlDays,
     this.verificationPolicy,
     this.wechat
   });
@@ -1138,6 +1160,7 @@ class AdminAuthSettingsUpdateRequest {
             .whereType<String>()
             .toList();
       })(),
+      sessionTtlDays: json['sessionTtlDays'] is int ? json['sessionTtlDays'] : null,
       verificationPolicy: (() {
         final map = _sdkworkAsMap(json['verificationPolicy']);
         if (map == null) {
@@ -1181,6 +1204,7 @@ class AdminAuthSettingsUpdateRequest {
       'qrLoginType': qrLoginType,
       'recoveryMethods': recoveryMethods?.map((item) => item).toList(),
       'registerMethods': registerMethods?.map((item) => item).toList(),
+      'sessionTtlDays': sessionTtlDays,
       'verificationPolicy': verificationPolicy?.map((key, item) => MapEntry(key, item)),
       'wechat': wechat?.map((key, item) => MapEntry(key, item)),
     };
@@ -3104,130 +3128,6 @@ class AdminRechargeSettings {
   }
 }
 
-class UsageAttributionView {
-  final String? tenantId;
-  final String? userId;
-  final String? authorizationOrganizationId;
-  final String? billingOrganizationId;
-  final String? applicationId;
-  final String? enterpriseOrderId;
-  final String? enterpriseOrderNo;
-  final String? seatId;
-  final String? seatNameSnapshot;
-  final String? seatAssignedAtEpochMillis;
-  final String? seatAllocationMethod;
-  final String? seatPolicyId;
-  final String? userNameSnapshot;
-  final String? authorizationOrganizationNameSnapshot;
-  final String? billingOrganizationNameSnapshot;
-  final String status;
-  final String seatStatus;
-  final String? reasonCode;
-  final String? resolvedAtEpochMillis;
-  final String? commerceOrderId;
-  final String? commerceSubscriptionId;
-  final String? commercePaymentId;
-  final String? billingWalletId;
-  final Map<String, dynamic>? snapshot;
-
-  UsageAttributionView({
-    this.tenantId,
-    this.userId,
-    this.authorizationOrganizationId,
-    this.billingOrganizationId,
-    this.applicationId,
-    this.enterpriseOrderId,
-    this.enterpriseOrderNo,
-    this.seatId,
-    this.seatNameSnapshot,
-    this.seatAssignedAtEpochMillis,
-    this.seatAllocationMethod,
-    this.seatPolicyId,
-    this.userNameSnapshot,
-    this.authorizationOrganizationNameSnapshot,
-    this.billingOrganizationNameSnapshot,
-    required this.status,
-    required this.seatStatus,
-    this.reasonCode,
-    this.resolvedAtEpochMillis,
-    this.commerceOrderId,
-    this.commerceSubscriptionId,
-    this.commercePaymentId,
-    this.billingWalletId,
-    this.snapshot
-  });
-
-  factory UsageAttributionView.fromJson(Map<String, dynamic> json) {
-    return UsageAttributionView(
-      tenantId: json['tenantId']?.toString(),
-      userId: json['userId']?.toString(),
-      authorizationOrganizationId: json['authorizationOrganizationId']?.toString(),
-      billingOrganizationId: json['billingOrganizationId']?.toString(),
-      applicationId: json['applicationId']?.toString(),
-      enterpriseOrderId: json['enterpriseOrderId']?.toString(),
-      enterpriseOrderNo: json['enterpriseOrderNo']?.toString(),
-      seatId: json['seatId']?.toString(),
-      seatNameSnapshot: json['seatNameSnapshot']?.toString(),
-      seatAssignedAtEpochMillis: json['seatAssignedAtEpochMillis']?.toString(),
-      seatAllocationMethod: json['seatAllocationMethod']?.toString(),
-      seatPolicyId: json['seatPolicyId']?.toString(),
-      userNameSnapshot: json['userNameSnapshot']?.toString(),
-      authorizationOrganizationNameSnapshot: json['authorizationOrganizationNameSnapshot']?.toString(),
-      billingOrganizationNameSnapshot: json['billingOrganizationNameSnapshot']?.toString(),
-      status: (() {
-        final value = json['status']?.toString();
-        if (value == null) {
-          throw FormatException('UsageAttributionView.status is required');
-        }
-        return value;
-      })(),
-      seatStatus: (() {
-        final value = json['seatStatus']?.toString();
-        if (value == null) {
-          throw FormatException('UsageAttributionView.seatStatus is required');
-        }
-        return value;
-      })(),
-      reasonCode: json['reasonCode']?.toString(),
-      resolvedAtEpochMillis: json['resolvedAtEpochMillis']?.toString(),
-      commerceOrderId: json['commerceOrderId']?.toString(),
-      commerceSubscriptionId: json['commerceSubscriptionId']?.toString(),
-      commercePaymentId: json['commercePaymentId']?.toString(),
-      billingWalletId: json['billingWalletId']?.toString(),
-      snapshot: _sdkworkAsMap(json['snapshot'])
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'tenantId': tenantId,
-      'userId': userId,
-      'authorizationOrganizationId': authorizationOrganizationId,
-      'billingOrganizationId': billingOrganizationId,
-      'applicationId': applicationId,
-      'enterpriseOrderId': enterpriseOrderId,
-      'enterpriseOrderNo': enterpriseOrderNo,
-      'seatId': seatId,
-      'seatNameSnapshot': seatNameSnapshot,
-      'seatAssignedAtEpochMillis': seatAssignedAtEpochMillis,
-      'seatAllocationMethod': seatAllocationMethod,
-      'seatPolicyId': seatPolicyId,
-      'userNameSnapshot': userNameSnapshot,
-      'authorizationOrganizationNameSnapshot': authorizationOrganizationNameSnapshot,
-      'billingOrganizationNameSnapshot': billingOrganizationNameSnapshot,
-      'status': status,
-      'seatStatus': seatStatus,
-      'reasonCode': reasonCode,
-      'resolvedAtEpochMillis': resolvedAtEpochMillis,
-      'commerceOrderId': commerceOrderId,
-      'commerceSubscriptionId': commerceSubscriptionId,
-      'commercePaymentId': commercePaymentId,
-      'billingWalletId': billingWalletId,
-      'snapshot': snapshot,
-    };
-  }
-}
-
 class AdminRecordLogItem {
   final UsageAttributionView attribution;
   final String baseInputPrice;
@@ -3239,6 +3139,7 @@ class AdminRecordLogItem {
   final String errorCode;
   final String errorMessage;
   final String errorType;
+  final String gatewayRequestId;
   final String group;
   final String httpMethod;
   final int httpStatus;
@@ -3253,6 +3154,7 @@ class AdminRecordLogItem {
   final String outputTokens;
   final String path;
   final String points;
+  final String pointsPerUnit;
   final String providerNativeModel;
   final String reasoningEffort;
   final String regionCode;
@@ -3278,6 +3180,7 @@ class AdminRecordLogItem {
     required this.errorCode,
     required this.errorMessage,
     required this.errorType,
+    required this.gatewayRequestId,
     required this.group,
     required this.httpMethod,
     required this.httpStatus,
@@ -3292,6 +3195,7 @@ class AdminRecordLogItem {
     required this.outputTokens,
     required this.path,
     required this.points,
+    required this.pointsPerUnit,
     required this.providerNativeModel,
     required this.reasoningEffort,
     required this.regionCode,
@@ -3379,6 +3283,13 @@ class AdminRecordLogItem {
         }
         return value;
       })(),
+      gatewayRequestId: (() {
+        final value = json['gatewayRequestId']?.toString();
+        if (value == null) {
+          throw FormatException('AdminRecordLogItem.gatewayRequestId is required');
+        }
+        return value;
+      })(),
       group: (() {
         final value = json['group']?.toString();
         if (value == null) {
@@ -3462,6 +3373,13 @@ class AdminRecordLogItem {
         final value = json['points']?.toString();
         if (value == null) {
           throw FormatException('AdminRecordLogItem.points is required');
+        }
+        return value;
+      })(),
+      pointsPerUnit: (() {
+        final value = json['pointsPerUnit']?.toString();
+        if (value == null) {
+          throw FormatException('AdminRecordLogItem.pointsPerUnit is required');
         }
         return value;
       })(),
@@ -3571,6 +3489,7 @@ class AdminRecordLogItem {
       'errorCode': errorCode,
       'errorMessage': errorMessage,
       'errorType': errorType,
+      'gatewayRequestId': gatewayRequestId,
       'group': group,
       'httpMethod': httpMethod,
       'httpStatus': httpStatus,
@@ -3585,6 +3504,7 @@ class AdminRecordLogItem {
       'outputTokens': outputTokens,
       'path': path,
       'points': points,
+      'pointsPerUnit': pointsPerUnit,
       'providerNativeModel': providerNativeModel,
       'reasoningEffort': reasoningEffort,
       'regionCode': regionCode,
@@ -3602,45 +3522,51 @@ class AdminRecordLogItem {
   }
 }
 
-class AdminRecordCurrencyAmount {
-  final String amount;
-  final String currency;
+class AdminRecordPage {
+  final List<AdminRecordLogItem> items;
+  final PageInfo pageInfo;
 
-  AdminRecordCurrencyAmount({
-    required this.amount,
-    required this.currency
+  AdminRecordPage({
+    required this.items,
+    required this.pageInfo
   });
 
-  factory AdminRecordCurrencyAmount.fromJson(Map<String, dynamic> json) {
-    return AdminRecordCurrencyAmount(
-      amount: (() {
-        final value = json['amount']?.toString();
-        if (value == null) {
-          throw FormatException('AdminRecordCurrencyAmount.amount is required');
+  factory AdminRecordPage.fromJson(Map<String, dynamic> json) {
+    return AdminRecordPage(
+      items: (() {
+        final list = _sdkworkAsList(json['items']);
+        if (list == null) {
+          throw FormatException('AdminRecordPage.items is required');
         }
-        return value;
+        return list
+            .map((item) => (() {
+        final map = _sdkworkAsMap(item);
+        return map == null ? null : AdminRecordLogItem.fromJson(map);
+      })())
+            .whereType<AdminRecordLogItem>()
+            .toList();
       })(),
-      currency: (() {
-        final value = json['currency']?.toString();
-        if (value == null) {
-          throw FormatException('AdminRecordCurrencyAmount.currency is required');
+      pageInfo: (() {
+        final map = _sdkworkAsMap(json['pageInfo']);
+        if (map == null) {
+          throw FormatException('AdminRecordPage.pageInfo is required');
         }
-        return value;
+        return PageInfo.fromJson(map);
       })()
     );
   }
 
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
-      'amount': amount,
-      'currency': currency,
+      'items': items.map((item) => item.toJson()).toList(),
+      'pageInfo': pageInfo.toJson(),
     };
   }
 }
 
 class AdminRecordSummary {
   final String cacheReadTokens;
-  final List<AdminRecordCurrencyAmount> costs;
+  final List<Map<String, dynamic>> costs;
   final String? enterpriseOrderId;
   final String? firstRequestAt;
   final String inputTokens;
@@ -3684,11 +3610,8 @@ class AdminRecordSummary {
           throw FormatException('AdminRecordSummary.costs is required');
         }
         return list
-            .map((item) => (() {
-        final map = _sdkworkAsMap(item);
-        return map == null ? null : AdminRecordCurrencyAmount.fromJson(map);
-      })())
-            .whereType<AdminRecordCurrencyAmount>()
+            .map((item) => _sdkworkAsMap(item))
+            .whereType<Map<String, dynamic>>()
             .toList();
       })(),
       enterpriseOrderId: json['enterpriseOrderId']?.toString(),
@@ -3756,7 +3679,7 @@ class AdminRecordSummary {
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
       'cacheReadTokens': cacheReadTokens,
-      'costs': costs.map((item) => item.toJson()).toList(),
+      'costs': costs.map((item) => item).toList(),
       'enterpriseOrderId': enterpriseOrderId,
       'firstRequestAt': firstRequestAt,
       'inputTokens': inputTokens,
@@ -3768,48 +3691,6 @@ class AdminRecordSummary {
       'seatId': seatId,
       'totalTokens': totalTokens,
       'unresolvedSeatRequestCount': unresolvedSeatRequestCount,
-    };
-  }
-}
-
-class AdminRecordPage {
-  final List<AdminRecordLogItem> items;
-  final PageInfo pageInfo;
-
-  AdminRecordPage({
-    required this.items,
-    required this.pageInfo
-  });
-
-  factory AdminRecordPage.fromJson(Map<String, dynamic> json) {
-    return AdminRecordPage(
-      items: (() {
-        final list = _sdkworkAsList(json['items']);
-        if (list == null) {
-          throw FormatException('AdminRecordPage.items is required');
-        }
-        return list
-            .map((item) => (() {
-        final map = _sdkworkAsMap(item);
-        return map == null ? null : AdminRecordLogItem.fromJson(map);
-      })())
-            .whereType<AdminRecordLogItem>()
-            .toList();
-      })(),
-      pageInfo: (() {
-        final map = _sdkworkAsMap(json['pageInfo']);
-        if (map == null) {
-          throw FormatException('AdminRecordPage.pageInfo is required');
-        }
-        return PageInfo.fromJson(map);
-      })()
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'items': items.map((item) => item.toJson()).toList(),
-      'pageInfo': pageInfo.toJson(),
     };
   }
 }
@@ -17314,46 +17195,6 @@ class RechargeSettingsUpdateRequest {
   }
 }
 
-class RecordsSummaryResult {
-  final int code;
-  final dynamic data;
-  final String traceId;
-
-  RecordsSummaryResult({
-    required this.code,
-    required this.data,
-    required this.traceId
-  });
-
-  factory RecordsSummaryResult.fromJson(Map<String, dynamic> json) {
-    return RecordsSummaryResult(
-      code: (() {
-        final value = json['code'];
-        if (value is! int) {
-          throw FormatException('RecordsSummaryResult.code is required');
-        }
-        return value;
-      })(),
-      data: json['data'],
-      traceId: (() {
-        final value = json['traceId']?.toString();
-        if (value == null) {
-          throw FormatException('RecordsSummaryResult.traceId is required');
-        }
-        return value;
-      })()
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'code': code,
-      'data': data,
-      'traceId': traceId,
-    };
-  }
-}
-
 class RecordsListResult {
   final int code;
   final dynamic data;
@@ -17379,6 +17220,46 @@ class RecordsListResult {
         final value = json['traceId']?.toString();
         if (value == null) {
           throw FormatException('RecordsListResult.traceId is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'code': code,
+      'data': data,
+      'traceId': traceId,
+    };
+  }
+}
+
+class RecordsSummaryRetrieveResult {
+  final int code;
+  final dynamic data;
+  final String traceId;
+
+  RecordsSummaryRetrieveResult({
+    required this.code,
+    required this.data,
+    required this.traceId
+  });
+
+  factory RecordsSummaryRetrieveResult.fromJson(Map<String, dynamic> json) {
+    return RecordsSummaryRetrieveResult(
+      code: (() {
+        final value = json['code'];
+        if (value is! int) {
+          throw FormatException('RecordsSummaryRetrieveResult.code is required');
+        }
+        return value;
+      })(),
+      data: json['data'],
+      traceId: (() {
+        final value = json['traceId']?.toString();
+        if (value == null) {
+          throw FormatException('RecordsSummaryRetrieveResult.traceId is required');
         }
         return value;
       })()
@@ -26375,6 +26256,143 @@ class UpstreamSuppliersUpdateResult {
       'code': code,
       'data': data,
       'traceId': traceId,
+    };
+  }
+}
+
+class UsageAttributionView {
+  final String? applicationId;
+  final String? authorizationOrganizationId;
+  final String? authorizationOrganizationNameSnapshot;
+  final String? billingOrganizationId;
+  final String? billingOrganizationNameSnapshot;
+  final String? billingWalletId;
+  final String? commerceOrderId;
+  final String? commercePaymentId;
+  final String? commerceSubscriptionId;
+  final String? enterpriseOrderId;
+  final String? enterpriseOrderNo;
+  final String? reasonCode;
+  final String? resolvedAtEpochMillis;
+  final String? seatAllocationMethod;
+  final String? seatAssignedAtEpochMillis;
+  final String? seatId;
+  final String? seatNameSnapshot;
+  final String? seatPolicyId;
+  final String seatStatus;
+  final Map<String, dynamic>? snapshot;
+  final String status;
+  final String? tenantId;
+  final String? userId;
+  final String? userNameSnapshot;
+
+  UsageAttributionView({
+    this.applicationId,
+    this.authorizationOrganizationId,
+    this.authorizationOrganizationNameSnapshot,
+    this.billingOrganizationId,
+    this.billingOrganizationNameSnapshot,
+    this.billingWalletId,
+    this.commerceOrderId,
+    this.commercePaymentId,
+    this.commerceSubscriptionId,
+    this.enterpriseOrderId,
+    this.enterpriseOrderNo,
+    this.reasonCode,
+    this.resolvedAtEpochMillis,
+    this.seatAllocationMethod,
+    this.seatAssignedAtEpochMillis,
+    this.seatId,
+    this.seatNameSnapshot,
+    this.seatPolicyId,
+    required this.seatStatus,
+    this.snapshot,
+    required this.status,
+    this.tenantId,
+    this.userId,
+    this.userNameSnapshot
+  });
+
+  factory UsageAttributionView.fromJson(Map<String, dynamic> json) {
+    return UsageAttributionView(
+      applicationId: json['applicationId']?.toString(),
+      authorizationOrganizationId: json['authorizationOrganizationId']?.toString(),
+      authorizationOrganizationNameSnapshot: json['authorizationOrganizationNameSnapshot']?.toString(),
+      billingOrganizationId: json['billingOrganizationId']?.toString(),
+      billingOrganizationNameSnapshot: json['billingOrganizationNameSnapshot']?.toString(),
+      billingWalletId: json['billingWalletId']?.toString(),
+      commerceOrderId: json['commerceOrderId']?.toString(),
+      commercePaymentId: json['commercePaymentId']?.toString(),
+      commerceSubscriptionId: json['commerceSubscriptionId']?.toString(),
+      enterpriseOrderId: json['enterpriseOrderId']?.toString(),
+      enterpriseOrderNo: json['enterpriseOrderNo']?.toString(),
+      reasonCode: json['reasonCode']?.toString(),
+      resolvedAtEpochMillis: json['resolvedAtEpochMillis']?.toString(),
+      seatAllocationMethod: json['seatAllocationMethod']?.toString(),
+      seatAssignedAtEpochMillis: json['seatAssignedAtEpochMillis']?.toString(),
+      seatId: json['seatId']?.toString(),
+      seatNameSnapshot: json['seatNameSnapshot']?.toString(),
+      seatPolicyId: json['seatPolicyId']?.toString(),
+      seatStatus: (() {
+        final value = json['seatStatus']?.toString();
+        if (value == null) {
+          throw FormatException('UsageAttributionView.seatStatus is required');
+        }
+        return value;
+      })(),
+      snapshot: (() {
+        final map = _sdkworkAsMap(json['snapshot']);
+        if (map == null) {
+          return null;
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      status: (() {
+        final value = json['status']?.toString();
+        if (value == null) {
+          throw FormatException('UsageAttributionView.status is required');
+        }
+        return value;
+      })(),
+      tenantId: json['tenantId']?.toString(),
+      userId: json['userId']?.toString(),
+      userNameSnapshot: json['userNameSnapshot']?.toString()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'applicationId': applicationId,
+      'authorizationOrganizationId': authorizationOrganizationId,
+      'authorizationOrganizationNameSnapshot': authorizationOrganizationNameSnapshot,
+      'billingOrganizationId': billingOrganizationId,
+      'billingOrganizationNameSnapshot': billingOrganizationNameSnapshot,
+      'billingWalletId': billingWalletId,
+      'commerceOrderId': commerceOrderId,
+      'commercePaymentId': commercePaymentId,
+      'commerceSubscriptionId': commerceSubscriptionId,
+      'enterpriseOrderId': enterpriseOrderId,
+      'enterpriseOrderNo': enterpriseOrderNo,
+      'reasonCode': reasonCode,
+      'resolvedAtEpochMillis': resolvedAtEpochMillis,
+      'seatAllocationMethod': seatAllocationMethod,
+      'seatAssignedAtEpochMillis': seatAssignedAtEpochMillis,
+      'seatId': seatId,
+      'seatNameSnapshot': seatNameSnapshot,
+      'seatPolicyId': seatPolicyId,
+      'seatStatus': seatStatus,
+      'snapshot': snapshot?.map((key, item) => MapEntry(key, item)),
+      'status': status,
+      'tenantId': tenantId,
+      'userId': userId,
+      'userNameSnapshot': userNameSnapshot,
     };
   }
 }

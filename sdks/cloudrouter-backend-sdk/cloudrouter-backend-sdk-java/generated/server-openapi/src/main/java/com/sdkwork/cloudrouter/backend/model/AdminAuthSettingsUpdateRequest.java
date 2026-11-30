@@ -14,6 +14,7 @@ public class AdminAuthSettingsUpdateRequest {
     private String qrLoginType;
     private List<String> recoveryMethods;
     private List<String> registerMethods;
+    private Integer sessionTtlDays;
     private Map<String, String> verificationPolicy;
     private Map<String, String> wechat;
 
@@ -95,6 +96,14 @@ public class AdminAuthSettingsUpdateRequest {
 
     public void setRegisterMethods(List<String> registerMethods) {
         this.registerMethods = registerMethods;
+    }
+
+    public Integer getSessionTtlDays() {
+        return this.sessionTtlDays;
+    }
+
+    public void setSessionTtlDays(Integer sessionTtlDays) {
+        this.sessionTtlDays = sessionTtlDays;
     }
 
     public Map<String, String> getVerificationPolicy() {

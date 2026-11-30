@@ -1,29 +1,29 @@
 package types
 
-// Immutable request-time attribution. Nullable references remain unknown rather than being inferred for legacy rows.
+// Immutable request-time usage attribution for one request log row. Nullable references stay unknown for legacy rows instead of being inferred.
 type UsageAttributionView struct {
-	TenantId string `json:"tenantId"`
-	UserId string `json:"userId"`
-	AuthorizationOrganizationId string `json:"authorizationOrganizationId"`
-	BillingOrganizationId string `json:"billingOrganizationId"`
 	ApplicationId string `json:"applicationId"`
+	AuthorizationOrganizationId string `json:"authorizationOrganizationId"`
+	AuthorizationOrganizationNameSnapshot string `json:"authorizationOrganizationNameSnapshot"`
+	BillingOrganizationId string `json:"billingOrganizationId"`
+	BillingOrganizationNameSnapshot string `json:"billingOrganizationNameSnapshot"`
+	BillingWalletId string `json:"billingWalletId"`
+	CommerceOrderId string `json:"commerceOrderId"`
+	CommercePaymentId string `json:"commercePaymentId"`
+	CommerceSubscriptionId string `json:"commerceSubscriptionId"`
 	EnterpriseOrderId string `json:"enterpriseOrderId"`
 	EnterpriseOrderNo string `json:"enterpriseOrderNo"`
-	SeatId string `json:"seatId"`
-	SeatNameSnapshot string `json:"seatNameSnapshot"`
-	SeatAssignedAtEpochMillis string `json:"seatAssignedAtEpochMillis"`
-	SeatAllocationMethod string `json:"seatAllocationMethod"`
-	SeatPolicyId string `json:"seatPolicyId"`
-	UserNameSnapshot string `json:"userNameSnapshot"`
-	AuthorizationOrganizationNameSnapshot string `json:"authorizationOrganizationNameSnapshot"`
-	BillingOrganizationNameSnapshot string `json:"billingOrganizationNameSnapshot"`
-	Status string `json:"status"`
-	SeatStatus string `json:"seatStatus"`
 	ReasonCode string `json:"reasonCode"`
 	ResolvedAtEpochMillis string `json:"resolvedAtEpochMillis"`
-	CommerceOrderId string `json:"commerceOrderId"`
-	CommerceSubscriptionId string `json:"commerceSubscriptionId"`
-	CommercePaymentId string `json:"commercePaymentId"`
-	BillingWalletId string `json:"billingWalletId"`
-	Snapshot map[string]interface{} `json:"snapshot"`
+	SeatAllocationMethod string `json:"seatAllocationMethod"`
+	SeatAssignedAtEpochMillis string `json:"seatAssignedAtEpochMillis"`
+	SeatId string `json:"seatId"`
+	SeatNameSnapshot string `json:"seatNameSnapshot"`
+	SeatPolicyId string `json:"seatPolicyId"`
+	SeatStatus string `json:"seatStatus"`
+	Snapshot map[string]JsonValue `json:"snapshot"`
+	Status string `json:"status"`
+	TenantId string `json:"tenantId"`
+	UserId string `json:"userId"`
+	UserNameSnapshot string `json:"userNameSnapshot"`
 }

@@ -7,7 +7,7 @@ namespace Sdkwork.CloudRouter.Backend.Models
     public class AdminRecordSummary
     {
         public string CacheReadTokens { get; set; }
-        public List<AdminRecordCurrencyAmount> Costs { get; set; }
+        public List<Dictionary<string, object>> Costs { get; set; }
         public string? EnterpriseOrderId { get; set; }
         public string? FirstRequestAt { get; set; }
         public string InputTokens { get; set; }

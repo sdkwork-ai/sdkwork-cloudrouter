@@ -13,56 +13,6 @@ public class SystemApi {
         this.client = client;
     }
 
-    /** List audits */
-    public DataCenterAuditsListResult dataCenterAuditsList(Integer page, Integer pageSize, String q) throws Exception {
-        String query = buildQueryString(List.of(
-            new QueryParameterSpec("page", page, "form", true, false, null),
-            new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
-            new QueryParameterSpec("q", q, "form", true, false, null)
-        ));
-        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/datacenter/audits"), query));
-        return client.convertValue(raw, new TypeReference<DataCenterAuditsListResult>() {});
-    }
-
-    /** List sources */
-    public DataSourcesListResult dataSourcesList(Integer page, Integer pageSize, String q) throws Exception {
-        String query = buildQueryString(List.of(
-            new QueryParameterSpec("page", page, "form", true, false, null),
-            new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
-            new QueryParameterSpec("q", q, "form", true, false, null)
-        ));
-        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/datacenter/data_sources"), query));
-        return client.convertValue(raw, new TypeReference<DataSourcesListResult>() {});
-    }
-
-    /** List exports */
-    public DataCenterExportsListResult dataCenterExportsList(Integer page, Integer pageSize, String q) throws Exception {
-        String query = buildQueryString(List.of(
-            new QueryParameterSpec("page", page, "form", true, false, null),
-            new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
-            new QueryParameterSpec("q", q, "form", true, false, null)
-        ));
-        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/datacenter/exports"), query));
-        return client.convertValue(raw, new TypeReference<DataCenterExportsListResult>() {});
-    }
-
-    /** List overview */
-    public OverviewRetrieveResult overviewRetrieve() throws Exception {
-        Object raw = client.get(ApiPaths.backendPath("/datacenter/overview"));
-        return client.convertValue(raw, new TypeReference<OverviewRetrieveResult>() {});
-    }
-
-    /** List tables */
-    public DataCenterTablesListResult dataCenterTablesList(Integer page, Integer pageSize, String q) throws Exception {
-        String query = buildQueryString(List.of(
-            new QueryParameterSpec("page", page, "form", true, false, null),
-            new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
-            new QueryParameterSpec("q", q, "form", true, false, null)
-        ));
-        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/datacenter/tables"), query));
-        return client.convertValue(raw, new TypeReference<DataCenterTablesListResult>() {});
-    }
-
     /** List overview */
     public AnalyticsAdminOverviewRetrieveResult analyticsAdminOverviewRetrieve(String timeRange, String startTime, String endTime, Integer rankingSize) throws Exception {
         String query = buildQueryString(List.of(
@@ -155,6 +105,21 @@ public class SystemApi {
     public ChainsPolicyApiKeyRetrieveResult chainsPolicyApiKeyRetrieve(String apiKeyId) throws Exception {
         Object raw = client.get(ApiPaths.backendPath("/system/chains/policy/keys/" + serializePathParameter(apiKeyId, new PathParameterSpec("apiKeyId", "simple", false)) + ""));
         return client.convertValue(raw, new TypeReference<ChainsPolicyApiKeyRetrieveResult>() {});
+    }
+
+    /** List cors settings */
+    public CorsSettingsRetrieveResult corsSettingsRetrieve(String environment) throws Exception {
+        String query = buildQueryString(List.of(
+            new QueryParameterSpec("environment", environment, "form", true, false, null)
+        ));
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/cors/settings"), query));
+        return client.convertValue(raw, new TypeReference<CorsSettingsRetrieveResult>() {});
+    }
+
+    /** Update cors settings */
+    public CorsSettingsUpdateResult corsSettingsUpdate(AdminCorsSettingsUpdateRequest body) throws Exception {
+        Object raw = client.patch(ApiPaths.backendPath("/system/cors/settings"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<CorsSettingsUpdateResult>() {});
     }
 
     /** List dashboard data */
@@ -276,17 +241,6 @@ public class SystemApi {
         return client.convertValue(raw, new TypeReference<RateLimitsModelsCreateResult>() {});
     }
 
-    /** Summarize seat logs */
-    public RecordsSummaryResult recordsSummaryRetrieve(String seatId, String user, String enterpriseOrderId) throws Exception {
-        String query = buildQueryString(List.of(
-            new QueryParameterSpec("user", user, "form", true, false, null),
-            new QueryParameterSpec("seat_id", seatId, "form", true, false, null),
-            new QueryParameterSpec("enterprise_order_id", enterpriseOrderId, "form", true, false, null)
-        ));
-        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/records/summary"), query));
-        return client.convertValue(raw, new TypeReference<RecordsSummaryResult>() {});
-    }
-
     /** List logs */
     public RecordsListResult recordsList(String cursor, Integer pageSize, String user, String token, String model, String seatId, String enterpriseOrderId) throws Exception {
         String query = buildQueryString(List.of(
@@ -300,6 +254,17 @@ public class SystemApi {
         ));
         Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/records"), query));
         return client.convertValue(raw, new TypeReference<RecordsListResult>() {});
+    }
+
+    /** List seat summary */
+    public RecordsSummaryRetrieveResult recordsSummaryRetrieve(String seatId, String user, String enterpriseOrderId) throws Exception {
+        String query = buildQueryString(List.of(
+            new QueryParameterSpec("user", user, "form", true, false, null),
+            new QueryParameterSpec("seat_id", seatId, "form", true, false, null),
+            new QueryParameterSpec("enterprise_order_id", enterpriseOrderId, "form", true, false, null)
+        ));
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/records/summary"), query));
+        return client.convertValue(raw, new TypeReference<RecordsSummaryRetrieveResult>() {});
     }
 
     /** List settings */

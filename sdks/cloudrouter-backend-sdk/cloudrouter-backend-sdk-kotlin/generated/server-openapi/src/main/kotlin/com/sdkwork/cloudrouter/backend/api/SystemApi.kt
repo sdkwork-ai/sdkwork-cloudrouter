@@ -8,56 +8,6 @@ import com.sdkwork.cloudrouter.backend.http.HttpClient
 
 class SystemApi(private val client: HttpClient) {
 
-    /** List audits */
-    suspend fun dataCenterAuditsList(page: Int? = null, pageSize: Int? = null, q: String? = null): DataCenterAuditsListResult? {
-        val query = buildQueryString(listOf(
-            QueryParameterSpec("page", page, "form", true, false, null),
-            QueryParameterSpec("page_size", pageSize, "form", true, false, null),
-            QueryParameterSpec("q", q, "form", true, false, null)
-        ))
-        val raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/datacenter/audits"), query))
-        return client.convertValue(raw, object : TypeReference<DataCenterAuditsListResult>() {})
-    }
-
-    /** List sources */
-    suspend fun dataSourcesList(page: Int? = null, pageSize: Int? = null, q: String? = null): DataSourcesListResult? {
-        val query = buildQueryString(listOf(
-            QueryParameterSpec("page", page, "form", true, false, null),
-            QueryParameterSpec("page_size", pageSize, "form", true, false, null),
-            QueryParameterSpec("q", q, "form", true, false, null)
-        ))
-        val raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/datacenter/data_sources"), query))
-        return client.convertValue(raw, object : TypeReference<DataSourcesListResult>() {})
-    }
-
-    /** List exports */
-    suspend fun dataCenterExportsList(page: Int? = null, pageSize: Int? = null, q: String? = null): DataCenterExportsListResult? {
-        val query = buildQueryString(listOf(
-            QueryParameterSpec("page", page, "form", true, false, null),
-            QueryParameterSpec("page_size", pageSize, "form", true, false, null),
-            QueryParameterSpec("q", q, "form", true, false, null)
-        ))
-        val raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/datacenter/exports"), query))
-        return client.convertValue(raw, object : TypeReference<DataCenterExportsListResult>() {})
-    }
-
-    /** List overview */
-    suspend fun overviewRetrieve(): OverviewRetrieveResult? {
-        val raw = client.get(ApiPaths.backendPath("/datacenter/overview"))
-        return client.convertValue(raw, object : TypeReference<OverviewRetrieveResult>() {})
-    }
-
-    /** List tables */
-    suspend fun dataCenterTablesList(page: Int? = null, pageSize: Int? = null, q: String? = null): DataCenterTablesListResult? {
-        val query = buildQueryString(listOf(
-            QueryParameterSpec("page", page, "form", true, false, null),
-            QueryParameterSpec("page_size", pageSize, "form", true, false, null),
-            QueryParameterSpec("q", q, "form", true, false, null)
-        ))
-        val raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/datacenter/tables"), query))
-        return client.convertValue(raw, object : TypeReference<DataCenterTablesListResult>() {})
-    }
-
     /** List overview */
     suspend fun analyticsAdminOverviewRetrieve(timeRange: String? = null, startTime: String? = null, endTime: String? = null, rankingSize: Int? = null): AnalyticsAdminOverviewRetrieveResult? {
         val query = buildQueryString(listOf(
@@ -147,6 +97,21 @@ class SystemApi(private val client: HttpClient) {
     suspend fun chainsPolicyApiKeyRetrieve(apiKeyId: String): ChainsPolicyApiKeyRetrieveResult? {
         val raw = client.get(ApiPaths.backendPath("/system/chains/policy/keys/${serializePathParameter(apiKeyId, PathParameterSpec("apiKeyId", "simple", false))}"))
         return client.convertValue(raw, object : TypeReference<ChainsPolicyApiKeyRetrieveResult>() {})
+    }
+
+    /** List cors settings */
+    suspend fun corsSettingsRetrieve(environment: String? = null): CorsSettingsRetrieveResult? {
+        val query = buildQueryString(listOf(
+            QueryParameterSpec("environment", environment, "form", true, false, null)
+        ))
+        val raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/cors/settings"), query))
+        return client.convertValue(raw, object : TypeReference<CorsSettingsRetrieveResult>() {})
+    }
+
+    /** Update cors settings */
+    suspend fun corsSettingsUpdate(body: AdminCorsSettingsUpdateRequest): CorsSettingsUpdateResult? {
+        val raw = client.patch(ApiPaths.backendPath("/system/cors/settings"), body, null, null, "application/json")
+        return client.convertValue(raw, object : TypeReference<CorsSettingsUpdateResult>() {})
     }
 
     /** List dashboard data */
@@ -267,17 +232,6 @@ class SystemApi(private val client: HttpClient) {
         return client.convertValue(raw, object : TypeReference<RateLimitsModelsCreateResult>() {})
     }
 
-    /** Summarize seat logs */
-    suspend fun recordsSummaryRetrieve(seatId: String, user: String? = null, enterpriseOrderId: String? = null): RecordsSummaryResult? {
-        val query = buildQueryString(listOf(
-            QueryParameterSpec("user", user, "form", true, false, null),
-            QueryParameterSpec("seat_id", seatId, "form", true, false, null),
-            QueryParameterSpec("enterprise_order_id", enterpriseOrderId, "form", true, false, null)
-        ))
-        val raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/records/summary"), query))
-        return client.convertValue(raw, object : TypeReference<RecordsSummaryResult>() {})
-    }
-
     /** List logs */
     suspend fun recordsList(cursor: String? = null, pageSize: Int? = null, user: String? = null, token: String? = null, model: String? = null, seatId: String? = null, enterpriseOrderId: String? = null): RecordsListResult? {
         val query = buildQueryString(listOf(
@@ -291,6 +245,17 @@ class SystemApi(private val client: HttpClient) {
         ))
         val raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/records"), query))
         return client.convertValue(raw, object : TypeReference<RecordsListResult>() {})
+    }
+
+    /** List seat summary */
+    suspend fun recordsSummaryRetrieve(seatId: String, user: String? = null, enterpriseOrderId: String? = null): RecordsSummaryRetrieveResult? {
+        val query = buildQueryString(listOf(
+            QueryParameterSpec("user", user, "form", true, false, null),
+            QueryParameterSpec("seat_id", seatId, "form", true, false, null),
+            QueryParameterSpec("enterprise_order_id", enterpriseOrderId, "form", true, false, null)
+        ))
+        val raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/records/summary"), query))
+        return client.convertValue(raw, object : TypeReference<RecordsSummaryRetrieveResult>() {})
     }
 
     /** List settings */

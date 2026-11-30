@@ -31,7 +31,7 @@ fun main() = runBlocking {
 client.setAccessToken("your-access-token")
 
     // Use the SDK
-    val result = client.ai.pluginCategoriesList()
+    val result = client.ai.agentCategoriesList()
     println(result)
 }
 ```
@@ -55,19 +55,22 @@ val client = SdkworkBackendClient(config)
 
 - `client.ai` - ai API
 - `client.billing` - billing API
-- `client.system` - system API
+- `client.datacenter` - datacenter API
+- `client.mcp` - mcp API
+- `client.memory` - memory API
 - `client.payments` - payments API
 - `client.pricing` - pricing API
 - `client.recharges` - recharges API
 - `client.storage` - storage API
+- `client.system` - system API
 
 ## Usage Examples
 
 ### ai
 
 ```kotlin
-// List plugin categories
-val result = client.ai.pluginCategoriesList()
+// List agent categories
+val result = client.ai.agentCategoriesList()
 println(result)
 ```
 
@@ -83,11 +86,27 @@ val result = client.billing.rechargeRecordsList(params)
 println(result)
 ```
 
-### system
+### datacenter
 
 ```kotlin
 // List overview
-val result = client.system.overviewRetrieve()
+val result = client.datacenter.overviewRetrieve()
+println(result)
+```
+
+### mcp
+
+```kotlin
+// List admin categories
+val result = client.mcp.categoriesList()
+println(result)
+```
+
+### memory
+
+```kotlin
+// List memory records
+val result = client.memory.memoriesList()
 println(result)
 ```
 
@@ -143,6 +162,14 @@ val result = client.storage.defaultBucketsList(params)
 println(result)
 ```
 
+### system
+
+```kotlin
+// List cloud router auth settings
+val result = client.system.authSettingsRetrieve()
+println(result)
+```
+
 ## Error Handling
 
 ```kotlin
@@ -150,7 +177,7 @@ import kotlinx.coroutines.runBlocking
 
 fun main() = runBlocking {
     try {
-        val result = client.ai.pluginCategoriesList()
+        val result = client.ai.agentCategoriesList()
         println(result)
     } catch (e: Exception) {
         println("Error: ${e.message}")

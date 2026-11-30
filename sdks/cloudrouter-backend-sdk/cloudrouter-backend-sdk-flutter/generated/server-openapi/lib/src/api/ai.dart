@@ -11,6 +11,78 @@ class AiApi {
 
   AiApi(this._client);
 
+  /// List agent categories
+  Future<AgentCategoriesListResult?> agentCategoriesList() async {
+    final response = await _client.get(ApiPaths.backendPath('/ai/agent_categories'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : AgentCategoriesListResult.fromJson(map);
+    })();
+  }
+
+  /// Upsert agent category
+  Future<AgentCategoriesUpdateResult?> agentCategoriesUpdate(String categoryCode) async {
+    final response = await _client.put(ApiPaths.backendPath('/ai/agent_categories/${serializePathParameter(categoryCode, const PathParameterSpec('categoryCode', 'simple', false))}'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : AgentCategoriesUpdateResult.fromJson(map);
+    })();
+  }
+
+  /// List managed agents
+  Future<AgentsListResult?> agentsList() async {
+    final response = await _client.get(ApiPaths.backendPath('/ai/agents'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : AgentsListResult.fromJson(map);
+    })();
+  }
+
+  /// Create managed agent
+  Future<AgentsCreateResult?> agentsCreate() async {
+    final response = await _client.post(ApiPaths.backendPath('/ai/agents'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : AgentsCreateResult.fromJson(map);
+    })();
+  }
+
+  /// Retrieve managed agent
+  Future<AgentsRetrieveResult?> agentsRetrieve(String agentId) async {
+    final response = await _client.get(ApiPaths.backendPath('/ai/agents/${serializePathParameter(agentId, const PathParameterSpec('agentId', 'simple', false))}'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : AgentsRetrieveResult.fromJson(map);
+    })();
+  }
+
+  /// Update managed agent
+  Future<AgentsUpdateResult?> agentsUpdate(String agentId) async {
+    final response = await _client.patch(ApiPaths.backendPath('/ai/agents/${serializePathParameter(agentId, const PathParameterSpec('agentId', 'simple', false))}'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : AgentsUpdateResult.fromJson(map);
+    })();
+  }
+
+  /// Restore managed agent
+  Future<AgentsRestoreResult?> agentsRestore(String agentId) async {
+    final response = await _client.post(ApiPaths.backendPath('/ai/agents/${serializePathParameter(agentId, const PathParameterSpec('agentId', 'simple', false))}/restore'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : AgentsRestoreResult.fromJson(map);
+    })();
+  }
+
+  /// Update managed agent status
+  Future<AgentsStatusCreateResult?> agentsStatusCreate(String agentId) async {
+    final response = await _client.post(ApiPaths.backendPath('/ai/agents/${serializePathParameter(agentId, const PathParameterSpec('agentId', 'simple', false))}/status'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : AgentsStatusCreateResult.fromJson(map);
+    })();
+  }
+
   /// List collection categories
   Future<CollectionCategoriesListResult?> collectionCategoriesList([String? collectionKind, String? status, String? q, int? page, int? pageSize]) async {
     final query = buildQueryString([

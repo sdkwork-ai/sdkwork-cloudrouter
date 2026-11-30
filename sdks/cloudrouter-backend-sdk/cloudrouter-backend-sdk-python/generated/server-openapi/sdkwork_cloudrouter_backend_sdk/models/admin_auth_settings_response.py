@@ -19,5 +19,7 @@ class AdminAuthSettingsResponse:
     qr_login_type: str
     recovery_methods: List[str]
     register_methods: List[str]
+    session_ttl_days: int
+    session_ttl_days_max: int
     verification_policy: Dict[str, str]
     wechat: Dict[str, str]

@@ -21,7 +21,7 @@ client.setAuthToken('your-auth-token');
 client.setAccessToken('your-access-token');
 
 // Use the SDK
-final result = await client.ai.pluginCategoriesList();
+final result = await client.ai.agentCategoriesList();
 print(result);
 ```
 
@@ -46,18 +46,21 @@ client.setHeader('X-Custom-Header', 'value');
 
 - `client.ai` - ai API
 - `client.billing` - billing API
-- `client.system` - system API
+- `client.datacenter` - datacenter API
+- `client.mcp` - mcp API
+- `client.memory` - memory API
 - `client.payments` - payments API
 - `client.pricing` - pricing API
 - `client.recharges` - recharges API
 - `client.storage` - storage API
+- `client.system` - system API
 
 ## Usage Examples
 
 ### ai
 ```dart
-// List plugin categories
-final result = await client.ai.pluginCategoriesList();
+// List agent categories
+final result = await client.ai.agentCategoriesList();
 print(result);
 ```
 
@@ -72,10 +75,24 @@ final result = await client.billing.rechargeRecordsList(params);
 print(result);
 ```
 
-### system
+### datacenter
 ```dart
 // List overview
-final result = await client.system.overviewRetrieve();
+final result = await client.datacenter.overviewRetrieve();
+print(result);
+```
+
+### mcp
+```dart
+// List admin categories
+final result = await client.mcp.categoriesList();
+print(result);
+```
+
+### memory
+```dart
+// List memory records
+final result = await client.memory.memoriesList();
 print(result);
 ```
 
@@ -127,11 +144,18 @@ final result = await client.storage.defaultBucketsList(params);
 print(result);
 ```
 
+### system
+```dart
+// List cloud router auth settings
+final result = await client.system.authSettingsRetrieve();
+print(result);
+```
+
 ## Error Handling
 
 ```dart
 try {
-  final result = await client.ai.pluginCategoriesList();
+  final result = await client.ai.agentCategoriesList();
   print(result);
 } catch (e) {
   print('Error: $e');

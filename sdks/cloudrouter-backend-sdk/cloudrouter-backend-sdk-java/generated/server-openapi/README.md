@@ -35,7 +35,7 @@ public class Main {
 client.setAccessToken("your-access-token");
 
         // Use the SDK
-        PluginCategoriesListResult result = client.getAi().pluginCategoriesList();
+        AgentCategoriesListResult result = client.getAi().agentCategoriesList();
         System.out.println(result);
     }
 }
@@ -63,19 +63,22 @@ client.getHttpClient().setHeader("X-Custom-Header", "value");
 
 - `client.getAi()` - ai API
 - `client.getBilling()` - billing API
-- `client.getSystem()` - system API
+- `client.getDatacenter()` - datacenter API
+- `client.getMcp()` - mcp API
+- `client.getMemory()` - memory API
 - `client.getPayments()` - payments API
 - `client.getPricing()` - pricing API
 - `client.getRecharges()` - recharges API
 - `client.getStorage()` - storage API
+- `client.getSystem()` - system API
 
 ## Usage Examples
 
 ### ai
 
 ```java
-// List plugin categories
-PluginCategoriesListResult result = client.getAi().pluginCategoriesList();
+// List agent categories
+AgentCategoriesListResult result = client.getAi().agentCategoriesList();
 System.out.println(result);
 ```
 
@@ -90,11 +93,27 @@ RechargeRecordsListResult result = client.getBilling().rechargeRecordsList(param
 System.out.println(result);
 ```
 
-### system
+### datacenter
 
 ```java
 // List overview
-OverviewRetrieveResult result = client.getSystem().overviewRetrieve();
+OverviewRetrieveResult result = client.getDatacenter().overviewRetrieve();
+System.out.println(result);
+```
+
+### mcp
+
+```java
+// List admin categories
+CategoriesListResult result = client.getMcp().categoriesList();
+System.out.println(result);
+```
+
+### memory
+
+```java
+// List memory records
+MemoriesListResult result = client.getMemory().memoriesList();
 System.out.println(result);
 ```
 
@@ -147,11 +166,19 @@ DefaultBucketsListResult result = client.getStorage().defaultBucketsList(params)
 System.out.println(result);
 ```
 
+### system
+
+```java
+// List cloud router auth settings
+AuthSettingsRetrieveResult result = client.getSystem().authSettingsRetrieve();
+System.out.println(result);
+```
+
 ## Error Handling
 
 ```java
 try {
-    PluginCategoriesListResult result = client.getAi().pluginCategoriesList();
+    AgentCategoriesListResult result = client.getAi().agentCategoriesList();
     System.out.println(result);
 } catch (Exception e) {
     System.err.println("Error: " + e.getMessage());

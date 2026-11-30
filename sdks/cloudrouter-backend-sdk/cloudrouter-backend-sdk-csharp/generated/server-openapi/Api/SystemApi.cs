@@ -16,70 +16,6 @@ namespace Sdkwork.CloudRouter.Backend.Api
         }
 
         /// <summary>
-        /// List audits
-        /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.DataCenterAuditsListResult?> DataCenterAuditsListAsync(int? page = null, int? pageSize = null, string? q = null)
-        {
-            var queryString = BuildQueryString(new[]
-            {
-                new QueryParameterSpec("page", page, "form", true, false, null),
-                new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
-                new QueryParameterSpec("q", q, "form", true, false, null),
-            });
-            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.DataCenterAuditsListResult>(ApiPaths.AppendQueryString(ApiPaths.BackendPath("/datacenter/audits"), queryString));
-        }
-
-        /// <summary>
-        /// List sources
-        /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.DataSourcesListResult?> DataSourcesListAsync(int? page = null, int? pageSize = null, string? q = null)
-        {
-            var queryString = BuildQueryString(new[]
-            {
-                new QueryParameterSpec("page", page, "form", true, false, null),
-                new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
-                new QueryParameterSpec("q", q, "form", true, false, null),
-            });
-            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.DataSourcesListResult>(ApiPaths.AppendQueryString(ApiPaths.BackendPath("/datacenter/data_sources"), queryString));
-        }
-
-        /// <summary>
-        /// List exports
-        /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.DataCenterExportsListResult?> DataCenterExportsListAsync(int? page = null, int? pageSize = null, string? q = null)
-        {
-            var queryString = BuildQueryString(new[]
-            {
-                new QueryParameterSpec("page", page, "form", true, false, null),
-                new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
-                new QueryParameterSpec("q", q, "form", true, false, null),
-            });
-            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.DataCenterExportsListResult>(ApiPaths.AppendQueryString(ApiPaths.BackendPath("/datacenter/exports"), queryString));
-        }
-
-        /// <summary>
-        /// List overview
-        /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.OverviewRetrieveResult?> OverviewRetrieveAsync()
-        {
-            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.OverviewRetrieveResult>(ApiPaths.BackendPath("/datacenter/overview"));
-        }
-
-        /// <summary>
-        /// List tables
-        /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.DataCenterTablesListResult?> DataCenterTablesListAsync(int? page = null, int? pageSize = null, string? q = null)
-        {
-            var queryString = BuildQueryString(new[]
-            {
-                new QueryParameterSpec("page", page, "form", true, false, null),
-                new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
-                new QueryParameterSpec("q", q, "form", true, false, null),
-            });
-            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.DataCenterTablesListResult>(ApiPaths.AppendQueryString(ApiPaths.BackendPath("/datacenter/tables"), queryString));
-        }
-
-        /// <summary>
         /// List overview
         /// </summary>
         public async Task<Sdkwork.CloudRouter.Backend.Models.AnalyticsAdminOverviewRetrieveResult?> AnalyticsAdminOverviewRetrieveAsync(string? timeRange = null, string? startTime = null, string? endTime = null, int? rankingSize = null)
@@ -201,6 +137,26 @@ namespace Sdkwork.CloudRouter.Backend.Api
         public async Task<Sdkwork.CloudRouter.Backend.Models.ChainsPolicyApiKeyRetrieveResult?> ChainsPolicyApiKeyRetrieveAsync(string apiKeyId)
         {
             return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.ChainsPolicyApiKeyRetrieveResult>(ApiPaths.BackendPath($"/system/chains/policy/keys/{SerializePathParameter(apiKeyId, new PathParameterSpec("apiKeyId", "simple", false))}"));
+        }
+
+        /// <summary>
+        /// List cors settings
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.CorsSettingsRetrieveResult?> CorsSettingsRetrieveAsync(string? environment = null)
+        {
+            var queryString = BuildQueryString(new[]
+            {
+                new QueryParameterSpec("environment", environment, "form", true, false, null),
+            });
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.CorsSettingsRetrieveResult>(ApiPaths.AppendQueryString(ApiPaths.BackendPath("/system/cors/settings"), queryString));
+        }
+
+        /// <summary>
+        /// Update cors settings
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.CorsSettingsUpdateResult?> CorsSettingsUpdateAsync(Sdkwork.CloudRouter.Backend.Models.AdminCorsSettingsUpdateRequest body)
+        {
+            return await _client.PatchAsync<Sdkwork.CloudRouter.Backend.Models.CorsSettingsUpdateResult>(ApiPaths.BackendPath("/system/cors/settings"), body, null, null, "application/json");
         }
 
         /// <summary>
@@ -358,20 +314,6 @@ namespace Sdkwork.CloudRouter.Backend.Api
         }
 
         /// <summary>
-        /// Summarize seat logs
-        /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.RecordsSummaryResult?> RecordsSummaryRetrieveAsync(string seatId, string? user = null, string? enterpriseOrderId = null)
-        {
-            var queryString = BuildQueryString(new[]
-            {
-                new QueryParameterSpec("user", user, "form", true, false, null),
-                new QueryParameterSpec("seat_id", seatId, "form", true, false, null),
-                new QueryParameterSpec("enterprise_order_id", enterpriseOrderId, "form", true, false, null),
-            });
-            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.RecordsSummaryResult>(ApiPaths.AppendQueryString(ApiPaths.BackendPath("/system/records/summary"), queryString));
-        }
-
-        /// <summary>
         /// List logs
         /// </summary>
         public async Task<Sdkwork.CloudRouter.Backend.Models.RecordsListResult?> RecordsListAsync(string? cursor = null, int? pageSize = null, string? user = null, string? token = null, string? model = null, string? seatId = null, string? enterpriseOrderId = null)
@@ -387,6 +329,20 @@ namespace Sdkwork.CloudRouter.Backend.Api
                 new QueryParameterSpec("enterprise_order_id", enterpriseOrderId, "form", true, false, null),
             });
             return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.RecordsListResult>(ApiPaths.AppendQueryString(ApiPaths.BackendPath("/system/records"), queryString));
+        }
+
+        /// <summary>
+        /// List seat summary
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.RecordsSummaryRetrieveResult?> RecordsSummaryRetrieveAsync(string seatId, string? user = null, string? enterpriseOrderId = null)
+        {
+            var queryString = BuildQueryString(new[]
+            {
+                new QueryParameterSpec("user", user, "form", true, false, null),
+                new QueryParameterSpec("seat_id", seatId, "form", true, false, null),
+                new QueryParameterSpec("enterprise_order_id", enterpriseOrderId, "form", true, false, null),
+            });
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.RecordsSummaryRetrieveResult>(ApiPaths.AppendQueryString(ApiPaths.BackendPath("/system/records/summary"), queryString));
         }
 
         /// <summary>

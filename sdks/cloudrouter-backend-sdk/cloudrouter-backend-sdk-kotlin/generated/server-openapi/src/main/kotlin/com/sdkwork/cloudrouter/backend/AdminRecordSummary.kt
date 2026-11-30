@@ -2,7 +2,7 @@ package com.sdkwork.cloudrouter.backend
 
 data class AdminRecordSummary(
     val cacheReadTokens: String,
-    val costs: List<AdminRecordCurrencyAmount>,
+    val costs: List<Map<String, Any>>,
     val enterpriseOrderId: String? = null,
     val firstRequestAt: String? = null,
     val inputTokens: String,

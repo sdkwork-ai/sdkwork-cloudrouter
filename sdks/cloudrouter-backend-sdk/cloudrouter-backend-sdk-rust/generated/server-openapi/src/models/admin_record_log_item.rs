@@ -5,6 +5,7 @@ use crate::models::{UsageAttributionView};
 /// Admin record log item schema exposed by Cloud Router.
 #[derive(Serialize, Deserialize, Debug, Clone, Default)]
 pub struct AdminRecordLogItem {
+    /// Attribution field on admin record log item.
     pub attribution: UsageAttributionView,
 
     /// Base input price field on admin record log item.
@@ -40,6 +41,10 @@ pub struct AdminRecordLogItem {
     /// Error type field on admin record log item.
     #[serde(rename = "errorType")]
     pub error_type: String,
+
+    /// Gateway request id field on admin record log item.
+    #[serde(rename = "gatewayRequestId")]
+    pub gateway_request_id: String,
 
     /// Group field on admin record log item.
     pub group: String,
@@ -91,6 +96,10 @@ pub struct AdminRecordLogItem {
 
     /// Points field on admin record log item.
     pub points: String,
+
+    /// Points per unit field on admin record log item.
+    #[serde(rename = "pointsPerUnit")]
+    pub points_per_unit: String,
 
     /// Provider native model field on admin record log item.
     #[serde(rename = "providerNativeModel")]

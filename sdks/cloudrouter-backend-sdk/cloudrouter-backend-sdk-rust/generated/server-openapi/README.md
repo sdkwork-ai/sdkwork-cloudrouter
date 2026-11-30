@@ -20,7 +20,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     client.set_auth_token("your-auth-token");
 client.set_access_token("your-access-token");
 
-    let result = client.ai().plugin_categories_list().await?;
+    let result = client.ai().agent_categories_list().await?;
     println!("{result:?}");
     Ok(())
 }
@@ -45,19 +45,22 @@ client.set_header("X-Custom-Header", "value");
 
 - `client.ai()` - ai API
 - `client.billing()` - billing API
-- `client.system()` - system API
+- `client.datacenter()` - datacenter API
+- `client.mcp()` - mcp API
+- `client.memory()` - memory API
 - `client.payments()` - payments API
 - `client.pricing()` - pricing API
 - `client.recharges()` - recharges API
 - `client.storage()` - storage API
+- `client.system()` - system API
 
 ## Usage Examples
 
 ### ai
 
 ```rust
-// List plugin categories
-let result = client.ai().plugin_categories_list().await?;
+// List agent categories
+let result = client.ai().agent_categories_list().await?;
 println!("{result:?}");
 ```
 
@@ -73,11 +76,27 @@ let result = client.billing().recharge_records_list(Some(&query)).await?;
 println!("{result:?}");
 ```
 
-### system
+### datacenter
 
 ```rust
 // List overview
-let result = client.system().overview_retrieve().await?;
+let result = client.datacenter().overview_retrieve().await?;
+println!("{result:?}");
+```
+
+### mcp
+
+```rust
+// List admin categories
+let result = client.mcp().categories_list().await?;
+println!("{result:?}");
+```
+
+### memory
+
+```rust
+// List memory records
+let result = client.memory().memories_list().await?;
 println!("{result:?}");
 ```
 
@@ -133,6 +152,14 @@ let result = client.storage().default_buckets_list(Some(&query)).await?;
 println!("{result:?}");
 ```
 
+### system
+
+```rust
+// List cloud router auth settings
+let result = client.system().auth_settings_retrieve().await?;
+println!("{result:?}");
+```
+
 ## Error Handling
 
 ```rust
@@ -142,7 +169,7 @@ use cloudrouter_backend_sdk::{SdkworkBackendClient, SdkworkConfig};
 let client = SdkworkBackendClient::new(SdkworkConfig::new("http://localhost:18081"))?;
 
 let outcome: Result<(), _> = async {
-    client.ai().plugin_categories_list().await?;
+    client.ai().agent_categories_list().await?;
     Ok(())
 }.await;
 

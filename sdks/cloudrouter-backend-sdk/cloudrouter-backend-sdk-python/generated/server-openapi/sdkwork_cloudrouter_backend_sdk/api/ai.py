@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import AiCollectionCategoryCreateRequest, AiCollectionCategoryUpdateRequest, AiCollectionCreateRequest, AiCollectionItemsReplaceRequest, AiCollectionStatusUpdateRequest, AiCollectionUpdateRequest, CollectionCategoriesCreateResult, CollectionCategoriesDefaultsCreateResult, CollectionCategoriesListResult, CollectionCategoriesUpdateResult, CollectionsCreateResult, CollectionsItemsUpdateResult, CollectionsListResult, CollectionsReleasesListResult, CollectionsRetrieveResult, CollectionsStatusUpdateResult, CollectionsUpdateResult, CreateUpstreamAccountCredentialRequest, CreateUpstreamAccountGroupRequest, CreateUpstreamAccountRequest, CreateUpstreamSupplierRechargeOrderRequest, CreateUpstreamSupplierRequest, ExplainUpstreamAccountGroupRouteRequest, PluginCategoriesCreateResult, PluginCategoriesListResult, PluginsCreateResult, PluginsListResult, PluginsUpdateResult, ReplaceUpstreamAccountGroupMembersRequest, ReplaceUpstreamAccountGroupResourcePricesRequest, ReplaceUpstreamAccountGroupResourcesRequest, ReplaceUpstreamAccountResourcesRequest, ReplaceUpstreamSupplierAuthMethodsRequest, ReplaceUpstreamSupplierEndpointsRequest, ReplaceUpstreamSupplierResourcesRequest, SkillCapabilitiesCreateResult, SkillCapabilitiesListResult, SkillCapabilitiesUpdateResult, SkillCategoriesCreateResult, SkillCategoriesUpdateResult, SkillPackagesArtifactsCreateResult, SkillPackagesArtifactsListResult, SkillPackagesCreateResult, SkillPackagesUpdateResult, SkillsSkillCategoriesListResult, SkillsSkillPackagesListResult, UpdateUpstreamAccountGroupRequest, UpdateUpstreamAccountRequest, UpdateUpstreamSupplierRequest, UpstreamAccountGroupsCreateResult, UpstreamAccountGroupsExplainResult, UpstreamAccountGroupsListResult, UpstreamAccountGroupsMembersListResult, UpstreamAccountGroupsMembersUpdateResult, UpstreamAccountGroupsPricesListResult, UpstreamAccountGroupsPricesUpdateResult, UpstreamAccountGroupsResourcesListResult, UpstreamAccountGroupsResourcesUpdateResult, UpstreamAccountGroupsRetrieveResult, UpstreamAccountGroupsUpdateResult, UpstreamAccountsCreateResult, UpstreamAccountsCredentialsCreateResult, UpstreamAccountsCredentialsListResult, UpstreamAccountsCredentialsSecretsRetrieveResult, UpstreamAccountsListResult, UpstreamAccountsResourcesListResult, UpstreamAccountsResourcesUpdateResult, UpstreamAccountsRetrieveResult, UpstreamAccountsUpdateResult, UpstreamAccountsVerifyResult, UpstreamResourceCatalogRetrieveResult, UpstreamSuppliersAuthMethodsListResult, UpstreamSuppliersAuthMethodsUpdateResult, UpstreamSuppliersCreateResult, UpstreamSuppliersEndpointsListResult, UpstreamSuppliersEndpointsUpdateResult, UpstreamSuppliersListResult, UpstreamSuppliersRechargeOrdersCreateResult, UpstreamSuppliersRechargeOrdersRetrieveResult, UpstreamSuppliersRechargeRetrieveResult, UpstreamSuppliersResourcesListResult, UpstreamSuppliersResourcesUpdateResult, UpstreamSuppliersRetrieveResult, UpstreamSuppliersUpdateResult, VerifyUpstreamAccountRequest
+from ..models import AgentCategoriesListResult, AgentCategoriesUpdateResult, AgentsCreateResult, AgentsListResult, AgentsRestoreResult, AgentsRetrieveResult, AgentsStatusCreateResult, AgentsUpdateResult, AiCollectionCategoryCreateRequest, AiCollectionCategoryUpdateRequest, AiCollectionCreateRequest, AiCollectionItemsReplaceRequest, AiCollectionStatusUpdateRequest, AiCollectionUpdateRequest, CollectionCategoriesCreateResult, CollectionCategoriesDefaultsCreateResult, CollectionCategoriesListResult, CollectionCategoriesUpdateResult, CollectionsCreateResult, CollectionsItemsUpdateResult, CollectionsListResult, CollectionsReleasesListResult, CollectionsRetrieveResult, CollectionsStatusUpdateResult, CollectionsUpdateResult, CreateUpstreamAccountCredentialRequest, CreateUpstreamAccountGroupRequest, CreateUpstreamAccountRequest, CreateUpstreamSupplierRechargeOrderRequest, CreateUpstreamSupplierRequest, ExplainUpstreamAccountGroupRouteRequest, PluginCategoriesCreateResult, PluginCategoriesListResult, PluginsCreateResult, PluginsListResult, PluginsUpdateResult, ReplaceUpstreamAccountGroupMembersRequest, ReplaceUpstreamAccountGroupResourcePricesRequest, ReplaceUpstreamAccountGroupResourcesRequest, ReplaceUpstreamAccountResourcesRequest, ReplaceUpstreamSupplierAuthMethodsRequest, ReplaceUpstreamSupplierEndpointsRequest, ReplaceUpstreamSupplierResourcesRequest, SkillCapabilitiesCreateResult, SkillCapabilitiesListResult, SkillCapabilitiesUpdateResult, SkillCategoriesCreateResult, SkillCategoriesUpdateResult, SkillPackagesArtifactsCreateResult, SkillPackagesArtifactsListResult, SkillPackagesCreateResult, SkillPackagesUpdateResult, SkillsSkillCategoriesListResult, SkillsSkillPackagesListResult, UpdateUpstreamAccountGroupRequest, UpdateUpstreamAccountRequest, UpdateUpstreamSupplierRequest, UpstreamAccountGroupsCreateResult, UpstreamAccountGroupsExplainResult, UpstreamAccountGroupsListResult, UpstreamAccountGroupsMembersListResult, UpstreamAccountGroupsMembersUpdateResult, UpstreamAccountGroupsPricesListResult, UpstreamAccountGroupsPricesUpdateResult, UpstreamAccountGroupsResourcesListResult, UpstreamAccountGroupsResourcesUpdateResult, UpstreamAccountGroupsRetrieveResult, UpstreamAccountGroupsUpdateResult, UpstreamAccountsCreateResult, UpstreamAccountsCredentialsCreateResult, UpstreamAccountsCredentialsListResult, UpstreamAccountsCredentialsSecretsRetrieveResult, UpstreamAccountsListResult, UpstreamAccountsResourcesListResult, UpstreamAccountsResourcesUpdateResult, UpstreamAccountsRetrieveResult, UpstreamAccountsUpdateResult, UpstreamAccountsVerifyResult, UpstreamResourceCatalogRetrieveResult, UpstreamSuppliersAuthMethodsListResult, UpstreamSuppliersAuthMethodsUpdateResult, UpstreamSuppliersCreateResult, UpstreamSuppliersEndpointsListResult, UpstreamSuppliersEndpointsUpdateResult, UpstreamSuppliersListResult, UpstreamSuppliersRechargeOrdersCreateResult, UpstreamSuppliersRechargeOrdersRetrieveResult, UpstreamSuppliersRechargeRetrieveResult, UpstreamSuppliersResourcesListResult, UpstreamSuppliersResourcesUpdateResult, UpstreamSuppliersRetrieveResult, UpstreamSuppliersUpdateResult, VerifyUpstreamAccountRequest
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -242,6 +242,8 @@ class AiApi:
 
     def __init__(self, client: HttpClient):
         self._client = client
+        self.agent_categories = AiAgentCategoriesApi(client)
+        self.agents = AiAgentsApi(client)
         self.collection_categories = AiCollectionCategoriesApi(client)
         self.collections = AiCollectionsApi(client)
         self.plugin_categories = AiPluginCategoriesApi(client)
@@ -255,6 +257,60 @@ class AiApi:
         self.upstream_resource_catalog = AiUpstreamResourceCatalogApi(client)
         self.upstream_suppliers = AiUpstreamSuppliersApi(client)
 
+
+class AiAgentCategoriesApi:
+    """ai ai.agent_categories API client."""
+
+    def __init__(self, client: HttpClient):
+        self._client = client
+
+
+    def list(self) -> AgentCategoriesListResult:
+        """List agent categories"""
+        return self._client.get(f"/backend/v3/api/ai/agent_categories")
+
+    def update(self, category_code: str) -> AgentCategoriesUpdateResult:
+        """Upsert agent category"""
+        return self._client.put(f"/backend/v3/api/ai/agent_categories/{serialize_path_parameter(category_code, {'name': 'categoryCode', 'style': 'simple', 'explode': False})}")
+
+class AiAgentsApi:
+    """ai ai.agents API client."""
+
+    def __init__(self, client: HttpClient):
+        self._client = client
+        self.status = AiAgentsStatusApi(client)
+
+
+    def list(self) -> AgentsListResult:
+        """List managed agents"""
+        return self._client.get(f"/backend/v3/api/ai/agents")
+
+    def create(self) -> AgentsCreateResult:
+        """Create managed agent"""
+        return self._client.post(f"/backend/v3/api/ai/agents")
+
+    def retrieve(self, agent_id: str) -> AgentsRetrieveResult:
+        """Retrieve managed agent"""
+        return self._client.get(f"/backend/v3/api/ai/agents/{serialize_path_parameter(agent_id, {'name': 'agentId', 'style': 'simple', 'explode': False})}")
+
+    def update(self, agent_id: str) -> AgentsUpdateResult:
+        """Update managed agent"""
+        return self._client.patch(f"/backend/v3/api/ai/agents/{serialize_path_parameter(agent_id, {'name': 'agentId', 'style': 'simple', 'explode': False})}")
+
+    def restore(self, agent_id: str) -> AgentsRestoreResult:
+        """Restore managed agent"""
+        return self._client.post(f"/backend/v3/api/ai/agents/{serialize_path_parameter(agent_id, {'name': 'agentId', 'style': 'simple', 'explode': False})}/restore")
+
+class AiAgentsStatusApi:
+    """ai ai.agents.status API client."""
+
+    def __init__(self, client: HttpClient):
+        self._client = client
+
+
+    def create(self, agent_id: str) -> AgentsStatusCreateResult:
+        """Update managed agent status"""
+        return self._client.post(f"/backend/v3/api/ai/agents/{serialize_path_parameter(agent_id, {'name': 'agentId', 'style': 'simple', 'explode': False})}/status")
 
 class AiCollectionCategoriesApi:
     """ai ai.collection_categories API client."""

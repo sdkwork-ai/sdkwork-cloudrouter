@@ -11,6 +11,7 @@ data class AdminAuthSettingsUpdateRequest(
     val qrLoginType: String? = null,
     val recoveryMethods: List<String>? = null,
     val registerMethods: List<String>? = null,
+    val sessionTtlDays: Int? = null,
     val verificationPolicy: Map<String, String>? = null,
     val wechat: Map<String, String>? = null
 )

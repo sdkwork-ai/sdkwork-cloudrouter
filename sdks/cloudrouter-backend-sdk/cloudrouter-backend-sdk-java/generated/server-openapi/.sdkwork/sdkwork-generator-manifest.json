@@ -36,7 +36,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "c8c518e43df782d2b23c3175c14b04d158a19ab7e71c369a55835a2e0a6bb7e7"
+      "sha256": "ee4cb1022415be0abb6477d3d45eaafc85e247cd69d1c49add26f07c8c5d62ea"
     },
     {
       "path": "sdkwork-sdk.json",
@@ -44,7 +44,7 @@
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/backend/api/AiApi.java",
-      "sha256": "9889cffea9d7abc16d9933e1fed0baf816ddf95d00c380392c6e121f0471d72a"
+      "sha256": "86bf996c76328a9863d8256a7e7dad9cba8c8a602758ad84dc48483e343a7026"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/backend/api/ApiPaths.java",
@@ -55,8 +55,20 @@
       "sha256": "eedcffd341781ae9d9faeecaaaa2bbc0a45a7d36f2eb93ac39fda44deb6c0b89"
     },
     {
+      "path": "src/main/java/com/sdkwork/cloudrouter/backend/api/DatacenterApi.java",
+      "sha256": "58d7446825fd3e97e66aad55853ffc23a8decec646d5f27c89c1dbffd9fe77f6"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/backend/api/McpApi.java",
+      "sha256": "fc7e5e6c45b06c448cdd26115ca2fbffd5ceaf93b86039d7293fd1d6067bc539"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/backend/api/MemoryApi.java",
+      "sha256": "7cfb83af6e8aedd69cf191bc5dff7457bee7317ac404b203c458f5969b5b72ea"
+    },
+    {
       "path": "src/main/java/com/sdkwork/cloudrouter/backend/api/package-info.java",
-      "sha256": "3df7469a512a8f29ceab81dc1b1ad52e5a3382e96e43991e1d48e33771c03569"
+      "sha256": "0b9d325b2b251130e7bb14f500f4c13488fb337f96ba49d6876b5bef280b9448"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/backend/api/PaymentsApi.java",
@@ -76,7 +88,7 @@
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/backend/api/SystemApi.java",
-      "sha256": "81ec525a95cff670e66a843d2ff1ee6126adb772c8ec3d41c388210e5bfa2335"
+      "sha256": "316214bf23f075706747919de3270593cdae522c8dfb7fb281b10aab6d591c3b"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/backend/http/HttpClient.java",
@@ -128,11 +140,11 @@
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/AdminAuthSettingsResponse.java",
-      "sha256": "fc8ab6e7bcb264d8546e0e384b2a81598ef84aaf97748907bbdd33e0ec838cf7"
+      "sha256": "ba9e899b0bed51c12afdf2840d6637ed3baa48ab72029d80e96a160206c6c62a"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/AdminAuthSettingsUpdateRequest.java",
-      "sha256": "4c48aed04c8f5dd0a9ad87aeeba9212bb209e03fbb2689913b6654bbb76e1138"
+      "sha256": "a09bb552c14396187b42ac7c0105d7415ba22110a2f1ce9b96f288515139b051"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/AdminCorsSettingsResponse.java",
@@ -235,12 +247,8 @@
       "sha256": "8346cccfdd63000632c635fe076b65673d10c007fc3cba7a79512648716a3fb1"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/AdminRecordCurrencyAmount.java",
-      "sha256": "1f818fde807b031898d1b090497ddd1e585ba1c1fccdf38585b56c49eb1f5203"
-    },
-    {
       "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/AdminRecordLogItem.java",
-      "sha256": "3627c068a9813ca033d247c0b4130dc04c8dbf5a70c7d92660d913849a9da512"
+      "sha256": "3bfc53d9c59d4fdde4cea4097cb6695116168fd1913a86737878af84f6649eda"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/AdminRecordPage.java",
@@ -248,7 +256,7 @@
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/AdminRecordSummary.java",
-      "sha256": "5a9b9e7d5faa3815c78dee50bca92d8fa90044fffdc69caf3d70939940a9624e"
+      "sha256": "1f65db7745ae066240eeb46bc198e672e67b158daba43f176e4c53caa4e3de65"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/AdminReferralRelation.java",
@@ -1103,8 +1111,8 @@
       "sha256": "49db6ec4ff2000c30fb3795e8cd30c2da09e2a8a54a5aa6128cadfd7e631e2e3"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/RecordsSummaryResult.java",
-      "sha256": "2c4bfdc519c520ae3bfeed99ceabc5182304c98bfb87a8010601288ed7727ee8"
+      "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/RecordsSummaryRetrieveResult.java",
+      "sha256": "08a540a1101ba033ee4225ac10dc6681d45be259acf5a45143c62ea6b230fce3"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/ReferralRelationsListResult.java",
@@ -1736,7 +1744,7 @@
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/UsageAttributionView.java",
-      "sha256": "efe85cae3b3b0d1dd895a6d93b4ed2dd5cf261e95f9478b71c9815abdf4efc42"
+      "sha256": "9dcd541ab3b76d92464dd1a784829d960ddf9eb5affa996cd2ba92e1aa566775"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/backend/model/VerifyUpstreamAccountRequest.java",
@@ -1744,7 +1752,7 @@
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/backend/SdkworkBackendClient.java",
-      "sha256": "a6d20b9e2aac98f052d2029543834a3645f4c1988dc86d93e5146bf2ff8a480b"
+      "sha256": "9293dfc18f19a1b2c421b39bfc92c3435488d1b1abd8cb28e0dd41cfb1f894a0"
     }
   ],
   "scaffoldFiles": [

@@ -19,5 +19,6 @@ class AdminAuthSettingsUpdateRequest:
     qr_login_type: Optional[str] = None
     recovery_methods: Optional[List[str]] = None
     register_methods: Optional[List[str]] = None
+    session_ttl_days: Optional[int] = None
     verification_policy: Optional[Dict[str, str]] = None
     wechat: Optional[Dict[str, str]] = None

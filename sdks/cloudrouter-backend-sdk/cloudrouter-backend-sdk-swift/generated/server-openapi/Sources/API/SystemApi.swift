@@ -7,51 +7,6 @@ public class SystemApi {
         self.client = client
     }
 
-    /// List audits
-    public func dataCenterAuditsList(page: Int? = nil, pageSize: Int? = nil, q: String? = nil) async throws -> DataCenterAuditsListResult? {
-        let query = buildQueryString([
-            QueryParameterSpec(name: "page", value: page, style: "form", explode: true, allowReserved: false, contentType: nil),
-            QueryParameterSpec(name: "page_size", value: pageSize, style: "form", explode: true, allowReserved: false, contentType: nil),
-            QueryParameterSpec(name: "q", value: q, style: "form", explode: true, allowReserved: false, contentType: nil)
-        ])
-        return try await client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/datacenter/audits"), query), responseType: DataCenterAuditsListResult.self)
-    }
-
-    /// List sources
-    public func dataSourcesList(page: Int? = nil, pageSize: Int? = nil, q: String? = nil) async throws -> DataSourcesListResult? {
-        let query = buildQueryString([
-            QueryParameterSpec(name: "page", value: page, style: "form", explode: true, allowReserved: false, contentType: nil),
-            QueryParameterSpec(name: "page_size", value: pageSize, style: "form", explode: true, allowReserved: false, contentType: nil),
-            QueryParameterSpec(name: "q", value: q, style: "form", explode: true, allowReserved: false, contentType: nil)
-        ])
-        return try await client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/datacenter/data_sources"), query), responseType: DataSourcesListResult.self)
-    }
-
-    /// List exports
-    public func dataCenterExportsList(page: Int? = nil, pageSize: Int? = nil, q: String? = nil) async throws -> DataCenterExportsListResult? {
-        let query = buildQueryString([
-            QueryParameterSpec(name: "page", value: page, style: "form", explode: true, allowReserved: false, contentType: nil),
-            QueryParameterSpec(name: "page_size", value: pageSize, style: "form", explode: true, allowReserved: false, contentType: nil),
-            QueryParameterSpec(name: "q", value: q, style: "form", explode: true, allowReserved: false, contentType: nil)
-        ])
-        return try await client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/datacenter/exports"), query), responseType: DataCenterExportsListResult.self)
-    }
-
-    /// List overview
-    public func overviewRetrieve() async throws -> OverviewRetrieveResult? {
-        return try await client.get(ApiPaths.backendPath("/datacenter/overview"), responseType: OverviewRetrieveResult.self)
-    }
-
-    /// List tables
-    public func dataCenterTablesList(page: Int? = nil, pageSize: Int? = nil, q: String? = nil) async throws -> DataCenterTablesListResult? {
-        let query = buildQueryString([
-            QueryParameterSpec(name: "page", value: page, style: "form", explode: true, allowReserved: false, contentType: nil),
-            QueryParameterSpec(name: "page_size", value: pageSize, style: "form", explode: true, allowReserved: false, contentType: nil),
-            QueryParameterSpec(name: "q", value: q, style: "form", explode: true, allowReserved: false, contentType: nil)
-        ])
-        return try await client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/datacenter/tables"), query), responseType: DataCenterTablesListResult.self)
-    }
-
     /// List overview
     public func analyticsAdminOverviewRetrieve(timeRange: String? = nil, startTime: String? = nil, endTime: String? = nil, rankingSize: Int? = nil) async throws -> AnalyticsAdminOverviewRetrieveResult? {
         let query = buildQueryString([
@@ -130,6 +85,19 @@ public class SystemApi {
     /// List API key chain policy
     public func chainsPolicyApiKeyRetrieve(apiKeyId: String) async throws -> ChainsPolicyApiKeyRetrieveResult? {
         return try await client.get(ApiPaths.backendPath("/system/chains/policy/keys/\(serializePathParameter(apiKeyId, PathParameterSpec(name: "apiKeyId", style: "simple", explode: false)))"), responseType: ChainsPolicyApiKeyRetrieveResult.self)
+    }
+
+    /// List cors settings
+    public func corsSettingsRetrieve(environment: String? = nil) async throws -> CorsSettingsRetrieveResult? {
+        let query = buildQueryString([
+            QueryParameterSpec(name: "environment", value: environment, style: "form", explode: true, allowReserved: false, contentType: nil)
+        ])
+        return try await client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/cors/settings"), query), responseType: CorsSettingsRetrieveResult.self)
+    }
+
+    /// Update cors settings
+    public func corsSettingsUpdate(body: AdminCorsSettingsUpdateRequest) async throws -> CorsSettingsUpdateResult? {
+        return try await client.patch(ApiPaths.backendPath("/system/cors/settings"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: CorsSettingsUpdateResult.self)
     }
 
     /// List dashboard data
@@ -237,16 +205,6 @@ public class SystemApi {
         return try await client.post(ApiPaths.backendPath("/system/rate_limits/models"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: RateLimitsModelsCreateResult.self)
     }
 
-    /// Summarize seat logs
-    public func recordsSummaryRetrieve(seatId: String, user: String? = nil, enterpriseOrderId: String? = nil) async throws -> RecordsSummaryResult? {
-        let query = buildQueryString([
-            QueryParameterSpec(name: "user", value: user, style: "form", explode: true, allowReserved: false, contentType: nil),
-            QueryParameterSpec(name: "seat_id", value: seatId, style: "form", explode: true, allowReserved: false, contentType: nil),
-            QueryParameterSpec(name: "enterprise_order_id", value: enterpriseOrderId, style: "form", explode: true, allowReserved: false, contentType: nil)
-        ])
-        return try await client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/records/summary"), query), responseType: RecordsSummaryResult.self)
-    }
-
     /// List logs
     public func recordsList(cursor: String? = nil, pageSize: Int? = nil, user: String? = nil, token: String? = nil, model: String? = nil, seatId: String? = nil, enterpriseOrderId: String? = nil) async throws -> RecordsListResult? {
         let query = buildQueryString([
@@ -259,6 +217,16 @@ public class SystemApi {
             QueryParameterSpec(name: "enterprise_order_id", value: enterpriseOrderId, style: "form", explode: true, allowReserved: false, contentType: nil)
         ])
         return try await client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/records"), query), responseType: RecordsListResult.self)
+    }
+
+    /// List seat summary
+    public func recordsSummaryRetrieve(seatId: String, user: String? = nil, enterpriseOrderId: String? = nil) async throws -> RecordsSummaryRetrieveResult? {
+        let query = buildQueryString([
+            QueryParameterSpec(name: "user", value: user, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "seat_id", value: seatId, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "enterprise_order_id", value: enterpriseOrderId, style: "form", explode: true, allowReserved: false, contentType: nil)
+        ])
+        return try await client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/records/summary"), query), responseType: RecordsSummaryRetrieveResult.self)
     }
 
     /// List settings

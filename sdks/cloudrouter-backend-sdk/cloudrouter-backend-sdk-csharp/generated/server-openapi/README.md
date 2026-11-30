@@ -26,7 +26,7 @@ var client = new SdkworkBackendClient(config);
 client.SetAuthToken("your-auth-token");
 client.SetAccessToken("your-access-token");
 
-var result = await client.Ai.PluginCategoriesListAsync();
+var result = await client.Ai.AgentCategoriesListAsync();
 Console.WriteLine(result);
 ```
 
@@ -52,19 +52,22 @@ client.SetHeader("X-Custom-Header", "value");
 
 - `client.Ai` - ai API
 - `client.Billing` - billing API
-- `client.System` - system API
+- `client.Datacenter` - datacenter API
+- `client.Mcp` - mcp API
+- `client.Memory` - memory API
 - `client.Payments` - payments API
 - `client.Pricing` - pricing API
 - `client.Recharges` - recharges API
 - `client.Storage` - storage API
+- `client.System` - system API
 
 ## Usage Examples
 
 ### ai
 
 ```csharp
-// List plugin categories
-var result = await client.Ai.PluginCategoriesListAsync();
+// List agent categories
+var result = await client.Ai.AgentCategoriesListAsync();
 Console.WriteLine(result);
 ```
 
@@ -81,11 +84,27 @@ var result = await client.Billing.RechargeRecordsListAsync(query);
 Console.WriteLine(result);
 ```
 
-### system
+### datacenter
 
 ```csharp
 // List overview
-var result = await client.System.OverviewRetrieveAsync();
+var result = await client.Datacenter.OverviewRetrieveAsync();
+Console.WriteLine(result);
+```
+
+### mcp
+
+```csharp
+// List admin categories
+var result = await client.Mcp.CategoriesListAsync();
+Console.WriteLine(result);
+```
+
+### memory
+
+```csharp
+// List memory records
+var result = await client.Memory.MemoriesListAsync();
 Console.WriteLine(result);
 ```
 
@@ -144,12 +163,20 @@ var result = await client.Storage.DefaultBucketsListAsync(query);
 Console.WriteLine(result);
 ```
 
+### system
+
+```csharp
+// List cloud router auth settings
+var result = await client.System.AuthSettingsRetrieveAsync();
+Console.WriteLine(result);
+```
+
 ## Error Handling
 
 ```csharp
 try
 {
-    await client.Ai.PluginCategoriesListAsync();
+    await client.Ai.AgentCategoriesListAsync();
 }
 catch (HttpRequestException ex)
 {

@@ -16,6 +16,7 @@ namespace Sdkwork.CloudRouter.Backend.Models
         public string ErrorCode { get; set; }
         public string ErrorMessage { get; set; }
         public string ErrorType { get; set; }
+        public string GatewayRequestId { get; set; }
         public string Group { get; set; }
         public string HttpMethod { get; set; }
         public int HttpStatus { get; set; }
@@ -30,6 +31,7 @@ namespace Sdkwork.CloudRouter.Backend.Models
         public string OutputTokens { get; set; }
         public string Path { get; set; }
         public string Points { get; set; }
+        public string PointsPerUnit { get; set; }
         public string ProviderNativeModel { get; set; }
         public string ReasoningEffort { get; set; }
         public string RegionCode { get; set; }

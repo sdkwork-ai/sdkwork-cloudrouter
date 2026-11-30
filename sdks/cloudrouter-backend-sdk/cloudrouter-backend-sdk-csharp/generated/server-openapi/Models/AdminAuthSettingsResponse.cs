@@ -16,6 +16,8 @@ namespace Sdkwork.CloudRouter.Backend.Models
         public string QrLoginType { get; set; }
         public List<string> RecoveryMethods { get; set; }
         public List<string> RegisterMethods { get; set; }
+        public int SessionTtlDays { get; set; }
+        public int SessionTtlDaysMax { get; set; }
         public Dictionary<string, string> VerificationPolicy { get; set; }
         public Dictionary<string, string> Wechat { get; set; }
     }

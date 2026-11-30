@@ -7,8 +7,8 @@ if TYPE_CHECKING:
 
 
 @dataclass
-class RecordsSummaryResult:
-    """Records summary result schema exposed by Cloud Router."""
+class RecordsSummaryRetrieveResult:
+    """Records summary retrieve result schema exposed by Cloud Router."""
     code: int
     data: Any
     trace_id: str

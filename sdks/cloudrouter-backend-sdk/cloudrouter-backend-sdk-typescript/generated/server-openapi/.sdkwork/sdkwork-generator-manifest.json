@@ -276,7 +276,7 @@
     },
     {
       "path": "src/types/admin-record-log-item.ts",
-      "sha256": "0540be89ee185741e8906d99d499513265cbcc7b3df4abc38dfd4b6008917c66"
+      "sha256": "51af7f6fef8773914595d1d931e3f90289b942ed367d68e136512a0a132cd8bf"
     },
     {
       "path": "src/types/admin-record-page.ts",
@@ -284,7 +284,7 @@
     },
     {
       "path": "src/types/admin-record-summary.ts",
-      "sha256": "36fab79278325401fafd51f4462d2d0cbc1547660794550bb2aa45d011f87c48"
+      "sha256": "f7a3de08145a939b63aca4d31df16b95d7fa299a588d4122d5dd38d0b1fe6068"
     },
     {
       "path": "src/types/admin-referral-relation-list-response.ts",
@@ -592,7 +592,7 @@
     },
     {
       "path": "src/types/index.ts",
-      "sha256": "fff50905ae186c508c93055b398548c73ef2e5f5a19ac237ef6e53235fd147af"
+      "sha256": "8dc16d48bc574642474740ec2f8c4e8eaccc85abf5b77699395f2de769e34544"
     },
     {
       "path": "src/types/installation-status-response.ts",
@@ -1133,6 +1133,10 @@
     {
       "path": "src/types/upstream-supplier.ts",
       "sha256": "a468950cfc07f1bd3728a9679d6ea30d828ab994e8fc38f521ab7f201f2452c7"
+    },
+    {
+      "path": "src/types/usage-attribution-view.ts",
+      "sha256": "fd8461d85dda80b9fbe9c7d7eb51ce6382351301baf681951eb7d0c3470b7be1"
     },
     {
       "path": "src/types/verify-upstream-account-request.ts",

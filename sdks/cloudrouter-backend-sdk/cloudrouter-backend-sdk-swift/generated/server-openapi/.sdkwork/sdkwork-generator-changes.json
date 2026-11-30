@@ -9,7 +9,7 @@
     "protocol": "http",
     "packageName": "CloudRouterBackendSdk"
   },
-  "changeFingerprint": "5d6cac858398af1aa478f30459d3446e8ad2031324071ea9aa21c9fae7b82f7a",
+  "changeFingerprint": "b5b4e54c6ef9bde89d869750f45738e83d8dbc7775e5f93ecd01fe31b0476b26",
   "changes": {
     "createdGeneratedFiles": [
       "bin/publish-core.mjs",
@@ -24,6 +24,9 @@
       "Sources/API/API.swift",
       "Sources/API/ApiPaths.swift",
       "Sources/API/BillingApi.swift",
+      "Sources/API/DatacenterApi.swift",
+      "Sources/API/McpApi.swift",
+      "Sources/API/MemoryApi.swift",
       "Sources/API/PaymentsApi.swift",
       "Sources/API/PricingApi.swift",
       "Sources/API/RechargesApi.swift",
@@ -62,6 +65,9 @@
           "Sources/API/API.swift",
           "Sources/API/ApiPaths.swift",
           "Sources/API/BillingApi.swift",
+          "Sources/API/DatacenterApi.swift",
+          "Sources/API/McpApi.swift",
+          "Sources/API/MemoryApi.swift",
           "Sources/API/PaymentsApi.swift",
           "Sources/API/PricingApi.swift",
           "Sources/API/RechargesApi.swift",

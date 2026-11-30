@@ -14,6 +14,8 @@ public class AdminAuthSettingsResponse {
     private String qrLoginType;
     private List<String> recoveryMethods;
     private List<String> registerMethods;
+    private Integer sessionTtlDays;
+    private Integer sessionTtlDaysMax;
     private Map<String, String> verificationPolicy;
     private Map<String, String> wechat;
 
@@ -95,6 +97,22 @@ public class AdminAuthSettingsResponse {
 
     public void setRegisterMethods(List<String> registerMethods) {
         this.registerMethods = registerMethods;
+    }
+
+    public Integer getSessionTtlDays() {
+        return this.sessionTtlDays;
+    }
+
+    public void setSessionTtlDays(Integer sessionTtlDays) {
+        this.sessionTtlDays = sessionTtlDays;
+    }
+
+    public Integer getSessionTtlDaysMax() {
+        return this.sessionTtlDaysMax;
+    }
+
+    public void setSessionTtlDaysMax(Integer sessionTtlDaysMax) {
+        this.sessionTtlDaysMax = sessionTtlDaysMax;
     }
 
     public Map<String, String> getVerificationPolicy() {

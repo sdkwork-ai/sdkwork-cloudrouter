@@ -13,6 +13,54 @@ public class AiApi {
         this.client = client;
     }
 
+    /** List agent categories */
+    public AgentCategoriesListResult agentCategoriesList() throws Exception {
+        Object raw = client.get(ApiPaths.backendPath("/ai/agent_categories"));
+        return client.convertValue(raw, new TypeReference<AgentCategoriesListResult>() {});
+    }
+
+    /** Upsert agent category */
+    public AgentCategoriesUpdateResult agentCategoriesUpdate(String categoryCode) throws Exception {
+        Object raw = client.put(ApiPaths.backendPath("/ai/agent_categories/" + serializePathParameter(categoryCode, new PathParameterSpec("categoryCode", "simple", false)) + ""), null);
+        return client.convertValue(raw, new TypeReference<AgentCategoriesUpdateResult>() {});
+    }
+
+    /** List managed agents */
+    public AgentsListResult agentsList() throws Exception {
+        Object raw = client.get(ApiPaths.backendPath("/ai/agents"));
+        return client.convertValue(raw, new TypeReference<AgentsListResult>() {});
+    }
+
+    /** Create managed agent */
+    public AgentsCreateResult agentsCreate() throws Exception {
+        Object raw = client.post(ApiPaths.backendPath("/ai/agents"), null);
+        return client.convertValue(raw, new TypeReference<AgentsCreateResult>() {});
+    }
+
+    /** Retrieve managed agent */
+    public AgentsRetrieveResult agentsRetrieve(String agentId) throws Exception {
+        Object raw = client.get(ApiPaths.backendPath("/ai/agents/" + serializePathParameter(agentId, new PathParameterSpec("agentId", "simple", false)) + ""));
+        return client.convertValue(raw, new TypeReference<AgentsRetrieveResult>() {});
+    }
+
+    /** Update managed agent */
+    public AgentsUpdateResult agentsUpdate(String agentId) throws Exception {
+        Object raw = client.patch(ApiPaths.backendPath("/ai/agents/" + serializePathParameter(agentId, new PathParameterSpec("agentId", "simple", false)) + ""), null);
+        return client.convertValue(raw, new TypeReference<AgentsUpdateResult>() {});
+    }
+
+    /** Restore managed agent */
+    public AgentsRestoreResult agentsRestore(String agentId) throws Exception {
+        Object raw = client.post(ApiPaths.backendPath("/ai/agents/" + serializePathParameter(agentId, new PathParameterSpec("agentId", "simple", false)) + "/restore"), null);
+        return client.convertValue(raw, new TypeReference<AgentsRestoreResult>() {});
+    }
+
+    /** Update managed agent status */
+    public AgentsStatusCreateResult agentsStatusCreate(String agentId) throws Exception {
+        Object raw = client.post(ApiPaths.backendPath("/ai/agents/" + serializePathParameter(agentId, new PathParameterSpec("agentId", "simple", false)) + "/status"), null);
+        return client.convertValue(raw, new TypeReference<AgentsStatusCreateResult>() {});
+    }
+
     /** List collection categories */
     public CollectionCategoriesListResult collectionCategoriesList(String collectionKind, String status, String q, Integer page, Integer pageSize) throws Exception {
         String query = buildQueryString(List.of(

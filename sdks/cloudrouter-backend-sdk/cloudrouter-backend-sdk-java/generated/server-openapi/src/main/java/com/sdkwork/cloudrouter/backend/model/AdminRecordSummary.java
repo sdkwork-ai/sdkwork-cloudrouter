@@ -1,10 +1,11 @@
 package com.sdkwork.cloudrouter.backend.model;
 
 import java.util.List;
+import java.util.Map;
 
 public class AdminRecordSummary {
     private String cacheReadTokens;
-    private List<AdminRecordCurrencyAmount> costs;
+    private List<Map<String, Object>> costs;
     private String enterpriseOrderId;
     private String firstRequestAt;
     private String inputTokens;
@@ -25,11 +26,11 @@ public class AdminRecordSummary {
         this.cacheReadTokens = cacheReadTokens;
     }
 
-    public List<AdminRecordCurrencyAmount> getCosts() {
+    public List<Map<String, Object>> getCosts() {
         return this.costs;
     }
 
-    public void setCosts(List<AdminRecordCurrencyAmount> costs) {
+    public void setCosts(List<Map<String, Object>> costs) {
         this.costs = costs;
     }
 

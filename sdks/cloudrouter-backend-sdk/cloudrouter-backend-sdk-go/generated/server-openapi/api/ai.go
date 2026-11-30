@@ -17,6 +17,86 @@ func NewAiApi(client *sdkhttp.Client) *AiApi {
     return &AiApi{client: client}
 }
 
+// List agent categories
+func (a *AiApi) AgentCategoriesList() (sdktypes.AgentCategoriesListResult, error) {
+    raw, err := a.client.Get(BackendApiPath("/ai/agent_categories"), nil, nil)
+    if err != nil {
+        var zero sdktypes.AgentCategoriesListResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.AgentCategoriesListResult](raw)
+}
+
+// Upsert agent category
+func (a *AiApi) AgentCategoriesUpdate(categoryCode string) (sdktypes.AgentCategoriesUpdateResult, error) {
+    raw, err := a.client.Put(BackendApiPath(fmt.Sprintf("/ai/agent_categories/%s", SerializePathParameter(categoryCode, PathParameterSpec{Name: "categoryCode", Style: "simple", Explode: false}))), nil, nil, nil, "")
+    if err != nil {
+        var zero sdktypes.AgentCategoriesUpdateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.AgentCategoriesUpdateResult](raw)
+}
+
+// List managed agents
+func (a *AiApi) AgentsList() (sdktypes.AgentsListResult, error) {
+    raw, err := a.client.Get(BackendApiPath("/ai/agents"), nil, nil)
+    if err != nil {
+        var zero sdktypes.AgentsListResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.AgentsListResult](raw)
+}
+
+// Create managed agent
+func (a *AiApi) AgentsCreate() (sdktypes.AgentsCreateResult, error) {
+    raw, err := a.client.Post(BackendApiPath("/ai/agents"), nil, nil, nil, "")
+    if err != nil {
+        var zero sdktypes.AgentsCreateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.AgentsCreateResult](raw)
+}
+
+// Retrieve managed agent
+func (a *AiApi) AgentsRetrieve(agentId string) (sdktypes.AgentsRetrieveResult, error) {
+    raw, err := a.client.Get(BackendApiPath(fmt.Sprintf("/ai/agents/%s", SerializePathParameter(agentId, PathParameterSpec{Name: "agentId", Style: "simple", Explode: false}))), nil, nil)
+    if err != nil {
+        var zero sdktypes.AgentsRetrieveResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.AgentsRetrieveResult](raw)
+}
+
+// Update managed agent
+func (a *AiApi) AgentsUpdate(agentId string) (sdktypes.AgentsUpdateResult, error) {
+    raw, err := a.client.Patch(BackendApiPath(fmt.Sprintf("/ai/agents/%s", SerializePathParameter(agentId, PathParameterSpec{Name: "agentId", Style: "simple", Explode: false}))), nil, nil, nil, "")
+    if err != nil {
+        var zero sdktypes.AgentsUpdateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.AgentsUpdateResult](raw)
+}
+
+// Restore managed agent
+func (a *AiApi) AgentsRestore(agentId string) (sdktypes.AgentsRestoreResult, error) {
+    raw, err := a.client.Post(BackendApiPath(fmt.Sprintf("/ai/agents/%s/restore", SerializePathParameter(agentId, PathParameterSpec{Name: "agentId", Style: "simple", Explode: false}))), nil, nil, nil, "")
+    if err != nil {
+        var zero sdktypes.AgentsRestoreResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.AgentsRestoreResult](raw)
+}
+
+// Update managed agent status
+func (a *AiApi) AgentsStatusCreate(agentId string) (sdktypes.AgentsStatusCreateResult, error) {
+    raw, err := a.client.Post(BackendApiPath(fmt.Sprintf("/ai/agents/%s/status", SerializePathParameter(agentId, PathParameterSpec{Name: "agentId", Style: "simple", Explode: false}))), nil, nil, nil, "")
+    if err != nil {
+        var zero sdktypes.AgentsStatusCreateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.AgentsStatusCreateResult](raw)
+}
+
 // List collection categories
 func (a *AiApi) CollectionCategoriesList(collectionKind *string, status *string, q *string, page *int, pageSize *int) (sdktypes.CollectionCategoriesListResult, error) {
     query := BuildQueryString([]QueryParameterSpec{
