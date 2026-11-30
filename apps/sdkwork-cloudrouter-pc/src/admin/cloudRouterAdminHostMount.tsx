@@ -69,15 +69,15 @@ const ModelMappingAdmin = lazyAdminRoute(() => import('@sdkwork/models-pc-admin-
 const FrontendModelAdmin = lazyAdminRoute(() => import('@sdkwork/models-pc-admin-catalog'), 'FrontendModelAdmin');
 const ResourceAdmin = lazyAdminRoute(() => import('@sdkwork/models-pc-admin-resource'), 'ResourceAdmin');
 const SkillsAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-skill'), 'SkillsAdminPage');
-const SkillsFeaturedAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-skill'), 'SkillsFeaturedPage');
 const SkillCategoriesAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-skill'), 'SkillCategoriesAdminPage');
 const McpServersAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-connector'), 'McpServersAdminPage');
-const McpFeaturedAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-connector'), 'McpFeaturedPage');
+// Featured curation (技能/MCP/插件/专家精选) has no standalone route: each of the
+// four management pages owns it as a "featured" tab, so a separate route would
+// only duplicate the tab the catalog page already reaches.
 const McpServerDetailAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-connector'), 'McpServerDetailAdminPage');
 const McpCategoriesAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-connector'), 'McpCategoriesAdminPage');
 const AgentsAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-agent'), 'AgentsAdminPage');
 const AgentCategoriesAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-agent'), 'AgentCategoriesAdminPage');
-const ExpertsFeaturedAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-agent'), 'ExpertsFeaturedPage');
 /**
  * Agent visibility is its own governance surface, not a section of the agent
  * editor: creating an agent never decides reachability, and this route is where
@@ -87,7 +87,6 @@ const ExpertsFeaturedAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-p
  */
 const AgentVisibilityAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-agent'), 'AgentVisibilityAdminPage');
 const PluginsAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-plugin'), 'PluginsAdminPage');
-const PluginsFeaturedAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-plugin'), 'PluginsFeaturedPage');
 const PluginCategoriesAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-plugin'), 'PluginCategoriesAdminPage');
 const CollectionsAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-collection'), 'CollectionsAdminPage');
 const CollectionCategoriesAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-collection'), 'CollectionCategoriesAdminPage');
@@ -432,17 +431,13 @@ export const CLOUDROUTER_ADMIN_ROUTE_CONTRIBUTIONS: readonly CloudRouterAdminRou
   route('model/mappings', 'sdkwork-models', '@sdkwork/models-pc-admin-catalog', ['sdkwork-models-backend-sdk'], 'cloudrouter.admin.access', <ModelMappingAdmin />),
   route('model/frontend', 'sdkwork-models', '@sdkwork/models-pc-admin-catalog', ['sdkwork-models-backend-sdk'], 'cloudrouter.admin.access', <FrontendModelAdmin />),
   route('skill/categories', 'sdkwork-skills', '@sdkwork/cloudrouter-pc-admin-skill', ['sdkwork-skills-backend-sdk'], 'cloudrouter.admin.access', <SkillCategoriesAdmin />),
-  route('skill/featured', 'sdkwork-skills', '@sdkwork/cloudrouter-pc-admin-skill', ['sdkwork-skills-backend-sdk'], 'cloudrouter.admin.access', <SkillsFeaturedAdmin />),
   route('skill', 'sdkwork-skills', '@sdkwork/cloudrouter-pc-admin-skill', ['sdkwork-skills-backend-sdk'], 'cloudrouter.admin.access', <SkillsAdmin />),
   route('connector/categories', 'sdkwork-mcp', '@sdkwork/cloudrouter-pc-admin-connector', ['sdkwork-mcp-backend-sdk'], 'cloudrouter.admin.access', <McpCategoriesAdmin />),
-  route('connector/featured', 'sdkwork-mcp', '@sdkwork/cloudrouter-pc-admin-connector', ['sdkwork-mcp-backend-sdk'], 'cloudrouter.admin.access', <McpFeaturedAdmin />),
   route('connector/:serverKey', 'sdkwork-mcp', '@sdkwork/cloudrouter-pc-admin-connector', ['sdkwork-mcp-backend-sdk'], 'cloudrouter.admin.access', <McpServerDetailAdmin />),
   route('connector', 'sdkwork-mcp', '@sdkwork/cloudrouter-pc-admin-connector', ['sdkwork-mcp-backend-sdk'], 'cloudrouter.admin.access', <McpServersAdmin />),
   route('plugin/categories', 'sdkwork-plugins', '@sdkwork/cloudrouter-pc-admin-plugin', ['sdkwork-plugins-backend-sdk'], 'cloudrouter.admin.access', <PluginCategoriesAdmin />),
-  route('plugin/featured', 'sdkwork-plugins', '@sdkwork/cloudrouter-pc-admin-plugin', ['sdkwork-plugins-backend-sdk', 'sdkwork-plugins-app-sdk'], 'cloudrouter.admin.access', <PluginsFeaturedAdmin />),
   route('plugin', 'sdkwork-plugins', '@sdkwork/cloudrouter-pc-admin-plugin', ['sdkwork-plugins-backend-sdk'], 'cloudrouter.admin.access', <PluginsAdmin />),
   route('agent/categories', 'sdkwork-agents', '@sdkwork/cloudrouter-pc-admin-agent', ['sdkwork-agents-backend-sdk'], 'cloudrouter.admin.access', <AgentCategoriesAdmin />),
-  route('agent/featured', 'sdkwork-agents', '@sdkwork/cloudrouter-pc-admin-agent', ['sdkwork-agents-backend-sdk'], 'cloudrouter.admin.access', <ExpertsFeaturedAdmin />),
   route(AGENT_VISIBILITY_ROUTE_SEGMENT, 'sdkwork-agents', '@sdkwork/cloudrouter-pc-admin-agent', ['sdkwork-agents-backend-sdk'], 'cloudrouter.admin.access', <AgentVisibilityAdmin />),
   route('agent', 'sdkwork-agents', '@sdkwork/cloudrouter-pc-admin-agent', ['sdkwork-agents-backend-sdk'], 'cloudrouter.admin.access', <AgentsAdmin />),
   // Capability collections (合集) expose the whole AI-foundation catalog through

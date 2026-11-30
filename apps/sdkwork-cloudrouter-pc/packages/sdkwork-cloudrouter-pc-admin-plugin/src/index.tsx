@@ -47,8 +47,3 @@ export function PluginsAdminPage() {
 }
 
 export { PluginCategoriesAdminPage } from './PluginCategoriesAdminPage.tsx';
-
-export {
-  PluginsFeaturedPage,
-  type PluginsFeaturedPageProps,
-} from '@sdkwork/plugins-pc-admin';

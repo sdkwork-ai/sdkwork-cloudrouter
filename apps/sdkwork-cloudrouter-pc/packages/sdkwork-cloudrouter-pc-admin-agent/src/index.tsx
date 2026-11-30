@@ -52,8 +52,6 @@ export {
   readAgentVisibilityAgentId,
 } from './agentVisibilityRoute.ts';
 
-export { ExpertsFeaturedPage } from '@sdkwork/agents-pc-admin';
-
 /**
  * Cloud Router admin-console entry for agent management (`/admin/agent`).
  *

@@ -315,22 +315,27 @@ export const ADMIN_MODULE_MENUS: AdminModuleMenu[] = [
       groupBlock('admin.menu.home.aiFoundation', [], [
         groupBlock('admin.menu.home.skillManagement', [
           itemBlock({ path: '/admin/skill/categories', labelKey: 'admin.menu.skills.categories', icon: FolderTree, iconColor: 'text-lobster-400' }),
-          itemBlock({ path: '/admin/skill/featured', labelKey: 'admin.menu.skills.featured', icon: Sparkles }),
+          // Featured curation has no sidebar destination: the skills
+          // management page owns it as a "featured" tab, so a second menu
+          // entry would only duplicate that tab.
           itemBlock({ path: '/admin/skill', labelKey: 'admin.menu.skills', icon: Sparkles }),
         ]),
         groupBlock('admin.menu.home.connectorManagement', [
           itemBlock({ path: '/admin/connector/categories', labelKey: 'admin.menu.connectors.categories', icon: FolderTree, iconColor: 'text-lobster-400' }),
-          itemBlock({ path: '/admin/connector/featured', labelKey: 'admin.menu.connectors.featured', icon: Sparkles }),
+          // Featured curation is the "featured" tab of the MCP management
+          // page, not a separate sidebar destination.
           itemBlock({ path: '/admin/connector', labelKey: 'admin.menu.connectors', icon: Cable }),
         ]),
         groupBlock('admin.menu.home.pluginManagement', [
           itemBlock({ path: '/admin/plugin/categories', labelKey: 'admin.menu.plugins.categories', icon: FolderTree, iconColor: 'text-lobster-400' }),
-          itemBlock({ path: '/admin/plugin/featured', labelKey: 'admin.menu.plugins.featured', icon: Sparkles }),
+          // Featured curation is the "featured" tab of the plugin management
+          // page, not a separate sidebar destination.
           itemBlock({ path: '/admin/plugin', labelKey: 'admin.menu.plugins', icon: Puzzle }),
         ]),
         groupBlock('admin.menu.home.agentManagement', [
           itemBlock({ path: '/admin/agent/categories', labelKey: 'admin.menu.agents.categories', icon: FolderTree, iconColor: 'text-lobster-400' }),
-          itemBlock({ path: '/admin/agent/featured', labelKey: 'admin.menu.agents.featured', icon: Sparkles }),
+          // Featured curation is the "featured" tab of the agent management
+          // page, not a separate sidebar destination.
           itemBlock({ path: '/admin/agent', labelKey: 'admin.menu.agents', icon: Bot }),
           // Reachability is governed from each agent row's "edit visibility"
           // action, which deep-links to the visibility surface. It has no

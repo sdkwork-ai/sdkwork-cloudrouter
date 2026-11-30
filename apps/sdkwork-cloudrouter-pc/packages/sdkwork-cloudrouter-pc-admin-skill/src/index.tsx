@@ -1,9 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 
-import {
-  AdminSkillsPage,
-  SkillsFeaturedPage as SkillsFeaturedPageBlock,
-} from '@sdkwork/skills-pc-admin';
+import { AdminSkillsPage } from '@sdkwork/skills-pc-admin';
 import { SkillCategoriesPage } from '@sdkwork/skills-pc-admin-skill';
 import {
   SkillsClientsProvider,
@@ -94,14 +91,6 @@ export function SkillCategoriesAdminPage() {
   return (
     <SkillsAdminClientsProvider>
       <SkillCategoriesPage />
-    </SkillsAdminClientsProvider>
-  );
-}
-
-export function SkillsFeaturedPage() {
-  return (
-    <SkillsAdminClientsProvider>
-      <SkillsFeaturedPageBlock />
     </SkillsAdminClientsProvider>
   );
 }

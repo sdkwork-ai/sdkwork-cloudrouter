@@ -300,7 +300,6 @@ test("admin sidebar nests skills, connectors, plugins, and agents under the AI f
   assert.ok(skillGroup, "skill management group must exist");
   assert.deepEqual(skillGroup.items.map((item) => item.path), [
     "/admin/skill/categories",
-    "/admin/skill/featured",
     "/admin/skill",
   ]);
 
@@ -308,7 +307,6 @@ test("admin sidebar nests skills, connectors, plugins, and agents under the AI f
   assert.ok(connectorGroup, "connector management group must exist");
   assert.deepEqual(connectorGroup.items.map((item) => item.path), [
     "/admin/connector/categories",
-    "/admin/connector/featured",
     "/admin/connector",
   ]);
 
@@ -316,7 +314,6 @@ test("admin sidebar nests skills, connectors, plugins, and agents under the AI f
   assert.ok(pluginGroup, "plugin management group must exist");
   assert.deepEqual(pluginGroup.items.map((item) => item.path), [
     "/admin/plugin/categories",
-    "/admin/plugin/featured",
     "/admin/plugin",
   ]);
 
@@ -324,7 +321,6 @@ test("admin sidebar nests skills, connectors, plugins, and agents under the AI f
   assert.ok(agentGroup, "agent management group must exist");
   assert.deepEqual(agentGroup.items.map((item) => item.path), [
     "/admin/agent/categories",
-    "/admin/agent/featured",
     "/admin/agent",
   ]);
 
@@ -340,6 +336,15 @@ test("admin sidebar nests skills, connectors, plugins, and agents under the AI f
     "admin.menu.collections.categories",
     "admin.menu.collections",
   ]);
+
+  // Featured curation is a tab of each capability's management page, so it
+  // must not reappear as a standalone sidebar destination in any capability
+  // group: one canonical entry per surface avoids duplicate navigation.
+  const featuredPaths = [
+    ...nestedGroups.flatMap((group) => group.items.map((item) => item.path)),
+    ...nestedGroups.flatMap((group) => (group.groups ?? []).flatMap((inner) => inner.items.map((item) => item.path))),
+  ].filter((path) => /^\/(admin\/(skill|connector|plugin|agent))\/featured$/.test(path));
+  assert.deepEqual(featuredPaths, [], "capability featured curation must not have a standalone menu entry");
 
   // Three navigation levels: foundation group -> capability group -> page.
   // The active page must highlight only its most specific leaf, while every

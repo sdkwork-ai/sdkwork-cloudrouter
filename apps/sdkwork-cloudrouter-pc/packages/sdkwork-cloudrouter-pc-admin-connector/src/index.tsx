@@ -2,7 +2,6 @@ import { useMemo, type ReactNode } from 'react';
 
 import {
   AdminCategoriesPage,
-  McpFeaturedPage as McpFeaturedPageBlock,
   AdminServerDetailPage,
   AdminServersPage,
   McpAdminRouteProvider,
@@ -99,16 +98,6 @@ export function McpCategoriesAdminPage() {
     <McpAdminClientsProvider>
       <McpAdminRouteProvider serversBasePath={MCP_ADMIN_SERVERS_BASE_PATH}>
         <AdminCategoriesPage />
-      </McpAdminRouteProvider>
-    </McpAdminClientsProvider>
-  );
-}
-
-export function McpFeaturedPage() {
-  return (
-    <McpAdminClientsProvider>
-      <McpAdminRouteProvider serversBasePath={MCP_ADMIN_SERVERS_BASE_PATH}>
-        <McpFeaturedPageBlock />
       </McpAdminRouteProvider>
     </McpAdminClientsProvider>
   );
