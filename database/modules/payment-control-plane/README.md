@@ -89,6 +89,19 @@ The `commerce_payment_intent` money columns are part of `sdkwork-payment`'s
 BIGINT minor-unit contract. Cloud Router must not declare or write its own
 decimal money columns on that table.
 
+## Money conversion boundary
+
+The public Cloud Router payment API keeps publishing decimal-major strings
+(`"9.99"`). The store converts them exactly once on write through
+`domain::payment_money::positive_major_decimal_to_minor`, binds the resulting
+BIGINT integer minor unit, and converts it back with
+`minor_to_major_decimal` on every read. The converter uses the currency's ISO
+4217 exponent (2 for CNY/USD, 0 for JPY, 3 for KWD), rejects more fractional
+digits than the currency supports, and rejects zero/negative charges. SQL never
+casts a payment money column through `::numeric` and never binds a decimal
+literal into one; `pnpm check:payment-money-units` enforces both rules, together
+with the DDL rule above.
+
 ## Organization scope
 
 `organization_id` is `NOT NULL DEFAULT '0'` (DATABASE_SPEC DB089). The platform sentinel `'0'`

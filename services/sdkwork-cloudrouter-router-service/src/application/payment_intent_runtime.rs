@@ -505,6 +505,13 @@ where
             .load_by_id(command.tenant_id.clone(), command.payment_intent_id.clone())
             .await?
             .ok_or_else(|| DomainError::not_found("payment intent was not found"))?;
+        let capture_amount_minor = command
+            .amount
+            .as_deref()
+            .map(|amount| {
+                positive_major_decimal_to_minor(amount, &intent.currency_code).map_err(money_error)
+            })
+            .transpose()?;
         let adapter = self
             .provider_registry
             .resolve(&intent.supplier_code)
@@ -522,14 +529,7 @@ where
         match adapter
             .capture_payment_intent(PaymentCapturePaymentIntentRequest {
                 payment_intent_id: Some(intent.id.clone()),
-                amount_minor: command
-                    .amount
-                    .as_deref()
-                    .map(|amount| {
-                        positive_major_decimal_to_minor(amount, &intent.currency_code)
-                            .map_err(money_error)
-                    })
-                    .transpose()?,
+                amount_minor: capture_amount_minor,
                 metadata: serde_json::Value::Null,
             })
             .await

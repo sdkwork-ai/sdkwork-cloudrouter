@@ -121,7 +121,9 @@ pub fn major_decimal_to_minor(amount: &str, currency: &str) -> Result<i64, Payme
     let mut parts = unsigned.split('.');
     let whole = parts.next().unwrap_or_default();
     let fraction = parts.next().unwrap_or("");
+    let has_fraction_separator = unsigned.contains('.');
     if parts.next().is_some()
+        || (has_fraction_separator && fraction.is_empty())
         || whole.is_empty()
         || !whole.bytes().all(|byte| byte.is_ascii_digit())
         || !fraction.bytes().all(|byte| byte.is_ascii_digit())
