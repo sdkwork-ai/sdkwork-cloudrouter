@@ -62,7 +62,7 @@ test("retired relay-external admin routes are absent from schema governance", ()
   // Prefixes that were retired as relay-external routes and have never been
   // re-owned by a host admin route. Prefixes the host has since re-created as
   // first-party admin surfaces (payments, memberships, marketing, storage,
-  // skill) are classified deliberately and are asserted below instead.
+  // skill, mcp) are classified deliberately and are asserted below instead.
   for (const retiredPrefix of [
     "/admin/catalog",
     "/admin/orders",
@@ -72,7 +72,6 @@ test("retired relay-external admin routes are absent from schema governance", ()
     "/admin/service-providers",
     "/admin/agents",
     "/admin/prompts",
-    "/admin/mcp",
     "/admin/announcement",
     "/admin/user",
     "/admin/organization",
@@ -95,7 +94,7 @@ test("retired relay-external admin routes are absent from schema governance", ()
     "/admin/monitor",
     "/admin/ratelimit",
     "/admin/skill",
-    "/admin/connector",
+    "/admin/mcp",
     "/admin/plugin",
     "/admin/agent",
     "/admin/payments",

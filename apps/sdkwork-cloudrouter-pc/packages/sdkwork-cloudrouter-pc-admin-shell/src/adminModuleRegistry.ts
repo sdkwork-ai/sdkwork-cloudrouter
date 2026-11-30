@@ -171,7 +171,7 @@ export const ADMIN_MODULES: AdminModuleDef[] = [
       '/admin/analytics',
       '/admin/pricing',
       '/admin/skill',
-      '/admin/connector',
+      '/admin/mcp',
       '/admin/plugin',
       '/admin/agent',
       '/admin/memory',
@@ -321,10 +321,10 @@ export const ADMIN_MODULE_MENUS: AdminModuleMenu[] = [
           itemBlock({ path: '/admin/skill', labelKey: 'admin.menu.skills', icon: Sparkles }),
         ]),
         groupBlock('admin.menu.home.connectorManagement', [
-          itemBlock({ path: '/admin/connector/categories', labelKey: 'admin.menu.connectors.categories', icon: FolderTree, iconColor: 'text-lobster-400' }),
+          itemBlock({ path: '/admin/mcp/categories', labelKey: 'admin.menu.connectors.categories', icon: FolderTree, iconColor: 'text-lobster-400' }),
           // Featured curation is the "featured" tab of the MCP management
           // page, not a separate sidebar destination.
-          itemBlock({ path: '/admin/connector', labelKey: 'admin.menu.connectors', icon: Cable }),
+          itemBlock({ path: '/admin/mcp', labelKey: 'admin.menu.connectors', icon: Cable }),
         ]),
         groupBlock('admin.menu.home.pluginManagement', [
           itemBlock({ path: '/admin/plugin/categories', labelKey: 'admin.menu.plugins.categories', icon: FolderTree, iconColor: 'text-lobster-400' }),

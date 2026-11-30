@@ -24,7 +24,7 @@ export const ADMIN_ROUTE_PERMISSION_HINTS: readonly AdminRoutePermissionHint[] =
   { pathPrefix: '/admin/settings', requiredPermission: 'cloudrouter.admin.access' },
   { pathPrefix: '/admin/model', requiredPermission: 'cloudrouter.admin.access' },
   { pathPrefix: '/admin/skill', requiredPermission: 'cloudrouter.admin.access' },
-  { pathPrefix: '/admin/connector', requiredPermission: 'cloudrouter.admin.access' },
+  { pathPrefix: '/admin/mcp', requiredPermission: 'cloudrouter.admin.access' },
   { pathPrefix: '/admin/plugin', requiredPermission: 'cloudrouter.admin.access' },
   { pathPrefix: '/admin/memory', requiredPermission: 'cloudrouter.admin.access' },
   { pathPrefix: '/admin/agent', requiredPermission: 'cloudrouter.admin.access' },

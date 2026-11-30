@@ -941,7 +941,7 @@ routes:
   - apps/sdkwork-cloudrouter-pc/src/App.tsx
   - apps/sdkwork-cloudrouter-pc/src/admin/cloudRouterAdminHostMount.tsx
 
-- route: /admin/connector/categories
+- route: /admin/mcp/categories
   package: '@sdkwork/cloudrouter-pc-admin-connector'
   owner: admin-control-plane
   route_scope: admin
@@ -950,12 +950,12 @@ routes:
   dependency_sdk_family: sdkwork-mcp-backend-sdk
   api_surface: backend
   operation_routes:
-  - /admin/connector/categories
+  - /admin/mcp/categories
   evidence:
   - apps/sdkwork-cloudrouter-pc/src/App.tsx
   - apps/sdkwork-cloudrouter-pc/src/admin/cloudRouterAdminHostMount.tsx
 
-- route: /admin/connector
+- route: /admin/mcp
   package: '@sdkwork/cloudrouter-pc-admin-connector'
   owner: admin-control-plane
   route_scope: admin
@@ -964,12 +964,12 @@ routes:
   dependency_sdk_family: sdkwork-mcp-backend-sdk
   api_surface: backend
   operation_routes:
-  - /admin/connector
+  - /admin/mcp
   evidence:
   - apps/sdkwork-cloudrouter-pc/src/App.tsx
   - apps/sdkwork-cloudrouter-pc/src/admin/cloudRouterAdminHostMount.tsx
 
-- route: /admin/connector/:serverKey
+- route: /admin/mcp/:serverKey
   package: '@sdkwork/cloudrouter-pc-admin-connector'
   owner: admin-control-plane
   route_scope: admin
@@ -981,7 +981,7 @@ routes:
   # The MCP admin detail surface has no separate retrieve call: it projects
   # the same `mcpAdmin.listServers` read (plus the connector/tool catalogs)
   # selected by `serverKey`, so it declares the list route as its operation.
-  - /admin/connector
+  - /admin/mcp
   evidence:
   - apps/sdkwork-cloudrouter-pc/src/App.tsx
   - apps/sdkwork-cloudrouter-pc/src/admin/cloudRouterAdminHostMount.tsx

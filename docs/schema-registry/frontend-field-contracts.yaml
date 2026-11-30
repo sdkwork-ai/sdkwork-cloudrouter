@@ -15085,17 +15085,17 @@ routes:
     dependency_sdk_family: sdkwork-skills-backend-sdk
     required_tables: []
 
-  - route: /admin/connector/categories
+  - route: /admin/mcp/categories
     dependency_owned: true
     dependency_sdk_family: sdkwork-mcp-backend-sdk
     required_tables: []
 
-  - route: /admin/connector
+  - route: /admin/mcp
     dependency_owned: true
     dependency_sdk_family: sdkwork-mcp-backend-sdk
     required_tables: []
 
-  - route: /admin/connector/:serverKey
+  - route: /admin/mcp/:serverKey
     dependency_owned: true
     dependency_sdk_family: sdkwork-mcp-backend-sdk
     required_tables: []

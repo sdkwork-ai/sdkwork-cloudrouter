@@ -30,9 +30,9 @@ import { useAssignableRoles } from '@sdkwork/cloudroutes-pc-commons';
  *
  * The MCP admin block builds detail links from
  * `useMcpAdminServersBasePath()`, so the provider below must stay in sync with
- * the host route table (`/admin/connector` plus `/admin/connector/:serverKey`).
+ * the host route table (`/admin/mcp` plus `/admin/mcp/:serverKey`).
  */
-const MCP_ADMIN_SERVERS_BASE_PATH = '/admin/connector';
+const MCP_ADMIN_SERVERS_BASE_PATH = '/admin/mcp';
 
 /**
  * Builds the MCP client inventory from the host runtime.
@@ -74,9 +74,12 @@ async function listMcpShelves(clients: MCPClients) {
  * MCP shelves live in sdkwork-mcp (`featuredShelves` with scope `mcp`) and the
  * write contract replaces a shelf's whole member set, so placing one server
  * replays the shelf's current members and appends this `server_key`.
+ *
+ * Takes the client inventory as an argument rather than reading the provider:
+ * `useMCPClients()` throws outside `MCPClientsProvider`, so this hook may only
+ * run in a descendant of the provider below.
  */
-function useMcpFeaturedShelfPort(): FeaturedShelfPort {
-  const clients = useMCPClients();
+function useMcpFeaturedShelfPort(clients: MCPClients): FeaturedShelfPort {
   return useMemo<FeaturedShelfPort>(
     () => ({
       kindLabel: 'MCP',
@@ -130,7 +133,7 @@ function useMcpFeaturedShelfPort(): FeaturedShelfPort {
 
 /**
  * Cloud Router admin-console entry for the MCP server management page
- * (MCP管理, route `/admin/connector`).
+ * (MCP管理, route `/admin/mcp`).
  *
  * This package is a thin, UI-free adapter: it binds the host runtime to the
  * admin blocks owned by sdkwork-mcp. It holds no MCP presentation, no MCP
@@ -139,33 +142,48 @@ function useMcpFeaturedShelfPort(): FeaturedShelfPort {
  * `@sdkwork/mcp-pc-admin`.
  */
 export function McpServersAdminPage() {
-  const { roles: assignableRoles } = useAssignableRoles();
-  const featuredPort = useMcpFeaturedShelfPort();
   return (
     <McpAdminClientsProvider>
       <McpAdminRouteProvider serversBasePath={MCP_ADMIN_SERVERS_BASE_PATH}>
-        <AdminServersPage
-          roleCodes={readPortalRoleCodes()}
-          assignableRoles={assignableRoles}
-          serverActions={(server) => (
-            <CuratedRowActions
-              capabilityType="mcp"
-              featured={featuredPort}
-              capability={{
-                capabilityName: server.name,
-                capabilityKey: server.server_key,
-              }}
-            />
-          )}
-        />
+        <McpServersCatalog />
       </McpAdminRouteProvider>
     </McpAdminClientsProvider>
   );
 }
 
 /**
+ * The server catalog, rendered inside the two providers above.
+ *
+ * It lives in its own component because it reads `useMCPClients()`, which only
+ * resolves below `MCPClientsProvider`: calling it in `McpServersAdminPage`
+ * itself would run before the provider mounts and throw
+ * "useMCPClients must be used within MCPClientsProvider".
+ */
+function McpServersCatalog() {
+  const { roles: assignableRoles } = useAssignableRoles();
+  const clients = useMCPClients();
+  const featuredPort = useMcpFeaturedShelfPort(clients);
+  return (
+    <AdminServersPage
+      roleCodes={readPortalRoleCodes()}
+      assignableRoles={assignableRoles}
+      serverActions={(server) => (
+        <CuratedRowActions
+          capabilityType="mcp"
+          featured={featuredPort}
+          capability={{
+            capabilityName: server.name,
+            capabilityKey: server.server_key,
+          }}
+        />
+      )}
+    />
+  );
+}
+
+/**
  * Cloud Router admin-console entry for the MCP server detail page
- * (route `/admin/connector/:serverKey`). Detail links rendered by
+ * (route `/admin/mcp/:serverKey`). Detail links rendered by
  * {@link McpServersAdminPage} resolve through the same base path.
  */
 export function McpServerDetailAdminPage() {
@@ -181,7 +199,7 @@ export function McpServerDetailAdminPage() {
 
 /**
  * Cloud Router admin-console entry for the MCP category management page
- * (MCP分类管理, route `/admin/connector/categories`).
+ * (MCP分类管理, route `/admin/mcp/categories`).
  */
 export function McpCategoriesAdminPage() {
   return (

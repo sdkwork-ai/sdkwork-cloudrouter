@@ -191,7 +191,7 @@
       "read_sources": [
         "ai_mcp_invocation"
       ],
-      "route": "/admin/connector",
+      "route": "/admin/mcp",
       "sdk_operations": [],
       "source": "../sdkwork-mcp/apps/sdkwork-mcp-pc/packages/sdkwork-mcp-pc-core/src/services/adminMcpService.ts",
       "write_tables": [
@@ -209,7 +209,7 @@
       "read_sources": [
         "ai_mcp_server"
       ],
-      "route": "/admin/connector",
+      "route": "/admin/mcp",
       "sdk_operations": [],
       "source": "../sdkwork-mcp/apps/sdkwork-mcp-pc/packages/sdkwork-mcp-pc-core/src/services/adminMcpService.ts",
       "write_tables": [
@@ -227,7 +227,7 @@
       "read_sources": [
         "ai_mcp_connector"
       ],
-      "route": "/admin/connector",
+      "route": "/admin/mcp",
       "sdk_operations": [],
       "source": "../sdkwork-mcp/apps/sdkwork-mcp-pc/packages/sdkwork-mcp-pc-core/src/services/adminMcpService.ts",
       "write_tables": [
@@ -245,7 +245,7 @@
       "read_sources": [
         "ai_mcp_server"
       ],
-      "route": "/admin/connector",
+      "route": "/admin/mcp",
       "sdk_operations": [],
       "source": "../sdkwork-mcp/apps/sdkwork-mcp-pc/packages/sdkwork-mcp-pc-core/src/services/adminMcpService.ts",
       "write_tables": [
@@ -263,7 +263,7 @@
       "read_sources": [
         "ai_mcp_server_category"
       ],
-      "route": "/admin/connector/categories",
+      "route": "/admin/mcp/categories",
       "sdk_operations": [],
       "source": "../sdkwork-mcp/apps/sdkwork-mcp-pc/packages/sdkwork-mcp-pc-core/src/services/adminMcpService.ts",
       "write_tables": []
@@ -279,7 +279,7 @@
       "read_sources": [
         "ai_mcp_connector"
       ],
-      "route": "/admin/connector",
+      "route": "/admin/mcp",
       "sdk_operations": [],
       "source": "../sdkwork-mcp/apps/sdkwork-mcp-pc/packages/sdkwork-mcp-pc-core/src/services/adminMcpService.ts",
       "write_tables": []
@@ -295,7 +295,7 @@
       "read_sources": [
         "ai_mcp_invocation"
       ],
-      "route": "/admin/connector",
+      "route": "/admin/mcp",
       "sdk_operations": [],
       "source": "../sdkwork-mcp/apps/sdkwork-mcp-pc/packages/sdkwork-mcp-pc-core/src/services/adminMcpService.ts",
       "write_tables": []
@@ -311,7 +311,7 @@
       "read_sources": [
         "ai_mcp_server"
       ],
-      "route": "/admin/connector",
+      "route": "/admin/mcp",
       "sdk_operations": [],
       "source": "../sdkwork-mcp/apps/sdkwork-mcp-pc/packages/sdkwork-mcp-pc-core/src/services/adminMcpService.ts",
       "write_tables": []
@@ -327,7 +327,7 @@
       "read_sources": [
         "ai_mcp_server"
       ],
-      "route": "/admin/connector",
+      "route": "/admin/mcp",
       "sdk_operations": [],
       "source": "../sdkwork-mcp/apps/sdkwork-mcp-pc/packages/sdkwork-mcp-pc-core/src/services/adminMcpService.ts",
       "write_tables": [
@@ -345,7 +345,7 @@
       "read_sources": [
         "ai_mcp_server_category"
       ],
-      "route": "/admin/connector/categories",
+      "route": "/admin/mcp/categories",
       "sdk_operations": [],
       "source": "../sdkwork-mcp/apps/sdkwork-mcp-pc/packages/sdkwork-mcp-pc-core/src/services/adminMcpService.ts",
       "write_tables": [
@@ -363,7 +363,7 @@
       "read_sources": [
         "ai_mcp_connector"
       ],
-      "route": "/admin/connector",
+      "route": "/admin/mcp",
       "sdk_operations": [],
       "source": "../sdkwork-mcp/apps/sdkwork-mcp-pc/packages/sdkwork-mcp-pc-core/src/services/adminMcpService.ts",
       "write_tables": [
@@ -381,7 +381,7 @@
       "read_sources": [
         "ai_mcp_prompt"
       ],
-      "route": "/admin/connector",
+      "route": "/admin/mcp",
       "sdk_operations": [],
       "source": "../sdkwork-mcp/apps/sdkwork-mcp-pc/packages/sdkwork-mcp-pc-core/src/services/adminMcpService.ts",
       "write_tables": [
@@ -399,7 +399,7 @@
       "read_sources": [
         "ai_mcp_resource"
       ],
-      "route": "/admin/connector",
+      "route": "/admin/mcp",
       "sdk_operations": [],
       "source": "../sdkwork-mcp/apps/sdkwork-mcp-pc/packages/sdkwork-mcp-pc-core/src/services/adminMcpService.ts",
       "write_tables": [
@@ -417,7 +417,7 @@
       "read_sources": [
         "ai_mcp_tool"
       ],
-      "route": "/admin/connector",
+      "route": "/admin/mcp",
       "sdk_operations": [],
       "source": "../sdkwork-mcp/apps/sdkwork-mcp-pc/packages/sdkwork-mcp-pc-core/src/services/adminMcpService.ts",
       "write_tables": [

@@ -306,8 +306,8 @@ test("admin sidebar nests skills, connectors, plugins, and agents under the AI f
   const connectorGroup = nestedGroups.find((group) => group.groupKey === "admin.menu.home.connectorManagement");
   assert.ok(connectorGroup, "connector management group must exist");
   assert.deepEqual(connectorGroup.items.map((item) => item.path), [
-    "/admin/connector/categories",
-    "/admin/connector",
+    "/admin/mcp/categories",
+    "/admin/mcp",
   ]);
 
   const pluginGroup = nestedGroups.find((group) => group.groupKey === "admin.menu.home.pluginManagement");
@@ -383,7 +383,7 @@ test("admin sidebar nests skills, connectors, plugins, and agents under the AI f
   // module switcher keeps the four groups inside the same admin module.
   const homeModule = ADMIN_MODULES.find((module) => module.id === "home");
   assert.ok(homeModule, "home module must exist");
-  for (const prefix of ["/admin/skill", "/admin/connector", "/admin/plugin", "/admin/agent", "/admin/collection"]) {
+  for (const prefix of ["/admin/skill", "/admin/mcp", "/admin/plugin", "/admin/agent", "/admin/collection"]) {
     assert.ok(
       homeModule.pathPrefixes.includes(prefix),
       `home module must claim ${prefix}`,
