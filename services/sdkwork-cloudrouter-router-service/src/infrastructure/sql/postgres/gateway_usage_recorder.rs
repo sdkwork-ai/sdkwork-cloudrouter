@@ -245,7 +245,7 @@ WHERE cloudrouter_rating_decision.idempotency_key IS NOT DISTINCT FROM excluded.
   AND cloudrouter_rating_decision.billing_components = excluded.billing_components
   AND cloudrouter_rating_decision.pricing_snapshot = excluded.pricing_snapshot
   AND cloudrouter_rating_decision.pricing_layer IS NOT DISTINCT FROM excluded.pricing_layer
-RETURNING id, decision_status, billability
+RETURNING id, decision_status, pricing_layer, billability
 "#;
 
 const UPSERT_CHARGE_LINE: &str = r#"
@@ -1675,6 +1675,27 @@ mod tests {
             assert_eq!(
                 placeholders, binds,
                 "{constant} declares ${placeholders} placeholders but the builder binds {binds} parameters"
+            );
+        }
+    }
+
+    /// `PersistedRatingDecisionRow` decodes by column name, so a `RETURNING`
+    /// projection that omits one of its fields fails every rating-decision
+    /// write at runtime with `ColumnNotFound`, dead-letters the usage fact and
+    /// latches readiness at 503. The placeholder guard above cannot see this,
+    /// so pin the projection itself.
+    #[test]
+    fn rating_decision_returning_projects_every_persisted_column() {
+        let returning = UPSERT_RATING_DECISION
+            .split("RETURNING")
+            .nth(1)
+            .expect("UPSERT_RATING_DECISION must project the persisted row");
+        for column in ["id", "decision_status", "pricing_layer", "billability"] {
+            assert!(
+                returning
+                    .split(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+                    .any(|token| token == column),
+                "UPSERT_RATING_DECISION RETURNING must project `{column}`"
             );
         }
     }
