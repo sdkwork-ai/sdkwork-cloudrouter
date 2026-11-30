@@ -107,7 +107,7 @@
       "engine": "postgres",
       "reversible": "true",
       "rollback": "down-migration",
-      "transactional": "false",
+      "transactional": "true",
       "lock": "share-update-exclusive",
       "lock_timeout": "2s",
       "statement_timeout": "0"
