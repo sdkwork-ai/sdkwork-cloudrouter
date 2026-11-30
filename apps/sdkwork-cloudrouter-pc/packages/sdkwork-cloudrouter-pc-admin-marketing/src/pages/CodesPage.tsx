@@ -68,17 +68,19 @@ function readPromotionCodeStockNo(
  * 券码使用状态文案。
  *
  * 后端把「是否已被使用」总结为闭集 `unclaimed | claimed | used`：未领取、
- * 已领取但未使用、已使用。空值按未领取处理，保证运维在旧数据上也能读到确定文案，
- * 而不是一个空白单元格。
+ * 已领取但未使用、已使用。缺失或集合外的值返回 `undefined`：单元格回退空值占位，
+ * 而不是把未知状态说成「未领取」，避免旧版后端缺字段时误导运营。
  */
-function promotionCodeUsageLabel(value: unknown, t: MarketingTranslate): string {
+function promotionCodeUsageLabel(value: unknown, t: MarketingTranslate): string | undefined {
   switch (String(value ?? '').trim().toLowerCase()) {
     case 'used':
       return t('admin.marketing.promotions.codes.usage.used', 'Used');
     case 'claimed':
       return t('admin.marketing.promotions.codes.usage.claimed', 'Claimed');
-    default:
+    case 'unclaimed':
       return t('admin.marketing.promotions.codes.usage.unclaimed', 'Unclaimed');
+    default:
+      return undefined;
   }
 }
 
@@ -511,9 +513,12 @@ export function CodesPage() {
       label: t('admin.col.usageStatus', 'Usage Status'),
       render: (value) => {
         const raw = String(value ?? '').trim().toLowerCase();
+        if (!raw) {
+          return MARKETING_EMPTY_VALUE;
+        }
         return (
           <MarketingStatusBadge
-            status={raw || 'unclaimed'}
+            status={raw}
             domain="userCoupon"
             label={promotionCodeUsageLabel(raw, t)}
           />

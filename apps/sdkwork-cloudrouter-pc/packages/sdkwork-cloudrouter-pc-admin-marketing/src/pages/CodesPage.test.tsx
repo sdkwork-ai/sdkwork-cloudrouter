@@ -14,7 +14,7 @@
 // @vitest-environment jsdom
 
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   backendDisablePromotionCode,
@@ -183,7 +183,7 @@ describe('CodesPage list columns', () => {
     expect(usedAtCell.textContent).toMatch(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}/u);
   });
 
-  it('falls back to unclaimed when an older list response has no usage status', async () => {
+  it('shows an empty value instead of assuming unclaimed when the list has no usage status', async () => {
     vi.mocked(backendPromotionCodesList).mockResolvedValue({
       items: [{ ...codeRow, usageStatus: undefined, usedAt: undefined }],
       pageInfo,
@@ -191,7 +191,13 @@ describe('CodesPage list columns', () => {
     render(<CodesPage />);
 
     await screen.findByText(MASKED_CODE);
-    expect(screen.getByText('Unclaimed')).toBeInTheDocument();
+    const headers = screen.getAllByRole('columnheader').map((header) => header.textContent);
+    const usageIndex = headers.indexOf('Usage Status');
+    expect(usageIndex).toBeGreaterThan(-1);
+    const dataRow = screen.getAllByRole('row')[1];
+    expect(within(dataRow).getAllByRole('cell')[usageIndex]).toHaveTextContent('—');
+    // 旧版后端缺字段时不得把未知状态说成「未领取」。
+    expect(screen.queryByText('Unclaimed')).not.toBeInTheDocument();
   });
 
   it('exports the merged numbers and the usage state to CSV', async () => {
