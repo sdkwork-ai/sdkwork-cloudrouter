@@ -1,11 +1,15 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Ban, Copy, Eye, Loader2, RotateCcw, X } from 'lucide-react';
 import { ConfirmDialog, copyTextToClipboard, resolveProblemMessage } from '@sdkwork/cloudroutes-pc-commons';
 import type { ApiRecord } from '@sdkwork/cloudroutes-pc-commons/runtime';
 import { MarketingStatusBadge } from '../components/MarketingDrawer';
 import { MarketingInlineAlert } from '../components/MarketingInlineAlert';
-import { MarketingListView, type MarketingColumn } from '../components/MarketingListView';
+import {
+  MarketingListView,
+  type MarketingColumn,
+  type MarketingLoadParams,
+} from '../components/MarketingListView';
 import {
   MarketingIconActionButton,
   MarketingTableActions,
@@ -130,6 +134,9 @@ interface CodeActionError {
   traceId: string | null;
 }
 
+/** 列表「使用状态」筛选值：空串表示不筛选，其余为后端闭集。 */
+type PromotionCodeUsageFilter = '' | 'unclaimed' | 'claimed' | 'used';
+
 export function CodesPage() {
   const { t } = useTranslation();
   const { offerNames, stockNames } = usePromotionReferences();
@@ -153,6 +160,7 @@ export function CodesPage() {
   const [reissuePageError, setReissuePageError] = useState<CodeActionError | null>(null);
   const [reissueNotice, setReissueNotice] = useState<string | null>(null);
   const [isReissuing, setIsReissuing] = useState(false);
+  const [usageStatus, setUsageStatus] = useState<PromotionCodeUsageFilter>('');
   const revealPanelRef = useRef<HTMLElement>(null);
   const revealButtonRefs = useRef(new Map<string, HTMLButtonElement>());
   const revealTitleId = useId();
@@ -164,6 +172,38 @@ export function CodesPage() {
   const reissueCodeFieldId = useId();
   const reissueCodeHintId = useId();
   const reissueCodeErrorId = useId();
+
+  // 生成 SDK 的入参是 `usageStatus`（wire `usage_status`）；空串表示不过滤，
+  // 因此只在有值时下发该键。
+  const loadCodes = useMemo(
+    () => (params: MarketingLoadParams) =>
+      backendPromotionCodesList({
+        ...params,
+        ...(usageStatus ? { usageStatus } : {}),
+      }),
+    [usageStatus],
+  );
+
+  // 该节点必须 memo：身份变化即“筛选条件变化”，列表据此回到第 1 页并重新拉取。
+  const usageStatusFilter = useMemo(() => (
+    <select
+      value={usageStatus}
+      onChange={(event) => setUsageStatus(event.target.value as PromotionCodeUsageFilter)}
+      aria-label={t('admin.marketing.promotions.codes.usageFilter', 'Filter by usage status')}
+      className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-700 focus:border-lobster-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-lobster-500 dark:border-white/10 dark:bg-white/5 dark:text-slate-200"
+    >
+      <option value="">{t('admin.marketing.promotions.allUsageStatuses', 'All usage states')}</option>
+      <option value="unclaimed">
+        {t('admin.marketing.promotions.codes.usage.unclaimed', 'Unclaimed')}
+      </option>
+      <option value="claimed">
+        {t('admin.marketing.promotions.codes.usage.claimed', 'Claimed')}
+      </option>
+      <option value="used">
+        {t('admin.marketing.promotions.codes.usage.used', 'Used')}
+      </option>
+    </select>
+  ), [usageStatus, t]);
 
   const openDisableDialog = (record: ApiRecord) => {
     setRevealError(null);
@@ -539,9 +579,10 @@ export function CodesPage() {
       <MarketingListView
         title={t('admin.marketing.promotions.promotionCodes.title', 'Code Query')}
         description={t('admin.marketing.promotions.promotionCodes.desc', 'Unified coupon code query across all pre-generated pools. Click a masked code to copy its full value; each copy is recorded in the audit log.')}
-        load={backendPromotionCodesList}
+        load={loadCodes}
         columns={columns}
         showStatusFilter
+        extraFilters={usageStatusFilter}
         searchPlaceholder={t('admin.marketing.promotions.codes.search', 'Search by code or code no')}
         exportable
         exportFileName="codes.csv"

@@ -177,7 +177,13 @@ describe('CodesPage list columns', () => {
     render(<CodesPage />);
 
     await screen.findByText(MASKED_CODE);
-    expect(screen.getByText('Used')).toBeInTheDocument();
+    const headers = screen.getAllByRole('columnheader').map((header) => header.textContent);
+    const usageIndex = headers.indexOf('Usage Status');
+    expect(usageIndex).toBeGreaterThan(-1);
+    const dataRow = screen.getAllByRole('row')[1];
+    // 使用状态列显示后端返回的 used；筛选下拉里也有同文案的选项，必须按单元格断言。
+    const usageCell = within(dataRow).getAllByRole('cell')[usageIndex];
+    expect(usageCell).toHaveTextContent('Used');
     // 时间列统一格式化，完整原文保留在 title 中。
     const usedAtCell = screen.getByTitle('2026-11-30 09:15:00');
     expect(usedAtCell.textContent).toMatch(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}/u);
@@ -195,9 +201,10 @@ describe('CodesPage list columns', () => {
     const usageIndex = headers.indexOf('Usage Status');
     expect(usageIndex).toBeGreaterThan(-1);
     const dataRow = screen.getAllByRole('row')[1];
-    expect(within(dataRow).getAllByRole('cell')[usageIndex]).toHaveTextContent('—');
+    const usageCell = within(dataRow).getAllByRole('cell')[usageIndex];
+    expect(usageCell).toHaveTextContent('—');
     // 旧版后端缺字段时不得把未知状态说成「未领取」。
-    expect(screen.queryByText('Unclaimed')).not.toBeInTheDocument();
+    expect(within(usageCell).queryByText('Unclaimed')).not.toBeInTheDocument();
   });
 
   it('exports the merged numbers and the usage state to CSV', async () => {
@@ -215,6 +222,29 @@ describe('CodesPage list columns', () => {
     await waitFor(() => expect(exportedCsv).toHaveLength(1));
     expect(exportedCsv[0]).toContain('"STK-1 / CN-1"');
     expect(exportedCsv[0]).toContain('"claimed"');
+  });
+
+  it('filters the list by usage status and drops the filter when cleared', async () => {
+    render(<CodesPage />);
+
+    await screen.findByText(MASKED_CODE);
+    const filter = screen.getByLabelText('Filter by usage status');
+
+    fireEvent.change(filter, { target: { value: 'used' } });
+    await waitFor(() =>
+      expect(backendPromotionCodesList).toHaveBeenCalledWith(
+        expect.objectContaining({ page: 1, usageStatus: 'used' }),
+      ),
+    );
+
+    fireEvent.change(filter, { target: { value: '' } });
+    await waitFor(() => {
+      const lastParams = vi.mocked(backendPromotionCodesList).mock.calls.at(-1)?.[0] as
+        | Record<string, unknown>
+        | undefined;
+      // 空选表示“全部”，请求里不能出现空的 usage_status 键。
+      expect(lastParams).not.toHaveProperty('usageStatus');
+    });
   });
 });
 
