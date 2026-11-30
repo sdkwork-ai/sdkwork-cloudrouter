@@ -130,7 +130,7 @@ async fn shorten_active_session_expiry(
     session_ttl_days: u32,
 ) -> Result<(), sqlx::Error> {
     let ttl_days = i32::try_from(session_ttl_days).unwrap_or(i32::MAX);
-    sqlx::query(
+    let affected = sqlx::query(
         r#"
         UPDATE iam_session
            SET expires_at = LEAST(
@@ -147,7 +147,18 @@ async fn shorten_active_session_expiry(
     .bind(current_timestamp_string())
     .bind(ttl_days)
     .execute(pool)
-    .await?;
+    .await?
+    .rows_affected();
+    if affected > 0 {
+        // Operators need a positive signal that an existing-session lifetime
+        // tightening actually took effect (and how many sessions it covered).
+        tracing::info!(
+            tenant_id,
+            affected,
+            session_ttl_days,
+            "shortened active login sessions to the new auth-settings lifetime"
+        );
+    }
     Ok(())
 }
 

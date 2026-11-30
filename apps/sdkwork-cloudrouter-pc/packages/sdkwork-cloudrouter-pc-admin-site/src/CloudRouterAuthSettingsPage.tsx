@@ -263,7 +263,7 @@ export function CloudRouterAuthSettingsPage() {
               />
               <NumberField
                 label={t('admin.authSettings.fields.sessionTtlDays')}
-                hint={t('admin.authSettings.hints.sessionTtlDays')}
+                hint={t('admin.authSettings.hints.sessionTtlDays', { max: form.sessionTtlDaysMax })}
                 min={MIN_SESSION_TTL_DAYS}
                 max={form.sessionTtlDaysMax}
                 value={form.sessionTtlDays}
@@ -814,6 +814,7 @@ function NumberField({
       </label>
       <input
         type="number"
+        aria-label={label}
         inputMode="numeric"
         min={min}
         max={max}
