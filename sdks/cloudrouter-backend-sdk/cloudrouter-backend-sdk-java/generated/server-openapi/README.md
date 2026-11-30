@@ -35,7 +35,7 @@ public class Main {
 client.setAccessToken("your-access-token");
 
         // Use the SDK
-        ChannelGroupsListResult result = client.getAi().channelGroupsList();
+        PluginCategoriesListResult result = client.getAi().pluginCategoriesList();
         System.out.println(result);
     }
 }
@@ -62,41 +62,88 @@ client.getHttpClient().setHeader("X-Custom-Header", "value");
 ## API Modules
 
 - `client.getAi()` - ai API
-- `client.getIntegration()` - integration API
-- `client.getSites()` - sites API
+- `client.getBilling()` - billing API
 - `client.getSystem()` - system API
+- `client.getPayments()` - payments API
+- `client.getPricing()` - pricing API
+- `client.getRecharges()` - recharges API
+- `client.getStorage()` - storage API
 
 ## Usage Examples
 
 ### ai
 
 ```java
-// List
-ChannelGroupsListResult result = client.getAi().channelGroupsList();
+// List plugin categories
+PluginCategoriesListResult result = client.getAi().pluginCategoriesList();
 System.out.println(result);
 ```
 
-### integration
+### billing
 
 ```java
-// List
-ChannelsListResult result = client.getIntegration().channelsList();
-System.out.println(result);
-```
-
-### sites
-
-```java
-// List
-SiteCatalogListResult result = client.getSites().siteCatalogList();
+// List recharge records
+Map<String, Object> params = new LinkedHashMap<>();
+params.put("page", 1);
+params.put("page_size", 2);
+RechargeRecordsListResult result = client.getBilling().rechargeRecordsList(params);
 System.out.println(result);
 ```
 
 ### system
 
 ```java
+// List overview
+OverviewRetrieveResult result = client.getSystem().overviewRetrieve();
+System.out.println(result);
+```
+
+### payments
+
+```java
+// Backend payments providers list
+Map<String, Object> params = new LinkedHashMap<>();
+params.put("page", 1);
+params.put("page_size", 2);
+params.put("status", "active");
+params.put("provider_code", "wechat_pay");
+ProvidersListResult result = client.getPayments().providersList(params);
+System.out.println(result);
+```
+
+### pricing
+
+```java
+// List pricing default regions
+Map<String, Object> params = new LinkedHashMap<>();
+params.put("q", "q");
+params.put("page", 2);
+params.put("page_size", 3);
+DefaultRegionsListResult result = client.getPricing().defaultRegionsList(params);
+System.out.println(result);
+```
+
+### recharges
+
+```java
 // Retrieve
-AuthSettingsRetrieveResult result = client.getSystem().authSettingsRetrieve();
+SettingsRetrieveResult result = client.getRecharges().settingsRetrieve();
+System.out.println(result);
+```
+
+### storage
+
+```java
+// Backend storage default buckets list
+Map<String, Object> params = new LinkedHashMap<>();
+params.put("cursor", "cursor");
+params.put("page_size", 2);
+params.put("status", "status");
+params.put("logical_scope", "logical-scope");
+params.put("scope_type", "scope-type");
+params.put("scope_id", "1");
+params.put("run_type", "run-type");
+DefaultBucketsListResult result = client.getStorage().defaultBucketsList(params);
 System.out.println(result);
 ```
 
@@ -104,7 +151,7 @@ System.out.println(result);
 
 ```java
 try {
-    ChannelGroupsListResult result = client.getAi().channelGroupsList();
+    PluginCategoriesListResult result = client.getAi().pluginCategoriesList();
     System.out.println(result);
 } catch (Exception e) {
     System.err.println("Error: " + e.getMessage());

@@ -20,7 +20,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     client.set_auth_token("your-auth-token");
 client.set_access_token("your-access-token");
 
-    let result = client.ai().channel_groups_list().await?;
+    let result = client.ai().plugin_categories_list().await?;
     println!("{result:?}");
     Ok(())
 }
@@ -44,41 +44,92 @@ client.set_header("X-Custom-Header", "value");
 ## API Modules
 
 - `client.ai()` - ai API
-- `client.integration()` - integration API
-- `client.sites()` - sites API
+- `client.billing()` - billing API
 - `client.system()` - system API
+- `client.payments()` - payments API
+- `client.pricing()` - pricing API
+- `client.recharges()` - recharges API
+- `client.storage()` - storage API
 
 ## Usage Examples
 
 ### ai
 
 ```rust
-// List
-let result = client.ai().channel_groups_list().await?;
+// List plugin categories
+let result = client.ai().plugin_categories_list().await?;
 println!("{result:?}");
 ```
 
-### integration
+### billing
 
 ```rust
-// List
-let result = client.integration().channels_list().await?;
-println!("{result:?}");
-```
-
-### sites
-
-```rust
-// List
-let result = client.sites().site_catalog_list().await?;
+use std::collections::HashMap;
+// List recharge records
+let mut query = HashMap::new();
+query.insert("page".to_string(), serde_json::json!(1));
+query.insert("page_size".to_string(), serde_json::json!(2));
+let result = client.billing().recharge_records_list(Some(&query)).await?;
 println!("{result:?}");
 ```
 
 ### system
 
 ```rust
+// List overview
+let result = client.system().overview_retrieve().await?;
+println!("{result:?}");
+```
+
+### payments
+
+```rust
+use std::collections::HashMap;
+// Backend payments providers list
+let mut query = HashMap::new();
+query.insert("page".to_string(), serde_json::json!(1));
+query.insert("page_size".to_string(), serde_json::json!(2));
+query.insert("status".to_string(), serde_json::json!("active"));
+query.insert("provider_code".to_string(), serde_json::json!("wechat_pay"));
+let result = client.payments().providers_list(Some(&query)).await?;
+println!("{result:?}");
+```
+
+### pricing
+
+```rust
+use std::collections::HashMap;
+// List pricing default regions
+let mut query = HashMap::new();
+query.insert("q".to_string(), serde_json::json!("q"));
+query.insert("page".to_string(), serde_json::json!(2));
+query.insert("page_size".to_string(), serde_json::json!(3));
+let result = client.pricing().default_regions_list(Some(&query)).await?;
+println!("{result:?}");
+```
+
+### recharges
+
+```rust
 // Retrieve
-let result = client.system().auth_settings_retrieve().await?;
+let result = client.recharges().settings_retrieve().await?;
+println!("{result:?}");
+```
+
+### storage
+
+```rust
+use std::collections::HashMap;
+// Backend storage default buckets list
+let mut query = HashMap::new();
+query.insert("cursor".to_string(), serde_json::json!("cursor"));
+query.insert("page_size".to_string(), serde_json::json!(2));
+query.insert("status".to_string(), serde_json::json!("status"));
+query.insert("logical_scope".to_string(), serde_json::json!("logical-scope"));
+query.insert("scope_type".to_string(), serde_json::json!("scope-type"));
+query.insert("scope_id".to_string(), serde_json::json!("1"));
+query.insert("run_type".to_string(), serde_json::json!("run-type"));
+let result = client.storage().default_buckets_list(Some(&query)).await?;
 println!("{result:?}");
 ```
 
@@ -91,7 +142,7 @@ use cloudrouter_backend_sdk::{SdkworkBackendClient, SdkworkConfig};
 let client = SdkworkBackendClient::new(SdkworkConfig::new("http://localhost:18081"))?;
 
 let outcome: Result<(), _> = async {
-    client.ai().channel_groups_list().await?;
+    client.ai().plugin_categories_list().await?;
     Ok(())
 }.await;
 

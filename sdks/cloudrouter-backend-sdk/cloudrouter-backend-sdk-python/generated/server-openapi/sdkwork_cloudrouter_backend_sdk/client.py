@@ -1,8 +1,11 @@
 from .http_client import HttpClient, SdkConfig
 from .api.ai import AiApi
-from .api.integration import IntegrationApi
-from .api.sites import SitesApi
+from .api.billing import BillingApi
 from .api.system import SystemApi
+from .api.payments import PaymentsApi
+from .api.pricing import PricingApi
+from .api.recharges import RechargesApi
+from .api.storage import StorageApi
 
 
 class SdkworkBackendClient:
@@ -11,15 +14,21 @@ class SdkworkBackendClient:
     def __init__(self, config: SdkConfig):
         self._client = HttpClient(config)
         self.ai: AiApi
-        self.integration: IntegrationApi
-        self.sites: SitesApi
+        self.billing: BillingApi
         self.system: SystemApi
+        self.payments: PaymentsApi
+        self.pricing: PricingApi
+        self.recharges: RechargesApi
+        self.storage: StorageApi
 
         # Initialize API modules
         self.ai = AiApi(self._client)
-        self.integration = IntegrationApi(self._client)
-        self.sites = SitesApi(self._client)
+        self.billing = BillingApi(self._client)
         self.system = SystemApi(self._client)
+        self.payments = PaymentsApi(self._client)
+        self.pricing = PricingApi(self._client)
+        self.recharges = RechargesApi(self._client)
+        self.storage = StorageApi(self._client)
     def set_auth_token(self, token: str) -> 'SdkworkBackendClient':
         """Set auth token for authentication."""
         self._client.set_auth_token(token)

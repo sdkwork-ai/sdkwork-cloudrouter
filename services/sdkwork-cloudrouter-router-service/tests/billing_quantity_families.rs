@@ -30,6 +30,7 @@ use serde_json::{json, Value};
 
 fn subject() -> InvocationSubject {
     InvocationSubject {
+        session_usage_attribution: None,
         auth_type: InvocationAuthType::GatewayApiKey,
         api_key_id: Some(1),
         api_key_name_snapshot: None,

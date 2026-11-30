@@ -3,7 +3,7 @@ use std::sync::Arc;
 use crate::api::paths::app_path;
 use crate::api::paths::append_query_string;
 use crate::http::{SdkworkError, SdkworkHttpClient};
-use crate::models::{ChannelGroupsListResult, DashboardOverviewRetrieveResult, GatewayTracesListResult, ModelRankingsListResult, ModelVendorsListResult, ModelsListResult, RoutingApiKeysListResult, RoutingChannelsListResult, RoutingRequestTracesListResult, RoutingUsageListResult, UsageLogsListResult};
+use crate::models::{AppRoutingAccountGroupListResponse, AppRoutingApiKeyListResponse, AppRoutingModelGroupCatalog, AppRoutingModelGroupDefaultRequest, AppRoutingModelGroupDefaultSetResponse, AppRoutingModelGroupDefaults, AppRoutingModelGroups, AppRoutingRequestTraceListResponse, AppRoutingUsageSnapshot, DashboardOverviewResponse, GatewayTracesPage, NoData, OfficialPricingCatalogResponse, SettlementsDashboardSnapshot, UsageLogsResponse};
 
 #[derive(Clone)]
 pub struct AiApi {
@@ -15,87 +15,140 @@ impl AiApi {
         Self { client }
     }
 
-    /// List
-    pub async fn channel_groups_list(&self) -> Result<ChannelGroupsListResult, SdkworkError> {
-        let path = app_path(&"/ai/channel_groups".to_string());
+    /// Resolve console hardware agents
+    pub async fn agents_list(&self) -> Result<NoData, SdkworkError> {
+        let path = app_path(&"/ai/agents".to_string());
         self.client.get(&path, None, None).await
     }
 
-    /// Retrieve
-    pub async fn dashboard_overview_retrieve(&self) -> Result<DashboardOverviewRetrieveResult, SdkworkError> {
-        let path = app_path(&"/ai/dashboard/overview".to_string());
-        self.client.get(&path, None, None).await
-    }
-
-    /// List
-    pub async fn gateway_traces_list(&self) -> Result<GatewayTracesListResult, SdkworkError> {
-        let path = app_path(&"/ai/gateway/traces".to_string());
-        self.client.get(&path, None, None).await
-    }
-
-    /// List
-    pub async fn model_rankings_list(&self, rank_scope: Option<&str>, vendor_code: Option<&str>, modality: Option<&str>, q: Option<&str>, page_size: Option<i64>) -> Result<ModelRankingsListResult, SdkworkError> {
+    /// List dashboard overview
+    pub async fn dashboard_overview_retrieve(&self, time_range: Option<&str>, start_time: Option<&str>, end_time: Option<&str>) -> Result<DashboardOverviewResponse, SdkworkError> {
         let query = build_query_string(&[
-            QueryParameterSpec::new("rank_scope", rank_scope, "form", true, false, None),
-            QueryParameterSpec::new("vendor_code", vendor_code, "form", true, false, None),
-            QueryParameterSpec::new("modality", modality, "form", true, false, None),
+            QueryParameterSpec::new("time_range", time_range, "form", true, false, None),
+            QueryParameterSpec::new("start_time", start_time, "form", true, false, None),
+            QueryParameterSpec::new("end_time", end_time, "form", true, false, None),
+        ]);
+        let path = append_query_string(app_path(&"/ai/dashboard/overview".to_string()), &query);
+        self.client.get(&path, None, None).await
+    }
+
+    /// List traces
+    pub async fn gateway_traces_list(&self, cursor: Option<&str>, page_size: Option<i64>, q: Option<&str>) -> Result<GatewayTracesPage, SdkworkError> {
+        let query = build_query_string(&[
+            QueryParameterSpec::new("cursor", cursor, "form", true, false, None),
+            QueryParameterSpec::new("page_size", page_size, "form", true, false, None),
             QueryParameterSpec::new("q", q, "form", true, false, None),
+        ]);
+        let path = append_query_string(app_path(&"/ai/gateway/traces".to_string()), &query);
+        self.client.get(&path, None, None).await
+    }
+
+    /// List official pricing rates
+    pub async fn pricing_rates_list(&self, category: Option<&str>, q: Option<&str>, vendor_code: Option<&str>, region_code: Option<&str>, meter_code: Option<&str>, currency_code: Option<&str>, page: Option<i64>, page_size: Option<i64>) -> Result<OfficialPricingCatalogResponse, SdkworkError> {
+        let query = build_query_string(&[
+            QueryParameterSpec::new("category", category, "form", true, false, None),
+            QueryParameterSpec::new("q", q, "form", true, false, None),
+            QueryParameterSpec::new("vendor_code", vendor_code, "form", true, false, None),
+            QueryParameterSpec::new("region_code", region_code, "form", true, false, None),
+            QueryParameterSpec::new("meter_code", meter_code, "form", true, false, None),
+            QueryParameterSpec::new("currency_code", currency_code, "form", true, false, None),
+            QueryParameterSpec::new("page", page, "form", true, false, None),
             QueryParameterSpec::new("page_size", page_size, "form", true, false, None),
         ]);
-        let path = append_query_string(app_path(&"/ai/model_rankings".to_string()), &query);
+        let path = append_query_string(app_path(&"/ai/pricing/rates".to_string()), &query);
         self.client.get(&path, None, None).await
     }
 
-    /// List
-    pub async fn model_vendors_list(&self) -> Result<ModelVendorsListResult, SdkworkError> {
-        let path = app_path(&"/ai/model_vendors".to_string());
-        self.client.get(&path, None, None).await
-    }
-
-    /// List
-    pub async fn models_list(&self, page: Option<i64>, page_size: Option<i64>, q: Option<&str>, billing_meter: Option<&str>, vendor_codes: Option<&[String]>, modalities: Option<&[String]>, capabilities: Option<&[String]>, categories: Option<&[String]>, groups: Option<&[String]>) -> Result<ModelsListResult, SdkworkError> {
+    /// List routing account groups
+    pub async fn routing_account_groups_list(&self, page: Option<i64>, page_size: Option<i64>, q: Option<&str>) -> Result<AppRoutingAccountGroupListResponse, SdkworkError> {
         let query = build_query_string(&[
             QueryParameterSpec::new("page", page, "form", true, false, None),
             QueryParameterSpec::new("page_size", page_size, "form", true, false, None),
             QueryParameterSpec::new("q", q, "form", true, false, None),
-            QueryParameterSpec::new("billing_meter", billing_meter, "form", true, false, None),
-            QueryParameterSpec::new("vendor_codes", vendor_codes, "form", false, false, None),
-            QueryParameterSpec::new("modalities", modalities, "form", false, false, None),
-            QueryParameterSpec::new("capabilities", capabilities, "form", false, false, None),
-            QueryParameterSpec::new("categories", categories, "form", false, false, None),
-            QueryParameterSpec::new("groups", groups, "form", false, false, None),
         ]);
-        let path = append_query_string(app_path(&"/ai/models".to_string()), &query);
+        let path = append_query_string(app_path(&"/ai/routing/account_groups".to_string()), &query);
         self.client.get(&path, None, None).await
     }
 
-    /// List
-    pub async fn routing_api_keys_list(&self) -> Result<RoutingApiKeysListResult, SdkworkError> {
-        let path = app_path(&"/ai/routing/api_keys".to_string());
+    /// List routing API keys
+    pub async fn routing_api_keys_list(&self, page: Option<i64>, page_size: Option<i64>, q: Option<&str>) -> Result<AppRoutingApiKeyListResponse, SdkworkError> {
+        let query = build_query_string(&[
+            QueryParameterSpec::new("page", page, "form", true, false, None),
+            QueryParameterSpec::new("page_size", page_size, "form", true, false, None),
+            QueryParameterSpec::new("q", q, "form", true, false, None),
+        ]);
+        let path = append_query_string(app_path(&"/ai/routing/api_keys".to_string()), &query);
         self.client.get(&path, None, None).await
     }
 
-    /// List
-    pub async fn routing_channels_list(&self) -> Result<RoutingChannelsListResult, SdkworkError> {
-        let path = app_path(&"/ai/routing/channels".to_string());
+    /// List model group catalog
+    pub async fn routing_model_group_catalog_retrieve(&self, modality: Option<&str>, vendor_code: Option<&str>) -> Result<AppRoutingModelGroupCatalog, SdkworkError> {
+        let query = build_query_string(&[
+            QueryParameterSpec::new("modality", modality, "form", true, false, None),
+            QueryParameterSpec::new("vendor_code", vendor_code, "form", true, false, None),
+        ]);
+        let path = append_query_string(app_path(&"/ai/routing/model_group_catalog".to_string()), &query);
         self.client.get(&path, None, None).await
     }
 
-    /// List
-    pub async fn routing_request_traces_list(&self) -> Result<RoutingRequestTracesListResult, SdkworkError> {
-        let path = app_path(&"/ai/routing/request_traces".to_string());
+    /// List model group defaults
+    pub async fn routing_model_group_defaults_retrieve(&self) -> Result<AppRoutingModelGroupDefaults, SdkworkError> {
+        let path = app_path(&"/ai/routing/model_group_defaults".to_string());
         self.client.get(&path, None, None).await
     }
 
-    /// List
-    pub async fn routing_usage_list(&self) -> Result<RoutingUsageListResult, SdkworkError> {
+    /// Set model group default
+    pub async fn routing_model_group_defaults_update(&self, body: &AppRoutingModelGroupDefaultRequest) -> Result<AppRoutingModelGroupDefaultSetResponse, SdkworkError> {
+        let path = app_path(&"/ai/routing/model_group_defaults".to_string());
+        self.client.put(&path, Some(body), None, None, Some("application/json")).await
+    }
+
+    /// List model groups
+    pub async fn routing_model_groups_retrieve(&self, model: &str) -> Result<AppRoutingModelGroups, SdkworkError> {
+        let query = build_query_string(&[
+            QueryParameterSpec::new("model", model, "form", true, false, None),
+        ]);
+        let path = append_query_string(app_path(&"/ai/routing/model_groups".to_string()), &query);
+        self.client.get(&path, None, None).await
+    }
+
+    /// List routing request traces
+    pub async fn routing_request_traces_list(&self, cursor: Option<&str>, page_size: Option<i64>, q: Option<&str>) -> Result<AppRoutingRequestTraceListResponse, SdkworkError> {
+        let query = build_query_string(&[
+            QueryParameterSpec::new("cursor", cursor, "form", true, false, None),
+            QueryParameterSpec::new("page_size", page_size, "form", true, false, None),
+            QueryParameterSpec::new("q", q, "form", true, false, None),
+        ]);
+        let path = append_query_string(app_path(&"/ai/routing/request_traces".to_string()), &query);
+        self.client.get(&path, None, None).await
+    }
+
+    /// List routing usage
+    pub async fn routing_usage_retrieve(&self) -> Result<AppRoutingUsageSnapshot, SdkworkError> {
         let path = app_path(&"/ai/routing/usage".to_string());
         self.client.get(&path, None, None).await
     }
 
-    /// List
-    pub async fn usage_logs_list(&self) -> Result<UsageLogsListResult, SdkworkError> {
-        let path = app_path(&"/ai/usage/logs".to_string());
+    /// List settlements dashboard
+    pub async fn settlements_dashboard_retrieve(&self, year: Option<&str>) -> Result<SettlementsDashboardSnapshot, SdkworkError> {
+        let query = build_query_string(&[
+            QueryParameterSpec::new("year", year, "form", true, false, None),
+        ]);
+        let path = append_query_string(app_path(&"/ai/settlements/dashboard".to_string()), &query);
+        self.client.get(&path, None, None).await
+    }
+
+    /// List logs
+    pub async fn usage_logs_list(&self, cursor: Option<&str>, page_size: Option<i64>, q: Option<&str>, status: Option<&str>, start_time: Option<&str>, end_time: Option<&str>) -> Result<UsageLogsResponse, SdkworkError> {
+        let query = build_query_string(&[
+            QueryParameterSpec::new("cursor", cursor, "form", true, false, None),
+            QueryParameterSpec::new("page_size", page_size, "form", true, false, None),
+            QueryParameterSpec::new("q", q, "form", true, false, None),
+            QueryParameterSpec::new("status", status, "form", true, false, None),
+            QueryParameterSpec::new("start_time", start_time, "form", true, false, None),
+            QueryParameterSpec::new("end_time", end_time, "form", true, false, None),
+        ]);
+        let path = append_query_string(app_path(&"/ai/usage/logs".to_string()), &query);
         self.client.get(&path, None, None).await
     }
 

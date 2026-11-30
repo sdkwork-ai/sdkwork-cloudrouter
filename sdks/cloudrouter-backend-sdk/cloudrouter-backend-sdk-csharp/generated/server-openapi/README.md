@@ -26,7 +26,7 @@ var client = new SdkworkBackendClient(config);
 client.SetAuthToken("your-auth-token");
 client.SetAccessToken("your-access-token");
 
-var result = await client.Ai.ChannelGroupsListAsync();
+var result = await client.Ai.PluginCategoriesListAsync();
 Console.WriteLine(result);
 ```
 
@@ -51,41 +51,96 @@ client.SetHeader("X-Custom-Header", "value");
 ## API Modules
 
 - `client.Ai` - ai API
-- `client.Integration` - integration API
-- `client.Sites` - sites API
+- `client.Billing` - billing API
 - `client.System` - system API
+- `client.Payments` - payments API
+- `client.Pricing` - pricing API
+- `client.Recharges` - recharges API
+- `client.Storage` - storage API
 
 ## Usage Examples
 
 ### ai
 
 ```csharp
-// List
-var result = await client.Ai.ChannelGroupsListAsync();
+// List plugin categories
+var result = await client.Ai.PluginCategoriesListAsync();
 Console.WriteLine(result);
 ```
 
-### integration
+### billing
 
 ```csharp
-// List
-var result = await client.Integration.ChannelsListAsync();
-Console.WriteLine(result);
-```
-
-### sites
-
-```csharp
-// List
-var result = await client.Sites.SiteCatalogListAsync();
+// List recharge records
+var query = new Dictionary<string, object>
+{
+    ["page"] = 1,
+    ["page_size"] = 2,
+};
+var result = await client.Billing.RechargeRecordsListAsync(query);
 Console.WriteLine(result);
 ```
 
 ### system
 
 ```csharp
+// List overview
+var result = await client.System.OverviewRetrieveAsync();
+Console.WriteLine(result);
+```
+
+### payments
+
+```csharp
+// Backend payments providers list
+var query = new Dictionary<string, object>
+{
+    ["page"] = 1,
+    ["page_size"] = 2,
+    ["status"] = "active",
+    ["provider_code"] = "wechat_pay",
+};
+var result = await client.Payments.ProvidersListAsync(query);
+Console.WriteLine(result);
+```
+
+### pricing
+
+```csharp
+// List pricing default regions
+var query = new Dictionary<string, object>
+{
+    ["q"] = "q",
+    ["page"] = 2,
+    ["page_size"] = 3,
+};
+var result = await client.Pricing.DefaultRegionsListAsync(query);
+Console.WriteLine(result);
+```
+
+### recharges
+
+```csharp
 // Retrieve
-var result = await client.System.AuthSettingsRetrieveAsync();
+var result = await client.Recharges.SettingsRetrieveAsync();
+Console.WriteLine(result);
+```
+
+### storage
+
+```csharp
+// Backend storage default buckets list
+var query = new Dictionary<string, object>
+{
+    ["cursor"] = "cursor",
+    ["page_size"] = 2,
+    ["status"] = "status",
+    ["logical_scope"] = "logical-scope",
+    ["scope_type"] = "scope-type",
+    ["scope_id"] = "1",
+    ["run_type"] = "run-type",
+};
+var result = await client.Storage.DefaultBucketsListAsync(query);
 Console.WriteLine(result);
 ```
 
@@ -94,7 +149,7 @@ Console.WriteLine(result);
 ```csharp
 try
 {
-    await client.Ai.ChannelGroupsListAsync();
+    await client.Ai.PluginCategoriesListAsync();
 }
 catch (HttpRequestException ex)
 {

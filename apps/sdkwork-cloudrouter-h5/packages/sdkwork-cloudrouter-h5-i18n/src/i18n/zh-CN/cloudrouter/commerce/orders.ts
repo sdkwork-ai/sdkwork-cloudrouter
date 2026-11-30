@@ -116,6 +116,8 @@ export const ordersMessages: Record<string, string> = {
   'orders.cashier_not_payable_desc': "该订单当前状态不支持支付。",
   'orders.cashier_failed_title': "支付创建失败",
   'orders.cashier_failed_desc': "请重试或稍后再试。",
+  'orders.cashier_link_invalid_title': "支付链接已失效",
+  'orders.cashier_link_invalid_desc': "请重新扫码，或向商家索取新的二维码。",
   'orders.cashier_retry': "重新支付",
   'orders.cashier_poll_unstable': "网络不稳定，正在自动重试…",
   'orders.refund_title': "我的退款",

@@ -1,6 +1,6 @@
 package types
 
-// Cache operation outcome schema exposed by Cloud Router.
+// CacheOperationOutcome contract.
 type CacheOperationOutcome struct {
 	CacheKey string `json:"cacheKey"`
 	DeletedEntries string `json:"deletedEntries"`

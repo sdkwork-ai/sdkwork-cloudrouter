@@ -7,7 +7,7 @@ namespace Sdkwork.CloudRouter.Backend.Models
     public class CacheNamespaceKeyPage
     {
         public string InstanceName { get; set; }
-        public List<Dictionary<string, object>> Items { get; set; }
+        public List<Dictionary<string, string>> Items { get; set; }
         public string Namespace { get; set; }
         public PageInfo PageInfo { get; set; }
         public string ReturnedItems { get; set; }

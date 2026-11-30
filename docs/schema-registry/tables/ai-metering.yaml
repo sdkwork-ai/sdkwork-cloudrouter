@@ -20,6 +20,29 @@ tables:
   - /console/usage
   - /playground
   columns:
+    authorization_organization_id: int64
+    billing_organization_id: int64
+    application_id: string(128)
+    enterprise_order_id: string(64)
+    enterprise_order_no: string(64)
+    seat_id: string(64)
+    seat_name_snapshot: string(128)
+    seat_assigned_at_epoch_millis: int64
+    seat_allocation_method: string(32)
+    seat_policy_id: string(64)
+    user_name_snapshot: string(200)
+    authorization_organization_name_snapshot: string(200)
+    billing_organization_name_snapshot: string(200)
+    usage_attribution_status: string(32)
+    seat_attribution_status: string(32)
+    attribution_reason_code: string(96)
+    attribution_resolved_at_epoch_millis: int64
+    commerce_order_id: string(64)
+    commerce_subscription_id: string(64)
+    commerce_payment_id: string(64)
+    billing_wallet_id: string(64)
+    usage_attribution_schema_version: string(16)
+    usage_attribution_snapshot: json
     decision_log_id: int64
     api_key_id: int64
     api_key_name_snapshot: string(128)
@@ -93,6 +116,9 @@ tables:
   - currency
   - occurred_at
   - settlement_status
+  - usage_attribution_status
+  - seat_attribution_status
+  - usage_attribution_schema_version
   unique_constraints:
   - name: uk_ai_metering_usage_scope_id
     columns:
@@ -129,9 +155,75 @@ tables:
       AND (official_reference_amount IS NULL OR official_reference_amount >= 0)
       AND (upstream_cost_amount IS NULL OR upstream_cost_amount >= 0)
       AND (customer_charge_amount IS NULL OR customer_charge_amount >= 0)
+  - name: ck_ai_metering_usage_attribution
+    expression: usage_attribution_status IN ('resolved', 'unresolved', 'not_applicable', 'legacy_unresolved')
+      AND seat_attribution_status IN ('resolved', 'unresolved', 'not_applicable', 'legacy_unresolved')
+      AND length(trim(usage_attribution_schema_version)) BETWEEN 1 AND 16
+      AND (authorization_organization_id IS NULL OR authorization_organization_id >= 0)
+      AND (billing_organization_id IS NULL OR billing_organization_id >= 0)
+      AND (seat_assigned_at_epoch_millis IS NULL OR seat_assigned_at_epoch_millis >= 0)
+      AND (attribution_resolved_at_epoch_millis IS NULL OR attribution_resolved_at_epoch_millis >= 0)
+      AND (usage_attribution_status <> 'resolved' OR (attribution_resolved_at_epoch_millis IS NOT NULL
+        AND authorization_organization_id IS NOT NULL AND billing_organization_id IS NOT NULL))
+      AND (usage_attribution_status = 'legacy_unresolved' OR usage_attribution_snapshot IS NOT NULL)
+      AND (usage_attribution_snapshot IS NULL OR (jsonb_typeof(usage_attribution_snapshot) = 'object'
+        AND usage_attribution_snapshot->>'schemaVersion' = usage_attribution_schema_version
+        AND usage_attribution_snapshot->>'status' = usage_attribution_status
+        AND usage_attribution_snapshot->>'seatStatus' = seat_attribution_status))
+      AND (seat_attribution_status <> 'resolved' OR usage_attribution_status = 'resolved')
+      AND (seat_attribution_status <> 'resolved' OR (application_id IS NOT NULL
+        AND enterprise_order_id IS NOT NULL AND seat_id IS NOT NULL
+        AND seat_assigned_at_epoch_millis IS NOT NULL AND seat_allocation_method IS NOT NULL))
+      AND (seat_attribution_status = 'resolved' OR seat_id IS NULL)
+      AND (seat_allocation_method IS NULL OR seat_allocation_method IN ('manual', 'department_auto', 'department_login'))
+      AND (seat_allocation_method <> 'manual' OR seat_policy_id IS NULL)
+      AND (seat_allocation_method NOT IN ('department_auto', 'department_login') OR seat_policy_id IS NOT NULL)
   - name: ck_ai_metering_usage_currency
     expression: length(trim(currency)) BETWEEN 3 AND 10
   indexes:
+  - name: idx_ai_metering_usage_attribution_user
+    columns:
+    - tenant_id
+    - authorization_organization_id
+    - user_id
+    - occurred_at
+    - id
+  - name: idx_ai_metering_usage_attribution_seat
+    columns:
+    - tenant_id
+    - seat_id
+    - occurred_at
+    - id
+  - name: idx_ai_metering_usage_attribution_order
+    columns:
+    - tenant_id
+    - enterprise_order_id
+    - occurred_at
+    - id
+  - name: idx_ai_metering_usage_commerce_order
+    columns:
+    - tenant_id
+    - commerce_order_id
+    - occurred_at
+    - id
+  - name: idx_ai_metering_usage_commerce_subscription
+    columns:
+    - tenant_id
+    - commerce_subscription_id
+    - occurred_at
+    - id
+  - name: idx_ai_metering_usage_payment
+    columns:
+    - tenant_id
+    - commerce_payment_id
+    - occurred_at
+    - id
+  - name: idx_ai_metering_usage_wallet
+    columns:
+    - tenant_id
+    - billing_wallet_id
+    - occurred_at
+    - id
   - name: idx_ai_metering_usage_settlement_claim
     columns:
     - settlement_status
@@ -260,6 +352,29 @@ tables:
   - /console/gateway
   - /console/usage
   columns:
+    authorization_organization_id: int64
+    billing_organization_id: int64
+    application_id: string(128)
+    enterprise_order_id: string(64)
+    enterprise_order_no: string(64)
+    seat_id: string(64)
+    seat_name_snapshot: string(128)
+    seat_assigned_at_epoch_millis: int64
+    seat_allocation_method: string(32)
+    seat_policy_id: string(64)
+    user_name_snapshot: string(200)
+    authorization_organization_name_snapshot: string(200)
+    billing_organization_name_snapshot: string(200)
+    usage_attribution_status: string(32)
+    seat_attribution_status: string(32)
+    attribution_reason_code: string(96)
+    attribution_resolved_at_epoch_millis: int64
+    commerce_order_id: string(64)
+    commerce_subscription_id: string(64)
+    commerce_payment_id: string(64)
+    billing_wallet_id: string(64)
+    usage_attribution_schema_version: string(16)
+    usage_attribution_snapshot: json
     attempt_no: int32
     decision_log_id: int64
     api_key_id: int64
@@ -310,6 +425,9 @@ tables:
   - request_id
   - attempt_no
   - started_at
+  - usage_attribution_status
+  - seat_attribution_status
+  - usage_attribution_schema_version
   unique_constraints:
   - name: uk_ai_metering_request_trace_request_attempt
     columns:
@@ -318,6 +436,29 @@ tables:
     - request_id
     - attempt_no
   check_constraints:
+  - name: ck_ai_metering_request_trace_attribution
+    expression: usage_attribution_status IN ('resolved', 'unresolved', 'not_applicable', 'legacy_unresolved')
+      AND seat_attribution_status IN ('resolved', 'unresolved', 'not_applicable', 'legacy_unresolved')
+      AND length(trim(usage_attribution_schema_version)) BETWEEN 1 AND 16
+      AND (authorization_organization_id IS NULL OR authorization_organization_id >= 0)
+      AND (billing_organization_id IS NULL OR billing_organization_id >= 0)
+      AND (seat_assigned_at_epoch_millis IS NULL OR seat_assigned_at_epoch_millis >= 0)
+      AND (attribution_resolved_at_epoch_millis IS NULL OR attribution_resolved_at_epoch_millis >= 0)
+      AND (usage_attribution_status <> 'resolved' OR (attribution_resolved_at_epoch_millis IS NOT NULL
+        AND authorization_organization_id IS NOT NULL AND billing_organization_id IS NOT NULL))
+      AND (usage_attribution_status = 'legacy_unresolved' OR usage_attribution_snapshot IS NOT NULL)
+      AND (usage_attribution_snapshot IS NULL OR (jsonb_typeof(usage_attribution_snapshot) = 'object'
+        AND usage_attribution_snapshot->>'schemaVersion' = usage_attribution_schema_version
+        AND usage_attribution_snapshot->>'status' = usage_attribution_status
+        AND usage_attribution_snapshot->>'seatStatus' = seat_attribution_status))
+      AND (seat_attribution_status <> 'resolved' OR usage_attribution_status = 'resolved')
+      AND (seat_attribution_status <> 'resolved' OR (application_id IS NOT NULL
+        AND enterprise_order_id IS NOT NULL AND seat_id IS NOT NULL
+        AND seat_assigned_at_epoch_millis IS NOT NULL AND seat_allocation_method IS NOT NULL))
+      AND (seat_attribution_status = 'resolved' OR seat_id IS NULL)
+      AND (seat_allocation_method IS NULL OR seat_allocation_method IN ('manual', 'department_auto', 'department_login'))
+      AND (seat_allocation_method <> 'manual' OR seat_policy_id IS NULL)
+      AND (seat_allocation_method NOT IN ('department_auto', 'department_login') OR seat_policy_id IS NOT NULL)
   - name: ck_ai_metering_request_trace_attempt
     expression: attempt_no >= 1
   - name: ck_ai_metering_request_trace_http_status
@@ -330,6 +471,49 @@ tables:
       AND (cached_tokens IS NULL OR cached_tokens >= 0)
       AND (total_tokens IS NULL OR total_tokens >= 0)
   indexes:
+  - name: idx_ai_metering_request_trace_attribution_user
+    columns:
+    - tenant_id
+    - authorization_organization_id
+    - user_id
+    - started_at
+    - id
+  - name: idx_ai_metering_request_trace_attribution_seat
+    columns:
+    - tenant_id
+    - seat_id
+    - started_at
+    - id
+  - name: idx_ai_metering_request_trace_attribution_order
+    columns:
+    - tenant_id
+    - enterprise_order_id
+    - started_at
+    - id
+  - name: idx_ai_metering_request_trace_commerce_order
+    columns:
+    - tenant_id
+    - commerce_order_id
+    - started_at
+    - id
+  - name: idx_ai_metering_request_trace_subscription
+    columns:
+    - tenant_id
+    - commerce_subscription_id
+    - started_at
+    - id
+  - name: idx_ai_metering_request_trace_payment
+    columns:
+    - tenant_id
+    - commerce_payment_id
+    - started_at
+    - id
+  - name: idx_ai_metering_request_trace_wallet
+    columns:
+    - tenant_id
+    - billing_wallet_id
+    - started_at
+    - id
   - name: idx_ai_metering_request_trace_tenant_trace
     columns:
     - tenant_id

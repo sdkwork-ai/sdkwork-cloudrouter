@@ -266,6 +266,7 @@ fn creation_invocation() -> Invocation {
                 json!({"model": "gpt-4o", "background": true, "input": "hi"}),
             )),
         InvocationSubject {
+            session_usage_attribution: None,
             auth_type:
                 sdkwork_cloudrouter_router_service::application::InvocationAuthType::GatewayApiKey,
             api_key_id: Some(100),

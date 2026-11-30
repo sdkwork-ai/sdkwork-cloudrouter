@@ -14,10 +14,13 @@ use crate::api::admin_sql_subject::{
     map_required_admin_sql_subject, RequiredAdminSqlScopedSubject,
 };
 use crate::api::command_error::system_error_response;
-use crate::api::response::{bad_request, json_success_list_response};
-use crate::ports::{AdminRecordCursor, AdminRecordStore, ListAdminRecordLogsQuery};
+use crate::api::response::{bad_request, json_success_list_response, json_success_response};
+use crate::ports::{
+    AdminRecordCursor, AdminRecordStore, AdminRecordSummaryQuery, ListAdminRecordLogsQuery,
+};
 
 const MAX_FILTER_LEN: usize = 128;
+const MAX_ATTRIBUTION_FILTER_LEN: usize = 64;
 const DEFAULT_RECORD_PAGE_SIZE: i64 = 20;
 const MAX_RECORD_PAGE_SIZE: i64 = 200;
 const MAX_RECORD_CURSOR_LEN: usize = 512;
@@ -36,6 +39,16 @@ struct AdminRecordListQuery {
     user: Option<String>,
     token: Option<String>,
     model: Option<String>,
+    seat_id: Option<String>,
+    enterprise_order_id: Option<String>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AdminRecordSummaryQueryRequest {
+    user: Option<String>,
+    seat_id: Option<String>,
+    enterprise_order_id: Option<String>,
 }
 
 /// Opaque base64url cursor payload (PAGINATION_SPEC §3: clients never parse or
@@ -49,6 +62,10 @@ struct AdminRecordCursorPayload {
 pub fn admin_record_router_with_store(store: Arc<dyn AdminRecordStore + Send + Sync>) -> Router {
     Router::new()
         .route("/backend/v3/api/system/records", get(fetch_logs))
+        .route(
+            "/backend/v3/api/system/records/summary",
+            get(fetch_summary),
+        )
         .with_state(AdminRecordState { store })
 }
 
@@ -92,6 +109,25 @@ async fn fetch_logs(
     }
 }
 
+async fn fetch_summary(
+    State(state): State<AdminRecordState>,
+    RequiredAdminSqlScopedSubject(subject): RequiredAdminSqlScopedSubject,
+    query: Result<Query<AdminRecordSummaryQueryRequest>, QueryRejection>,
+) -> Response {
+    let Ok(Query(request)) = query else {
+        return bad_request("query parameters are invalid");
+    };
+    let subject = map_required_admin_sql_subject(subject, |scoped| scoped.into());
+    let query = match build_summary_query(subject, request) {
+        Ok(query) => query,
+        Err(message) => return bad_request(message),
+    };
+    match state.store.summarize_logs(query).await {
+        Ok(summary) => json_success_response(None, summary),
+        Err(error) => system_error_response("admin record summary is unavailable", error),
+    }
+}
+
 fn build_query(
     subject: crate::ports::AdminRecordSubject,
     request: AdminRecordListQuery,
@@ -100,9 +136,37 @@ fn build_query(
         subject,
         page_size: parse_page_size(request.page_size)?,
         cursor: request.cursor.as_deref().map(decode_cursor).transpose()?,
-        user: normalize_filter(request.user, "user")?,
-        token: normalize_filter(request.token, "token")?,
-        model: normalize_filter(request.model, "model")?,
+        user: normalize_filter(request.user, "user", MAX_FILTER_LEN)?,
+        token: normalize_filter(request.token, "token", MAX_FILTER_LEN)?,
+        model: normalize_filter(request.model, "model", MAX_FILTER_LEN)?,
+        seat_id: normalize_filter(request.seat_id, "seat_id", MAX_ATTRIBUTION_FILTER_LEN)?,
+        enterprise_order_id: normalize_filter(
+            request.enterprise_order_id,
+            "enterprise_order_id",
+            MAX_ATTRIBUTION_FILTER_LEN,
+        )?,
+    })
+}
+
+fn build_summary_query(
+    subject: crate::ports::AdminRecordSubject,
+    request: AdminRecordSummaryQueryRequest,
+) -> Result<AdminRecordSummaryQuery, String> {
+    let seat_id = normalize_filter(
+        request.seat_id,
+        "seat_id",
+        MAX_ATTRIBUTION_FILTER_LEN,
+    )?
+    .ok_or_else(|| "seat_id is required".to_owned())?;
+    Ok(AdminRecordSummaryQuery {
+        subject,
+        user: normalize_filter(request.user, "user", MAX_FILTER_LEN)?,
+        seat_id,
+        enterprise_order_id: normalize_filter(
+            request.enterprise_order_id,
+            "enterprise_order_id",
+            MAX_ATTRIBUTION_FILTER_LEN,
+        )?,
     })
 }
 
@@ -143,7 +207,11 @@ fn encode_cursor(cursor: AdminRecordCursor) -> Result<String, String> {
     Ok(base64url_encode(&bytes))
 }
 
-fn normalize_filter(value: Option<String>, field: &str) -> Result<Option<String>, String> {
+fn normalize_filter(
+    value: Option<String>,
+    field: &str,
+    max_len: usize,
+) -> Result<Option<String>, String> {
     let Some(value) = value else {
         return Ok(None);
     };
@@ -151,11 +219,11 @@ fn normalize_filter(value: Option<String>, field: &str) -> Result<Option<String>
     if value.is_empty() {
         return Ok(None);
     }
-    if value.chars().count() > MAX_FILTER_LEN
+    if value.chars().count() > max_len
         || !value.bytes().all(|byte| (0x20..=0x7e).contains(&byte))
     {
         return Err(format!(
-            "{field} must be visible ASCII and at most {MAX_FILTER_LEN} characters"
+            "{field} must be visible ASCII and at most {max_len} characters"
         ));
     }
     Ok(Some(value.to_owned()))

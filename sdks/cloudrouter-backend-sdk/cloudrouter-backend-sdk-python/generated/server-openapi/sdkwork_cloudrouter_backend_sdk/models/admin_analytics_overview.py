@@ -2,18 +2,26 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Optional, List, Dict, Any
 
+if TYPE_CHECKING:
+    from .admin_analytics_insight import AdminAnalyticsInsight
+    from .admin_analytics_model_rankings import AdminAnalyticsModelRankings
+    from .admin_analytics_pie_item import AdminAnalyticsPieItem
+    from .admin_analytics_summary import AdminAnalyticsSummary
+    from .admin_analytics_trend_point import AdminAnalyticsTrendPoint
+    from .admin_analytics_user_rankings import AdminAnalyticsUserRankings
+
 
 @dataclass
 class AdminAnalyticsOverview:
     """Admin analytics overview schema exposed by Cloud Router."""
-    insights: List[Dict[str, Any]]
-    modality_distribution: List[Dict[str, Any]]
-    model_distribution: List[Dict[str, Any]]
-    model_rankings: Dict[str, Any]
+    end_time: str
+    insights: List[AdminAnalyticsInsight]
+    modality_distribution: List[AdminAnalyticsPieItem]
+    model_distribution: List[AdminAnalyticsPieItem]
+    model_rankings: AdminAnalyticsModelRankings
     ranking_size: int
-    summary: Dict[str, Any]
+    start_time: str
+    summary: AdminAnalyticsSummary
     time_range: str
-    trend: List[Dict[str, Any]]
-    user_rankings: Dict[str, Any]
-    end_time: Optional[str] = None
-    start_time: Optional[str] = None
+    trend: List[AdminAnalyticsTrendPoint]
+    user_rankings: AdminAnalyticsUserRankings

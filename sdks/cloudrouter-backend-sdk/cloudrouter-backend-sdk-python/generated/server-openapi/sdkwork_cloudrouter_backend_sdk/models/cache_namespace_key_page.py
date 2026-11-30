@@ -8,9 +8,9 @@ if TYPE_CHECKING:
 
 @dataclass
 class CacheNamespaceKeyPage:
-    """Cache namespace key page schema exposed by Cloud Router."""
+    """CacheNamespaceKeyPage contract."""
     instance_name: str
-    items: List[Dict[str, Any]]
+    items: List[Dict[str, str]]
     namespace: str
     page_info: PageInfo
     returned_items: str

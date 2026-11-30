@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "language": "go",
   "sdkType": "backend",
-  "packageName": "sdkwork-cloudrouter-backend-sdk-generated-typescript",
-  "transportPackageName": "sdkwork-cloudrouter-backend-sdk-generated-typescript",
-  "consumerPackageName": "@sdkwork/cloudrouter-backend-sdk",
+  "packageName": "github.com/sdkwork/cloudrouter-backend-sdk",
+  "transportPackageName": "github.com/sdkwork/cloudrouter-backend-sdk",
+  "consumerPackageName": "github.com/sdkwork/cloudrouter-backend-sdk",
   "generator": "@sdkwork/sdk-generator",
   "capabilities": {
     "supportsGeneratedTests": true,

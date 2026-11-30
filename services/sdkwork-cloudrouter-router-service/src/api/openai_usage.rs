@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::sync::OnceLock;
 
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode, Uri};
 use serde_json::Value;
 
 use crate::api::openai_invocation::{
@@ -17,8 +17,9 @@ use crate::domain::{
     DomainResult, ResourceDefinition,
 };
 use crate::ports::{
-    GatewayRequestTraceCommand, GatewayUsageQuantity, GatewayUsageRecordCommand,
-    GatewayUsageRecorder, PricingCatalog, PricingDefaultRegionProvider,
+    now_epoch_millis, GatewayRequestTraceCommand, GatewaySeatAttributionStatus,
+    GatewayUsageAttribution, GatewayUsageAttributionStatus, GatewayUsageQuantity,
+    GatewayUsageRecordCommand, GatewayUsageRecorder, PricingCatalog, PricingDefaultRegionProvider,
 };
 
 const MODALITY_TEXT: i64 = 1;
@@ -190,6 +191,7 @@ pub(crate) struct GatewayUsageRecordCommandBuilder {
     trace_id: Option<String>,
     tenant_id: i64,
     organization_id: i64,
+    usage_attribution: GatewayUsageAttribution,
     user_id: i64,
     billing_owner: BillingOwnerKind,
     billing_owner_name: Option<String>,
@@ -301,6 +303,7 @@ impl GatewayUsageRecordCommandBuilder {
             trace_id: self.trace_id.clone(),
             tenant_id: self.tenant_id,
             organization_id: self.organization_id,
+            usage_attribution: self.usage_attribution.clone(),
             user_id: self.user_id,
             billing_owner: self.billing_owner,
             billing_owner_name: self.billing_owner_name.clone(),
@@ -372,6 +375,7 @@ impl GatewayUsageRecordCommandBuilder {
             trace_id: self.trace_id.clone(),
             tenant_id: self.tenant_id,
             organization_id: self.organization_id,
+            usage_attribution: self.usage_attribution.clone(),
             user_id: self.user_id,
             api_key_id: self.api_key_id,
             api_key_name_snapshot: self.api_key_name_snapshot.clone(),
@@ -647,6 +651,12 @@ pub(crate) fn build_request_trace_command(
         trace_id: invocation_context.trace_id.clone(),
         tenant_id: context.tenant_id,
         organization_id: attribution_organization_id,
+        usage_attribution: openai_usage_attribution(
+            invocation_context,
+            context.organization_id,
+            attribution_organization_id,
+            now_epoch_millis() as i64,
+        ),
         user_id: context.user_id,
         billing_owner: invocation_context.billing.kind,
         billing_owner_name: invocation_context
@@ -696,6 +706,32 @@ pub(crate) fn build_request_trace_command(
             MAX_TRACE_ERROR_MESSAGE_LEN,
         ),
     }
+}
+
+fn openai_usage_attribution(
+    invocation_context: &OpenAiInvocationContext,
+    authorization_organization_id: i64,
+    billing_organization_id: i64,
+    resolved_at_epoch_millis: i64,
+) -> GatewayUsageAttribution {
+    if let Some(mut attribution) = invocation_context.session_usage_attribution.clone() {
+        attribution.authorization_organization_id = authorization_organization_id;
+        attribution.billing_organization_id = billing_organization_id;
+        if attribution.status == GatewayUsageAttributionStatus::Resolved {
+            attribution.resolved_at_epoch_millis = Some(resolved_at_epoch_millis);
+        }
+        return attribution;
+    }
+    let mut attribution = GatewayUsageAttribution::resolved(
+        authorization_organization_id,
+        billing_organization_id,
+        resolved_at_epoch_millis,
+    );
+    attribution.billing_organization_name_snapshot = invocation_context
+        .billing
+        .organization_name_snapshot
+        .clone();
+    attribution
 }
 
 pub(crate) async fn record_request_trace(
@@ -808,6 +844,12 @@ where
         trace_id: invocation_context.trace_id.clone(),
         tenant_id: context.tenant_id,
         organization_id: billing_organization_id,
+        usage_attribution: openai_usage_attribution(
+            invocation_context,
+            context.organization_id,
+            billing_organization_id,
+            occurred_at.timestamp_millis(),
+        ),
         user_id: context.user_id,
         billing_owner: invocation_context.billing.kind,
         billing_owner_name: invocation_context
@@ -1172,11 +1214,35 @@ mod tests {
         }
     }
 
-    /// 🔴 目录没有缓存读费率时，缓存命中部分必须并入输入按输入价收。
-    ///
-    /// 改造前 `input = prompt - cached` 且缓存行只在有报价时才生成 ⇒ 命中部分
-    /// 既不进输入行、也没有独立的缓存行 = **永久 0 元**。长上下文下命中常占
-    /// prompt 的 50%–95%，上游仍按缓存价收费，等于整条请求按零头计费。
+    #[test]
+    fn unresolved_session_attribution_is_not_promoted_to_resolved() {
+        let mut attribution =
+            GatewayUsageAttribution::unresolved(2, 9, "active_enterprise_seat_unresolved");
+        attribution.seat_status = GatewaySeatAttributionStatus::Unresolved;
+        let headers = HeaderMap::new();
+        let uri: Uri = "/v1/chat/completions".parse().expect("uri");
+        let invocation = OpenAiInvocationContext::new(
+            OpenAiInvocationEndpoint::ChatCompletions,
+            context(1, 2),
+            "gpt-4o-mini",
+            false,
+            serde_json::json!({"model": "gpt-4o-mini"}),
+            &headers,
+            &uri,
+        )
+        .with_session_usage_attribution(Some(attribution));
+
+        let usage = openai_usage_attribution(&invocation, 2, 9, 2_000);
+
+        assert_eq!(usage.status, GatewayUsageAttributionStatus::Unresolved);
+        assert_eq!(usage.seat_status, GatewaySeatAttributionStatus::Unresolved);
+        assert_eq!(usage.resolved_at_epoch_millis, None);
+        assert_eq!(
+            usage.reason_code.as_deref(),
+            Some("active_enterprise_seat_unresolved")
+        );
+    }
+
     #[test]
     fn unpriced_cache_reads_fold_into_the_billed_input() {
         assert_eq!(
@@ -1196,6 +1262,46 @@ mod tests {
         );
         // 命中数超过 prompt（miss-only 上报已被上游归一，这里只验证不会 panic/溢出）
         assert!(input_tokens_for_billing(20, 128, false).is_err());
+    }
+
+    #[test]
+    fn resolved_session_attribution_survives_usage_and_trace_builders() {
+        let mut attribution = GatewayUsageAttribution::resolved(2, 2, 1_000);
+        attribution.application_id = Some("app-1".to_owned());
+        attribution.enterprise_order_id = Some("order-1".to_owned());
+        attribution.seat_id = Some("seat-1".to_owned());
+        attribution.seat_name_snapshot = Some("Alice".to_owned());
+        attribution.seat_status = GatewaySeatAttributionStatus::Resolved;
+        attribution.seat_assigned_at_epoch_millis = Some(900);
+        attribution.seat_allocation_method = Some("manual".to_owned());
+        let headers = HeaderMap::new();
+        let uri: Uri = "/v1/chat/completions".parse().expect("uri");
+        let invocation = OpenAiInvocationContext::new(
+            OpenAiInvocationEndpoint::ChatCompletions,
+            context(1, 2),
+            "gpt-4o-mini",
+            false,
+            serde_json::json!({"model": "gpt-4o-mini"}),
+            &headers,
+            &uri,
+        )
+        .with_session_usage_attribution(Some(attribution));
+
+        let trace =
+            build_request_trace_command(&invocation, None, Some(200), None, None, None, None);
+        let usage = openai_usage_attribution(&invocation, 2, 9, 2_000);
+        assert_eq!(trace.usage_attribution.billing_organization_id, 2);
+        assert_eq!(usage.billing_organization_id, 9);
+        assert_eq!(usage.resolved_at_epoch_millis, Some(2_000));
+        assert!(trace.usage_attribution.resolved_at_epoch_millis.is_some());
+
+        for actual in [trace.usage_attribution, usage] {
+            assert_eq!(actual.authorization_organization_id, 2);
+            assert_eq!(actual.seat_id.as_deref(), Some("seat-1"));
+            assert_eq!(actual.enterprise_order_id.as_deref(), Some("order-1"));
+            assert_eq!(actual.application_id.as_deref(), Some("app-1"));
+            actual.validate().expect("valid attribution");
+        }
     }
 
     /// Explicit regional routes must keep their region untouched — the usage

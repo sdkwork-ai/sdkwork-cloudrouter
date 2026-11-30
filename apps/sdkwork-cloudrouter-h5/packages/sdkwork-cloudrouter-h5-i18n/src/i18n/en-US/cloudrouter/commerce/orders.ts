@@ -115,6 +115,8 @@ export const ordersMessages: Record<string, string> = {
   'orders.cashier_not_payable_desc': "This order is not payable in its current state.",
   'orders.cashier_failed_title': "Payment Creation Failed",
   'orders.cashier_failed_desc': "Please retry or try again later.",
+  'orders.cashier_link_invalid_title': "Payment Link Expired",
+  'orders.cashier_link_invalid_desc': "Scan the QR code again, or ask the merchant for a new one.",
   'orders.cashier_retry': "Retry Payment",
   'orders.cashier_poll_unstable': "The network is unstable. Retrying automatically…",
   'orders.refund_title': "My Refunds",

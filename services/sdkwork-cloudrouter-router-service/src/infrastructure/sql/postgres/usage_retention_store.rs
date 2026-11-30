@@ -51,8 +51,11 @@ impl UsageRetentionStore for PostgresUsageRetentionStore {
                     WHERE id IN (
                         SELECT id FROM ai_metering_usage
                         WHERE retention_until IS NULL
+                          AND settlement_status = 2
                           AND settled_at IS NOT NULL
                           AND settled_at < now() - ($3 * INTERVAL '1 day')
+                          AND ($1 <= 0 OR tenant_id = $1)
+                          AND ($2 <= 0 OR organization_id = $2)
                         LIMIT $4
                     )
                     "#,
@@ -78,6 +81,7 @@ impl UsageRetentionStore for PostgresUsageRetentionStore {
                         SELECT id FROM ai_metering_usage
                         WHERE retention_until IS NOT NULL
                           AND retention_until <= now()
+                          AND settlement_status = 2
                           AND legal_hold = false
                           AND ($1 <= 0 OR tenant_id = $1)
                           AND ($2 <= 0 OR organization_id = $2)
@@ -115,6 +119,8 @@ impl UsageRetentionStore for PostgresUsageRetentionStore {
                         WHERE retention_until IS NULL
                           AND ended_at IS NOT NULL
                           AND ended_at < now() - ($3 * INTERVAL '1 day')
+                          AND ($1 <= 0 OR tenant_id = $1)
+                          AND ($2 <= 0 OR organization_id = $2)
                         LIMIT $4
                     )
                     "#,

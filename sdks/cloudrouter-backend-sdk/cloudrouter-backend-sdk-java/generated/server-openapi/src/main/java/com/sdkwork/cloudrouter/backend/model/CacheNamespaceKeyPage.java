@@ -5,7 +5,7 @@ import java.util.Map;
 
 public class CacheNamespaceKeyPage {
     private String instanceName;
-    private List<Map<String, Object>> items;
+    private List<Map<String, String>> items;
     private String namespace;
     private PageInfo pageInfo;
     private String returnedItems;
@@ -20,11 +20,11 @@ public class CacheNamespaceKeyPage {
         this.instanceName = instanceName;
     }
 
-    public List<Map<String, Object>> getItems() {
+    public List<Map<String, String>> getItems() {
         return this.items;
     }
 
-    public void setItems(List<Map<String, Object>> items) {
+    public void setItems(List<Map<String, String>> items) {
         this.items = items;
     }
 

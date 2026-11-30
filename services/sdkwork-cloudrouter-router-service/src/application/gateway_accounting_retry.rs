@@ -989,6 +989,7 @@ mod tests {
 
     fn trace_command(request_id: &str) -> GatewayRequestTraceCommand {
         GatewayRequestTraceCommand {
+            usage_attribution: Default::default(),
             request_id: request_id.to_owned(),
             trace_id: Some(format!("trace-{request_id}")),
             tenant_id: 100_001,
@@ -1028,6 +1029,7 @@ mod tests {
 
     fn usage_command(request_id: &str) -> GatewayUsageRecordCommand {
         GatewayUsageRecordCommand {
+            usage_attribution: Default::default(),
             request_id: request_id.to_owned(),
             trace_id: Some(format!("trace-{request_id}")),
             tenant_id: 100_001,

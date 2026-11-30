@@ -43,6 +43,7 @@ impl PipelineAsyncPollTransport {
             // Polling is an internal read: no client identity is asserted, and
             // the account below carries the only credential that is used.
             InvocationSubject {
+                session_usage_attribution: None,
                 auth_type: InvocationAuthType::InternalService,
                 api_key_id: None,
                 api_key_name_snapshot: None,

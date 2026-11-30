@@ -30,7 +30,13 @@ use sha2::Digest;
 use sdkwork_cloudrouter_router_service::api::{
     OpenAiAuthTokenAuthenticator, OpenAiAuthTokenError, OpenAiAuthTokenIdentity,
 };
+use sdkwork_cloudrouter_router_service::ports::{
+    GatewaySeatAttributionStatus, GatewayUsageAttribution,
+};
 use sdkwork_database_sqlx::DatabasePool;
+use sdkwork_iam_context_service::{
+    ActiveEnterpriseSeat, ActiveEnterpriseSeatError, ActiveEnterpriseSeatResolver,
+};
 use sdkwork_iam_web_adapter::{
     resolve_iam_app_context_from_auth_token, resolve_iam_app_context_from_dual_tokens_pool,
 };
@@ -73,6 +79,42 @@ fn synthesize_numeric_user_id(user_id: &str) -> i64 {
         .unwrap_or(0)
 }
 
+fn session_usage_attribution(
+    application_id: &str,
+    user_name_snapshot: &str,
+    authorization_organization_id: i64,
+    seat: Option<&ActiveEnterpriseSeat>,
+    reason_code: Option<&str>,
+    resolved_at_epoch_millis: i64,
+) -> GatewayUsageAttribution {
+    let mut attribution = match reason_code {
+        Some(reason) => GatewayUsageAttribution::unresolved(
+            authorization_organization_id,
+            authorization_organization_id,
+            reason,
+        ),
+        None => GatewayUsageAttribution::resolved(
+            authorization_organization_id,
+            authorization_organization_id,
+            resolved_at_epoch_millis,
+        ),
+    };
+    attribution.application_id = Some(application_id.to_owned());
+    attribution.user_name_snapshot =
+        (!user_name_snapshot.trim().is_empty()).then(|| user_name_snapshot.trim().to_owned());
+    if let Some(seat) = seat {
+        attribution.enterprise_order_id = Some(seat.order_id.clone());
+        attribution.enterprise_order_no = Some(seat.order_no.clone());
+        attribution.seat_id = Some(seat.seat_id.clone());
+        attribution.seat_name_snapshot = seat.seat_name.clone();
+        attribution.seat_assigned_at_epoch_millis = Some(seat.assigned_at.timestamp_millis());
+        attribution.seat_allocation_method = Some(seat.allocation_method.clone());
+        attribution.seat_policy_id = seat.policy_id.clone();
+        attribution.seat_status = GatewaySeatAttributionStatus::Resolved;
+    }
+    attribution
+}
+
 /// Resolves SDKWork auth tokens against the IAM database into the session
 /// identity consumed by the open-api routing pipeline.
 ///
@@ -83,6 +125,7 @@ fn synthesize_numeric_user_id(user_id: &str) -> i64 {
 pub struct IamAuthTokenAuthenticator {
     iam_pool: DatabasePool,
     cache: Option<Arc<dyn AuthTokenCache>>,
+    enterprise_seat_resolver: Option<Arc<dyn ActiveEnterpriseSeatResolver>>,
 }
 
 impl IamAuthTokenAuthenticator {
@@ -90,7 +133,16 @@ impl IamAuthTokenAuthenticator {
         Self {
             iam_pool,
             cache: None,
+            enterprise_seat_resolver: None,
         }
+    }
+
+    pub fn with_enterprise_seat_resolver(
+        mut self,
+        resolver: Option<Arc<dyn ActiveEnterpriseSeatResolver>>,
+    ) -> Self {
+        self.enterprise_seat_resolver = resolver;
+        self
     }
 
     /// Enables the optional short-TTL identity cache. Callers pass `Some` when
@@ -171,11 +223,60 @@ impl IamAuthTokenAuthenticator {
             .user_id
             .parse::<i64>()
             .unwrap_or_else(|_| synthesize_numeric_user_id(&context.user_id));
+        let resolved_at_epoch_millis = chrono::Utc::now().timestamp_millis();
+        let (seat, unresolved_reason) = match self.enterprise_seat_resolver.as_ref() {
+            Some(resolver) => {
+                let organization_id = context.organization_id.as_deref().unwrap_or("0");
+                match resolver
+                    .resolve_active_seat(
+                        &context.tenant_id,
+                        organization_id,
+                        &context.user_id,
+                        &context.app_id,
+                    )
+                    .await
+                {
+                    Ok(seat) => (Some(seat), None),
+                    Err(ActiveEnterpriseSeatError::NotFound) => {
+                        (None, Some("active_enterprise_seat_not_found"))
+                    }
+                    Err(ActiveEnterpriseSeatError::Ambiguous) => {
+                        tracing::warn!(
+                            tenant_id = %context.tenant_id,
+                            user_id = %context.user_id,
+                            application_id = %context.app_id,
+                            "active enterprise seat attribution is ambiguous"
+                        );
+                        (None, Some("active_enterprise_seat_ambiguous"))
+                    }
+                    Err(ActiveEnterpriseSeatError::Infrastructure { operation, .. }) => {
+                        tracing::warn!(
+                            operation,
+                            tenant_id = %context.tenant_id,
+                            user_id = %context.user_id,
+                            application_id = %context.app_id,
+                            "active enterprise seat attribution lookup failed"
+                        );
+                        (None, Some("active_enterprise_seat_lookup_failed"))
+                    }
+                }
+            }
+            None => (None, Some("active_enterprise_seat_resolver_unavailable")),
+        };
+        let usage_attribution = session_usage_attribution(
+            &context.app_id,
+            &context.display_name,
+            organization_id,
+            seat.as_ref(),
+            unresolved_reason,
+            resolved_at_epoch_millis,
+        );
         Ok(Some(
             sdkwork_cloudrouter_router_service::api::OpenAiAuthTokenIdentity {
                 tenant_id,
                 organization_id,
                 user_id,
+                usage_attribution,
             },
         ))
     }
@@ -188,54 +289,133 @@ impl OpenAiAuthTokenAuthenticator for IamAuthTokenAuthenticator {
         raw_bearer_token: &str,
         access_token: Option<&str>,
     ) -> Result<OpenAiAuthTokenIdentity, OpenAiAuthTokenError> {
-        // Resolve the credential identity through the short-TTL cache first so
-        // repeat sessions skip the IAM database round-trip. Only successful
-        // resolutions are cached; a cache miss, expired entry, or Redis error
-        // always falls back to the authoritative IAM database resolution
-        // (`iam_auth_token_cache` module safety contract).
+        if self.enterprise_seat_resolver.is_some() {
+            return self
+                .resolve_context(raw_bearer_token, access_token)
+                .await?
+                .ok_or_else(|| {
+                    auth_token_error("invalid_auth_token", "invalid or expired auth token")
+                });
+        }
+
         let cached = match &self.cache {
             Some(cache) => cache.get(raw_bearer_token, access_token).await,
             None => None,
         };
-        let (tenant_id, organization_id, user_id) = match cached {
-            Some(identity) => (
-                identity.tenant_id,
-                identity.organization_id,
-                identity.user_id,
-            ),
-            None => {
-                let identity = self
-                    .resolve_context(raw_bearer_token, access_token)
-                    .await?
-                    .ok_or_else(|| {
-                        auth_token_error("invalid_auth_token", "invalid or expired auth token")
-                    })?;
-
-                if let Some(cache) = &self.cache {
-                    cache
-                        .set(
-                            raw_bearer_token,
-                            access_token,
-                            &CachedAuthTokenIdentity {
-                                tenant_id: identity.tenant_id,
-                                organization_id: identity.organization_id,
-                                user_id: identity.user_id,
-                            },
-                        )
-                        .await;
-                }
-                (
-                    identity.tenant_id,
+        if let Some(identity) = cached {
+            return Ok(OpenAiAuthTokenIdentity {
+                tenant_id: identity.tenant_id,
+                organization_id: identity.organization_id,
+                user_id: identity.user_id,
+                usage_attribution: GatewayUsageAttribution::unresolved(
                     identity.organization_id,
-                    identity.user_id,
-                )
-            }
-        };
+                    identity.organization_id,
+                    "active_enterprise_seat_resolver_unavailable",
+                ),
+            });
+        }
 
-        Ok(OpenAiAuthTokenIdentity {
-            tenant_id,
-            organization_id,
-            user_id,
-        })
+        let identity = self
+            .resolve_context(raw_bearer_token, access_token)
+            .await?
+            .ok_or_else(|| {
+                auth_token_error("invalid_auth_token", "invalid or expired auth token")
+            })?;
+        if let Some(cache) = &self.cache {
+            cache
+                .set(
+                    raw_bearer_token,
+                    access_token,
+                    &CachedAuthTokenIdentity {
+                        tenant_id: identity.tenant_id,
+                        organization_id: identity.organization_id,
+                        user_id: identity.user_id,
+                    },
+                )
+                .await;
+        }
+        Ok(identity)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sdkwork_cloudrouter_router_service::ports::GatewayUsageAttributionStatus;
+
+    fn seat() -> ActiveEnterpriseSeat {
+        ActiveEnterpriseSeat {
+            application_id: "app-1".to_owned(),
+            enterprise_tenant_id: "enterprise-1".to_owned(),
+            enterprise_organization_id: "0".to_owned(),
+            order_id: "order-1".to_owned(),
+            order_no: "EO-1".to_owned(),
+            seat_id: "seat-1".to_owned(),
+            user_id: "user-1".to_owned(),
+            organization_id: "0".to_owned(),
+            seat_name: Some("Professional".to_owned()),
+            allocation_method: "department_auto".to_owned(),
+            policy_id: Some("policy-1".to_owned()),
+            assigned_at: chrono::Utc
+                .timestamp_opt(1_800_000_000, 0)
+                .single()
+                .expect("valid timestamp"),
+        }
+    }
+
+    #[test]
+    fn maps_verified_seat_into_immutable_usage_attribution() {
+        let seat = seat();
+        let attribution = session_usage_attribution(
+            &seat.application_id,
+            "Alice",
+            10,
+            Some(&seat),
+            None,
+            1_800_000_001_000,
+        );
+
+        assert_eq!(attribution.status, GatewayUsageAttributionStatus::Resolved);
+        assert_eq!(
+            attribution.seat_status,
+            GatewaySeatAttributionStatus::Resolved
+        );
+        assert_eq!(attribution.application_id.as_deref(), Some("app-1"));
+        assert_eq!(attribution.enterprise_order_id.as_deref(), Some("order-1"));
+        assert_eq!(attribution.enterprise_order_no.as_deref(), Some("EO-1"));
+        assert_eq!(attribution.seat_id.as_deref(), Some("seat-1"));
+        assert_eq!(attribution.seat_policy_id.as_deref(), Some("policy-1"));
+        assert_eq!(attribution.user_name_snapshot.as_deref(), Some("Alice"));
+        attribution.validate().expect("valid resolved attribution");
+    }
+
+    #[test]
+    fn unresolved_seat_keeps_verified_application_without_fabricating_identity() {
+        let attribution = session_usage_attribution(
+            "app-1",
+            "Alice",
+            10,
+            None,
+            Some("active_enterprise_seat_not_found"),
+            1_800_000_001_000,
+        );
+
+        assert_eq!(
+            attribution.status,
+            GatewayUsageAttributionStatus::Unresolved
+        );
+        assert_eq!(
+            attribution.seat_status,
+            GatewaySeatAttributionStatus::Unresolved
+        );
+        assert_eq!(attribution.application_id.as_deref(), Some("app-1"));
+        assert_eq!(attribution.seat_id, None);
+        assert_eq!(
+            attribution.reason_code.as_deref(),
+            Some("active_enterprise_seat_not_found")
+        );
+        attribution
+            .validate()
+            .expect("valid unresolved attribution");
     }
 }

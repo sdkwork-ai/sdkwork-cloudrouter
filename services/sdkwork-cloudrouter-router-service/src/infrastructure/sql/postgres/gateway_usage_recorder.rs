@@ -8,8 +8,8 @@ use crate::infrastructure::sql::runtime_id::next_cloud_runtime_id;
 use crate::infrastructure::sql::store_error::redacted_store_error;
 use crate::ports::{
     token_points_for_charge_amount, GatewayAccountingRecordContext, GatewayRequestTraceCommand,
-    GatewayTraceAttribution, GatewayUsageRecordCommand, GatewayUsageRecordFuture,
-    GatewayUsageRecorder,
+    GatewayTraceAttribution, GatewayUsageAttribution, GatewayUsageAttributionStatus,
+    GatewayUsageRecordCommand, GatewayUsageRecordFuture, GatewayUsageRecorder,
 };
 
 /// usage 归因 owner_id：个人主体 = 实际成员 user_id；组织主体 = 团队 org id。
@@ -33,13 +33,24 @@ INSERT INTO ai_metering_request_trace
      region_code, endpoint, request_path, http_method, http_status, started_at, ended_at, streaming,
      prompt_tokens, cached_tokens, completion_tokens, total_tokens, latency_ms, ttft_ms,
      provider_error_code, error_type, error_message_masked, metadata, user_agent_hash,
-     client_ip_masked, owner_name_snapshot)
+     client_ip_masked, owner_name_snapshot,
+     authorization_organization_id, billing_organization_id, application_id,
+     enterprise_order_id, enterprise_order_no, seat_id, seat_name_snapshot,
+     seat_assigned_at_epoch_millis, seat_allocation_method, seat_policy_id,
+     user_name_snapshot, authorization_organization_name_snapshot,
+     billing_organization_name_snapshot, usage_attribution_status,
+     seat_attribution_status, attribution_reason_code,
+     attribution_resolved_at_epoch_millis, commerce_order_id,
+     commerce_subscription_id, commerce_payment_id, billing_wallet_id,
+     usage_attribution_schema_version, usage_attribution_snapshot)
 VALUES
     ($1, $2, $3, $4, $5, $6, $7, 1, 1, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17,
      $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28,
      to_timestamp($29::double precision / 1000.0),
      to_timestamp($30::double precision / 1000.0),
-     $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41::jsonb, $42, $43, $44)
+     $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41::jsonb, $42, $43, $44,
+     $45, $46, $47, $48, $49, $50, $51, $52, $53, $54, $55, $56, $57,
+     $58, $59, $60, $61, $62, $63, $64, $65, $66, $67::jsonb)
 ON CONFLICT (tenant_id, organization_id, request_id, attempt_no) DO UPDATE SET
     trace_id = excluded.trace_id,
     api_key_id = excluded.api_key_id,
@@ -90,7 +101,7 @@ WHERE NOT EXISTS (
 
 const UPSERT_USAGE_FACT: &str = r#"
 INSERT INTO ai_metering_usage
-    (id, uuid, tenant_id, organization_id, user_id, request_id, trace_id, status,
+    (id, uuid, tenant_id, organization_id, user_id, request_id, trace_id, payload_hash, status,
      api_key_id, api_key_name_snapshot, account_group_id, account_group_snapshot,
      owner_type, owner_id, catalog_key, requested_model_catalog_key, model, provider_native_model,
      region_code, account_id, modality, usage_type, billing_meter_code,
@@ -100,15 +111,27 @@ INSERT INTO ai_metering_usage
      base_output_unit_price, cache_read_unit_price, rate_multiplier, reference_multiplier,
      official_reference_amount, upstream_cost_amount, customer_charge_amount,
      currency, pricing_plan_code, pricing_snapshot, occurred_at, settlement_status, idempotency_key,
-     debit_points, owner_name_snapshot)
+     debit_points, owner_name_snapshot,
+     authorization_organization_id, billing_organization_id, application_id,
+     enterprise_order_id, enterprise_order_no, seat_id, seat_name_snapshot,
+     seat_assigned_at_epoch_millis, seat_allocation_method, seat_policy_id,
+     user_name_snapshot, authorization_organization_name_snapshot,
+     billing_organization_name_snapshot, usage_attribution_status,
+     seat_attribution_status, attribution_reason_code,
+     attribution_resolved_at_epoch_millis, commerce_order_id,
+     commerce_subscription_id, commerce_payment_id, billing_wallet_id,
+     usage_attribution_schema_version, usage_attribution_snapshot)
 VALUES
-    ($1, $2, $3, $4, $5, $6, $7, 1, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17,
+    ($1, $2, $3, $4, $5, $6, $7, $8, 1, $9, $10, $11, $12, $13, $14, $15, $16, $17,
      $18, $19, $20, $21, $22, $23::numeric, $24, $25, $26, $27, $28, $29, $30, $31, $32,
      $33::numeric, $34::numeric, $35::numeric, $36::numeric, $37::numeric, $38::numeric,
      $39::numeric, $40::numeric, $41::numeric, $42::numeric,
-     $43, $44, $45::jsonb, to_timestamp($46::double precision / 1000.0), $47, $48, $49, $50)
+     $43, $44, $45::jsonb, to_timestamp($46::double precision / 1000.0), $47, $48, $49, $50, $51,
+     $52, $53, $54, $55, $56, $57, $58, $59, $60, $61, $62, $63,
+     $64, $65, $66, $67, $68, $69, $70, $71, $72, $73, $74::jsonb)
 ON CONFLICT (tenant_id, organization_id, request_id, usage_type) DO UPDATE SET
     trace_id = excluded.trace_id,
+    payload_hash = excluded.payload_hash,
     api_key_id = excluded.api_key_id,
     api_key_name_snapshot = excluded.api_key_name_snapshot,
     account_group_id = excluded.account_group_id,
@@ -152,6 +175,9 @@ ON CONFLICT (tenant_id, organization_id, request_id, usage_type) DO UPDATE SET
     settlement_status = excluded.settlement_status,
     debit_points = excluded.debit_points
 WHERE ai_metering_usage.settlement_status = 0
+  AND ai_metering_usage.idempotency_key IS NOT DISTINCT FROM excluded.idempotency_key
+  AND ai_metering_usage.payload_hash = excluded.payload_hash
+RETURNING id
 "#;
 
 const UPSERT_USAGE_MEASUREMENT: &str = r#"
@@ -497,7 +523,7 @@ impl GatewayUsageRecorder for PostgresGatewayUsageRecorder {
                 // rewrite its measurement/rating/charge projections from a
                 // replay payload. The fact and its ledger lines commit in one
                 // transaction, so a frozen fact implies the projections exist.
-                if usage_fact_is_frozen(&mut transaction, command).await? {
+                if usage_fact_is_frozen(&mut transaction, command, context).await? {
                     continue;
                 }
                 let chargeable = upsert_billing_ledger(&mut transaction, command, context).await?;
@@ -542,7 +568,7 @@ impl GatewayUsageRecorder for PostgresGatewayUsageRecorder {
                     store_error("failed to begin gateway usage transaction", error)
                 })?;
             upsert_trace(&mut transaction, &trace_command, &context).await?;
-            if !usage_fact_is_frozen(&mut transaction, &command).await? {
+            if !usage_fact_is_frozen(&mut transaction, &command, &context).await? {
                 let chargeable =
                     upsert_billing_ledger(&mut transaction, &command, &context).await?;
                 if chargeable {
@@ -634,6 +660,8 @@ async fn upsert_trace(
 ) -> Result<(), DomainError> {
     let metadata = trace_metadata_json(command);
     let attribution = &context.attribution;
+    let usage_attribution = &command.usage_attribution;
+    let attribution_snapshot = usage_attribution_snapshot(usage_attribution)?;
     sqlx::query(UPSERT_TRACE)
         .bind(next_cloud_runtime_id("ai_metering_request_trace")?)
         .bind(trace_uuid(command))
@@ -683,6 +711,43 @@ async fn upsert_trace(
         .bind(context.user_agent_hash.as_deref())
         .bind(command.client_ip.as_deref())
         .bind(command.billing_owner_name.as_deref())
+        .bind(usage_attribution_organization_id(
+            usage_attribution,
+            usage_attribution.authorization_organization_id,
+        ))
+        .bind(usage_attribution_organization_id(
+            usage_attribution,
+            usage_attribution.billing_organization_id,
+        ))
+        .bind(usage_attribution.application_id.as_deref())
+        .bind(usage_attribution.enterprise_order_id.as_deref())
+        .bind(usage_attribution.enterprise_order_no.as_deref())
+        .bind(usage_attribution.seat_id.as_deref())
+        .bind(usage_attribution.seat_name_snapshot.as_deref())
+        .bind(usage_attribution.seat_assigned_at_epoch_millis)
+        .bind(usage_attribution.seat_allocation_method.as_deref())
+        .bind(usage_attribution.seat_policy_id.as_deref())
+        .bind(usage_attribution.user_name_snapshot.as_deref())
+        .bind(
+            usage_attribution
+                .authorization_organization_name_snapshot
+                .as_deref(),
+        )
+        .bind(
+            usage_attribution
+                .billing_organization_name_snapshot
+                .as_deref(),
+        )
+        .bind(usage_attribution.status.as_str())
+        .bind(usage_attribution.seat_status.as_str())
+        .bind(usage_attribution.reason_code.as_deref())
+        .bind(usage_attribution.resolved_at_epoch_millis)
+        .bind(usage_attribution.commerce_order_id.as_deref())
+        .bind(usage_attribution.commerce_subscription_id.as_deref())
+        .bind(usage_attribution.commerce_payment_id.as_deref())
+        .bind(usage_attribution.billing_wallet_id.as_deref())
+        .bind("1.0")
+        .bind(&attribution_snapshot)
         .execute(&mut *connection)
         .await
         .map_err(|error| store_error("failed to upsert gateway request trace", error))?;
@@ -697,10 +762,11 @@ async fn upsert_trace(
 async fn usage_fact_is_frozen(
     connection: &mut PgConnection,
     command: &GatewayUsageRecordCommand,
+    context: &GatewayAccountingRecordContext,
 ) -> Result<bool, DomainError> {
-    let status = sqlx::query_scalar::<_, i32>(
+    let stored = sqlx::query_as::<_, (i32, Option<String>)>(
         r#"
-        SELECT settlement_status
+        SELECT settlement_status, payload_hash
         FROM ai_metering_usage
         WHERE tenant_id = $1
           AND organization_id = $2
@@ -716,7 +782,20 @@ async fn usage_fact_is_frozen(
     .fetch_optional(&mut *connection)
     .await
     .map_err(|error| store_error("failed to load gateway usage fact settlement state", error))?;
-    Ok(status.is_some_and(|status| i64::from(status) != SETTLEMENT_PENDING))
+    let Some((status, stored_hash)) = stored else {
+        return Ok(false);
+    };
+    if i64::from(status) == SETTLEMENT_PENDING {
+        return Ok(false);
+    }
+    let expected_hash = usage_payload_hash(command, context)?;
+    if stored_hash.as_deref() != Some(expected_hash.as_str()) {
+        return Err(idempotency_conflict(
+            command,
+            "settled usage fact payload changed during replay",
+        ));
+    }
+    Ok(true)
 }
 
 async fn upsert_usage_fact(
@@ -724,7 +803,10 @@ async fn upsert_usage_fact(
     command: &GatewayUsageRecordCommand,
     context: &GatewayAccountingRecordContext,
 ) -> Result<(), DomainError> {
-    sqlx::query(UPSERT_USAGE_FACT)
+    let payload_hash = usage_payload_hash(command, context)?;
+    let usage_attribution = &command.usage_attribution;
+    let attribution_snapshot = usage_attribution_snapshot(usage_attribution)?;
+    sqlx::query_scalar::<_, i64>(UPSERT_USAGE_FACT)
         .bind(next_cloud_runtime_id("ai_metering_usage")?)
         .bind(usage_uuid(command))
         .bind(command.tenant_id)
@@ -732,6 +814,7 @@ async fn upsert_usage_fact(
         .bind(command.user_id)
         .bind(&command.request_id)
         .bind(command.trace_id.as_deref())
+        .bind(&payload_hash)
         .bind(command.api_key_id)
         .bind(&command.api_key_name_snapshot)
         .bind(command.account_group_id)
@@ -779,9 +862,47 @@ async fn upsert_usage_fact(
         .bind(usage_idempotency_key(command))
         .bind(command_debit_points(command))
         .bind(command.billing_owner_name.as_deref())
-        .execute(&mut *connection)
+        .bind(usage_attribution_organization_id(
+            usage_attribution,
+            usage_attribution.authorization_organization_id,
+        ))
+        .bind(usage_attribution_organization_id(
+            usage_attribution,
+            usage_attribution.billing_organization_id,
+        ))
+        .bind(usage_attribution.application_id.as_deref())
+        .bind(usage_attribution.enterprise_order_id.as_deref())
+        .bind(usage_attribution.enterprise_order_no.as_deref())
+        .bind(usage_attribution.seat_id.as_deref())
+        .bind(usage_attribution.seat_name_snapshot.as_deref())
+        .bind(usage_attribution.seat_assigned_at_epoch_millis)
+        .bind(usage_attribution.seat_allocation_method.as_deref())
+        .bind(usage_attribution.seat_policy_id.as_deref())
+        .bind(usage_attribution.user_name_snapshot.as_deref())
+        .bind(
+            usage_attribution
+                .authorization_organization_name_snapshot
+                .as_deref(),
+        )
+        .bind(
+            usage_attribution
+                .billing_organization_name_snapshot
+                .as_deref(),
+        )
+        .bind(usage_attribution.status.as_str())
+        .bind(usage_attribution.seat_status.as_str())
+        .bind(usage_attribution.reason_code.as_deref())
+        .bind(usage_attribution.resolved_at_epoch_millis)
+        .bind(usage_attribution.commerce_order_id.as_deref())
+        .bind(usage_attribution.commerce_subscription_id.as_deref())
+        .bind(usage_attribution.commerce_payment_id.as_deref())
+        .bind(usage_attribution.billing_wallet_id.as_deref())
+        .bind("1.0")
+        .bind(&attribution_snapshot)
+        .fetch_optional(&mut *connection)
         .await
-        .map_err(|error| store_error("failed to upsert gateway usage fact", error))?;
+        .map_err(|error| store_error("failed to upsert gateway usage fact", error))?
+        .ok_or_else(|| idempotency_conflict(command, "usage fact payload changed during replay"))?;
     Ok(())
 }
 
@@ -1416,6 +1537,47 @@ fn usage_idempotency_key(command: &GatewayUsageRecordCommand) -> String {
     )
 }
 
+fn usage_attribution_snapshot(
+    attribution: &GatewayUsageAttribution,
+) -> Result<serde_json::Value, DomainError> {
+    let snapshot = serde_json::to_value(attribution).map_err(|error| {
+        DomainError::new(format!(
+            "failed to snapshot gateway usage attribution: {error}"
+        ))
+    })?;
+    Ok(serde_json::json!({
+        "schemaVersion": "1.0",
+        "status": attribution.status.as_str(),
+        "seatStatus": attribution.seat_status.as_str(),
+        "attribution": snapshot,
+    }))
+}
+
+fn usage_attribution_organization_id(
+    attribution: &GatewayUsageAttribution,
+    organization_id: i64,
+) -> Option<i64> {
+    (!matches!(
+        attribution.status,
+        GatewayUsageAttributionStatus::LegacyUnresolved
+    ))
+    .then_some(organization_id)
+}
+
+fn usage_payload_hash(
+    command: &GatewayUsageRecordCommand,
+    context: &GatewayAccountingRecordContext,
+) -> Result<String, DomainError> {
+    let payload =
+        serde_json::to_vec(&(command, context.ended_at_epoch_millis)).map_err(|error| {
+            DomainError::new(format!("failed to hash gateway usage payload: {error}"))
+        })?;
+    Ok(format!(
+        "usage-payload:v1:{}",
+        hex::encode(Sha256::digest(payload))
+    ))
+}
+
 fn trace_metadata_json(command: &GatewayRequestTraceCommand) -> String {
     // User-Agent is sensitive telemetry. Keep only the separately hashed value
     // in user_agent_hash. Supplier code is non-secret routing attribution.
@@ -1572,6 +1734,7 @@ mod tests {
                 pricing_snapshot: String::new(),
                 pricing_layer: String::new(),
                 official_rate: None,
+                usage_attribution: Default::default(),
             }
         }
     }
@@ -1612,6 +1775,69 @@ mod tests {
             ..GatewayUsageRecordCommand::default()
         };
         assert_eq!(command_debit_points(&command), None);
+    }
+
+    #[test]
+    fn usage_payload_hash_is_stable_and_covers_financial_attribution() {
+        let command = GatewayUsageRecordCommand::default();
+        let context = GatewayAccountingRecordContext {
+            attribution: GatewayTraceAttribution::default(),
+            started_at_epoch_millis: 1_000,
+            ended_at_epoch_millis: 2_000,
+            user_agent_hash: None,
+        };
+        let original = usage_payload_hash(&command, &context).expect("hash must succeed");
+        assert_eq!(original, usage_payload_hash(&command, &context).unwrap());
+        assert!(original.starts_with("usage-payload:v1:"));
+        assert_eq!(81, original.len());
+
+        for changed in [
+            GatewayUsageRecordCommand {
+                user_id: 2,
+                ..command.clone()
+            },
+            GatewayUsageRecordCommand {
+                usage_attribution: GatewayUsageAttribution::resolved(2, 3, 1_000),
+                ..command.clone()
+            },
+            GatewayUsageRecordCommand {
+                billable_quantity: "1".to_owned(),
+                ..command.clone()
+            },
+            GatewayUsageRecordCommand {
+                customer_charge_amount: "1".to_owned(),
+                ..command.clone()
+            },
+            GatewayUsageRecordCommand {
+                currency: "USD".to_owned(),
+                ..command.clone()
+            },
+        ] {
+            assert_ne!(original, usage_payload_hash(&changed, &context).unwrap());
+        }
+        let changed_context = GatewayAccountingRecordContext {
+            ended_at_epoch_millis: 2_001,
+            ..context
+        };
+        assert_ne!(
+            original,
+            usage_payload_hash(&command, &changed_context).unwrap()
+        );
+    }
+
+    #[test]
+    fn usage_attribution_snapshot_matches_scalar_contract_fields() {
+        let attribution = GatewayUsageAttribution::unresolved(10, 20, "active_seat_ambiguous");
+        let snapshot = usage_attribution_snapshot(&attribution).expect("snapshot must serialize");
+        assert_eq!(snapshot["schemaVersion"], "1.0");
+        assert_eq!(snapshot["status"], "unresolved");
+        assert_eq!(snapshot["seatStatus"], "unresolved");
+        assert_eq!(
+            snapshot["attribution"]["reason_code"],
+            "active_seat_ambiguous"
+        );
+        assert_eq!(snapshot["attribution"]["authorization_organization_id"], 10);
+        assert_eq!(snapshot["attribution"]["billing_organization_id"], 20);
     }
 
     /// Every accounting upsert must bind exactly the placeholders its SQL

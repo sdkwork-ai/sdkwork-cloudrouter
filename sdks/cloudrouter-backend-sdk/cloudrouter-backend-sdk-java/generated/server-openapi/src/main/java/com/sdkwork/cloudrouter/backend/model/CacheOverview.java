@@ -4,31 +4,31 @@ import java.util.List;
 import java.util.Map;
 
 public class CacheOverview {
-    private List<Map<String, Object>> instances;
-    private List<Map<String, Object>> namespacePolicies;
-    private Map<String, Object> summary;
+    private List<Map<String, String>> instances;
+    private List<Map<String, String>> namespacePolicies;
+    private Map<String, String> summary;
 
-    public List<Map<String, Object>> getInstances() {
+    public List<Map<String, String>> getInstances() {
         return this.instances;
     }
 
-    public void setInstances(List<Map<String, Object>> instances) {
+    public void setInstances(List<Map<String, String>> instances) {
         this.instances = instances;
     }
 
-    public List<Map<String, Object>> getNamespacePolicies() {
+    public List<Map<String, String>> getNamespacePolicies() {
         return this.namespacePolicies;
     }
 
-    public void setNamespacePolicies(List<Map<String, Object>> namespacePolicies) {
+    public void setNamespacePolicies(List<Map<String, String>> namespacePolicies) {
         this.namespacePolicies = namespacePolicies;
     }
 
-    public Map<String, Object> getSummary() {
+    public Map<String, String> getSummary() {
         return this.summary;
     }
 
-    public void setSummary(Map<String, Object> summary) {
+    public void setSummary(Map<String, String> summary) {
         this.summary = summary;
     }
 }

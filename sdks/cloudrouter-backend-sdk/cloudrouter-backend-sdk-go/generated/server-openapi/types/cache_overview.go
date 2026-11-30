@@ -1,8 +1,8 @@
 package types
 
-// Cache overview schema exposed by Cloud Router.
+// CacheOverview contract.
 type CacheOverview struct {
-	Instances []map[string]interface{} `json:"instances"`
-	NamespacePolicies []map[string]interface{} `json:"namespacePolicies"`
-	Summary map[string]interface{} `json:"summary"`
+	Instances []map[string]JsonValue `json:"instances"`
+	NamespacePolicies []map[string]JsonValue `json:"namespacePolicies"`
+	Summary map[string]JsonValue `json:"summary"`
 }

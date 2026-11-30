@@ -1,0 +1,27 @@
+from __future__ import annotations
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Optional, List, Dict, Any
+
+if TYPE_CHECKING:
+    from .llm_protocol_config import LlmProtocolConfig
+
+
+@dataclass
+class UpdateUpstreamAccountRequest:
+    """Update upstream account request schema exposed by Cloud Router."""
+    account_name: Optional[str] = None
+    account_type: Optional[str] = None
+    auth_method_code: Optional[str] = None
+    contract_cost_multiplier: Optional[str] = None
+    default_base_url: Optional[str] = None
+    environment: Optional[int] = None
+    external_account_id: Optional[str] = None
+    preferred_endpoint_id: Optional[str] = None
+    protocols: Optional[List[LlmProtocolConfig]] = None
+    quota_limit: Optional[str] = None
+    region_code: Optional[str] = None
+    rpm_limit: Optional[str] = None
+    status: Optional[int] = None
+    supplier_id: Optional[str] = None
+    timeout_ms: Optional[int] = None
+    upstream_balance_currency: Optional[str] = None

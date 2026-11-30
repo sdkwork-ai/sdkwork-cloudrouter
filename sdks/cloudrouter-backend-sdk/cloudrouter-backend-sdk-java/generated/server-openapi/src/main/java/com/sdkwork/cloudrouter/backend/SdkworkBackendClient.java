@@ -3,47 +3,71 @@ package com.sdkwork.cloudrouter.backend;
 import com.sdkwork.common.core.Types;
 import com.sdkwork.cloudrouter.backend.http.HttpClient;
 import com.sdkwork.cloudrouter.backend.api.AiApi;
-import com.sdkwork.cloudrouter.backend.api.IntegrationApi;
-import com.sdkwork.cloudrouter.backend.api.SitesApi;
+import com.sdkwork.cloudrouter.backend.api.BillingApi;
 import com.sdkwork.cloudrouter.backend.api.SystemApi;
+import com.sdkwork.cloudrouter.backend.api.PaymentsApi;
+import com.sdkwork.cloudrouter.backend.api.PricingApi;
+import com.sdkwork.cloudrouter.backend.api.RechargesApi;
+import com.sdkwork.cloudrouter.backend.api.StorageApi;
 
 public class SdkworkBackendClient {
     private final HttpClient httpClient;
     private AiApi ai;
-    private IntegrationApi integration;
-    private SitesApi sites;
+    private BillingApi billing;
     private SystemApi system;
+    private PaymentsApi payments;
+    private PricingApi pricing;
+    private RechargesApi recharges;
+    private StorageApi storage;
 
     public SdkworkBackendClient(String baseUrl) {
         this.httpClient = new HttpClient(baseUrl);
         this.ai = new AiApi(httpClient);
-        this.integration = new IntegrationApi(httpClient);
-        this.sites = new SitesApi(httpClient);
+        this.billing = new BillingApi(httpClient);
         this.system = new SystemApi(httpClient);
+        this.payments = new PaymentsApi(httpClient);
+        this.pricing = new PricingApi(httpClient);
+        this.recharges = new RechargesApi(httpClient);
+        this.storage = new StorageApi(httpClient);
     }
 
     public SdkworkBackendClient(Types.SdkConfig config) {
         this.httpClient = new HttpClient(config);
         this.ai = new AiApi(httpClient);
-        this.integration = new IntegrationApi(httpClient);
-        this.sites = new SitesApi(httpClient);
+        this.billing = new BillingApi(httpClient);
         this.system = new SystemApi(httpClient);
+        this.payments = new PaymentsApi(httpClient);
+        this.pricing = new PricingApi(httpClient);
+        this.recharges = new RechargesApi(httpClient);
+        this.storage = new StorageApi(httpClient);
     }
 
     public AiApi getAi() {
         return this.ai;
     }
 
-    public IntegrationApi getIntegration() {
-        return this.integration;
-    }
-
-    public SitesApi getSites() {
-        return this.sites;
+    public BillingApi getBilling() {
+        return this.billing;
     }
 
     public SystemApi getSystem() {
         return this.system;
+    }
+
+    public PaymentsApi getPayments() {
+        return this.payments;
+    }
+
+    public PricingApi getPricing() {
+        return this.pricing;
+    }
+
+    public RechargesApi getRecharges() {
+        return this.recharges;
+    }
+
+    public StorageApi getStorage() {
+        return this.storage;
     }
     public SdkworkBackendClient setAuthToken(String token) {
         httpClient.setAuthToken(token);

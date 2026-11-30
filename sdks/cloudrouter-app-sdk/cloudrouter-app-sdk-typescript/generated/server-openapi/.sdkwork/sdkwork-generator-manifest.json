@@ -296,7 +296,7 @@
     },
     {
       "path": "src/types/gateway-trace.ts",
-      "sha256": "aefa56338e59650d26486e0102f4cd80986ce44c3245a90d89de989396fcb5f3"
+      "sha256": "688a56cd51203367b3133cf54971495168ce3a0ebd04dd9a662d43e01c35e5bb"
     },
     {
       "path": "src/types/gateway-traces-page.ts",
@@ -304,7 +304,7 @@
     },
     {
       "path": "src/types/index.ts",
-      "sha256": "632cbd6ebffafbc42726781ae6fa594d145b080ac0321dd745cd3e1ac5a6a0c4"
+      "sha256": "489f7814880454e20658ff68589c6d69548f438184b68c9a870f9acea66598f1"
     },
     {
       "path": "src/types/json-null.ts",
@@ -515,8 +515,12 @@
       "sha256": "aecf9ff4775e6f216e3f6e7b91f1de3e2127cc8ca2029e9cd35df5e0640d0f23"
     },
     {
+      "path": "src/types/usage-attribution-view.ts",
+      "sha256": "6a8589ce655e3cdd6176084de24c175441f919d3f8cfdffbb809e3ac5383e0e8"
+    },
+    {
       "path": "src/types/usage-log-item.ts",
-      "sha256": "1dc887f288664b91363878857d7da1c7da48e616fd5021e6ad5212e28341d897"
+      "sha256": "8e938c4470a38dcb3eaa2dc901f848b6387b8d8137220959da3bd14e169e5b55"
     },
     {
       "path": "src/types/usage-logs-response.ts",

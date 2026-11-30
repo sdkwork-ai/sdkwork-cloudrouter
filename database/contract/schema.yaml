@@ -2863,6 +2863,121 @@ tables:
         required: true
         postgres_type: JSONB
         constraints: NOT NULL DEFAULT '{}'::jsonb
+      authorization_organization_id:
+        type: int64
+        required: false
+        postgres_type: BIGINT
+        constraints: ''
+      billing_organization_id:
+        type: int64
+        required: false
+        postgres_type: BIGINT
+        constraints: ''
+      application_id:
+        type: string(128)
+        required: false
+        postgres_type: VARCHAR(128)
+        constraints: ''
+      enterprise_order_id:
+        type: string(64)
+        required: false
+        postgres_type: VARCHAR(64)
+        constraints: ''
+      enterprise_order_no:
+        type: string(64)
+        required: false
+        postgres_type: VARCHAR(64)
+        constraints: ''
+      seat_id:
+        type: string(64)
+        required: false
+        postgres_type: VARCHAR(64)
+        constraints: ''
+      seat_name_snapshot:
+        type: string(128)
+        required: false
+        postgres_type: VARCHAR(128)
+        constraints: ''
+      seat_assigned_at_epoch_millis:
+        type: int64
+        required: false
+        postgres_type: BIGINT
+        constraints: ''
+      seat_allocation_method:
+        type: string(32)
+        required: false
+        postgres_type: VARCHAR(32)
+        constraints: ''
+      seat_policy_id:
+        type: string(64)
+        required: false
+        postgres_type: VARCHAR(64)
+        constraints: ''
+      user_name_snapshot:
+        type: string(200)
+        required: false
+        postgres_type: VARCHAR(200)
+        constraints: ''
+      authorization_organization_name_snapshot:
+        type: string(200)
+        required: false
+        postgres_type: VARCHAR(200)
+        constraints: ''
+      billing_organization_name_snapshot:
+        type: string(200)
+        required: false
+        postgres_type: VARCHAR(200)
+        constraints: ''
+      usage_attribution_status:
+        type: string(32)
+        required: true
+        postgres_type: VARCHAR(32)
+        constraints: NOT NULL
+      seat_attribution_status:
+        type: string(32)
+        required: true
+        postgres_type: VARCHAR(32)
+        constraints: NOT NULL
+      attribution_reason_code:
+        type: string(96)
+        required: false
+        postgres_type: VARCHAR(96)
+        constraints: ''
+      attribution_resolved_at_epoch_millis:
+        type: int64
+        required: false
+        postgres_type: BIGINT
+        constraints: ''
+      commerce_order_id:
+        type: string(64)
+        required: false
+        postgres_type: VARCHAR(64)
+        constraints: ''
+      commerce_subscription_id:
+        type: string(64)
+        required: false
+        postgres_type: VARCHAR(64)
+        constraints: ''
+      commerce_payment_id:
+        type: string(64)
+        required: false
+        postgres_type: VARCHAR(64)
+        constraints: ''
+      billing_wallet_id:
+        type: string(64)
+        required: false
+        postgres_type: VARCHAR(64)
+        constraints: ''
+      usage_attribution_schema_version:
+        type: string(16)
+        required: true
+        postgres_type: VARCHAR(16)
+        constraints: NOT NULL
+      usage_attribution_snapshot:
+        type: json
+        required: false
+        postgres_type: JSONB
+        constraints: ''
       attempt_no:
         type: int32
         required: true
@@ -3112,6 +3227,25 @@ tables:
           - request_id
           - attempt_no
         where: null
+      - name: ck_ai_metering_request_trace_attribution
+        type: check
+        columns: []
+        expression: usage_attribution_status IN ('resolved', 'unresolved', 'not_applicable', 'legacy_unresolved') AND seat_attribution_status
+          IN ('resolved', 'unresolved', 'not_applicable', 'legacy_unresolved') AND length(trim(usage_attribution_schema_version))
+          BETWEEN 1 AND 16 AND (authorization_organization_id IS NULL OR authorization_organization_id >= 0) AND (billing_organization_id
+          IS NULL OR billing_organization_id >= 0) AND (seat_assigned_at_epoch_millis IS NULL OR seat_assigned_at_epoch_millis
+          >= 0) AND (attribution_resolved_at_epoch_millis IS NULL OR attribution_resolved_at_epoch_millis >= 0) AND (usage_attribution_status
+          <> 'resolved' OR (attribution_resolved_at_epoch_millis IS NOT NULL AND authorization_organization_id IS NOT NULL
+          AND billing_organization_id IS NOT NULL)) AND (usage_attribution_status = 'legacy_unresolved' OR usage_attribution_snapshot
+          IS NOT NULL) AND (usage_attribution_snapshot IS NULL OR (jsonb_typeof(usage_attribution_snapshot) = 'object' AND
+          usage_attribution_snapshot->>'schemaVersion' = usage_attribution_schema_version AND usage_attribution_snapshot->>'status'
+          = usage_attribution_status AND usage_attribution_snapshot->>'seatStatus' = seat_attribution_status)) AND (seat_attribution_status
+          <> 'resolved' OR usage_attribution_status = 'resolved') AND (seat_attribution_status <> 'resolved' OR (application_id
+          IS NOT NULL AND enterprise_order_id IS NOT NULL AND seat_id IS NOT NULL AND seat_assigned_at_epoch_millis IS NOT
+          NULL AND seat_allocation_method IS NOT NULL)) AND (seat_attribution_status = 'resolved' OR seat_id IS NULL) AND
+          (seat_allocation_method IS NULL OR seat_allocation_method IN ('manual', 'department_auto', 'department_login'))
+          AND (seat_allocation_method <> 'manual' OR seat_policy_id IS NULL) AND (seat_allocation_method NOT IN ('department_auto',
+          'department_login') OR seat_policy_id IS NOT NULL)
       - name: ck_ai_metering_request_trace_attempt
         type: check
         columns: []
@@ -3130,6 +3264,63 @@ tables:
       - name: uk_ai_metering_request_trace_request_attempt
         columns: *id032
         unique: true
+        where: null
+      - name: idx_ai_metering_request_trace_attribution_user
+        columns:
+          - tenant_id
+          - authorization_organization_id
+          - user_id
+          - started_at
+          - id
+        unique: false
+        where: null
+      - name: idx_ai_metering_request_trace_attribution_seat
+        columns:
+          - tenant_id
+          - seat_id
+          - started_at
+          - id
+        unique: false
+        where: null
+      - name: idx_ai_metering_request_trace_attribution_order
+        columns:
+          - tenant_id
+          - enterprise_order_id
+          - started_at
+          - id
+        unique: false
+        where: null
+      - name: idx_ai_metering_request_trace_commerce_order
+        columns:
+          - tenant_id
+          - commerce_order_id
+          - started_at
+          - id
+        unique: false
+        where: null
+      - name: idx_ai_metering_request_trace_subscription
+        columns:
+          - tenant_id
+          - commerce_subscription_id
+          - started_at
+          - id
+        unique: false
+        where: null
+      - name: idx_ai_metering_request_trace_payment
+        columns:
+          - tenant_id
+          - commerce_payment_id
+          - started_at
+          - id
+        unique: false
+        where: null
+      - name: idx_ai_metering_request_trace_wallet
+        columns:
+          - tenant_id
+          - billing_wallet_id
+          - started_at
+          - id
+        unique: false
         where: null
       - name: idx_ai_metering_request_trace_tenant_trace
         columns:
@@ -3315,6 +3506,121 @@ tables:
         required: true
         postgres_type: JSONB
         constraints: NOT NULL DEFAULT '{}'::jsonb
+      authorization_organization_id:
+        type: int64
+        required: false
+        postgres_type: BIGINT
+        constraints: ''
+      billing_organization_id:
+        type: int64
+        required: false
+        postgres_type: BIGINT
+        constraints: ''
+      application_id:
+        type: string(128)
+        required: false
+        postgres_type: VARCHAR(128)
+        constraints: ''
+      enterprise_order_id:
+        type: string(64)
+        required: false
+        postgres_type: VARCHAR(64)
+        constraints: ''
+      enterprise_order_no:
+        type: string(64)
+        required: false
+        postgres_type: VARCHAR(64)
+        constraints: ''
+      seat_id:
+        type: string(64)
+        required: false
+        postgres_type: VARCHAR(64)
+        constraints: ''
+      seat_name_snapshot:
+        type: string(128)
+        required: false
+        postgres_type: VARCHAR(128)
+        constraints: ''
+      seat_assigned_at_epoch_millis:
+        type: int64
+        required: false
+        postgres_type: BIGINT
+        constraints: ''
+      seat_allocation_method:
+        type: string(32)
+        required: false
+        postgres_type: VARCHAR(32)
+        constraints: ''
+      seat_policy_id:
+        type: string(64)
+        required: false
+        postgres_type: VARCHAR(64)
+        constraints: ''
+      user_name_snapshot:
+        type: string(200)
+        required: false
+        postgres_type: VARCHAR(200)
+        constraints: ''
+      authorization_organization_name_snapshot:
+        type: string(200)
+        required: false
+        postgres_type: VARCHAR(200)
+        constraints: ''
+      billing_organization_name_snapshot:
+        type: string(200)
+        required: false
+        postgres_type: VARCHAR(200)
+        constraints: ''
+      usage_attribution_status:
+        type: string(32)
+        required: true
+        postgres_type: VARCHAR(32)
+        constraints: NOT NULL
+      seat_attribution_status:
+        type: string(32)
+        required: true
+        postgres_type: VARCHAR(32)
+        constraints: NOT NULL
+      attribution_reason_code:
+        type: string(96)
+        required: false
+        postgres_type: VARCHAR(96)
+        constraints: ''
+      attribution_resolved_at_epoch_millis:
+        type: int64
+        required: false
+        postgres_type: BIGINT
+        constraints: ''
+      commerce_order_id:
+        type: string(64)
+        required: false
+        postgres_type: VARCHAR(64)
+        constraints: ''
+      commerce_subscription_id:
+        type: string(64)
+        required: false
+        postgres_type: VARCHAR(64)
+        constraints: ''
+      commerce_payment_id:
+        type: string(64)
+        required: false
+        postgres_type: VARCHAR(64)
+        constraints: ''
+      billing_wallet_id:
+        type: string(64)
+        required: false
+        postgres_type: VARCHAR(64)
+        constraints: ''
+      usage_attribution_schema_version:
+        type: string(16)
+        required: true
+        postgres_type: VARCHAR(16)
+        constraints: NOT NULL
+      usage_attribution_snapshot:
+        type: json
+        required: false
+        postgres_type: JSONB
+        constraints: ''
       decision_log_id:
         type: int64
         required: false
@@ -3672,6 +3978,25 @@ tables:
           video_seconds >= 0) AND (storage_byte_hours IS NULL OR storage_byte_hours >= 0) AND (official_reference_amount IS
           NULL OR official_reference_amount >= 0) AND (upstream_cost_amount IS NULL OR upstream_cost_amount >= 0) AND (customer_charge_amount
           IS NULL OR customer_charge_amount >= 0)
+      - name: ck_ai_metering_usage_attribution
+        type: check
+        columns: []
+        expression: usage_attribution_status IN ('resolved', 'unresolved', 'not_applicable', 'legacy_unresolved') AND seat_attribution_status
+          IN ('resolved', 'unresolved', 'not_applicable', 'legacy_unresolved') AND length(trim(usage_attribution_schema_version))
+          BETWEEN 1 AND 16 AND (authorization_organization_id IS NULL OR authorization_organization_id >= 0) AND (billing_organization_id
+          IS NULL OR billing_organization_id >= 0) AND (seat_assigned_at_epoch_millis IS NULL OR seat_assigned_at_epoch_millis
+          >= 0) AND (attribution_resolved_at_epoch_millis IS NULL OR attribution_resolved_at_epoch_millis >= 0) AND (usage_attribution_status
+          <> 'resolved' OR (attribution_resolved_at_epoch_millis IS NOT NULL AND authorization_organization_id IS NOT NULL
+          AND billing_organization_id IS NOT NULL)) AND (usage_attribution_status = 'legacy_unresolved' OR usage_attribution_snapshot
+          IS NOT NULL) AND (usage_attribution_snapshot IS NULL OR (jsonb_typeof(usage_attribution_snapshot) = 'object' AND
+          usage_attribution_snapshot->>'schemaVersion' = usage_attribution_schema_version AND usage_attribution_snapshot->>'status'
+          = usage_attribution_status AND usage_attribution_snapshot->>'seatStatus' = seat_attribution_status)) AND (seat_attribution_status
+          <> 'resolved' OR usage_attribution_status = 'resolved') AND (seat_attribution_status <> 'resolved' OR (application_id
+          IS NOT NULL AND enterprise_order_id IS NOT NULL AND seat_id IS NOT NULL AND seat_assigned_at_epoch_millis IS NOT
+          NULL AND seat_allocation_method IS NOT NULL)) AND (seat_attribution_status = 'resolved' OR seat_id IS NULL) AND
+          (seat_allocation_method IS NULL OR seat_allocation_method IN ('manual', 'department_auto', 'department_login'))
+          AND (seat_allocation_method <> 'manual' OR seat_policy_id IS NULL) AND (seat_allocation_method NOT IN ('department_auto',
+          'department_login') OR seat_policy_id IS NOT NULL)
       - name: ck_ai_metering_usage_currency
         type: check
         columns: []
@@ -3688,6 +4013,63 @@ tables:
       - name: uk_ai_metering_usage_request
         columns: *id035
         unique: true
+        where: null
+      - name: idx_ai_metering_usage_attribution_user
+        columns:
+          - tenant_id
+          - authorization_organization_id
+          - user_id
+          - occurred_at
+          - id
+        unique: false
+        where: null
+      - name: idx_ai_metering_usage_attribution_seat
+        columns:
+          - tenant_id
+          - seat_id
+          - occurred_at
+          - id
+        unique: false
+        where: null
+      - name: idx_ai_metering_usage_attribution_order
+        columns:
+          - tenant_id
+          - enterprise_order_id
+          - occurred_at
+          - id
+        unique: false
+        where: null
+      - name: idx_ai_metering_usage_commerce_order
+        columns:
+          - tenant_id
+          - commerce_order_id
+          - occurred_at
+          - id
+        unique: false
+        where: null
+      - name: idx_ai_metering_usage_commerce_subscription
+        columns:
+          - tenant_id
+          - commerce_subscription_id
+          - occurred_at
+          - id
+        unique: false
+        where: null
+      - name: idx_ai_metering_usage_payment
+        columns:
+          - tenant_id
+          - commerce_payment_id
+          - occurred_at
+          - id
+        unique: false
+        where: null
+      - name: idx_ai_metering_usage_wallet
+        columns:
+          - tenant_id
+          - billing_wallet_id
+          - occurred_at
+          - id
+        unique: false
         where: null
       - name: idx_ai_metering_usage_settlement_claim
         columns:

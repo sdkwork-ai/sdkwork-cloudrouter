@@ -68,6 +68,301 @@ pub trait GatewayUsageRecorder {
 /// during the expand phase. Once a non-null snapshot has been stored, SQL
 /// upserts preserve it instead of replacing history with a later process
 /// identity.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum GatewayUsageAttributionStatus {
+    Resolved,
+    Unresolved,
+    NotApplicable,
+    LegacyUnresolved,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum GatewaySeatAttributionStatus {
+    Resolved,
+    Unresolved,
+    NotApplicable,
+    LegacyUnresolved,
+}
+
+impl GatewayUsageAttributionStatus {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Resolved => "resolved",
+            Self::Unresolved => "unresolved",
+            Self::NotApplicable => "not_applicable",
+            Self::LegacyUnresolved => "legacy_unresolved",
+        }
+    }
+}
+
+impl GatewaySeatAttributionStatus {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Resolved => "resolved",
+            Self::Unresolved => "unresolved",
+            Self::NotApplicable => "not_applicable",
+            Self::LegacyUnresolved => "legacy_unresolved",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct GatewayUsageAttribution {
+    pub authorization_organization_id: i64,
+    pub billing_organization_id: i64,
+    pub application_id: Option<String>,
+    pub enterprise_order_id: Option<String>,
+    pub enterprise_order_no: Option<String>,
+    pub seat_id: Option<String>,
+    pub seat_name_snapshot: Option<String>,
+    pub seat_assigned_at_epoch_millis: Option<i64>,
+    pub seat_allocation_method: Option<String>,
+    pub seat_policy_id: Option<String>,
+    pub user_name_snapshot: Option<String>,
+    pub authorization_organization_name_snapshot: Option<String>,
+    pub billing_organization_name_snapshot: Option<String>,
+    pub status: GatewayUsageAttributionStatus,
+    pub seat_status: GatewaySeatAttributionStatus,
+    pub reason_code: Option<String>,
+    pub resolved_at_epoch_millis: Option<i64>,
+    pub commerce_order_id: Option<String>,
+    pub commerce_subscription_id: Option<String>,
+    pub commerce_payment_id: Option<String>,
+    pub billing_wallet_id: Option<String>,
+}
+
+impl GatewayUsageAttribution {
+    pub fn resolved(
+        authorization_organization_id: i64,
+        billing_organization_id: i64,
+        resolved_at_epoch_millis: i64,
+    ) -> Self {
+        Self {
+            authorization_organization_id,
+            billing_organization_id,
+            application_id: None,
+            enterprise_order_id: None,
+            enterprise_order_no: None,
+            seat_id: None,
+            seat_name_snapshot: None,
+            seat_assigned_at_epoch_millis: None,
+            seat_allocation_method: None,
+            seat_policy_id: None,
+            user_name_snapshot: None,
+            authorization_organization_name_snapshot: None,
+            billing_organization_name_snapshot: None,
+            status: GatewayUsageAttributionStatus::Resolved,
+            seat_status: GatewaySeatAttributionStatus::NotApplicable,
+            reason_code: None,
+            resolved_at_epoch_millis: Some(resolved_at_epoch_millis),
+            commerce_order_id: None,
+            commerce_subscription_id: None,
+            commerce_payment_id: None,
+            billing_wallet_id: None,
+        }
+    }
+
+    pub fn unresolved(
+        authorization_organization_id: i64,
+        billing_organization_id: i64,
+        reason_code: &str,
+    ) -> Self {
+        Self {
+            authorization_organization_id,
+            billing_organization_id,
+            application_id: None,
+            enterprise_order_id: None,
+            enterprise_order_no: None,
+            seat_id: None,
+            seat_name_snapshot: None,
+            seat_assigned_at_epoch_millis: None,
+            seat_allocation_method: None,
+            seat_policy_id: None,
+            user_name_snapshot: None,
+            authorization_organization_name_snapshot: None,
+            billing_organization_name_snapshot: None,
+            status: GatewayUsageAttributionStatus::Unresolved,
+            seat_status: GatewaySeatAttributionStatus::Unresolved,
+            reason_code: Some(reason_code.to_owned()),
+            resolved_at_epoch_millis: None,
+            commerce_order_id: None,
+            commerce_subscription_id: None,
+            commerce_payment_id: None,
+            billing_wallet_id: None,
+        }
+    }
+
+    pub fn validate(&self) -> DomainResult<()> {
+        non_negative_i64(
+            "authorization_organization_id",
+            self.authorization_organization_id,
+        )?;
+        non_negative_i64("billing_organization_id", self.billing_organization_id)?;
+        for (field, value, max_characters) in [
+            ("application_id", self.application_id.as_deref(), 128),
+            (
+                "enterprise_order_id",
+                self.enterprise_order_id.as_deref(),
+                64,
+            ),
+            (
+                "enterprise_order_no",
+                self.enterprise_order_no.as_deref(),
+                64,
+            ),
+            ("seat_id", self.seat_id.as_deref(), 64),
+            ("seat_policy_id", self.seat_policy_id.as_deref(), 64),
+            ("commerce_order_id", self.commerce_order_id.as_deref(), 64),
+            (
+                "commerce_subscription_id",
+                self.commerce_subscription_id.as_deref(),
+                64,
+            ),
+            (
+                "commerce_payment_id",
+                self.commerce_payment_id.as_deref(),
+                64,
+            ),
+            ("billing_wallet_id", self.billing_wallet_id.as_deref(), 64),
+        ] {
+            validate_optional_snapshot_text(field, value, max_characters)?;
+        }
+        for (field, value, max_characters) in [
+            (
+                "seat_name_snapshot",
+                self.seat_name_snapshot.as_deref(),
+                128,
+            ),
+            (
+                "user_name_snapshot",
+                self.user_name_snapshot.as_deref(),
+                200,
+            ),
+            (
+                "authorization_organization_name_snapshot",
+                self.authorization_organization_name_snapshot.as_deref(),
+                200,
+            ),
+            (
+                "billing_organization_name_snapshot",
+                self.billing_organization_name_snapshot.as_deref(),
+                200,
+            ),
+            ("attribution_reason_code", self.reason_code.as_deref(), 96),
+        ] {
+            validate_optional_text_width(field, value, max_characters)?;
+        }
+        if let Some(value) = self.seat_assigned_at_epoch_millis {
+            non_negative_i64("seat_assigned_at_epoch_millis", value)?;
+        }
+        if let Some(value) = self.resolved_at_epoch_millis {
+            non_negative_i64("attribution_resolved_at_epoch_millis", value)?;
+        }
+        if self.status == GatewayUsageAttributionStatus::Resolved
+            && self.resolved_at_epoch_millis.is_none()
+        {
+            return Err(DomainError::new(
+                "resolved gateway usage attribution requires a resolution timestamp",
+            ));
+        }
+        if self.status == GatewayUsageAttributionStatus::Unresolved
+            && self.reason_code.as_deref().is_none_or(str::is_empty)
+        {
+            return Err(DomainError::new(
+                "unresolved gateway usage attribution requires a reason code",
+            ));
+        }
+        if self.seat_status == GatewaySeatAttributionStatus::Resolved {
+            if self.status != GatewayUsageAttributionStatus::Resolved {
+                return Err(DomainError::new(
+                    "resolved gateway seat attribution requires resolved usage attribution",
+                ));
+            }
+            for (field, value) in [
+                ("application_id", self.application_id.as_deref()),
+                ("enterprise_order_id", self.enterprise_order_id.as_deref()),
+                ("seat_id", self.seat_id.as_deref()),
+                (
+                    "seat_assigned_at_epoch_millis",
+                    self.seat_assigned_at_epoch_millis
+                        .map(|_| "present")
+                        .as_deref(),
+                ),
+                (
+                    "seat_allocation_method",
+                    self.seat_allocation_method.as_deref(),
+                ),
+            ] {
+                if value.is_none_or(str::is_empty) {
+                    return Err(DomainError::new(format!(
+                        "resolved gateway seat attribution requires {field}"
+                    )));
+                }
+            }
+            match self.seat_allocation_method.as_deref() {
+                Some("manual") if self.seat_policy_id.is_some() => {
+                    return Err(DomainError::new(
+                        "manual gateway seat attribution must not reference a department policy",
+                    ));
+                }
+                Some("department_auto" | "department_login") if self.seat_policy_id.is_none() => {
+                    return Err(DomainError::new(
+                        "department gateway seat attribution requires a policy reference",
+                    ));
+                }
+                Some("manual" | "department_auto" | "department_login") => {}
+                _ => {
+                    return Err(DomainError::new(
+                        "gateway seat allocation method is invalid",
+                    ));
+                }
+            }
+        } else if self.seat_id.is_some() {
+            return Err(DomainError::new(
+                "unresolved or not-applicable gateway seat attribution must not contain a seat id",
+            ));
+        }
+        if self.seat_status == GatewaySeatAttributionStatus::Unresolved
+            && self.reason_code.as_deref().is_none_or(str::is_empty)
+        {
+            return Err(DomainError::new(
+                "unresolved gateway seat attribution requires a reason code",
+            ));
+        }
+        Ok(())
+    }
+}
+
+impl Default for GatewayUsageAttribution {
+    fn default() -> Self {
+        Self {
+            authorization_organization_id: 0,
+            billing_organization_id: 0,
+            application_id: None,
+            enterprise_order_id: None,
+            enterprise_order_no: None,
+            seat_id: None,
+            seat_name_snapshot: None,
+            seat_assigned_at_epoch_millis: None,
+            seat_allocation_method: None,
+            seat_policy_id: None,
+            user_name_snapshot: None,
+            authorization_organization_name_snapshot: None,
+            billing_organization_name_snapshot: None,
+            status: GatewayUsageAttributionStatus::LegacyUnresolved,
+            seat_status: GatewaySeatAttributionStatus::LegacyUnresolved,
+            reason_code: None,
+            resolved_at_epoch_millis: None,
+            commerce_order_id: None,
+            commerce_subscription_id: None,
+            commerce_payment_id: None,
+            billing_wallet_id: None,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 pub struct GatewayTraceAttribution {
     pub gateway_instance_id: Option<i64>,
@@ -165,6 +460,8 @@ pub struct GatewayRequestTraceCommand {
     pub tenant_id: i64,
     pub organization_id: i64,
     pub user_id: i64,
+    #[serde(default)]
+    pub usage_attribution: GatewayUsageAttribution,
     /// 计费主体类型（usage 归因 owner_type 列：1=用户，2=组织）。
     pub billing_owner: BillingOwnerKind,
     /// 团队名称快照（组织主体时写入 owner_name_snapshot 列）。
@@ -203,6 +500,7 @@ impl GatewayRequestTraceCommand {
     pub fn validate(&self) -> DomainResult<()> {
         positive_i64("tenant_id", self.tenant_id)?;
         non_negative_i64("organization_id", self.organization_id)?;
+        self.usage_attribution.validate()?;
         required_text("request_id", &self.request_id, 128)?;
         for (field, value, max_characters) in [
             (
@@ -272,6 +570,8 @@ pub struct GatewayUsageRecordCommand {
     pub tenant_id: i64,
     pub organization_id: i64,
     pub user_id: i64,
+    #[serde(default)]
+    pub usage_attribution: GatewayUsageAttribution,
     /// 计费主体类型（usage 归因 owner_type 列：1=用户，2=组织）。
     pub billing_owner: BillingOwnerKind,
     /// 团队名称快照（组织主体时写入 owner_name_snapshot 列）。
@@ -1011,6 +1311,7 @@ impl GatewayUsageRecordCommand {
             tenant_id: self.tenant_id,
             organization_id: self.organization_id,
             user_id: self.user_id,
+            usage_attribution: self.usage_attribution.clone(),
             billing_owner: self.billing_owner,
             billing_owner_name: self.billing_owner_name.clone(),
             api_key_id: self.api_key_id,
@@ -1256,6 +1557,47 @@ mod tests {
             tiers: Vec::new(),
             formula: None,
         }
+    }
+
+    #[test]
+    fn usage_attribution_requires_explicit_resolution_and_seat_evidence() {
+        let resolved = GatewayUsageAttribution::resolved(10, 20, 1_000);
+        resolved
+            .validate()
+            .expect("API-key attribution must resolve");
+
+        let unresolved = GatewayUsageAttribution::unresolved(10, 20, "seat_lookup_failed");
+        unresolved
+            .validate()
+            .expect("honest unresolved attribution must be valid");
+
+        let mut missing_reason = unresolved.clone();
+        missing_reason.reason_code = None;
+        assert!(missing_reason.validate().is_err());
+
+        let mut seat = resolved.clone();
+        seat.seat_status = GatewaySeatAttributionStatus::Resolved;
+        assert!(seat.validate().is_err());
+
+        seat.application_id = Some("app-installation".to_owned());
+        seat.enterprise_order_id = Some("enterprise-order".to_owned());
+        seat.seat_id = Some("seat-opaque-id".to_owned());
+        seat.seat_assigned_at_epoch_millis = Some(900);
+        seat.seat_allocation_method = Some("manual".to_owned());
+        seat.validate().expect("manual seat evidence must resolve");
+
+        seat.seat_policy_id = Some("department-policy".to_owned());
+        assert!(seat.validate().is_err());
+
+        seat.seat_policy_id = None;
+        seat.seat_allocation_method = Some("department_login".to_owned());
+        assert!(seat.validate().is_err());
+        seat.seat_policy_id = Some("department-policy".to_owned());
+        seat.validate()
+            .expect("department seat evidence must resolve");
+
+        seat.status = GatewayUsageAttributionStatus::Unresolved;
+        assert!(seat.validate().is_err());
     }
 
     #[test]

@@ -197,7 +197,7 @@ describe("application integration actions", () => {
     openAppConfigMenu();
     expect(screen.getByRole("menuitem", { name: "支付配置" })).toBeTruthy();
     expect(screen.getByRole("menuitem", { name: "关联小程序配置" })).toBeTruthy();
-    expect(screen.getByRole("menuitem", { name: "关联公众号账号" })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "公众号与登录授权" })).toBeTruthy();
 
     fireEvent.click(screen.getByRole("menuitem", { name: "支付配置" }));
     expect(integrations.loadPaymentAccounts).toHaveBeenCalledTimes(1);
@@ -239,7 +239,7 @@ describe("application integration actions", () => {
     clickGroup("deploy");
     await screen.findAllByText("Storefront");
 
-    chooseAppConfigAction("关联公众号账号");
+    chooseAppConfigAction("公众号与登录授权");
     fireEvent.click(await screen.findByRole("button", { name: "选择账号" }));
     fireEvent.click(await screen.findByRole("tab", { name: "租户" }));
     fireEvent.click(await screen.findByRole("option", { name: /Acme Official/ }));
@@ -359,7 +359,7 @@ describe("application integration actions", () => {
     openAppConfigMenu();
 
     expect(screen.getByRole("menuitem", { name: "支付配置" })).toBeTruthy();
-    expect(screen.queryByRole("menuitem", { name: "关联公众号账号" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "公众号与登录授权" })).toBeNull();
     expect(screen.queryByRole("menuitem", { name: "关联小程序配置" })).toBeNull();
   });
 
@@ -423,7 +423,7 @@ describe("application integration actions", () => {
 
     const labels = screen.getAllByRole("menuitem").map((item) => item.textContent ?? "");
     expect(labels.indexOf("关联小程序配置")).toBeGreaterThanOrEqual(0);
-    expect(labels.indexOf("关联小程序配置")).toBeLessThan(labels.indexOf("关联公众号账号"));
+    expect(labels.indexOf("关联小程序配置")).toBeLessThan(labels.indexOf("公众号与登录授权"));
   });
 
   it("lists the mini program binding of every environment and marks unsaved edits", async () => {

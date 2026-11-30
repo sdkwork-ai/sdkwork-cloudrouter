@@ -13,241 +13,537 @@ public class AiApi {
         this.client = client;
     }
 
-    /** List */
-    public ChannelGroupsListResult channelGroupsList() throws Exception {
-        Object raw = client.get(ApiPaths.backendPath("/ai/channel_groups"));
-        return client.convertValue(raw, new TypeReference<ChannelGroupsListResult>() {});
-    }
-
-    /** Create */
-    public ChannelGroupsCreateResult channelGroupsCreate() throws Exception {
-        Object raw = client.post(ApiPaths.backendPath("/ai/channel_groups"), null);
-        return client.convertValue(raw, new TypeReference<ChannelGroupsCreateResult>() {});
-    }
-
-    /** Delete */
-    public ChannelGroupsDeleteResult channelGroupsDelete(String channelGroupId) throws Exception {
-        Object raw = client.delete(ApiPaths.backendPath("/ai/channel_groups/" + serializePathParameter(channelGroupId, new PathParameterSpec("channelGroupId", "simple", false)) + ""));
-        return client.convertValue(raw, new TypeReference<ChannelGroupsDeleteResult>() {});
-    }
-
-    /** Update */
-    public ChannelGroupsUpdateResult channelGroupsUpdate(String channelGroupId) throws Exception {
-        Object raw = client.patch(ApiPaths.backendPath("/ai/channel_groups/" + serializePathParameter(channelGroupId, new PathParameterSpec("channelGroupId", "simple", false)) + ""), null);
-        return client.convertValue(raw, new TypeReference<ChannelGroupsUpdateResult>() {});
-    }
-
-    /** List */
-    public ChannelGroupsChannelBindingsListResult channelGroupsBindingsList(String channelGroupId) throws Exception {
-        Object raw = client.get(ApiPaths.backendPath("/ai/channel_groups/" + serializePathParameter(channelGroupId, new PathParameterSpec("channelGroupId", "simple", false)) + "/channel_bindings"));
-        return client.convertValue(raw, new TypeReference<ChannelGroupsChannelBindingsListResult>() {});
-    }
-
-    /** Update */
-    public ChannelGroupsChannelBindingsUpdateResult channelGroupsBindingsUpdate(String channelGroupId) throws Exception {
-        Object raw = client.put(ApiPaths.backendPath("/ai/channel_groups/" + serializePathParameter(channelGroupId, new PathParameterSpec("channelGroupId", "simple", false)) + "/channel_bindings"), null);
-        return client.convertValue(raw, new TypeReference<ChannelGroupsChannelBindingsUpdateResult>() {});
-    }
-
-    /** Retrieve */
-    public ChannelGroupsRouteExplainRetrieveResult channelGroupsRouteExplainRetrieve(String channelGroupId) throws Exception {
-        Object raw = client.get(ApiPaths.backendPath("/ai/channel_groups/" + serializePathParameter(channelGroupId, new PathParameterSpec("channelGroupId", "simple", false)) + "/route_explain"));
-        return client.convertValue(raw, new TypeReference<ChannelGroupsRouteExplainRetrieveResult>() {});
-    }
-
-    /** List */
-    public ModelMappingOptionsListResult modelMappingOptionsList() throws Exception {
-        Object raw = client.get(ApiPaths.backendPath("/ai/model_mapping_options"));
-        return client.convertValue(raw, new TypeReference<ModelMappingOptionsListResult>() {});
-    }
-
-    /** List */
-    public ModelMappingsListResult modelMappingsList() throws Exception {
-        Object raw = client.get(ApiPaths.backendPath("/ai/model_mappings"));
-        return client.convertValue(raw, new TypeReference<ModelMappingsListResult>() {});
-    }
-
-    /** Create */
-    public ModelMappingsCreateResult modelMappingsCreate() throws Exception {
-        Object raw = client.post(ApiPaths.backendPath("/ai/model_mappings"), null);
-        return client.convertValue(raw, new TypeReference<ModelMappingsCreateResult>() {});
-    }
-
-    /** Replace */
-    public ModelMappingsReplaceResult modelMappingsReplace() throws Exception {
-        Object raw = client.put(ApiPaths.backendPath("/ai/model_mappings"), null);
-        return client.convertValue(raw, new TypeReference<ModelMappingsReplaceResult>() {});
-    }
-
-    /** Create */
-    public ModelMappingsResolveCreateResult modelMappingsResolveCreate() throws Exception {
-        Object raw = client.post(ApiPaths.backendPath("/ai/model_mappings/resolve"), null);
-        return client.convertValue(raw, new TypeReference<ModelMappingsResolveCreateResult>() {});
-    }
-
-    /** Delete */
-    public ModelMappingsDeleteResult modelMappingsDelete(String mappingId) throws Exception {
-        Object raw = client.delete(ApiPaths.backendPath("/ai/model_mappings/" + serializePathParameter(mappingId, new PathParameterSpec("mappingId", "simple", false)) + ""));
-        return client.convertValue(raw, new TypeReference<ModelMappingsDeleteResult>() {});
-    }
-
-    /** Update */
-    public ModelMappingsUpdateResult modelMappingsUpdate(String mappingId) throws Exception {
-        Object raw = client.patch(ApiPaths.backendPath("/ai/model_mappings/" + serializePathParameter(mappingId, new PathParameterSpec("mappingId", "simple", false)) + ""), null);
-        return client.convertValue(raw, new TypeReference<ModelMappingsUpdateResult>() {});
-    }
-
-    /** List */
-    public ModelRankingsListResult modelRankingsList(String rankScope, String vendorCode, String modality, String q, Integer pageSize) throws Exception {
+    /** List collection categories */
+    public CollectionCategoriesListResult collectionCategoriesList(String collectionKind, String status, String q, Integer page, Integer pageSize) throws Exception {
         String query = buildQueryString(List.of(
-            new QueryParameterSpec("rank_scope", rankScope, "form", true, false, null),
-            new QueryParameterSpec("vendor_code", vendorCode, "form", true, false, null),
-            new QueryParameterSpec("modality", modality, "form", true, false, null),
+            new QueryParameterSpec("collection_kind", collectionKind, "form", true, false, null),
+            new QueryParameterSpec("status", status, "form", true, false, null),
             new QueryParameterSpec("q", q, "form", true, false, null),
+            new QueryParameterSpec("page", page, "form", true, false, null),
             new QueryParameterSpec("page_size", pageSize, "form", true, false, null)
         ));
-        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/ai/model_rankings"), query));
-        return client.convertValue(raw, new TypeReference<ModelRankingsListResult>() {});
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/ai/collection_categories"), query));
+        return client.convertValue(raw, new TypeReference<CollectionCategoriesListResult>() {});
     }
 
-    /** List */
-    public ModelRankingsJobsListResult modelRankingsJobsList(String rankScope, Integer pageSize) throws Exception {
+    /** Create collection category */
+    public CollectionCategoriesCreateResult collectionCategoriesCreate(AiCollectionCategoryCreateRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.backendPath("/ai/collection_categories"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<CollectionCategoriesCreateResult>() {});
+    }
+
+    /** Initialize collection categories */
+    public CollectionCategoriesDefaultsCreateResult collectionCategoriesDefaultsCreate() throws Exception {
+        Object raw = client.post(ApiPaths.backendPath("/ai/collection_categories/defaults"), null);
+        return client.convertValue(raw, new TypeReference<CollectionCategoriesDefaultsCreateResult>() {});
+    }
+
+    /** Delete collection category */
+    public Void collectionCategoriesDelete(String categoryId) throws Exception {
+        client.delete(ApiPaths.backendPath("/ai/collection_categories/" + serializePathParameter(categoryId, new PathParameterSpec("categoryId", "simple", false)) + ""));
+        return null;
+    }
+
+    /** Update collection category */
+    public CollectionCategoriesUpdateResult collectionCategoriesUpdate(String categoryId, AiCollectionCategoryUpdateRequest body) throws Exception {
+        Object raw = client.patch(ApiPaths.backendPath("/ai/collection_categories/" + serializePathParameter(categoryId, new PathParameterSpec("categoryId", "simple", false)) + ""), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<CollectionCategoriesUpdateResult>() {});
+    }
+
+    /** List collections */
+    public CollectionsListResult collectionsList(String collectionKind, String categoryId, String publishStatus, String status, Boolean featured, String q, Integer page, Integer pageSize) throws Exception {
         String query = buildQueryString(List.of(
-            new QueryParameterSpec("rank_scope", rankScope, "form", true, false, null),
+            new QueryParameterSpec("collection_kind", collectionKind, "form", true, false, null),
+            new QueryParameterSpec("category_id", categoryId, "form", true, false, null),
+            new QueryParameterSpec("publish_status", publishStatus, "form", true, false, null),
+            new QueryParameterSpec("status", status, "form", true, false, null),
+            new QueryParameterSpec("featured", featured, "form", true, false, null),
+            new QueryParameterSpec("q", q, "form", true, false, null),
+            new QueryParameterSpec("page", page, "form", true, false, null),
             new QueryParameterSpec("page_size", pageSize, "form", true, false, null)
         ));
-        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/ai/model_rankings/jobs"), query));
-        return client.convertValue(raw, new TypeReference<ModelRankingsJobsListResult>() {});
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/ai/collections"), query));
+        return client.convertValue(raw, new TypeReference<CollectionsListResult>() {});
     }
 
-    /** Refresh */
-    public ModelRankingsRefreshResult modelRankingsRefresh() throws Exception {
-        Object raw = client.post(ApiPaths.backendPath("/ai/model_rankings/refresh"), null);
-        return client.convertValue(raw, new TypeReference<ModelRankingsRefreshResult>() {});
+    /** Create collection */
+    public CollectionsCreateResult collectionsCreate(AiCollectionCreateRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.backendPath("/ai/collections"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<CollectionsCreateResult>() {});
     }
 
-    /** Retrieve */
-    public ModelRankingsStatusRetrieveResult modelRankingsStatusRetrieve(Integer page, Integer pageSize, String q, String billingMeter, List<String> vendorCodes, List<String> modalities, List<String> capabilities, List<String> categories, List<String> groups) throws Exception {
+    /** Delete collection */
+    public Void collectionsDelete(String collectionId) throws Exception {
+        client.delete(ApiPaths.backendPath("/ai/collections/" + serializePathParameter(collectionId, new PathParameterSpec("collectionId", "simple", false)) + ""));
+        return null;
+    }
+
+    /** Get collection */
+    public CollectionsRetrieveResult collectionsRetrieve(String collectionId) throws Exception {
+        Object raw = client.get(ApiPaths.backendPath("/ai/collections/" + serializePathParameter(collectionId, new PathParameterSpec("collectionId", "simple", false)) + ""));
+        return client.convertValue(raw, new TypeReference<CollectionsRetrieveResult>() {});
+    }
+
+    /** Update collection */
+    public CollectionsUpdateResult collectionsUpdate(String collectionId, AiCollectionUpdateRequest body) throws Exception {
+        Object raw = client.patch(ApiPaths.backendPath("/ai/collections/" + serializePathParameter(collectionId, new PathParameterSpec("collectionId", "simple", false)) + ""), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<CollectionsUpdateResult>() {});
+    }
+
+    /** Replace collection items */
+    public CollectionsItemsUpdateResult collectionsItemsUpdate(String collectionId, AiCollectionItemsReplaceRequest body) throws Exception {
+        Object raw = client.put(ApiPaths.backendPath("/ai/collections/" + serializePathParameter(collectionId, new PathParameterSpec("collectionId", "simple", false)) + "/items"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<CollectionsItemsUpdateResult>() {});
+    }
+
+    /** List collection releases */
+    public CollectionsReleasesListResult collectionsReleasesList(String collectionId, Integer page, Integer pageSize) throws Exception {
+        String query = buildQueryString(List.of(
+            new QueryParameterSpec("page", page, "form", true, false, null),
+            new QueryParameterSpec("page_size", pageSize, "form", true, false, null)
+        ));
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/ai/collections/" + serializePathParameter(collectionId, new PathParameterSpec("collectionId", "simple", false)) + "/releases"), query));
+        return client.convertValue(raw, new TypeReference<CollectionsReleasesListResult>() {});
+    }
+
+    /** Update collection status */
+    public CollectionsStatusUpdateResult collectionsStatusUpdate(String collectionId, AiCollectionStatusUpdateRequest body) throws Exception {
+        Object raw = client.put(ApiPaths.backendPath("/ai/collections/" + serializePathParameter(collectionId, new PathParameterSpec("collectionId", "simple", false)) + "/status"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<CollectionsStatusUpdateResult>() {});
+    }
+
+    /** List plugin categories */
+    public PluginCategoriesListResult pluginCategoriesList() throws Exception {
+        Object raw = client.get(ApiPaths.backendPath("/ai/plugin_categories"));
+        return client.convertValue(raw, new TypeReference<PluginCategoriesListResult>() {});
+    }
+
+    /** Upsert plugin category */
+    public PluginCategoriesCreateResult pluginCategoriesCreate() throws Exception {
+        Object raw = client.post(ApiPaths.backendPath("/ai/plugin_categories"), null);
+        return client.convertValue(raw, new TypeReference<PluginCategoriesCreateResult>() {});
+    }
+
+    /** List plugins */
+    public PluginsListResult pluginsList() throws Exception {
+        Object raw = client.get(ApiPaths.backendPath("/ai/plugins"));
+        return client.convertValue(raw, new TypeReference<PluginsListResult>() {});
+    }
+
+    /** Create plugin */
+    public PluginsCreateResult pluginsCreate() throws Exception {
+        Object raw = client.post(ApiPaths.backendPath("/ai/plugins"), null);
+        return client.convertValue(raw, new TypeReference<PluginsCreateResult>() {});
+    }
+
+    /** Delete plugin */
+    public Void pluginsDelete(String pluginKey) throws Exception {
+        client.delete(ApiPaths.backendPath("/ai/plugins/" + serializePathParameter(pluginKey, new PathParameterSpec("pluginKey", "simple", false)) + ""));
+        return null;
+    }
+
+    /** Update plugin */
+    public PluginsUpdateResult pluginsUpdate(String pluginKey) throws Exception {
+        Object raw = client.put(ApiPaths.backendPath("/ai/plugins/" + serializePathParameter(pluginKey, new PathParameterSpec("pluginKey", "simple", false)) + ""), null);
+        return client.convertValue(raw, new TypeReference<PluginsUpdateResult>() {});
+    }
+
+    /** List skill capabilities */
+    public SkillCapabilitiesListResult skillCapabilitiesList() throws Exception {
+        Object raw = client.get(ApiPaths.backendPath("/ai/skill_capabilities"));
+        return client.convertValue(raw, new TypeReference<SkillCapabilitiesListResult>() {});
+    }
+
+    /** Create skill capability */
+    public SkillCapabilitiesCreateResult skillCapabilitiesCreate() throws Exception {
+        Object raw = client.post(ApiPaths.backendPath("/ai/skill_capabilities"), null);
+        return client.convertValue(raw, new TypeReference<SkillCapabilitiesCreateResult>() {});
+    }
+
+    /** Update skill capability */
+    public SkillCapabilitiesUpdateResult skillCapabilitiesUpdate(String capabilityId) throws Exception {
+        Object raw = client.patch(ApiPaths.backendPath("/ai/skill_capabilities/" + serializePathParameter(capabilityId, new PathParameterSpec("capabilityId", "simple", false)) + ""), null);
+        return client.convertValue(raw, new TypeReference<SkillCapabilitiesUpdateResult>() {});
+    }
+
+    /** List managed skill categories */
+    public SkillsSkillCategoriesListResult skillsCategoriesList() throws Exception {
+        Object raw = client.get(ApiPaths.backendPath("/ai/skill_categories"));
+        return client.convertValue(raw, new TypeReference<SkillsSkillCategoriesListResult>() {});
+    }
+
+    /** Create skill category */
+    public SkillCategoriesCreateResult skillCategoriesCreate() throws Exception {
+        Object raw = client.post(ApiPaths.backendPath("/ai/skill_categories"), null);
+        return client.convertValue(raw, new TypeReference<SkillCategoriesCreateResult>() {});
+    }
+
+    /** Update skill category */
+    public SkillCategoriesUpdateResult skillCategoriesUpdate(String categoryId) throws Exception {
+        Object raw = client.patch(ApiPaths.backendPath("/ai/skill_categories/" + serializePathParameter(categoryId, new PathParameterSpec("categoryId", "simple", false)) + ""), null);
+        return client.convertValue(raw, new TypeReference<SkillCategoriesUpdateResult>() {});
+    }
+
+    /** List managed skill packages */
+    public SkillsSkillPackagesListResult skillsPackagesList() throws Exception {
+        Object raw = client.get(ApiPaths.backendPath("/ai/skill_packages"));
+        return client.convertValue(raw, new TypeReference<SkillsSkillPackagesListResult>() {});
+    }
+
+    /** Create skill package */
+    public SkillPackagesCreateResult skillPackagesCreate() throws Exception {
+        Object raw = client.post(ApiPaths.backendPath("/ai/skill_packages"), null);
+        return client.convertValue(raw, new TypeReference<SkillPackagesCreateResult>() {});
+    }
+
+    /** Delete skill package */
+    public Void skillPackagesDelete(String packageId) throws Exception {
+        client.delete(ApiPaths.backendPath("/ai/skill_packages/" + serializePathParameter(packageId, new PathParameterSpec("packageId", "simple", false)) + ""));
+        return null;
+    }
+
+    /** Update skill package */
+    public SkillPackagesUpdateResult skillPackagesUpdate(String packageId) throws Exception {
+        Object raw = client.patch(ApiPaths.backendPath("/ai/skill_packages/" + serializePathParameter(packageId, new PathParameterSpec("packageId", "simple", false)) + ""), null);
+        return client.convertValue(raw, new TypeReference<SkillPackagesUpdateResult>() {});
+    }
+
+    /** List package artifacts */
+    public SkillPackagesArtifactsListResult skillPackagesArtifactsList(String packageId) throws Exception {
+        Object raw = client.get(ApiPaths.backendPath("/ai/skill_packages/" + serializePathParameter(packageId, new PathParameterSpec("packageId", "simple", false)) + "/artifacts"));
+        return client.convertValue(raw, new TypeReference<SkillPackagesArtifactsListResult>() {});
+    }
+
+    /** Create skill artifact */
+    public SkillPackagesArtifactsCreateResult skillPackagesArtifactsCreate(String packageId) throws Exception {
+        Object raw = client.post(ApiPaths.backendPath("/ai/skill_packages/" + serializePathParameter(packageId, new PathParameterSpec("packageId", "simple", false)) + "/artifacts"), null);
+        return client.convertValue(raw, new TypeReference<SkillPackagesArtifactsCreateResult>() {});
+    }
+
+    /** List upstream account groups */
+    public UpstreamAccountGroupsListResult upstreamAccountGroupsList(Integer page, Integer pageSize, String q) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("page", page, "form", true, false, null),
             new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
-            new QueryParameterSpec("q", q, "form", true, false, null),
-            new QueryParameterSpec("billing_meter", billingMeter, "form", true, false, null),
-            new QueryParameterSpec("vendor_codes", vendorCodes, "form", false, false, null),
-            new QueryParameterSpec("modalities", modalities, "form", false, false, null),
-            new QueryParameterSpec("capabilities", capabilities, "form", false, false, null),
-            new QueryParameterSpec("categories", categories, "form", false, false, null),
-            new QueryParameterSpec("groups", groups, "form", false, false, null)
+            new QueryParameterSpec("q", q, "form", true, false, null)
         ));
-        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/ai/model_rankings/status"), query));
-        return client.convertValue(raw, new TypeReference<ModelRankingsStatusRetrieveResult>() {});
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/ai/upstream_account_groups"), query));
+        return client.convertValue(raw, new TypeReference<UpstreamAccountGroupsListResult>() {});
     }
 
-    /** List */
-    public ModelVendorsListResult modelVendorsList() throws Exception {
-        Object raw = client.get(ApiPaths.backendPath("/ai/model_vendors"));
-        return client.convertValue(raw, new TypeReference<ModelVendorsListResult>() {});
+    /** Create upstream account group */
+    public UpstreamAccountGroupsCreateResult upstreamAccountGroupsCreate(CreateUpstreamAccountGroupRequest body, String idempotencyKey) throws Exception {
+        Map<String, String> requestHeaders = buildRequestHeaders(
+                Map.of("Idempotency-Key", new HeaderParameterSpec(idempotencyKey, "simple", false, null)),
+                Map.of()
+        );
+        Object raw = client.post(ApiPaths.backendPath("/ai/upstream_account_groups"), body, null, requestHeaders, "application/json");
+        return client.convertValue(raw, new TypeReference<UpstreamAccountGroupsCreateResult>() {});
     }
 
-    /** Create */
-    public ModelVendorsCreateResult modelVendorsCreate() throws Exception {
-        Object raw = client.post(ApiPaths.backendPath("/ai/model_vendors"), null);
-        return client.convertValue(raw, new TypeReference<ModelVendorsCreateResult>() {});
+    /** Delete upstream account group */
+    public Void upstreamAccountGroupsDelete(String accountGroupId, String ifMatch) throws Exception {
+        Map<String, String> requestHeaders = buildRequestHeaders(
+                Map.of("If-Match", new HeaderParameterSpec(ifMatch, "simple", false, null)),
+                Map.of()
+        );
+        client.delete(ApiPaths.backendPath("/ai/upstream_account_groups/" + serializePathParameter(accountGroupId, new PathParameterSpec("accountGroupId", "simple", false)) + ""), null, requestHeaders);
+        return null;
     }
 
-    /** List */
-    public ModelsListResult modelsList(Integer page, Integer pageSize, String q, String billingMeter, List<String> vendorCodes, List<String> modalities, List<String> capabilities, List<String> categories, List<String> groups) throws Exception {
+    /** Get upstream account group */
+    public UpstreamAccountGroupsRetrieveResult upstreamAccountGroupsRetrieve(String accountGroupId) throws Exception {
+        Object raw = client.get(ApiPaths.backendPath("/ai/upstream_account_groups/" + serializePathParameter(accountGroupId, new PathParameterSpec("accountGroupId", "simple", false)) + ""));
+        return client.convertValue(raw, new TypeReference<UpstreamAccountGroupsRetrieveResult>() {});
+    }
+
+    /** Update upstream account group */
+    public UpstreamAccountGroupsUpdateResult upstreamAccountGroupsUpdate(String accountGroupId, UpdateUpstreamAccountGroupRequest body, String ifMatch) throws Exception {
+        Map<String, String> requestHeaders = buildRequestHeaders(
+                Map.of("If-Match", new HeaderParameterSpec(ifMatch, "simple", false, null)),
+                Map.of()
+        );
+        Object raw = client.patch(ApiPaths.backendPath("/ai/upstream_account_groups/" + serializePathParameter(accountGroupId, new PathParameterSpec("accountGroupId", "simple", false)) + ""), body, null, requestHeaders, "application/json");
+        return client.convertValue(raw, new TypeReference<UpstreamAccountGroupsUpdateResult>() {});
+    }
+
+    /** List upstream account group members */
+    public UpstreamAccountGroupsMembersListResult upstreamAccountGroupsMembersList(String accountGroupId) throws Exception {
+        Object raw = client.get(ApiPaths.backendPath("/ai/upstream_account_groups/" + serializePathParameter(accountGroupId, new PathParameterSpec("accountGroupId", "simple", false)) + "/members"));
+        return client.convertValue(raw, new TypeReference<UpstreamAccountGroupsMembersListResult>() {});
+    }
+
+    /** Update upstream account group members */
+    public UpstreamAccountGroupsMembersUpdateResult upstreamAccountGroupsMembersUpdate(String accountGroupId, ReplaceUpstreamAccountGroupMembersRequest body, String ifMatch) throws Exception {
+        Map<String, String> requestHeaders = buildRequestHeaders(
+                Map.of("If-Match", new HeaderParameterSpec(ifMatch, "simple", false, null)),
+                Map.of()
+        );
+        Object raw = client.put(ApiPaths.backendPath("/ai/upstream_account_groups/" + serializePathParameter(accountGroupId, new PathParameterSpec("accountGroupId", "simple", false)) + "/members"), body, null, requestHeaders, "application/json");
+        return client.convertValue(raw, new TypeReference<UpstreamAccountGroupsMembersUpdateResult>() {});
+    }
+
+    /** List upstream account group prices */
+    public UpstreamAccountGroupsPricesListResult upstreamAccountGroupsPricesList(String accountGroupId) throws Exception {
+        Object raw = client.get(ApiPaths.backendPath("/ai/upstream_account_groups/" + serializePathParameter(accountGroupId, new PathParameterSpec("accountGroupId", "simple", false)) + "/prices"));
+        return client.convertValue(raw, new TypeReference<UpstreamAccountGroupsPricesListResult>() {});
+    }
+
+    /** Update upstream account group prices */
+    public UpstreamAccountGroupsPricesUpdateResult upstreamAccountGroupsPricesUpdate(String accountGroupId, ReplaceUpstreamAccountGroupResourcePricesRequest body, String ifMatch) throws Exception {
+        Map<String, String> requestHeaders = buildRequestHeaders(
+                Map.of("If-Match", new HeaderParameterSpec(ifMatch, "simple", false, null)),
+                Map.of()
+        );
+        Object raw = client.put(ApiPaths.backendPath("/ai/upstream_account_groups/" + serializePathParameter(accountGroupId, new PathParameterSpec("accountGroupId", "simple", false)) + "/prices"), body, null, requestHeaders, "application/json");
+        return client.convertValue(raw, new TypeReference<UpstreamAccountGroupsPricesUpdateResult>() {});
+    }
+
+    /** List upstream account group resources */
+    public UpstreamAccountGroupsResourcesListResult upstreamAccountGroupsResourcesList(String accountGroupId) throws Exception {
+        Object raw = client.get(ApiPaths.backendPath("/ai/upstream_account_groups/" + serializePathParameter(accountGroupId, new PathParameterSpec("accountGroupId", "simple", false)) + "/resources"));
+        return client.convertValue(raw, new TypeReference<UpstreamAccountGroupsResourcesListResult>() {});
+    }
+
+    /** Update upstream account group resources */
+    public UpstreamAccountGroupsResourcesUpdateResult upstreamAccountGroupsResourcesUpdate(String accountGroupId, ReplaceUpstreamAccountGroupResourcesRequest body, String ifMatch) throws Exception {
+        Map<String, String> requestHeaders = buildRequestHeaders(
+                Map.of("If-Match", new HeaderParameterSpec(ifMatch, "simple", false, null)),
+                Map.of()
+        );
+        Object raw = client.put(ApiPaths.backendPath("/ai/upstream_account_groups/" + serializePathParameter(accountGroupId, new PathParameterSpec("accountGroupId", "simple", false)) + "/resources"), body, null, requestHeaders, "application/json");
+        return client.convertValue(raw, new TypeReference<UpstreamAccountGroupsResourcesUpdateResult>() {});
+    }
+
+    /** Explain upstream account group route */
+    public UpstreamAccountGroupsExplainResult upstreamAccountGroupsExplain(String accountGroupId, ExplainUpstreamAccountGroupRouteRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.backendPath("/ai/upstream_account_groups/" + serializePathParameter(accountGroupId, new PathParameterSpec("accountGroupId", "simple", false)) + "/route_explain"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<UpstreamAccountGroupsExplainResult>() {});
+    }
+
+    /** List upstream accounts */
+    public UpstreamAccountsListResult upstreamAccountsList(Integer page, Integer pageSize, String q) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("page", page, "form", true, false, null),
             new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
-            new QueryParameterSpec("q", q, "form", true, false, null),
-            new QueryParameterSpec("billing_meter", billingMeter, "form", true, false, null),
-            new QueryParameterSpec("vendor_codes", vendorCodes, "form", false, false, null),
-            new QueryParameterSpec("modalities", modalities, "form", false, false, null),
-            new QueryParameterSpec("capabilities", capabilities, "form", false, false, null),
-            new QueryParameterSpec("categories", categories, "form", false, false, null),
-            new QueryParameterSpec("groups", groups, "form", false, false, null)
+            new QueryParameterSpec("q", q, "form", true, false, null)
         ));
-        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/ai/models"), query));
-        return client.convertValue(raw, new TypeReference<ModelsListResult>() {});
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/ai/upstream_accounts"), query));
+        return client.convertValue(raw, new TypeReference<UpstreamAccountsListResult>() {});
     }
 
-    /** Create */
-    public ModelsCreateResult modelsCreate() throws Exception {
-        Object raw = client.post(ApiPaths.backendPath("/ai/models"), null);
-        return client.convertValue(raw, new TypeReference<ModelsCreateResult>() {});
+    /** Create upstream account */
+    public UpstreamAccountsCreateResult upstreamAccountsCreate(CreateUpstreamAccountRequest body, String idempotencyKey) throws Exception {
+        Map<String, String> requestHeaders = buildRequestHeaders(
+                Map.of("Idempotency-Key", new HeaderParameterSpec(idempotencyKey, "simple", false, null)),
+                Map.of()
+        );
+        Object raw = client.post(ApiPaths.backendPath("/ai/upstream_accounts"), body, null, requestHeaders, "application/json");
+        return client.convertValue(raw, new TypeReference<UpstreamAccountsCreateResult>() {});
     }
 
-    /** Refresh */
-    public ModelsRefreshResult modelsRefresh() throws Exception {
-        Object raw = client.post(ApiPaths.backendPath("/ai/models/refresh"), null);
-        return client.convertValue(raw, new TypeReference<ModelsRefreshResult>() {});
+    /** Delete upstream account */
+    public Void upstreamAccountsDelete(String accountId, String ifMatch) throws Exception {
+        Map<String, String> requestHeaders = buildRequestHeaders(
+                Map.of("If-Match", new HeaderParameterSpec(ifMatch, "simple", false, null)),
+                Map.of()
+        );
+        client.delete(ApiPaths.backendPath("/ai/upstream_accounts/" + serializePathParameter(accountId, new PathParameterSpec("accountId", "simple", false)) + ""), null, requestHeaders);
+        return null;
     }
 
-    /** Delete */
-    public ModelsDeleteResult modelsDelete(String modelId) throws Exception {
-        Object raw = client.delete(ApiPaths.backendPath("/ai/models/" + serializePathParameter(modelId, new PathParameterSpec("modelId", "simple", false)) + ""));
-        return client.convertValue(raw, new TypeReference<ModelsDeleteResult>() {});
+    /** Get upstream account */
+    public UpstreamAccountsRetrieveResult upstreamAccountsRetrieve(String accountId) throws Exception {
+        Object raw = client.get(ApiPaths.backendPath("/ai/upstream_accounts/" + serializePathParameter(accountId, new PathParameterSpec("accountId", "simple", false)) + ""));
+        return client.convertValue(raw, new TypeReference<UpstreamAccountsRetrieveResult>() {});
     }
 
-    /** Update */
-    public ModelsUpdateResult modelsUpdate(String modelId) throws Exception {
-        Object raw = client.patch(ApiPaths.backendPath("/ai/models/" + serializePathParameter(modelId, new PathParameterSpec("modelId", "simple", false)) + ""), null);
-        return client.convertValue(raw, new TypeReference<ModelsUpdateResult>() {});
+    /** Update upstream account */
+    public UpstreamAccountsUpdateResult upstreamAccountsUpdate(String accountId, UpdateUpstreamAccountRequest body, String ifMatch) throws Exception {
+        Map<String, String> requestHeaders = buildRequestHeaders(
+                Map.of("If-Match", new HeaderParameterSpec(ifMatch, "simple", false, null)),
+                Map.of()
+        );
+        Object raw = client.patch(ApiPaths.backendPath("/ai/upstream_accounts/" + serializePathParameter(accountId, new PathParameterSpec("accountId", "simple", false)) + ""), body, null, requestHeaders, "application/json");
+        return client.convertValue(raw, new TypeReference<UpstreamAccountsUpdateResult>() {});
     }
 
-    /** List */
-    public AiResourceGroupsListResult getResourceGroupsList() throws Exception {
-        Object raw = client.get(ApiPaths.backendPath("/ai/resource_groups"));
-        return client.convertValue(raw, new TypeReference<AiResourceGroupsListResult>() {});
+    /** List upstream account credentials */
+    public UpstreamAccountsCredentialsListResult upstreamAccountsCredentialsList(String accountId, Integer page, Integer pageSize, String q) throws Exception {
+        String query = buildQueryString(List.of(
+            new QueryParameterSpec("page", page, "form", true, false, null),
+            new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
+            new QueryParameterSpec("q", q, "form", true, false, null)
+        ));
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/ai/upstream_accounts/" + serializePathParameter(accountId, new PathParameterSpec("accountId", "simple", false)) + "/credentials"), query));
+        return client.convertValue(raw, new TypeReference<UpstreamAccountsCredentialsListResult>() {});
     }
 
-    /** Create */
-    public AiResourceGroupsCreateResult resourceGroupsCreate() throws Exception {
-        Object raw = client.post(ApiPaths.backendPath("/ai/resource_groups"), null);
-        return client.convertValue(raw, new TypeReference<AiResourceGroupsCreateResult>() {});
+    /** Create upstream account credential */
+    public UpstreamAccountsCredentialsCreateResult upstreamAccountsCredentialsCreate(String accountId, CreateUpstreamAccountCredentialRequest body, String idempotencyKey) throws Exception {
+        Map<String, String> requestHeaders = buildRequestHeaders(
+                Map.of("Idempotency-Key", new HeaderParameterSpec(idempotencyKey, "simple", false, null)),
+                Map.of()
+        );
+        Object raw = client.post(ApiPaths.backendPath("/ai/upstream_accounts/" + serializePathParameter(accountId, new PathParameterSpec("accountId", "simple", false)) + "/credentials"), body, null, requestHeaders, "application/json");
+        return client.convertValue(raw, new TypeReference<UpstreamAccountsCredentialsCreateResult>() {});
     }
 
-    /** List */
-    public AiResourceGroupsResourcesListResult getResourceGroupsListResourceGroups(String groupIdOrCode) throws Exception {
-        Object raw = client.get(ApiPaths.backendPath("/ai/resource_groups/" + serializePathParameter(groupIdOrCode, new PathParameterSpec("groupIdOrCode", "simple", false)) + "/resources"));
-        return client.convertValue(raw, new TypeReference<AiResourceGroupsResourcesListResult>() {});
+    /** Delete upstream account credential */
+    public Void upstreamAccountsCredentialsDelete(String accountId, String credentialId) throws Exception {
+        client.delete(ApiPaths.backendPath("/ai/upstream_accounts/" + serializePathParameter(accountId, new PathParameterSpec("accountId", "simple", false)) + "/credentials/" + serializePathParameter(credentialId, new PathParameterSpec("credentialId", "simple", false)) + ""));
+        return null;
     }
 
-    /** Delete */
-    public AiResourceGroupsDeleteResult resourceGroupsDelete(String groupId) throws Exception {
-        Object raw = client.delete(ApiPaths.backendPath("/ai/resource_groups/" + serializePathParameter(groupId, new PathParameterSpec("groupId", "simple", false)) + ""));
-        return client.convertValue(raw, new TypeReference<AiResourceGroupsDeleteResult>() {});
+    /** Reveal upstream account credential secret */
+    public UpstreamAccountsCredentialsSecretsRetrieveResult upstreamAccountsCredentialsSecretsRetrieve(String accountId, String credentialId) throws Exception {
+        Object raw = client.get(ApiPaths.backendPath("/ai/upstream_accounts/" + serializePathParameter(accountId, new PathParameterSpec("accountId", "simple", false)) + "/credentials/" + serializePathParameter(credentialId, new PathParameterSpec("credentialId", "simple", false)) + "/secret"));
+        return client.convertValue(raw, new TypeReference<UpstreamAccountsCredentialsSecretsRetrieveResult>() {});
     }
 
-    /** Update */
-    public AiResourceGroupsUpdateResult resourceGroupsUpdate(String groupId) throws Exception {
-        Object raw = client.patch(ApiPaths.backendPath("/ai/resource_groups/" + serializePathParameter(groupId, new PathParameterSpec("groupId", "simple", false)) + ""), null);
-        return client.convertValue(raw, new TypeReference<AiResourceGroupsUpdateResult>() {});
+    /** List upstream account resources */
+    public UpstreamAccountsResourcesListResult upstreamAccountsResourcesList(String accountId) throws Exception {
+        Object raw = client.get(ApiPaths.backendPath("/ai/upstream_accounts/" + serializePathParameter(accountId, new PathParameterSpec("accountId", "simple", false)) + "/resources"));
+        return client.convertValue(raw, new TypeReference<UpstreamAccountsResourcesListResult>() {});
     }
 
-    /** List */
-    public AiResourcesListResult resourcesList() throws Exception {
-        Object raw = client.get(ApiPaths.backendPath("/ai/resources"));
-        return client.convertValue(raw, new TypeReference<AiResourcesListResult>() {});
+    /** Update upstream account resources */
+    public UpstreamAccountsResourcesUpdateResult upstreamAccountsResourcesUpdate(String accountId, ReplaceUpstreamAccountResourcesRequest body, String ifMatch) throws Exception {
+        Map<String, String> requestHeaders = buildRequestHeaders(
+                Map.of("If-Match", new HeaderParameterSpec(ifMatch, "simple", false, null)),
+                Map.of()
+        );
+        Object raw = client.put(ApiPaths.backendPath("/ai/upstream_accounts/" + serializePathParameter(accountId, new PathParameterSpec("accountId", "simple", false)) + "/resources"), body, null, requestHeaders, "application/json");
+        return client.convertValue(raw, new TypeReference<UpstreamAccountsResourcesUpdateResult>() {});
     }
 
-    /** Create */
-    public AiResourcesCreateResult resourcesCreate() throws Exception {
-        Object raw = client.post(ApiPaths.backendPath("/ai/resources"), null);
-        return client.convertValue(raw, new TypeReference<AiResourcesCreateResult>() {});
+    /** Verify upstream account */
+    public UpstreamAccountsVerifyResult upstreamAccountsVerify(String accountId, VerifyUpstreamAccountRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.backendPath("/ai/upstream_accounts/" + serializePathParameter(accountId, new PathParameterSpec("accountId", "simple", false)) + "/verify"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<UpstreamAccountsVerifyResult>() {});
     }
 
-    /** Update */
-    public AiResourcesUpdateResult resourcesUpdate(String resourceId) throws Exception {
-        Object raw = client.put(ApiPaths.backendPath("/ai/resources/" + serializePathParameter(resourceId, new PathParameterSpec("resourceId", "simple", false)) + ""), null);
-        return client.convertValue(raw, new TypeReference<AiResourcesUpdateResult>() {});
+    /** List upstream resource catalog */
+    public UpstreamResourceCatalogRetrieveResult upstreamResourceCatalogRetrieve() throws Exception {
+        Object raw = client.get(ApiPaths.backendPath("/ai/upstream_resource_catalog"));
+        return client.convertValue(raw, new TypeReference<UpstreamResourceCatalogRetrieveResult>() {});
     }
 
-    /** Create */
-    public RouteExplainCreateResult routeExplainCreate() throws Exception {
-        Object raw = client.post(ApiPaths.backendPath("/ai/route_explain"), null);
-        return client.convertValue(raw, new TypeReference<RouteExplainCreateResult>() {});
+    /** List upstream suppliers */
+    public UpstreamSuppliersListResult upstreamSuppliersList(Integer page, Integer pageSize, String q) throws Exception {
+        String query = buildQueryString(List.of(
+            new QueryParameterSpec("page", page, "form", true, false, null),
+            new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
+            new QueryParameterSpec("q", q, "form", true, false, null)
+        ));
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/ai/upstream_suppliers"), query));
+        return client.convertValue(raw, new TypeReference<UpstreamSuppliersListResult>() {});
+    }
+
+    /** Create upstream supplier */
+    public UpstreamSuppliersCreateResult upstreamSuppliersCreate(CreateUpstreamSupplierRequest body, String idempotencyKey) throws Exception {
+        Map<String, String> requestHeaders = buildRequestHeaders(
+                Map.of("Idempotency-Key", new HeaderParameterSpec(idempotencyKey, "simple", false, null)),
+                Map.of()
+        );
+        Object raw = client.post(ApiPaths.backendPath("/ai/upstream_suppliers"), body, null, requestHeaders, "application/json");
+        return client.convertValue(raw, new TypeReference<UpstreamSuppliersCreateResult>() {});
+    }
+
+    /** Delete upstream supplier */
+    public Void upstreamSuppliersDelete(String supplierId, String ifMatch) throws Exception {
+        Map<String, String> requestHeaders = buildRequestHeaders(
+                Map.of("If-Match", new HeaderParameterSpec(ifMatch, "simple", false, null)),
+                Map.of()
+        );
+        client.delete(ApiPaths.backendPath("/ai/upstream_suppliers/" + serializePathParameter(supplierId, new PathParameterSpec("supplierId", "simple", false)) + ""), null, requestHeaders);
+        return null;
+    }
+
+    /** Get upstream supplier */
+    public UpstreamSuppliersRetrieveResult upstreamSuppliersRetrieve(String supplierId) throws Exception {
+        Object raw = client.get(ApiPaths.backendPath("/ai/upstream_suppliers/" + serializePathParameter(supplierId, new PathParameterSpec("supplierId", "simple", false)) + ""));
+        return client.convertValue(raw, new TypeReference<UpstreamSuppliersRetrieveResult>() {});
+    }
+
+    /** Update upstream supplier */
+    public UpstreamSuppliersUpdateResult upstreamSuppliersUpdate(String supplierId, UpdateUpstreamSupplierRequest body, String ifMatch) throws Exception {
+        Map<String, String> requestHeaders = buildRequestHeaders(
+                Map.of("If-Match", new HeaderParameterSpec(ifMatch, "simple", false, null)),
+                Map.of()
+        );
+        Object raw = client.patch(ApiPaths.backendPath("/ai/upstream_suppliers/" + serializePathParameter(supplierId, new PathParameterSpec("supplierId", "simple", false)) + ""), body, null, requestHeaders, "application/json");
+        return client.convertValue(raw, new TypeReference<UpstreamSuppliersUpdateResult>() {});
+    }
+
+    /** List upstream supplier auth methods */
+    public UpstreamSuppliersAuthMethodsListResult upstreamSuppliersAuthMethodsList(String supplierId) throws Exception {
+        Object raw = client.get(ApiPaths.backendPath("/ai/upstream_suppliers/" + serializePathParameter(supplierId, new PathParameterSpec("supplierId", "simple", false)) + "/auth_methods"));
+        return client.convertValue(raw, new TypeReference<UpstreamSuppliersAuthMethodsListResult>() {});
+    }
+
+    /** Update upstream supplier auth methods */
+    public UpstreamSuppliersAuthMethodsUpdateResult upstreamSuppliersAuthMethodsUpdate(String supplierId, ReplaceUpstreamSupplierAuthMethodsRequest body, String ifMatch) throws Exception {
+        Map<String, String> requestHeaders = buildRequestHeaders(
+                Map.of("If-Match", new HeaderParameterSpec(ifMatch, "simple", false, null)),
+                Map.of()
+        );
+        Object raw = client.put(ApiPaths.backendPath("/ai/upstream_suppliers/" + serializePathParameter(supplierId, new PathParameterSpec("supplierId", "simple", false)) + "/auth_methods"), body, null, requestHeaders, "application/json");
+        return client.convertValue(raw, new TypeReference<UpstreamSuppliersAuthMethodsUpdateResult>() {});
+    }
+
+    /** List upstream supplier endpoints */
+    public UpstreamSuppliersEndpointsListResult upstreamSuppliersEndpointsList(String supplierId) throws Exception {
+        Object raw = client.get(ApiPaths.backendPath("/ai/upstream_suppliers/" + serializePathParameter(supplierId, new PathParameterSpec("supplierId", "simple", false)) + "/endpoints"));
+        return client.convertValue(raw, new TypeReference<UpstreamSuppliersEndpointsListResult>() {});
+    }
+
+    /** Update upstream supplier endpoints */
+    public UpstreamSuppliersEndpointsUpdateResult upstreamSuppliersEndpointsUpdate(String supplierId, ReplaceUpstreamSupplierEndpointsRequest body, String ifMatch) throws Exception {
+        Map<String, String> requestHeaders = buildRequestHeaders(
+                Map.of("If-Match", new HeaderParameterSpec(ifMatch, "simple", false, null)),
+                Map.of()
+        );
+        Object raw = client.put(ApiPaths.backendPath("/ai/upstream_suppliers/" + serializePathParameter(supplierId, new PathParameterSpec("supplierId", "simple", false)) + "/endpoints"), body, null, requestHeaders, "application/json");
+        return client.convertValue(raw, new TypeReference<UpstreamSuppliersEndpointsUpdateResult>() {});
+    }
+
+    /** Get upstream supplier recharge */
+    public UpstreamSuppliersRechargeRetrieveResult upstreamSuppliersRechargeRetrieve(String supplierId) throws Exception {
+        Object raw = client.get(ApiPaths.backendPath("/ai/upstream_suppliers/" + serializePathParameter(supplierId, new PathParameterSpec("supplierId", "simple", false)) + "/recharge"));
+        return client.convertValue(raw, new TypeReference<UpstreamSuppliersRechargeRetrieveResult>() {});
+    }
+
+    /** Create upstream supplier recharge order */
+    public UpstreamSuppliersRechargeOrdersCreateResult upstreamSuppliersRechargeOrdersCreate(String supplierId, CreateUpstreamSupplierRechargeOrderRequest body, String idempotencyKey) throws Exception {
+        Map<String, String> requestHeaders = buildRequestHeaders(
+                Map.of("Idempotency-Key", new HeaderParameterSpec(idempotencyKey, "simple", false, null)),
+                Map.of()
+        );
+        Object raw = client.post(ApiPaths.backendPath("/ai/upstream_suppliers/" + serializePathParameter(supplierId, new PathParameterSpec("supplierId", "simple", false)) + "/recharge/orders"), body, null, requestHeaders, "application/json");
+        return client.convertValue(raw, new TypeReference<UpstreamSuppliersRechargeOrdersCreateResult>() {});
+    }
+
+    /** Get upstream supplier recharge order */
+    public UpstreamSuppliersRechargeOrdersRetrieveResult upstreamSuppliersRechargeOrdersRetrieve(String supplierId, String orderId) throws Exception {
+        Object raw = client.get(ApiPaths.backendPath("/ai/upstream_suppliers/" + serializePathParameter(supplierId, new PathParameterSpec("supplierId", "simple", false)) + "/recharge/orders/" + serializePathParameter(orderId, new PathParameterSpec("orderId", "simple", false)) + ""));
+        return client.convertValue(raw, new TypeReference<UpstreamSuppliersRechargeOrdersRetrieveResult>() {});
+    }
+
+    /** List upstream supplier resources */
+    public UpstreamSuppliersResourcesListResult upstreamSuppliersResourcesList(String supplierId) throws Exception {
+        Object raw = client.get(ApiPaths.backendPath("/ai/upstream_suppliers/" + serializePathParameter(supplierId, new PathParameterSpec("supplierId", "simple", false)) + "/resources"));
+        return client.convertValue(raw, new TypeReference<UpstreamSuppliersResourcesListResult>() {});
+    }
+
+    /** Update upstream supplier resources */
+    public UpstreamSuppliersResourcesUpdateResult upstreamSuppliersResourcesUpdate(String supplierId, ReplaceUpstreamSupplierResourcesRequest body, String ifMatch) throws Exception {
+        Map<String, String> requestHeaders = buildRequestHeaders(
+                Map.of("If-Match", new HeaderParameterSpec(ifMatch, "simple", false, null)),
+                Map.of()
+        );
+        Object raw = client.put(ApiPaths.backendPath("/ai/upstream_suppliers/" + serializePathParameter(supplierId, new PathParameterSpec("supplierId", "simple", false)) + "/resources"), body, null, requestHeaders, "application/json");
+        return client.convertValue(raw, new TypeReference<UpstreamSuppliersResourcesUpdateResult>() {});
     }
 
     private record PathParameterSpec(String name, String style, boolean explode) {}
@@ -439,6 +735,74 @@ public class AiApi {
         return new com.fasterxml.jackson.databind.ObjectMapper();
     }
 
+    private record HeaderParameterSpec(Object value, String style, boolean explode, String contentType) {}
+
+    private static Map<String, String> buildRequestHeaders(Map<String, HeaderParameterSpec> headers, Map<String, HeaderParameterSpec> cookies) throws Exception {
+        Map<String, String> requestHeaders = new java.util.LinkedHashMap<>();
+        for (Map.Entry<String, HeaderParameterSpec> entry : headers.entrySet()) {
+            String serialized = serializeParameterValue(entry.getValue());
+            if (serialized != null) {
+                requestHeaders.put(entry.getKey(), serialized);
+            }
+        }
+
+        String cookieHeader = buildCookieHeader(cookies);
+        if (cookieHeader != null && !cookieHeader.isEmpty()) {
+            requestHeaders.merge("Cookie", cookieHeader, (left, right) -> left + "; " + right);
+        }
+
+        return requestHeaders.isEmpty() ? null : requestHeaders;
+    }
+
+    private static String buildCookieHeader(Map<String, HeaderParameterSpec> cookies) throws Exception {
+        java.util.List<String> pairs = new java.util.ArrayList<>();
+        for (Map.Entry<String, HeaderParameterSpec> entry : cookies.entrySet()) {
+            String serialized = serializeParameterValue(entry.getValue());
+            if (serialized != null) {
+                pairs.add(urlEncode(entry.getKey()) + "=" + urlEncode(serialized));
+            }
+        }
+        return String.join("; ", pairs);
+    }
+
+    private static String serializeParameterValue(HeaderParameterSpec parameter) throws Exception {
+        if (parameter == null || parameter.value() == null) {
+            return null;
+        }
+        Object value = parameter.value();
+        if (parameter.contentType() != null && !parameter.contentType().isBlank()) {
+            return headerObjectMapper().writeValueAsString(value);
+        }
+        if (value instanceof Iterable<?> iterable) {
+            java.util.List<String> values = new java.util.ArrayList<>();
+            for (Object item : iterable) {
+                if (item != null) {
+                    values.add(String.valueOf(item));
+                }
+            }
+            return String.join(",", values);
+        }
+        if (value instanceof Map<?, ?> map) {
+            java.util.List<String> values = new java.util.ArrayList<>();
+            map.forEach((key, item) -> {
+                if (item == null) {
+                    return;
+                }
+                if (parameter.explode()) {
+                    values.add(String.valueOf(key) + "=" + String.valueOf(item));
+                } else {
+                    values.add(String.valueOf(key));
+                    values.add(String.valueOf(item));
+                }
+            });
+            return String.join(",", values);
+        }
+        return String.valueOf(value);
+    }
+
+    private static com.fasterxml.jackson.databind.ObjectMapper headerObjectMapper() {
+        return new com.fasterxml.jackson.databind.ObjectMapper();
+    }
 
     private static String urlEncode(String value) {
         return java.net.URLEncoder.encode(value, java.nio.charset.StandardCharsets.UTF_8);

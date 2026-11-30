@@ -1635,6 +1635,7 @@ mod tests {
             InvocationRequest::new(axum::http::Method::POST, "/v1/batches")
                 .with_request_id("req-batch"),
             InvocationSubject {
+                session_usage_attribution: None,
                 auth_type: InvocationAuthType::InternalService,
                 api_key_id: None,
                 api_key_name_snapshot: None,
@@ -1959,6 +1960,7 @@ mod tests {
                 InvocationRequest::new(axum::http::Method::POST, "/v1/videos/avatar/image2video")
                     .with_body(InvocationBody::Json(body)),
                 InvocationSubject {
+                    session_usage_attribution: None,
                     auth_type: InvocationAuthType::GatewayApiKey,
                     api_key_id: Some(1),
                     api_key_name_snapshot: None,

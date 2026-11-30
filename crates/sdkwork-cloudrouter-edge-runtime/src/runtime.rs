@@ -1735,6 +1735,13 @@ async fn router_with_database_bootstrap(
                 pool.clone(),
             )
             .await;
+        let enterprise_seat_resolver: Option<
+            Arc<dyn sdkwork_iam_context_service::ActiveEnterpriseSeatResolver>,
+        > = Some(Arc::new(
+            sdkwork_iam_web_adapter::PostgresActiveEnterpriseSeatResolver::new(Arc::new(
+                pool.clone(),
+            )),
+        ));
         router_with_database_runtime_routes(DatabaseRuntimeRoutesInput {
             base_router: router_with_database_status_and_passthrough_placeholder(
                 Some(&config),
@@ -1768,6 +1775,7 @@ async fn router_with_database_bootstrap(
             // the authenticator keeps resolving per request (desktop fallback).
             auth_token_authenticator: Some(Arc::new(
                 IamAuthTokenAuthenticator::new(database_pool.clone())
+                    .with_enterprise_seat_resolver(enterprise_seat_resolver)
                     .with_cache(resolve_auth_token_cache(runtime_toml).await),
             )),
             billing_subject_resolver: Some(billing_subject_resolver),
@@ -2624,6 +2632,11 @@ async fn build_gateway_router_from_all_in_one_context(
         )
         .await;
 
+    let enterprise_seat_resolver: Option<
+        Arc<dyn sdkwork_iam_context_service::ActiveEnterpriseSeatResolver>,
+    > = Some(Arc::new(
+        sdkwork_iam_web_adapter::PostgresActiveEnterpriseSeatResolver::new(Arc::new(pool.clone())),
+    ));
     let router = router_with_database_runtime_routes(DatabaseRuntimeRoutesInput {
         base_router: router_with_database_status_and_passthrough_placeholder(
             Some(&context.database_config),
@@ -2669,6 +2682,7 @@ async fn build_gateway_router_from_all_in_one_context(
         // `router_with_database_api_key_and_provider_configs`.
         auth_token_authenticator: Some(Arc::new(
             IamAuthTokenAuthenticator::new(context.database_pool.clone())
+                .with_enterprise_seat_resolver(enterprise_seat_resolver)
                 .with_cache(resolve_auth_token_cache(runtime_toml.as_ref()).await),
         )),
     })

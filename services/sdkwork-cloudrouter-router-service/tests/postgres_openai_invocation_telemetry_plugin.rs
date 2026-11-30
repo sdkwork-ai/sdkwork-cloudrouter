@@ -144,6 +144,7 @@ fn invocation_context() -> OpenAiInvocationContext {
             group_code: "default".to_owned(),
             pricing_plan_code: "commercial".to_owned(),
         },
+        session_usage_attribution: None,
         requested_model: "gpt-test".to_owned(),
         stream: false,
         billing: ResolvedBillingSubject::personal(),

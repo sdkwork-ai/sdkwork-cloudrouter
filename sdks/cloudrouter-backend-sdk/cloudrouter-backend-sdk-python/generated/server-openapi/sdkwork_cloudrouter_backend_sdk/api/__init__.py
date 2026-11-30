@@ -1,6 +1,9 @@
 from .ai import AiApi
-from .integration import IntegrationApi
-from .sites import SitesApi
+from .billing import BillingApi
 from .system import SystemApi
+from .payments import PaymentsApi
+from .pricing import PricingApi
+from .recharges import RechargesApi
+from .storage import StorageApi
 
-__all__ = ['AiApi', 'IntegrationApi', 'SitesApi', 'SystemApi']
+__all__ = ['AiApi', 'BillingApi', 'SystemApi', 'PaymentsApi', 'PricingApi', 'RechargesApi', 'StorageApi']

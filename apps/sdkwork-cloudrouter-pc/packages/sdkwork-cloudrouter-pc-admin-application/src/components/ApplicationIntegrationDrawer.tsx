@@ -22,12 +22,14 @@ import {
   DrawerFooter,
   DrawerHeader,
   DrawerTitle,
+  Label,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
   StatusNotice,
+  Switch,
 } from "@sdkwork/ui-pc-react";
 import {
   ScopeResourcePickerDialog,
@@ -50,6 +52,9 @@ import {
   validateApplicationIntegration,
 } from "../services/application-integration-document";
 import {
+  DEFAULT_OFFICIAL_ACCOUNT_LOGIN_CONFIG,
+} from "../types/application-integrations";
+import {
   evaluateApplicationIntegrationReadiness,
   INTEGRATION_REQUIREMENT_ORDER,
   isBindableEnvironmentKey,
@@ -71,6 +76,7 @@ import type {
   ApplicationIntegrationSaveResult,
   ApplicationIntegrationService,
   ApplicationMiniProgramLoginCheck,
+  ApplicationOfficialAccountLoginConfig,
   ApplicationPaymentAccountOption,
   ChannelAccountKind,
   IntegrationAccountScope,
@@ -474,6 +480,26 @@ export function ApplicationIntegrationDrawer({
     setDraft(next);
   };
 
+  /**
+   * Updates the official-account login policy. The policy is application-scoped:
+   * the same official account may be bound by other applications with a
+   * different scope or association channel.
+   */
+  const updateOfficialLoginConfig = (
+    config: ApplicationOfficialAccountLoginConfig | undefined,
+  ) => {
+    if (!draft.officialAccount) {
+      return;
+    }
+    const officialAccount = { ...draft.officialAccount };
+    if (config) {
+      officialAccount.loginAuthorization = config;
+    } else {
+      delete officialAccount.loginAuthorization;
+    }
+    setDraft({ ...draft, officialAccount });
+  };
+
   const handleSave = async () => {
     setFormError(undefined);
     setSaveError(undefined);
@@ -833,8 +859,14 @@ export function ApplicationIntegrationDrawer({
               disabled={!environmentBindable}
               loginCheck={loginCheck}
               loginCheckAvailable={loginCheckAvailable}
+              loginConfig={
+                selectedChannel?.loginAuthorization
+                ?? DEFAULT_OFFICIAL_ACCOUNT_LOGIN_CONFIG
+              }
+              loginConfigInherited={selectedChannel?.loginAuthorization === undefined}
               messages={messages}
               onClear={clearChannel}
+              onLoginConfigChange={updateOfficialLoginConfig}
               onOpenPicker={() => setPickerOpen(true)}
               onRunLoginCheck={() => void runLoginCheck()}
               selected={selectedChannel}
@@ -981,14 +1013,182 @@ function PaymentSection({
   );
 }
 
+/**
+ * Per-application official-account login policy.
+ *
+ * Two applications may bind the same official account, so the enable switch,
+ * web-authorization scope and existing-account association channel are stored
+ * on this application's binding rather than on the tenant or the account.
+ */
+function OfficialAccountLoginConfigPanel({
+  config,
+  copy,
+  disabled,
+  inherited,
+  onChange,
+}: {
+  config: ApplicationOfficialAccountLoginConfig;
+  copy: ApplicationCatalogMessages["integrations"];
+  disabled: boolean;
+  inherited: boolean;
+  onChange: (config: ApplicationOfficialAccountLoginConfig | undefined) => void;
+}) {
+  const updateAssociation = (
+    patch: Partial<ApplicationOfficialAccountLoginConfig["accountAssociation"]>,
+  ) => {
+    onChange({
+      ...config,
+      accountAssociation: { ...config.accountAssociation, ...patch },
+    });
+  };
+  return (
+    <section
+      className="space-y-3 rounded-[var(--sdk-radius-control)] border border-[var(--sdk-color-border-default)] p-3"
+      data-official-account-login-config
+    >
+      <div className="space-y-1">
+        <h4 className="text-sm font-medium text-[var(--sdk-color-text-primary)]">
+          {copy.loginConfig.title}
+        </h4>
+        <p className="text-xs text-[var(--sdk-color-text-muted)]">
+          {copy.loginConfig.description}
+        </p>
+        {inherited ? (
+          <p
+            className="text-xs text-[var(--sdk-color-text-muted)]"
+            data-login-config-inherited
+          >
+            {copy.loginConfig.inheritedHint}
+          </p>
+        ) : (
+          <Button
+            disabled={disabled}
+            onClick={() => onChange(undefined)}
+            size="sm"
+            type="button"
+            variant="outline"
+          >
+            {copy.loginConfig.useTenantDefault}
+          </Button>
+        )}
+      </div>
+      <div className="flex items-center justify-between gap-4">
+        <Label htmlFor="official-account-login-enabled">{copy.loginConfig.enabled}</Label>
+        <Switch
+          checked={config.enabled}
+          disabled={disabled}
+          id="official-account-login-enabled"
+          onCheckedChange={(enabled) => onChange({ ...config, enabled })}
+        />
+      </div>
+      <div className="space-y-1">
+        <Label htmlFor="official-account-login-scope">{copy.loginConfig.scopeLabel}</Label>
+        <Select
+          disabled={disabled || !config.enabled}
+          onValueChange={(scope) => onChange({
+            ...config,
+            scope: scope === "userinfo" ? "userinfo" : "base",
+          })}
+          value={config.scope}
+        >
+          <SelectTrigger id="official-account-login-scope">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="base">{copy.loginConfig.scopeBase}</SelectItem>
+            <SelectItem value="userinfo">{copy.loginConfig.scopeUserinfo}</SelectItem>
+          </SelectContent>
+        </Select>
+        <p className="text-xs text-[var(--sdk-color-text-muted)]">
+          {config.scope === "userinfo"
+            ? copy.loginConfig.scopeUserinfoHint
+            : copy.loginConfig.scopeBaseHint}
+        </p>
+      </div>
+      <div className="flex items-center justify-between gap-4">
+        <Label htmlFor="official-account-association-enabled">
+          {copy.loginConfig.associationEnabled}
+        </Label>
+        <Switch
+          checked={config.accountAssociation.enabled}
+          disabled={disabled || !config.enabled}
+          id="official-account-association-enabled"
+          onCheckedChange={(enabled) => updateAssociation({ enabled })}
+        />
+      </div>
+      <div className="space-y-1">
+        <Label htmlFor="official-account-association-channel">
+          {copy.loginConfig.associationChannelLabel}
+        </Label>
+        <Select
+          disabled={disabled || !config.enabled || !config.accountAssociation.enabled}
+          onValueChange={(channel) => updateAssociation({
+            channel: channel === "email" ? "email" : "phone",
+          })}
+          value={config.accountAssociation.channel}
+        >
+          <SelectTrigger id="official-account-association-channel">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="phone">{copy.loginConfig.associationChannelPhone}</SelectItem>
+            <SelectItem value="email">{copy.loginConfig.associationChannelEmail}</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="flex items-center justify-between gap-4">
+        <Label htmlFor="official-account-auto-link">{copy.loginConfig.autoLink}</Label>
+        <Switch
+          checked={config.accountAssociation.autoLinkVerifiedContact}
+          disabled={disabled || !config.enabled || !config.accountAssociation.enabled}
+          id="official-account-auto-link"
+          onCheckedChange={(autoLinkVerifiedContact) => updateAssociation({
+            autoLinkVerifiedContact,
+          })}
+        />
+      </div>
+      <div className="flex items-center justify-between gap-4">
+        <Label htmlFor="official-account-require-binding">
+          {copy.loginConfig.requireBinding}
+        </Label>
+        <Switch
+          checked={config.accountAssociation.requireContactBinding}
+          disabled={disabled || !config.enabled || !config.accountAssociation.enabled}
+          id="official-account-require-binding"
+          onCheckedChange={(requireContactBinding) => updateAssociation({
+            requireContactBinding,
+          })}
+        />
+      </div>
+      <div className="flex items-center justify-between gap-4">
+        <Label htmlFor="official-account-auto-registration">
+          {copy.loginConfig.autoRegistration}
+        </Label>
+        <Switch
+          checked={config.autoRegistrationEnabled}
+          disabled={disabled || !config.enabled}
+          id="official-account-auto-registration"
+          onCheckedChange={(autoRegistrationEnabled) => onChange({
+            ...config,
+            autoRegistrationEnabled,
+          })}
+        />
+      </div>
+    </section>
+  );
+}
+
 function ChannelSection({
   channelKind,
   copy,
   disabled,
   loginCheck,
   loginCheckAvailable,
+  loginConfig,
+  loginConfigInherited,
   messages,
   onClear,
+  onLoginConfigChange,
   onOpenPicker,
   onRunLoginCheck,
   selected,
@@ -998,8 +1198,12 @@ function ChannelSection({
   disabled: boolean;
   loginCheck: MiniProgramLoginCheckState;
   loginCheckAvailable: boolean;
+  loginConfig: ApplicationOfficialAccountLoginConfig;
+  /** `true` when the binding has no explicit policy and inherits the tenant. */
+  loginConfigInherited: boolean;
   messages: ApplicationCatalogMessages;
   onClear: (kind: ChannelAccountKind) => void;
+  onLoginConfigChange: (config: ApplicationOfficialAccountLoginConfig | undefined) => void;
   onOpenPicker: () => void;
   onRunLoginCheck: () => void;
   selected: ApplicationEnvironmentIntegration["officialAccount"] | ApplicationEnvironmentIntegration["miniProgram"];
@@ -1064,6 +1268,15 @@ function ChannelSection({
           </Button>
         ) : null}
       </div>
+      {channelKind === "official-account" && selected ? (
+        <OfficialAccountLoginConfigPanel
+          config={loginConfig}
+          copy={copy}
+          disabled={disabled}
+          inherited={loginConfigInherited}
+          onChange={onLoginConfigChange}
+        />
+      ) : null}
       {checking ? (
         <p className="text-xs text-[var(--sdk-color-text-muted)]" role="status">
           {copy.channel.loginChecking}

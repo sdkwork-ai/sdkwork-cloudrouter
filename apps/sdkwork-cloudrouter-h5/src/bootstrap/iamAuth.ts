@@ -2,6 +2,7 @@ import { createIamH5RuntimeService, type IamH5RuntimeService } from '@sdkwork/ia
 import {
   createSdkworkIamH5AuthController,
   type SdkworkIamH5AuthController,
+  type SdkworkIamH5VerificationCodeClient,
 } from '@sdkwork/iam-h5-auth';
 import {
   applyCloudRouterSessionTokens,
@@ -21,6 +22,15 @@ export interface CloudRouterIamAuth {
 }
 
 export interface CreateCloudRouterIamAuthOptions {
+  /**
+   * Verification-code delivery port used by code login, registration, and
+   * OAuth phone/email account association.
+   *
+   * The host that owns a messaging client injects it here. Without it, code
+   * flows fail closed with an actionable error instead of silently pretending a
+   * code was sent.
+   */
+  readonly verificationCodeClient?: SdkworkIamH5VerificationCodeClient;
   /** Invoked after the IAM service committed a successful session. */
   readonly onSessionCommitted?: () => void;
 }
@@ -128,7 +138,12 @@ export function createCloudRouterIamAuth(
   });
 
   return {
-    controller: createSdkworkIamH5AuthController(runtime.service),
+    controller: createSdkworkIamH5AuthController({
+      service: runtime.service,
+      ...(options.verificationCodeClient
+        ? { verificationCodeClient: options.verificationCodeClient }
+        : {}),
+    }),
     runtime,
   };
 }

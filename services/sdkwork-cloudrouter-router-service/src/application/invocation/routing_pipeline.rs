@@ -244,6 +244,7 @@ mod tests {
         Invocation::new(
             InvocationRequest::new(axum::http::Method::POST, "/v1/chat/completions"),
             InvocationSubject {
+                session_usage_attribution: None,
                 auth_type: crate::application::invocation::InvocationAuthType::GatewayApiKey,
                 api_key_id: Some(1),
                 api_key_name_snapshot: None,

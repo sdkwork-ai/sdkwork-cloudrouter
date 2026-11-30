@@ -4,6 +4,7 @@ const BILLABLE_USAGE_SELECT: &str = r#"
 SELECT
     c.tenant_id,
     c.organization_id,
+    COALESCE(trace_snapshot.authorization_organization_id, c.organization_id) AS authorization_organization_id,
     COALESCE(c.user_id, m.user_id, trace_snapshot.user_id) AS user_id,
     COALESCE(NULLIF(c.request_id, ''), c.invocation_id) AS request_id,
     trace_snapshot.owner_name_snapshot,
@@ -81,6 +82,7 @@ JOIN cloudrouter_usage_measurement m
 LEFT JOIN LATERAL (
     SELECT
         trace.user_id,
+        trace.authorization_organization_id,
         trace.owner_name_snapshot,
         trace.api_key_name_snapshot,
         trace.account_group_snapshot,
@@ -107,6 +109,7 @@ UNION ALL
 SELECT
     legacy.tenant_id,
     legacy.organization_id,
+    COALESCE(legacy.authorization_organization_id, legacy.organization_id) AS authorization_organization_id,
     legacy.user_id,
     COALESCE(NULLIF(legacy.request_id, ''), CAST(legacy.id AS TEXT)),
     legacy.owner_name_snapshot,
@@ -174,6 +177,16 @@ mod tests {
             BILLABLE_USAGE_SELECT.contains("trace.user_id,"),
             "trace snapshot must carry user_id as a fallback subject identity"
         );
+    }
+
+    #[test]
+    fn billable_usage_preserves_authorization_org_for_cross_org_billing() {
+        assert!(BILLABLE_USAGE_SELECT.contains(
+            "COALESCE(trace_snapshot.authorization_organization_id, c.organization_id) AS authorization_organization_id"
+        ));
+        assert!(BILLABLE_USAGE_SELECT.contains(
+            "COALESCE(legacy.authorization_organization_id, legacy.organization_id) AS authorization_organization_id"
+        ));
     }
 
     #[test]

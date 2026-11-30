@@ -137,6 +137,7 @@ where
                 .with_request_id(request_id.clone())
                 .with_body(InvocationBody::json(body)),
             InvocationSubject {
+                session_usage_attribution: None,
                 auth_type: InvocationAuthType::GatewayApiKey,
                 api_key_id: Some(task.api_key_id),
                 api_key_name_snapshot: None,

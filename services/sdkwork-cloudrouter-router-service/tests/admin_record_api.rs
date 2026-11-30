@@ -5,7 +5,8 @@ use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use sdkwork_cloudrouter_router_service::ports::{
     AdminRecordCursor, AdminRecordListPage, AdminRecordLogItem, AdminRecordReadFuture,
-    AdminRecordStore, ListAdminRecordLogsQuery,
+    AdminRecordStore, AdminRecordSummary, AdminRecordSummaryQuery, ListAdminRecordLogsQuery,
+    UsageAttributionView,
 };
 use serde_json::Value;
 use tower::ServiceExt;
@@ -20,7 +21,7 @@ async fn admin_record_route_lists_logs_and_normalizes_filters() {
         router,
         signed_request(
             "GET",
-            "/backend/v3/api/system/records?user=%20owner@example.com%20&token=Production&model=gpt-4o-mini&page_size=50&cursor=eyJzdGFydGVkX2F0X21pY3JvcyI6MTc2MjAwMDAwMDAwMDAwMCwiaWQiOjQyfQ",
+            "/backend/v3/api/system/records?user=%20owner@example.com%20&token=Production&model=gpt-4o-mini&seat_id=seat-1&enterprise_order_id=enterprise-order-1&page_size=50&cursor=eyJzdGFydGVkX2F0X21pY3JvcyI6MTc2MjAwMDAwMDAwMDAwMCwiaWQiOjQyfQ",
         ),
     )
     .await;
@@ -37,6 +38,22 @@ async fn admin_record_route_lists_logs_and_normalizes_filters() {
     );
     assert_eq!("trace-100", payload["data"]["items"][0]["id"]);
     assert_eq!("owner@example.com", payload["data"]["items"][0]["user"]);
+    assert_eq!(
+        "30003",
+        payload["data"]["items"][0]["attribution"]["authorizationOrganizationId"]
+    );
+    assert_eq!(
+        "50005",
+        payload["data"]["items"][0]["attribution"]["billingOrganizationId"]
+    );
+    assert_eq!(
+        "seat-1",
+        payload["data"]["items"][0]["attribution"]["seatId"]
+    );
+    assert_eq!(
+        "enterprise-order-1",
+        payload["data"]["items"][0]["attribution"]["enterpriseOrderId"]
+    );
     assert_eq!(
         "req-admin-record-1",
         payload["data"]["items"][0]["requestId"]
@@ -96,6 +113,11 @@ async fn admin_record_route_lists_logs_and_normalizes_filters() {
     assert_eq!(Some("owner@example.com".to_owned()), query.user);
     assert_eq!(Some("Production".to_owned()), query.token);
     assert_eq!(Some("gpt-4o-mini".to_owned()), query.model);
+    assert_eq!(Some("seat-1".to_owned()), query.seat_id);
+    assert_eq!(
+        Some("enterprise-order-1".to_owned()),
+        query.enterprise_order_id
+    );
 }
 
 #[tokio::test]
@@ -184,6 +206,44 @@ async fn admin_record_route_rejects_invalid_filter_without_calling_store() {
     assert!(store.captured.lock().unwrap().is_none());
 }
 
+#[tokio::test]
+async fn admin_record_summary_requires_seat_and_returns_complete_totals() {
+    let store = Arc::new(TestAdminRecordStore::default());
+    let router =
+        sdkwork_cloudrouter_router_service::api::admin_record_router_with_store(store.clone());
+
+    let missing = router
+        .clone()
+        .oneshot(signed_request(
+            "GET",
+            "/backend/v3/api/system/records/summary",
+        ))
+        .await
+        .unwrap();
+    assert_eq!(StatusCode::BAD_REQUEST, missing.status());
+    assert!(store.captured_summary.lock().unwrap().is_none());
+
+    let payload = request_json(
+        router,
+        signed_request(
+            "GET",
+            "/backend/v3/api/system/records/summary?seat_id=seat-1&enterprise_order_id=enterprise-order-1&user=owner@example.com",
+        ),
+    )
+    .await;
+    assert_eq!("2", payload["data"]["requestCount"]);
+    assert_eq!("1628", payload["data"]["totalTokens"]);
+    assert_eq!("0.024600", payload["data"]["costs"][0]["amount"]);
+    let captured = store.captured_summary.lock().unwrap();
+    let query = captured.as_ref().expect("summary store should be called");
+    assert_eq!("seat-1", query.seat_id);
+    assert_eq!(
+        Some("enterprise-order-1".to_owned()),
+        query.enterprise_order_id
+    );
+    assert_eq!(Some("owner@example.com".to_owned()), query.user);
+}
+
 fn signed_request(method: &str, path: &str) -> Request<Body> {
     common::web_framework_backend_request(method, path, Body::empty(), "100001", Some("0"), "30")
 }
@@ -204,6 +264,7 @@ async fn json_payload(response: axum::response::Response) -> Value {
 #[derive(Default)]
 struct TestAdminRecordStore {
     captured: Mutex<Option<ListAdminRecordLogsQuery>>,
+    captured_summary: Mutex<Option<AdminRecordSummaryQuery>>,
 }
 
 impl AdminRecordStore for TestAdminRecordStore {
@@ -254,6 +315,23 @@ impl AdminRecordStore for TestAdminRecordStore {
                     ip: "203.0.113.***".to_owned(),
                     user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0.0.0"
                         .to_owned(),
+                    attribution: UsageAttributionView {
+                        tenant_id: Some("10001".to_owned()),
+                        user_id: Some("20002".to_owned()),
+                        authorization_organization_id: Some("30003".to_owned()),
+                        billing_organization_id: Some("50005".to_owned()),
+                        application_id: Some("deploy-app-1".to_owned()),
+                        enterprise_order_id: Some("enterprise-order-1".to_owned()),
+                        enterprise_order_no: Some("EO-1".to_owned()),
+                        seat_id: Some("seat-1".to_owned()),
+                        seat_name_snapshot: Some("Design".to_owned()),
+                        seat_assigned_at_epoch_millis: Some("1000".to_owned()),
+                        seat_allocation_method: Some("manual".to_owned()),
+                        status: "resolved".to_owned(),
+                        seat_status: "resolved".to_owned(),
+                        resolved_at_epoch_millis: Some("2000".to_owned()),
+                        ..UsageAttributionView::default()
+                    },
                 }],
                 page_size: query.page_size,
                 has_more: true,
@@ -261,6 +339,33 @@ impl AdminRecordStore for TestAdminRecordStore {
                     started_at_micros: 1_762_000_000_000_000,
                     id: 100,
                 }),
+            })
+        })
+    }
+
+    fn summarize_logs<'a>(
+        &'a self,
+        query: AdminRecordSummaryQuery,
+    ) -> AdminRecordReadFuture<'a, AdminRecordSummary> {
+        Box::pin(async move {
+            *self.captured_summary.lock().unwrap() = Some(query.clone());
+            Ok(AdminRecordSummary {
+                seat_id: query.seat_id,
+                enterprise_order_id: query.enterprise_order_id,
+                request_count: 2,
+                input_tokens: 1200,
+                cache_read_tokens: 128,
+                output_tokens: 300,
+                total_tokens: 1628,
+                points: "70.000000".to_owned(),
+                costs: vec![sdkwork_cloudrouter_router_service::ports::AdminRecordCurrencyAmount {
+                    currency: "USD".to_owned(),
+                    amount: "0.024600".to_owned(),
+                }],
+                first_request_at: Some("2026-04-29 09:30:00".to_owned()),
+                last_request_at: Some("2026-04-29 09:31:00".to_owned()),
+                resolved_seat_request_count: 2,
+                unresolved_seat_request_count: 0,
             })
         })
     }

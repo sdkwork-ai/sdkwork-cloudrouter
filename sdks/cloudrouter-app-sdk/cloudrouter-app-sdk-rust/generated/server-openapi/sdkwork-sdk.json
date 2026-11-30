@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "language": "rust",
   "sdkType": "app",
-  "packageName": "sdkwork-cloudrouter-app-sdk-generated-typescript",
-  "transportPackageName": "sdkwork-cloudrouter-app-sdk-generated-typescript",
-  "consumerPackageName": "@sdkwork/cloudrouter-app-sdk",
+  "packageName": "cloudrouter-app-sdk",
+  "transportPackageName": "cloudrouter-app-sdk",
+  "consumerPackageName": "cloudrouter-app-sdk",
   "generator": "@sdkwork/sdk-generator",
   "capabilities": {
     "supportsGeneratedTests": true,

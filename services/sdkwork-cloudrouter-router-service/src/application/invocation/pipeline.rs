@@ -747,6 +747,7 @@ mod tests {
             InvocationRequest::new(Method::POST, "/v1/chat/completions")
                 .with_request_id("request-lease-loss"),
             InvocationSubject {
+                session_usage_attribution: None,
                 auth_type: InvocationAuthType::GatewayApiKey,
                 api_key_id: Some(1),
                 api_key_name_snapshot: None,

@@ -78,6 +78,51 @@ export interface IntegrationAccountQuery {
 /** The three row actions the application list exposes. */
 export type ApplicationIntegrationKind = "payment" | ChannelAccountKind;
 
+/** WeChat official-account web-authorization scope. */
+export type OfficialAccountLoginScope = "base" | "userinfo";
+
+/** Channel used to associate an inbound OAuth identity with an existing account. */
+export type OfficialAccountAssociationChannel = "email" | "phone";
+
+/**
+ * Login authorization policy of one application's official-account binding.
+ *
+ * Stored in `deploy_application_resource_link.metadata.loginAuthorization` for
+ * the application + lifecycle environment that owns the binding. Two
+ * applications may bind the same official account and still choose different
+ * scopes or account-association rules, so this is deliberately not tenant-wide.
+ */
+export interface ApplicationOfficialAccountLoginConfig {
+  /** Whether this application exposes official-account login at all. */
+  enabled: boolean;
+  /** `base` is silent (`snsapi_base`); `userinfo` asks for consent. */
+  scope: OfficialAccountLoginScope;
+  /** Existing-account association rules. */
+  accountAssociation: {
+    enabled: boolean;
+    channel: OfficialAccountAssociationChannel;
+    autoLinkVerifiedContact: boolean;
+    requireContactBinding: boolean;
+  };
+  /** Whether an unknown external identity may create an account. */
+  autoRegistrationEnabled: boolean;
+}
+
+/** Policy used when an operator first enables login on a binding. */
+export const DEFAULT_OFFICIAL_ACCOUNT_LOGIN_CONFIG: ApplicationOfficialAccountLoginConfig = {
+  // A binding created before the App Center exposed this setting keeps the
+  // tenant policy until the operator explicitly turns the application entry on.
+  enabled: false,
+  scope: "base",
+  accountAssociation: {
+    enabled: false,
+    channel: "phone",
+    autoLinkVerifiedContact: true,
+    requireContactBinding: false,
+  },
+  autoRegistrationEnabled: true,
+};
+
 /**
  * A cross-system link from a Deploy application to one row of another group.
  *
@@ -111,6 +156,11 @@ export interface ApplicationChannelAccountBinding {
   authorizationStatus?: string;
   /** Official-account web domain verification (`domain_verify_status`). */
   domainVerifyStatus?: string;
+  /**
+   * Official-account login authorization policy. Absent preserves the tenant
+   * policy for bindings created before the App Center exposed this setting.
+   */
+  loginAuthorization?: ApplicationOfficialAccountLoginConfig;
 }
 
 /**
@@ -382,6 +432,8 @@ export type ApplicationIntegrationIssueCode =
   | "channel-unauthorized"
   | "checkout-not-ready"
   | "environment-not-bindable"
+  | "official-account-login-channel-invalid"
+  | "official-account-login-scope-invalid"
   | "payment-capability-missing"
   | "payment-default-duplicate"
   | "payment-default-missing"

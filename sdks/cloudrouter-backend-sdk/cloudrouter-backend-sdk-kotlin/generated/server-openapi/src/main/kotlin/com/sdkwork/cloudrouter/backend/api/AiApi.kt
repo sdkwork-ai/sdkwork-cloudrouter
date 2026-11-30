@@ -8,241 +8,565 @@ import com.sdkwork.cloudrouter.backend.http.HttpClient
 
 class AiApi(private val client: HttpClient) {
 
-    /** List */
-    suspend fun channelGroupsList(): ChannelGroupsListResult? {
-        val raw = client.get(ApiPaths.backendPath("/ai/channel_groups"))
-        return client.convertValue(raw, object : TypeReference<ChannelGroupsListResult>() {})
-    }
-
-    /** Create */
-    suspend fun channelGroupsCreate(): ChannelGroupsCreateResult? {
-        val raw = client.post(ApiPaths.backendPath("/ai/channel_groups"), null)
-        return client.convertValue(raw, object : TypeReference<ChannelGroupsCreateResult>() {})
-    }
-
-    /** Delete */
-    suspend fun channelGroupsDelete(channelGroupId: String): ChannelGroupsDeleteResult? {
-        val raw = client.delete(ApiPaths.backendPath("/ai/channel_groups/${serializePathParameter(channelGroupId, PathParameterSpec("channelGroupId", "simple", false))}"))
-        return client.convertValue(raw, object : TypeReference<ChannelGroupsDeleteResult>() {})
-    }
-
-    /** Update */
-    suspend fun channelGroupsUpdate(channelGroupId: String): ChannelGroupsUpdateResult? {
-        val raw = client.patch(ApiPaths.backendPath("/ai/channel_groups/${serializePathParameter(channelGroupId, PathParameterSpec("channelGroupId", "simple", false))}"), null)
-        return client.convertValue(raw, object : TypeReference<ChannelGroupsUpdateResult>() {})
-    }
-
-    /** List */
-    suspend fun channelGroupsBindingsList(channelGroupId: String): ChannelGroupsChannelBindingsListResult? {
-        val raw = client.get(ApiPaths.backendPath("/ai/channel_groups/${serializePathParameter(channelGroupId, PathParameterSpec("channelGroupId", "simple", false))}/channel_bindings"))
-        return client.convertValue(raw, object : TypeReference<ChannelGroupsChannelBindingsListResult>() {})
-    }
-
-    /** Update */
-    suspend fun channelGroupsBindingsUpdate(channelGroupId: String): ChannelGroupsChannelBindingsUpdateResult? {
-        val raw = client.put(ApiPaths.backendPath("/ai/channel_groups/${serializePathParameter(channelGroupId, PathParameterSpec("channelGroupId", "simple", false))}/channel_bindings"), null)
-        return client.convertValue(raw, object : TypeReference<ChannelGroupsChannelBindingsUpdateResult>() {})
-    }
-
-    /** Retrieve */
-    suspend fun channelGroupsRouteExplainRetrieve(channelGroupId: String): ChannelGroupsRouteExplainRetrieveResult? {
-        val raw = client.get(ApiPaths.backendPath("/ai/channel_groups/${serializePathParameter(channelGroupId, PathParameterSpec("channelGroupId", "simple", false))}/route_explain"))
-        return client.convertValue(raw, object : TypeReference<ChannelGroupsRouteExplainRetrieveResult>() {})
-    }
-
-    /** List */
-    suspend fun modelMappingOptionsList(): ModelMappingOptionsListResult? {
-        val raw = client.get(ApiPaths.backendPath("/ai/model_mapping_options"))
-        return client.convertValue(raw, object : TypeReference<ModelMappingOptionsListResult>() {})
-    }
-
-    /** List */
-    suspend fun modelMappingsList(): ModelMappingsListResult? {
-        val raw = client.get(ApiPaths.backendPath("/ai/model_mappings"))
-        return client.convertValue(raw, object : TypeReference<ModelMappingsListResult>() {})
-    }
-
-    /** Create */
-    suspend fun modelMappingsCreate(): ModelMappingsCreateResult? {
-        val raw = client.post(ApiPaths.backendPath("/ai/model_mappings"), null)
-        return client.convertValue(raw, object : TypeReference<ModelMappingsCreateResult>() {})
-    }
-
-    /** Replace */
-    suspend fun modelMappingsReplace(): ModelMappingsReplaceResult? {
-        val raw = client.put(ApiPaths.backendPath("/ai/model_mappings"), null)
-        return client.convertValue(raw, object : TypeReference<ModelMappingsReplaceResult>() {})
-    }
-
-    /** Create */
-    suspend fun modelMappingsResolveCreate(): ModelMappingsResolveCreateResult? {
-        val raw = client.post(ApiPaths.backendPath("/ai/model_mappings/resolve"), null)
-        return client.convertValue(raw, object : TypeReference<ModelMappingsResolveCreateResult>() {})
-    }
-
-    /** Delete */
-    suspend fun modelMappingsDelete(mappingId: String): ModelMappingsDeleteResult? {
-        val raw = client.delete(ApiPaths.backendPath("/ai/model_mappings/${serializePathParameter(mappingId, PathParameterSpec("mappingId", "simple", false))}"))
-        return client.convertValue(raw, object : TypeReference<ModelMappingsDeleteResult>() {})
-    }
-
-    /** Update */
-    suspend fun modelMappingsUpdate(mappingId: String): ModelMappingsUpdateResult? {
-        val raw = client.patch(ApiPaths.backendPath("/ai/model_mappings/${serializePathParameter(mappingId, PathParameterSpec("mappingId", "simple", false))}"), null)
-        return client.convertValue(raw, object : TypeReference<ModelMappingsUpdateResult>() {})
-    }
-
-    /** List */
-    suspend fun modelRankingsList(rankScope: String? = null, vendorCode: String? = null, modality: String? = null, q: String? = null, pageSize: Int? = null): ModelRankingsListResult? {
+    /** List collection categories */
+    suspend fun collectionCategoriesList(collectionKind: String? = null, status: String? = null, q: String? = null, page: Int? = null, pageSize: Int? = null): CollectionCategoriesListResult? {
         val query = buildQueryString(listOf(
-            QueryParameterSpec("rank_scope", rankScope, "form", true, false, null),
-            QueryParameterSpec("vendor_code", vendorCode, "form", true, false, null),
-            QueryParameterSpec("modality", modality, "form", true, false, null),
+            QueryParameterSpec("collection_kind", collectionKind, "form", true, false, null),
+            QueryParameterSpec("status", status, "form", true, false, null),
             QueryParameterSpec("q", q, "form", true, false, null),
+            QueryParameterSpec("page", page, "form", true, false, null),
             QueryParameterSpec("page_size", pageSize, "form", true, false, null)
         ))
-        val raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/ai/model_rankings"), query))
-        return client.convertValue(raw, object : TypeReference<ModelRankingsListResult>() {})
+        val raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/ai/collection_categories"), query))
+        return client.convertValue(raw, object : TypeReference<CollectionCategoriesListResult>() {})
     }
 
-    /** List */
-    suspend fun modelRankingsJobsList(rankScope: String? = null, pageSize: Int? = null): ModelRankingsJobsListResult? {
+    /** Create collection category */
+    suspend fun collectionCategoriesCreate(body: AiCollectionCategoryCreateRequest): CollectionCategoriesCreateResult? {
+        val raw = client.post(ApiPaths.backendPath("/ai/collection_categories"), body, null, null, "application/json")
+        return client.convertValue(raw, object : TypeReference<CollectionCategoriesCreateResult>() {})
+    }
+
+    /** Initialize collection categories */
+    suspend fun collectionCategoriesDefaultsCreate(): CollectionCategoriesDefaultsCreateResult? {
+        val raw = client.post(ApiPaths.backendPath("/ai/collection_categories/defaults"), null)
+        return client.convertValue(raw, object : TypeReference<CollectionCategoriesDefaultsCreateResult>() {})
+    }
+
+    /** Delete collection category */
+    suspend fun collectionCategoriesDelete(categoryId: String): Unit {
+        client.delete(ApiPaths.backendPath("/ai/collection_categories/${serializePathParameter(categoryId, PathParameterSpec("categoryId", "simple", false))}"))
+    }
+
+    /** Update collection category */
+    suspend fun collectionCategoriesUpdate(categoryId: String, body: AiCollectionCategoryUpdateRequest): CollectionCategoriesUpdateResult? {
+        val raw = client.patch(ApiPaths.backendPath("/ai/collection_categories/${serializePathParameter(categoryId, PathParameterSpec("categoryId", "simple", false))}"), body, null, null, "application/json")
+        return client.convertValue(raw, object : TypeReference<CollectionCategoriesUpdateResult>() {})
+    }
+
+    /** List collections */
+    suspend fun collectionsList(collectionKind: String? = null, categoryId: String? = null, publishStatus: String? = null, status: String? = null, featured: Boolean? = null, q: String? = null, page: Int? = null, pageSize: Int? = null): CollectionsListResult? {
         val query = buildQueryString(listOf(
-            QueryParameterSpec("rank_scope", rankScope, "form", true, false, null),
+            QueryParameterSpec("collection_kind", collectionKind, "form", true, false, null),
+            QueryParameterSpec("category_id", categoryId, "form", true, false, null),
+            QueryParameterSpec("publish_status", publishStatus, "form", true, false, null),
+            QueryParameterSpec("status", status, "form", true, false, null),
+            QueryParameterSpec("featured", featured, "form", true, false, null),
+            QueryParameterSpec("q", q, "form", true, false, null),
+            QueryParameterSpec("page", page, "form", true, false, null),
             QueryParameterSpec("page_size", pageSize, "form", true, false, null)
         ))
-        val raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/ai/model_rankings/jobs"), query))
-        return client.convertValue(raw, object : TypeReference<ModelRankingsJobsListResult>() {})
+        val raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/ai/collections"), query))
+        return client.convertValue(raw, object : TypeReference<CollectionsListResult>() {})
     }
 
-    /** Refresh */
-    suspend fun modelRankingsRefresh(): ModelRankingsRefreshResult? {
-        val raw = client.post(ApiPaths.backendPath("/ai/model_rankings/refresh"), null)
-        return client.convertValue(raw, object : TypeReference<ModelRankingsRefreshResult>() {})
+    /** Create collection */
+    suspend fun collectionsCreate(body: AiCollectionCreateRequest): CollectionsCreateResult? {
+        val raw = client.post(ApiPaths.backendPath("/ai/collections"), body, null, null, "application/json")
+        return client.convertValue(raw, object : TypeReference<CollectionsCreateResult>() {})
     }
 
-    /** Retrieve */
-    suspend fun modelRankingsStatusRetrieve(page: Int? = null, pageSize: Int? = null, q: String? = null, billingMeter: String? = null, vendorCodes: List<String>? = null, modalities: List<String>? = null, capabilities: List<String>? = null, categories: List<String>? = null, groups: List<String>? = null): ModelRankingsStatusRetrieveResult? {
+    /** Delete collection */
+    suspend fun collectionsDelete(collectionId: String): Unit {
+        client.delete(ApiPaths.backendPath("/ai/collections/${serializePathParameter(collectionId, PathParameterSpec("collectionId", "simple", false))}"))
+    }
+
+    /** Get collection */
+    suspend fun collectionsRetrieve(collectionId: String): CollectionsRetrieveResult? {
+        val raw = client.get(ApiPaths.backendPath("/ai/collections/${serializePathParameter(collectionId, PathParameterSpec("collectionId", "simple", false))}"))
+        return client.convertValue(raw, object : TypeReference<CollectionsRetrieveResult>() {})
+    }
+
+    /** Update collection */
+    suspend fun collectionsUpdate(collectionId: String, body: AiCollectionUpdateRequest): CollectionsUpdateResult? {
+        val raw = client.patch(ApiPaths.backendPath("/ai/collections/${serializePathParameter(collectionId, PathParameterSpec("collectionId", "simple", false))}"), body, null, null, "application/json")
+        return client.convertValue(raw, object : TypeReference<CollectionsUpdateResult>() {})
+    }
+
+    /** Replace collection items */
+    suspend fun collectionsItemsUpdate(collectionId: String, body: AiCollectionItemsReplaceRequest): CollectionsItemsUpdateResult? {
+        val raw = client.put(ApiPaths.backendPath("/ai/collections/${serializePathParameter(collectionId, PathParameterSpec("collectionId", "simple", false))}/items"), body, null, null, "application/json")
+        return client.convertValue(raw, object : TypeReference<CollectionsItemsUpdateResult>() {})
+    }
+
+    /** List collection releases */
+    suspend fun collectionsReleasesList(collectionId: String, page: Int? = null, pageSize: Int? = null): CollectionsReleasesListResult? {
+        val query = buildQueryString(listOf(
+            QueryParameterSpec("page", page, "form", true, false, null),
+            QueryParameterSpec("page_size", pageSize, "form", true, false, null)
+        ))
+        val raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/ai/collections/${serializePathParameter(collectionId, PathParameterSpec("collectionId", "simple", false))}/releases"), query))
+        return client.convertValue(raw, object : TypeReference<CollectionsReleasesListResult>() {})
+    }
+
+    /** Update collection status */
+    suspend fun collectionsStatusUpdate(collectionId: String, body: AiCollectionStatusUpdateRequest): CollectionsStatusUpdateResult? {
+        val raw = client.put(ApiPaths.backendPath("/ai/collections/${serializePathParameter(collectionId, PathParameterSpec("collectionId", "simple", false))}/status"), body, null, null, "application/json")
+        return client.convertValue(raw, object : TypeReference<CollectionsStatusUpdateResult>() {})
+    }
+
+    /** List plugin categories */
+    suspend fun pluginCategoriesList(): PluginCategoriesListResult? {
+        val raw = client.get(ApiPaths.backendPath("/ai/plugin_categories"))
+        return client.convertValue(raw, object : TypeReference<PluginCategoriesListResult>() {})
+    }
+
+    /** Upsert plugin category */
+    suspend fun pluginCategoriesCreate(): PluginCategoriesCreateResult? {
+        val raw = client.post(ApiPaths.backendPath("/ai/plugin_categories"), null)
+        return client.convertValue(raw, object : TypeReference<PluginCategoriesCreateResult>() {})
+    }
+
+    /** List plugins */
+    suspend fun pluginsList(): PluginsListResult? {
+        val raw = client.get(ApiPaths.backendPath("/ai/plugins"))
+        return client.convertValue(raw, object : TypeReference<PluginsListResult>() {})
+    }
+
+    /** Create plugin */
+    suspend fun pluginsCreate(): PluginsCreateResult? {
+        val raw = client.post(ApiPaths.backendPath("/ai/plugins"), null)
+        return client.convertValue(raw, object : TypeReference<PluginsCreateResult>() {})
+    }
+
+    /** Delete plugin */
+    suspend fun pluginsDelete(pluginKey: String): Unit {
+        client.delete(ApiPaths.backendPath("/ai/plugins/${serializePathParameter(pluginKey, PathParameterSpec("pluginKey", "simple", false))}"))
+    }
+
+    /** Update plugin */
+    suspend fun pluginsUpdate(pluginKey: String): PluginsUpdateResult? {
+        val raw = client.put(ApiPaths.backendPath("/ai/plugins/${serializePathParameter(pluginKey, PathParameterSpec("pluginKey", "simple", false))}"), null)
+        return client.convertValue(raw, object : TypeReference<PluginsUpdateResult>() {})
+    }
+
+    /** List skill capabilities */
+    suspend fun skillCapabilitiesList(): SkillCapabilitiesListResult? {
+        val raw = client.get(ApiPaths.backendPath("/ai/skill_capabilities"))
+        return client.convertValue(raw, object : TypeReference<SkillCapabilitiesListResult>() {})
+    }
+
+    /** Create skill capability */
+    suspend fun skillCapabilitiesCreate(): SkillCapabilitiesCreateResult? {
+        val raw = client.post(ApiPaths.backendPath("/ai/skill_capabilities"), null)
+        return client.convertValue(raw, object : TypeReference<SkillCapabilitiesCreateResult>() {})
+    }
+
+    /** Update skill capability */
+    suspend fun skillCapabilitiesUpdate(capabilityId: String): SkillCapabilitiesUpdateResult? {
+        val raw = client.patch(ApiPaths.backendPath("/ai/skill_capabilities/${serializePathParameter(capabilityId, PathParameterSpec("capabilityId", "simple", false))}"), null)
+        return client.convertValue(raw, object : TypeReference<SkillCapabilitiesUpdateResult>() {})
+    }
+
+    /** List managed skill categories */
+    suspend fun skillsCategoriesList(): SkillsSkillCategoriesListResult? {
+        val raw = client.get(ApiPaths.backendPath("/ai/skill_categories"))
+        return client.convertValue(raw, object : TypeReference<SkillsSkillCategoriesListResult>() {})
+    }
+
+    /** Create skill category */
+    suspend fun skillCategoriesCreate(): SkillCategoriesCreateResult? {
+        val raw = client.post(ApiPaths.backendPath("/ai/skill_categories"), null)
+        return client.convertValue(raw, object : TypeReference<SkillCategoriesCreateResult>() {})
+    }
+
+    /** Update skill category */
+    suspend fun skillCategoriesUpdate(categoryId: String): SkillCategoriesUpdateResult? {
+        val raw = client.patch(ApiPaths.backendPath("/ai/skill_categories/${serializePathParameter(categoryId, PathParameterSpec("categoryId", "simple", false))}"), null)
+        return client.convertValue(raw, object : TypeReference<SkillCategoriesUpdateResult>() {})
+    }
+
+    /** List managed skill packages */
+    suspend fun skillsPackagesList(): SkillsSkillPackagesListResult? {
+        val raw = client.get(ApiPaths.backendPath("/ai/skill_packages"))
+        return client.convertValue(raw, object : TypeReference<SkillsSkillPackagesListResult>() {})
+    }
+
+    /** Create skill package */
+    suspend fun skillPackagesCreate(): SkillPackagesCreateResult? {
+        val raw = client.post(ApiPaths.backendPath("/ai/skill_packages"), null)
+        return client.convertValue(raw, object : TypeReference<SkillPackagesCreateResult>() {})
+    }
+
+    /** Delete skill package */
+    suspend fun skillPackagesDelete(packageId: String): Unit {
+        client.delete(ApiPaths.backendPath("/ai/skill_packages/${serializePathParameter(packageId, PathParameterSpec("packageId", "simple", false))}"))
+    }
+
+    /** Update skill package */
+    suspend fun skillPackagesUpdate(packageId: String): SkillPackagesUpdateResult? {
+        val raw = client.patch(ApiPaths.backendPath("/ai/skill_packages/${serializePathParameter(packageId, PathParameterSpec("packageId", "simple", false))}"), null)
+        return client.convertValue(raw, object : TypeReference<SkillPackagesUpdateResult>() {})
+    }
+
+    /** List package artifacts */
+    suspend fun skillPackagesArtifactsList(packageId: String): SkillPackagesArtifactsListResult? {
+        val raw = client.get(ApiPaths.backendPath("/ai/skill_packages/${serializePathParameter(packageId, PathParameterSpec("packageId", "simple", false))}/artifacts"))
+        return client.convertValue(raw, object : TypeReference<SkillPackagesArtifactsListResult>() {})
+    }
+
+    /** Create skill artifact */
+    suspend fun skillPackagesArtifactsCreate(packageId: String): SkillPackagesArtifactsCreateResult? {
+        val raw = client.post(ApiPaths.backendPath("/ai/skill_packages/${serializePathParameter(packageId, PathParameterSpec("packageId", "simple", false))}/artifacts"), null)
+        return client.convertValue(raw, object : TypeReference<SkillPackagesArtifactsCreateResult>() {})
+    }
+
+    /** List upstream account groups */
+    suspend fun upstreamAccountGroupsList(page: Int? = null, pageSize: Int? = null, q: String? = null): UpstreamAccountGroupsListResult? {
         val query = buildQueryString(listOf(
             QueryParameterSpec("page", page, "form", true, false, null),
             QueryParameterSpec("page_size", pageSize, "form", true, false, null),
-            QueryParameterSpec("q", q, "form", true, false, null),
-            QueryParameterSpec("billing_meter", billingMeter, "form", true, false, null),
-            QueryParameterSpec("vendor_codes", vendorCodes, "form", false, false, null),
-            QueryParameterSpec("modalities", modalities, "form", false, false, null),
-            QueryParameterSpec("capabilities", capabilities, "form", false, false, null),
-            QueryParameterSpec("categories", categories, "form", false, false, null),
-            QueryParameterSpec("groups", groups, "form", false, false, null)
+            QueryParameterSpec("q", q, "form", true, false, null)
         ))
-        val raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/ai/model_rankings/status"), query))
-        return client.convertValue(raw, object : TypeReference<ModelRankingsStatusRetrieveResult>() {})
+        val raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/ai/upstream_account_groups"), query))
+        return client.convertValue(raw, object : TypeReference<UpstreamAccountGroupsListResult>() {})
     }
 
-    /** List */
-    suspend fun modelVendorsList(): ModelVendorsListResult? {
-        val raw = client.get(ApiPaths.backendPath("/ai/model_vendors"))
-        return client.convertValue(raw, object : TypeReference<ModelVendorsListResult>() {})
+    /** Create upstream account group */
+    suspend fun upstreamAccountGroupsCreate(body: CreateUpstreamAccountGroupRequest, idempotencyKey: String): UpstreamAccountGroupsCreateResult? {
+        val requestHeaders = buildRequestHeaders(
+            mapOf(
+                "Idempotency-Key" to HeaderParameterSpec(idempotencyKey, "simple", false, null),
+            ),
+            emptyMap()
+        )
+        val raw = client.post(ApiPaths.backendPath("/ai/upstream_account_groups"), body, null, requestHeaders, "application/json")
+        return client.convertValue(raw, object : TypeReference<UpstreamAccountGroupsCreateResult>() {})
     }
 
-    /** Create */
-    suspend fun modelVendorsCreate(): ModelVendorsCreateResult? {
-        val raw = client.post(ApiPaths.backendPath("/ai/model_vendors"), null)
-        return client.convertValue(raw, object : TypeReference<ModelVendorsCreateResult>() {})
+    /** Delete upstream account group */
+    suspend fun upstreamAccountGroupsDelete(accountGroupId: String, ifMatch: String): Unit {
+        val requestHeaders = buildRequestHeaders(
+            mapOf(
+                "If-Match" to HeaderParameterSpec(ifMatch, "simple", false, null),
+            ),
+            emptyMap()
+        )
+        client.delete(ApiPaths.backendPath("/ai/upstream_account_groups/${serializePathParameter(accountGroupId, PathParameterSpec("accountGroupId", "simple", false))}"), null, requestHeaders)
     }
 
-    /** List */
-    suspend fun modelsList(page: Int? = null, pageSize: Int? = null, q: String? = null, billingMeter: String? = null, vendorCodes: List<String>? = null, modalities: List<String>? = null, capabilities: List<String>? = null, categories: List<String>? = null, groups: List<String>? = null): ModelsListResult? {
+    /** Get upstream account group */
+    suspend fun upstreamAccountGroupsRetrieve(accountGroupId: String): UpstreamAccountGroupsRetrieveResult? {
+        val raw = client.get(ApiPaths.backendPath("/ai/upstream_account_groups/${serializePathParameter(accountGroupId, PathParameterSpec("accountGroupId", "simple", false))}"))
+        return client.convertValue(raw, object : TypeReference<UpstreamAccountGroupsRetrieveResult>() {})
+    }
+
+    /** Update upstream account group */
+    suspend fun upstreamAccountGroupsUpdate(accountGroupId: String, body: UpdateUpstreamAccountGroupRequest, ifMatch: String): UpstreamAccountGroupsUpdateResult? {
+        val requestHeaders = buildRequestHeaders(
+            mapOf(
+                "If-Match" to HeaderParameterSpec(ifMatch, "simple", false, null),
+            ),
+            emptyMap()
+        )
+        val raw = client.patch(ApiPaths.backendPath("/ai/upstream_account_groups/${serializePathParameter(accountGroupId, PathParameterSpec("accountGroupId", "simple", false))}"), body, null, requestHeaders, "application/json")
+        return client.convertValue(raw, object : TypeReference<UpstreamAccountGroupsUpdateResult>() {})
+    }
+
+    /** List upstream account group members */
+    suspend fun upstreamAccountGroupsMembersList(accountGroupId: String): UpstreamAccountGroupsMembersListResult? {
+        val raw = client.get(ApiPaths.backendPath("/ai/upstream_account_groups/${serializePathParameter(accountGroupId, PathParameterSpec("accountGroupId", "simple", false))}/members"))
+        return client.convertValue(raw, object : TypeReference<UpstreamAccountGroupsMembersListResult>() {})
+    }
+
+    /** Update upstream account group members */
+    suspend fun upstreamAccountGroupsMembersUpdate(accountGroupId: String, body: ReplaceUpstreamAccountGroupMembersRequest, ifMatch: String): UpstreamAccountGroupsMembersUpdateResult? {
+        val requestHeaders = buildRequestHeaders(
+            mapOf(
+                "If-Match" to HeaderParameterSpec(ifMatch, "simple", false, null),
+            ),
+            emptyMap()
+        )
+        val raw = client.put(ApiPaths.backendPath("/ai/upstream_account_groups/${serializePathParameter(accountGroupId, PathParameterSpec("accountGroupId", "simple", false))}/members"), body, null, requestHeaders, "application/json")
+        return client.convertValue(raw, object : TypeReference<UpstreamAccountGroupsMembersUpdateResult>() {})
+    }
+
+    /** List upstream account group prices */
+    suspend fun upstreamAccountGroupsPricesList(accountGroupId: String): UpstreamAccountGroupsPricesListResult? {
+        val raw = client.get(ApiPaths.backendPath("/ai/upstream_account_groups/${serializePathParameter(accountGroupId, PathParameterSpec("accountGroupId", "simple", false))}/prices"))
+        return client.convertValue(raw, object : TypeReference<UpstreamAccountGroupsPricesListResult>() {})
+    }
+
+    /** Update upstream account group prices */
+    suspend fun upstreamAccountGroupsPricesUpdate(accountGroupId: String, body: ReplaceUpstreamAccountGroupResourcePricesRequest, ifMatch: String): UpstreamAccountGroupsPricesUpdateResult? {
+        val requestHeaders = buildRequestHeaders(
+            mapOf(
+                "If-Match" to HeaderParameterSpec(ifMatch, "simple", false, null),
+            ),
+            emptyMap()
+        )
+        val raw = client.put(ApiPaths.backendPath("/ai/upstream_account_groups/${serializePathParameter(accountGroupId, PathParameterSpec("accountGroupId", "simple", false))}/prices"), body, null, requestHeaders, "application/json")
+        return client.convertValue(raw, object : TypeReference<UpstreamAccountGroupsPricesUpdateResult>() {})
+    }
+
+    /** List upstream account group resources */
+    suspend fun upstreamAccountGroupsResourcesList(accountGroupId: String): UpstreamAccountGroupsResourcesListResult? {
+        val raw = client.get(ApiPaths.backendPath("/ai/upstream_account_groups/${serializePathParameter(accountGroupId, PathParameterSpec("accountGroupId", "simple", false))}/resources"))
+        return client.convertValue(raw, object : TypeReference<UpstreamAccountGroupsResourcesListResult>() {})
+    }
+
+    /** Update upstream account group resources */
+    suspend fun upstreamAccountGroupsResourcesUpdate(accountGroupId: String, body: ReplaceUpstreamAccountGroupResourcesRequest, ifMatch: String): UpstreamAccountGroupsResourcesUpdateResult? {
+        val requestHeaders = buildRequestHeaders(
+            mapOf(
+                "If-Match" to HeaderParameterSpec(ifMatch, "simple", false, null),
+            ),
+            emptyMap()
+        )
+        val raw = client.put(ApiPaths.backendPath("/ai/upstream_account_groups/${serializePathParameter(accountGroupId, PathParameterSpec("accountGroupId", "simple", false))}/resources"), body, null, requestHeaders, "application/json")
+        return client.convertValue(raw, object : TypeReference<UpstreamAccountGroupsResourcesUpdateResult>() {})
+    }
+
+    /** Explain upstream account group route */
+    suspend fun upstreamAccountGroupsExplain(accountGroupId: String, body: ExplainUpstreamAccountGroupRouteRequest): UpstreamAccountGroupsExplainResult? {
+        val raw = client.post(ApiPaths.backendPath("/ai/upstream_account_groups/${serializePathParameter(accountGroupId, PathParameterSpec("accountGroupId", "simple", false))}/route_explain"), body, null, null, "application/json")
+        return client.convertValue(raw, object : TypeReference<UpstreamAccountGroupsExplainResult>() {})
+    }
+
+    /** List upstream accounts */
+    suspend fun upstreamAccountsList(page: Int? = null, pageSize: Int? = null, q: String? = null): UpstreamAccountsListResult? {
         val query = buildQueryString(listOf(
             QueryParameterSpec("page", page, "form", true, false, null),
             QueryParameterSpec("page_size", pageSize, "form", true, false, null),
-            QueryParameterSpec("q", q, "form", true, false, null),
-            QueryParameterSpec("billing_meter", billingMeter, "form", true, false, null),
-            QueryParameterSpec("vendor_codes", vendorCodes, "form", false, false, null),
-            QueryParameterSpec("modalities", modalities, "form", false, false, null),
-            QueryParameterSpec("capabilities", capabilities, "form", false, false, null),
-            QueryParameterSpec("categories", categories, "form", false, false, null),
-            QueryParameterSpec("groups", groups, "form", false, false, null)
+            QueryParameterSpec("q", q, "form", true, false, null)
         ))
-        val raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/ai/models"), query))
-        return client.convertValue(raw, object : TypeReference<ModelsListResult>() {})
+        val raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/ai/upstream_accounts"), query))
+        return client.convertValue(raw, object : TypeReference<UpstreamAccountsListResult>() {})
     }
 
-    /** Create */
-    suspend fun modelsCreate(): ModelsCreateResult? {
-        val raw = client.post(ApiPaths.backendPath("/ai/models"), null)
-        return client.convertValue(raw, object : TypeReference<ModelsCreateResult>() {})
+    /** Create upstream account */
+    suspend fun upstreamAccountsCreate(body: CreateUpstreamAccountRequest, idempotencyKey: String): UpstreamAccountsCreateResult? {
+        val requestHeaders = buildRequestHeaders(
+            mapOf(
+                "Idempotency-Key" to HeaderParameterSpec(idempotencyKey, "simple", false, null),
+            ),
+            emptyMap()
+        )
+        val raw = client.post(ApiPaths.backendPath("/ai/upstream_accounts"), body, null, requestHeaders, "application/json")
+        return client.convertValue(raw, object : TypeReference<UpstreamAccountsCreateResult>() {})
     }
 
-    /** Refresh */
-    suspend fun modelsRefresh(): ModelsRefreshResult? {
-        val raw = client.post(ApiPaths.backendPath("/ai/models/refresh"), null)
-        return client.convertValue(raw, object : TypeReference<ModelsRefreshResult>() {})
+    /** Delete upstream account */
+    suspend fun upstreamAccountsDelete(accountId: String, ifMatch: String): Unit {
+        val requestHeaders = buildRequestHeaders(
+            mapOf(
+                "If-Match" to HeaderParameterSpec(ifMatch, "simple", false, null),
+            ),
+            emptyMap()
+        )
+        client.delete(ApiPaths.backendPath("/ai/upstream_accounts/${serializePathParameter(accountId, PathParameterSpec("accountId", "simple", false))}"), null, requestHeaders)
     }
 
-    /** Delete */
-    suspend fun modelsDelete(modelId: String): ModelsDeleteResult? {
-        val raw = client.delete(ApiPaths.backendPath("/ai/models/${serializePathParameter(modelId, PathParameterSpec("modelId", "simple", false))}"))
-        return client.convertValue(raw, object : TypeReference<ModelsDeleteResult>() {})
+    /** Get upstream account */
+    suspend fun upstreamAccountsRetrieve(accountId: String): UpstreamAccountsRetrieveResult? {
+        val raw = client.get(ApiPaths.backendPath("/ai/upstream_accounts/${serializePathParameter(accountId, PathParameterSpec("accountId", "simple", false))}"))
+        return client.convertValue(raw, object : TypeReference<UpstreamAccountsRetrieveResult>() {})
     }
 
-    /** Update */
-    suspend fun modelsUpdate(modelId: String): ModelsUpdateResult? {
-        val raw = client.patch(ApiPaths.backendPath("/ai/models/${serializePathParameter(modelId, PathParameterSpec("modelId", "simple", false))}"), null)
-        return client.convertValue(raw, object : TypeReference<ModelsUpdateResult>() {})
+    /** Update upstream account */
+    suspend fun upstreamAccountsUpdate(accountId: String, body: UpdateUpstreamAccountRequest, ifMatch: String): UpstreamAccountsUpdateResult? {
+        val requestHeaders = buildRequestHeaders(
+            mapOf(
+                "If-Match" to HeaderParameterSpec(ifMatch, "simple", false, null),
+            ),
+            emptyMap()
+        )
+        val raw = client.patch(ApiPaths.backendPath("/ai/upstream_accounts/${serializePathParameter(accountId, PathParameterSpec("accountId", "simple", false))}"), body, null, requestHeaders, "application/json")
+        return client.convertValue(raw, object : TypeReference<UpstreamAccountsUpdateResult>() {})
     }
 
-    /** List */
-    suspend fun getResourceGroupsList(): AiResourceGroupsListResult? {
-        val raw = client.get(ApiPaths.backendPath("/ai/resource_groups"))
-        return client.convertValue(raw, object : TypeReference<AiResourceGroupsListResult>() {})
+    /** List upstream account credentials */
+    suspend fun upstreamAccountsCredentialsList(accountId: String, page: Int? = null, pageSize: Int? = null, q: String? = null): UpstreamAccountsCredentialsListResult? {
+        val query = buildQueryString(listOf(
+            QueryParameterSpec("page", page, "form", true, false, null),
+            QueryParameterSpec("page_size", pageSize, "form", true, false, null),
+            QueryParameterSpec("q", q, "form", true, false, null)
+        ))
+        val raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/ai/upstream_accounts/${serializePathParameter(accountId, PathParameterSpec("accountId", "simple", false))}/credentials"), query))
+        return client.convertValue(raw, object : TypeReference<UpstreamAccountsCredentialsListResult>() {})
     }
 
-    /** Create */
-    suspend fun resourceGroupsCreate(): AiResourceGroupsCreateResult? {
-        val raw = client.post(ApiPaths.backendPath("/ai/resource_groups"), null)
-        return client.convertValue(raw, object : TypeReference<AiResourceGroupsCreateResult>() {})
+    /** Create upstream account credential */
+    suspend fun upstreamAccountsCredentialsCreate(accountId: String, body: CreateUpstreamAccountCredentialRequest, idempotencyKey: String): UpstreamAccountsCredentialsCreateResult? {
+        val requestHeaders = buildRequestHeaders(
+            mapOf(
+                "Idempotency-Key" to HeaderParameterSpec(idempotencyKey, "simple", false, null),
+            ),
+            emptyMap()
+        )
+        val raw = client.post(ApiPaths.backendPath("/ai/upstream_accounts/${serializePathParameter(accountId, PathParameterSpec("accountId", "simple", false))}/credentials"), body, null, requestHeaders, "application/json")
+        return client.convertValue(raw, object : TypeReference<UpstreamAccountsCredentialsCreateResult>() {})
     }
 
-    /** List */
-    suspend fun getResourceGroupsListResourceGroups(groupIdOrCode: String): AiResourceGroupsResourcesListResult? {
-        val raw = client.get(ApiPaths.backendPath("/ai/resource_groups/${serializePathParameter(groupIdOrCode, PathParameterSpec("groupIdOrCode", "simple", false))}/resources"))
-        return client.convertValue(raw, object : TypeReference<AiResourceGroupsResourcesListResult>() {})
+    /** Delete upstream account credential */
+    suspend fun upstreamAccountsCredentialsDelete(accountId: String, credentialId: String): Unit {
+        client.delete(ApiPaths.backendPath("/ai/upstream_accounts/${serializePathParameter(accountId, PathParameterSpec("accountId", "simple", false))}/credentials/${serializePathParameter(credentialId, PathParameterSpec("credentialId", "simple", false))}"))
     }
 
-    /** Delete */
-    suspend fun resourceGroupsDelete(groupId: String): AiResourceGroupsDeleteResult? {
-        val raw = client.delete(ApiPaths.backendPath("/ai/resource_groups/${serializePathParameter(groupId, PathParameterSpec("groupId", "simple", false))}"))
-        return client.convertValue(raw, object : TypeReference<AiResourceGroupsDeleteResult>() {})
+    /** Reveal upstream account credential secret */
+    suspend fun upstreamAccountsCredentialsSecretsRetrieve(accountId: String, credentialId: String): UpstreamAccountsCredentialsSecretsRetrieveResult? {
+        val raw = client.get(ApiPaths.backendPath("/ai/upstream_accounts/${serializePathParameter(accountId, PathParameterSpec("accountId", "simple", false))}/credentials/${serializePathParameter(credentialId, PathParameterSpec("credentialId", "simple", false))}/secret"))
+        return client.convertValue(raw, object : TypeReference<UpstreamAccountsCredentialsSecretsRetrieveResult>() {})
     }
 
-    /** Update */
-    suspend fun resourceGroupsUpdate(groupId: String): AiResourceGroupsUpdateResult? {
-        val raw = client.patch(ApiPaths.backendPath("/ai/resource_groups/${serializePathParameter(groupId, PathParameterSpec("groupId", "simple", false))}"), null)
-        return client.convertValue(raw, object : TypeReference<AiResourceGroupsUpdateResult>() {})
+    /** List upstream account resources */
+    suspend fun upstreamAccountsResourcesList(accountId: String): UpstreamAccountsResourcesListResult? {
+        val raw = client.get(ApiPaths.backendPath("/ai/upstream_accounts/${serializePathParameter(accountId, PathParameterSpec("accountId", "simple", false))}/resources"))
+        return client.convertValue(raw, object : TypeReference<UpstreamAccountsResourcesListResult>() {})
     }
 
-    /** List */
-    suspend fun resourcesList(): AiResourcesListResult? {
-        val raw = client.get(ApiPaths.backendPath("/ai/resources"))
-        return client.convertValue(raw, object : TypeReference<AiResourcesListResult>() {})
+    /** Update upstream account resources */
+    suspend fun upstreamAccountsResourcesUpdate(accountId: String, body: ReplaceUpstreamAccountResourcesRequest, ifMatch: String): UpstreamAccountsResourcesUpdateResult? {
+        val requestHeaders = buildRequestHeaders(
+            mapOf(
+                "If-Match" to HeaderParameterSpec(ifMatch, "simple", false, null),
+            ),
+            emptyMap()
+        )
+        val raw = client.put(ApiPaths.backendPath("/ai/upstream_accounts/${serializePathParameter(accountId, PathParameterSpec("accountId", "simple", false))}/resources"), body, null, requestHeaders, "application/json")
+        return client.convertValue(raw, object : TypeReference<UpstreamAccountsResourcesUpdateResult>() {})
     }
 
-    /** Create */
-    suspend fun resourcesCreate(): AiResourcesCreateResult? {
-        val raw = client.post(ApiPaths.backendPath("/ai/resources"), null)
-        return client.convertValue(raw, object : TypeReference<AiResourcesCreateResult>() {})
+    /** Verify upstream account */
+    suspend fun upstreamAccountsVerify(accountId: String, body: VerifyUpstreamAccountRequest): UpstreamAccountsVerifyResult? {
+        val raw = client.post(ApiPaths.backendPath("/ai/upstream_accounts/${serializePathParameter(accountId, PathParameterSpec("accountId", "simple", false))}/verify"), body, null, null, "application/json")
+        return client.convertValue(raw, object : TypeReference<UpstreamAccountsVerifyResult>() {})
     }
 
-    /** Update */
-    suspend fun resourcesUpdate(resourceId: String): AiResourcesUpdateResult? {
-        val raw = client.put(ApiPaths.backendPath("/ai/resources/${serializePathParameter(resourceId, PathParameterSpec("resourceId", "simple", false))}"), null)
-        return client.convertValue(raw, object : TypeReference<AiResourcesUpdateResult>() {})
+    /** List upstream resource catalog */
+    suspend fun upstreamResourceCatalogRetrieve(): UpstreamResourceCatalogRetrieveResult? {
+        val raw = client.get(ApiPaths.backendPath("/ai/upstream_resource_catalog"))
+        return client.convertValue(raw, object : TypeReference<UpstreamResourceCatalogRetrieveResult>() {})
     }
 
-    /** Create */
-    suspend fun routeExplainCreate(): RouteExplainCreateResult? {
-        val raw = client.post(ApiPaths.backendPath("/ai/route_explain"), null)
-        return client.convertValue(raw, object : TypeReference<RouteExplainCreateResult>() {})
+    /** List upstream suppliers */
+    suspend fun upstreamSuppliersList(page: Int? = null, pageSize: Int? = null, q: String? = null): UpstreamSuppliersListResult? {
+        val query = buildQueryString(listOf(
+            QueryParameterSpec("page", page, "form", true, false, null),
+            QueryParameterSpec("page_size", pageSize, "form", true, false, null),
+            QueryParameterSpec("q", q, "form", true, false, null)
+        ))
+        val raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/ai/upstream_suppliers"), query))
+        return client.convertValue(raw, object : TypeReference<UpstreamSuppliersListResult>() {})
+    }
+
+    /** Create upstream supplier */
+    suspend fun upstreamSuppliersCreate(body: CreateUpstreamSupplierRequest, idempotencyKey: String): UpstreamSuppliersCreateResult? {
+        val requestHeaders = buildRequestHeaders(
+            mapOf(
+                "Idempotency-Key" to HeaderParameterSpec(idempotencyKey, "simple", false, null),
+            ),
+            emptyMap()
+        )
+        val raw = client.post(ApiPaths.backendPath("/ai/upstream_suppliers"), body, null, requestHeaders, "application/json")
+        return client.convertValue(raw, object : TypeReference<UpstreamSuppliersCreateResult>() {})
+    }
+
+    /** Delete upstream supplier */
+    suspend fun upstreamSuppliersDelete(supplierId: String, ifMatch: String): Unit {
+        val requestHeaders = buildRequestHeaders(
+            mapOf(
+                "If-Match" to HeaderParameterSpec(ifMatch, "simple", false, null),
+            ),
+            emptyMap()
+        )
+        client.delete(ApiPaths.backendPath("/ai/upstream_suppliers/${serializePathParameter(supplierId, PathParameterSpec("supplierId", "simple", false))}"), null, requestHeaders)
+    }
+
+    /** Get upstream supplier */
+    suspend fun upstreamSuppliersRetrieve(supplierId: String): UpstreamSuppliersRetrieveResult? {
+        val raw = client.get(ApiPaths.backendPath("/ai/upstream_suppliers/${serializePathParameter(supplierId, PathParameterSpec("supplierId", "simple", false))}"))
+        return client.convertValue(raw, object : TypeReference<UpstreamSuppliersRetrieveResult>() {})
+    }
+
+    /** Update upstream supplier */
+    suspend fun upstreamSuppliersUpdate(supplierId: String, body: UpdateUpstreamSupplierRequest, ifMatch: String): UpstreamSuppliersUpdateResult? {
+        val requestHeaders = buildRequestHeaders(
+            mapOf(
+                "If-Match" to HeaderParameterSpec(ifMatch, "simple", false, null),
+            ),
+            emptyMap()
+        )
+        val raw = client.patch(ApiPaths.backendPath("/ai/upstream_suppliers/${serializePathParameter(supplierId, PathParameterSpec("supplierId", "simple", false))}"), body, null, requestHeaders, "application/json")
+        return client.convertValue(raw, object : TypeReference<UpstreamSuppliersUpdateResult>() {})
+    }
+
+    /** List upstream supplier auth methods */
+    suspend fun upstreamSuppliersAuthMethodsList(supplierId: String): UpstreamSuppliersAuthMethodsListResult? {
+        val raw = client.get(ApiPaths.backendPath("/ai/upstream_suppliers/${serializePathParameter(supplierId, PathParameterSpec("supplierId", "simple", false))}/auth_methods"))
+        return client.convertValue(raw, object : TypeReference<UpstreamSuppliersAuthMethodsListResult>() {})
+    }
+
+    /** Update upstream supplier auth methods */
+    suspend fun upstreamSuppliersAuthMethodsUpdate(supplierId: String, body: ReplaceUpstreamSupplierAuthMethodsRequest, ifMatch: String): UpstreamSuppliersAuthMethodsUpdateResult? {
+        val requestHeaders = buildRequestHeaders(
+            mapOf(
+                "If-Match" to HeaderParameterSpec(ifMatch, "simple", false, null),
+            ),
+            emptyMap()
+        )
+        val raw = client.put(ApiPaths.backendPath("/ai/upstream_suppliers/${serializePathParameter(supplierId, PathParameterSpec("supplierId", "simple", false))}/auth_methods"), body, null, requestHeaders, "application/json")
+        return client.convertValue(raw, object : TypeReference<UpstreamSuppliersAuthMethodsUpdateResult>() {})
+    }
+
+    /** List upstream supplier endpoints */
+    suspend fun upstreamSuppliersEndpointsList(supplierId: String): UpstreamSuppliersEndpointsListResult? {
+        val raw = client.get(ApiPaths.backendPath("/ai/upstream_suppliers/${serializePathParameter(supplierId, PathParameterSpec("supplierId", "simple", false))}/endpoints"))
+        return client.convertValue(raw, object : TypeReference<UpstreamSuppliersEndpointsListResult>() {})
+    }
+
+    /** Update upstream supplier endpoints */
+    suspend fun upstreamSuppliersEndpointsUpdate(supplierId: String, body: ReplaceUpstreamSupplierEndpointsRequest, ifMatch: String): UpstreamSuppliersEndpointsUpdateResult? {
+        val requestHeaders = buildRequestHeaders(
+            mapOf(
+                "If-Match" to HeaderParameterSpec(ifMatch, "simple", false, null),
+            ),
+            emptyMap()
+        )
+        val raw = client.put(ApiPaths.backendPath("/ai/upstream_suppliers/${serializePathParameter(supplierId, PathParameterSpec("supplierId", "simple", false))}/endpoints"), body, null, requestHeaders, "application/json")
+        return client.convertValue(raw, object : TypeReference<UpstreamSuppliersEndpointsUpdateResult>() {})
+    }
+
+    /** Get upstream supplier recharge */
+    suspend fun upstreamSuppliersRechargeRetrieve(supplierId: String): UpstreamSuppliersRechargeRetrieveResult? {
+        val raw = client.get(ApiPaths.backendPath("/ai/upstream_suppliers/${serializePathParameter(supplierId, PathParameterSpec("supplierId", "simple", false))}/recharge"))
+        return client.convertValue(raw, object : TypeReference<UpstreamSuppliersRechargeRetrieveResult>() {})
+    }
+
+    /** Create upstream supplier recharge order */
+    suspend fun upstreamSuppliersRechargeOrdersCreate(supplierId: String, body: CreateUpstreamSupplierRechargeOrderRequest, idempotencyKey: String): UpstreamSuppliersRechargeOrdersCreateResult? {
+        val requestHeaders = buildRequestHeaders(
+            mapOf(
+                "Idempotency-Key" to HeaderParameterSpec(idempotencyKey, "simple", false, null),
+            ),
+            emptyMap()
+        )
+        val raw = client.post(ApiPaths.backendPath("/ai/upstream_suppliers/${serializePathParameter(supplierId, PathParameterSpec("supplierId", "simple", false))}/recharge/orders"), body, null, requestHeaders, "application/json")
+        return client.convertValue(raw, object : TypeReference<UpstreamSuppliersRechargeOrdersCreateResult>() {})
+    }
+
+    /** Get upstream supplier recharge order */
+    suspend fun upstreamSuppliersRechargeOrdersRetrieve(supplierId: String, orderId: String): UpstreamSuppliersRechargeOrdersRetrieveResult? {
+        val raw = client.get(ApiPaths.backendPath("/ai/upstream_suppliers/${serializePathParameter(supplierId, PathParameterSpec("supplierId", "simple", false))}/recharge/orders/${serializePathParameter(orderId, PathParameterSpec("orderId", "simple", false))}"))
+        return client.convertValue(raw, object : TypeReference<UpstreamSuppliersRechargeOrdersRetrieveResult>() {})
+    }
+
+    /** List upstream supplier resources */
+    suspend fun upstreamSuppliersResourcesList(supplierId: String): UpstreamSuppliersResourcesListResult? {
+        val raw = client.get(ApiPaths.backendPath("/ai/upstream_suppliers/${serializePathParameter(supplierId, PathParameterSpec("supplierId", "simple", false))}/resources"))
+        return client.convertValue(raw, object : TypeReference<UpstreamSuppliersResourcesListResult>() {})
+    }
+
+    /** Update upstream supplier resources */
+    suspend fun upstreamSuppliersResourcesUpdate(supplierId: String, body: ReplaceUpstreamSupplierResourcesRequest, ifMatch: String): UpstreamSuppliersResourcesUpdateResult? {
+        val requestHeaders = buildRequestHeaders(
+            mapOf(
+                "If-Match" to HeaderParameterSpec(ifMatch, "simple", false, null),
+            ),
+            emptyMap()
+        )
+        val raw = client.put(ApiPaths.backendPath("/ai/upstream_suppliers/${serializePathParameter(supplierId, PathParameterSpec("supplierId", "simple", false))}/resources"), body, null, requestHeaders, "application/json")
+        return client.convertValue(raw, object : TypeReference<UpstreamSuppliersResourcesUpdateResult>() {})
     }
 
     private data class PathParameterSpec(val name: String, val style: String, val explode: Boolean)
@@ -417,4 +741,50 @@ class AiApi(private val client: HttpClient) {
         return java.net.URLEncoder.encode(value, java.nio.charset.StandardCharsets.UTF_8)
     }
 
+    private data class HeaderParameterSpec(val value: Any?, val style: String, val explode: Boolean, val contentType: String?)
+
+    private val headerObjectMapper = ObjectMapper().registerKotlinModule()
+
+    private fun buildRequestHeaders(headers: Map<String, HeaderParameterSpec>, cookies: Map<String, HeaderParameterSpec>): Map<String, String>? {
+        val requestHeaders = linkedMapOf<String, String>()
+        headers.forEach { (name, parameter) ->
+            serializeParameterValue(parameter)?.let { requestHeaders[name] = it }
+        }
+
+        val cookieHeader = buildCookieHeader(cookies)
+        if (cookieHeader.isNotEmpty()) {
+            requestHeaders["Cookie"] = requestHeaders["Cookie"]?.let { "$it; $cookieHeader" } ?: cookieHeader
+        }
+
+        return requestHeaders.takeIf { it.isNotEmpty() }
+    }
+
+    private fun buildCookieHeader(cookies: Map<String, HeaderParameterSpec>): String {
+        return cookies.mapNotNull { (name, parameter) ->
+            serializeParameterValue(parameter)?.let {
+                java.net.URLEncoder.encode(name, java.nio.charset.StandardCharsets.UTF_8) + "=" +
+                    java.net.URLEncoder.encode(it, java.nio.charset.StandardCharsets.UTF_8)
+            }
+        }.joinToString("; ")
+    }
+
+    private fun serializeParameterValue(parameter: HeaderParameterSpec?): String? {
+        val value = parameter?.value ?: return null
+        if (!parameter.contentType.isNullOrBlank()) {
+            return headerObjectMapper.writeValueAsString(value)
+        }
+        return when (value) {
+            is Iterable<*> -> value.mapNotNull { it?.toString() }.joinToString(",")
+            is Map<*, *> -> value.mapNotNull { (key, item) ->
+                if (item == null) {
+                    null
+                } else if (parameter.explode) {
+                    "$key=$item"
+                } else {
+                    listOf(key.toString(), item.toString()).joinToString(",")
+                }
+            }.joinToString(",")
+            else -> value.toString()
+        }
+    }
 }

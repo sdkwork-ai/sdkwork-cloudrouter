@@ -1,15 +1,15 @@
 use serde::{Deserialize, Serialize};
 
-/// Cache overview schema exposed by Cloud Router.
+/// CacheOverview contract.
 #[derive(Serialize, Deserialize, Debug, Clone, Default)]
 pub struct CacheOverview {
-    /// Instances field on cache overview.
-    pub instances: Vec<serde_json::Value>,
+    /// instances field on CacheOverview.
+    pub instances: Vec<std::collections::HashMap<String, String>>,
 
-    /// Namespace policies field on cache overview.
+    /// namespacePolicies field on CacheOverview.
     #[serde(rename = "namespacePolicies")]
-    pub namespace_policies: Vec<serde_json::Value>,
+    pub namespace_policies: Vec<std::collections::HashMap<String, String>>,
 
-    /// Summary field on cache overview.
-    pub summary: serde_json::Value,
+    /// summary field on CacheOverview.
+    pub summary: std::collections::HashMap<String, String>,
 }

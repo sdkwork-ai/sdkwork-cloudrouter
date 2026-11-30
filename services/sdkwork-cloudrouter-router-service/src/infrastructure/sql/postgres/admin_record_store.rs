@@ -1,14 +1,18 @@
 use crate::infrastructure::sql::store_error::redacted_store_error;
 use sqlx::{PgPool, Row};
 
-use crate::domain::{DecimalValue, DomainError};
+use crate::domain::{DecimalValue, DomainError, DomainResult};
 use crate::infrastructure::sql::model_modality;
 use crate::infrastructure::sql::postgres::admin_marketing_store::load_recharge_settings_model;
 use crate::infrastructure::sql::postgres::billing_read_projection::with_billable_usage;
+use crate::infrastructure::sql::postgres::usage_attribution_projection::{
+    attribution_projection, map_attribution,
+};
 use crate::ports::points_per_currency_unit_string;
 use crate::ports::{
-    AdminMarketingSubject, AdminRecordCursor, AdminRecordListPage, AdminRecordLogItem,
-    AdminRecordReadFuture, AdminRecordStore, AdminRecordSubject, ListAdminRecordLogsQuery,
+    AdminMarketingSubject, AdminRecordCurrencyAmount, AdminRecordCursor, AdminRecordListPage,
+    AdminRecordLogItem, AdminRecordReadFuture, AdminRecordStore, AdminRecordSubject,
+    AdminRecordSummary, AdminRecordSummaryQuery, ListAdminRecordLogsQuery,
 };
 
 const LIST_ADMIN_RECORD_LOGS: &str = r#"
@@ -16,6 +20,7 @@ const LIST_ADMIN_RECORD_LOGS: &str = r#"
     SELECT
         tenant_id,
         organization_id,
+        authorization_organization_id,
         request_id,
         MAX(owner_name_snapshot) AS owner_name_snapshot,
         MAX(api_key_name_snapshot) AS api_key_name_snapshot,
@@ -41,9 +46,9 @@ const LIST_ADMIN_RECORD_LOGS: &str = r#"
         CAST(COALESCE(MAX(COALESCE(unit_size, 1000000)), 1000000) AS TEXT) AS unit_size
     FROM billable_usage
     WHERE tenant_id = $1
-      AND organization_id = $2
+      AND (COALESCE(authorization_organization_id, organization_id) = $2 OR organization_id = $2)
       AND NULLIF(request_id, '') IS NOT NULL
-    GROUP BY tenant_id, organization_id, request_id
+    GROUP BY tenant_id, organization_id, authorization_organization_id, request_id
 )
 SELECT
     COALESCE(NULLIF(t.uuid, ''), 'trace-' || CAST(t.id AS TEXT)) AS id,
@@ -111,12 +116,14 @@ SELECT
     COALESCE(NULLIF(t.reasoning_effort, ''), '-') AS reasoning_effort,
     COALESCE(NULLIF(t.client_ip_masked, ''), '-') AS client_ip_masked,
     COALESCE(NULLIF(t.metadata->>'userAgent', ''), '') AS user_agent,
+    __ATTRIBUTION_PROJECTION__,
     CAST(TRUNC(EXTRACT(EPOCH FROM t.started_at) * 1000000) AS BIGINT) AS cursor_started_at_micros,
     t.id AS cursor_id
 FROM ai_metering_request_trace t
 LEFT JOIN usage_by_request u
   ON u.tenant_id = t.tenant_id
  AND u.organization_id = t.organization_id
+ AND COALESCE(u.authorization_organization_id, u.organization_id) = COALESCE(t.authorization_organization_id, t.organization_id)
  AND u.request_id = t.request_id
 LEFT JOIN iam_user iu
   ON iu.tenant_id = CAST(t.tenant_id AS TEXT)
@@ -128,7 +135,7 @@ LEFT JOIN ai_routing_decision_log d
  AND d.request_id = t.request_id
 WHERE t.status = 1
   AND t.tenant_id = $1
-  AND t.organization_id = $2
+  AND (COALESCE(t.authorization_organization_id, t.organization_id) = $2 OR t.organization_id = $2)
   AND t.started_at IS NOT NULL
 AND (
     $3::text IS NULL
@@ -157,15 +164,102 @@ AND (
     OR lower(COALESCE(d.resolved_model, '')) LIKE $5
 )
 AND (
-    $7::bigint IS NULL
-    OR t.started_at < TIMESTAMPTZ 'epoch' + ($7::bigint * INTERVAL '1 microsecond')
+    $6::text IS NULL OR t.seat_id = $6
+)
+AND (
+    $7::text IS NULL OR t.enterprise_order_id = $7
+)
+AND (
+    $8::bigint IS NULL
+    OR t.started_at < TIMESTAMPTZ 'epoch' + ($8::bigint * INTERVAL '1 microsecond')
     OR (
-        t.started_at = TIMESTAMPTZ 'epoch' + ($7::bigint * INTERVAL '1 microsecond')
-        AND t.id < $8::bigint
+        t.started_at = TIMESTAMPTZ 'epoch' + ($8::bigint * INTERVAL '1 microsecond')
+        AND t.id < $9::bigint
     )
 )
 ORDER BY t.started_at DESC NULLS LAST, t.id DESC
-LIMIT $6
+LIMIT $10
+"#;
+
+const SUMMARIZE_ADMIN_RECORD_LOGS: &str = r#"
+, scoped_traces AS (
+    SELECT t.*
+    FROM ai_metering_request_trace t
+    LEFT JOIN iam_user iu
+      ON iu.tenant_id = CAST(t.tenant_id AS TEXT)
+     AND iu.id = CAST(t.user_id AS TEXT)
+    WHERE t.status = 1
+      AND t.tenant_id = $1
+      AND (COALESCE(t.authorization_organization_id, t.organization_id) = $2 OR t.organization_id = $2)
+      AND t.started_at IS NOT NULL
+      AND t.seat_id = $4
+      AND ($5::text IS NULL OR t.enterprise_order_id = $5)
+      AND (
+          $3::text IS NULL
+          OR lower(COALESCE(t.owner_name_snapshot, '')) LIKE $3
+          OR lower(COALESCE(iu.display_name, '')) LIKE $3
+          OR lower(COALESCE(iu.email, '')) LIKE $3
+          OR lower(COALESCE(iu.username, '')) LIKE $3
+          OR lower(COALESCE(CAST(t.user_id AS TEXT), '')) LIKE $3
+      )
+)
+, usage_tokens_by_request AS (
+    SELECT
+        b.request_id,
+        CAST(COALESCE(SUM(COALESCE(b.prompt_tokens, 0)), 0) AS TEXT) AS prompt_tokens,
+        CAST(COALESCE(SUM(COALESCE(b.cached_tokens, 0)), 0) AS TEXT) AS cached_tokens,
+        CAST(COALESCE(SUM(COALESCE(b.completion_tokens, 0)), 0) AS TEXT) AS completion_tokens,
+        CAST(COALESCE(SUM(COALESCE(b.debit_points, 0)), 0) AS TEXT) AS debit_points
+    FROM billable_usage b
+    WHERE b.tenant_id = $1
+      AND (COALESCE(b.authorization_organization_id, b.organization_id) = $2 OR b.organization_id = $2)
+      AND EXISTS (
+          SELECT 1
+          FROM scoped_traces t
+          WHERE t.tenant_id = b.tenant_id
+            AND t.organization_id = b.organization_id
+            AND COALESCE(t.authorization_organization_id, t.organization_id) = COALESCE(b.authorization_organization_id, b.organization_id)
+            AND t.request_id = b.request_id
+      )
+    GROUP BY b.tenant_id, b.organization_id, b.authorization_organization_id, b.request_id
+)
+, usage_by_request AS (
+    SELECT
+        b.request_id,
+        b.currency,
+        CAST(COALESCE(SUM(COALESCE(b.customer_charge_amount, 0)), 0) AS TEXT) AS customer_charge_amount
+    FROM billable_usage b
+    WHERE b.tenant_id = $1
+      AND (COALESCE(b.authorization_organization_id, b.organization_id) = $2 OR b.organization_id = $2)
+      AND EXISTS (
+          SELECT 1
+          FROM scoped_traces t
+          WHERE t.tenant_id = b.tenant_id
+            AND t.organization_id = b.organization_id
+            AND COALESCE(t.authorization_organization_id, t.organization_id) = COALESCE(b.authorization_organization_id, b.organization_id)
+            AND t.request_id = b.request_id
+      )
+    GROUP BY b.tenant_id, b.organization_id, b.authorization_organization_id, b.request_id, b.currency
+)
+SELECT
+    (SELECT COUNT(*) FROM scoped_traces) AS request_count,
+    CAST(COALESCE((SELECT SUM(CAST(prompt_tokens AS NUMERIC)) FROM usage_tokens_by_request), 0) AS TEXT) AS input_tokens,
+    CAST(COALESCE((SELECT SUM(CAST(cached_tokens AS NUMERIC)) FROM usage_tokens_by_request), 0) AS TEXT) AS cache_read_tokens,
+    CAST(COALESCE((SELECT SUM(CAST(completion_tokens AS NUMERIC)) FROM usage_tokens_by_request), 0) AS TEXT) AS output_tokens,
+    CAST(COALESCE((SELECT SUM(CAST(debit_points AS NUMERIC)) FROM usage_tokens_by_request), 0) AS TEXT) AS points,
+    COALESCE((
+        SELECT json_agg(json_build_object('currency', currency, 'amount', amount) ORDER BY currency)
+        FROM (
+            SELECT currency, CAST(SUM(CAST(customer_charge_amount AS NUMERIC)) AS TEXT) AS amount
+            FROM usage_by_request
+            WHERE NULLIF(currency, '') IS NOT NULL
+            GROUP BY currency
+        ) cost_totals
+    ), '[]'::json) AS costs,
+    CAST((SELECT MIN(started_at) FROM scoped_traces) AS TEXT) AS first_request_at,
+    CAST((SELECT MAX(started_at) FROM scoped_traces) AS TEXT) AS last_request_at,
+    (SELECT COUNT(*) FROM scoped_traces WHERE seat_attribution_status = 'resolved') AS resolved_seat_request_count,
+    (SELECT COUNT(*) FROM scoped_traces WHERE COALESCE(seat_attribution_status, 'legacy_unresolved') <> 'resolved') AS unresolved_seat_request_count
 "#;
 
 #[derive(Debug, Clone)]
@@ -186,15 +280,19 @@ impl AdminRecordStore for PostgresAdminRecordStore {
     ) -> AdminRecordReadFuture<'a, AdminRecordListPage> {
         Box::pin(async move {
             let fetch_limit = query.page_size.saturating_add(1);
-            let rows = sqlx::query(with_billable_usage(LIST_ADMIN_RECORD_LOGS))
+            let sql = LIST_ADMIN_RECORD_LOGS
+                .replace("__ATTRIBUTION_PROJECTION__", &attribution_projection("t"));
+            let rows = sqlx::query(with_billable_usage(&sql))
                 .bind(query.subject.tenant_id)
                 .bind(query.subject.organization_id)
                 .bind(like_filter(query.user.as_deref()))
                 .bind(like_filter(query.token.as_deref()))
                 .bind(like_filter(query.model.as_deref()))
-                .bind(fetch_limit)
+                .bind(query.seat_id)
+                .bind(query.enterprise_order_id)
                 .bind(query.cursor.as_ref().map(|cursor| cursor.started_at_micros))
                 .bind(query.cursor.as_ref().map(|cursor| cursor.id))
+                .bind(fetch_limit)
                 .fetch_all(&self.pool)
                 .await
                 .map_err(sql_error)?;
@@ -225,6 +323,74 @@ impl AdminRecordStore for PostgresAdminRecordStore {
             })
         })
     }
+
+    fn summarize_logs<'a>(
+        &'a self,
+        query: AdminRecordSummaryQuery,
+    ) -> AdminRecordReadFuture<'a, AdminRecordSummary> {
+        Box::pin(async move {
+            let seat_id = query.seat_id;
+            let enterprise_order_id = query.enterprise_order_id;
+            let row = sqlx::query(with_billable_usage(SUMMARIZE_ADMIN_RECORD_LOGS))
+                .bind(query.subject.tenant_id)
+                .bind(query.subject.organization_id)
+                .bind(like_filter(query.user.as_deref()))
+                .bind(&seat_id)
+                .bind(&enterprise_order_id)
+                .fetch_one(&self.pool)
+                .await
+                .map_err(sql_error)?;
+            Ok(row_to_summary(&row, seat_id, enterprise_order_id)?)
+        })
+    }
+}
+
+fn row_to_summary(
+    row: &sqlx::postgres::PgRow,
+    seat_id: String,
+    enterprise_order_id: Option<String>,
+) -> Result<AdminRecordSummary, DomainError> {
+    let costs = row
+        .try_get::<Option<serde_json::Value>, _>("costs")
+        .map_err(|error| DomainError::new(format!("invalid admin record costs: {error}")))?
+        .unwrap_or_else(|| serde_json::json!([]));
+    let costs = serde_json::from_value::<Vec<AdminRecordCurrencyAmount>>(costs)
+        .map_err(|error| DomainError::new(format!("invalid admin record costs: {error}")))?;
+    let input_tokens = summary_integer(row, "input_tokens")?;
+    let cache_read_tokens = summary_integer(row, "cache_read_tokens")?;
+    let output_tokens = summary_integer(row, "output_tokens")?;
+    Ok(AdminRecordSummary {
+        seat_id,
+        enterprise_order_id,
+        request_count: summary_integer(row, "request_count")?,
+        input_tokens,
+        cache_read_tokens,
+        output_tokens,
+        total_tokens: input_tokens
+            .checked_add(cache_read_tokens)
+            .and_then(|total| total.checked_add(output_tokens))
+            .ok_or_else(|| DomainError::new("admin record token total overflow"))?,
+        points: summary_decimal(row, "points")?,
+        costs,
+        first_request_at: optional_string_cell(row, "first_request_at"),
+        last_request_at: optional_string_cell(row, "last_request_at"),
+        resolved_seat_request_count: summary_integer(row, "resolved_seat_request_count")?,
+        unresolved_seat_request_count: summary_integer(row, "unresolved_seat_request_count")?,
+    })
+}
+
+fn summary_integer(row: &sqlx::postgres::PgRow, column: &str) -> DomainResult<i64> {
+    optional_integer_cell(row, column)
+        .ok_or_else(|| DomainError::new(format!("invalid admin record summary {column}")))
+}
+
+fn summary_decimal(row: &sqlx::postgres::PgRow, column: &str) -> DomainResult<String> {
+    decimal_value_string(&string_cell(row, column), 6, "admin record summary points")
+}
+
+fn optional_string_cell(row: &sqlx::postgres::PgRow, column: &str) -> Option<String> {
+    let value = string_cell(row, column);
+    (!value.is_empty()).then_some(value)
 }
 
 fn row_to_log(row: sqlx::postgres::PgRow) -> Result<AdminRecordLogItem, DomainError> {
@@ -297,6 +463,7 @@ fn row_to_log(row: sqlx::postgres::PgRow) -> Result<AdminRecordLogItem, DomainEr
         reasoning_effort: string_cell(&row, "reasoning_effort"),
         ip: string_cell(&row, "client_ip_masked"),
         user_agent: string_cell(&row, "user_agent"),
+        attribution: map_attribution(&row)?,
     })
 }
 
@@ -475,7 +642,7 @@ mod tests {
             "admin record SQL must page by the (started_at, id) keyset"
         );
         assert!(
-            LIST_ADMIN_RECORD_LOGS.contains("LIMIT $6"),
+            LIST_ADMIN_RECORD_LOGS.contains("LIMIT $10"),
             "admin record SQL must bound the page with LIMIT"
         );
         assert!(
@@ -535,6 +702,36 @@ mod tests {
             !LIST_ADMIN_RECORD_LOGS.contains("t.latency_ms AS latency_ms"),
             "admin record Postgres SQL must not project raw nullable latency_ms"
         );
+    }
+
+    #[test]
+    fn list_logs_preserves_authorization_and_billing_org_visibility() {
+        assert!(LIST_ADMIN_RECORD_LOGS.contains(
+            "(COALESCE(t.authorization_organization_id, t.organization_id) = $2 OR t.organization_id = $2)"
+        ));
+        assert!(LIST_ADMIN_RECORD_LOGS.contains("__ATTRIBUTION_PROJECTION__"));
+        assert!(LIST_ADMIN_RECORD_LOGS.contains(
+            "COALESCE(u.authorization_organization_id, u.organization_id) = COALESCE(t.authorization_organization_id, t.organization_id)"
+        ));
+    }
+
+    #[test]
+    fn list_logs_filters_exact_seat_and_enterprise_order_attribution() {
+        assert!(LIST_ADMIN_RECORD_LOGS.contains("$6::text IS NULL OR t.seat_id = $6"));
+        assert!(LIST_ADMIN_RECORD_LOGS.contains("$7::text IS NULL OR t.enterprise_order_id = $7"));
+    }
+
+    #[test]
+    fn summary_aggregates_usage_once_per_request_and_keeps_org_scope() {
+        assert!(SUMMARIZE_ADMIN_RECORD_LOGS.contains("t.seat_id = $4"));
+        assert!(SUMMARIZE_ADMIN_RECORD_LOGS.contains(
+            "(COALESCE(t.authorization_organization_id, t.organization_id) = $2 OR t.organization_id = $2)"
+        ));
+        assert!(SUMMARIZE_ADMIN_RECORD_LOGS.contains(
+            "GROUP BY b.tenant_id, b.organization_id, b.authorization_organization_id, b.request_id"
+        ));
+        assert!(SUMMARIZE_ADMIN_RECORD_LOGS.contains("json_agg"));
+        assert!(!SUMMARIZE_ADMIN_RECORD_LOGS.contains("LIMIT"));
     }
 
     fn assert_user_label_order(sql: &str) {

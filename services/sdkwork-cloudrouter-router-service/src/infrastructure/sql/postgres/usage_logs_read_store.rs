@@ -5,6 +5,9 @@ use crate::domain::{DecimalValue, DomainError};
 use crate::infrastructure::sql::model_modality;
 use crate::infrastructure::sql::postgres::admin_marketing_store::load_recharge_settings_model;
 use crate::infrastructure::sql::postgres::billing_read_projection::with_billable_usage;
+use crate::infrastructure::sql::postgres::usage_attribution_projection::{
+    attribution_projection, map_attribution,
+};
 use crate::ports::points_per_currency_unit_string;
 use crate::ports::{
     AdminMarketingSubject, UsageLogItem, UsageLogsCursor, UsageLogsPage, UsageLogsQuery,
@@ -26,7 +29,7 @@ const LOAD_USAGE_LOGS: &str = r#"
         FROM ai_metering_request_trace t
         WHERE t.status = 1
           AND t.tenant_id = $1
-          AND t.organization_id = $2
+          AND COALESCE(t.authorization_organization_id, t.organization_id) = $2
           AND t.user_id = $3
           AND t.started_at IS NOT NULL
           AND ($4::text IS NULL OR t.started_at >= $4::timestamptz)
@@ -38,6 +41,7 @@ usage_by_request AS (
     SELECT
         tenant_id,
         organization_id,
+        authorization_organization_id,
         request_id,
         MAX(catalog_key) AS catalog_key,
         MAX(requested_model_catalog_key) AS requested_model_catalog_key,
@@ -60,12 +64,12 @@ usage_by_request AS (
         CAST(COALESCE(MAX(COALESCE(unit_size, 1000000)), 1000000) AS TEXT) AS unit_size
     FROM billable_usage
     WHERE tenant_id = $1
-      AND organization_id = $2
+      AND COALESCE(authorization_organization_id, organization_id) = $2
       AND user_id = $3
       AND NULLIF(request_id, '') IS NOT NULL
       AND ($4::text IS NULL OR occurred_at >= $4::timestamptz)
       AND ($5::text IS NULL OR occurred_at <= $5::timestamptz)
-    GROUP BY tenant_id, organization_id, request_id
+    GROUP BY tenant_id, organization_id, authorization_organization_id, request_id
 )
 SELECT
     CAST(t.id AS TEXT) AS id,
@@ -129,7 +133,8 @@ SELECT
     COALESCE(NULLIF(t.request_path, ''), NULLIF(t.endpoint, ''), '-') AS request_path,
     COALESCE(NULLIF(t.reasoning_effort, ''), '-') AS reasoning_effort,
     COALESCE(NULLIF(t.client_ip_masked, ''), '-') AS client_ip_masked,
-    COALESCE(NULLIF(t.metadata->>'userAgent', ''), '') AS user_agent
+    COALESCE(NULLIF(t.metadata->>'userAgent', ''), '') AS user_agent,
+    __ATTRIBUTION_PROJECTION__
 FROM selected_trace t
 LEFT JOIN ai_upstream_account_group g
   ON g.status = 1
@@ -138,7 +143,7 @@ LEFT JOIN ai_upstream_account_group g
  AND g.id = t.account_group_id
 LEFT JOIN usage_by_request u
   ON u.tenant_id = t.tenant_id
- AND u.organization_id = t.organization_id
+ AND COALESCE(u.authorization_organization_id, u.organization_id) = COALESCE(t.authorization_organization_id, t.organization_id)
  AND u.request_id = t.request_id
 LEFT JOIN ai_routing_decision_log d
   ON d.status = 1
@@ -205,7 +210,9 @@ impl UsageLogsReadStore for PostgresUsageLogsReadStore {
             // Keyset seek: fetch page_size + 1 to detect a further page, then
             // trim the overflow row; no OFFSET and no total-count window.
             let fetch_limit = query.page_size.saturating_add(1);
-            let rows = sqlx::query(with_billable_usage(LOAD_USAGE_LOGS))
+            let sql =
+                LOAD_USAGE_LOGS.replace("__ATTRIBUTION_PROJECTION__", &attribution_projection("t"));
+            let rows = sqlx::query(with_billable_usage(&sql))
                 .bind(subject.tenant_id)
                 .bind(subject.organization_id)
                 .bind(subject.user_id)
@@ -365,6 +372,7 @@ fn row_to_usage_log(row: sqlx::postgres::PgRow) -> Result<UsageLogItem, DomainEr
         reasoning_effort: string_cell(&row, "reasoning_effort"),
         ip: string_cell(&row, "client_ip_masked"),
         user_agent: string_cell(&row, "user_agent"),
+        attribution: map_attribution(&row)?,
     })
 }
 
@@ -536,11 +544,12 @@ mod tests {
         let sql = LOAD_USAGE_LOGS;
         for predicate in [
             "t.tenant_id = $1",
-            "t.organization_id = $2",
+            "COALESCE(t.authorization_organization_id, t.organization_id) = $2",
             "t.user_id = $3",
             "tenant_id = $1",
-            "organization_id = $2",
+            "COALESCE(authorization_organization_id, organization_id) = $2",
             "user_id = $3",
+            "GROUP BY tenant_id, organization_id, authorization_organization_id, request_id",
         ] {
             assert!(
                 sql.contains(predicate),

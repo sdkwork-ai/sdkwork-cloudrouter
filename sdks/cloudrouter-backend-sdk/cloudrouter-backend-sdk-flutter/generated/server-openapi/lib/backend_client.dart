@@ -1,25 +1,34 @@
 import 'package:sdkwork_common_flutter/sdkwork_common_flutter.dart';
 import 'src/http/client.dart';
 import 'src/api/ai.dart';
-import 'src/api/integration.dart';
-import 'src/api/sites.dart';
+import 'src/api/billing.dart';
 import 'src/api/system.dart';
+import 'src/api/payments.dart';
+import 'src/api/pricing.dart';
+import 'src/api/recharges.dart';
+import 'src/api/storage.dart';
 
 class SdkworkBackendClient {
   final HttpClient _httpClient;
 
   late final AiApi ai;
-  late final IntegrationApi integration;
-  late final SitesApi sites;
+  late final BillingApi billing;
   late final SystemApi system;
+  late final PaymentsApi payments;
+  late final PricingApi pricing;
+  late final RechargesApi recharges;
+  late final StorageApi storage;
 
   SdkworkBackendClient({
     required SdkConfig config,
   }) : _httpClient = HttpClient(config: config) {
     ai = AiApi(_httpClient);
-    integration = IntegrationApi(_httpClient);
-    sites = SitesApi(_httpClient);
+    billing = BillingApi(_httpClient);
     system = SystemApi(_httpClient);
+    payments = PaymentsApi(_httpClient);
+    pricing = PricingApi(_httpClient);
+    recharges = RechargesApi(_httpClient);
+    storage = StorageApi(_httpClient);
   }
 
   factory SdkworkBackendClient.withBaseUrl({

@@ -380,6 +380,7 @@ fn openai_context() -> OpenAiInvocationContext {
             group_code: "standard-group".to_owned(),
             pricing_plan_code: "standard".to_owned(),
         },
+        session_usage_attribution: None,
         requested_model: "gpt-4o-mini".to_owned(),
         stream: false,
         billing: ResolvedBillingSubject::personal(),

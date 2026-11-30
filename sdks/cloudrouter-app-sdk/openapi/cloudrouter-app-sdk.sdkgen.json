@@ -2769,6 +2769,9 @@
         "additionalProperties": false,
         "description": "Gateway trace schema exposed by Cloud Router.",
         "properties": {
+          "attribution": {
+            "$ref": "#/components/schemas/UsageAttributionView"
+          },
           "duration": {
             "description": "HTTP latency display value",
             "type": "string"
@@ -2824,7 +2827,8 @@
           "method",
           "status",
           "duration",
-          "upstreamAccount"
+          "upstreamAccount",
+          "attribution"
         ],
         "type": "object"
       },
@@ -6875,10 +6879,134 @@
         ],
         "type": "object"
       },
+      "UsageAttributionView": {
+        "additionalProperties": false,
+        "description": "Immutable request-time attribution. Nullable references remain unknown rather than being inferred for legacy rows.",
+        "properties": {
+          "tenantId": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "userId": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "authorizationOrganizationId": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "billingOrganizationId": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "applicationId": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "enterpriseOrderId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "enterpriseOrderNo": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "seatId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "seatNameSnapshot": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "seatAssignedAtEpochMillis": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "x-sdkwork-int64-string": true,
+            "x-sdkwork-rust-type": "i64"
+          },
+          "seatAllocationMethod": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "seatPolicyId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "userNameSnapshot": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "authorizationOrganizationNameSnapshot": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "billingOrganizationNameSnapshot": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "resolved",
+              "unresolved",
+              "not_applicable",
+              "legacy_unresolved"
+            ]
+          },
+          "seatStatus": {
+            "type": "string",
+            "enum": [
+              "resolved",
+              "unresolved",
+              "not_applicable",
+              "legacy_unresolved"
+            ]
+          },
+          "reasonCode": {
+            "type": "string",
+            "maxLength": 96
+          },
+          "resolvedAtEpochMillis": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "x-sdkwork-int64-string": true,
+            "x-sdkwork-rust-type": "i64"
+          },
+          "commerceOrderId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "commerceSubscriptionId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "commercePaymentId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "billingWalletId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "snapshot": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "status",
+          "seatStatus"
+        ],
+        "type": "object"
+      },
       "UsageLogItem": {
         "additionalProperties": false,
         "description": "Usage log item schema exposed by Cloud Router.",
         "properties": {
+          "attribution": {
+            "$ref": "#/components/schemas/UsageAttributionView"
+          },
           "baseInputPrice": {
             "description": "Base input price field on usage log item.",
             "pattern": "^[0-9]+(?:\\.[0-9]{1,6})?$",
@@ -7072,6 +7200,7 @@
           }
         },
         "required": [
+          "attribution",
           "id",
           "gatewayRequestId",
           "time",

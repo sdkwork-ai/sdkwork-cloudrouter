@@ -60,8 +60,13 @@ export function resolveAnonymousMethodOptions(
 ): readonly AnonymousMethodOption[] {
   const allowed = new Set(allowedMethods);
   if (environment === 'wechat') {
-    // Inside WeChat only the JSAPI bridge can complete a payment; the H5 trade is
-    // for payer browsers outside WeChat.
+    // WeChat on the desktop has no `WeixinJSBridge` payment bridge: the payer
+    // completes the trade by scanning a QR with the mobile app.
+    if (!isMobile) {
+      return allowed.has('wechat_pay') ? [{ method: 'wechat_pay', ...WECHAT_OPTION }] : [];
+    }
+    // Inside the mobile WeChat webview only the JSAPI bridge can complete a
+    // payment; the H5 trade is for payer browsers outside WeChat.
     if (allowed.has('wechat_jsapi')) return [{ method: 'wechat_jsapi', ...WECHAT_OPTION }];
     return allowed.has('wechat_h5') ? [{ method: 'wechat_h5', ...WECHAT_OPTION }] : [];
   }
@@ -82,11 +87,67 @@ export function resolveAnonymousMethodOptions(
   return options;
 }
 
+/** Terminal/ready phase of a cashier view, before any payment is created. */
+export type CashierViewPhase = 'cancelled' | 'expired' | 'not_payable' | 'paid' | 'ready';
+
+function statusSet(status: string | undefined, values: readonly string[]): boolean {
+  return values.includes((status ?? '').trim().toLowerCase());
+}
+
+/**
+ * True when a cashier request failed because the link is unknown, tampered or
+ * expired.
+ *
+ * The order service deliberately collapses all three to the same 404 (no order
+ * enumeration oracle). The cashier can still explain the outcome honestly:
+ * "this link is no longer valid" is true for every one of them, while
+ * "payment creation failed" suggests a retry that can never succeed.
+ */
+export function isCashierLinkGoneError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') {
+    return false;
+  }
+  const record = error as {
+    code?: unknown;
+    status?: unknown;
+    statusCode?: unknown;
+    response?: { status?: unknown };
+  };
+  const code = Number(record.code ?? record.status ?? record.statusCode ?? record.response?.status);
+  return code === 404 || code === 40401;
+}
+
+/**
+ * Maps the server's cashier view onto the page phase.
+ *
+ * A payable order is ready; a paid order must show success even when the
+ * capability token is no longer payable, and an expired order must show the
+ * timeout state rather than "not payable".
+ */
+export function resolveCashierPhaseFromView(
+  view: { readonly payable: boolean; readonly status: string },
+): CashierViewPhase {
+  if (view.payable) {
+    return 'ready';
+  }
+  if (statusSet(view.status, ['paid', 'fulfilled', 'completed', 'refunding', 'refunded'])) {
+    return 'paid';
+  }
+  if (statusSet(view.status, ['expired', 'timeout', 'timed_out', 'timed-out'])) {
+    return 'expired';
+  }
+  if (statusSet(view.status, ['cancelled', 'canceled', 'closed', 'timeout', 'refund'])) {
+    return 'cancelled';
+  }
+  return 'not_payable';
+}
+
 /** Launch target extracted from a provider payment result. */
 export type CashierLaunch =
   | { readonly kind: 'redirect'; readonly url: string }
   | { readonly kind: 'jsapi'; readonly payload: Record<string, unknown> }
   | { readonly kind: 'qr'; readonly payload: string }
+  | { readonly kind: 'form'; readonly html: string }
   | { readonly kind: 'unavailable' };
 
 /**
@@ -107,6 +168,12 @@ export function resolveCashierLaunch(payment: CashierPayment): CashierLaunch {
     } catch {
       return { kind: 'unavailable' };
     }
+  }
+  // Alipay WAP/PC answers with a signed HTML form; its action URL is not a
+  // payment link, so the form must be posted rather than opened.
+  const form = params.payForm;
+  if (form && /<form\b/iu.test(form)) {
+    return { kind: 'form', html: form };
   }
   const qrPayload = params.qrCodePayload ?? params.qrCodeUrl;
   if (

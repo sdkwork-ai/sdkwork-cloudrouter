@@ -275,6 +275,7 @@ fn provider_native_invocation() -> Invocation {
 
 fn usage_command() -> GatewayUsageRecordCommand {
     GatewayUsageRecordCommand {
+        usage_attribution: Default::default(),
         request_id: "req-usage-recording".to_owned(),
         trace_id: Some("trace-usage-recording".to_owned()),
         tenant_id: 100001,
@@ -339,6 +340,7 @@ fn usage_command() -> GatewayUsageRecordCommand {
         pricing_plan_code: "standard".to_owned(),
         billing_components: "[]".to_owned(),
         pricing_snapshot: "{}".to_owned(),
+        pricing_layer: String::new(),
         official_rate: Some(GatewayOfficialRateReference {
             record_identity: Some(
                 sdkwork_cloudrouter_router_service::ports::GatewayRatingRecordIdentity {

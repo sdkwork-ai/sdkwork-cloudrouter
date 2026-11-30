@@ -19,7 +19,7 @@ use crate::api::openai_error::openai_error;
 use crate::api::AUTH_TOKEN_SESSION_NAME_SNAPSHOT;
 use crate::application::AuthenticatedApiKeyContext;
 use crate::domain::{RoutingCapability, SessionAccountGroupModality};
-use crate::ports::UpstreamAccountRouteCatalog;
+use crate::ports::{GatewayUsageAttribution, UpstreamAccountRouteCatalog};
 
 /// Error type for the auth-token channel (an HTTP response to return).
 pub type OpenAiAuthTokenError = Box<Response>;
@@ -35,6 +35,7 @@ pub struct OpenAiAuthTokenIdentity {
     pub tenant_id: i64,
     pub organization_id: i64,
     pub user_id: i64,
+    pub usage_attribution: GatewayUsageAttribution,
 }
 
 /// Resolves an SDKWork auth token into the session identity used by the
@@ -275,6 +276,7 @@ mod tests {
             tenant_id: TENANT_ID,
             organization_id: 0,
             user_id: 30,
+            usage_attribution: GatewayUsageAttribution::default(),
         }
     }
 

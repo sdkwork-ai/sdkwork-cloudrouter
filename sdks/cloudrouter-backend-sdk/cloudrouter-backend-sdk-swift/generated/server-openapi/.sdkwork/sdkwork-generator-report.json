@@ -12,7 +12,7 @@
   "mode": "apply",
   "hasChanges": true,
   "hasDestructiveChanges": false,
-  "changeFingerprint": "f0316584c9d81eac1391b4220861835067bb47fd2afdec44dc761de88f1715cf",
+  "changeFingerprint": "2022dbd26f6361db247b971b81ed1dd2b07092b5c6735cc399325fbd82a65199",
   "changeImpact": {
     "schemaVersion": 1,
     "areas": [
@@ -32,8 +32,11 @@
           "Sources/API/AiApi.swift",
           "Sources/API/API.swift",
           "Sources/API/ApiPaths.swift",
-          "Sources/API/IntegrationApi.swift",
-          "Sources/API/SitesApi.swift",
+          "Sources/API/BillingApi.swift",
+          "Sources/API/PaymentsApi.swift",
+          "Sources/API/PricingApi.swift",
+          "Sources/API/RechargesApi.swift",
+          "Sources/API/StorageApi.swift",
           "Sources/API/SystemApi.swift"
         ]
       },
@@ -112,7 +115,7 @@
         "title": "Unified package check",
         "required": true,
         "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface, models, runtime, build-metadata, publish-workflow, documentation, custom-scaffold, unknown.",
-        "workingDirectory": "E:\\sdkwork-space\\sdkwork-cloudrouter\\sdks\\cloudrouter-backend-sdk\\cloudrouter-backend-sdk-swift\\generated\\server-openapi",
+        "workingDirectory": "D:\\sdkwork-space\\sdkwork-cloudrouter\\sdks\\cloudrouter-backend-sdk\\cloudrouter-backend-sdk-swift\\generated\\server-openapi",
         "command": "node",
         "args": [
           "./bin/publish-core.mjs",
@@ -137,7 +140,7 @@
         "title": "Unified package check",
         "required": true,
         "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface, models, runtime, build-metadata, publish-workflow, documentation, custom-scaffold, unknown.",
-        "workingDirectory": "E:\\sdkwork-space\\sdkwork-cloudrouter\\sdks\\cloudrouter-backend-sdk\\cloudrouter-backend-sdk-swift\\generated\\server-openapi",
+        "workingDirectory": "D:\\sdkwork-space\\sdkwork-cloudrouter\\sdks\\cloudrouter-backend-sdk\\cloudrouter-backend-sdk-swift\\generated\\server-openapi",
         "command": "node",
         "args": [
           "./bin/publish-core.mjs",
@@ -158,7 +161,7 @@
     "language": "swift",
     "sdkType": "backend",
     "protocol": "http",
-    "outputPath": "E:\\sdkwork-space\\sdkwork-cloudrouter\\sdks\\cloudrouter-backend-sdk\\cloudrouter-backend-sdk-swift\\generated\\server-openapi",
+    "outputPath": "D:\\sdkwork-space\\sdkwork-cloudrouter\\sdks\\cloudrouter-backend-sdk\\cloudrouter-backend-sdk-swift\\generated\\server-openapi",
     "packageName": "CloudRouterBackendSdk"
   },
   "versioning": {
@@ -166,21 +169,21 @@
     "localVersions": []
   },
   "stats": {
-    "totalFiles": 18,
-    "models": 129,
-    "apis": 4,
+    "totalFiles": 21,
+    "models": 415,
+    "apis": 7,
     "types": 0
   },
   "warnings": [],
   "syncSummary": {
     "dryRun": false,
     "controlPlaneEnabled": true,
-    "writtenFiles": 18,
+    "writtenFiles": 21,
     "skippedScaffoldFiles": 0,
     "skippedUnchangedGeneratedFiles": 0,
     "deletedGeneratedFiles": 0,
     "changeSummaryPath": ".sdkwork/sdkwork-generator-changes.json",
-    "changeFingerprint": "f0316584c9d81eac1391b4220861835067bb47fd2afdec44dc761de88f1715cf",
+    "changeFingerprint": "2022dbd26f6361db247b971b81ed1dd2b07092b5c6735cc399325fbd82a65199",
     "changes": {
       "createdGeneratedFiles": [
         "bin/publish-core.mjs",
@@ -194,8 +197,11 @@
         "Sources/API/AiApi.swift",
         "Sources/API/API.swift",
         "Sources/API/ApiPaths.swift",
-        "Sources/API/IntegrationApi.swift",
-        "Sources/API/SitesApi.swift",
+        "Sources/API/BillingApi.swift",
+        "Sources/API/PaymentsApi.swift",
+        "Sources/API/PricingApi.swift",
+        "Sources/API/RechargesApi.swift",
+        "Sources/API/StorageApi.swift",
         "Sources/API/SystemApi.swift",
         "Sources/HTTP/HttpClient.swift",
         "Sources/Models.swift",
@@ -229,8 +235,11 @@
             "Sources/API/AiApi.swift",
             "Sources/API/API.swift",
             "Sources/API/ApiPaths.swift",
-            "Sources/API/IntegrationApi.swift",
-            "Sources/API/SitesApi.swift",
+            "Sources/API/BillingApi.swift",
+            "Sources/API/PaymentsApi.swift",
+            "Sources/API/PricingApi.swift",
+            "Sources/API/RechargesApi.swift",
+            "Sources/API/StorageApi.swift",
             "Sources/API/SystemApi.swift"
           ]
         },
@@ -296,7 +305,7 @@
           "title": "Unified package check",
           "required": true,
           "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface, models, runtime, build-metadata, publish-workflow, documentation, custom-scaffold, unknown.",
-          "workingDirectory": "E:\\sdkwork-space\\sdkwork-cloudrouter\\sdks\\cloudrouter-backend-sdk\\cloudrouter-backend-sdk-swift\\generated\\server-openapi",
+          "workingDirectory": "D:\\sdkwork-space\\sdkwork-cloudrouter\\sdks\\cloudrouter-backend-sdk\\cloudrouter-backend-sdk-swift\\generated\\server-openapi",
           "command": "node",
           "args": [
             "./bin/publish-core.mjs",

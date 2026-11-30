@@ -11,16 +11,72 @@ class SystemApi {
 
   SystemApi(this._client);
 
-  /// Create
-  Future<AfterSalesReviewsCreateResult?> afterSalesReviewsCreate(String afterSalesRequestId) async {
-    final response = await _client.post(ApiPaths.backendPath('/system/after_sales/requests/${serializePathParameter(afterSalesRequestId, const PathParameterSpec('afterSalesRequestId', 'simple', false))}/reviews'));
+  /// List audits
+  Future<DataCenterAuditsListResult?> dataCenterAuditsList([int? page, int? pageSize, String? q]) async {
+    final query = buildQueryString([
+      QueryParameterSpec('page', page, 'form', true, false, null),
+      QueryParameterSpec('page_size', pageSize, 'form', true, false, null),
+      QueryParameterSpec('q', q, 'form', true, false, null)
+    ]);
+    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/datacenter/audits'), query));
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : AfterSalesReviewsCreateResult.fromJson(map);
+      return map == null ? null : DataCenterAuditsListResult.fromJson(map);
     })();
   }
 
-  /// Retrieve
+  /// List sources
+  Future<DataSourcesListResult?> dataSourcesList([int? page, int? pageSize, String? q]) async {
+    final query = buildQueryString([
+      QueryParameterSpec('page', page, 'form', true, false, null),
+      QueryParameterSpec('page_size', pageSize, 'form', true, false, null),
+      QueryParameterSpec('q', q, 'form', true, false, null)
+    ]);
+    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/datacenter/data_sources'), query));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : DataSourcesListResult.fromJson(map);
+    })();
+  }
+
+  /// List exports
+  Future<DataCenterExportsListResult?> dataCenterExportsList([int? page, int? pageSize, String? q]) async {
+    final query = buildQueryString([
+      QueryParameterSpec('page', page, 'form', true, false, null),
+      QueryParameterSpec('page_size', pageSize, 'form', true, false, null),
+      QueryParameterSpec('q', q, 'form', true, false, null)
+    ]);
+    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/datacenter/exports'), query));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : DataCenterExportsListResult.fromJson(map);
+    })();
+  }
+
+  /// List overview
+  Future<OverviewRetrieveResult?> overviewRetrieve() async {
+    final response = await _client.get(ApiPaths.backendPath('/datacenter/overview'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : OverviewRetrieveResult.fromJson(map);
+    })();
+  }
+
+  /// List tables
+  Future<DataCenterTablesListResult?> dataCenterTablesList([int? page, int? pageSize, String? q]) async {
+    final query = buildQueryString([
+      QueryParameterSpec('page', page, 'form', true, false, null),
+      QueryParameterSpec('page_size', pageSize, 'form', true, false, null),
+      QueryParameterSpec('q', q, 'form', true, false, null)
+    ]);
+    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/datacenter/tables'), query));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : DataCenterTablesListResult.fromJson(map);
+    })();
+  }
+
+  /// List overview
   Future<AnalyticsAdminOverviewRetrieveResult?> analyticsAdminOverviewRetrieve([String? timeRange, String? startTime, String? endTime, int? rankingSize]) async {
     final query = buildQueryString([
       QueryParameterSpec('time_range', timeRange, 'form', true, false, null),
@@ -35,7 +91,7 @@ class SystemApi {
     })();
   }
 
-  /// Retrieve
+  /// List cloud router auth settings
   Future<AuthSettingsRetrieveResult?> authSettingsRetrieve() async {
     final response = await _client.get(ApiPaths.backendPath('/system/auth/settings'));
     return (() {
@@ -44,43 +100,36 @@ class SystemApi {
     })();
   }
 
-  /// Update
-  Future<AuthSettingsUpdateResult?> authSettingsUpdate() async {
-    final response = await _client.patch(ApiPaths.backendPath('/system/auth/settings'));
+  /// Update cloud router auth settings
+  Future<AuthSettingsUpdateResult?> authSettingsUpdate(AdminAuthSettingsUpdateRequest body) async {
+    final payload = body.toJson();
+    final response = await _client.patch(ApiPaths.backendPath('/system/auth/settings'), body: payload, contentType: 'application/json');
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : AuthSettingsUpdateResult.fromJson(map);
     })();
   }
 
-  /// Delete
-  Future<CacheInstancesDeleteResult?> cacheInstancesDelete(String instanceName) async {
-    final response = await _client.delete(ApiPaths.backendPath('/system/cache/instances/${serializePathParameter(instanceName, const PathParameterSpec('instanceName', 'simple', false))}'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : CacheInstancesDeleteResult.fromJson(map);
-    })();
+  /// Delete instance
+  Future<void> cacheInstancesDelete(String instanceName) async {
+    await _client.delete(ApiPaths.backendPath('/system/cache/instances/${serializePathParameter(instanceName, const PathParameterSpec('instanceName', 'simple', false))}'));
   }
 
-  /// Create
-  Future<CacheInstancesRefreshCreateResult?> cacheInstancesRefreshCreate(String instanceName) async {
+  /// Refresh instance
+  Future<CacheInstancesRefreshResult?> cacheInstancesRefresh(String instanceName) async {
     final response = await _client.post(ApiPaths.backendPath('/system/cache/instances/${serializePathParameter(instanceName, const PathParameterSpec('instanceName', 'simple', false))}/refresh'));
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : CacheInstancesRefreshCreateResult.fromJson(map);
+      return map == null ? null : CacheInstancesRefreshResult.fromJson(map);
     })();
   }
 
-  /// Delete
-  Future<CacheNamespacesDeleteResult?> cacheNamespacesDelete(String namespace) async {
-    final response = await _client.delete(ApiPaths.backendPath('/system/cache/namespaces/${serializePathParameter(namespace, const PathParameterSpec('namespace', 'simple', false))}'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : CacheNamespacesDeleteResult.fromJson(map);
-    })();
+  /// Delete namespace
+  Future<void> cacheNamespacesDelete(String namespace) async {
+    await _client.delete(ApiPaths.backendPath('/system/cache/namespaces/${serializePathParameter(namespace, const PathParameterSpec('namespace', 'simple', false))}'));
   }
 
-  /// List
+  /// List keys
   Future<CacheNamespacesKeysListResult?> cacheNamespacesKeysList(String namespace, [int? pageSize, String? cursor]) async {
     final query = buildQueryString([
       QueryParameterSpec('page_size', pageSize, 'form', true, false, null),
@@ -93,25 +142,21 @@ class SystemApi {
     })();
   }
 
-  /// Delete
-  Future<CacheNamespacesKeysDeleteResult?> cacheNamespacesKeysDelete(String namespace, String key) async {
-    final response = await _client.delete(ApiPaths.backendPath('/system/cache/namespaces/${serializePathParameter(namespace, const PathParameterSpec('namespace', 'simple', false))}/keys/${serializePathParameter(key, const PathParameterSpec('key', 'simple', false))}'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : CacheNamespacesKeysDeleteResult.fromJson(map);
-    })();
+  /// Delete key
+  Future<void> cacheNamespacesKeysDelete(String namespace, String key) async {
+    await _client.delete(ApiPaths.backendPath('/system/cache/namespaces/${serializePathParameter(namespace, const PathParameterSpec('namespace', 'simple', false))}/keys/${serializePathParameter(key, const PathParameterSpec('key', 'simple', false))}'));
   }
 
-  /// Create
-  Future<CacheNamespacesRefreshCreateResult?> cacheNamespacesRefreshCreate(String namespace) async {
+  /// Refresh namespace
+  Future<CacheNamespacesRefreshResult?> cacheNamespacesRefresh(String namespace) async {
     final response = await _client.post(ApiPaths.backendPath('/system/cache/namespaces/${serializePathParameter(namespace, const PathParameterSpec('namespace', 'simple', false))}/refresh'));
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : CacheNamespacesRefreshCreateResult.fromJson(map);
+      return map == null ? null : CacheNamespacesRefreshResult.fromJson(map);
     })();
   }
 
-  /// Retrieve
+  /// List overview
   Future<CacheOverviewRetrieveResult?> cacheOverviewRetrieve() async {
     final response = await _client.get(ApiPaths.backendPath('/system/cache/overview'));
     return (() {
@@ -120,16 +165,66 @@ class SystemApi {
     })();
   }
 
-  /// Create
-  Future<CacheRefreshCreateResult?> cacheRefreshCreate() async {
+  /// Refresh all
+  Future<CacheRefreshResult?> cacheRefresh() async {
     final response = await _client.post(ApiPaths.backendPath('/system/cache/refresh'));
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : CacheRefreshCreateResult.fromJson(map);
+      return map == null ? null : CacheRefreshResult.fromJson(map);
     })();
   }
 
-  /// Retrieve
+  /// List chain policy
+  Future<ChainsPolicyRetrieveResult?> chainsPolicyRetrieve() async {
+    final response = await _client.get(ApiPaths.backendPath('/system/chains/policy'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : ChainsPolicyRetrieveResult.fromJson(map);
+    })();
+  }
+
+  /// Update chain policy
+  Future<ChainsPolicyUpdateResult?> chainsPolicyUpdate(ChainPolicyInput body) async {
+    final payload = body.toJson();
+    final response = await _client.patch(ApiPaths.backendPath('/system/chains/policy'), body: payload, contentType: 'application/json');
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : ChainsPolicyUpdateResult.fromJson(map);
+    })();
+  }
+
+  /// List API key chain policy
+  Future<ChainsPolicyApiKeyRetrieveResult?> chainsPolicyApiKeyRetrieve(String apiKeyId) async {
+    final response = await _client.get(ApiPaths.backendPath('/system/chains/policy/keys/${serializePathParameter(apiKeyId, const PathParameterSpec('apiKeyId', 'simple', false))}'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : ChainsPolicyApiKeyRetrieveResult.fromJson(map);
+    })();
+  }
+
+  /// List cors settings
+  Future<CorsSettingsRetrieveResult?> corsSettingsRetrieve([String? environment]) async {
+    final query = buildQueryString([
+      QueryParameterSpec('environment', environment, 'form', true, false, null)
+    ]);
+    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/system/cors/settings'), query));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : CorsSettingsRetrieveResult.fromJson(map);
+    })();
+  }
+
+  /// Update cors settings
+  Future<CorsSettingsUpdateResult?> corsSettingsUpdate(AdminCorsSettingsUpdateRequest body) async {
+    final payload = body.toJson();
+    final response = await _client.patch(ApiPaths.backendPath('/system/cors/settings'), body: payload, contentType: 'application/json');
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : CorsSettingsUpdateResult.fromJson(map);
+    })();
+  }
+
+  /// List dashboard data
   Future<DashboardAdminOverviewRetrieveResult?> dashboardAdminOverviewRetrieve() async {
     final response = await _client.get(ApiPaths.backendPath('/system/dashboard/admin/overview'));
     return (() {
@@ -138,34 +233,36 @@ class SystemApi {
     })();
   }
 
-  /// List
-  Future<FirewallsRulesListResult?> firewallsRulesList() async {
-    final response = await _client.get(ApiPaths.backendPath('/system/firewalls/rules'));
+  /// List firewalls
+  Future<FirewallsRulesListResult?> firewallsRulesList([int? page, int? pageSize, String? q]) async {
+    final query = buildQueryString([
+      QueryParameterSpec('page', page, 'form', true, false, null),
+      QueryParameterSpec('page_size', pageSize, 'form', true, false, null),
+      QueryParameterSpec('q', q, 'form', true, false, null)
+    ]);
+    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/system/firewalls/rules'), query));
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : FirewallsRulesListResult.fromJson(map);
     })();
   }
 
-  /// Create
-  Future<FirewallsRulesCreateResult?> firewallsRulesCreate() async {
-    final response = await _client.post(ApiPaths.backendPath('/system/firewalls/rules'));
+  /// Create firewall
+  Future<FirewallsRulesCreateResult?> firewallsRulesCreate(AdminFirewallRuleCreateRequest body) async {
+    final payload = body.toJson();
+    final response = await _client.post(ApiPaths.backendPath('/system/firewalls/rules'), body: payload, contentType: 'application/json');
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : FirewallsRulesCreateResult.fromJson(map);
     })();
   }
 
-  /// Delete
-  Future<FirewallsRulesDeleteResult?> firewallsRulesDelete(String ruleId) async {
-    final response = await _client.delete(ApiPaths.backendPath('/system/firewalls/rules/${serializePathParameter(ruleId, const PathParameterSpec('ruleId', 'simple', false))}'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : FirewallsRulesDeleteResult.fromJson(map);
-    })();
+  /// Delete firewall
+  Future<void> firewallsRulesDelete(String ruleId) async {
+    await _client.delete(ApiPaths.backendPath('/system/firewalls/rules/${serializePathParameter(ruleId, const PathParameterSpec('ruleId', 'simple', false))}'));
   }
 
-  /// Retrieve
+  /// List installation status
   Future<InstallationStatusRetrieveResult?> installationStatusRetrieve() async {
     final response = await _client.get(ApiPaths.backendPath('/system/installation/status'));
     return (() {
@@ -174,106 +271,153 @@ class SystemApi {
     })();
   }
 
-  /// List
-  Future<MarketingReferralStatsListResult?> marketingReferralStatsList() async {
-    final response = await _client.get(ApiPaths.backendPath('/system/marketing/referral_stats'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : MarketingReferralStatsListResult.fromJson(map);
-    })();
-  }
-
-  /// List
-  Future<MonitorAlertsListResult?> monitorAlertsList() async {
-    final response = await _client.get(ApiPaths.backendPath('/system/monitor/alerts'));
+  /// List alerts
+  Future<MonitorAlertsListResult?> monitorAlertsList([int? page, int? pageSize, String? q]) async {
+    final query = buildQueryString([
+      QueryParameterSpec('page', page, 'form', true, false, null),
+      QueryParameterSpec('page_size', pageSize, 'form', true, false, null),
+      QueryParameterSpec('q', q, 'form', true, false, null)
+    ]);
+    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/system/monitor/alerts'), query));
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : MonitorAlertsListResult.fromJson(map);
     })();
   }
 
-  /// List
-  Future<MonitorNodesListResult?> monitorNodesList() async {
-    final response = await _client.get(ApiPaths.backendPath('/system/monitor/nodes'));
+  /// List nodes
+  Future<MonitorNodesListResult?> monitorNodesList([int? page, int? pageSize, String? q]) async {
+    final query = buildQueryString([
+      QueryParameterSpec('page', page, 'form', true, false, null),
+      QueryParameterSpec('page_size', pageSize, 'form', true, false, null),
+      QueryParameterSpec('q', q, 'form', true, false, null)
+    ]);
+    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/system/monitor/nodes'), query));
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : MonitorNodesListResult.fromJson(map);
     })();
   }
 
-  /// List
-  Future<MonitorPerformanceListResult?> monitorPerformanceList() async {
-    final response = await _client.get(ApiPaths.backendPath('/system/monitor/performance'));
+  /// List performance data
+  Future<MonitorPerformanceListResult?> monitorPerformanceList([int? page, int? pageSize, String? q]) async {
+    final query = buildQueryString([
+      QueryParameterSpec('page', page, 'form', true, false, null),
+      QueryParameterSpec('page_size', pageSize, 'form', true, false, null),
+      QueryParameterSpec('q', q, 'form', true, false, null)
+    ]);
+    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/system/monitor/performance'), query));
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : MonitorPerformanceListResult.fromJson(map);
     })();
   }
 
-  /// List
-  Future<RateLimitsApiKeysListResult?> rateLimitsApiKeysList() async {
-    final response = await _client.get(ApiPaths.backendPath('/system/rate_limits/api_keys'));
+  /// List token limits
+  Future<RateLimitsApiKeysListResult?> rateLimitsApiKeysList([int? page, int? pageSize, String? q]) async {
+    final query = buildQueryString([
+      QueryParameterSpec('page', page, 'form', true, false, null),
+      QueryParameterSpec('page_size', pageSize, 'form', true, false, null),
+      QueryParameterSpec('q', q, 'form', true, false, null)
+    ]);
+    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/system/rate_limits/api_keys'), query));
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : RateLimitsApiKeysListResult.fromJson(map);
     })();
   }
 
-  /// Create
-  Future<RateLimitsApiKeysCreateResult?> rateLimitsApiKeysCreate() async {
-    final response = await _client.post(ApiPaths.backendPath('/system/rate_limits/api_keys'));
+  /// Create token limit
+  Future<RateLimitsApiKeysCreateResult?> rateLimitsApiKeysCreate(AdminTokenLimitCreateRequest body) async {
+    final payload = body.toJson();
+    final response = await _client.post(ApiPaths.backendPath('/system/rate_limits/api_keys'), body: payload, contentType: 'application/json');
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : RateLimitsApiKeysCreateResult.fromJson(map);
     })();
   }
 
-  /// List
-  Future<RateLimitsIpListResult?> rateLimitsIpList() async {
-    final response = await _client.get(ApiPaths.backendPath('/system/rate_limits/ip'));
+  /// List IP limits
+  Future<RateLimitsIpListResult?> rateLimitsIpList([int? page, int? pageSize, String? q]) async {
+    final query = buildQueryString([
+      QueryParameterSpec('page', page, 'form', true, false, null),
+      QueryParameterSpec('page_size', pageSize, 'form', true, false, null),
+      QueryParameterSpec('q', q, 'form', true, false, null)
+    ]);
+    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/system/rate_limits/ip'), query));
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : RateLimitsIpListResult.fromJson(map);
     })();
   }
 
-  /// Create
-  Future<RateLimitsIpCreateResult?> rateLimitsIpCreate() async {
-    final response = await _client.post(ApiPaths.backendPath('/system/rate_limits/ip'));
+  /// Create IP limit
+  Future<RateLimitsIpCreateResult?> rateLimitsIpCreate(AdminIpLimitCreateRequest body) async {
+    final payload = body.toJson();
+    final response = await _client.post(ApiPaths.backendPath('/system/rate_limits/ip'), body: payload, contentType: 'application/json');
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : RateLimitsIpCreateResult.fromJson(map);
     })();
   }
 
-  /// List
-  Future<RateLimitsModelsListResult?> rateLimitsModelsList() async {
-    final response = await _client.get(ApiPaths.backendPath('/system/rate_limits/models'));
+  /// List model limits
+  Future<RateLimitsModelsListResult?> rateLimitsModelsList([int? page, int? pageSize, String? q]) async {
+    final query = buildQueryString([
+      QueryParameterSpec('page', page, 'form', true, false, null),
+      QueryParameterSpec('page_size', pageSize, 'form', true, false, null),
+      QueryParameterSpec('q', q, 'form', true, false, null)
+    ]);
+    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/system/rate_limits/models'), query));
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : RateLimitsModelsListResult.fromJson(map);
     })();
   }
 
-  /// Create
-  Future<RateLimitsModelsCreateResult?> rateLimitsModelsCreate() async {
-    final response = await _client.post(ApiPaths.backendPath('/system/rate_limits/models'));
+  /// Create model limit
+  Future<RateLimitsModelsCreateResult?> rateLimitsModelsCreate(AdminModelLimitCreateRequest body) async {
+    final payload = body.toJson();
+    final response = await _client.post(ApiPaths.backendPath('/system/rate_limits/models'), body: payload, contentType: 'application/json');
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : RateLimitsModelsCreateResult.fromJson(map);
     })();
   }
 
-  /// List
-  Future<RecordsListResult?> recordsList() async {
-    final response = await _client.get(ApiPaths.backendPath('/system/records'));
+  /// Summarize seat logs
+  Future<RecordsSummaryResult?> recordsSummary(String seatId, [String? user, String? enterpriseOrderId]) async {
+    final query = buildQueryString([
+      QueryParameterSpec('user', user, 'form', true, false, null),
+      QueryParameterSpec('seat_id', seatId, 'form', true, false, null),
+      QueryParameterSpec('enterprise_order_id', enterpriseOrderId, 'form', true, false, null)
+    ]);
+    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/system/records/summary'), query));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : RecordsSummaryResult.fromJson(map);
+    })();
+  }
+
+  /// List logs
+  Future<RecordsListResult?> recordsList([String? cursor, int? pageSize, String? user, String? token, String? model, String? seatId, String? enterpriseOrderId]) async {
+    final query = buildQueryString([
+      QueryParameterSpec('cursor', cursor, 'form', true, false, null),
+      QueryParameterSpec('page_size', pageSize, 'form', true, false, null),
+      QueryParameterSpec('user', user, 'form', true, false, null),
+      QueryParameterSpec('token', token, 'form', true, false, null),
+      QueryParameterSpec('model', model, 'form', true, false, null),
+      QueryParameterSpec('seat_id', seatId, 'form', true, false, null),
+      QueryParameterSpec('enterprise_order_id', enterpriseOrderId, 'form', true, false, null)
+    ]);
+    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/system/records'), query));
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : RecordsListResult.fromJson(map);
     })();
   }
 
-  /// Retrieve
+  /// List settings
   Future<RuntimeRegionSettingsRetrieveResult?> runtimeRegionSettingsRetrieve() async {
     final response = await _client.get(ApiPaths.backendPath('/system/runtime_region/settings'));
     return (() {
@@ -282,331 +426,67 @@ class SystemApi {
     })();
   }
 
-  /// Update
-  Future<RuntimeRegionSettingsUpdateResult?> runtimeRegionSettingsUpdate() async {
-    final response = await _client.patch(ApiPaths.backendPath('/system/runtime_region/settings'));
+  /// Update settings
+  Future<RuntimeRegionSettingsUpdateResult?> runtimeRegionSettingsUpdate(AdminRuntimeRegionSettingsUpdateRequest body) async {
+    final payload = body.toJson();
+    final response = await _client.patch(ApiPaths.backendPath('/system/runtime_region/settings'), body: payload, contentType: 'application/json');
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : RuntimeRegionSettingsUpdateResult.fromJson(map);
     })();
   }
 
-  /// List
-  Future<ServiceNodesListResult?> serviceNodesList() async {
-    final response = await _client.get(ApiPaths.backendPath('/system/service_nodes'));
+  /// List nodes
+  Future<ServiceNodesListResult?> serviceNodesList([String? q, String? status, int? page, int? pageSize]) async {
+    final query = buildQueryString([
+      QueryParameterSpec('q', q, 'form', true, false, null),
+      QueryParameterSpec('status', status, 'form', true, false, null),
+      QueryParameterSpec('page', page, 'form', true, false, null),
+      QueryParameterSpec('page_size', pageSize, 'form', true, false, null)
+    ]);
+    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/system/service_nodes'), query));
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : ServiceNodesListResult.fromJson(map);
     })();
   }
 
-  /// Create
-  Future<ServiceNodesCreateResult?> serviceNodesCreate() async {
-    final response = await _client.post(ApiPaths.backendPath('/system/service_nodes'));
+  /// Create node
+  Future<ServiceNodesCreateResult?> serviceNodesCreate(AdminServiceNodeCreateRequest body) async {
+    final payload = body.toJson();
+    final response = await _client.post(ApiPaths.backendPath('/system/service_nodes'), body: payload, contentType: 'application/json');
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : ServiceNodesCreateResult.fromJson(map);
     })();
   }
 
-  /// Delete
-  Future<ServiceNodesDeleteResult?> serviceNodesDelete(String nodeId) async {
-    final response = await _client.delete(ApiPaths.backendPath('/system/service_nodes/${serializePathParameter(nodeId, const PathParameterSpec('nodeId', 'simple', false))}'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ServiceNodesDeleteResult.fromJson(map);
-    })();
+  /// Delete node
+  Future<void> serviceNodesDelete(String nodeId) async {
+    await _client.delete(ApiPaths.backendPath('/system/service_nodes/${serializePathParameter(nodeId, const PathParameterSpec('nodeId', 'simple', false))}'));
   }
 
-  /// Update
-  Future<ServiceNodesUpdateResult?> serviceNodesUpdate(String nodeId) async {
-    final response = await _client.put(ApiPaths.backendPath('/system/service_nodes/${serializePathParameter(nodeId, const PathParameterSpec('nodeId', 'simple', false))}'));
+  /// Update node
+  Future<ServiceNodesUpdateResult?> serviceNodesUpdate(String nodeId, AdminServiceNodeUpdateRequest body) async {
+    final payload = body.toJson();
+    final response = await _client.put(ApiPaths.backendPath('/system/service_nodes/${serializePathParameter(nodeId, const PathParameterSpec('nodeId', 'simple', false))}'), body: payload, contentType: 'application/json');
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : ServiceNodesUpdateResult.fromJson(map);
     })();
   }
 
-  /// Update
-  Future<ServiceNodesStatusUpdateResult?> serviceNodesStatusUpdate(String nodeId) async {
-    final response = await _client.put(ApiPaths.backendPath('/system/service_nodes/${serializePathParameter(nodeId, const PathParameterSpec('nodeId', 'simple', false))}/status'));
+  /// Update node status
+  Future<ServiceNodesStatusUpdateResult?> serviceNodesStatusUpdate(String nodeId, AdminServiceNodeStatusUpdateRequest body) async {
+    final payload = body.toJson();
+    final response = await _client.put(ApiPaths.backendPath('/system/service_nodes/${serializePathParameter(nodeId, const PathParameterSpec('nodeId', 'simple', false))}/status'), body: payload, contentType: 'application/json');
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : ServiceNodesStatusUpdateResult.fromJson(map);
     })();
   }
 
-  /// Create
-  Future<ShopsCreateResult?> shopsCreate() async {
-    final response = await _client.post(ApiPaths.backendPath('/system/shops'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ShopsCreateResult.fromJson(map);
-    })();
-  }
-
-  /// Update
-  Future<ShopsUpdateResult?> shopsUpdate(String shopId) async {
-    final response = await _client.patch(ApiPaths.backendPath('/system/shops/${serializePathParameter(shopId, const PathParameterSpec('shopId', 'simple', false))}'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ShopsUpdateResult.fromJson(map);
-    })();
-  }
-
-  /// Approve
-  Future<ShopsApproveResult?> shopsApprove(String shopId) async {
-    final response = await _client.post(ApiPaths.backendPath('/system/shops/${serializePathParameter(shopId, const PathParameterSpec('shopId', 'simple', false))}/approve'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ShopsApproveResult.fromJson(map);
-    })();
-  }
-
-  /// Upsert
-  Future<ShopsBrandAuthorizationsUpsertResult?> shopsBrandAuthorizationsUpsert(String shopId) async {
-    final response = await _client.put(ApiPaths.backendPath('/system/shops/${serializePathParameter(shopId, const PathParameterSpec('shopId', 'simple', false))}/brand_authorizations'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ShopsBrandAuthorizationsUpsertResult.fromJson(map);
-    })();
-  }
-
-  /// Update
-  Future<ShopsBusinessHoursUpdateResult?> shopsBusinessHoursUpdate(String shopId) async {
-    final response = await _client.patch(ApiPaths.backendPath('/system/shops/${serializePathParameter(shopId, const PathParameterSpec('shopId', 'simple', false))}/business_hours'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ShopsBusinessHoursUpdateResult.fromJson(map);
-    })();
-  }
-
-  /// Upsert
-  Future<ShopsCategoryBindingsUpsertResult?> shopsCategoryBindingsUpsert(String shopId) async {
-    final response = await _client.put(ApiPaths.backendPath('/system/shops/${serializePathParameter(shopId, const PathParameterSpec('shopId', 'simple', false))}/category_bindings'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ShopsCategoryBindingsUpsertResult.fromJson(map);
-    })();
-  }
-
-  /// Create
-  Future<ShopsChannelsCreateResult?> shopsChannelsCreate(String shopId) async {
-    final response = await _client.post(ApiPaths.backendPath('/system/shops/${serializePathParameter(shopId, const PathParameterSpec('shopId', 'simple', false))}/channels'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ShopsChannelsCreateResult.fromJson(map);
-    })();
-  }
-
-  /// Update
-  Future<ShopsChannelsUpdateResult?> shopsChannelsUpdate(String shopId, String channelId) async {
-    final response = await _client.patch(ApiPaths.backendPath('/system/shops/${serializePathParameter(shopId, const PathParameterSpec('shopId', 'simple', false))}/channels/${serializePathParameter(channelId, const PathParameterSpec('channelId', 'simple', false))}'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ShopsChannelsUpdateResult.fromJson(map);
-    })();
-  }
-
-  /// Close
-  Future<ShopsCloseResult?> shopsClose(String shopId) async {
-    final response = await _client.post(ApiPaths.backendPath('/system/shops/${serializePathParameter(shopId, const PathParameterSpec('shopId', 'simple', false))}/close'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ShopsCloseResult.fromJson(map);
-    })();
-  }
-
-  /// Upsert
-  Future<ShopsCustomerServicesUpsertResult?> shopsCustomerServicesUpsert(String shopId) async {
-    final response = await _client.put(ApiPaths.backendPath('/system/shops/${serializePathParameter(shopId, const PathParameterSpec('shopId', 'simple', false))}/customer_services'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ShopsCustomerServicesUpsertResult.fromJson(map);
-    })();
-  }
-
-  /// Update
-  Future<ShopsDepositAccountUpdateResult?> shopsDepositAccountUpdate(String shopId) async {
-    final response = await _client.patch(ApiPaths.backendPath('/system/shops/${serializePathParameter(shopId, const PathParameterSpec('shopId', 'simple', false))}/deposit_account'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ShopsDepositAccountUpdateResult.fromJson(map);
-    })();
-  }
-
-  /// Review
-  Future<ShopsDepositAccountReviewResult?> shopsDepositAccountReview(String shopId) async {
-    final response = await _client.post(ApiPaths.backendPath('/system/shops/${serializePathParameter(shopId, const PathParameterSpec('shopId', 'simple', false))}/deposit_account/review'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ShopsDepositAccountReviewResult.fromJson(map);
-    })();
-  }
-
-  /// Update
-  Future<ShopsFulfillmentProfileUpdateResult?> shopsFulfillmentProfileUpdate(String shopId) async {
-    final response = await _client.patch(ApiPaths.backendPath('/system/shops/${serializePathParameter(shopId, const PathParameterSpec('shopId', 'simple', false))}/fulfillment_profile'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ShopsFulfillmentProfileUpdateResult.fromJson(map);
-    })();
-  }
-
-  /// Create
-  Future<ShopsPoliciesCreateResult?> shopsPoliciesCreate(String shopId) async {
-    final response = await _client.post(ApiPaths.backendPath('/system/shops/${serializePathParameter(shopId, const PathParameterSpec('shopId', 'simple', false))}/policies'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ShopsPoliciesCreateResult.fromJson(map);
-    })();
-  }
-
-  /// Update
-  Future<ShopsPoliciesUpdateResult?> shopsPoliciesUpdate(String shopId, String policyId) async {
-    final response = await _client.patch(ApiPaths.backendPath('/system/shops/${serializePathParameter(shopId, const PathParameterSpec('shopId', 'simple', false))}/policies/${serializePathParameter(policyId, const PathParameterSpec('policyId', 'simple', false))}'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ShopsPoliciesUpdateResult.fromJson(map);
-    })();
-  }
-
-  /// Upsert
-  Future<ShopsQualificationsUpsertResult?> shopsQualificationsUpsert(String shopId) async {
-    final response = await _client.put(ApiPaths.backendPath('/system/shops/${serializePathParameter(shopId, const PathParameterSpec('shopId', 'simple', false))}/qualifications'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ShopsQualificationsUpsertResult.fromJson(map);
-    })();
-  }
-
-  /// Reject
-  Future<ShopsRejectResult?> shopsReject(String shopId) async {
-    final response = await _client.post(ApiPaths.backendPath('/system/shops/${serializePathParameter(shopId, const PathParameterSpec('shopId', 'simple', false))}/reject'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ShopsRejectResult.fromJson(map);
-    })();
-  }
-
-  /// Resume
-  Future<ShopsResumeResult?> shopsResume(String shopId) async {
-    final response = await _client.post(ApiPaths.backendPath('/system/shops/${serializePathParameter(shopId, const PathParameterSpec('shopId', 'simple', false))}/resume'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ShopsResumeResult.fromJson(map);
-    })();
-  }
-
-  /// Upsert
-  Future<ShopsReturnAddressesUpsertResult?> shopsReturnAddressesUpsert(String shopId) async {
-    final response = await _client.put(ApiPaths.backendPath('/system/shops/${serializePathParameter(shopId, const PathParameterSpec('shopId', 'simple', false))}/return_addresses'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ShopsReturnAddressesUpsertResult.fromJson(map);
-    })();
-  }
-
-  /// Create
-  Future<ShopsRiskSignalsCreateResult?> shopsRiskSignalsCreate(String shopId) async {
-    final response = await _client.post(ApiPaths.backendPath('/system/shops/${serializePathParameter(shopId, const PathParameterSpec('shopId', 'simple', false))}/risk_signals'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ShopsRiskSignalsCreateResult.fromJson(map);
-    })();
-  }
-
-  /// Resolve
-  Future<ShopsRiskSignalsResolveResult?> shopsRiskSignalsResolve(String shopId, String riskSignalId) async {
-    final response = await _client.post(ApiPaths.backendPath('/system/shops/${serializePathParameter(shopId, const PathParameterSpec('shopId', 'simple', false))}/risk_signals/${serializePathParameter(riskSignalId, const PathParameterSpec('riskSignalId', 'simple', false))}/resolve'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ShopsRiskSignalsResolveResult.fromJson(map);
-    })();
-  }
-
-  /// Create
-  Future<ShopsServiceAreasCreateResult?> shopsServiceAreasCreate(String shopId) async {
-    final response = await _client.post(ApiPaths.backendPath('/system/shops/${serializePathParameter(shopId, const PathParameterSpec('shopId', 'simple', false))}/service_areas'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ShopsServiceAreasCreateResult.fromJson(map);
-    })();
-  }
-
-  /// Update
-  Future<ShopsServiceAreasUpdateResult?> shopsServiceAreasUpdate(String shopId, String serviceAreaId) async {
-    final response = await _client.patch(ApiPaths.backendPath('/system/shops/${serializePathParameter(shopId, const PathParameterSpec('shopId', 'simple', false))}/service_areas/${serializePathParameter(serviceAreaId, const PathParameterSpec('serviceAreaId', 'simple', false))}'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ShopsServiceAreasUpdateResult.fromJson(map);
-    })();
-  }
-
-  /// Update
-  Future<ShopsSettlementProfileUpdateResult?> shopsSettlementProfileUpdate(String shopId) async {
-    final response = await _client.patch(ApiPaths.backendPath('/system/shops/${serializePathParameter(shopId, const PathParameterSpec('shopId', 'simple', false))}/settlement_profile'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ShopsSettlementProfileUpdateResult.fromJson(map);
-    })();
-  }
-
-  /// Approve
-  Future<ShopsSettlementProfileApproveResult?> shopsSettlementProfileApprove(String shopId) async {
-    final response = await _client.post(ApiPaths.backendPath('/system/shops/${serializePathParameter(shopId, const PathParameterSpec('shopId', 'simple', false))}/settlement_profile/approve'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ShopsSettlementProfileApproveResult.fromJson(map);
-    })();
-  }
-
-  /// Reject
-  Future<ShopsSettlementProfileRejectResult?> shopsSettlementProfileReject(String shopId) async {
-    final response = await _client.post(ApiPaths.backendPath('/system/shops/${serializePathParameter(shopId, const PathParameterSpec('shopId', 'simple', false))}/settlement_profile/reject'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ShopsSettlementProfileRejectResult.fromJson(map);
-    })();
-  }
-
-  /// Upsert
-  Future<ShopsShippingTemplatesUpsertResult?> shopsShippingTemplatesUpsert(String shopId) async {
-    final response = await _client.put(ApiPaths.backendPath('/system/shops/${serializePathParameter(shopId, const PathParameterSpec('shopId', 'simple', false))}/shipping_templates'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ShopsShippingTemplatesUpsertResult.fromJson(map);
-    })();
-  }
-
-  /// Create review
-  Future<ShopsSubmitReviewResult?> shopsSubmitReview(String shopId) async {
-    final response = await _client.post(ApiPaths.backendPath('/system/shops/${serializePathParameter(shopId, const PathParameterSpec('shopId', 'simple', false))}/submit_review'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ShopsSubmitReviewResult.fromJson(map);
-    })();
-  }
-
-  /// Suspend
-  Future<ShopsSuspendResult?> shopsSuspend(String shopId) async {
-    final response = await _client.post(ApiPaths.backendPath('/system/shops/${serializePathParameter(shopId, const PathParameterSpec('shopId', 'simple', false))}/suspend'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ShopsSuspendResult.fromJson(map);
-    })();
-  }
-
-  /// Update
-  Future<ShopsVerificationsUpdateResult?> shopsVerificationsUpdate(String shopId, String verificationId) async {
-    final response = await _client.patch(ApiPaths.backendPath('/system/shops/${serializePathParameter(shopId, const PathParameterSpec('shopId', 'simple', false))}/verifications/${serializePathParameter(verificationId, const PathParameterSpec('verificationId', 'simple', false))}'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : ShopsVerificationsUpdateResult.fromJson(map);
-    })();
-  }
-
-  /// Retrieve
+  /// List settings
   Future<SiteSettingsRetrieveResult?> siteSettingsRetrieve() async {
     final response = await _client.get(ApiPaths.backendPath('/system/site/settings'));
     return (() {
@@ -615,9 +495,10 @@ class SystemApi {
     })();
   }
 
-  /// Update
-  Future<SiteSettingsUpdateResult?> siteSettingsUpdate() async {
-    final response = await _client.patch(ApiPaths.backendPath('/system/site/settings'));
+  /// Update settings
+  Future<SiteSettingsUpdateResult?> siteSettingsUpdate(AdminSiteSettingsUpdateRequest body) async {
+    final payload = body.toJson();
+    final response = await _client.patch(ApiPaths.backendPath('/system/site/settings'), body: payload, contentType: 'application/json');
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : SiteSettingsUpdateResult.fromJson(map);

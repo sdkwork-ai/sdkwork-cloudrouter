@@ -7,12 +7,52 @@ public class SystemApi {
         self.client = client
     }
 
-    /// Create
-    public func afterSalesReviewsCreate(afterSalesRequestId: String) async throws -> AfterSalesReviewsCreateResult? {
-        return try await client.post(ApiPaths.backendPath("/system/after_sales/requests/\(serializePathParameter(afterSalesRequestId, PathParameterSpec(name: "afterSalesRequestId", style: "simple", explode: false)))/reviews"), body: nil, responseType: AfterSalesReviewsCreateResult.self)
+    /// List audits
+    public func dataCenterAuditsList(page: Int? = nil, pageSize: Int? = nil, q: String? = nil) async throws -> DataCenterAuditsListResult? {
+        let query = buildQueryString([
+            QueryParameterSpec(name: "page", value: page, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "page_size", value: pageSize, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "q", value: q, style: "form", explode: true, allowReserved: false, contentType: nil)
+        ])
+        return try await client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/datacenter/audits"), query), responseType: DataCenterAuditsListResult.self)
     }
 
-    /// Retrieve
+    /// List sources
+    public func dataSourcesList(page: Int? = nil, pageSize: Int? = nil, q: String? = nil) async throws -> DataSourcesListResult? {
+        let query = buildQueryString([
+            QueryParameterSpec(name: "page", value: page, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "page_size", value: pageSize, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "q", value: q, style: "form", explode: true, allowReserved: false, contentType: nil)
+        ])
+        return try await client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/datacenter/data_sources"), query), responseType: DataSourcesListResult.self)
+    }
+
+    /// List exports
+    public func dataCenterExportsList(page: Int? = nil, pageSize: Int? = nil, q: String? = nil) async throws -> DataCenterExportsListResult? {
+        let query = buildQueryString([
+            QueryParameterSpec(name: "page", value: page, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "page_size", value: pageSize, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "q", value: q, style: "form", explode: true, allowReserved: false, contentType: nil)
+        ])
+        return try await client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/datacenter/exports"), query), responseType: DataCenterExportsListResult.self)
+    }
+
+    /// List overview
+    public func overviewRetrieve() async throws -> OverviewRetrieveResult? {
+        return try await client.get(ApiPaths.backendPath("/datacenter/overview"), responseType: OverviewRetrieveResult.self)
+    }
+
+    /// List tables
+    public func dataCenterTablesList(page: Int? = nil, pageSize: Int? = nil, q: String? = nil) async throws -> DataCenterTablesListResult? {
+        let query = buildQueryString([
+            QueryParameterSpec(name: "page", value: page, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "page_size", value: pageSize, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "q", value: q, style: "form", explode: true, allowReserved: false, contentType: nil)
+        ])
+        return try await client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/datacenter/tables"), query), responseType: DataCenterTablesListResult.self)
+    }
+
+    /// List overview
     public func analyticsAdminOverviewRetrieve(timeRange: String? = nil, startTime: String? = nil, endTime: String? = nil, rankingSize: Int? = nil) async throws -> AnalyticsAdminOverviewRetrieveResult? {
         let query = buildQueryString([
             QueryParameterSpec(name: "time_range", value: timeRange, style: "form", explode: true, allowReserved: false, contentType: nil),
@@ -23,32 +63,32 @@ public class SystemApi {
         return try await client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/analytics/admin/overview"), query), responseType: AnalyticsAdminOverviewRetrieveResult.self)
     }
 
-    /// Retrieve
+    /// List cloud router auth settings
     public func authSettingsRetrieve() async throws -> AuthSettingsRetrieveResult? {
         return try await client.get(ApiPaths.backendPath("/system/auth/settings"), responseType: AuthSettingsRetrieveResult.self)
     }
 
-    /// Update
-    public func authSettingsUpdate() async throws -> AuthSettingsUpdateResult? {
-        return try await client.patch(ApiPaths.backendPath("/system/auth/settings"), body: nil, responseType: AuthSettingsUpdateResult.self)
+    /// Update cloud router auth settings
+    public func authSettingsUpdate(body: AdminAuthSettingsUpdateRequest) async throws -> AuthSettingsUpdateResult? {
+        return try await client.patch(ApiPaths.backendPath("/system/auth/settings"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: AuthSettingsUpdateResult.self)
     }
 
-    /// Delete
-    public func cacheInstancesDelete(instanceName: String) async throws -> CacheInstancesDeleteResult? {
-        return try await client.delete(ApiPaths.backendPath("/system/cache/instances/\(serializePathParameter(instanceName, PathParameterSpec(name: "instanceName", style: "simple", explode: false)))"), responseType: CacheInstancesDeleteResult.self)
+    /// Delete instance
+    public func cacheInstancesDelete(instanceName: String) async throws -> Void {
+        _ = try await client.delete(ApiPaths.backendPath("/system/cache/instances/\(serializePathParameter(instanceName, PathParameterSpec(name: "instanceName", style: "simple", explode: false)))"))
     }
 
-    /// Create
-    public func cacheInstancesRefreshCreate(instanceName: String) async throws -> CacheInstancesRefreshCreateResult? {
-        return try await client.post(ApiPaths.backendPath("/system/cache/instances/\(serializePathParameter(instanceName, PathParameterSpec(name: "instanceName", style: "simple", explode: false)))/refresh"), body: nil, responseType: CacheInstancesRefreshCreateResult.self)
+    /// Refresh instance
+    public func cacheInstancesRefresh(instanceName: String) async throws -> CacheInstancesRefreshResult? {
+        return try await client.post(ApiPaths.backendPath("/system/cache/instances/\(serializePathParameter(instanceName, PathParameterSpec(name: "instanceName", style: "simple", explode: false)))/refresh"), body: nil, responseType: CacheInstancesRefreshResult.self)
     }
 
-    /// Delete
-    public func cacheNamespacesDelete(namespace: String) async throws -> CacheNamespacesDeleteResult? {
-        return try await client.delete(ApiPaths.backendPath("/system/cache/namespaces/\(serializePathParameter(namespace, PathParameterSpec(name: "namespace", style: "simple", explode: false)))"), responseType: CacheNamespacesDeleteResult.self)
+    /// Delete namespace
+    public func cacheNamespacesDelete(namespace: String) async throws -> Void {
+        _ = try await client.delete(ApiPaths.backendPath("/system/cache/namespaces/\(serializePathParameter(namespace, PathParameterSpec(name: "namespace", style: "simple", explode: false)))"))
     }
 
-    /// List
+    /// List keys
     public func cacheNamespacesKeysList(namespace: String, pageSize: Int? = nil, cursor: String? = nil) async throws -> CacheNamespacesKeysListResult? {
         let query = buildQueryString([
             QueryParameterSpec(name: "page_size", value: pageSize, style: "form", explode: true, allowReserved: false, contentType: nil),
@@ -57,299 +97,232 @@ public class SystemApi {
         return try await client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/cache/namespaces/\(serializePathParameter(namespace, PathParameterSpec(name: "namespace", style: "simple", explode: false)))/keys"), query), responseType: CacheNamespacesKeysListResult.self)
     }
 
-    /// Delete
-    public func cacheNamespacesKeysDelete(namespace: String, key: String) async throws -> CacheNamespacesKeysDeleteResult? {
-        return try await client.delete(ApiPaths.backendPath("/system/cache/namespaces/\(serializePathParameter(namespace, PathParameterSpec(name: "namespace", style: "simple", explode: false)))/keys/\(serializePathParameter(key, PathParameterSpec(name: "key", style: "simple", explode: false)))"), responseType: CacheNamespacesKeysDeleteResult.self)
+    /// Delete key
+    public func cacheNamespacesKeysDelete(namespace: String, key: String) async throws -> Void {
+        _ = try await client.delete(ApiPaths.backendPath("/system/cache/namespaces/\(serializePathParameter(namespace, PathParameterSpec(name: "namespace", style: "simple", explode: false)))/keys/\(serializePathParameter(key, PathParameterSpec(name: "key", style: "simple", explode: false)))"))
     }
 
-    /// Create
-    public func cacheNamespacesRefreshCreate(namespace: String) async throws -> CacheNamespacesRefreshCreateResult? {
-        return try await client.post(ApiPaths.backendPath("/system/cache/namespaces/\(serializePathParameter(namespace, PathParameterSpec(name: "namespace", style: "simple", explode: false)))/refresh"), body: nil, responseType: CacheNamespacesRefreshCreateResult.self)
+    /// Refresh namespace
+    public func cacheNamespacesRefresh(namespace: String) async throws -> CacheNamespacesRefreshResult? {
+        return try await client.post(ApiPaths.backendPath("/system/cache/namespaces/\(serializePathParameter(namespace, PathParameterSpec(name: "namespace", style: "simple", explode: false)))/refresh"), body: nil, responseType: CacheNamespacesRefreshResult.self)
     }
 
-    /// Retrieve
+    /// List overview
     public func cacheOverviewRetrieve() async throws -> CacheOverviewRetrieveResult? {
         return try await client.get(ApiPaths.backendPath("/system/cache/overview"), responseType: CacheOverviewRetrieveResult.self)
     }
 
-    /// Create
-    public func cacheRefreshCreate() async throws -> CacheRefreshCreateResult? {
-        return try await client.post(ApiPaths.backendPath("/system/cache/refresh"), body: nil, responseType: CacheRefreshCreateResult.self)
+    /// Refresh all
+    public func cacheRefresh() async throws -> CacheRefreshResult? {
+        return try await client.post(ApiPaths.backendPath("/system/cache/refresh"), body: nil, responseType: CacheRefreshResult.self)
     }
 
-    /// Retrieve
+    /// List chain policy
+    public func chainsPolicyRetrieve() async throws -> ChainsPolicyRetrieveResult? {
+        return try await client.get(ApiPaths.backendPath("/system/chains/policy"), responseType: ChainsPolicyRetrieveResult.self)
+    }
+
+    /// Update chain policy
+    public func chainsPolicyUpdate(body: ChainPolicyInput) async throws -> ChainsPolicyUpdateResult? {
+        return try await client.patch(ApiPaths.backendPath("/system/chains/policy"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: ChainsPolicyUpdateResult.self)
+    }
+
+    /// List API key chain policy
+    public func chainsPolicyApiKeyRetrieve(apiKeyId: String) async throws -> ChainsPolicyApiKeyRetrieveResult? {
+        return try await client.get(ApiPaths.backendPath("/system/chains/policy/keys/\(serializePathParameter(apiKeyId, PathParameterSpec(name: "apiKeyId", style: "simple", explode: false)))"), responseType: ChainsPolicyApiKeyRetrieveResult.self)
+    }
+
+    /// List cors settings
+    public func corsSettingsRetrieve(environment: String? = nil) async throws -> CorsSettingsRetrieveResult? {
+        let query = buildQueryString([
+            QueryParameterSpec(name: "environment", value: environment, style: "form", explode: true, allowReserved: false, contentType: nil)
+        ])
+        return try await client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/cors/settings"), query), responseType: CorsSettingsRetrieveResult.self)
+    }
+
+    /// Update cors settings
+    public func corsSettingsUpdate(body: AdminCorsSettingsUpdateRequest) async throws -> CorsSettingsUpdateResult? {
+        return try await client.patch(ApiPaths.backendPath("/system/cors/settings"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: CorsSettingsUpdateResult.self)
+    }
+
+    /// List dashboard data
     public func dashboardAdminOverviewRetrieve() async throws -> DashboardAdminOverviewRetrieveResult? {
         return try await client.get(ApiPaths.backendPath("/system/dashboard/admin/overview"), responseType: DashboardAdminOverviewRetrieveResult.self)
     }
 
-    /// List
-    public func firewallsRulesList() async throws -> FirewallsRulesListResult? {
-        return try await client.get(ApiPaths.backendPath("/system/firewalls/rules"), responseType: FirewallsRulesListResult.self)
+    /// List firewalls
+    public func firewallsRulesList(page: Int? = nil, pageSize: Int? = nil, q: String? = nil) async throws -> FirewallsRulesListResult? {
+        let query = buildQueryString([
+            QueryParameterSpec(name: "page", value: page, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "page_size", value: pageSize, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "q", value: q, style: "form", explode: true, allowReserved: false, contentType: nil)
+        ])
+        return try await client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/firewalls/rules"), query), responseType: FirewallsRulesListResult.self)
     }
 
-    /// Create
-    public func firewallsRulesCreate() async throws -> FirewallsRulesCreateResult? {
-        return try await client.post(ApiPaths.backendPath("/system/firewalls/rules"), body: nil, responseType: FirewallsRulesCreateResult.self)
+    /// Create firewall
+    public func firewallsRulesCreate(body: AdminFirewallRuleCreateRequest) async throws -> FirewallsRulesCreateResult? {
+        return try await client.post(ApiPaths.backendPath("/system/firewalls/rules"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: FirewallsRulesCreateResult.self)
     }
 
-    /// Delete
-    public func firewallsRulesDelete(ruleId: String) async throws -> FirewallsRulesDeleteResult? {
-        return try await client.delete(ApiPaths.backendPath("/system/firewalls/rules/\(serializePathParameter(ruleId, PathParameterSpec(name: "ruleId", style: "simple", explode: false)))"), responseType: FirewallsRulesDeleteResult.self)
+    /// Delete firewall
+    public func firewallsRulesDelete(ruleId: String) async throws -> Void {
+        _ = try await client.delete(ApiPaths.backendPath("/system/firewalls/rules/\(serializePathParameter(ruleId, PathParameterSpec(name: "ruleId", style: "simple", explode: false)))"))
     }
 
-    /// Retrieve
+    /// List installation status
     public func installationStatusRetrieve() async throws -> InstallationStatusRetrieveResult? {
         return try await client.get(ApiPaths.backendPath("/system/installation/status"), responseType: InstallationStatusRetrieveResult.self)
     }
 
-    /// List
-    public func marketingReferralStatsList() async throws -> MarketingReferralStatsListResult? {
-        return try await client.get(ApiPaths.backendPath("/system/marketing/referral_stats"), responseType: MarketingReferralStatsListResult.self)
+    /// List alerts
+    public func monitorAlertsList(page: Int? = nil, pageSize: Int? = nil, q: String? = nil) async throws -> MonitorAlertsListResult? {
+        let query = buildQueryString([
+            QueryParameterSpec(name: "page", value: page, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "page_size", value: pageSize, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "q", value: q, style: "form", explode: true, allowReserved: false, contentType: nil)
+        ])
+        return try await client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/monitor/alerts"), query), responseType: MonitorAlertsListResult.self)
     }
 
-    /// List
-    public func monitorAlertsList() async throws -> MonitorAlertsListResult? {
-        return try await client.get(ApiPaths.backendPath("/system/monitor/alerts"), responseType: MonitorAlertsListResult.self)
+    /// List nodes
+    public func monitorNodesList(page: Int? = nil, pageSize: Int? = nil, q: String? = nil) async throws -> MonitorNodesListResult? {
+        let query = buildQueryString([
+            QueryParameterSpec(name: "page", value: page, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "page_size", value: pageSize, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "q", value: q, style: "form", explode: true, allowReserved: false, contentType: nil)
+        ])
+        return try await client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/monitor/nodes"), query), responseType: MonitorNodesListResult.self)
     }
 
-    /// List
-    public func monitorNodesList() async throws -> MonitorNodesListResult? {
-        return try await client.get(ApiPaths.backendPath("/system/monitor/nodes"), responseType: MonitorNodesListResult.self)
+    /// List performance data
+    public func monitorPerformanceList(page: Int? = nil, pageSize: Int? = nil, q: String? = nil) async throws -> MonitorPerformanceListResult? {
+        let query = buildQueryString([
+            QueryParameterSpec(name: "page", value: page, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "page_size", value: pageSize, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "q", value: q, style: "form", explode: true, allowReserved: false, contentType: nil)
+        ])
+        return try await client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/monitor/performance"), query), responseType: MonitorPerformanceListResult.self)
     }
 
-    /// List
-    public func monitorPerformanceList() async throws -> MonitorPerformanceListResult? {
-        return try await client.get(ApiPaths.backendPath("/system/monitor/performance"), responseType: MonitorPerformanceListResult.self)
+    /// List token limits
+    public func rateLimitsApiKeysList(page: Int? = nil, pageSize: Int? = nil, q: String? = nil) async throws -> RateLimitsApiKeysListResult? {
+        let query = buildQueryString([
+            QueryParameterSpec(name: "page", value: page, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "page_size", value: pageSize, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "q", value: q, style: "form", explode: true, allowReserved: false, contentType: nil)
+        ])
+        return try await client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/rate_limits/api_keys"), query), responseType: RateLimitsApiKeysListResult.self)
     }
 
-    /// List
-    public func rateLimitsApiKeysList() async throws -> RateLimitsApiKeysListResult? {
-        return try await client.get(ApiPaths.backendPath("/system/rate_limits/api_keys"), responseType: RateLimitsApiKeysListResult.self)
+    /// Create token limit
+    public func rateLimitsApiKeysCreate(body: AdminTokenLimitCreateRequest) async throws -> RateLimitsApiKeysCreateResult? {
+        return try await client.post(ApiPaths.backendPath("/system/rate_limits/api_keys"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: RateLimitsApiKeysCreateResult.self)
     }
 
-    /// Create
-    public func rateLimitsApiKeysCreate() async throws -> RateLimitsApiKeysCreateResult? {
-        return try await client.post(ApiPaths.backendPath("/system/rate_limits/api_keys"), body: nil, responseType: RateLimitsApiKeysCreateResult.self)
+    /// List IP limits
+    public func rateLimitsIpList(page: Int? = nil, pageSize: Int? = nil, q: String? = nil) async throws -> RateLimitsIpListResult? {
+        let query = buildQueryString([
+            QueryParameterSpec(name: "page", value: page, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "page_size", value: pageSize, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "q", value: q, style: "form", explode: true, allowReserved: false, contentType: nil)
+        ])
+        return try await client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/rate_limits/ip"), query), responseType: RateLimitsIpListResult.self)
     }
 
-    /// List
-    public func rateLimitsIpList() async throws -> RateLimitsIpListResult? {
-        return try await client.get(ApiPaths.backendPath("/system/rate_limits/ip"), responseType: RateLimitsIpListResult.self)
+    /// Create IP limit
+    public func rateLimitsIpCreate(body: AdminIpLimitCreateRequest) async throws -> RateLimitsIpCreateResult? {
+        return try await client.post(ApiPaths.backendPath("/system/rate_limits/ip"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: RateLimitsIpCreateResult.self)
     }
 
-    /// Create
-    public func rateLimitsIpCreate() async throws -> RateLimitsIpCreateResult? {
-        return try await client.post(ApiPaths.backendPath("/system/rate_limits/ip"), body: nil, responseType: RateLimitsIpCreateResult.self)
+    /// List model limits
+    public func rateLimitsModelsList(page: Int? = nil, pageSize: Int? = nil, q: String? = nil) async throws -> RateLimitsModelsListResult? {
+        let query = buildQueryString([
+            QueryParameterSpec(name: "page", value: page, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "page_size", value: pageSize, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "q", value: q, style: "form", explode: true, allowReserved: false, contentType: nil)
+        ])
+        return try await client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/rate_limits/models"), query), responseType: RateLimitsModelsListResult.self)
     }
 
-    /// List
-    public func rateLimitsModelsList() async throws -> RateLimitsModelsListResult? {
-        return try await client.get(ApiPaths.backendPath("/system/rate_limits/models"), responseType: RateLimitsModelsListResult.self)
+    /// Create model limit
+    public func rateLimitsModelsCreate(body: AdminModelLimitCreateRequest) async throws -> RateLimitsModelsCreateResult? {
+        return try await client.post(ApiPaths.backendPath("/system/rate_limits/models"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: RateLimitsModelsCreateResult.self)
     }
 
-    /// Create
-    public func rateLimitsModelsCreate() async throws -> RateLimitsModelsCreateResult? {
-        return try await client.post(ApiPaths.backendPath("/system/rate_limits/models"), body: nil, responseType: RateLimitsModelsCreateResult.self)
+    /// Summarize seat logs
+    public func recordsSummary(seatId: String, user: String? = nil, enterpriseOrderId: String? = nil) async throws -> RecordsSummaryResult? {
+        let query = buildQueryString([
+            QueryParameterSpec(name: "user", value: user, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "seat_id", value: seatId, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "enterprise_order_id", value: enterpriseOrderId, style: "form", explode: true, allowReserved: false, contentType: nil)
+        ])
+        return try await client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/records/summary"), query), responseType: RecordsSummaryResult.self)
     }
 
-    /// List
-    public func recordsList() async throws -> RecordsListResult? {
-        return try await client.get(ApiPaths.backendPath("/system/records"), responseType: RecordsListResult.self)
+    /// List logs
+    public func recordsList(cursor: String? = nil, pageSize: Int? = nil, user: String? = nil, token: String? = nil, model: String? = nil, seatId: String? = nil, enterpriseOrderId: String? = nil) async throws -> RecordsListResult? {
+        let query = buildQueryString([
+            QueryParameterSpec(name: "cursor", value: cursor, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "page_size", value: pageSize, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "user", value: user, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "token", value: token, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "model", value: model, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "seat_id", value: seatId, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "enterprise_order_id", value: enterpriseOrderId, style: "form", explode: true, allowReserved: false, contentType: nil)
+        ])
+        return try await client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/records"), query), responseType: RecordsListResult.self)
     }
 
-    /// Retrieve
+    /// List settings
     public func runtimeRegionSettingsRetrieve() async throws -> RuntimeRegionSettingsRetrieveResult? {
         return try await client.get(ApiPaths.backendPath("/system/runtime_region/settings"), responseType: RuntimeRegionSettingsRetrieveResult.self)
     }
 
-    /// Update
-    public func runtimeRegionSettingsUpdate() async throws -> RuntimeRegionSettingsUpdateResult? {
-        return try await client.patch(ApiPaths.backendPath("/system/runtime_region/settings"), body: nil, responseType: RuntimeRegionSettingsUpdateResult.self)
+    /// Update settings
+    public func runtimeRegionSettingsUpdate(body: AdminRuntimeRegionSettingsUpdateRequest) async throws -> RuntimeRegionSettingsUpdateResult? {
+        return try await client.patch(ApiPaths.backendPath("/system/runtime_region/settings"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: RuntimeRegionSettingsUpdateResult.self)
     }
 
-    /// List
-    public func serviceNodesList() async throws -> ServiceNodesListResult? {
-        return try await client.get(ApiPaths.backendPath("/system/service_nodes"), responseType: ServiceNodesListResult.self)
+    /// List nodes
+    public func serviceNodesList(q: String? = nil, status: String? = nil, page: Int? = nil, pageSize: Int? = nil) async throws -> ServiceNodesListResult? {
+        let query = buildQueryString([
+            QueryParameterSpec(name: "q", value: q, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "status", value: status, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "page", value: page, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "page_size", value: pageSize, style: "form", explode: true, allowReserved: false, contentType: nil)
+        ])
+        return try await client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/service_nodes"), query), responseType: ServiceNodesListResult.self)
     }
 
-    /// Create
-    public func serviceNodesCreate() async throws -> ServiceNodesCreateResult? {
-        return try await client.post(ApiPaths.backendPath("/system/service_nodes"), body: nil, responseType: ServiceNodesCreateResult.self)
+    /// Create node
+    public func serviceNodesCreate(body: AdminServiceNodeCreateRequest) async throws -> ServiceNodesCreateResult? {
+        return try await client.post(ApiPaths.backendPath("/system/service_nodes"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: ServiceNodesCreateResult.self)
     }
 
-    /// Delete
-    public func serviceNodesDelete(nodeId: String) async throws -> ServiceNodesDeleteResult? {
-        return try await client.delete(ApiPaths.backendPath("/system/service_nodes/\(serializePathParameter(nodeId, PathParameterSpec(name: "nodeId", style: "simple", explode: false)))"), responseType: ServiceNodesDeleteResult.self)
+    /// Delete node
+    public func serviceNodesDelete(nodeId: String) async throws -> Void {
+        _ = try await client.delete(ApiPaths.backendPath("/system/service_nodes/\(serializePathParameter(nodeId, PathParameterSpec(name: "nodeId", style: "simple", explode: false)))"))
     }
 
-    /// Update
-    public func serviceNodesUpdate(nodeId: String) async throws -> ServiceNodesUpdateResult? {
-        return try await client.put(ApiPaths.backendPath("/system/service_nodes/\(serializePathParameter(nodeId, PathParameterSpec(name: "nodeId", style: "simple", explode: false)))"), body: nil, responseType: ServiceNodesUpdateResult.self)
+    /// Update node
+    public func serviceNodesUpdate(nodeId: String, body: AdminServiceNodeUpdateRequest) async throws -> ServiceNodesUpdateResult? {
+        return try await client.put(ApiPaths.backendPath("/system/service_nodes/\(serializePathParameter(nodeId, PathParameterSpec(name: "nodeId", style: "simple", explode: false)))"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: ServiceNodesUpdateResult.self)
     }
 
-    /// Update
-    public func serviceNodesStatusUpdate(nodeId: String) async throws -> ServiceNodesStatusUpdateResult? {
-        return try await client.put(ApiPaths.backendPath("/system/service_nodes/\(serializePathParameter(nodeId, PathParameterSpec(name: "nodeId", style: "simple", explode: false)))/status"), body: nil, responseType: ServiceNodesStatusUpdateResult.self)
+    /// Update node status
+    public func serviceNodesStatusUpdate(nodeId: String, body: AdminServiceNodeStatusUpdateRequest) async throws -> ServiceNodesStatusUpdateResult? {
+        return try await client.put(ApiPaths.backendPath("/system/service_nodes/\(serializePathParameter(nodeId, PathParameterSpec(name: "nodeId", style: "simple", explode: false)))/status"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: ServiceNodesStatusUpdateResult.self)
     }
 
-    /// Create
-    public func shopsCreate() async throws -> ShopsCreateResult? {
-        return try await client.post(ApiPaths.backendPath("/system/shops"), body: nil, responseType: ShopsCreateResult.self)
-    }
-
-    /// Update
-    public func shopsUpdate(shopId: String) async throws -> ShopsUpdateResult? {
-        return try await client.patch(ApiPaths.backendPath("/system/shops/\(serializePathParameter(shopId, PathParameterSpec(name: "shopId", style: "simple", explode: false)))"), body: nil, responseType: ShopsUpdateResult.self)
-    }
-
-    /// Approve
-    public func shopsApprove(shopId: String) async throws -> ShopsApproveResult? {
-        return try await client.post(ApiPaths.backendPath("/system/shops/\(serializePathParameter(shopId, PathParameterSpec(name: "shopId", style: "simple", explode: false)))/approve"), body: nil, responseType: ShopsApproveResult.self)
-    }
-
-    /// Upsert
-    public func shopsBrandAuthorizationsUpsert(shopId: String) async throws -> ShopsBrandAuthorizationsUpsertResult? {
-        return try await client.put(ApiPaths.backendPath("/system/shops/\(serializePathParameter(shopId, PathParameterSpec(name: "shopId", style: "simple", explode: false)))/brand_authorizations"), body: nil, responseType: ShopsBrandAuthorizationsUpsertResult.self)
-    }
-
-    /// Update
-    public func shopsBusinessHoursUpdate(shopId: String) async throws -> ShopsBusinessHoursUpdateResult? {
-        return try await client.patch(ApiPaths.backendPath("/system/shops/\(serializePathParameter(shopId, PathParameterSpec(name: "shopId", style: "simple", explode: false)))/business_hours"), body: nil, responseType: ShopsBusinessHoursUpdateResult.self)
-    }
-
-    /// Upsert
-    public func shopsCategoryBindingsUpsert(shopId: String) async throws -> ShopsCategoryBindingsUpsertResult? {
-        return try await client.put(ApiPaths.backendPath("/system/shops/\(serializePathParameter(shopId, PathParameterSpec(name: "shopId", style: "simple", explode: false)))/category_bindings"), body: nil, responseType: ShopsCategoryBindingsUpsertResult.self)
-    }
-
-    /// Create
-    public func shopsChannelsCreate(shopId: String) async throws -> ShopsChannelsCreateResult? {
-        return try await client.post(ApiPaths.backendPath("/system/shops/\(serializePathParameter(shopId, PathParameterSpec(name: "shopId", style: "simple", explode: false)))/channels"), body: nil, responseType: ShopsChannelsCreateResult.self)
-    }
-
-    /// Update
-    public func shopsChannelsUpdate(shopId: String, channelId: String) async throws -> ShopsChannelsUpdateResult? {
-        return try await client.patch(ApiPaths.backendPath("/system/shops/\(serializePathParameter(shopId, PathParameterSpec(name: "shopId", style: "simple", explode: false)))/channels/\(serializePathParameter(channelId, PathParameterSpec(name: "channelId", style: "simple", explode: false)))"), body: nil, responseType: ShopsChannelsUpdateResult.self)
-    }
-
-    /// Close
-    public func shopsClose(shopId: String) async throws -> ShopsCloseResult? {
-        return try await client.post(ApiPaths.backendPath("/system/shops/\(serializePathParameter(shopId, PathParameterSpec(name: "shopId", style: "simple", explode: false)))/close"), body: nil, responseType: ShopsCloseResult.self)
-    }
-
-    /// Upsert
-    public func shopsCustomerServicesUpsert(shopId: String) async throws -> ShopsCustomerServicesUpsertResult? {
-        return try await client.put(ApiPaths.backendPath("/system/shops/\(serializePathParameter(shopId, PathParameterSpec(name: "shopId", style: "simple", explode: false)))/customer_services"), body: nil, responseType: ShopsCustomerServicesUpsertResult.self)
-    }
-
-    /// Update
-    public func shopsDepositAccountUpdate(shopId: String) async throws -> ShopsDepositAccountUpdateResult? {
-        return try await client.patch(ApiPaths.backendPath("/system/shops/\(serializePathParameter(shopId, PathParameterSpec(name: "shopId", style: "simple", explode: false)))/deposit_account"), body: nil, responseType: ShopsDepositAccountUpdateResult.self)
-    }
-
-    /// Review
-    public func shopsDepositAccountReview(shopId: String) async throws -> ShopsDepositAccountReviewResult? {
-        return try await client.post(ApiPaths.backendPath("/system/shops/\(serializePathParameter(shopId, PathParameterSpec(name: "shopId", style: "simple", explode: false)))/deposit_account/review"), body: nil, responseType: ShopsDepositAccountReviewResult.self)
-    }
-
-    /// Update
-    public func shopsFulfillmentProfileUpdate(shopId: String) async throws -> ShopsFulfillmentProfileUpdateResult? {
-        return try await client.patch(ApiPaths.backendPath("/system/shops/\(serializePathParameter(shopId, PathParameterSpec(name: "shopId", style: "simple", explode: false)))/fulfillment_profile"), body: nil, responseType: ShopsFulfillmentProfileUpdateResult.self)
-    }
-
-    /// Create
-    public func shopsPoliciesCreate(shopId: String) async throws -> ShopsPoliciesCreateResult? {
-        return try await client.post(ApiPaths.backendPath("/system/shops/\(serializePathParameter(shopId, PathParameterSpec(name: "shopId", style: "simple", explode: false)))/policies"), body: nil, responseType: ShopsPoliciesCreateResult.self)
-    }
-
-    /// Update
-    public func shopsPoliciesUpdate(shopId: String, policyId: String) async throws -> ShopsPoliciesUpdateResult? {
-        return try await client.patch(ApiPaths.backendPath("/system/shops/\(serializePathParameter(shopId, PathParameterSpec(name: "shopId", style: "simple", explode: false)))/policies/\(serializePathParameter(policyId, PathParameterSpec(name: "policyId", style: "simple", explode: false)))"), body: nil, responseType: ShopsPoliciesUpdateResult.self)
-    }
-
-    /// Upsert
-    public func shopsQualificationsUpsert(shopId: String) async throws -> ShopsQualificationsUpsertResult? {
-        return try await client.put(ApiPaths.backendPath("/system/shops/\(serializePathParameter(shopId, PathParameterSpec(name: "shopId", style: "simple", explode: false)))/qualifications"), body: nil, responseType: ShopsQualificationsUpsertResult.self)
-    }
-
-    /// Reject
-    public func shopsReject(shopId: String) async throws -> ShopsRejectResult? {
-        return try await client.post(ApiPaths.backendPath("/system/shops/\(serializePathParameter(shopId, PathParameterSpec(name: "shopId", style: "simple", explode: false)))/reject"), body: nil, responseType: ShopsRejectResult.self)
-    }
-
-    /// Resume
-    public func shopsResume(shopId: String) async throws -> ShopsResumeResult? {
-        return try await client.post(ApiPaths.backendPath("/system/shops/\(serializePathParameter(shopId, PathParameterSpec(name: "shopId", style: "simple", explode: false)))/resume"), body: nil, responseType: ShopsResumeResult.self)
-    }
-
-    /// Upsert
-    public func shopsReturnAddressesUpsert(shopId: String) async throws -> ShopsReturnAddressesUpsertResult? {
-        return try await client.put(ApiPaths.backendPath("/system/shops/\(serializePathParameter(shopId, PathParameterSpec(name: "shopId", style: "simple", explode: false)))/return_addresses"), body: nil, responseType: ShopsReturnAddressesUpsertResult.self)
-    }
-
-    /// Create
-    public func shopsRiskSignalsCreate(shopId: String) async throws -> ShopsRiskSignalsCreateResult? {
-        return try await client.post(ApiPaths.backendPath("/system/shops/\(serializePathParameter(shopId, PathParameterSpec(name: "shopId", style: "simple", explode: false)))/risk_signals"), body: nil, responseType: ShopsRiskSignalsCreateResult.self)
-    }
-
-    /// Resolve
-    public func shopsRiskSignalsResolve(shopId: String, riskSignalId: String) async throws -> ShopsRiskSignalsResolveResult? {
-        return try await client.post(ApiPaths.backendPath("/system/shops/\(serializePathParameter(shopId, PathParameterSpec(name: "shopId", style: "simple", explode: false)))/risk_signals/\(serializePathParameter(riskSignalId, PathParameterSpec(name: "riskSignalId", style: "simple", explode: false)))/resolve"), body: nil, responseType: ShopsRiskSignalsResolveResult.self)
-    }
-
-    /// Create
-    public func shopsServiceAreasCreate(shopId: String) async throws -> ShopsServiceAreasCreateResult? {
-        return try await client.post(ApiPaths.backendPath("/system/shops/\(serializePathParameter(shopId, PathParameterSpec(name: "shopId", style: "simple", explode: false)))/service_areas"), body: nil, responseType: ShopsServiceAreasCreateResult.self)
-    }
-
-    /// Update
-    public func shopsServiceAreasUpdate(shopId: String, serviceAreaId: String) async throws -> ShopsServiceAreasUpdateResult? {
-        return try await client.patch(ApiPaths.backendPath("/system/shops/\(serializePathParameter(shopId, PathParameterSpec(name: "shopId", style: "simple", explode: false)))/service_areas/\(serializePathParameter(serviceAreaId, PathParameterSpec(name: "serviceAreaId", style: "simple", explode: false)))"), body: nil, responseType: ShopsServiceAreasUpdateResult.self)
-    }
-
-    /// Update
-    public func shopsSettlementProfileUpdate(shopId: String) async throws -> ShopsSettlementProfileUpdateResult? {
-        return try await client.patch(ApiPaths.backendPath("/system/shops/\(serializePathParameter(shopId, PathParameterSpec(name: "shopId", style: "simple", explode: false)))/settlement_profile"), body: nil, responseType: ShopsSettlementProfileUpdateResult.self)
-    }
-
-    /// Approve
-    public func shopsSettlementProfileApprove(shopId: String) async throws -> ShopsSettlementProfileApproveResult? {
-        return try await client.post(ApiPaths.backendPath("/system/shops/\(serializePathParameter(shopId, PathParameterSpec(name: "shopId", style: "simple", explode: false)))/settlement_profile/approve"), body: nil, responseType: ShopsSettlementProfileApproveResult.self)
-    }
-
-    /// Reject
-    public func shopsSettlementProfileReject(shopId: String) async throws -> ShopsSettlementProfileRejectResult? {
-        return try await client.post(ApiPaths.backendPath("/system/shops/\(serializePathParameter(shopId, PathParameterSpec(name: "shopId", style: "simple", explode: false)))/settlement_profile/reject"), body: nil, responseType: ShopsSettlementProfileRejectResult.self)
-    }
-
-    /// Upsert
-    public func shopsShippingTemplatesUpsert(shopId: String) async throws -> ShopsShippingTemplatesUpsertResult? {
-        return try await client.put(ApiPaths.backendPath("/system/shops/\(serializePathParameter(shopId, PathParameterSpec(name: "shopId", style: "simple", explode: false)))/shipping_templates"), body: nil, responseType: ShopsShippingTemplatesUpsertResult.self)
-    }
-
-    /// Create review
-    public func shopsSubmitReview(shopId: String) async throws -> ShopsSubmitReviewResult? {
-        return try await client.post(ApiPaths.backendPath("/system/shops/\(serializePathParameter(shopId, PathParameterSpec(name: "shopId", style: "simple", explode: false)))/submit_review"), body: nil, responseType: ShopsSubmitReviewResult.self)
-    }
-
-    /// Suspend
-    public func shopsSuspend(shopId: String) async throws -> ShopsSuspendResult? {
-        return try await client.post(ApiPaths.backendPath("/system/shops/\(serializePathParameter(shopId, PathParameterSpec(name: "shopId", style: "simple", explode: false)))/suspend"), body: nil, responseType: ShopsSuspendResult.self)
-    }
-
-    /// Update
-    public func shopsVerificationsUpdate(shopId: String, verificationId: String) async throws -> ShopsVerificationsUpdateResult? {
-        return try await client.patch(ApiPaths.backendPath("/system/shops/\(serializePathParameter(shopId, PathParameterSpec(name: "shopId", style: "simple", explode: false)))/verifications/\(serializePathParameter(verificationId, PathParameterSpec(name: "verificationId", style: "simple", explode: false)))"), body: nil, responseType: ShopsVerificationsUpdateResult.self)
-    }
-
-    /// Retrieve
+    /// List settings
     public func siteSettingsRetrieve() async throws -> SiteSettingsRetrieveResult? {
         return try await client.get(ApiPaths.backendPath("/system/site/settings"), responseType: SiteSettingsRetrieveResult.self)
     }
 
-    /// Update
-    public func siteSettingsUpdate() async throws -> SiteSettingsUpdateResult? {
-        return try await client.patch(ApiPaths.backendPath("/system/site/settings"), body: nil, responseType: SiteSettingsUpdateResult.self)
+    /// Update settings
+    public func siteSettingsUpdate(body: AdminSiteSettingsUpdateRequest) async throws -> SiteSettingsUpdateResult? {
+        return try await client.patch(ApiPaths.backendPath("/system/site/settings"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: SiteSettingsUpdateResult.self)
     }
 
     private struct PathParameterSpec {

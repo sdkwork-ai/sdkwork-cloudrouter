@@ -22,7 +22,7 @@ client.set_auth_token("your-auth-token")
 client.set_access_token("your-access-token")
 
 # Use the SDK
-result = client.ai.channel_groups.list()
+result = client.ai.plugin_categories.list()
 ```
 
 ## Authentication
@@ -49,41 +49,92 @@ client.set_header('X-Custom-Header', 'value')
 ## API Modules
 
 - `client.ai` - ai API
-- `client.integration` - integration API
-- `client.sites` - sites API
+- `client.billing` - billing API
 - `client.system` - system API
+- `client.payments` - payments API
+- `client.pricing` - pricing API
+- `client.recharges` - recharges API
+- `client.storage` - storage API
 
 ## Usage Examples
 
 ### ai
 
 ```python
-# List
-result = client.ai.channel_groups.list()
+# List plugin categories
+result = client.ai.plugin_categories.list()
 print(result)
 ```
 
-### integration
+### billing
 
 ```python
-# List
-result = client.integration.channels.list()
-print(result)
-```
-
-### sites
-
-```python
-# List
-result = client.sites.site_catalog.list()
+# List recharge records
+params = {
+    'page': 1,
+    'page_size': 2,
+}
+result = client.billing.recharge_records.list(params)
 print(result)
 ```
 
 ### system
 
 ```python
+# List overview
+result = client.system.overview.retrieve()
+print(result)
+```
+
+### payments
+
+```python
+# Backend payments providers list
+params = {
+    'page': 1,
+    'page_size': 2,
+    'status': 'active',
+    'provider_code': 'wechat_pay',
+}
+result = client.payments.providers.list(params)
+print(result)
+```
+
+### pricing
+
+```python
+# List pricing default regions
+params = {
+    'q': 'q',
+    'page': 2,
+    'page_size': 3,
+}
+result = client.pricing.default_regions.list(params)
+print(result)
+```
+
+### recharges
+
+```python
 # Retrieve
-result = client.system.auth.settings.retrieve()
+result = client.recharges.settings.retrieve()
+print(result)
+```
+
+### storage
+
+```python
+# Backend storage default buckets list
+params = {
+    'cursor': 'cursor',
+    'page_size': 2,
+    'status': 'status',
+    'logical_scope': 'logical_scope',
+    'scope_type': 'scope_type',
+    'scope_id': 'scope_id',
+    'run_type': 'run_type',
+}
+result = client.storage.default_buckets.list(params)
 print(result)
 ```
 
@@ -91,7 +142,7 @@ print(result)
 
 ```python
 try:
-    client.ai.channel_groups.list()
+    client.ai.plugin_categories.list()
 except Exception as error:
     print(f"Error: {error}")
 ```
