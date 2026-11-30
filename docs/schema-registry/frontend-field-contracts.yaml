@@ -11559,6 +11559,8 @@ frontend_operations:
               additionalProperties: false
               name: AdminRecordLogItem
               properties:
+                attribution:
+                  $ref: '#/components/schemas/UsageAttributionView'
                 baseInputPrice: {pattern: '^[0-9]+(?:\.[0-9]{1,6})?$', type: string}
                 baseOutputPrice: {pattern: '^[0-9]+(?:\.[0-9]{1,6})?$', type: string}
                 cacheReadPrice: {pattern: '^[0-9]+(?:\.[0-9]{1,6})?$', type: string}
@@ -11602,10 +11604,11 @@ frontend_operations:
                   type: string
                   x-sdkwork-int64-string: true
                   x-sdkwork-rust-type: i64
+                pointsPerUnit: { maxLength: 32, type: string }
                 providerNativeModel: { maxLength: 256, type: string }
                 reasoningEffort: { maxLength: 64, type: string }
                 regionCode: { maxLength: 128, type: string }
-                requestId: { maxLength: 128, type: string }
+                gatewayRequestId: { maxLength: 128, type: string }
                 requestedModelCatalogKey: { maxLength: 256, type: string }
                 status: { enum: [success, error], type: string }
                 time: { maxLength: 64, type: string }
@@ -11616,8 +11619,8 @@ frontend_operations:
                 unitSize: {pattern: '^[0-9]+(?:\.[0-9]{1,6})?$', type: string}
                 user: { maxLength: 320, type: string }
                 userAgent: { maxLength: 2048, type: string }
-              required: [id, user, requestId, time, tokenName, group, type, model, providerNativeModel, requestedModelCatalogKey, regionCode, status, httpStatus, httpMethod, errorCode, errorType, errorMessage, totalTime, ttft, isStream, inputTokens,
-                cacheReadTokens, outputTokens, cost, currency, multiplier, baseInputPrice, baseOutputPrice, cacheReadPrice, unitSize, path, points, reasoningEffort, ip, userAgent]
+              required: [id, user, gatewayRequestId, time, tokenName, group, type, model, providerNativeModel, requestedModelCatalogKey, regionCode, status, httpStatus, httpMethod, errorCode, errorType, errorMessage, totalTime, ttft, isStream, inputTokens,
+                cacheReadTokens, outputTokens, cost, currency, multiplier, baseInputPrice, baseOutputPrice, cacheReadPrice, unitSize, path, points, pointsPerUnit, reasoningEffort, ip, userAgent, attribution]
               type: object
             type: array
           pageInfo:
@@ -11643,10 +11646,10 @@ frontend_operations:
         schema: { type: string, maxLength: 128 }
       - name: seat_id
         description: Attributed enterprise seat filter.
-        schema: { type: string, maxLength: 128 }
+        schema: { type: string, maxLength: 64 }
       - name: enterprise_order_id
         description: Enterprise authorization order filter.
-        schema: { type: string, maxLength: 128 }
+        schema: { type: string, maxLength: 64 }
   - route: /admin/record
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-record/src/recordService.ts
     operation: fetchSeatSummary
@@ -11696,11 +11699,13 @@ frontend_operations:
             x-sdkwork-int64-string: true
           points: { pattern: '^[0-9]+(?:\.[0-9]{1,12})?$', type: string }
           requestCount:
+            description: resolvedSeatRequestCount plus unresolvedSeatRequestCount; token, point, and cost totals remain seat-only.
             format: int64
             pattern: ^[0-9]+$
             type: string
             x-sdkwork-int64-string: true
           resolvedSeatRequestCount:
+            description: Requests attributed to this exact seat.
             format: int64
             pattern: ^[0-9]+$
             type: string
@@ -11712,6 +11717,7 @@ frontend_operations:
             type: string
             x-sdkwork-int64-string: true
           unresolvedSeatRequestCount:
+            description: Requests in the same tenant/authorization organization, from the seat's user and enterprise order (when provided), inside the seat's first..last request window whose seat attribution is not resolved.
             format: int64
             pattern: ^[0-9]+$
             type: string
@@ -11726,10 +11732,10 @@ frontend_operations:
       - name: seat_id
         description: Attributed enterprise seat the summary is scoped to.
         required: true
-        schema: { type: string, maxLength: 128 }
+        schema: { type: string, maxLength: 64 }
       - name: enterprise_order_id
         description: Enterprise authorization order filter.
-        schema: { type: string, maxLength: 128 }
+        schema: { type: string, maxLength: 64 }
   - route: /admin/runtime-region
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-runtime-region/src/runtimeRegionService.ts
     operation: fetchSettings

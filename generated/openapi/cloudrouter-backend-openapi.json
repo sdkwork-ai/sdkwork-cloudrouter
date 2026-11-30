@@ -2614,6 +2614,14 @@
         "additionalProperties": false,
         "description": "Admin record log item schema exposed by Cloud Router.",
         "properties": {
+          "attribution": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UsageAttributionView"
+              }
+            ],
+            "description": "Attribution field on admin record log item."
+          },
           "baseInputPrice": {
             "description": "Base input price field on admin record log item.",
             "pattern": "^[0-9]+(?:\\.[0-9]{1,6})?$",
@@ -2659,6 +2667,11 @@
           },
           "errorType": {
             "description": "Error type field on admin record log item.",
+            "maxLength": 128,
+            "type": "string"
+          },
+          "gatewayRequestId": {
+            "description": "Gateway request id field on admin record log item.",
             "maxLength": 128,
             "type": "string"
           },
@@ -2750,6 +2763,11 @@
             "x-sdkwork-int64-string": true,
             "x-sdkwork-rust-type": "i64"
           },
+          "pointsPerUnit": {
+            "description": "Points per unit field on admin record log item.",
+            "maxLength": 32,
+            "type": "string"
+          },
           "providerNativeModel": {
             "description": "Provider native model field on admin record log item.",
             "maxLength": 256,
@@ -2822,6 +2840,7 @@
         "required": [
           "id",
           "user",
+          "gatewayRequestId",
           "time",
           "tokenName",
           "group",
@@ -2851,9 +2870,11 @@
           "unitSize",
           "path",
           "points",
+          "pointsPerUnit",
           "reasoningEffort",
           "ip",
-          "userAgent"
+          "userAgent",
+          "attribution"
         ],
         "type": "object"
       },
@@ -2958,7 +2979,7 @@
             "type": "string"
           },
           "requestCount": {
-            "description": "Request count field on admin record summary.",
+            "description": "resolvedSeatRequestCount plus unresolvedSeatRequestCount; token, point, and cost totals remain seat-only.",
             "format": "int64",
             "pattern": "^[0-9]+$",
             "type": "string",
@@ -2966,7 +2987,7 @@
             "x-sdkwork-rust-type": "i64"
           },
           "resolvedSeatRequestCount": {
-            "description": "Resolved seat request count field on admin record summary.",
+            "description": "Requests attributed to this exact seat.",
             "format": "int64",
             "pattern": "^[0-9]+$",
             "type": "string",
@@ -2987,7 +3008,7 @@
             "x-sdkwork-rust-type": "i64"
           },
           "unresolvedSeatRequestCount": {
-            "description": "Unresolved seat request count field on admin record summary.",
+            "description": "Requests in the same tenant/authorization organization, from the seat's user and enterprise order (when provided), inside the seat's first..last request window whose seat attribution is not resolved.",
             "format": "int64",
             "pattern": "^[0-9]+$",
             "type": "string",
@@ -19998,6 +20019,150 @@
         ],
         "description": "Upstream suppliers update result schema exposed by Cloud Router.",
         "x-operation-id": "upstreamSuppliers.update"
+      },
+      "UsageAttributionView": {
+        "additionalProperties": false,
+        "description": "Immutable request-time usage attribution for one request log row. Nullable references stay unknown for legacy rows instead of being inferred.",
+        "properties": {
+          "applicationId": {
+            "description": "IAM application the request was attributed to.",
+            "nullable": true,
+            "type": "string"
+          },
+          "authorizationOrganizationId": {
+            "description": "Organization that authorized the request.",
+            "nullable": true,
+            "type": "string"
+          },
+          "authorizationOrganizationNameSnapshot": {
+            "description": "Authorization organization name captured when the request completed.",
+            "nullable": true,
+            "type": "string"
+          },
+          "billingOrganizationId": {
+            "description": "Organization charged for the request.",
+            "nullable": true,
+            "type": "string"
+          },
+          "billingOrganizationNameSnapshot": {
+            "description": "Billing organization name captured when the request completed.",
+            "nullable": true,
+            "type": "string"
+          },
+          "billingWalletId": {
+            "description": "Verified billing wallet reference.",
+            "nullable": true,
+            "type": "string"
+          },
+          "commerceOrderId": {
+            "description": "Verified commerce order reference.",
+            "nullable": true,
+            "type": "string"
+          },
+          "commercePaymentId": {
+            "description": "Verified commerce payment reference.",
+            "nullable": true,
+            "type": "string"
+          },
+          "commerceSubscriptionId": {
+            "description": "Verified commerce subscription reference.",
+            "nullable": true,
+            "type": "string"
+          },
+          "enterpriseOrderId": {
+            "description": "IAM enterprise authorization order the request was attributed to.",
+            "nullable": true,
+            "type": "string"
+          },
+          "enterpriseOrderNo": {
+            "description": "Human-readable enterprise authorization order number snapshot.",
+            "nullable": true,
+            "type": "string"
+          },
+          "reasonCode": {
+            "description": "Why attribution resolved the way it did.",
+            "nullable": true,
+            "type": "string"
+          },
+          "resolvedAtEpochMillis": {
+            "description": "Epoch milliseconds when attribution resolved.",
+            "nullable": true,
+            "type": "string"
+          },
+          "seatAllocationMethod": {
+            "description": "How the seat was allocated: manual, department_auto, or department_login.",
+            "nullable": true,
+            "type": "string"
+          },
+          "seatAssignedAtEpochMillis": {
+            "description": "Epoch milliseconds when the seat was assigned.",
+            "nullable": true,
+            "type": "string"
+          },
+          "seatId": {
+            "description": "IAM enterprise seat the request was attributed to; null when seat attribution is not resolved.",
+            "nullable": true,
+            "type": "string"
+          },
+          "seatNameSnapshot": {
+            "description": "Seat name captured when the request completed.",
+            "nullable": true,
+            "type": "string"
+          },
+          "seatPolicyId": {
+            "description": "Seat allocation policy that produced the attribution.",
+            "nullable": true,
+            "type": "string"
+          },
+          "seatStatus": {
+            "description": "Seat attribution resolution status.",
+            "enum": [
+              "resolved",
+              "unresolved",
+              "not_applicable",
+              "legacy_unresolved"
+            ],
+            "type": "string"
+          },
+          "snapshot": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "description": "Bounded JSON attribution snapshot captured at request completion.",
+            "nullable": true,
+            "type": "object"
+          },
+          "status": {
+            "description": "Usage attribution resolution status.",
+            "enum": [
+              "resolved",
+              "unresolved",
+              "not_applicable",
+              "legacy_unresolved"
+            ],
+            "type": "string"
+          },
+          "tenantId": {
+            "description": "Cloud Router tenant that recorded the usage.",
+            "nullable": true,
+            "type": "string"
+          },
+          "userId": {
+            "description": "Cloud Router user that issued the request.",
+            "nullable": true,
+            "type": "string"
+          },
+          "userNameSnapshot": {
+            "description": "User display name captured when the request completed.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "seatStatus"
+        ],
+        "type": "object"
       },
       "VerifyUpstreamAccountRequest": {
         "additionalProperties": false,
@@ -39577,7 +39742,7 @@
             "name": "seat_id",
             "required": false,
             "schema": {
-              "maxLength": 128,
+              "maxLength": 64,
               "type": "string"
             }
           },
@@ -39587,7 +39752,7 @@
             "name": "enterprise_order_id",
             "required": false,
             "schema": {
-              "maxLength": 128,
+              "maxLength": 64,
               "type": "string"
             }
           }
@@ -39698,7 +39863,7 @@
             "name": "seat_id",
             "required": true,
             "schema": {
-              "maxLength": 128,
+              "maxLength": 64,
               "type": "string"
             }
           },
@@ -39708,7 +39873,7 @@
             "name": "enterprise_order_id",
             "required": false,
             "schema": {
-              "maxLength": 128,
+              "maxLength": 64,
               "type": "string"
             }
           }

@@ -18928,7 +18928,7 @@
           "name": "seat_id",
           "required": false,
           "schema": {
-            "maxLength": 128,
+            "maxLength": 64,
             "type": "string"
           }
         },
@@ -18938,7 +18938,7 @@
           "name": "enterprise_order_id",
           "required": false,
           "schema": {
-            "maxLength": 128,
+            "maxLength": 64,
             "type": "string"
           }
         }
@@ -18962,6 +18962,9 @@
                 "additionalProperties": false,
                 "name": "AdminRecordLogItem",
                 "properties": {
+                  "attribution": {
+                    "$ref": "#/components/schemas/UsageAttributionView"
+                  },
                   "baseInputPrice": {
                     "pattern": "^[0-9]+(?:\\.[0-9]{1,6})?$",
                     "type": "string"
@@ -18998,6 +19001,10 @@
                     "type": "string"
                   },
                   "errorType": {
+                    "maxLength": 128,
+                    "type": "string"
+                  },
+                  "gatewayRequestId": {
                     "maxLength": 128,
                     "type": "string"
                   },
@@ -19075,6 +19082,10 @@
                     "x-sdkwork-int64-string": true,
                     "x-sdkwork-rust-type": "i64"
                   },
+                  "pointsPerUnit": {
+                    "maxLength": 32,
+                    "type": "string"
+                  },
                   "providerNativeModel": {
                     "maxLength": 256,
                     "type": "string"
@@ -19084,10 +19095,6 @@
                     "type": "string"
                   },
                   "regionCode": {
-                    "maxLength": 128,
-                    "type": "string"
-                  },
-                  "requestId": {
                     "maxLength": 128,
                     "type": "string"
                   },
@@ -19138,7 +19145,7 @@
                 "required": [
                   "id",
                   "user",
-                  "requestId",
+                  "gatewayRequestId",
                   "time",
                   "tokenName",
                   "group",
@@ -19168,9 +19175,11 @@
                   "unitSize",
                   "path",
                   "points",
+                  "pointsPerUnit",
                   "reasoningEffort",
                   "ip",
-                  "userAgent"
+                  "userAgent",
+                  "attribution"
                 ],
                 "type": "object"
               },
@@ -19229,7 +19238,7 @@
           "name": "seat_id",
           "required": true,
           "schema": {
-            "maxLength": 128,
+            "maxLength": 64,
             "type": "string"
           }
         },
@@ -19239,7 +19248,7 @@
           "name": "enterprise_order_id",
           "required": false,
           "schema": {
-            "maxLength": 128,
+            "maxLength": 64,
             "type": "string"
           }
         }
@@ -19317,6 +19326,7 @@
               "type": "string"
             },
             "requestCount": {
+              "description": "resolvedSeatRequestCount plus unresolvedSeatRequestCount; token, point, and cost totals remain seat-only.",
               "format": "int64",
               "pattern": "^[0-9]+$",
               "type": "string",
@@ -19324,6 +19334,7 @@
               "x-sdkwork-rust-type": "i64"
             },
             "resolvedSeatRequestCount": {
+              "description": "Requests attributed to this exact seat.",
               "format": "int64",
               "pattern": "^[0-9]+$",
               "type": "string",
@@ -19342,6 +19353,7 @@
               "x-sdkwork-rust-type": "i64"
             },
             "unresolvedSeatRequestCount": {
+              "description": "Requests in the same tenant/authorization organization, from the seat's user and enterprise order (when provided), inside the seat's first..last request window whose seat attribution is not resolved.",
               "format": "int64",
               "pattern": "^[0-9]+$",
               "type": "string",

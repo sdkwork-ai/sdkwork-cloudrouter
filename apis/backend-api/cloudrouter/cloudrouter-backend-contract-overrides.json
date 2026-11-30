@@ -5,6 +5,150 @@
   "surface": "backend-api",
   "authority": "sdkwork-cloudrouter.backend",
   "schemas": {
+    "UsageAttributionView": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Immutable request-time usage attribution for one request log row. Nullable references stay unknown for legacy rows instead of being inferred.",
+      "required": [
+        "status",
+        "seatStatus"
+      ],
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "nullable": true,
+          "description": "Cloud Router tenant that recorded the usage."
+        },
+        "userId": {
+          "type": "string",
+          "nullable": true,
+          "description": "Cloud Router user that issued the request."
+        },
+        "authorizationOrganizationId": {
+          "type": "string",
+          "nullable": true,
+          "description": "Organization that authorized the request."
+        },
+        "billingOrganizationId": {
+          "type": "string",
+          "nullable": true,
+          "description": "Organization charged for the request."
+        },
+        "applicationId": {
+          "type": "string",
+          "nullable": true,
+          "description": "IAM application the request was attributed to."
+        },
+        "enterpriseOrderId": {
+          "type": "string",
+          "nullable": true,
+          "description": "IAM enterprise authorization order the request was attributed to."
+        },
+        "enterpriseOrderNo": {
+          "type": "string",
+          "nullable": true,
+          "description": "Human-readable enterprise authorization order number snapshot."
+        },
+        "seatId": {
+          "type": "string",
+          "nullable": true,
+          "description": "IAM enterprise seat the request was attributed to; null when seat attribution is not resolved."
+        },
+        "seatNameSnapshot": {
+          "type": "string",
+          "nullable": true,
+          "description": "Seat name captured when the request completed."
+        },
+        "seatAssignedAtEpochMillis": {
+          "type": "string",
+          "nullable": true,
+          "description": "Epoch milliseconds when the seat was assigned."
+        },
+        "seatAllocationMethod": {
+          "type": "string",
+          "nullable": true,
+          "description": "How the seat was allocated: manual, department_auto, or department_login."
+        },
+        "seatPolicyId": {
+          "type": "string",
+          "nullable": true,
+          "description": "Seat allocation policy that produced the attribution."
+        },
+        "userNameSnapshot": {
+          "type": "string",
+          "nullable": true,
+          "description": "User display name captured when the request completed."
+        },
+        "authorizationOrganizationNameSnapshot": {
+          "type": "string",
+          "nullable": true,
+          "description": "Authorization organization name captured when the request completed."
+        },
+        "billingOrganizationNameSnapshot": {
+          "type": "string",
+          "nullable": true,
+          "description": "Billing organization name captured when the request completed."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "resolved",
+            "unresolved",
+            "not_applicable",
+            "legacy_unresolved"
+          ],
+          "description": "Usage attribution resolution status."
+        },
+        "seatStatus": {
+          "type": "string",
+          "enum": [
+            "resolved",
+            "unresolved",
+            "not_applicable",
+            "legacy_unresolved"
+          ],
+          "description": "Seat attribution resolution status."
+        },
+        "reasonCode": {
+          "type": "string",
+          "nullable": true,
+          "description": "Why attribution resolved the way it did."
+        },
+        "resolvedAtEpochMillis": {
+          "type": "string",
+          "nullable": true,
+          "description": "Epoch milliseconds when attribution resolved."
+        },
+        "commerceOrderId": {
+          "type": "string",
+          "nullable": true,
+          "description": "Verified commerce order reference."
+        },
+        "commerceSubscriptionId": {
+          "type": "string",
+          "nullable": true,
+          "description": "Verified commerce subscription reference."
+        },
+        "commercePaymentId": {
+          "type": "string",
+          "nullable": true,
+          "description": "Verified commerce payment reference."
+        },
+        "billingWalletId": {
+          "type": "string",
+          "nullable": true,
+          "description": "Verified billing wallet reference."
+        },
+        "snapshot": {
+          "type": "object",
+          "nullable": true,
+          "additionalProperties": {
+            "$ref": "#/components/schemas/JsonValue"
+          },
+          "description": "Bounded JSON attribution snapshot captured at request completion."
+        }
+      }
+    },
     "AdminAuthSettingsResponse": {
       "type": "object",
       "additionalProperties": false,
