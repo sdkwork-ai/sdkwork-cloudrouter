@@ -344,6 +344,12 @@ function buildFastVerificationPlan(env = process.env) {
       args: ['api:materialize:check'],
       env,
     },
+    {
+      label: 'payment money units check',
+      command: pnpmCommand(),
+      args: ['check:payment-money-units'],
+      env,
+    },
     ...buildApplicationEnvVerificationPlan(env),
     ...buildTopologyVerificationPlan(env),
     {
@@ -410,6 +416,12 @@ function buildPrecommitVerificationPlan(env = process.env) {
       label: 'api contract materialization check',
       command: pnpmCommand(),
       args: ['api:materialize:check'],
+      env,
+    },
+    {
+      label: 'payment money units check',
+      command: pnpmCommand(),
+      args: ['check:payment-money-units'],
       env,
     },
     ...buildApplicationEnvVerificationPlan(env),
@@ -578,6 +590,12 @@ function buildVerificationPlan(settings, env = process.env) {
       label: 'api contract materialization check',
       command: pnpmCommand(),
       args: ['api:materialize:check'],
+      env,
+    },
+    {
+      label: 'payment money units check',
+      command: pnpmCommand(),
+      args: ['check:payment-money-units'],
       env,
     },
     ...buildApplicationEnvVerificationPlan(env),

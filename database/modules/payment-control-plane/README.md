@@ -43,6 +43,18 @@ This guard is temporary by ownership: `sdkwork-payment` remains the authority
 for those tables. Remove the guard once its baseline ships the projection
 columns and status values itself.
 
+The guard deliberately does **not** declare payment money columns. In
+particular `commerce_payment_intent.captured_amount` / `refunded_amount` used to
+be added here as `NUMERIC(18,2)` major-unit decimals even though Cloud Router
+never reads them; `sdkwork-payment` stores every money column as a `BIGINT`
+integer minor unit. Cloud Router now neither creates nor writes those columns,
+and `pnpm check:payment-money-units`
+(`scripts/check-payment-money-units.mjs`) fails if a Cloud Router baseline or new
+migration declares a `NUMERIC(18,2)` money column on a `sdkwork-payment` table
+again. Historical migration `0047_payment_runtime_shape_guard` keeps its old
+text because applied migrations are checksum-immutable; fresh installs use this
+baseline and never replay it.
+
 ## Why this module replaced `payment-runtime`
 
 The retired `payment-runtime` module declared all eight tables above. Because its baseline
@@ -64,7 +76,7 @@ Cloud Router's `ai_*` family:
 
 | Family | Identifiers | Money |
 |---|---|---|
-| `commerce_*` (this module, `sdkwork-payment`, `payment-reconciliation`) | `TEXT` | `TEXT` decimal string |
+| `commerce_*` (this module, `sdkwork-payment`, `payment-reconciliation`) | `TEXT` | `BIGINT` integer minor units for `sdkwork-payment`-owned tables; Cloud Router's own projection tables keep `TEXT` decimal strings |
 | `ai_*` (Cloud Router root baseline) | `BIGINT` / `VARCHAR(n)` | `NUMERIC(38,12)` |
 
 This is deliberate: these tables share a database with the federated commerce modules, so
@@ -72,6 +84,10 @@ their key types must stay wire-compatible with them. It also means the tables **
 compiled from `docs/schema-registry/sdkwork-cloudrouter.tables.yaml` — that compiler injects
 BIGINT common columns from the `ai_*` convention. This module is therefore hand-authored, the
 same way `payment-reconciliation` is.
+
+The `commerce_payment_intent` money columns are part of `sdkwork-payment`'s
+BIGINT minor-unit contract. Cloud Router must not declare or write its own
+decimal money columns on that table.
 
 ## Organization scope
 

@@ -40,7 +40,7 @@ fn payment_intent_runtime_create_writes_intent_attempt_and_route_decision_in_one
     for expected in [
         "failed to begin payment intent transaction",
         "INSERT INTO commerce_payment_intent",
-        "(id, tenant_id, organization_id, owner_user_id, order_id, merchant_order_no, subject, provider, supplier_code, provider_code, payment_method, scene_code, amount, currency_code, status, request_no, idempotency_key, metadata_json, provider_native_json, next_action_json, captured_amount, refunded_amount, created_at, updated_at, payment_intent_no)",
+        "(id, tenant_id, organization_id, owner_user_id, order_id, merchant_order_no, subject, provider, supplier_code, provider_code, payment_method, scene_code, amount, currency_code, status, request_no, idempotency_key, metadata_json, provider_native_json, next_action_json, created_at, updated_at, payment_intent_no)",
         "INSERT INTO commerce_payment_attempt",
         "(id, tenant_id, organization_id, owner_user_id, payment_intent_id, order_id, provider, out_trade_no, amount, currency_code, status, callback_payload, created_at, paid_at, updated_at, payment_method, provider_code, idempotency_key)",
         "INSERT INTO commerce_payment_route_decision",
@@ -55,6 +55,10 @@ fn payment_intent_runtime_create_writes_intent_attempt_and_route_decision_in_one
         "legacy_provider_id",
         "provider_key",
         "block_in_place",
+        // Payment-owned captured/refunded money columns follow the federated
+        // BIGINT minor-unit contract and are not a Cloud Router projection.
+        "captured_amount",
+        "refunded_amount",
     ] {
         assert_sql_not_contains(POSTGRES_PAYMENT_INTENT_RUNTIME_STORE, unexpected);
     }

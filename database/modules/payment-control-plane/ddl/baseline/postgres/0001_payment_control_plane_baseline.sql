@@ -200,10 +200,11 @@ BEGIN
             ADD COLUMN IF NOT EXISTS provider_native_json JSONB;
         ALTER TABLE commerce_payment_intent
             ADD COLUMN IF NOT EXISTS next_action_json JSONB;
-        ALTER TABLE commerce_payment_intent
-            ADD COLUMN IF NOT EXISTS captured_amount NUMERIC(18, 2) NOT NULL DEFAULT 0;
-        ALTER TABLE commerce_payment_intent
-            ADD COLUMN IF NOT EXISTS refunded_amount NUMERIC(18, 2) NOT NULL DEFAULT 0;
+        -- The payment money columns (`amount`, and any captured/refunded total)
+        -- are owned by sdkwork-payment and follow its BIGINT integer minor-unit
+        -- contract. Cloud Router must not declare or re-type them, so this
+        -- projection guard deliberately stops at the dispatch JSON and status
+        -- columns. Enforced by `scripts/check-payment-money-units.mjs`.
         ALTER TABLE commerce_payment_intent
             DROP CONSTRAINT IF EXISTS commerce_payment_intent_status_check;
         ALTER TABLE commerce_payment_intent

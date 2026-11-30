@@ -245,9 +245,9 @@ async fn insert_payment_intent(
     let inserted_rows = sqlx::query(
         r#"
         INSERT INTO commerce_payment_intent
-            (id, tenant_id, organization_id, owner_user_id, order_id, merchant_order_no, subject, provider, supplier_code, provider_code, payment_method, scene_code, amount, currency_code, status, request_no, idempotency_key, metadata_json, provider_native_json, next_action_json, captured_amount, refunded_amount, created_at, updated_at, payment_intent_no)
+            (id, tenant_id, organization_id, owner_user_id, order_id, merchant_order_no, subject, provider, supplier_code, provider_code, payment_method, scene_code, amount, currency_code, status, request_no, idempotency_key, metadata_json, provider_native_json, next_action_json, created_at, updated_at, payment_intent_no)
         VALUES
-            ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9, $10, $11, $12::numeric, $13, $14, $15, $16, $17::jsonb, NULL, NULL, $18::numeric, $19::numeric, $20::timestamptz, $21::timestamptz, $22)
+            ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9, $10, $11, $12::numeric, $13, $14, $15, $16, $17::jsonb, NULL, NULL, $18::timestamptz, $19::timestamptz, $20)
         ON CONFLICT DO NOTHING
         "#,
     )
@@ -268,8 +268,6 @@ async fn insert_payment_intent(
     .bind(&intent.merchant_order_no)
     .bind(&intent.idempotency_key)
     .bind(payment_intent_metadata(&intent))
-    .bind("0.00")
-    .bind("0.00")
     .bind(&intent.created_at)
     .bind(&intent.updated_at)
     .bind(&intent.merchant_order_no)
