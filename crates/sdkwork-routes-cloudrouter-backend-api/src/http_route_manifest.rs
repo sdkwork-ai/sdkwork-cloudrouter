@@ -726,18 +726,6 @@ const HTTP_ROUTES: &[HttpRoute] = &[
     ),
     HttpRoute::dual_token(
         HttpMethod::Get,
-        "/backend/v3/api/system/cors/settings",
-        "system",
-        "cors.settings.retrieve",
-    ),
-    HttpRoute::dual_token(
-        HttpMethod::Patch,
-        "/backend/v3/api/system/cors/settings",
-        "system",
-        "cors.settings.update",
-    ),
-    HttpRoute::dual_token(
-        HttpMethod::Get,
         "/backend/v3/api/system/dashboard/admin/overview",
         "system",
         "dashboard.admin.overview.retrieve",

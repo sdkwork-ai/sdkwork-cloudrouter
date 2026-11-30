@@ -254,13 +254,61 @@ pub fn cloud_router_app_prepared_route_manifest(
 
 #[cfg(test)]
 mod tests {
-    use sdkwork_web_contract::RouteAuth;
+    use sdkwork_web_contract::{HttpMethod, RouteAuth};
 
     use super::{
         cloud_router_app_composed_route_manifest, cloud_router_app_prepared_route_manifest,
-        MOUNTED_APP_CAPABILITIES,
+        mounts_for_standalone_host, MOUNTED_APP_CAPABILITIES,
     };
     use crate::http_route_manifest::cloud_router_app_http_route_manifest;
+
+    fn http_method_name(method: HttpMethod) -> &'static str {
+        match method {
+            HttpMethod::Get => "GET",
+            HttpMethod::Post => "POST",
+            HttpMethod::Put => "PUT",
+            HttpMethod::Patch => "PATCH",
+            HttpMethod::Delete => "DELETE",
+        }
+    }
+
+    /// A regenerated Cloud Router route manifest must never declare a
+    /// method+path that a mounted capability already owns.
+    ///
+    /// Composition rejects a duplicate by panicking, and that panic happens on
+    /// the runtime thread while the gateway is still bootstrapping: the process
+    /// dies before `/readyz` can ever answer, which is a full outage rather than
+    /// a degraded surface. The invariant therefore belongs in CI, where the
+    /// failure names the offending route instead of surfacing as a restart loop.
+    ///
+    /// This has regressed three times — `fb85ad039`, `e4389e77f` and
+    /// `4b23d8a92` — always through a full OpenAPI/SDK regeneration that
+    /// re-emitted the managed surface. The recurring offender is
+    /// `GET /app/v3/api/ai/agents`, which `sdkwork-agents` owns.
+    #[test]
+    fn host_manifest_does_not_redeclare_a_mounted_capability_route() {
+        let host = crate::http_route_manifest::http_route_manifest();
+        let mut collisions = Vec::new();
+        for mount in mounts_for_standalone_host(true) {
+            for route in mount.manifest.routes() {
+                let method = http_method_name(route.method);
+                if host.match_route(method, route.path).is_some() {
+                    collisions.push(format!(
+                        "{method} {} ({}) is owned by {} but sdkwork-cloudrouter re-declares it",
+                        route.path, route.operation_id, mount.owner
+                    ));
+                }
+            }
+        }
+        collisions.sort();
+        collisions.dedup();
+        assert!(
+            collisions.is_empty(),
+            "cloud router app-api must not re-declare a mounted capability route, \
+             because composition panics at boot:\n{}",
+            collisions.join("\n")
+        );
+    }
 
     #[test]
     fn mounted_capability_registry_covers_federated_runtime_modules() {
