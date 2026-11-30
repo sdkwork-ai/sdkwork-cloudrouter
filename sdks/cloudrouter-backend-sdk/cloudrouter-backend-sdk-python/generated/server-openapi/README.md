@@ -51,8 +51,6 @@ client.set_header('X-Custom-Header', 'value')
 - `client.ai` - ai API
 - `client.billing` - billing API
 - `client.datacenter` - datacenter API
-- `client.mcp` - mcp API
-- `client.memory` - memory API
 - `client.payments` - payments API
 - `client.pricing` - pricing API
 - `client.recharges` - recharges API
@@ -86,22 +84,6 @@ print(result)
 ```python
 # List overview
 result = client.datacenter.overview.retrieve()
-print(result)
-```
-
-### mcp
-
-```python
-# List admin categories
-result = client.mcp.categories.list()
-print(result)
-```
-
-### memory
-
-```python
-# List memory records
-result = client.memory.list_memories()
 print(result)
 ```
 

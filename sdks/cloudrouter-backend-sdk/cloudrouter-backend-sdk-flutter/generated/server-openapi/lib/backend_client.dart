@@ -3,8 +3,6 @@ import 'src/http/client.dart';
 import 'src/api/ai.dart';
 import 'src/api/billing.dart';
 import 'src/api/datacenter.dart';
-import 'src/api/mcp.dart';
-import 'src/api/memory.dart';
 import 'src/api/payments.dart';
 import 'src/api/pricing.dart';
 import 'src/api/recharges.dart';
@@ -17,8 +15,6 @@ class SdkworkBackendClient {
   late final AiApi ai;
   late final BillingApi billing;
   late final DatacenterApi datacenter;
-  late final McpApi mcp;
-  late final MemoryApi memory;
   late final PaymentsApi payments;
   late final PricingApi pricing;
   late final RechargesApi recharges;
@@ -31,8 +27,6 @@ class SdkworkBackendClient {
     ai = AiApi(_httpClient);
     billing = BillingApi(_httpClient);
     datacenter = DatacenterApi(_httpClient);
-    mcp = McpApi(_httpClient);
-    memory = MemoryApi(_httpClient);
     payments = PaymentsApi(_httpClient);
     pricing = PricingApi(_httpClient);
     recharges = RechargesApi(_httpClient);

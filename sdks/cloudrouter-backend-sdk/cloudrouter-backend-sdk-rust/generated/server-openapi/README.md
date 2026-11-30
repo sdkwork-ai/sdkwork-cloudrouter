@@ -46,8 +46,6 @@ client.set_header("X-Custom-Header", "value");
 - `client.ai()` - ai API
 - `client.billing()` - billing API
 - `client.datacenter()` - datacenter API
-- `client.mcp()` - mcp API
-- `client.memory()` - memory API
 - `client.payments()` - payments API
 - `client.pricing()` - pricing API
 - `client.recharges()` - recharges API
@@ -81,22 +79,6 @@ println!("{result:?}");
 ```rust
 // List overview
 let result = client.datacenter().overview_retrieve().await?;
-println!("{result:?}");
-```
-
-### mcp
-
-```rust
-// List admin categories
-let result = client.mcp().categories_list().await?;
-println!("{result:?}");
-```
-
-### memory
-
-```rust
-// List memory records
-let result = client.memory().memories_list().await?;
 println!("{result:?}");
 ```
 

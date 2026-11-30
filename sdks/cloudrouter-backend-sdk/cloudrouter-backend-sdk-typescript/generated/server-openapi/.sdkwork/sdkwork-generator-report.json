@@ -12,7 +12,7 @@
   "mode": "apply",
   "hasChanges": true,
   "hasDestructiveChanges": false,
-  "changeFingerprint": "a0c9eb1060825f39bca4b12463c5ff366bc8dfec2058a7f19df84aaccdeb694a",
+  "changeFingerprint": "30ea1f19d53eed1bcd59cdd8b84e789fbacfb50119c29cb9e74154d8842fd646",
   "changeImpact": {
     "schemaVersion": 1,
     "areas": [
@@ -34,8 +34,6 @@
           "src/api/billing.ts",
           "src/api/datacenter.ts",
           "src/api/index.ts",
-          "src/api/mcp.ts",
-          "src/api/memory.ts",
           "src/api/paths.ts",
           "src/api/payments.ts",
           "src/api/pricing.ts",
@@ -471,10 +469,10 @@
     "localVersions": []
   },
   "stats": {
-    "totalFiles": 453,
-    "models": 420,
-    "apis": 10,
-    "types": 422
+    "totalFiles": 437,
+    "models": 406,
+    "apis": 8,
+    "types": 408
   },
   "warnings": [
     {
@@ -492,14 +490,6 @@
     {
       "code": "CLOUDROUTER_STRICT_TYPESCRIPT_CONTRACT",
       "message": "Applied CloudRouter strict TypeScript contract normalization to src/api/ai.ts"
-    },
-    {
-      "code": "CLOUDROUTER_STRICT_TYPESCRIPT_CONTRACT",
-      "message": "Applied CloudRouter strict TypeScript contract normalization to src/api/mcp.ts"
-    },
-    {
-      "code": "CLOUDROUTER_STRICT_TYPESCRIPT_CONTRACT",
-      "message": "Applied CloudRouter strict TypeScript contract normalization to src/api/memory.ts"
     },
     {
       "code": "CLOUDROUTER_STRICT_TYPESCRIPT_CONTRACT",
@@ -533,12 +523,12 @@
   "syncSummary": {
     "dryRun": false,
     "controlPlaneEnabled": true,
-    "writtenFiles": 286,
+    "writtenFiles": 284,
     "skippedScaffoldFiles": 0,
     "skippedUnchangedGeneratedFiles": 0,
     "deletedGeneratedFiles": 0,
     "changeSummaryPath": ".sdkwork/sdkwork-generator-changes.json",
-    "changeFingerprint": "a0c9eb1060825f39bca4b12463c5ff366bc8dfec2058a7f19df84aaccdeb694a",
+    "changeFingerprint": "30ea1f19d53eed1bcd59cdd8b84e789fbacfb50119c29cb9e74154d8842fd646",
     "changes": {
       "createdGeneratedFiles": [
         "bin/publish-core.mjs",
@@ -556,8 +546,6 @@
         "src/api/billing.ts",
         "src/api/datacenter.ts",
         "src/api/index.ts",
-        "src/api/mcp.ts",
-        "src/api/memory.ts",
         "src/api/paths.ts",
         "src/api/payments.ts",
         "src/api/pricing.ts",
@@ -857,8 +845,6 @@
             "src/api/billing.ts",
             "src/api/datacenter.ts",
             "src/api/index.ts",
-            "src/api/mcp.ts",
-            "src/api/memory.ts",
             "src/api/paths.ts",
             "src/api/payments.ts",
             "src/api/pricing.ts",

@@ -9,7 +9,7 @@
     "protocol": "http",
     "packageName": "@sdkwork/cloudrouter-backend-sdk"
   },
-  "changeFingerprint": "a0c9eb1060825f39bca4b12463c5ff366bc8dfec2058a7f19df84aaccdeb694a",
+  "changeFingerprint": "30ea1f19d53eed1bcd59cdd8b84e789fbacfb50119c29cb9e74154d8842fd646",
   "changes": {
     "createdGeneratedFiles": [
       "bin/publish-core.mjs",
@@ -27,8 +27,6 @@
       "src/api/billing.ts",
       "src/api/datacenter.ts",
       "src/api/index.ts",
-      "src/api/mcp.ts",
-      "src/api/memory.ts",
       "src/api/paths.ts",
       "src/api/payments.ts",
       "src/api/pricing.ts",
@@ -328,8 +326,6 @@
           "src/api/billing.ts",
           "src/api/datacenter.ts",
           "src/api/index.ts",
-          "src/api/mcp.ts",
-          "src/api/memory.ts",
           "src/api/paths.ts",
           "src/api/payments.ts",
           "src/api/pricing.ts",

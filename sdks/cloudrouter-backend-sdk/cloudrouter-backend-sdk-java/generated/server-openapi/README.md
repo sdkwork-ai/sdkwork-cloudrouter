@@ -64,8 +64,6 @@ client.getHttpClient().setHeader("X-Custom-Header", "value");
 - `client.getAi()` - ai API
 - `client.getBilling()` - billing API
 - `client.getDatacenter()` - datacenter API
-- `client.getMcp()` - mcp API
-- `client.getMemory()` - memory API
 - `client.getPayments()` - payments API
 - `client.getPricing()` - pricing API
 - `client.getRecharges()` - recharges API
@@ -98,22 +96,6 @@ System.out.println(result);
 ```java
 // List overview
 OverviewRetrieveResult result = client.getDatacenter().overviewRetrieve();
-System.out.println(result);
-```
-
-### mcp
-
-```java
-// List admin categories
-CategoriesListResult result = client.getMcp().categoriesList();
-System.out.println(result);
-```
-
-### memory
-
-```java
-// List memory records
-MemoriesListResult result = client.getMemory().memoriesList();
 System.out.println(result);
 ```
 

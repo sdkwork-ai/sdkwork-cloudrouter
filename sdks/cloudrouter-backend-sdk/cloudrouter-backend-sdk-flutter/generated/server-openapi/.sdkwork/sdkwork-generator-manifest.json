@@ -28,7 +28,7 @@
     },
     {
       "path": "lib/backend_client.dart",
-      "sha256": "933b57b6e0f1e85c6fac291b342d3e3bb0e9dbb57704686abb8714eed19ccb0d"
+      "sha256": "d59346558beb95fd881fc25e8a39cd1c45f02129182efc3749b9a0a20d046516"
     },
     {
       "path": "lib/cloudrouter_backend_sdk.dart",
@@ -40,7 +40,7 @@
     },
     {
       "path": "lib/src/api/api.dart",
-      "sha256": "334936c64225dc2bdb204db36572f3b7c380811c18a684725798a27ee0a91cdf"
+      "sha256": "8c5b5c9931d0cea0cb989eed4b2db4dec874df1d50c045fb1086c385a20ee79c"
     },
     {
       "path": "lib/src/api/billing.dart",
@@ -49,14 +49,6 @@
     {
       "path": "lib/src/api/datacenter.dart",
       "sha256": "d66f54ccbd583bbd5945a8ab3ce18a1a619fc4154b8a522297f4c75244c6053b"
-    },
-    {
-      "path": "lib/src/api/mcp.dart",
-      "sha256": "b27c3f8c331da2e74725e0ffdbed788b91ca4cb6792984063e63686ddbd03022"
-    },
-    {
-      "path": "lib/src/api/memory.dart",
-      "sha256": "fdf06b0e05ecc800cf0171e4b458c0b9477ffa9beb0efad1dfb26d0a6e055a23"
     },
     {
       "path": "lib/src/api/paths.dart",
@@ -92,7 +84,7 @@
     },
     {
       "path": "lib/src/models.dart",
-      "sha256": "fd36aedef8a2e729188dee5cb991b9c3e892518536928fc7c0e291338707a11c"
+      "sha256": "c715b94ca1640742eaaa19be5eae16745eacc16837e941d682dd062de04a3e34"
     },
     {
       "path": "LICENSE",
@@ -108,7 +100,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "e77cc4704d9762ad065bc130f3fdf5176e3a6bf7c3bcb4b435ee0a16a566c035"
+      "sha256": "9eb63e07d3241ef6d757199ced80acb6ae7ba89c0a2f6732faa42e2ee3dccd26"
     },
     {
       "path": "sdkwork-sdk.json",

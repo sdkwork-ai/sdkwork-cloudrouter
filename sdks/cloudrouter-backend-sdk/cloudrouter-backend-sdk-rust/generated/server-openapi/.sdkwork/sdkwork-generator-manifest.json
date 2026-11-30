@@ -36,7 +36,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "d1417b1260b2386f0eca5ab62b2078c4e0f85beb7cf1a783718646fe5d75c3a5"
+      "sha256": "e857263e590379c3d000aef80713125ef38a4366f535dc0b626d2e1d098e10b7"
     },
     {
       "path": "sdkwork-sdk.json",
@@ -59,16 +59,8 @@
       "sha256": "82d116438425d53be90229a8231d091dca8f918b018cee4ac4b2bfada6a6555c"
     },
     {
-      "path": "src/api/mcp.rs",
-      "sha256": "b3bac4d88d871c1fbee3c533a6a4b596c63aeb55e9eb49827292f6e4319a37b4"
-    },
-    {
-      "path": "src/api/memory.rs",
-      "sha256": "950c1cb22c817755f70d939271816e8b13938dc7a367407afc58a80e6a3f1c5d"
-    },
-    {
       "path": "src/api/mod.rs",
-      "sha256": "99171bb44539594048515d07c2bd141a4e2a5e013776884d7d9f8b81558bd0d0"
+      "sha256": "669a48c89cd0578bca0a3cb8b76035d3a7ffd690052c09738d724bc2f3dec94f"
     },
     {
       "path": "src/api/paths.rs",
@@ -96,7 +88,7 @@
     },
     {
       "path": "src/client.rs",
-      "sha256": "b218e76bc4c09bf62ce7c621621f32a93135dfa91e8df5383437853e1e759dd7"
+      "sha256": "c7fabd98b528978e7c59ae9d56e00c9f3483719c48527e0e8b75a996cf99ad0c"
     },
     {
       "path": "src/http/client.rs",
@@ -543,14 +535,6 @@
       "sha256": "3c8a62eb05e6aad21ea0c93911a93c57acaea92cba91054a6dd1869df32e9741"
     },
     {
-      "path": "src/models/categories_create_result.rs",
-      "sha256": "ea1887040f7118199605a3beebc97333ee0d1c854c5832c661154d532d294212"
-    },
-    {
-      "path": "src/models/categories_list_result.rs",
-      "sha256": "0d6795b48ec59ed5bd73f8ebd87d2b976f6f670dfb4b3519bf84348fd2ef8e02"
-    },
-    {
       "path": "src/models/chain_policy_input.rs",
       "sha256": "c22a45f673826b20fd2e335b753c49b2b1792635d7904df52180236259ea9029"
     },
@@ -775,14 +759,6 @@
       "sha256": "240296791daa9f1437dd730927823ffb6cb36b3e6e410fd35fe10ac52ff4e096"
     },
     {
-      "path": "src/models/invocations_create_result.rs",
-      "sha256": "a60959512412c5f1aea7460b83b78627088268037675de6a3f91462c073aee6a"
-    },
-    {
-      "path": "src/models/invocations_list_result.rs",
-      "sha256": "45e591efa1d69c4848a7d5602c32cdaa5432e2f58fc4cc24ea74c48c4a4f6af5"
-    },
-    {
       "path": "src/models/ip_limit_rule_item.rs",
       "sha256": "e48a3d6fa602bbafeeed70e46f1aa692c2f42fb1d3daba5f0a2e7390b26c5055"
     },
@@ -811,12 +787,8 @@
       "sha256": "0303b2cdfb6418437cbf11478d630e6c50862f765dbc211a9c2688b9bc59c772"
     },
     {
-      "path": "src/models/memories_list_result.rs",
-      "sha256": "8610921a93eadca451e04e8098e21541803c55cf5a06c08fbe8ecdf49d446a63"
-    },
-    {
       "path": "src/models/mod.rs",
-      "sha256": "879fa81cab54092504319d0e43024a6737675a9a9fa1d7954b74b7ccccfab349"
+      "sha256": "3d93c3a912ffb9e7793018db7b0696fee6fb2fd0d41d2fe029584faee267c101"
     },
     {
       "path": "src/models/model_limit_rule_item.rs",
@@ -1239,38 +1211,6 @@
       "sha256": "a16ff12f0418a861ef9a744a53676071b75f036536d35a0f310c9f875025a203"
     },
     {
-      "path": "src/models/servers_connectors_create_result.rs",
-      "sha256": "265f909c303fbb983ca4506290286c7eeb4543e9fb15c036d2a002badd4fa08f"
-    },
-    {
-      "path": "src/models/servers_connectors_list_result.rs",
-      "sha256": "a31ebf2284374376226fd10b2246e75c408da13ee56491499279a8d55e8d1595"
-    },
-    {
-      "path": "src/models/servers_create_result.rs",
-      "sha256": "0499114081200baf7cbeec96896dc97200b5e07d4a1d043b7d5c249484f185aa"
-    },
-    {
-      "path": "src/models/servers_list_result.rs",
-      "sha256": "455d819f060af41a7926ccc913d237e6fc16c350a9366252f24762abd10fbd39"
-    },
-    {
-      "path": "src/models/servers_prompts_create_result.rs",
-      "sha256": "47e8803aba05f892c3aa3efd89100575474cc2347bf148568adfa895871fbc8f"
-    },
-    {
-      "path": "src/models/servers_resources_create_result.rs",
-      "sha256": "7a7dcb42f5a80bed5088e8b3548287d269e0e69bbef1ec820abcd717e89efe71"
-    },
-    {
-      "path": "src/models/servers_tools_create_result.rs",
-      "sha256": "6aef6ea63cc31de9abc3545fb166088b4af4d81531035fc5f5e6b2751322c4b3"
-    },
-    {
-      "path": "src/models/servers_update_result.rs",
-      "sha256": "b4b0a3c03e05b8e11a76ca042a4fe9db0fe2c66617a4fa6c4d07e463ef221cc2"
-    },
-    {
       "path": "src/models/service_nodes_create_result.rs",
       "sha256": "67c9c363604d966ff65ee5646be812fbf4766fb5c411cd9cc674d53f5c095651"
     },
@@ -1345,10 +1285,6 @@
     {
       "path": "src/models/skills_skill_packages_list_result.rs",
       "sha256": "babf51b29a8bf3f5639e1e8227837084e0c0d90d786b4ded1364bb923af5a8ab"
-    },
-    {
-      "path": "src/models/spaces_list_result.rs",
-      "sha256": "c252aba70dbc6d10668a08979de6bd9e1d2f697455167ffab7d4032090423203"
     },
     {
       "path": "src/models/token_limit_rule_item.rs",

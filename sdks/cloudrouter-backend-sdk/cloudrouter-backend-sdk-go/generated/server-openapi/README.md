@@ -58,8 +58,6 @@ client.SetHeader("X-Custom-Header", "value")
 - `client.Ai` - ai API
 - `client.Billing` - billing API
 - `client.Datacenter` - datacenter API
-- `client.Mcp` - mcp API
-- `client.Memory` - memory API
 - `client.Payments` - payments API
 - `client.Pricing` - pricing API
 - `client.Recharges` - recharges API
@@ -99,28 +97,6 @@ fmt.Println(result)
 ```go
 // List overview
 result, err := client.Datacenter.OverviewRetrieve()
-if err != nil {
-    panic(err)
-}
-fmt.Println(result)
-```
-
-### mcp
-
-```go
-// List admin categories
-result, err := client.Mcp.CategoriesList()
-if err != nil {
-    panic(err)
-}
-fmt.Println(result)
-```
-
-### memory
-
-```go
-// List memory records
-result, err := client.Memory.MemoriesList()
 if err != nil {
     panic(err)
 }

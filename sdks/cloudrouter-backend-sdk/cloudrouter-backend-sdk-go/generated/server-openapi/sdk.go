@@ -10,8 +10,6 @@ type SdkworkBackendClient struct {
     Ai *api.AiApi
     Billing *api.BillingApi
     Datacenter *api.DatacenterApi
-    Mcp *api.McpApi
-    Memory *api.MemoryApi
     Payments *api.PaymentsApi
     Pricing *api.PricingApi
     Recharges *api.RechargesApi
@@ -31,8 +29,6 @@ func NewSdkworkBackendClientWithConfig(config sdkhttp.Config) *SdkworkBackendCli
         Ai: api.NewAiApi(client),
         Billing: api.NewBillingApi(client),
         Datacenter: api.NewDatacenterApi(client),
-        Mcp: api.NewMcpApi(client),
-        Memory: api.NewMemoryApi(client),
         Payments: api.NewPaymentsApi(client),
         Pricing: api.NewPricingApi(client),
         Recharges: api.NewRechargesApi(client),

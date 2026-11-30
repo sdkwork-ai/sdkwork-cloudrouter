@@ -5,8 +5,6 @@ import com.sdkwork.cloudrouter.backend.http.HttpClient
 import com.sdkwork.cloudrouter.backend.api.AiApi
 import com.sdkwork.cloudrouter.backend.api.BillingApi
 import com.sdkwork.cloudrouter.backend.api.DatacenterApi
-import com.sdkwork.cloudrouter.backend.api.McpApi
-import com.sdkwork.cloudrouter.backend.api.MemoryApi
 import com.sdkwork.cloudrouter.backend.api.PaymentsApi
 import com.sdkwork.cloudrouter.backend.api.PricingApi
 import com.sdkwork.cloudrouter.backend.api.RechargesApi
@@ -19,8 +17,6 @@ open class SdkworkBackendClient {
     lateinit var ai: AiApi
     lateinit var billing: BillingApi
     lateinit var datacenter: DatacenterApi
-    lateinit var mcp: McpApi
-    lateinit var memory: MemoryApi
     lateinit var payments: PaymentsApi
     lateinit var pricing: PricingApi
     lateinit var recharges: RechargesApi
@@ -32,8 +28,6 @@ open class SdkworkBackendClient {
         ai = AiApi(httpClient)
         billing = BillingApi(httpClient)
         datacenter = DatacenterApi(httpClient)
-        mcp = McpApi(httpClient)
-        memory = MemoryApi(httpClient)
         payments = PaymentsApi(httpClient)
         pricing = PricingApi(httpClient)
         recharges = RechargesApi(httpClient)
@@ -46,8 +40,6 @@ open class SdkworkBackendClient {
         ai = AiApi(httpClient)
         billing = BillingApi(httpClient)
         datacenter = DatacenterApi(httpClient)
-        mcp = McpApi(httpClient)
-        memory = MemoryApi(httpClient)
         payments = PaymentsApi(httpClient)
         pricing = PricingApi(httpClient)
         recharges = RechargesApi(httpClient)

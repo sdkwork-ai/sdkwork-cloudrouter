@@ -53,8 +53,6 @@ client.SetHeader("X-Custom-Header", "value");
 - `client.Ai` - ai API
 - `client.Billing` - billing API
 - `client.Datacenter` - datacenter API
-- `client.Mcp` - mcp API
-- `client.Memory` - memory API
 - `client.Payments` - payments API
 - `client.Pricing` - pricing API
 - `client.Recharges` - recharges API
@@ -89,22 +87,6 @@ Console.WriteLine(result);
 ```csharp
 // List overview
 var result = await client.Datacenter.OverviewRetrieveAsync();
-Console.WriteLine(result);
-```
-
-### mcp
-
-```csharp
-// List admin categories
-var result = await client.Mcp.CategoriesListAsync();
-Console.WriteLine(result);
-```
-
-### memory
-
-```csharp
-// List memory records
-var result = await client.Memory.MemoriesListAsync();
 Console.WriteLine(result);
 ```
 

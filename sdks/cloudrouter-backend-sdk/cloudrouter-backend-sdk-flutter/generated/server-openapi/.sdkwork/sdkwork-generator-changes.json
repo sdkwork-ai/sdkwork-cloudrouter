@@ -9,7 +9,7 @@
     "protocol": "http",
     "packageName": "cloudrouter_backend_sdk"
   },
-  "changeFingerprint": "ab2b1d3d6231133548a22b6c56cb76669d94530ea5cda2413b1c558e8ce8b3e0",
+  "changeFingerprint": "cf2615fa4d0f589844b6b21a97260be45f53fb769e7280e95168a4a259825c39",
   "changes": {
     "createdGeneratedFiles": [
       "bin/publish-core.mjs",
@@ -22,8 +22,6 @@
       "lib/src/api/api.dart",
       "lib/src/api/billing.dart",
       "lib/src/api/datacenter.dart",
-      "lib/src/api/mcp.dart",
-      "lib/src/api/memory.dart",
       "lib/src/api/paths.dart",
       "lib/src/api/payments.dart",
       "lib/src/api/pricing.dart",
@@ -69,8 +67,6 @@
           "lib/src/api/api.dart",
           "lib/src/api/billing.dart",
           "lib/src/api/datacenter.dart",
-          "lib/src/api/mcp.dart",
-          "lib/src/api/memory.dart",
           "lib/src/api/paths.dart",
           "lib/src/api/payments.dart",
           "lib/src/api/pricing.dart",

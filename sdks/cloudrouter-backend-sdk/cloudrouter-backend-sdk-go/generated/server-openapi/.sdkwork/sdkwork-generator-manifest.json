@@ -31,14 +31,6 @@
       "sha256": "ff28db6ddc58099ec041e4cf5085f5db6a1b0e2688909971c61882821e4ace31"
     },
     {
-      "path": "api/mcp.go",
-      "sha256": "1b115e65baf5189bc6601d024ecfaccb14e5de7a8f1eefe60d5ad0f85b2b78bf"
-    },
-    {
-      "path": "api/memory.go",
-      "sha256": "c0e274a032131c0896a714df82b086bc11d65156080d91b0decac99f7dd5d4b6"
-    },
-    {
       "path": "api/paths.go",
       "sha256": "d837f8f1212389f20412298bed5f829cd35ee325e5b5d498c73bc2b1f7d399ea"
     },
@@ -100,11 +92,11 @@
     },
     {
       "path": "README.md",
-      "sha256": "6698122061f9d46cb241ea20e0045575a13dba2a4a55e821fe76fc5d570f049f"
+      "sha256": "cf35923bc1c45533360db7bb102d3a4b03d5135b23f282e5b25fee490c28cf98"
     },
     {
       "path": "sdk.go",
-      "sha256": "0ddc1cfdbe3fb01d44a3b6c9a6ed4f1e0b95188d1d649c1eba3e9df7d2162e33"
+      "sha256": "e07da6b2c87a4f5e5b1837e2fbffe9486edaef85cb03000eb59c804c7e603ce6"
     },
     {
       "path": "sdkwork-sdk.json",
@@ -543,14 +535,6 @@
       "sha256": "fa191670c7b72fb75d9dac151d7f5e8c0273677eb3dd026b962d82ce9e9e5763"
     },
     {
-      "path": "types/categories_create_result.go",
-      "sha256": "693abcc8170daa1db88b02753af0cadbc83ced43da047c84df2c031ec8ae5d07"
-    },
-    {
-      "path": "types/categories_list_result.go",
-      "sha256": "18035225ddb001827dd0a7007ac5accf03a419f1866a73d9de302c148e9cd3e5"
-    },
-    {
       "path": "types/chain_policy_input.go",
       "sha256": "65bf27657d51872489e9ee3cc4848f7aa0593c7abd77e70e9e79f63ecfbd1e8a"
     },
@@ -779,14 +763,6 @@
       "sha256": "aa836791574058a2624b194f82bc2f466d3c20b8b307574643161ae1620ef1f0"
     },
     {
-      "path": "types/invocations_create_result.go",
-      "sha256": "d38aeb07e02b1d257a52181ad7e4f48f2dbf3f5975fdc2a2e0171965aa9c1061"
-    },
-    {
-      "path": "types/invocations_list_result.go",
-      "sha256": "eb6f24219c9d6c61fc5b28e4a4723313e6d1103966b3b6964d337257fa86e6b6"
-    },
-    {
       "path": "types/ip_limit_rule_item.go",
       "sha256": "822edeacda71a415d7ce54cb6f6d2d2f99658908190318a4618b97266c87fa63"
     },
@@ -833,10 +809,6 @@
     {
       "path": "types/media_source.go",
       "sha256": "4e492eb59eb9468ecfe01045978f29c449d172e4da62a2d24b7b2b0188f6c6c2"
-    },
-    {
-      "path": "types/memories_list_result.go",
-      "sha256": "21b2d4c7a1e2d7b7832e2ab6422cc43a42fe4eddfff54caf16ac1116bb9b452f"
     },
     {
       "path": "types/model_limit_rule_item.go",
@@ -1263,38 +1235,6 @@
       "sha256": "0f08181bbc0578265fd0987c4c7cff522a7f8693a0fe36483ea431566481deaf"
     },
     {
-      "path": "types/servers_connectors_create_result.go",
-      "sha256": "7fba5af0e0385e0e2f6c376c9109bca5c839031f4914e44ff2e27f504bb13c73"
-    },
-    {
-      "path": "types/servers_connectors_list_result.go",
-      "sha256": "4c13b9940f13e953823cebd58b9ccd73f45b2639ffedf28129b6e34c23949400"
-    },
-    {
-      "path": "types/servers_create_result.go",
-      "sha256": "f81186e9cbb2ccbd74312dc9ae96246888f28adf7d2e28cdcee05f771968adc0"
-    },
-    {
-      "path": "types/servers_list_result.go",
-      "sha256": "e034b04dfb68d1c7d380790b3014b962cf5d005d571c728fe63f4e1f7de67def"
-    },
-    {
-      "path": "types/servers_prompts_create_result.go",
-      "sha256": "3b237d58015e6d586822676476caa46e7d1ae0e44fc62f4b721d896bcad8e4e7"
-    },
-    {
-      "path": "types/servers_resources_create_result.go",
-      "sha256": "63d539472da61692fa9d305b2ee6c7109b8ad60777ac0976da74d531807633ef"
-    },
-    {
-      "path": "types/servers_tools_create_result.go",
-      "sha256": "9699a712ed5dcfc29cb8125b87f2c7c1ccf3d5572b938000d93b6f62cc0ee79c"
-    },
-    {
-      "path": "types/servers_update_result.go",
-      "sha256": "c3751e931bb8534af2adcf702b6acf79a70a6e21ad729f29edaf5863de80e55f"
-    },
-    {
       "path": "types/service_nodes_create_result.go",
       "sha256": "514b3d4b80994a2eee83b7b3d93dd33a8c6467810d0547f3f4ccf76e8483d435"
     },
@@ -1369,10 +1309,6 @@
     {
       "path": "types/skills_skill_packages_list_result.go",
       "sha256": "6f48585c8d70f9423779c32f4394c5fd8b214b942de1873ef8e3a7b4a95a3396"
-    },
-    {
-      "path": "types/spaces_list_result.go",
-      "sha256": "27665b5c04d992190d8389ca50edc9e1357214c626b54ec6e0d63ecda44873dc"
     },
     {
       "path": "types/token_limit_rule_item.go",

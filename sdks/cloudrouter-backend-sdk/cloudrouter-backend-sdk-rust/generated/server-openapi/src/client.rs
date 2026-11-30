@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use crate::api::{AiApi, BillingApi, DatacenterApi, McpApi, MemoryApi, PaymentsApi, PricingApi, RechargesApi, StorageApi, SystemApi};
+use crate::api::{AiApi, BillingApi, DatacenterApi, PaymentsApi, PricingApi, RechargesApi, StorageApi, SystemApi};
 use crate::http::{SdkworkConfig, SdkworkError, SdkworkHttpClient};
 
 #[derive(Clone)]
@@ -48,14 +48,6 @@ impl SdkworkBackendClient {
 
     pub fn datacenter(&self) -> DatacenterApi {
             DatacenterApi::new(Arc::clone(&self.http))
-        }
-
-    pub fn mcp(&self) -> McpApi {
-            McpApi::new(Arc::clone(&self.http))
-        }
-
-    pub fn memory(&self) -> MemoryApi {
-            MemoryApi::new(Arc::clone(&self.http))
         }
 
     pub fn payments(&self) -> PaymentsApi {

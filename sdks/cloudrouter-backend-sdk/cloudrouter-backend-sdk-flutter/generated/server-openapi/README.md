@@ -47,8 +47,6 @@ client.setHeader('X-Custom-Header', 'value');
 - `client.ai` - ai API
 - `client.billing` - billing API
 - `client.datacenter` - datacenter API
-- `client.mcp` - mcp API
-- `client.memory` - memory API
 - `client.payments` - payments API
 - `client.pricing` - pricing API
 - `client.recharges` - recharges API
@@ -79,20 +77,6 @@ print(result);
 ```dart
 // List overview
 final result = await client.datacenter.overviewRetrieve();
-print(result);
-```
-
-### mcp
-```dart
-// List admin categories
-final result = await client.mcp.categoriesList();
-print(result);
-```
-
-### memory
-```dart
-// List memory records
-final result = await client.memory.memoriesList();
 print(result);
 ```
 

@@ -12,8 +12,6 @@ namespace Sdkwork.CloudRouter.Backend
         public AiApi Ai { get; }
         public BillingApi Billing { get; }
         public DatacenterApi Datacenter { get; }
-        public McpApi Mcp { get; }
-        public MemoryApi Memory { get; }
         public PaymentsApi Payments { get; }
         public PricingApi Pricing { get; }
         public RechargesApi Recharges { get; }
@@ -26,8 +24,6 @@ namespace Sdkwork.CloudRouter.Backend
             Ai = new AiApi(_httpClient);
             Billing = new BillingApi(_httpClient);
             Datacenter = new DatacenterApi(_httpClient);
-            Mcp = new McpApi(_httpClient);
-            Memory = new MemoryApi(_httpClient);
             Payments = new PaymentsApi(_httpClient);
             Pricing = new PricingApi(_httpClient);
             Recharges = new RechargesApi(_httpClient);
@@ -41,8 +37,6 @@ namespace Sdkwork.CloudRouter.Backend
             Ai = new AiApi(_httpClient);
             Billing = new BillingApi(_httpClient);
             Datacenter = new DatacenterApi(_httpClient);
-            Mcp = new McpApi(_httpClient);
-            Memory = new MemoryApi(_httpClient);
             Payments = new PaymentsApi(_httpClient);
             Pricing = new PricingApi(_httpClient);
             Recharges = new RechargesApi(_httpClient);

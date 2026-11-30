@@ -57,8 +57,6 @@ const client = new SdkworkBackendClient({
 - `client.ai` - ai API
 - `client.billing` - billing API
 - `client.datacenter` - datacenter API
-- `client.mcp` - mcp API
-- `client.memory` - memory API
 - `client.payments` - payments API
 - `client.pricing` - pricing API
 - `client.recharges` - recharges API
@@ -90,20 +88,6 @@ const result = await client.billing.rechargeRecords.list(params);
 ```typescript
 // List overview
 const result = await client.datacenter.overview.retrieve();
-```
-
-### mcp
-
-```typescript
-// List admin categories
-const result = await client.mcp.categories.list();
-```
-
-### memory
-
-```typescript
-// List memory records
-const result = await client.memory.list();
 ```
 
 ### payments

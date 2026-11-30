@@ -56,8 +56,6 @@ val client = SdkworkBackendClient(config)
 - `client.ai` - ai API
 - `client.billing` - billing API
 - `client.datacenter` - datacenter API
-- `client.mcp` - mcp API
-- `client.memory` - memory API
 - `client.payments` - payments API
 - `client.pricing` - pricing API
 - `client.recharges` - recharges API
@@ -91,22 +89,6 @@ println(result)
 ```kotlin
 // List overview
 val result = client.datacenter.overviewRetrieve()
-println(result)
-```
-
-### mcp
-
-```kotlin
-// List admin categories
-val result = client.mcp.categoriesList()
-println(result)
-```
-
-### memory
-
-```kotlin
-// List memory records
-val result = client.memory.memoriesList()
 println(result)
 ```
 

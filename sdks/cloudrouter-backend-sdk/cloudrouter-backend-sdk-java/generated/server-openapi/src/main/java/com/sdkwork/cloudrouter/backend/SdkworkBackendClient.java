@@ -5,8 +5,6 @@ import com.sdkwork.cloudrouter.backend.http.HttpClient;
 import com.sdkwork.cloudrouter.backend.api.AiApi;
 import com.sdkwork.cloudrouter.backend.api.BillingApi;
 import com.sdkwork.cloudrouter.backend.api.DatacenterApi;
-import com.sdkwork.cloudrouter.backend.api.McpApi;
-import com.sdkwork.cloudrouter.backend.api.MemoryApi;
 import com.sdkwork.cloudrouter.backend.api.PaymentsApi;
 import com.sdkwork.cloudrouter.backend.api.PricingApi;
 import com.sdkwork.cloudrouter.backend.api.RechargesApi;
@@ -18,8 +16,6 @@ public class SdkworkBackendClient {
     private AiApi ai;
     private BillingApi billing;
     private DatacenterApi datacenter;
-    private McpApi mcp;
-    private MemoryApi memory;
     private PaymentsApi payments;
     private PricingApi pricing;
     private RechargesApi recharges;
@@ -31,8 +27,6 @@ public class SdkworkBackendClient {
         this.ai = new AiApi(httpClient);
         this.billing = new BillingApi(httpClient);
         this.datacenter = new DatacenterApi(httpClient);
-        this.mcp = new McpApi(httpClient);
-        this.memory = new MemoryApi(httpClient);
         this.payments = new PaymentsApi(httpClient);
         this.pricing = new PricingApi(httpClient);
         this.recharges = new RechargesApi(httpClient);
@@ -45,8 +39,6 @@ public class SdkworkBackendClient {
         this.ai = new AiApi(httpClient);
         this.billing = new BillingApi(httpClient);
         this.datacenter = new DatacenterApi(httpClient);
-        this.mcp = new McpApi(httpClient);
-        this.memory = new MemoryApi(httpClient);
         this.payments = new PaymentsApi(httpClient);
         this.pricing = new PricingApi(httpClient);
         this.recharges = new RechargesApi(httpClient);
@@ -64,14 +56,6 @@ public class SdkworkBackendClient {
 
     public DatacenterApi getDatacenter() {
         return this.datacenter;
-    }
-
-    public McpApi getMcp() {
-        return this.mcp;
-    }
-
-    public MemoryApi getMemory() {
-        return this.memory;
     }
 
     public PaymentsApi getPayments() {

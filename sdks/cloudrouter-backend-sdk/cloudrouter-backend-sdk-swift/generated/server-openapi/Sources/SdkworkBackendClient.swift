@@ -6,8 +6,6 @@ public class SdkworkBackendClient {
     public let ai: AiApi
     public let billing: BillingApi
     public let datacenter: DatacenterApi
-    public let mcp: McpApi
-    public let memory: MemoryApi
     public let payments: PaymentsApi
     public let pricing: PricingApi
     public let recharges: RechargesApi
@@ -19,8 +17,6 @@ public class SdkworkBackendClient {
         self.ai = AiApi(client: httpClient)
         self.billing = BillingApi(client: httpClient)
         self.datacenter = DatacenterApi(client: httpClient)
-        self.mcp = McpApi(client: httpClient)
-        self.memory = MemoryApi(client: httpClient)
         self.payments = PaymentsApi(client: httpClient)
         self.pricing = PricingApi(client: httpClient)
         self.recharges = RechargesApi(client: httpClient)
@@ -33,8 +29,6 @@ public class SdkworkBackendClient {
         self.ai = AiApi(client: httpClient)
         self.billing = BillingApi(client: httpClient)
         self.datacenter = DatacenterApi(client: httpClient)
-        self.mcp = McpApi(client: httpClient)
-        self.memory = MemoryApi(client: httpClient)
         self.payments = PaymentsApi(client: httpClient)
         self.pricing = PricingApi(client: httpClient)
         self.recharges = RechargesApi(client: httpClient)

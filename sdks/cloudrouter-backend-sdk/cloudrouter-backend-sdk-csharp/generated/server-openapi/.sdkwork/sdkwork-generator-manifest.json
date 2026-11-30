@@ -16,7 +16,7 @@
     },
     {
       "path": "Api/Api.cs",
-      "sha256": "bc3cc7233cfe029edc68cc2348aafe27ae065962b2dd17986a39340c8ff70eab"
+      "sha256": "674cc041fcc943f646931e53573ace1494933313adc6ede2724267f312848544"
     },
     {
       "path": "Api/ApiPaths.cs",
@@ -29,14 +29,6 @@
     {
       "path": "Api/DatacenterApi.cs",
       "sha256": "76c4580d120780049d98b7324c8b1a79d2b58164bc08ba9cd7b5c046025ca849"
-    },
-    {
-      "path": "Api/McpApi.cs",
-      "sha256": "def1071db11ff9373543e359d91ccedeb65ec83baaafb8f40f54eefcf71b6f70"
-    },
-    {
-      "path": "Api/MemoryApi.cs",
-      "sha256": "511110af6f01cce6ab9b81f8a20e442df547dcfc0fecef7c0a8dd195e37a6ae7"
     },
     {
       "path": "Api/PaymentsApi.cs",
@@ -515,14 +507,6 @@
       "sha256": "2104dfc601d46948047094d39c7e178eaa9bb02cbdc97ce23fd9c9292b1082af"
     },
     {
-      "path": "Models/CategoriesCreateResult.cs",
-      "sha256": "be5c5bc51b21040cb93cdd4c72bf8a4d32babaaf0ee9ab320788d8c41898bc66"
-    },
-    {
-      "path": "Models/CategoriesListResult.cs",
-      "sha256": "debaa519849b243075f6002a632d68ea0f72ae4d891d05f2e4a1526e9f3d53ce"
-    },
-    {
       "path": "Models/ChainPolicyInput.cs",
       "sha256": "69d2956bfac5b6e8fd6052e6767e368317d00c8bae9f7ff9aeebc7eb06ad7e90"
     },
@@ -743,14 +727,6 @@
       "sha256": "535ad9ed0abd722a872caf0cde81728738b5ac0f9d0abbcae2e96d10592a4705"
     },
     {
-      "path": "Models/InvocationsCreateResult.cs",
-      "sha256": "3069e532c137f001eede172d5bd06cfedead2352c98c9e80256ca2f4f042419c"
-    },
-    {
-      "path": "Models/InvocationsListResult.cs",
-      "sha256": "e3c3baf393de25168e26ee8c158a2abe1e2fafc8db13188fe72b00e4806e8095"
-    },
-    {
       "path": "Models/IpLimitRuleItem.cs",
       "sha256": "0dcbb3e94e68c17ee9cf4f7aea2d4880a94b0d07bb7ce5b98a60bc80588c93d4"
     },
@@ -777,10 +753,6 @@
     {
       "path": "Models/MediaResource.cs",
       "sha256": "f3ea13b71f4abaea141e206f428ba9693a0a3c1ab45e9eb0352b44e2655b3b1c"
-    },
-    {
-      "path": "Models/MemoriesListResult.cs",
-      "sha256": "04487ac9b697f1a7e60ef3d1606ddb204ac9a8806d7ce91063f6b2836f554980"
     },
     {
       "path": "Models/ModelLimitRuleItem.cs",
@@ -1203,38 +1175,6 @@
       "sha256": "690c64b5770ce7ec05b3aa5d438b14770adf510530f3f54932431eaabae19a25"
     },
     {
-      "path": "Models/ServersConnectorsCreateResult.cs",
-      "sha256": "a4c979d90f11db17702aaee5999dcd486ef8a30b06b35b93787cee944937a86a"
-    },
-    {
-      "path": "Models/ServersConnectorsListResult.cs",
-      "sha256": "b657067e40baea7e3255df33bc1a645152ab9e8f071aa171586d853a2e3d74e2"
-    },
-    {
-      "path": "Models/ServersCreateResult.cs",
-      "sha256": "fccafe8449c4d10483e89f69c153484d054f6dcb3e125475eda24d610925b853"
-    },
-    {
-      "path": "Models/ServersListResult.cs",
-      "sha256": "936a16ec608878a3a1b80716722ef2705b7abd4d7c6316c7c41e7af6556085f7"
-    },
-    {
-      "path": "Models/ServersPromptsCreateResult.cs",
-      "sha256": "cc68fe762f2ab79cb7658e166c06af79c970def6a4015078b3186147d30a1445"
-    },
-    {
-      "path": "Models/ServersResourcesCreateResult.cs",
-      "sha256": "463145e19650ba80fa0c1dc48b2173df71897181a287dc638a9a28dbfbb6dfa5"
-    },
-    {
-      "path": "Models/ServersToolsCreateResult.cs",
-      "sha256": "d2eb5cb504224fdc8d8f20a3ef1e778ceb2abf81beaa7fcab71afe47de5a80b2"
-    },
-    {
-      "path": "Models/ServersUpdateResult.cs",
-      "sha256": "3c4cb5ce7eba561da3a2cefd33e37589c3c408095cbf68fe90c5506d80cb5de6"
-    },
-    {
       "path": "Models/ServiceNodesCreateResult.cs",
       "sha256": "5b8bb17920e71bbbb1637b26422a9a319583af4a746d19068f256ab794e7dba5"
     },
@@ -1309,10 +1249,6 @@
     {
       "path": "Models/SkillsSkillPackagesListResult.cs",
       "sha256": "9c351679a59bec26aefd275deb8c13402e7145de5f95010b4297a22d26aeb69d"
-    },
-    {
-      "path": "Models/SpacesListResult.cs",
-      "sha256": "88c9a9fa4a70e97a1db7b3e6b3a516131974ef5574c5e488e912bd97c50240b0"
     },
     {
       "path": "Models/TokenLimitRuleItem.cs",
@@ -1740,7 +1676,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "179633c74430d6d33ba1a934c9fa22d128d4ac2b00491f208c48648975517503"
+      "sha256": "2db91c772e129bf11aa57609c3ac867cb50b0c6497044ed56ae8c7338806d9a9"
     },
     {
       "path": "sdkwork-sdk.json",
@@ -1752,7 +1688,7 @@
     },
     {
       "path": "SdkworkBackendClient.cs",
-      "sha256": "102eac818b43e736d1b405438ade3340d601c7044430908660f76aede4697f5e"
+      "sha256": "63e53ab410dd71e70f239d44935d1a975e16b9d79e28e9f12b39ba3630e4de5f"
     }
   ],
   "scaffoldFiles": [

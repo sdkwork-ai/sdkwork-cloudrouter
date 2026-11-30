@@ -44,7 +44,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "8e779a706c188642a4cda9c97354e82268ac7dca912603b1ea7e19d5d66036f2"
+      "sha256": "9e35d03c4ffb2b119876b4d29463c893ff4c480034f3237bbbd6e7520d493700"
     },
     {
       "path": "sdkwork-sdk.json",
@@ -68,15 +68,7 @@
     },
     {
       "path": "src/api/index.ts",
-      "sha256": "27c4db348dc4f2b8ab59d851151e7b004381204f2e7fbf421a6f59753c727af7"
-    },
-    {
-      "path": "src/api/mcp.ts",
-      "sha256": "f67af79a1bf40bc62736b6ce72920cdfa2e271604a5bcf0a69a383a0ebf8af78"
-    },
-    {
-      "path": "src/api/memory.ts",
-      "sha256": "1159d57e3b59abfbedae151ff7cfe56fa0c3154c889534023a84b7589706180f"
+      "sha256": "4b1703653c614332ccc8bca98ae7214e3a4dbefb090eead2420e3af33acc0197"
     },
     {
       "path": "src/api/paths.ts",
@@ -120,7 +112,7 @@
     },
     {
       "path": "src/sdk.ts",
-      "sha256": "adb1e0d144607758d50dd308afcd6d9aab5d30747f6f056ee14bb2d020d70e6f"
+      "sha256": "5b654fd5a20f58aa1a8067de3222a34f96aac26523cdad749dfd41e2d055133b"
     },
     {
       "path": "src/types/admin-analytics-insight.ts",
@@ -592,7 +584,7 @@
     },
     {
       "path": "src/types/index.ts",
-      "sha256": "8dc16d48bc574642474740ec2f8c4e8eaccc85abf5b77699395f2de769e34544"
+      "sha256": "0eeae4ff2e7fc755011e0d86a6629ae4718653ecafcd5dbe370c7076d69f7fea"
     },
     {
       "path": "src/types/installation-status-response.ts",

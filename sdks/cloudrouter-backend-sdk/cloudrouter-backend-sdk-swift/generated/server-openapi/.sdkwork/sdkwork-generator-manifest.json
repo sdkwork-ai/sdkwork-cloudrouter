@@ -36,7 +36,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "ed48ba12d3892da0ed5cf720ed257cd34564c307653e8f2eb8f38ea97f876f3b"
+      "sha256": "3077de0dbf681d910d3eba9448e228df04078394e5d7e536b0402562e3bdfa6d"
     },
     {
       "path": "sdkwork-sdk.json",
@@ -48,7 +48,7 @@
     },
     {
       "path": "Sources/API/API.swift",
-      "sha256": "709a1719c74c86c58a0fad6ffcf2eca84ce0e4adfb341f3cf4209069011a96ba"
+      "sha256": "6f1369b9b2ca67f7a04738c0b08add2b3c89a8c807e27f2967c617c3ca69e37a"
     },
     {
       "path": "Sources/API/ApiPaths.swift",
@@ -61,14 +61,6 @@
     {
       "path": "Sources/API/DatacenterApi.swift",
       "sha256": "3c060ba80ed12026ea130b87d8fcc863f4acfb97375db57c0dc2f3c98e56d3d4"
-    },
-    {
-      "path": "Sources/API/McpApi.swift",
-      "sha256": "98d4dbcf2253c582222f3c8e592a3b832ab13e97ad971d9da757ba896b62f988"
-    },
-    {
-      "path": "Sources/API/MemoryApi.swift",
-      "sha256": "275cae81f5858bacc2081cf636ed10866e532d34c1fbe3a11ad825cba61e4b13"
     },
     {
       "path": "Sources/API/PaymentsApi.swift",
@@ -96,11 +88,11 @@
     },
     {
       "path": "Sources/Models.swift",
-      "sha256": "1200590c871d867383bbd6801b8e096915e03c26ed1cccb77c9ec7d0ee063e64"
+      "sha256": "96cf9a99fd6514ab4b4b0a23edbdffc8ec8cad61815d581fc65e5e71d4d4adb6"
     },
     {
       "path": "Sources/SdkworkBackendClient.swift",
-      "sha256": "6992cd88c29c724c154ea9df8543de53452c0625953f6a99c721473af7ff256d"
+      "sha256": "814deb1384334957ddb94c2d810315490583dc941eb54d4ac78b8ae6f912d144"
     }
   ],
   "scaffoldFiles": [
