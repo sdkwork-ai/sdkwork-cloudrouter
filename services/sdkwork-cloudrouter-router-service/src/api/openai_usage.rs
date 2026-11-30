@@ -717,6 +717,16 @@ fn openai_usage_attribution(
     if let Some(mut attribution) = invocation_context.session_usage_attribution.clone() {
         attribution.authorization_organization_id = authorization_organization_id;
         attribution.billing_organization_id = billing_organization_id;
+        // The session attribution is built from the verified IAM seat projection,
+        // which carries no billing organization name. Fill the denormalized name
+        // from the resolved billing subject so seat-attributed usage keeps the
+        // same human-readable organization snapshot as API-key usage.
+        if attribution.billing_organization_name_snapshot.is_none() {
+            attribution.billing_organization_name_snapshot = invocation_context
+                .billing
+                .organization_name_snapshot
+                .clone();
+        }
         if attribution.status == GatewayUsageAttributionStatus::Resolved {
             attribution.resolved_at_epoch_millis = Some(resolved_at_epoch_millis);
         }
@@ -1181,6 +1191,7 @@ fn endpoint_label(endpoint: OpenAiInvocationEndpoint) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ports::{BillingSubjectSource, ResolvedBillingSubject};
     use crate::infrastructure::InMemoryPricingCatalog;
 
     fn context(tenant_id: i64, organization_id: i64) -> AuthenticatedApiKeyContext {
@@ -1302,6 +1313,43 @@ mod tests {
             assert_eq!(actual.application_id.as_deref(), Some("app-1"));
             actual.validate().expect("valid attribution");
         }
+    }
+
+    #[test]
+    fn session_attribution_inherits_the_billing_organization_name_snapshot() {
+        let mut attribution = GatewayUsageAttribution::resolved(2, 2, 1_000);
+        attribution.application_id = Some("app-1".to_owned());
+        attribution.enterprise_order_id = Some("order-1".to_owned());
+        attribution.seat_id = Some("seat-1".to_owned());
+        attribution.seat_status = GatewaySeatAttributionStatus::Resolved;
+        attribution.seat_assigned_at_epoch_millis = Some(900);
+        attribution.seat_allocation_method = Some("manual".to_owned());
+        let headers = HeaderMap::new();
+        let uri: Uri = "/v1/chat/completions".parse().expect("uri");
+        let invocation = OpenAiInvocationContext::new(
+            OpenAiInvocationEndpoint::ChatCompletions,
+            context(1, 2),
+            "gpt-4o-mini",
+            false,
+            serde_json::json!({"model": "gpt-4o-mini"}),
+            &headers,
+            &uri,
+        )
+        .with_billing(ResolvedBillingSubject::team(
+            2,
+            Some("Acme".to_owned()),
+            BillingSubjectSource::KeyBound,
+        ))
+        .with_session_usage_attribution(Some(attribution));
+
+        let usage = openai_usage_attribution(&invocation, 2, 2, 2_000);
+
+        assert_eq!(
+            usage.billing_organization_name_snapshot.as_deref(),
+            Some("Acme"),
+            "seat-attributed usage must keep the resolved billing organization name"
+        );
+        usage.validate().expect("valid attribution");
     }
 
     /// Explicit regional routes must keep their region untouched — the usage
