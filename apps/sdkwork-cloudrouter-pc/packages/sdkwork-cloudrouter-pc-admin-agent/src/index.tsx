@@ -139,6 +139,9 @@ export function AgentsAdminPage() {
     <AgentsAdminBlock
       onOpenVisibility={openVisibility}
       roleCodes={readPortalRoleCodes()}
+      // The console opens on the expert catalog (专家), not on curated shelves:
+      // managing experts is the routine task, curation is occasional.
+      defaultTab="expert"
       agentActions={(record) => (
         <CuratedRowActions
           capabilityType="agent"
