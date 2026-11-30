@@ -1311,6 +1311,7 @@ test("admin auth settings page localizes visible copy and uses the available con
     "admin.authSettings.messages.saved",
     "admin.authSettings.errors.loadFallback",
     "admin.authSettings.errors.saveFallback",
+    "admin.authSettings.errors.sessionTtlRange",
   ]) {
     assert.match(settingsPageSource, new RegExp(key.replaceAll(".", "\\.")), `${key} must be consumed by the settings page`);
     assert.match(i18nSource, new RegExp(`"${key.replaceAll(".", "\\.")}"`), `${key} must be present in i18n resources`);

@@ -101,7 +101,7 @@ SQL 谓词由 `data_visibility::role_restricted_predicate` 生成：
 
 ### 5.1 管理端（每个目录的 backend-api）
 
-`GET /backend/v3/api/<catalog>/visibility-policy`
+`GET /backend/v3/api/<catalog>/visibility_policy`
 
 ```json
 { "code": 0, "data": { "item": {
@@ -112,7 +112,7 @@ SQL 谓词由 `data_visibility::role_restricted_predicate` 生成：
 } }, "traceId": "..." }
 ```
 
-`PUT /backend/v3/api/<catalog>/visibility-policy`
+`PUT /backend/v3/api/<catalog>/visibility_policy`
 
 ```json
 { "roleRestrictionEnabled": true, "expectedVersion": 1 }

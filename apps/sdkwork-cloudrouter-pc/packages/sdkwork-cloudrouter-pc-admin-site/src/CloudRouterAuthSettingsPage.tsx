@@ -157,9 +157,15 @@ export function CloudRouterAuthSettingsPage() {
   }, [loadSettings]);
 
   const saveSettings = async () => {
-    setSaving(true);
     setSaveError(null);
     setSaveSuccess(null);
+    if (!isSessionTtlDaysWithin(form.sessionTtlDays, form.sessionTtlDaysMax)) {
+      setSaveError(
+        t('admin.authSettings.errors.sessionTtlRange', { max: form.sessionTtlDaysMax }),
+      );
+      return;
+    }
+    setSaving(true);
     try {
       const saved = await updateCloudRouterAuthSettings(toAuthSettingsRequest(form));
       setForm(toAuthSettingsForm(saved));
@@ -910,11 +916,15 @@ function readSessionTtlDaysMax(value: unknown): number {
 }
 
 function isSessionTtlDays(value: number): boolean {
-  return Number.isInteger(value) && value >= MIN_SESSION_TTL_DAYS && value <= MAX_SESSION_TTL_DAYS;
+  return isSessionTtlDaysWithin(value, MAX_SESSION_TTL_DAYS);
+}
+
+function isSessionTtlDaysWithin(value: number, max: number): boolean {
+  return Number.isInteger(value) && value >= MIN_SESSION_TTL_DAYS && value <= max;
 }
 
 function normalizeSessionTtlDays(value: number, max: number): number {
-  if (!Number.isInteger(value) || value < MIN_SESSION_TTL_DAYS || value > max) {
+  if (!isSessionTtlDaysWithin(value, max)) {
     throw new Error(
       `sessionTtlDays must be between ${MIN_SESSION_TTL_DAYS} and ${max}`,
     );
