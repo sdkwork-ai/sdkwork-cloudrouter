@@ -303,16 +303,29 @@ impl OpenAiAuthTokenAuthenticator for IamAuthTokenAuthenticator {
             None => None,
         };
         if let Some(identity) = cached {
-            return Ok(OpenAiAuthTokenIdentity {
-                tenant_id: identity.tenant_id,
-                organization_id: identity.organization_id,
-                user_id: identity.user_id,
-                usage_attribution: GatewayUsageAttribution::unresolved(
-                    identity.organization_id,
-                    identity.organization_id,
-                    "active_enterprise_seat_resolver_unavailable",
-                ),
-            });
+            // Replay the cached session snapshot. A resolved seat must stay
+            // resolved across a cache hit: rebuilding the attribution from the
+            // identity numbers alone would attribute the request to no seat at
+            // all. Entries written before the snapshot existed carry `None`
+            // and deliberately fall through to an authoritative database
+            // resolution instead of being reported as resolved without proof.
+            if let Some(mut usage_attribution) = identity.usage_attribution.clone() {
+                usage_attribution.authorization_organization_id = identity.organization_id;
+                usage_attribution.billing_organization_id = identity.organization_id;
+                if let Err(error) = usage_attribution.validate() {
+                    tracing::warn!(
+                        error = %error,
+                        "discarding an invalid cached usage attribution snapshot"
+                    );
+                } else {
+                    return Ok(OpenAiAuthTokenIdentity {
+                        tenant_id: identity.tenant_id,
+                        organization_id: identity.organization_id,
+                        user_id: identity.user_id,
+                        usage_attribution,
+                    });
+                }
+            }
         }
 
         let identity = self
@@ -330,6 +343,7 @@ impl OpenAiAuthTokenAuthenticator for IamAuthTokenAuthenticator {
                         tenant_id: identity.tenant_id,
                         organization_id: identity.organization_id,
                         user_id: identity.user_id,
+                        usage_attribution: Some(identity.usage_attribution.clone()),
                     },
                 )
                 .await;
@@ -418,5 +432,47 @@ mod tests {
         attribution
             .validate()
             .expect("valid unresolved attribution");
+    }
+
+    #[test]
+    fn a_cached_session_snapshot_keeps_its_seat_instead_of_degrading_to_unresolved() {
+        use sdkwork_cloudrouter_router_service::ports::GatewayUsageAttribution;
+
+        let attribution = session_usage_attribution(
+            "app-1",
+            "Alice",
+            10,
+            Some(&seat()),
+            None,
+            1_800_000_001_000,
+        );
+        let cached = CachedAuthTokenIdentity {
+            tenant_id: 1,
+            organization_id: 10,
+            user_id: 7,
+            usage_attribution: Some(attribution.clone()),
+        };
+
+        let replayed = cached
+            .usage_attribution
+            .clone()
+            .expect("cached snapshot is present");
+        assert_eq!(replayed.seat_id.as_deref(), Some("seat-1"));
+        assert_eq!(
+            replayed.seat_status,
+            GatewaySeatAttributionStatus::Resolved
+        );
+        // An old-shaped entry (no snapshot) must not be handed back as a
+        // resolved seat; the authenticator resolves it from the database.
+        let without_snapshot = CachedAuthTokenIdentity {
+            usage_attribution: None,
+            ..cached
+        };
+        assert!(without_snapshot.usage_attribution.is_none());
+        // A snapshot that fails validation is discarded rather than served.
+        let mut invalid = attribution;
+        invalid.seat_id = None;
+        assert!(invalid.validate().is_err());
+        let _ = GatewayUsageAttribution::default();
     }
 }

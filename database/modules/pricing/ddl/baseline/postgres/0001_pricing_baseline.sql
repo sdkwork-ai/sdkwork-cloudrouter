@@ -40,8 +40,6 @@ CREATE UNIQUE INDEX IF NOT EXISTS uk_pricing_default_region_uuid ON pricing_defa
 CREATE UNIQUE INDEX IF NOT EXISTS uk_pricing_default_region_scope_id ON pricing_default_region (tenant_id, organization_id, id) WHERE deleted_at IS NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS uk_pricing_default_region_resource_key ON pricing_default_region (tenant_id, organization_id, resource_key) WHERE deleted_at IS NULL AND BTRIM(resource_key) <> '';
 CREATE UNIQUE INDEX IF NOT EXISTS uq_pricing_rate_scope_reference ON pricing_default_region (tenant_id, organization_id, id);
-CREATE UNIQUE INDEX IF NOT EXISTS uq_pricing_rate_scope_book_reference ON pricing_default_region (tenant_id, organization_id, id, price_book_id);
-CREATE INDEX IF NOT EXISTS idx_pricing_rate_resolve ON pricing_default_region (tenant_id, organization_id, catalog_key, product_code, operation_code, meter_code, provider_code, region_code, billability, status, priority, effective_from, id);
 
 CREATE TABLE IF NOT EXISTS pricing_import_run (
     id BIGINT NOT NULL PRIMARY KEY,

@@ -10,6 +10,12 @@ const PRICING_BASELINE: &str = include_str!(
 const CLOUDROUTER_BILLING_BASELINE: &str = include_str!(
     "../../../database/modules/cloudrouter-billing/ddl/baseline/postgres/0001_cloudrouter_billing_baseline.sql"
 );
+/// Authoritative column list and types for `ai_metering_usage`. Later
+/// migrations only append attribution columns, so every numeric column this
+/// recorder writes is declared here.
+const AI_METERING_BASELINE: &str = include_str!(
+    "../../../database/modules/ai-metering/ddl/baseline/postgres/0001_ai_metering_baseline.sql"
+);
 
 fn compact_sql(value: &str) -> String {
     value.split_whitespace().collect::<Vec<_>>().join(" ")
@@ -89,11 +95,9 @@ fn admin_record_summary_separates_cost_currencies_without_duplicating_tokens() {
         "const SUMMARIZE_ADMIN_RECORD_LOGS",
         "#[derive(Debug, Clone)]",
     );
-    let costs = function_block(
-        &summary,
-        ", usage_by_request AS (",
-        "SELECT\n    (SELECT COUNT(*)",
-    );
+    // The final projection shifts as the summary grows, so the cost CTE is
+    // bounded by the CTE that follows it rather than by a projection fragment.
+    let costs = function_block(&summary, ", usage_by_request AS (", "cost_totals");
     assert!(costs.contains("b.currency,"));
     assert!(!costs.contains("MAX(b.currency)"));
     assert!(costs.contains(
@@ -161,7 +165,7 @@ fn gateway_usage_recorder_upserts_trace_and_usage_fact_by_business_unique_keys()
         "ON CONFLICT (tenant_id, organization_id, rating_decision_id)",
         "to_timestamp($29::double precision / 1000.0)",
         "to_timestamp($30::double precision / 1000.0)",
-        "to_timestamp($46::double precision / 1000.0)",
+        "to_timestamp($47::double precision / 1000.0)",
     ] {
         assert_sql_contains(POSTGRES_GATEWAY_USAGE_RECORDER, expected);
     }
@@ -209,7 +213,7 @@ fn gateway_usage_upsert_placeholder_order_matches_all_postgres_bindings() {
     assert_eq!(74, postgres_bindings.matches(".bind(").count());
     assert_sql_contains(
         postgres_sql,
-        "$43, $44, $45::jsonb, to_timestamp($46::double precision / 1000.0), $47, $48, $49, $50, $51",
+        "$44, $45, $46::jsonb, to_timestamp($47::double precision / 1000.0), $48, $49, $50",
     );
     assert_sql_contains(postgres_sql, "$73, $74::jsonb)");
     // The usage fact persists the billing owner's display-name snapshot in
@@ -223,8 +227,45 @@ fn gateway_usage_upsert_placeholder_order_matches_all_postgres_bindings() {
     );
 }
 
+/// Every attribution column the usage fact and the request trace persist must
+/// also be projected by the `ON CONFLICT ... DO UPDATE` branch.
+///
+/// The expand→contract migrations made attribution mandatory for new rows, and
+/// the recorder binds all of it. If the update branch omits the columns, a
+/// replayed request keeps the first writer's seat, user name and organization
+/// on a fact that now claims a different verified identity: the stored
+/// attribution and the stored scalars disagree, and a seat ends up charged for
+/// another seat's request. This asserts the two halves cannot drift apart.
 #[test]
-fn gateway_attribution_is_inserted_without_rewriting_persisted_identity() {
+fn gateway_attribution_columns_are_projected_by_the_conflict_update_branch() {
+    // Attribution columns written by `upsert_trace` (owner of
+    // `UPSERT_TRACE`) and `upsert_usage_fact` (owner of
+    // `UPSERT_USAGE_FACT`), as a fixed list so an added column fails here.
+    const ATTRIBUTION_COLUMNS: [&str; 23] = [
+        "authorization_organization_id",
+        "billing_organization_id",
+        "application_id",
+        "enterprise_order_id",
+        "enterprise_order_no",
+        "seat_id",
+        "seat_name_snapshot",
+        "seat_assigned_at_epoch_millis",
+        "seat_allocation_method",
+        "seat_policy_id",
+        "user_name_snapshot",
+        "authorization_organization_name_snapshot",
+        "billing_organization_name_snapshot",
+        "usage_attribution_status",
+        "seat_attribution_status",
+        "attribution_reason_code",
+        "attribution_resolved_at_epoch_millis",
+        "commerce_order_id",
+        "commerce_subscription_id",
+        "commerce_payment_id",
+        "billing_wallet_id",
+        "usage_attribution_schema_version",
+        "usage_attribution_snapshot",
+    ];
     for (start, end, snapshot_placeholder) in [
         (
             "const UPSERT_TRACE: &str = r#\"",
@@ -248,11 +289,11 @@ fn gateway_attribution_is_inserted_without_rewriting_persisted_identity() {
         ] {
             assert_sql_contains(sql, expected);
         }
-        assert!(
-            !sql.contains("authorization_organization_id = excluded.authorization_organization_id")
-        );
-        assert!(!sql.contains("seat_id = excluded.seat_id"));
-        assert!(!sql.contains("usage_attribution_snapshot = excluded.usage_attribution_snapshot"));
+        let update = sql.split("ON CONFLICT ").nth(1).expect("conflict clause");
+        let update = update.split("WHERE").next().expect("update body");
+        for column in ATTRIBUTION_COLUMNS {
+            assert_sql_contains(update, &format!("{column} = excluded.{column}"));
+        }
     }
     for expected in [
         "ck_ai_metering_usage_attribution",
@@ -644,4 +685,285 @@ fn gateway_usage_recorder_does_not_persist_plaintext_provider_or_gateway_secrets
             "Postgres gateway usage recorder must not persist plaintext secret field `{forbidden}`"
         );
     }
+}
+
+/// The declared column list and the `VALUES` clause are two parallel lists
+/// that nothing else cross-checks. `UPSERT_USAGE_FACT` inserts 75 columns
+/// while binding 74 parameters, because `status` is the literal `1`, so the
+/// column at index *i* is fed by the *i*-th `VALUES` expression and the
+/// placeholder numbering is independent of the column position.
+///
+/// Production failed every LLM request with SQLSTATE 42804:
+/// `column billable_quantity is of type numeric but expression is of type
+/// text`. The command carries quantities, unit prices, multipliers and
+/// amounts as `String` (and `i64` counts for the token columns), so sqlx sends
+/// a `text` parameter and Postgres refuses to coerce it on assignment. Only an
+/// explicit `::numeric` in the statement makes the write legal, which is the
+/// convention the sibling `UPSERT_USAGE_MEASUREMENT`, `UPSERT_RATING_DECISION`
+/// and `UPSERT_CHARGE_LINE` constants already follow.
+fn numeric_columns_of_ai_metering_usage() -> Vec<String> {
+    columns_of_ai_metering_usage("NUMERIC")
+        .into_iter()
+        .map(|(column, _)| column)
+        .collect()
+}
+
+/// Column name plus declared type for every `ai_metering_usage` column whose
+/// type starts with `prefix` (for example `NUMERIC` or `JSONB`).
+fn columns_of_ai_metering_usage(prefix: &str) -> Vec<(String, String)> {
+    // The database module baseline is the source of truth for the table's
+    // column set and types; later migrations only append attribution columns.
+    let baseline = function_block(
+        AI_METERING_BASELINE,
+        "CREATE TABLE IF NOT EXISTS ai_metering_usage (",
+        "\n);",
+    );
+    baseline
+        .lines()
+        .filter_map(|line| {
+            let line = line.trim();
+            if line.is_empty() || line.starts_with("CONSTRAINT") {
+                return None;
+            }
+            let mut parts = line.trim_end_matches(',').split_whitespace();
+            let column = parts.next()?;
+            let data_type = parts.next()?;
+            data_type
+                .to_ascii_uppercase()
+                .starts_with(prefix)
+                .then(|| (column.to_owned(), data_type.to_owned()))
+        })
+        .collect()
+}
+
+/// Splits the parenthesised `VALUES` row into one expression per column,
+/// keeping `to_timestamp($47::double precision / 1000.0)` intact.
+fn values_expressions(sql: &str) -> Vec<String> {
+    let start = sql
+        .find("VALUES")
+        .expect("statement must declare a VALUES clause")
+        + "VALUES".len();
+    let end = sql
+        .find("ON CONFLICT")
+        .expect("statement must declare a conflict target");
+    let inner = sql[start..end].trim();
+    let inner = inner
+        .strip_prefix('(')
+        .expect("VALUES clause must open with a parenthesis");
+    let inner = inner
+        .strip_suffix(')')
+        .expect("VALUES clause must close with a parenthesis");
+    let mut expressions = Vec::new();
+    let mut current = String::new();
+    let mut depth = 0usize;
+    for character in inner.chars() {
+        match character {
+            '(' => depth += 1,
+            ')' => depth = depth.saturating_sub(1),
+            ',' if depth == 0 => {
+                expressions.push(current.trim().to_owned());
+                current.clear();
+                continue;
+            }
+            _ => {}
+        }
+        current.push(character);
+    }
+    if !current.trim().is_empty() {
+        expressions.push(current.trim().to_owned());
+    }
+    expressions
+}
+
+fn usage_fact_column_list() -> Vec<String> {
+    let sql = function_block(
+        POSTGRES_GATEWAY_USAGE_RECORDER,
+        "const UPSERT_USAGE_FACT: &str = r#\"",
+        "\"#;",
+    );
+    let insert = function_block(&sql, "INSERT INTO ai_metering_usage", "VALUES");
+    let columns = insert
+        .trim_end()
+        .trim_end_matches(')')
+        .rsplit_once('(')
+        .map(|(_, columns)| columns)
+        .expect("INSERT must declare a parenthesised column list");
+    columns
+        .split(',')
+        .map(str::trim)
+        .filter(|column| !column.is_empty())
+        .map(str::to_owned)
+        .collect()
+}
+
+#[test]
+fn gateway_usage_fact_values_cover_every_declared_column() {
+    let sql = function_block(
+        POSTGRES_GATEWAY_USAGE_RECORDER,
+        "const UPSERT_USAGE_FACT: &str = r#\"",
+        "\"#;",
+    );
+    let columns = usage_fact_column_list();
+    let expressions = values_expressions(&sql);
+    assert_eq!(
+        columns.len(),
+        expressions.len(),
+        "UPSERT_USAGE_FACT declares {} columns but supplies {} VALUES expressions: {columns:?}",
+        columns.len(),
+        expressions.len()
+    );
+}
+
+/// Every `numeric` column of `ai_metering_usage` that this statement writes
+/// must carry an explicit `::numeric` cast, and no other target may carry one.
+///
+/// This is the regression guard for the production 42804 outage: a bare `$N`
+/// for a `text`-bound parameter makes Postgres reject the whole write, the
+/// usage fact falls back to the durable retry path, and billing silently
+/// stops. The assertion is derived from the DDL and the two parallel lists, so
+/// adding a numeric column without a cast fails here instead of in production.
+#[test]
+fn gateway_usage_fact_casts_every_numeric_target_exactly_once() {
+    let sql = function_block(
+        POSTGRES_GATEWAY_USAGE_RECORDER,
+        "const UPSERT_USAGE_FACT: &str = r#\"",
+        "\"#;",
+    );
+    let columns = usage_fact_column_list();
+    let expressions = values_expressions(&sql);
+    let numeric_columns = numeric_columns_of_ai_metering_usage();
+    assert!(
+        numeric_columns.contains(&"billable_quantity".to_owned()),
+        "the ai_metering_usage baseline must still declare billable_quantity as numeric"
+    );
+
+    let mut uncast = Vec::new();
+    let mut stray = Vec::new();
+    for (column, expression) in columns.iter().zip(expressions.iter()) {
+        let is_numeric_target = numeric_columns.contains(column);
+        let is_cast = expression.contains("::numeric");
+        if is_numeric_target && !is_cast {
+            uncast.push(format!("{column} <- {expression}"));
+        }
+        if !is_numeric_target && is_cast {
+            stray.push(format!("{column} <- {expression}"));
+        }
+    }
+    assert!(
+        uncast.is_empty(),
+        "UPSERT_USAGE_FACT sends text for numeric targets (SQLSTATE 42804): {uncast:?}"
+    );
+    assert!(
+        stray.is_empty(),
+        "UPSERT_USAGE_FACT casts non-numeric targets to numeric: {stray:?}"
+    );
+
+    // Pin the specific columns the production outage named, so a future
+    // column reorder that keeps the count but moves the casts still fails.
+    for column in [
+        "billable_quantity",
+        "audio_seconds",
+        "video_seconds",
+        "base_input_unit_price",
+        "base_output_unit_price",
+        "cache_read_unit_price",
+        "rate_multiplier",
+        "reference_multiplier",
+        "official_reference_amount",
+        "upstream_cost_amount",
+        "customer_charge_amount",
+    ] {
+        let index = columns
+            .iter()
+            .position(|candidate| candidate == column)
+            .unwrap_or_else(|| panic!("UPSERT_USAGE_FACT must still write `{column}`"));
+        assert!(
+            expressions[index].contains("::numeric"),
+            "`{column}` must be cast, found `{}`",
+            expressions[index]
+        );
+    }
+}
+
+/// Every `jsonb` column this statement writes must be cast, for the same
+/// reason the numeric targets are: the recorder binds `pricing_snapshot` as a
+/// Rust `String`, so sqlx sends `text` and Postgres rejects the assignment to
+/// `jsonb` with the same SQLSTATE 42804. `UPSERT_RATING_DECISION` already
+/// casts its two jsonb binds; `UPSERT_USAGE_FACT` shipped `pricing_snapshot`
+/// bare.
+#[test]
+fn gateway_usage_fact_casts_every_jsonb_target() {
+    let sql = function_block(
+        POSTGRES_GATEWAY_USAGE_RECORDER,
+        "const UPSERT_USAGE_FACT: &str = r#\"",
+        "\"#;",
+    );
+    let columns = usage_fact_column_list();
+    let expressions = values_expressions(&sql);
+    let jsonb_columns = columns_of_ai_metering_usage("JSONB");
+    assert!(
+        jsonb_columns
+            .iter()
+            .any(|(column, _)| column == "pricing_snapshot"),
+        "the ai_metering_usage baseline must still declare pricing_snapshot as jsonb"
+    );
+
+    let mut uncast = Vec::new();
+    for (column, expression) in columns.iter().zip(expressions.iter()) {
+        let is_jsonb_target = jsonb_columns.iter().any(|(name, _)| name == column);
+        if is_jsonb_target && !expression.contains("::jsonb") {
+            uncast.push(format!("{column} <- {expression}"));
+        }
+    }
+    assert!(
+        uncast.is_empty(),
+        "UPSERT_USAGE_FACT sends text for jsonb targets (SQLSTATE 42804): {uncast:?}"
+    );
+}
+
+/// Placeholders must be `$1..$N` with no gap, duplicate or reordering.
+///
+/// sqlx binds positionally, so a duplicated or skipped ordinal silently feeds
+/// the wrong column: a skipped number fails the write with 08P01 and a
+/// duplicate assigns one value to two columns. Neither is a compile error.
+#[test]
+fn gateway_usage_fact_placeholders_are_sequential_without_gaps_or_duplicates() {
+    let sql = function_block(
+        POSTGRES_GATEWAY_USAGE_RECORDER,
+        "const UPSERT_USAGE_FACT: &str = r#\"",
+        "\"#;",
+    );
+    let values = function_block(&sql, "VALUES", "ON CONFLICT");
+
+    let mut seen = Vec::new();
+    let mut remaining = values;
+    while let Some(index) = remaining.find('$') {
+        remaining = &remaining[index + 1..];
+        let digits: String = remaining.chars().take_while(char::is_ascii_digit).collect();
+        if digits.is_empty() {
+            continue;
+        }
+        seen.push(digits.parse::<usize>().expect("placeholder ordinal"));
+        remaining = &remaining[digits.len()..];
+    }
+
+    assert_eq!(
+        (1..=74).collect::<Vec<_>>(),
+        seen,
+        "UPSERT_USAGE_FACT placeholders must appear as $1..$74 in ascending order"
+    );
+    let distinct = seen
+        .iter()
+        .copied()
+        .collect::<std::collections::BTreeSet<_>>();
+    assert_eq!(
+        seen.len(),
+        distinct.len(),
+        "UPSERT_USAGE_FACT must not repeat a placeholder ordinal: {seen:?}"
+    );
+    assert_eq!(
+        Some(74),
+        distinct.iter().next_back().copied(),
+        "UPSERT_USAGE_FACT must reach the last bound parameter"
+    );
 }

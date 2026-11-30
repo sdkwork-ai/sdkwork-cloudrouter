@@ -1,6 +1,6 @@
 # ADR-20261130-usage-seat-attribution
 
-Status: proposed
+Status: accepted
 Requirement: REQ-2026-0001
 Owner: cloudrouter-platform
 Date: 2026-11-30
@@ -53,6 +53,18 @@ foreign keys because the owning repositories and ID domains differ.
 Attribution is captured at request completion and is immutable on replay.
 Versioned content fingerprints reject same-key payload drift, including
 attribution, quantity, pricing, and amount changes.
+
+Every attribution column is projected by the `ON CONFLICT ... DO UPDATE` branch
+of both usage-fact and request-trace writes. The replay guard compares a
+fingerprint that covers the attribution, so projecting the columns cannot
+rewrite a fact under a different identity; omitting them instead froze the
+first writer's seat, user name and organization onto the fact and left the
+stored attribution disagreeing with the stored scalars.
+
+The short-TTL auth-token identity cache stores the resolved session attribution
+alongside the identity. An entry without one (written before the field existed)
+falls back to an authoritative database resolution instead of being served as
+a resolved seat.
 
 ## Alternatives
 

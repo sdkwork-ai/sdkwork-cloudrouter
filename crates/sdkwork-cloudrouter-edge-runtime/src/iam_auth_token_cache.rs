@@ -26,6 +26,7 @@ use async_trait::async_trait;
 use redis::aio::ConnectionManager;
 use redis::AsyncCommands;
 use sdkwork_cloudrouter_config::{RedisConfig, RuntimeTomlConfig};
+use sdkwork_cloudrouter_router_service::ports::GatewayUsageAttribution;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -42,11 +43,22 @@ const MAX_AUTH_TOKEN_CACHE_TTL_SECONDS: u64 = 300;
 /// Resolved identity cached for an auth-token credential. Only the primitive
 /// fields consumed by the authenticator are stored; group/pricing resolution
 /// is always re-run against the in-memory catalog snapshot.
+///
+/// The seat/usage attribution session-time snapshot is cached with the
+/// identity. Without it a cache hit would have to rebuild the attribution from
+/// the three identity numbers alone, which silently downgraded a resolved
+/// enterprise seat to `unresolved` for every cached request and made the seat
+/// and organization attribution depend on whether Redis answered.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct CachedAuthTokenIdentity {
     pub tenant_id: i64,
     pub organization_id: i64,
     pub user_id: i64,
+    /// Session-time usage attribution resolved from the verified IAM session
+    /// and published seat resolver. `None` for entries written before the field
+    /// existed, which must be re-resolved rather than reported as resolved.
+    #[serde(default)]
+    pub usage_attribution: Option<GatewayUsageAttribution>,
 }
 
 /// Auth-token identity cache port. The `None` variant (no Redis / disabled)
@@ -235,10 +247,30 @@ mod tests {
             tenant_id: 100_001,
             organization_id: 0,
             user_id: 42,
+            usage_attribution: Some(GatewayUsageAttribution::resolved(0, 0, 1_000)),
         };
         let value = serde_json::to_string(&identity).unwrap();
         let parsed: CachedAuthTokenIdentity = serde_json::from_str(&value).unwrap();
         assert_eq!(identity, parsed);
+        assert_eq!(
+            parsed
+                .usage_attribution
+                .as_ref()
+                .map(|attribution| attribution.seat_status),
+            Some(
+                sdkwork_cloudrouter_router_service::ports::GatewaySeatAttributionStatus::NotApplicable
+            )
+        );
+    }
+
+    #[test]
+    fn an_identity_written_before_the_snapshot_existed_decodes_without_one() {
+        // Older cache entries are the three identity numbers only. They must
+        // decode, and they must not fabricate a resolved attribution.
+        let legacy = r#"{"tenant_id":100001,"organization_id":0,"user_id":42}"#;
+        let parsed: CachedAuthTokenIdentity = serde_json::from_str(legacy).unwrap();
+        assert_eq!(parsed.user_id, 42);
+        assert!(parsed.usage_attribution.is_none());
     }
 
     #[test]

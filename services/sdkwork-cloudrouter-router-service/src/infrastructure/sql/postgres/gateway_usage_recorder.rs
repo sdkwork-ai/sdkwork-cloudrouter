@@ -88,7 +88,34 @@ ON CONFLICT (tenant_id, organization_id, request_id, attempt_no) DO UPDATE SET
     metadata = excluded.metadata,
     user_agent_hash = excluded.user_agent_hash,
     client_ip_masked = COALESCE(ai_metering_request_trace.client_ip_masked, excluded.client_ip_masked),
-    owner_name_snapshot = excluded.owner_name_snapshot
+    owner_name_snapshot = excluded.owner_name_snapshot,
+    -- Attribution is captured for the request that actually produced this
+    -- trace. A retry of the same request carries the same verified identity, so
+    -- projecting every attribution column is safe and keeps the stored user,
+    -- organizations, seat and commerce lineage in step with the scalars.
+    authorization_organization_id = excluded.authorization_organization_id,
+    billing_organization_id = excluded.billing_organization_id,
+    application_id = excluded.application_id,
+    enterprise_order_id = excluded.enterprise_order_id,
+    enterprise_order_no = excluded.enterprise_order_no,
+    seat_id = excluded.seat_id,
+    seat_name_snapshot = excluded.seat_name_snapshot,
+    seat_assigned_at_epoch_millis = excluded.seat_assigned_at_epoch_millis,
+    seat_allocation_method = excluded.seat_allocation_method,
+    seat_policy_id = excluded.seat_policy_id,
+    user_name_snapshot = excluded.user_name_snapshot,
+    authorization_organization_name_snapshot = excluded.authorization_organization_name_snapshot,
+    billing_organization_name_snapshot = excluded.billing_organization_name_snapshot,
+    usage_attribution_status = excluded.usage_attribution_status,
+    seat_attribution_status = excluded.seat_attribution_status,
+    attribution_reason_code = excluded.attribution_reason_code,
+    attribution_resolved_at_epoch_millis = excluded.attribution_resolved_at_epoch_millis,
+    commerce_order_id = excluded.commerce_order_id,
+    commerce_subscription_id = excluded.commerce_subscription_id,
+    commerce_payment_id = excluded.commerce_payment_id,
+    billing_wallet_id = excluded.billing_wallet_id,
+    usage_attribution_schema_version = excluded.usage_attribution_schema_version,
+    usage_attribution_snapshot = excluded.usage_attribution_snapshot
 WHERE NOT EXISTS (
     SELECT 1
     FROM ai_metering_usage settled_usage
@@ -123,11 +150,11 @@ INSERT INTO ai_metering_usage
      usage_attribution_schema_version, usage_attribution_snapshot)
 VALUES
     ($1, $2, $3, $4, $5, $6, $7, $8, 1, $9, $10, $11, $12, $13, $14, $15, $16, $17,
-     $18, $19, $20, $21, $22, $23::numeric, $24, $25, $26, $27, $28, $29, $30, $31, $32,
-     $33::numeric, $34::numeric, $35::numeric, $36::numeric, $37::numeric, $38::numeric,
-     $39::numeric, $40::numeric, $41::numeric, $42::numeric,
-     $43, $44, $45::jsonb, to_timestamp($46::double precision / 1000.0), $47, $48, $49, $50, $51,
-     $52, $53, $54, $55, $56, $57, $58, $59, $60, $61, $62, $63,
+     $18, $19, $20, $21, $22, $23, $24::numeric, $25, $26, $27, $28, $29, $30, $31, $32,
+     $33, $34::numeric, $35::numeric, $36::numeric, $37::numeric, $38::numeric,
+     $39::numeric, $40::numeric, $41::numeric, $42::numeric, $43::numeric,
+     $44, $45, $46::jsonb, to_timestamp($47::double precision / 1000.0), $48, $49, $50,
+     $51, $52, $53, $54, $55, $56, $57, $58, $59, $60, $61, $62, $63,
      $64, $65, $66, $67, $68, $69, $70, $71, $72, $73, $74::jsonb)
 ON CONFLICT (tenant_id, organization_id, request_id, usage_type) DO UPDATE SET
     trace_id = excluded.trace_id,
@@ -173,7 +200,35 @@ ON CONFLICT (tenant_id, organization_id, request_id, usage_type) DO UPDATE SET
     idempotency_key = excluded.idempotency_key,
     occurred_at = excluded.occurred_at,
     settlement_status = excluded.settlement_status,
-    debit_points = excluded.debit_points
+    debit_points = excluded.debit_points,
+    -- Attribution belongs to the request that produced this usage fact. The
+    -- replay guard below already proves the payload hash (which covers
+    -- attribution) is unchanged, so projecting the columns cannot rewrite a
+    -- fact under a different identity; omitting them instead froze the first
+    -- writer's seat and user name onto a second request's fact.
+    authorization_organization_id = excluded.authorization_organization_id,
+    billing_organization_id = excluded.billing_organization_id,
+    application_id = excluded.application_id,
+    enterprise_order_id = excluded.enterprise_order_id,
+    enterprise_order_no = excluded.enterprise_order_no,
+    seat_id = excluded.seat_id,
+    seat_name_snapshot = excluded.seat_name_snapshot,
+    seat_assigned_at_epoch_millis = excluded.seat_assigned_at_epoch_millis,
+    seat_allocation_method = excluded.seat_allocation_method,
+    seat_policy_id = excluded.seat_policy_id,
+    user_name_snapshot = excluded.user_name_snapshot,
+    authorization_organization_name_snapshot = excluded.authorization_organization_name_snapshot,
+    billing_organization_name_snapshot = excluded.billing_organization_name_snapshot,
+    usage_attribution_status = excluded.usage_attribution_status,
+    seat_attribution_status = excluded.seat_attribution_status,
+    attribution_reason_code = excluded.attribution_reason_code,
+    attribution_resolved_at_epoch_millis = excluded.attribution_resolved_at_epoch_millis,
+    commerce_order_id = excluded.commerce_order_id,
+    commerce_subscription_id = excluded.commerce_subscription_id,
+    commerce_payment_id = excluded.commerce_payment_id,
+    billing_wallet_id = excluded.billing_wallet_id,
+    usage_attribution_schema_version = excluded.usage_attribution_schema_version,
+    usage_attribution_snapshot = excluded.usage_attribution_snapshot
 WHERE ai_metering_usage.settlement_status = 0
   AND ai_metering_usage.idempotency_key IS NOT DISTINCT FROM excluded.idempotency_key
   AND ai_metering_usage.payload_hash = excluded.payload_hash

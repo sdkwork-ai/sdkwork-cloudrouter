@@ -10,12 +10,38 @@ use sqlx::postgres::PgPoolOptions;
 use sqlx::{PgPool, Row};
 
 const POSTGRES_TEST_DATABASE_URL: &str = "SDKWORK_DATABASE_URL";
+/// Schema preparation is a long, serial sequence of DDL statements on a small
+/// test pool; the sqlx default of 30s turns that into a misleading
+/// `PoolTimedOut` before any assertion runs.
+const TEST_POOL_ACQUIRE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(300);
 const ACCOUNT_BASELINE: &str = include_str!(
     "../../../../sdkwork-account/database/ddl/baseline/postgres/0001_account_baseline.sql"
+);
+const AI_METERING_BASELINE: &str = include_str!(
+    "../../../database/modules/ai-metering/ddl/baseline/postgres/0001_ai_metering_baseline.sql"
+);
+const CLOUDROUTER_BASELINE: &str = include_str!(
+    "../../../database/ddl/baseline/postgres/0001_cloudrouter_baseline.sql"
 );
 const PRICING_BASELINE: &str = include_str!(
     "../../../database/modules/pricing/ddl/baseline/postgres/0001_pricing_baseline.sql"
 );
+/// Pricing migrations that the billing baseline's foreign keys require.
+///
+/// `cloudrouter_rating_decision` references
+/// `pricing_rate (tenant_id, organization_id, id, price_book_id)` and
+/// `pricing_price_book (tenant_id, organization_id, id, vendor_code,
+/// region_code, currency_code)`. Neither composite unique index exists in the
+/// pricing baseline itself — they arrive through the module's migrations — so
+/// a fixture that applies only baselines cannot create the billing tables.
+const PRICING_MIGRATIONS: [&str; 2] = [
+    include_str!(
+        "../../../database/modules/pricing/migrations/postgres/0001_pricing_rate_book_dimension_columns.up.sql"
+    ),
+    include_str!(
+        "../../../database/modules/pricing/migrations/postgres/0015_pricing_rate_composite_reference_restore.up.sql"
+    ),
+];
 const CLOUDROUTER_BILLING_BASELINE: &str = include_str!(
     "../../../database/modules/cloudrouter-billing/ddl/baseline/postgres/0001_cloudrouter_billing_baseline.sql"
 );
@@ -154,8 +180,15 @@ impl PostgresTestContext {
         };
         let schema = unique_schema_name(label);
         let quoted_schema = quote_identifier(&schema);
+        // Building the composed schema (cloudrouter + pricing + billing +
+        // metering baselines and the pricing migrations) now issues more
+        // round-trips than sqlx's 30s default acquire timeout allows, and the
+        // 4-connection pool multiplexes them. Raise both bounds so a slow
+        // database reports a real failure instead of `PoolTimedOut`.
         let admin_pool = PgPoolOptions::new()
             .max_connections(1)
+            .acquire_timeout(TEST_POOL_ACQUIRE_TIMEOUT)
+            .idle_timeout(None)
             .connect(&database_url)
             .await
             .unwrap();
@@ -176,6 +209,8 @@ impl PostgresTestContext {
         let schema_for_connections = schema.clone();
         let pool = PgPoolOptions::new()
             .max_connections(4)
+            .acquire_timeout(TEST_POOL_ACQUIRE_TIMEOUT)
+            .idle_timeout(None)
             .after_connect(move |connection, _metadata| {
                 let schema = schema_for_connections.clone();
                 Box::pin(async move {
@@ -227,16 +262,31 @@ async fn create_schema(pool: &PgPool) {
     // Recharge credits write through the account-domain ledger
     // (`acct_account`/`acct_ledger_entry`); the legacy `commerce_account` and
     // `commerce_account_ledger_entry` tables are retired (S5).
-    for baseline in [
-        ACCOUNT_BASELINE,
-        PRICING_BASELINE,
-        CLOUDROUTER_BILLING_BASELINE,
-    ] {
-        for statement in split_statements(baseline) {
+    // Order matters, and this is the compose order the installer produces:
+    // the composite pricing reference indexes must exist before the billing
+    // foreign keys onto `pricing_rate` / `pricing_price_book` are declared.
+    //
+    // The cloudrouter baseline is included first because `cloudrouter-billing`
+    // and `ai-metering` are domain *fragments* of the cloudrouter ownership —
+    // they do not create the ai-routing `ai_upstream_account_group` table the
+    // billing foreign keys reference, nor the attribution columns of
+    // `ai_metering_usage` that this recorder writes. The ai-metering fragment
+    // runs afterwards so its narrowed baseline converges the two metering
+    // tables onto the same shape the recorder expects.
+    let mut scripts: Vec<&str> = vec![ACCOUNT_BASELINE, CLOUDROUTER_BASELINE, PRICING_BASELINE];
+    scripts.extend(PRICING_MIGRATIONS);
+    scripts.push(AI_METERING_BASELINE);
+    for (index, script) in scripts.into_iter().enumerate() {
+        for statement in split_statements(script) {
             sqlx::query(sqlx::AssertSqlSafe(statement.to_owned()))
                 .execute(pool)
                 .await
-                .unwrap();
+                .unwrap_or_else(|error| {
+                    panic!(
+                        "failed to apply schema script #{index} while preparing the test schema: {error}\nstatement: {}",
+                        statement.chars().take(200).collect::<String>()
+                    )
+                });
         }
     }
     for statement in [
