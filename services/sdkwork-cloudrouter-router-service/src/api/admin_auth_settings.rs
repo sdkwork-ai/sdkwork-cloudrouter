@@ -724,7 +724,10 @@ fn generate_entity_uuid(state: &AdminAuthSettingsState) -> Result<String, ApiCom
         .map_err(ApiCommandError::System)
 }
 
-fn to_response(settings: AdminAuthSettings, max_session_ttl_days: u32) -> AdminAuthSettingsResponse {
+fn to_response(
+    settings: AdminAuthSettings,
+    max_session_ttl_days: u32,
+) -> AdminAuthSettingsResponse {
     AdminAuthSettingsResponse {
         left_rail_mode: settings.left_rail_mode,
         login_methods: settings.login_methods,
@@ -809,7 +812,8 @@ mod tests {
             MAX_AUTH_SESSION_TTL_DAYS,
             AdminAuthSettings::default(),
             request,
-        ).unwrap();
+        )
+        .unwrap();
 
         assert_eq!(vec!["username".to_owned()], settings.register_methods);
         assert!(settings.recovery_methods.is_empty());
@@ -828,7 +832,8 @@ mod tests {
             MAX_AUTH_SESSION_TTL_DAYS,
             AdminAuthSettings::default(),
             request,
-        ).unwrap();
+        )
+        .unwrap();
 
         assert!(settings.invite_code_policy.register_required);
         assert!(!settings.invite_code_policy.login_required);
@@ -842,7 +847,8 @@ mod tests {
             MAX_AUTH_SESSION_TTL_DAYS,
             AdminAuthSettings::default(),
             request,
-        ).unwrap();
+        )
+        .unwrap();
 
         assert_eq!(30, settings.session_ttl_days);
     }
@@ -854,10 +860,11 @@ mod tests {
                 serde_json::from_value(json!({ "sessionTtlDays": days })).unwrap();
 
             let settings = merge_update_request(
-            MAX_AUTH_SESSION_TTL_DAYS,
-            AdminAuthSettings::default(),
-            request,
-        ).unwrap();
+                MAX_AUTH_SESSION_TTL_DAYS,
+                AdminAuthSettings::default(),
+                request,
+            )
+            .unwrap();
 
             assert_eq!(days, settings.session_ttl_days);
         }
@@ -870,10 +877,11 @@ mod tests {
                 serde_json::from_value(json!({ "sessionTtlDays": days })).unwrap();
 
             let error = merge_update_request(
-            MAX_AUTH_SESSION_TTL_DAYS,
-            AdminAuthSettings::default(),
-            request,
-        ).unwrap_err();
+                MAX_AUTH_SESSION_TTL_DAYS,
+                AdminAuthSettings::default(),
+                request,
+            )
+            .unwrap_err();
 
             assert!(
                 error.contains("sessionTtlDays must be between 1 and 30"),
@@ -945,7 +953,8 @@ mod tests {
             MAX_AUTH_SESSION_TTL_DAYS,
             AdminAuthSettings::default(),
             request,
-        ).unwrap();
+        )
+        .unwrap();
 
         assert_eq!("official", settings.qr_login_type);
         assert!(settings.qr_login_enabled);
@@ -977,10 +986,11 @@ mod tests {
             .unwrap();
 
             let error = merge_update_request(
-            MAX_AUTH_SESSION_TTL_DAYS,
-            AdminAuthSettings::default(),
-            request,
-        ).unwrap_err();
+                MAX_AUTH_SESSION_TTL_DAYS,
+                AdminAuthSettings::default(),
+                request,
+            )
+            .unwrap_err();
             assert!(error.contains("wechat.mini.path"));
         }
     }
@@ -1011,7 +1021,8 @@ mod tests {
             MAX_AUTH_SESSION_TTL_DAYS,
             AdminAuthSettings::default(),
             request,
-        ).unwrap_err();
+        )
+        .unwrap_err();
         assert!(error.contains("wechat.mini.url"));
     }
 }

@@ -168,7 +168,7 @@
     },
     {
       "path": "src/types/admin-auth-settings-response.ts",
-      "sha256": "0c6cd188fa595d8cf706a64051f4c2d141d0001947f030e8712ab5dc627cca3a"
+      "sha256": "807174446d0f20ad1fae8b686ccca55e71ceba2af9693e8ccb786fc5c4354d94"
     },
     {
       "path": "src/types/admin-auth-settings-update-request.ts",

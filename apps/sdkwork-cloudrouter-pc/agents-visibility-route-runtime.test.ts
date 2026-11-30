@@ -7,6 +7,7 @@ import {
   buildAgentVisibilityAdminPath,
   readAgentVisibilityAgentId,
 } from '@sdkwork/cloudrouter-pc-admin-agent/route';
+import { getAdminModuleMenu, type AdminMenuGroup } from '@sdkwork/cloudrouter-pc-admin-shell';
 import { CLOUDROUTER_ADMIN_ROUTE_CONTRIBUTIONS } from './src/admin/cloudRouterAdminHostMount';
 
 /**
@@ -38,3 +39,19 @@ test('the visibility deep link round-trips an agent id', () => {
   assert.equal(buildAgentVisibilityAdminPath(), '/admin/agent/visibility');
   assert.equal(readAgentVisibilityAgentId(''), undefined);
 });
+
+test('the visibility surface is reached from the agent row action, not the sidebar', () => {
+  const paths = collectMenuPaths(getAdminModuleMenu('home').groups);
+  assert.equal(
+    paths.includes(AGENT_VISIBILITY_ADMIN_PATH),
+    false,
+    'the agent catalog row action already opens visibility; a sidebar entry would duplicate it',
+  );
+});
+
+function collectMenuPaths(groups: readonly AdminMenuGroup[]): string[] {
+  return groups.flatMap((group) => [
+    ...group.items.map((item) => item.path),
+    ...collectMenuPaths(group.groups ?? []),
+  ]);
+}

@@ -208,7 +208,7 @@ pub use admin_pricing_store::{
     UpdateAdminRateCardCommand,
 };
 pub use admin_record_store::{
-    AdminRecordCursor, AdminRecordCurrencyAmount, AdminRecordListPage, AdminRecordLogItem,
+    AdminRecordCurrencyAmount, AdminRecordCursor, AdminRecordListPage, AdminRecordLogItem,
     AdminRecordReadFuture, AdminRecordStore, AdminRecordSubject, AdminRecordSummary,
     AdminRecordSummaryQuery, ListAdminRecordLogsQuery,
 };

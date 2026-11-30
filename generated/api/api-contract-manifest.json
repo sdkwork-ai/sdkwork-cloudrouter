@@ -20274,6 +20274,13 @@
               "minimum": 1,
               "type": "integer"
             },
+            "sessionTtlDaysMax": {
+              "description": "sessionTtlDaysMax field on AdminAuthSettingsResponse.",
+              "format": "int32",
+              "maximum": 30,
+              "minimum": 1,
+              "type": "integer"
+            },
             "verificationPolicy": {
               "additionalProperties": true,
               "description": "verificationPolicy field on AdminAuthSettingsResponse.",
@@ -20296,6 +20303,7 @@
             "recoveryMethods",
             "registerMethods",
             "sessionTtlDays",
+            "sessionTtlDaysMax",
             "verificationPolicy",
             "wechat",
             "inviteCodePolicy"
@@ -20546,6 +20554,13 @@
               "minimum": 1,
               "type": "integer"
             },
+            "sessionTtlDaysMax": {
+              "description": "sessionTtlDaysMax field on AdminAuthSettingsResponse.",
+              "format": "int32",
+              "maximum": 30,
+              "minimum": 1,
+              "type": "integer"
+            },
             "verificationPolicy": {
               "additionalProperties": true,
               "description": "verificationPolicy field on AdminAuthSettingsResponse.",
@@ -20568,6 +20583,7 @@
             "recoveryMethods",
             "registerMethods",
             "sessionTtlDays",
+            "sessionTtlDaysMax",
             "verificationPolicy",
             "wechat",
             "inviteCodePolicy"

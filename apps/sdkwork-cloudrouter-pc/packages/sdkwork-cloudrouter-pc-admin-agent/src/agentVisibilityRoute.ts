@@ -2,10 +2,13 @@
  * Route grammar of the Agent visibility admin surface.
  *
  * The host registers the route and the Agent catalog's governance action
- * navigates to it, so both sides must agree on the path. They read it from here
- * instead of each hardcoding a string: this module is side-effect free (no
- * React, no runtime configuration), which is what lets the host mount import it
- * statically while still lazy-loading the page component.
+ * navigates to it, so both sides must agree on the path. The surface has no
+ * sidebar destination of its own: the per-row action is its only entry point,
+ * because the Agent catalog already shows visibility for every agent. Both
+ * sides read the path from here instead of each hardcoding a string: this
+ * module is side-effect free (no React, no runtime configuration), which is
+ * what lets the host mount import it statically while still lazy-loading the
+ * page component.
  *
  * Shape mirrors the console Agents seam (`agentsConsoleRoute.ts`): a route
  * segment below the surface prefix, plus an optional deep-link id.

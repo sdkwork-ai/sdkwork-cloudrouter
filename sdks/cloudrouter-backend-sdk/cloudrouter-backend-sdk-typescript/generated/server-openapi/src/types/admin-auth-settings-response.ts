@@ -25,6 +25,8 @@ export interface AdminAuthSettingsResponse {
   registerMethods: ('username' | 'email' | 'phone')[];
   /** sessionTtlDays field on AdminAuthSettingsResponse. */
   sessionTtlDays: number;
+  /** sessionTtlDaysMax field on AdminAuthSettingsResponse. */
+  sessionTtlDaysMax: number;
   /** verificationPolicy field on AdminAuthSettingsResponse. */
   verificationPolicy: Record<string, JsonValue>;
   /** wechat field on AdminAuthSettingsResponse. */

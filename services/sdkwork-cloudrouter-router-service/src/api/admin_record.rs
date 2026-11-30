@@ -62,10 +62,7 @@ struct AdminRecordCursorPayload {
 pub fn admin_record_router_with_store(store: Arc<dyn AdminRecordStore + Send + Sync>) -> Router {
     Router::new()
         .route("/backend/v3/api/system/records", get(fetch_logs))
-        .route(
-            "/backend/v3/api/system/records/summary",
-            get(fetch_summary),
-        )
+        .route("/backend/v3/api/system/records/summary", get(fetch_summary))
         .with_state(AdminRecordState { store })
 }
 
@@ -152,12 +149,8 @@ fn build_summary_query(
     subject: crate::ports::AdminRecordSubject,
     request: AdminRecordSummaryQueryRequest,
 ) -> Result<AdminRecordSummaryQuery, String> {
-    let seat_id = normalize_filter(
-        request.seat_id,
-        "seat_id",
-        MAX_ATTRIBUTION_FILTER_LEN,
-    )?
-    .ok_or_else(|| "seat_id is required".to_owned())?;
+    let seat_id = normalize_filter(request.seat_id, "seat_id", MAX_ATTRIBUTION_FILTER_LEN)?
+        .ok_or_else(|| "seat_id is required".to_owned())?;
     Ok(AdminRecordSummaryQuery {
         subject,
         user: normalize_filter(request.user, "user", MAX_FILTER_LEN)?,
@@ -219,9 +212,7 @@ fn normalize_filter(
     if value.is_empty() {
         return Ok(None);
     }
-    if value.chars().count() > max_len
-        || !value.bytes().all(|byte| (0x20..=0x7e).contains(&byte))
-    {
+    if value.chars().count() > max_len || !value.bytes().all(|byte| (0x20..=0x7e).contains(&byte)) {
         return Err(format!(
             "{field} must be visible ASCII and at most {max_len} characters"
         ));

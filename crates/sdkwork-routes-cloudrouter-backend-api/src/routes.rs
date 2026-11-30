@@ -256,6 +256,19 @@ fn router_with_database_status(
     }
 }
 
+/// Verifier-bounded maximum the admin may configure for the login lifetime.
+///
+/// The app-session verifier is env/TOML-controlled and defaults to 30 days; a
+/// longer admin value would mint credentials it rejects, so the admin range is
+/// capped by the effective verifier lifetime.
+fn auth_session_ttl_max_days(config: Option<&AppSessionConfig>) -> u32 {
+    config.map_or(MAX_AUTH_SESSION_TTL_DAYS, |config| {
+        u32::try_from(config.session_ttl_seconds() / 86_400)
+            .unwrap_or(MAX_AUTH_SESSION_TTL_DAYS)
+            .clamp(MIN_AUTH_SESSION_TTL_DAYS, MAX_AUTH_SESSION_TTL_DAYS)
+    })
+}
+
 fn product_local_contract_operation(
     operation: &sdkwork_cloudrouter_http::ContractOperation,
 ) -> bool {
@@ -511,17 +524,7 @@ where
             ));
         }
         if let Some(store) = auth_settings_store {
-            // The admin surface may never configure a login lifetime longer
-            // than the app-session verifier in this deployment accepts; the
-            // verifier cap is env/TOML-controlled and defaults to 30 days.
-            let max_session_ttl_days = app_session_config.as_ref().map_or(
-                MAX_AUTH_SESSION_TTL_DAYS,
-                |config| {
-                    u32::try_from(config.session_ttl_seconds() / 86_400)
-                        .unwrap_or(MAX_AUTH_SESSION_TTL_DAYS)
-                        .clamp(MIN_AUTH_SESSION_TTL_DAYS, MAX_AUTH_SESSION_TTL_DAYS)
-                },
-            );
+            let max_session_ttl_days = auth_session_ttl_max_days(app_session_config.as_ref());
             router = router.merge(layer_with_admin_subject_boundary(
                 admin_subject_boundary_config.clone(),
                 sdkwork_cloudrouter_router_service::api::admin_auth_settings_router_with_store(
@@ -1863,8 +1866,9 @@ pub async fn serve_with_runtime_config(
 #[cfg(test)]
 mod tests {
     use super::{
-        admin_forbidden_response, has_web_framework_admin_access,
+        admin_forbidden_response, auth_session_ttl_max_days, has_web_framework_admin_access,
         is_commerce_dependency_contract_path, router_from_env, router_without_database,
+        MAX_AUTH_SESSION_TTL_DAYS,
     };
     use axum::body::Body;
     use axum::http::{Request, StatusCode};
@@ -1877,6 +1881,23 @@ mod tests {
     use std::time::{Duration, SystemTime, UNIX_EPOCH};
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::sync::Mutex;
+
+    #[test]
+    fn auth_session_ttl_max_follows_the_verifier_lifetime() {
+        let config = sdkwork_cloudrouter_config::AppSessionConfig::from_parts(
+            "app-session-secret-0123456789abcd",
+            Some("604800".to_owned()),
+            None,
+        )
+        .expect("valid app session config");
+
+        assert_eq!(7, auth_session_ttl_max_days(Some(&config)));
+    }
+
+    #[test]
+    fn auth_session_ttl_max_defaults_to_thirty_days_without_a_verifier() {
+        assert_eq!(MAX_AUTH_SESSION_TTL_DAYS, auth_session_ttl_max_days(None));
+    }
 
     #[tokio::test]
     async fn installation_status_admin_denial_uses_standard_problem_detail() {

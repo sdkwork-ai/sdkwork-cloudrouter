@@ -39,15 +39,8 @@ const ACCOUNT_BASELINE: &str = include_str!(
 const ORDER_BASELINE: &str = include_str!(
     "../../../../sdkwork-order/database/ddl/baseline/postgres/0001_order_baseline.sql"
 );
-const AI_METERING_BASELINE: &str = include_str!(
-    "../../../database/modules/ai-metering/ddl/baseline/postgres/0001_ai_metering_baseline.sql"
-);
-const PRICING_BASELINE: &str = include_str!(
-    "../../../database/modules/pricing/ddl/baseline/postgres/0001_pricing_baseline.sql"
-);
-const CLOUDROUTER_BILLING_BASELINE: &str = include_str!(
-    "../../../database/modules/cloudrouter-billing/ddl/baseline/postgres/0001_cloudrouter_billing_baseline.sql"
-);
+const CLOUDROUTER_BASELINE: &str =
+    include_str!("../../../database/ddl/baseline/postgres/0001_cloudrouter_baseline.sql");
 
 const TENANT_ID: i64 = 100_001;
 const ORGANIZATION_ID: i64 = 0;
@@ -1301,15 +1294,8 @@ async fn create_schema(pool: &PgPool, schema: &str) {
     .execute(&mut *connection)
     .await
     .expect("set baseline search_path");
-    // Order matters: `cloudrouter_*` billing tables reference `pricing_*`
-    // tables (rating decisions carry price-book/rate identities).
-    for baseline in [
-        ACCOUNT_BASELINE,
-        ORDER_BASELINE,
-        AI_METERING_BASELINE,
-        PRICING_BASELINE,
-        CLOUDROUTER_BILLING_BASELINE,
-    ] {
+    // The canonical CloudRouter baseline includes pricing and billing tables.
+    for baseline in [ACCOUNT_BASELINE, ORDER_BASELINE, CLOUDROUTER_BASELINE] {
         // Execute each baseline in one round trip. The files contain
         // dollar-quoted function bodies (`$con$ ... $con$`) whose inner
         // semicolons a naive `;` split truncates, which surfaced as

@@ -17,7 +17,6 @@ import {
   Database,
   DatabaseZap,
   Download,
-  Eye,
   FileText,
   FileClock,
   FolderHeart,
@@ -329,9 +328,10 @@ export const ADMIN_MODULE_MENUS: AdminModuleMenu[] = [
         groupBlock('admin.menu.home.agentManagement', [
           itemBlock({ path: '/admin/agent/categories', labelKey: 'admin.menu.agents.categories', icon: FolderTree, iconColor: 'text-lobster-400' }),
           itemBlock({ path: '/admin/agent', labelKey: 'admin.menu.agents', icon: Bot }),
-          // Reachability is governed on its own page, not inside the agent
-          // editor: creating an agent never decides who can reach it.
-          itemBlock({ path: '/admin/agent/visibility', labelKey: 'admin.menu.agents.visibility', icon: Eye }),
+          // Reachability is governed from each agent row's "edit visibility"
+          // action, which deep-links to the visibility surface. It has no
+          // sidebar destination of its own: a second menu entry would only
+          // duplicate that per-row action.
         ]),
         // Collections span the four capability kinds: a mixed collection can
         // hold any of them, and a single-kind collection holds only its own.

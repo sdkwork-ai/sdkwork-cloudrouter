@@ -16,6 +16,7 @@ use crate::ports::{
     AdminAuthSettings, AdminAuthSettingsFuture, AdminAuthSettingsStore, GetAdminAuthSettingsQuery,
     GetAdminAuthSettingsScopeQuery, UpdateAdminAuthSettingsCommand,
 };
+use sdkwork_utils_rust::datetime::current_timestamp_string;
 
 #[derive(Debug, Clone)]
 pub struct PostgresAdminAuthSettingsStore {
@@ -93,9 +94,61 @@ impl AdminAuthSettingsStore for PostgresAdminAuthSettingsStore {
             tx.commit().await.map_err(|error| {
                 store_error("failed to commit auth settings transaction", error)
             })?;
+            // A saved login lifetime also governs sessions that are already
+            // open: shorten (never extend) every active session of the tenant to
+            // the new lifetime. This is best-effort so a deployment where the
+            // IAM session table lives in another database still persists the
+            // policy; the next request of an over-age session is then rejected by
+            // the normal expiry check.
+            if let Err(error) = shorten_active_session_expiry(
+                &self.pool,
+                command.subject.tenant_id,
+                command.settings.session_ttl_days,
+            )
+            .await
+            {
+                tracing::warn!(
+                    error = %error,
+                    tenant_id = command.subject.tenant_id,
+                    "failed to align active session expiry with the new auth settings"
+                );
+            }
             Ok(command.settings)
         })
     }
+}
+
+/// Applies a saved login lifetime to sessions that are already active.
+///
+/// `LEAST` guarantees the update can only shorten a session, so raising the
+/// configured lifetime never resurrects or extends an open session. Timestamps
+/// are stored as text in `iam_session`; both sides are cast to `timestamptz` for
+/// the comparison and the result is written back as text.
+async fn shorten_active_session_expiry(
+    pool: &PgPool,
+    tenant_id: i64,
+    session_ttl_days: u32,
+) -> Result<(), sqlx::Error> {
+    let ttl_days = i32::try_from(session_ttl_days).unwrap_or(i32::MAX);
+    sqlx::query(
+        r#"
+        UPDATE iam_session
+           SET expires_at = LEAST(
+                   expires_at::timestamptz,
+                   created_at::timestamptz + make_interval(days => $3)
+               )::text,
+               updated_at = $2
+         WHERE tenant_id = $1
+           AND revoked_at IS NULL
+           AND expires_at::timestamptz > created_at::timestamptz + make_interval(days => $3)
+        "#,
+    )
+    .bind(tenant_id.to_string())
+    .bind(current_timestamp_string())
+    .bind(ttl_days)
+    .execute(pool)
+    .await?;
+    Ok(())
 }
 
 async fn load_auth_settings_for_scope(

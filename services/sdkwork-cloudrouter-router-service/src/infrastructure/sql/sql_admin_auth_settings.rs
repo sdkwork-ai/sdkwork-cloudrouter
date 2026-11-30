@@ -395,10 +395,9 @@ mod tests {
 
     #[test]
     fn settings_from_payload_keeps_explicitly_disabled_flows() {
-        let settings = settings_from_payload(
-            r#"{"settings":{"registerMethods":[],"recoveryMethods":[]}}"#,
-        )
-        .unwrap();
+        let settings =
+            settings_from_payload(r#"{"settings":{"registerMethods":[],"recoveryMethods":[]}}"#)
+                .unwrap();
 
         assert!(settings.register_methods.is_empty());
         assert!(settings.recovery_methods.is_empty());

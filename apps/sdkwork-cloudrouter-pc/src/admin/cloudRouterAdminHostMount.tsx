@@ -78,7 +78,9 @@ const AgentCategoriesAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-p
 /**
  * Agent visibility is its own governance surface, not a section of the agent
  * editor: creating an agent never decides reachability, and this route is where
- * the scope and visible roles of a managed agent are granted.
+ * the scope and visible roles of a managed agent are granted. It has no
+ * sidebar entry: the agent catalog's per-row action is the entry point, and a
+ * menu destination would only duplicate it.
  */
 const AgentVisibilityAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-agent'), 'AgentVisibilityAdminPage');
 const PluginsAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-plugin'), 'PluginsAdminPage');

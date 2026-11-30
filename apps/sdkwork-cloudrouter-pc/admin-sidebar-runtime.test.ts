@@ -322,8 +322,6 @@ test("admin sidebar nests skills, connectors, plugins, and agents under the AI f
   assert.deepEqual(agentGroup.items.map((item) => item.path), [
     "/admin/agent/categories",
     "/admin/agent",
-    // Reachability is governed on its own page, beside the catalog it governs.
-    "/admin/agent/visibility",
   ]);
 
   // Capability collections span every kind, so they get their own nested group
