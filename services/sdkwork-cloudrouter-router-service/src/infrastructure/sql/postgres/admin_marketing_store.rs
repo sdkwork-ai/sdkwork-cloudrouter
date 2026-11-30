@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use sdkwork_contract_service::{CommercePaymentStatus, CommerceRechargeStatus};
 use sqlx::{PgPool, Postgres, Row, Transaction};
 
-use crate::domain::{DomainError, DomainResult};
+use crate::domain::{minor_to_major_decimal, DomainError, DomainResult};
 use crate::infrastructure::sql::admin_marketing_recharge::{
     canonical_decimal_string, parse_recharge_settings_model,
     recharge_package_item as build_recharge_package_item, recharge_package_name,
@@ -432,7 +432,8 @@ async fn list_recharge_records(
             COALESCE(NULLIF(pa.out_trade_no, ''), NULLIF(o.order_no, ''), pa.id::text) AS trade_no,
             pa.owner_user_id::text AS user_id,
             COALESCE(NULLIF(u.email, ''), NULLIF(u.username, ''), '') AS user_name,
-            COALESCE(pa.amount, '0')::text AS amount,
+            COALESCE(pa.amount, 0) AS amount_minor,
+            pa.currency_code AS currency_code,
             COALESCE(NULLIF(pa.callback_payload::jsonb ->> 'points', ''), '0') AS point_amount,
             COALESCE(NULLIF(pm.display_name, ''), NULLIF(pa.payment_method, ''), 'manual') AS method,
             COALESCE(NULLIF(o.status, ''), NULLIF(pa.status, ''), 'pending') AS status,
@@ -489,7 +490,8 @@ async fn load_recharge_record(
             COALESCE(NULLIF(pa.out_trade_no, ''), NULLIF(o.order_no, ''), pa.id::text) AS trade_no,
             pa.owner_user_id::text AS user_id,
             COALESCE(NULLIF(u.email, ''), NULLIF(u.username, ''), '') AS user_name,
-            COALESCE(pa.amount, '0')::text AS amount,
+            COALESCE(pa.amount, 0) AS amount_minor,
+            pa.currency_code AS currency_code,
             COALESCE(NULLIF(pa.callback_payload::jsonb ->> 'points', ''), '0') AS point_amount,
             COALESCE(NULLIF(pm.display_name, ''), NULLIF(pa.payment_method, ''), 'manual') AS method,
             COALESCE(NULLIF(o.status, ''), NULLIF(pa.status, ''), 'pending') AS status,
@@ -1242,7 +1244,8 @@ async fn list_payment_attempts(
             pa.id::text AS id,
             COALESCE(NULLIF(o.order_no, ''), NULLIF(pa.out_trade_no, ''), '') AS order_no,
             pa.provider_code AS provider,
-            COALESCE(pa.amount, '0')::text AS amount,
+            COALESCE(pa.amount, 0) AS amount_minor,
+            pa.currency_code AS currency_code,
             pa.status AS status,
             COALESCE(pa.paid_at, pa.updated_at, pa.created_at)::text AS created_at,
             COUNT(*) OVER() AS total
@@ -1351,7 +1354,7 @@ fn recharge_record_from_row(row: &sqlx::postgres::PgRow) -> DomainResult<AdminRe
         trade_no: string_cell(row, "trade_no"),
         user_id: string_cell(row, "user_id"),
         user: string_cell(row, "user_name"),
-        amount: decimal_money_string(&string_cell(row, "amount")),
+        amount: payment_amount_from_row(row, "amount_minor", "currency_code")?,
         usd_credited: string_cell(row, "point_amount"),
         method: string_cell(row, "method"),
         status,
@@ -1438,10 +1441,26 @@ fn payment_attempt_from_row(row: &sqlx::postgres::PgRow) -> DomainResult<AdminPa
         id: string_cell(row, "id"),
         order_no: string_cell(row, "order_no"),
         provider: payment_provider_label(&string_cell(row, "provider")),
-        amount: canonical_money_string(&string_cell(row, "amount"), "payment attempt amount")?,
+        amount: payment_amount_from_row(row, "amount_minor", "currency_code")?,
         status: payment_status_label(&string_cell(row, "status"))?.to_owned(),
         created_at: string_cell(row, "created_at"),
     })
+}
+
+/// Converts a payment-owned BIGINT minor-unit money cell back to the
+/// decimal-major string the admin marketing API publishes.
+fn payment_amount_from_row(
+    row: &sqlx::postgres::PgRow,
+    amount_column: &str,
+    currency_column: &str,
+) -> DomainResult<String> {
+    let minor = row
+        .try_get::<i64, _>(amount_column)
+        .map_err(|error| redacted_store_error("failed to read payment amount minor units", error))?;
+    Ok(minor_to_major_decimal(
+        minor,
+        &string_cell(row, currency_column),
+    ))
 }
 
 fn recharge_package_status_label(status: AdminRechargePackageStatus) -> &'static str {

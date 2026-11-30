@@ -186,6 +186,7 @@ impl PaymentReconciliationWorker {
                             mismatched_count: 0,
                             unmatched_count: 0,
                             total_difference_amount: "0.00".to_owned(),
+                            currency_code: run.currency_code.clone(),
                             finished_at: now.clone(),
                         })
                         .await
@@ -258,6 +259,7 @@ impl PaymentReconciliationWorker {
                     mismatched_count: 0,
                     unmatched_count: 0,
                     total_difference_amount: "0.00".to_owned(),
+                    currency_code: run.currency_code.clone(),
                     finished_at: now.to_owned(),
                 })
                 .await?;
@@ -301,6 +303,7 @@ impl PaymentReconciliationWorker {
                 mismatched_count,
                 unmatched_count,
                 total_difference_amount,
+                currency_code: run.currency_code.clone(),
                 finished_at: now.to_owned(),
             })
             .await?;
@@ -523,6 +526,7 @@ mod tests {
             period_start: "2026-08-01T00:00:00Z".to_owned(),
             period_end: "2026-08-02T00:00:00Z".to_owned(),
             status: "queued".to_owned(),
+            currency_code: "CNY".to_owned(),
         }
     }
 

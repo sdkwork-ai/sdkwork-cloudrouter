@@ -5,7 +5,7 @@ use std::pin::Pin;
 use serde_json::Value;
 
 use crate::application::EntityUuidGenerator;
-use crate::domain::{DomainError, DomainResult};
+use crate::domain::{major_decimal_to_minor, minor_to_major_decimal, DomainError, DomainResult};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RuntimeImportPaymentStatementCommand {
@@ -207,6 +207,8 @@ pub struct ReconciliationRunRecord {
     pub period_start: String,
     pub period_end: String,
     pub status: String,
+    /// ISO 4217 currency the reconciliation difference totals are expressed in.
+    pub currency_code: String,
 }
 
 /// Claims queued/pending runs (status transitions to `running`), up to `limit`.
@@ -250,6 +252,9 @@ pub struct FinishReconciliationRunCommand {
     pub unmatched_count: i64,
     /// Sum of absolute difference amounts, decimal string.
     pub total_difference_amount: String,
+    /// ISO 4217 currency of the reconciliation run, used to convert the
+    /// decimal-major difference sum to the payment-owned BIGINT minor units.
+    pub currency_code: String,
     pub finished_at: String,
 }
 
@@ -559,7 +564,11 @@ where
             internal_amount: internal.map(|item| item.internal_amount.clone()),
             provider_amount: Some(statement_item.gross_amount.clone()),
             difference_amount: internal.and_then(|item| {
-                decimal_difference(&item.internal_amount, &statement_item.gross_amount)
+                decimal_difference(
+                    &item.internal_amount,
+                    &statement_item.gross_amount,
+                    &statement_item.currency_code,
+                )
             }),
             currency_code: Some(statement_item.currency_code.clone()),
             internal_status: internal.map(|item| item.internal_status.clone()),
@@ -940,11 +949,11 @@ fn reconciliation_key_for_internal(item: &RuntimeReconciliationLedgerEntry) -> O
         })
 }
 
-fn decimal_difference(left: &str, right: &str) -> Option<String> {
-    let left = decimal_amount_to_minor(left)?;
-    let right = decimal_amount_to_minor(right)?;
+fn decimal_difference(left: &str, right: &str, currency_code: &str) -> Option<String> {
+    let left = major_decimal_to_minor(left, currency_code).ok()?;
+    let right = major_decimal_to_minor(right, currency_code).ok()?;
     let difference = left.checked_sub(right)?;
-    Some(format_minor_amount(difference))
+    Some(minor_to_major_decimal(difference, currency_code))
 }
 
 fn status_difference_type(
@@ -960,20 +969,6 @@ fn status_difference_type(
     } else {
         PaymentReconciliationDifferenceType::StatusMismatch
     }
-}
-
-fn decimal_amount_to_minor(amount: &str) -> Option<i64> {
-    let (units, fraction) = amount.split_once('.').unwrap_or((amount, "0"));
-    let units = units.parse::<i64>().ok()?;
-    let cents = format!("{fraction:0<2}");
-    let cents = cents.get(..2)?.parse::<i64>().ok()?;
-    units.checked_mul(100)?.checked_add(cents)
-}
-
-fn format_minor_amount(amount: i64) -> String {
-    let sign = if amount < 0 { "-" } else { "" };
-    let abs_amount = amount.abs();
-    format!("{sign}{}.{:02}", abs_amount / 100, abs_amount % 100)
 }
 
 fn require_non_empty(field: &str, value: &str) -> DomainResult<()> {

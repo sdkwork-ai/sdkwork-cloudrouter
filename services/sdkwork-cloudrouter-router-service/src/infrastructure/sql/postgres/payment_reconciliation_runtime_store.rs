@@ -7,7 +7,9 @@ use crate::application::{
     PaymentStatementItemRecord, PaymentStatementRecord, ReconciliationRunClaimCommand,
     ReconciliationRunRecord, RuntimeReconciliationLedgerEntry,
 };
-use crate::domain::{DomainError, DomainResult};
+use crate::domain::{
+    major_decimal_to_minor, minor_to_major_decimal, DomainError, DomainResult, PaymentMoneyError,
+};
 use crate::infrastructure::sql::store_error::redacted_store_error;
 
 #[derive(Debug, Clone)]
@@ -386,7 +388,7 @@ async fn claim_due_reconciliation_runs(
         RETURNING run.id, run.tenant_id, run.organization_id, run.run_no, run.provider_code,
                   TO_CHAR(run.period_start AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS period_start,
                   TO_CHAR(run.period_end AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS period_end,
-                  run.status
+                  run.status, run.currency_code
         "#,
     )
     .bind(&command.tenant_id)
@@ -448,7 +450,7 @@ async fn load_reconciliation_ledger_entries(
                pa.provider_code AS supplier_code,
                COALESCE(NULLIF(pa.out_trade_no, ''), pa.id) AS sdkwork_out_trade_no,
                NULL::text AS sdkwork_out_refund_no,
-               pa.amount::text AS internal_amount,
+               pa.amount AS internal_amount_minor,
                '0.00' AS provider_amount,
                '0.00' AS internal_fee_amount,
                '0.00' AS provider_fee_amount,
@@ -473,7 +475,7 @@ async fn load_reconciliation_ledger_entries(
                pa2.provider_code AS supplier_code,
                NULL::text AS sdkwork_out_trade_no,
                COALESCE(NULLIF(r.refund_no, ''), r.id) AS sdkwork_out_refund_no,
-               r.amount::text AS internal_amount,
+               r.amount AS internal_amount_minor,
                '0.00' AS provider_amount,
                '0.00' AS internal_fee_amount,
                '0.00' AS provider_fee_amount,
@@ -501,13 +503,25 @@ async fn load_reconciliation_ledger_entries(
     .fetch_all(pool)
     .await
     .map_err(|error| store_error("failed to load payment reconciliation ledger", error))?;
-    Ok(rows.iter().map(ledger_entry_from_row).collect::<Vec<_>>())
+    rows.iter().map(ledger_entry_from_row).collect()
 }
 
 async fn finish_reconciliation_run(
     pool: &PgPool,
     command: FinishReconciliationRunCommand,
 ) -> DomainResult<()> {
+    // `commerce_payment_reconciliation_run.total_difference_amount` is a
+    // payment-owned BIGINT minor unit.
+    let amount_minor = major_decimal_to_minor(
+        &command.total_difference_amount,
+        &command.currency_code,
+    )
+    .map_err(money_error)?;
+    if amount_minor < 0 {
+        return Err(DomainError::new(
+            "payment reconciliation total difference amount must not be negative",
+        ));
+    }
     sqlx::query(
         r#"
         UPDATE commerce_payment_reconciliation_run
@@ -515,7 +529,7 @@ async fn finish_reconciliation_run(
             matched_count = $3,
             mismatched_count = $4,
             unmatched_count = $5,
-            total_difference_amount = $6::numeric,
+            total_difference_amount = $6::bigint,
             version = version + 1,
             updated_at = $7::timestamptz
         WHERE id = $1
@@ -527,7 +541,7 @@ async fn finish_reconciliation_run(
     .bind(command.matched_count)
     .bind(command.mismatched_count)
     .bind(command.unmatched_count)
-    .bind(&command.total_difference_amount)
+    .bind(amount_minor)
     .bind(&command.finished_at)
     .execute(pool)
     .await
@@ -547,26 +561,33 @@ fn reconciliation_run_from_row(
         period_start: string_cell(row, "period_start"),
         period_end: string_cell(row, "period_end"),
         status: string_cell(row, "status"),
+        currency_code: string_cell(row, "currency_code"),
     })
 }
 
-fn ledger_entry_from_row(row: &sqlx::postgres::PgRow) -> RuntimeReconciliationLedgerEntry {
-    RuntimeReconciliationLedgerEntry {
+fn ledger_entry_from_row(
+    row: &sqlx::postgres::PgRow,
+) -> DomainResult<RuntimeReconciliationLedgerEntry> {
+    let currency_code = string_cell(row, "currency_code");
+    let internal_amount_minor = row
+        .try_get::<i64, _>("internal_amount_minor")
+        .map_err(|error| store_error("failed to read payment amount minor units", error))?;
+    Ok(RuntimeReconciliationLedgerEntry {
         supplier_code: string_cell(row, "supplier_code"),
         payment_attempt_id: optional_string_cell(row, "payment_attempt_id"),
         refund_id: optional_string_cell(row, "refund_id"),
         refund_attempt_id: optional_string_cell(row, "refund_attempt_id"),
         sdkwork_out_trade_no: optional_string_cell(row, "sdkwork_out_trade_no"),
         sdkwork_out_refund_no: optional_string_cell(row, "sdkwork_out_refund_no"),
-        internal_amount: string_cell(row, "internal_amount"),
+        internal_amount: minor_to_major_decimal(internal_amount_minor, &currency_code),
         provider_amount: string_cell(row, "provider_amount"),
         internal_fee_amount: string_cell(row, "internal_fee_amount"),
         provider_fee_amount: string_cell(row, "provider_fee_amount"),
-        currency_code: string_cell(row, "currency_code"),
+        currency_code,
         internal_status: string_cell(row, "internal_status"),
         provider_status: string_cell(row, "provider_status"),
         occurred_at: string_cell(row, "occurred_at"),
-    }
+    })
 }
 
 fn string_cell(row: &sqlx::postgres::PgRow, name: &str) -> String {
@@ -587,4 +608,8 @@ fn organization_id_cell(row: &sqlx::postgres::PgRow, name: &str) -> Option<Strin
 
 fn store_error(context: &str, error: sqlx::Error) -> DomainError {
     redacted_store_error(context, error)
+}
+
+fn money_error(error: PaymentMoneyError) -> DomainError {
+    DomainError::new(error.to_string())
 }

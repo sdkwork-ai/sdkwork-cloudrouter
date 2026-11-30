@@ -122,7 +122,9 @@ CREATE TABLE IF NOT EXISTS commerce_payment_reconciliation_run (
     matched_count           INTEGER NOT NULL DEFAULT 0,
     mismatched_count        INTEGER NOT NULL DEFAULT 0,
     unmatched_count         INTEGER NOT NULL DEFAULT 0,
-    total_difference_amount NUMERIC(18,2) NOT NULL DEFAULT 0,
+    -- Payment-owned money follows sdkwork-payment's BIGINT integer minor-unit
+    -- contract (its 0016_payment_money_minor_units migration).
+    total_difference_amount BIGINT NOT NULL DEFAULT 0,
     currency_code           TEXT NOT NULL DEFAULT 'CNY',
     request_no              TEXT,
     idempotency_key         TEXT NOT NULL,
@@ -145,7 +147,7 @@ BEGIN
     IF to_regclass('commerce_payment_reconciliation_run') IS NOT NULL THEN
         ALTER TABLE commerce_payment_reconciliation_run ADD COLUMN IF NOT EXISTS reconciliation_type TEXT NOT NULL DEFAULT 'daily';
         ALTER TABLE commerce_payment_reconciliation_run ADD COLUMN IF NOT EXISTS unmatched_count INTEGER NOT NULL DEFAULT 0;
-        ALTER TABLE commerce_payment_reconciliation_run ADD COLUMN IF NOT EXISTS total_difference_amount NUMERIC(18,2) NOT NULL DEFAULT 0;
+        ALTER TABLE commerce_payment_reconciliation_run ADD COLUMN IF NOT EXISTS total_difference_amount BIGINT NOT NULL DEFAULT 0;
         ALTER TABLE commerce_payment_reconciliation_run ADD COLUMN IF NOT EXISTS currency_code TEXT NOT NULL DEFAULT 'CNY';
         ALTER TABLE commerce_payment_reconciliation_run ADD COLUMN IF NOT EXISTS version BIGINT NOT NULL DEFAULT 0;
         ALTER TABLE commerce_payment_reconciliation_run ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ NULL;

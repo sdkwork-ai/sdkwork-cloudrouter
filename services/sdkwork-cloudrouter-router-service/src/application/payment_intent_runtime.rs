@@ -4,7 +4,7 @@ use crate::application::{
     PaymentCreateIntentRequest, PaymentProviderOperationOutcome, PaymentProviderRegistry,
     PaymentProviderRegistryError,
 };
-use crate::domain::{DomainError, DomainResult};
+use crate::domain::{DomainError, DomainResult, PaymentMoneyError, positive_major_decimal_to_minor};
 use std::future::Future;
 use std::pin::Pin;
 
@@ -358,7 +358,10 @@ where
                 .create_payment_intent(PaymentCreateIntentRequest {
                     tenant_id: command.tenant_id.parse::<i64>().ok(),
                     merchant_order_no: Some(command.merchant_order_no.clone()),
-                    amount_minor: decimal_amount_to_minor(&command.amount),
+                    amount_minor: Some(
+                        positive_major_decimal_to_minor(&command.amount, &command.currency_code)
+                            .map_err(money_error)?,
+                    ),
                     currency: Some(command.currency_code.clone()),
                     notify_url: notify_url.clone(),
                     return_url: command.return_url.clone(),
@@ -519,7 +522,14 @@ where
         match adapter
             .capture_payment_intent(PaymentCapturePaymentIntentRequest {
                 payment_intent_id: Some(intent.id.clone()),
-                amount_minor: command.amount.as_deref().and_then(decimal_amount_to_minor),
+                amount_minor: command
+                    .amount
+                    .as_deref()
+                    .map(|amount| {
+                        positive_major_decimal_to_minor(amount, &intent.currency_code)
+                            .map_err(money_error)
+                    })
+                    .transpose()?,
                 metadata: serde_json::Value::Null,
             })
             .await
@@ -719,6 +729,7 @@ fn validate_create_command(command: &RuntimeCreatePaymentIntentCommand) -> Domai
     {
         return Err(DomainError::new("payment currency_code must be ISO 4217"));
     }
+    positive_major_decimal_to_minor(&command.amount, &command.currency_code).map_err(money_error)?;
     Ok(())
 }
 
@@ -764,12 +775,8 @@ fn default_payment_method(supplier_code: &str) -> &'static str {
     }
 }
 
-fn decimal_amount_to_minor(amount: &str) -> Option<i64> {
-    let (units, fraction) = amount.split_once('.').unwrap_or((amount, "0"));
-    let units = units.parse::<i64>().ok()?;
-    let cents = format!("{fraction:0<2}");
-    let cents = cents.get(..2)?.parse::<i64>().ok()?;
-    units.checked_mul(100)?.checked_add(cents)
+fn money_error(error: PaymentMoneyError) -> DomainError {
+    DomainError::new(error.to_string())
 }
 
 fn registry_error(error: PaymentProviderRegistryError) -> DomainError {

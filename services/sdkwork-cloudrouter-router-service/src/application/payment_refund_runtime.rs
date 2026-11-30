@@ -6,7 +6,10 @@ use crate::application::{
     PaymentCreateRefundRequest, PaymentIntentRuntimeRecord, PaymentIntentRuntimeStore,
     PaymentOperationAttemptRecord, PaymentProviderRegistry, PaymentProviderRegistryError,
 };
-use crate::domain::{DomainError, DomainResult};
+use crate::domain::{
+    major_decimal_to_minor, positive_major_decimal_to_minor, DomainError, DomainResult,
+    PaymentMoneyError,
+};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PaymentRefundStatus {
@@ -308,7 +311,10 @@ where
             .create_refund(PaymentCreateRefundRequest {
                 payment_intent_id: Some(intent.id),
                 refund_no: Some(command.merchant_refund_no.clone()),
-                amount_minor: decimal_amount_to_minor(&command.amount),
+                amount_minor: Some(
+                    positive_major_decimal_to_minor(&command.amount, &intent.currency_code)
+                        .map_err(money_error)?,
+                ),
                 reason: Some(command.reason.clone()),
                 metadata: serde_json::Value::Null,
             })
@@ -618,11 +624,6 @@ fn validate_create_refund_command(command: &RuntimeCreateRefundCommand) -> Domai
     require_non_empty("reason", &command.reason)?;
     require_non_empty("idempotency_key", &command.idempotency_key)?;
     require_non_empty("requested_at", &command.requested_at)?;
-    let refund_amount = decimal_amount_to_minor(&command.amount)
-        .ok_or_else(|| DomainError::new("payment refund amount is invalid"))?;
-    if refund_amount <= 0 {
-        return Err(DomainError::new("payment refund amount must be positive"));
-    }
     if command.currency_code.len() != 3
         || !command
             .currency_code
@@ -633,13 +634,13 @@ fn validate_create_refund_command(command: &RuntimeCreateRefundCommand) -> Domai
             "payment refund currency_code must be ISO 4217",
         ));
     }
-    validate_refund_items(command, refund_amount)?;
     Ok(())
 }
 
 fn validate_refund_items(
     command: &RuntimeCreateRefundCommand,
     refund_amount: i64,
+    currency_code: &str,
 ) -> DomainResult<()> {
     if command.items.is_empty() {
         return Ok(());
@@ -652,14 +653,13 @@ fn validate_refund_items(
                 "payment refund item quantity must be positive",
             ));
         }
-        let item_refund_amount = decimal_amount_to_minor(&item.refund_amount)
-            .ok_or_else(|| DomainError::new("payment refund item refund_amount is invalid"))?;
-        let tax_refund_amount = decimal_amount_to_minor(&item.tax_refund_amount)
-            .ok_or_else(|| DomainError::new("payment refund item tax_refund_amount is invalid"))?;
-        let shipping_refund_amount = decimal_amount_to_minor(&item.shipping_refund_amount)
-            .ok_or_else(|| {
-                DomainError::new("payment refund item shipping_refund_amount is invalid")
-            })?;
+        let item_refund_amount = major_decimal_to_minor(&item.refund_amount, currency_code)
+            .map_err(money_error)?;
+        let tax_refund_amount = major_decimal_to_minor(&item.tax_refund_amount, currency_code)
+            .map_err(money_error)?;
+        let shipping_refund_amount =
+            major_decimal_to_minor(&item.shipping_refund_amount, currency_code)
+                .map_err(money_error)?;
         if item_refund_amount < 0 || tax_refund_amount < 0 || shipping_refund_amount < 0 {
             return Err(DomainError::new(
                 "payment refund item amounts must not be negative",
@@ -695,15 +695,16 @@ fn validate_refund_against_intent(
             "payment refund currency_code must match payment intent currency",
         ));
     }
-    let refund_amount = decimal_amount_to_minor(&command.amount)
-        .ok_or_else(|| DomainError::new("payment refund amount is invalid"))?;
-    let intent_amount = decimal_amount_to_minor(&intent.amount)
-        .ok_or_else(|| DomainError::new("payment intent amount is invalid"))?;
+    let refund_amount = positive_major_decimal_to_minor(&command.amount, &intent.currency_code)
+        .map_err(money_error)?;
+    let intent_amount = positive_major_decimal_to_minor(&intent.amount, &intent.currency_code)
+        .map_err(money_error)?;
     if refund_amount > intent_amount {
         return Err(DomainError::new(
             "payment refund amount must not exceed payment intent amount",
         ));
     }
+    validate_refund_items(command, refund_amount, &intent.currency_code)?;
     Ok(())
 }
 
@@ -717,12 +718,8 @@ fn require_non_empty(field: &str, value: &str) -> DomainResult<()> {
     }
 }
 
-fn decimal_amount_to_minor(amount: &str) -> Option<i64> {
-    let (units, fraction) = amount.split_once('.').unwrap_or((amount, "0"));
-    let units = units.parse::<i64>().ok()?;
-    let cents = format!("{fraction:0<2}");
-    let cents = cents.get(..2)?.parse::<i64>().ok()?;
-    units.checked_mul(100)?.checked_add(cents)
+fn money_error(error: PaymentMoneyError) -> DomainError {
+    DomainError::new(error.to_string())
 }
 
 fn registry_error(error: PaymentProviderRegistryError) -> DomainError {

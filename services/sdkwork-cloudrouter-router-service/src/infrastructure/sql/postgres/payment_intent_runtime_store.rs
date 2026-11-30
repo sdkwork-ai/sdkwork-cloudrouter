@@ -8,7 +8,10 @@ use crate::application::{
     PaymentRouteDecisionRecord, PAYMENT_NOTIFY_BUSINESS_ORDER,
     PAYMENT_NOTIFY_BUSINESS_TYPE_PAYLOAD_KEY,
 };
-use crate::domain::{DomainError, DomainResult};
+use crate::domain::{
+    minor_to_major_decimal, positive_major_decimal_to_minor, DomainError, DomainResult,
+    PaymentMoneyError,
+};
 
 #[derive(Debug, Clone)]
 pub struct PostgresPaymentIntentRuntimeStore {
@@ -181,7 +184,8 @@ async fn load_intent_by_idempotency(
     let row = sqlx::query(
         r#"
         SELECT id, tenant_id, organization_id, owner_user_id, merchant_order_no, subject,
-               supplier_code, payment_method, scene_code, amount, currency_code, status,
+               supplier_code, payment_method, scene_code, CAST(amount AS TEXT) AS amount_minor,
+               currency_code, status,
                idempotency_key, created_at::text AS created_at,
                updated_at::text AS updated_at
         FROM commerce_payment_intent
@@ -206,7 +210,8 @@ async fn load_intent_by_id(
     let row = sqlx::query(
         r#"
         SELECT id, tenant_id, organization_id, owner_user_id, merchant_order_no, subject,
-               supplier_code, payment_method, scene_code, amount, currency_code, status,
+               supplier_code, payment_method, scene_code, CAST(amount AS TEXT) AS amount_minor,
+               currency_code, status,
                idempotency_key, created_at::text AS created_at,
                updated_at::text AS updated_at
         FROM commerce_payment_intent
@@ -228,6 +233,11 @@ async fn insert_payment_intent(
     intent: PaymentIntentRuntimeRecord,
     route_decision: PaymentRouteDecisionRecord,
 ) -> DomainResult<PaymentIntentRuntimeRecord> {
+    // The federated `commerce_payment_intent.amount` is a BIGINT integer minor
+    // unit. Convert the API's decimal-major string exactly once here; binding
+    // the decimal string and casting in SQL would round 9.99 to 10.
+    let amount_minor = positive_major_decimal_to_minor(&intent.amount, &intent.currency_code)
+        .map_err(money_error)?;
     let mut tx = pool
         .begin()
         .await
@@ -247,7 +257,7 @@ async fn insert_payment_intent(
         INSERT INTO commerce_payment_intent
             (id, tenant_id, organization_id, owner_user_id, order_id, merchant_order_no, subject, provider, supplier_code, provider_code, payment_method, scene_code, amount, currency_code, status, request_no, idempotency_key, metadata_json, provider_native_json, next_action_json, created_at, updated_at, payment_intent_no)
         VALUES
-            ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9, $10, $11, $12::numeric, $13, $14, $15, $16, $17::jsonb, NULL, NULL, $18::timestamptz, $19::timestamptz, $20)
+            ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9, $10, $11, $12, $13, $14, $15, $16, $17::jsonb, NULL, NULL, $18::timestamptz, $19::timestamptz, $20)
         ON CONFLICT DO NOTHING
         "#,
     )
@@ -262,7 +272,7 @@ async fn insert_payment_intent(
     .bind(&intent.supplier_code)
     .bind(&intent.payment_method)
     .bind(&intent.scene)
-    .bind(&intent.amount)
+    .bind(amount_minor)
     .bind(&intent.currency_code)
     .bind(intent.status.as_str())
     .bind(&intent.merchant_order_no)
@@ -285,7 +295,7 @@ async fn insert_payment_intent(
         INSERT INTO commerce_payment_attempt
             (id, tenant_id, organization_id, owner_user_id, payment_intent_id, order_id, provider, out_trade_no, amount, currency_code, status, callback_payload, created_at, paid_at, updated_at, payment_method, provider_code, idempotency_key)
         VALUES
-            ($1, $2, $3, $4, $5, $6, $7, $8, $9::numeric, $10, $11, $12::jsonb, $13::timestamptz, NULL, $14::timestamptz, $15, $16, $17)
+            ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb, $13::timestamptz, NULL, $14::timestamptz, $15, $16, $17)
         "#,
     )
     .bind(&route_decision.payment_attempt_id)
@@ -296,7 +306,7 @@ async fn insert_payment_intent(
     .bind(&intent.merchant_order_no)
     .bind(&intent.supplier_code)
     .bind(&intent.merchant_order_no)
-    .bind(&intent.amount)
+    .bind(amount_minor)
     .bind(&intent.currency_code)
     .bind(intent.status.as_str())
     .bind(payment_attempt_callback_payload(&intent))
@@ -483,7 +493,8 @@ macro_rules! refund_federated_projection_sql {
             "SELECT r.id, r.tenant_id, r.organization_id, \
              COALESCE(pi.payment_intent_id, '') AS payment_intent_id, \
              r.payment_attempt_id, r.refund_no, \
-             r.amount, r.currency_code, att.supplier_code AS supplier_code, \
+             CAST(r.amount AS TEXT) AS amount_minor, r.currency_code, \
+             att.supplier_code AS supplier_code, \
              COALESCE(r.refund_reason_code, '') AS reason, r.status, r.idempotency_key, \
              r.created_at::text AS created_at, r.updated_at::text AS updated_at \
              FROM commerce_refund r \
@@ -557,6 +568,10 @@ async fn insert_refund(
     attempt: PaymentRefundAttemptRecord,
     items: Vec<PaymentRefundItemRecord>,
 ) -> DomainResult<PaymentRefundRuntimeRecord> {
+    // `commerce_refund.amount` is payment-owned BIGINT minor units; the refund
+    // attempt/item rows below stay Cloud Router-owned TEXT decimal strings.
+    let amount_minor = positive_major_decimal_to_minor(&refund.amount, &refund.currency_code)
+        .map_err(money_error)?;
     let mut tx = pool
         .begin()
         .await
@@ -577,7 +592,7 @@ async fn insert_refund(
         VALUES
             ($1, $2, $3,
              (SELECT i.order_id FROM commerce_payment_intent i WHERE i.tenant_id = $2 AND i.id = $4),
-             $5, $6, $7::numeric, $8, $9, $10, $4, $11, $12::timestamptz, $13::timestamptz)
+             $5, $6, $7, $8, $9, $10, $4, $11, $12::timestamptz, $13::timestamptz)
         ON CONFLICT (tenant_id, order_id, idempotency_key) WHERE deleted_at IS NULL
         DO NOTHING
         "#,
@@ -588,7 +603,7 @@ async fn insert_refund(
     .bind(&refund.payment_intent_id)
     .bind(&refund.payment_attempt_id)
     .bind(&refund.merchant_refund_no)
-    .bind(&refund.amount)
+    .bind(amount_minor)
     .bind(&refund.currency_code)
     .bind(refund.status.as_str())
     .bind(&refund.reason)
@@ -645,8 +660,8 @@ async fn insert_refund(
           AND id = $2
           AND deleted_at IS NULL
           AND status NOT IN ('failed', 'canceled')
-          AND $3::numeric + COALESCE((
-                SELECT SUM(active.amount::numeric)
+          AND $3::bigint + COALESCE((
+                SELECT SUM(active.amount)
                 FROM commerce_refund active
                 WHERE active.tenant_id = $1
                   AND active.order_id = (
@@ -656,12 +671,12 @@ async fn insert_refund(
                   AND active.deleted_at IS NULL
                   AND active.id <> $5
                   AND active.status IN ('submitted', 'processing', 'succeeded')
-              ), 0) <= amount::numeric
+              ), 0) <= amount
         "#,
     )
     .bind(&refund.tenant_id)
     .bind(&refund.payment_intent_id)
-    .bind(&refund.amount)
+    .bind(amount_minor)
     .bind(&refund.updated_at)
     .bind(&refund.id)
     .execute(&mut *tx)
@@ -880,14 +895,15 @@ fn intent_from_row(row: &sqlx::postgres::PgRow) -> DomainResult<PaymentIntentRun
             )));
         }
     };
+    let currency_code = string_cell(row, "currency_code");
     Ok(PaymentIntentRuntimeRecord {
         id: string_cell(row, "id"),
         tenant_id: string_cell(row, "tenant_id"),
         organization_id: organization_id_cell(row, "organization_id"),
         owner_user_id: string_cell(row, "owner_user_id"),
         merchant_order_no: string_cell(row, "merchant_order_no"),
-        amount: string_cell(row, "amount"),
-        currency_code: string_cell(row, "currency_code"),
+        amount: money_from_row(row, "amount_minor", &currency_code)?,
+        currency_code,
         subject: string_cell(row, "subject"),
         // Reloaded intents serve operational flows (confirm/capture/cancel)
         // that never re-dispatch business fulfillment, so the canonical
@@ -916,6 +932,7 @@ fn refund_from_row(row: &sqlx::postgres::PgRow) -> DomainResult<PaymentRefundRun
             )));
         }
     };
+    let currency_code = string_cell(row, "currency_code");
     Ok(PaymentRefundRuntimeRecord {
         id: string_cell(row, "id"),
         tenant_id: string_cell(row, "tenant_id"),
@@ -923,8 +940,8 @@ fn refund_from_row(row: &sqlx::postgres::PgRow) -> DomainResult<PaymentRefundRun
         payment_intent_id: string_cell(row, "payment_intent_id"),
         payment_attempt_id: string_cell(row, "payment_attempt_id"),
         merchant_refund_no: string_cell(row, "refund_no"),
-        amount: string_cell(row, "amount"),
-        currency_code: string_cell(row, "currency_code"),
+        amount: money_from_row(row, "amount_minor", &currency_code)?,
+        currency_code,
         supplier_code: string_cell(row, "supplier_code"),
         reason: string_cell(row, "reason"),
         status,
@@ -1024,6 +1041,19 @@ fn string_cell(row: &sqlx::postgres::PgRow, name: &str) -> String {
     row.try_get::<String, _>(name).unwrap_or_default()
 }
 
+/// Converts a BIGINT integer minor-unit cell back to the exact major-unit
+/// decimal string the payment API publishes.
+fn money_from_row(
+    row: &sqlx::postgres::PgRow,
+    column: &str,
+    currency_code: &str,
+) -> DomainResult<String> {
+    let minor = string_cell(row, column).parse::<i64>().map_err(|_| {
+        DomainError::new(format!("invalid payment {column} integer minor units"))
+    })?;
+    Ok(minor_to_major_decimal(minor, currency_code))
+}
+
 fn optional_string_cell(row: &sqlx::postgres::PgRow, name: &str) -> Option<String> {
     row.try_get::<Option<String>, _>(name).ok().flatten()
 }
@@ -1038,4 +1068,8 @@ fn organization_id_cell(row: &sqlx::postgres::PgRow, name: &str) -> Option<Strin
 
 fn store_error(message: &str, error: sqlx::Error) -> DomainError {
     DomainError::new(format!("{message}: {error}"))
+}
+
+fn money_error(error: PaymentMoneyError) -> DomainError {
+    DomainError::new(error.to_string())
 }

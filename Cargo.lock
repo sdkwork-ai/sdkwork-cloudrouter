@@ -6905,6 +6905,7 @@ dependencies = [
  "sdkwork-drive-storage-contract",
  "sdkwork-drive-uploader-service",
  "sdkwork-drive-workspace-service",
+ "sdkwork-featured-contract",
  "sdkwork-generations-mcp-service",
  "sdkwork-iam-context-service",
  "sdkwork-intelligence-prompts-ai-contract",
@@ -6947,6 +6948,7 @@ version = "0.1.0"
 dependencies = [
  "async-trait",
  "chrono",
+ "sdkwork-featured-contract",
  "sdkwork-id-core",
  "sdkwork-intelligence-mcp-service",
  "sdkwork-mcp-contract",
@@ -6962,8 +6964,10 @@ dependencies = [
  "async-trait",
  "regex-lite",
  "sdkwork-drive-contract",
+ "sdkwork-featured-contract",
  "sdkwork-mcp-contract",
  "sdkwork-utils-rust",
+ "serde",
  "serde_json",
  "thiserror 1.0.69",
 ]
@@ -7098,6 +7102,7 @@ dependencies = [
  "sdkwork-featured-contract",
  "sdkwork-skills-contract",
  "sdkwork-utils-rust",
+ "serde",
  "serde_json",
  "thiserror 1.0.69",
 ]
@@ -8843,6 +8848,7 @@ name = "sdkwork-routes-mcp-shared"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "sdkwork-featured-contract",
  "sdkwork-intelligence-mcp-service",
  "sdkwork-mcp-contract",
  "sdkwork-utils-rust",

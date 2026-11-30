@@ -12,7 +12,9 @@ use crate::application::{
     RegistryPaymentProviderRouteResolver, ResolvePaymentProviderRouteQuery,
     ResolvedPaymentProviderRoute, UnavailablePaymentProviderRouteResolver,
 };
-use crate::domain::{DomainError, DomainResult};
+use crate::domain::{
+    positive_major_decimal_to_minor, DomainError, DomainResult, PaymentMoneyError,
+};
 use crate::infrastructure::payment::ProviderSecretPaymentBridge;
 use crate::infrastructure::provider::ProviderSecretMapResolver;
 
@@ -195,6 +197,11 @@ async fn load_route_candidates(
     canonical_supplier: &str,
     target_environments: &[String],
 ) -> DomainResult<Vec<PaymentProviderRouteCandidate>> {
+    // `commerce_payment_route_rule.amount_min/amount_max` are payment-owned
+    // BIGINT minor units, so the API's decimal-major amount is converted once
+    // and compared as an integer.
+    let amount_minor = positive_major_decimal_to_minor(&query.amount, &query.currency_code)
+        .map_err(money_error)?;
     let rows = sqlx::query(
         r#"
         SELECT r.id AS route_rule_id,
@@ -240,8 +247,8 @@ async fn load_route_candidates(
           AND (r.client_platform IS NULL OR LOWER(r.client_platform) = LOWER($5))
           AND r.user_segment IS NULL
           AND r.risk_level IS NULL
-          AND (r.amount_min IS NULL OR r.amount_min::numeric <= $7::numeric)
-          AND (r.amount_max IS NULL OR r.amount_max::numeric >= $7::numeric)
+          AND (r.amount_min IS NULL OR r.amount_min <= $7)
+          AND (r.amount_max IS NULL OR r.amount_max >= $7)
           AND (r.starts_at IS NULL OR r.starts_at::timestamptz <= CURRENT_TIMESTAMP)
           AND (r.ends_at IS NULL OR r.ends_at::timestamptz > CURRENT_TIMESTAMP)
           AND LOWER(a.environment) = ANY($8::text[])
@@ -255,7 +262,7 @@ async fn load_route_candidates(
     .bind(&query.method_code)
     .bind(&query.scene_code)
     .bind(&query.currency_code)
-    .bind(&query.amount)
+    .bind(amount_minor)
     .bind(target_environments)
     .bind(PAYMENT_ROUTE_CANDIDATE_LIMIT)
     .fetch_all(pool)
@@ -436,6 +443,10 @@ fn registry_error(error: crate::application::PaymentProviderRegistryError) -> Do
 
 fn store_error(message: &str, error: sqlx::Error) -> DomainError {
     DomainError::new(format!("{message}: {error}"))
+}
+
+fn money_error(error: PaymentMoneyError) -> DomainError {
+    DomainError::new(error.to_string())
 }
 
 #[cfg(test)]

@@ -41,8 +41,12 @@ fn payment_intent_runtime_create_writes_intent_attempt_and_route_decision_in_one
         "failed to begin payment intent transaction",
         "INSERT INTO commerce_payment_intent",
         "(id, tenant_id, organization_id, owner_user_id, order_id, merchant_order_no, subject, provider, supplier_code, provider_code, payment_method, scene_code, amount, currency_code, status, request_no, idempotency_key, metadata_json, provider_native_json, next_action_json, created_at, updated_at, payment_intent_no)",
+        // Payment-owned money is bound as an integer minor unit, never cast
+        // through SQL numeric.
+        "$11, $12, $13, $14, $15, $16, $17::jsonb",
         "INSERT INTO commerce_payment_attempt",
         "(id, tenant_id, organization_id, owner_user_id, payment_intent_id, order_id, provider, out_trade_no, amount, currency_code, status, callback_payload, created_at, paid_at, updated_at, payment_method, provider_code, idempotency_key)",
+        "$8, $9, $10, $11, $12::jsonb",
         "INSERT INTO commerce_payment_route_decision",
         "(id, tenant_id, organization_id, payment_intent_id, payment_attempt_id, route_rule_id, account_id, supplier_code, provider_account_id, method_code, scene_code, country_code, currency_code, amount, risk_level, decision_reason, fallback_from_account_id, created_at)",
         "failed to commit payment intent transaction",
@@ -59,8 +63,18 @@ fn payment_intent_runtime_create_writes_intent_attempt_and_route_decision_in_one
         // BIGINT minor-unit contract and are not a Cloud Router projection.
         "captured_amount",
         "refunded_amount",
+        "$12::numeric",
+        "$9::numeric",
+        "$7::numeric",
+        "amount::numeric",
     ] {
         assert_sql_not_contains(POSTGRES_PAYMENT_INTENT_RUNTIME_STORE, unexpected);
+    }
+    for expected in [
+        "CAST(amount AS TEXT) AS amount_minor",
+        "CAST(r.amount AS TEXT) AS amount_minor",
+    ] {
+        assert_sql_contains(POSTGRES_PAYMENT_INTENT_RUNTIME_STORE, expected);
     }
 }
 
@@ -111,7 +125,7 @@ fn payment_intent_and_refund_inserts_are_atomic_idempotent_and_cap_guarded() {
         // intent, re-reads the active refund sum, and rolls back on reject.
         "UPDATE commerce_payment_intent SET version = version + 1, updated_at = $4",
         "AND status NOT IN ('failed', 'canceled')",
-        "SELECT SUM(active.amount::numeric) FROM commerce_refund active",
+        "SELECT SUM(active.amount) FROM commerce_refund active",
         // The just-inserted row of THIS refund is visible to the
         // same-statement subquery, so it must be excluded by id — otherwise
         // the amount counts twice and full refunds are always rejected.
@@ -120,7 +134,7 @@ fn payment_intent_and_refund_inserts_are_atomic_idempotent_and_cap_guarded() {
         // a new refund is inserted as `submitted`, so it must count toward the
         // cap immediately.
         "AND active.status IN ('submitted', 'processing', 'succeeded')",
-        "), 0) <= amount::numeric",
+        "), 0) <= amount",
         "if reserved_rows == 0",
         "payment refund amount exceeds the remaining refundable amount",
     ] {

@@ -14,6 +14,15 @@ fn assert_sql_contains(sql: &str, expected: &str) {
     );
 }
 
+fn assert_sql_not_contains(sql: &str, unexpected: &str) {
+    let actual = compact_sql(sql);
+    let compact_unexpected = compact_sql(unexpected);
+    assert!(
+        !actual.contains(&compact_unexpected),
+        "Postgres payment reconciliation runtime SQL must not contain `{unexpected}`"
+    );
+}
+
 #[test]
 fn payment_reconciliation_runtime_writes_statement_items_and_differences() {
     for expected in [
@@ -70,23 +79,34 @@ fn reconciliation_worker_loads_payment_and_refund_ledger_in_period() {
         "AND r.created_at <= $5::timestamptz",
         "COALESCE(NULLIF(pa.out_trade_no, ''), pa.id) AS sdkwork_out_trade_no",
         "COALESCE(NULLIF(r.refund_no, ''), r.id) AS sdkwork_out_refund_no",
+        // Payment-owned amounts are BIGINT minor units, converted once in Rust.
+        "pa.amount AS internal_amount_minor",
+        "r.amount AS internal_amount_minor",
     ] {
         assert_sql_contains(POSTGRES_PAYMENT_RECONCILIATION_RUNTIME_STORE, expected);
+    }
+    for unexpected in ["pa.amount::text", "pa.amount::numeric", "r.amount::text", "r.amount::numeric"] {
+        assert_sql_not_contains(POSTGRES_PAYMENT_RECONCILIATION_RUNTIME_STORE, unexpected);
     }
 }
 
 #[test]
-fn reconciliation_worker_finishes_runs_with_counts_and_numeric_total() {
+fn reconciliation_worker_finishes_runs_with_counts_and_integer_minor_total() {
     for expected in [
         "UPDATE commerce_payment_reconciliation_run",
         "SET status = $2",
         "matched_count = $3",
         "mismatched_count = $4",
         "unmatched_count = $5",
-        "total_difference_amount = $6::numeric",
+        "total_difference_amount = $6::bigint",
         "version = version + 1",
         "WHERE id = $1",
+        "run.status, run.currency_code",
     ] {
         assert_sql_contains(POSTGRES_PAYMENT_RECONCILIATION_RUNTIME_STORE, expected);
     }
+    assert_sql_not_contains(
+        POSTGRES_PAYMENT_RECONCILIATION_RUNTIME_STORE,
+        "total_difference_amount::numeric",
+    );
 }
