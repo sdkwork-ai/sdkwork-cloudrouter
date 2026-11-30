@@ -175,10 +175,13 @@ async fn seed_trace(
         INSERT INTO ai_metering_request_trace
             (id, uuid, tenant_id, organization_id, user_id, request_id, attempt_no,
              status, started_at, created_at, owner_name_snapshot, http_status,
-             http_method, request_path, requested_model, provider_model, metadata)
+             http_method, request_path, requested_model, provider_model, metadata,
+             usage_attribution_status, seat_attribution_status,
+             usage_attribution_schema_version)
         VALUES ($1, $2, $3, $4, $5, $6, 1, 1, $7::timestamptz, $7::timestamptz,
                 $8, $9, 'POST', '/v1/chat/completions', 'gpt-4o-mini', 'gpt-4o-mini',
-                '{"userAgent":"Mozilla/5.0"}'::jsonb)
+                '{"userAgent":"Mozilla/5.0"}'::jsonb,
+                'legacy_unresolved', 'legacy_unresolved', '1')
         "#,
     )
     .bind(id)
@@ -193,6 +196,25 @@ async fn seed_trace(
     .execute(pool)
     .await
     .expect("seed request trace");
+}
+
+async fn mark_unresolved_trace(pool: &PgPool, id: i64) {
+    sqlx::query(
+        r#"
+        UPDATE ai_metering_request_trace
+           SET authorization_organization_id = 700,
+               enterprise_order_id = 'enterprise-order-1',
+               usage_attribution_status = 'unresolved',
+               seat_attribution_status = 'unresolved',
+               usage_attribution_snapshot =
+                   '{"schemaVersion":"1","status":"unresolved","seatStatus":"unresolved"}'::jsonb
+         WHERE id = $1
+        "#,
+    )
+    .bind(id)
+    .execute(pool)
+    .await
+    .expect("mark unresolved attribution");
 }
 
 #[tokio::test]
@@ -241,8 +263,8 @@ async fn admin_record_store_pages_by_keyset_and_keeps_filters() {
         .await
         .expect("first record page");
     assert_eq!(2, first.items.len());
-    assert_eq!("req-3", first.items[0].request_id);
-    assert_eq!("req-2", first.items[1].request_id);
+    assert_eq!("req-3", first.items[0].gateway_request_id);
+    assert_eq!("req-2", first.items[1].gateway_request_id);
     assert!(first.has_more, "three traces with page_size=2 must page");
     let cursor = first.next_cursor.expect("first page must expose a cursor");
 
@@ -251,7 +273,7 @@ async fn admin_record_store_pages_by_keyset_and_keeps_filters() {
         .await
         .expect("second record page");
     assert_eq!(1, second.items.len());
-    assert_eq!("req-1", second.items[0].request_id);
+    assert_eq!("req-1", second.items[0].gateway_request_id);
     assert!(!second.has_more);
     assert!(second.next_cursor.is_none());
 
@@ -262,8 +284,8 @@ async fn admin_record_store_pages_by_keyset_and_keeps_filters() {
         .await
         .expect("filtered record page");
     assert_eq!(2, filtered_page.items.len());
-    assert_eq!("req-3", filtered_page.items[0].request_id);
-    assert_eq!("req-1", filtered_page.items[1].request_id);
+    assert_eq!("req-3", filtered_page.items[0].gateway_request_id);
+    assert_eq!("req-1", filtered_page.items[1].gateway_request_id);
 
     context.cleanup().await;
 }
@@ -299,10 +321,16 @@ async fn admin_record_store_scopes_cross_org_attribution_and_filters_seats() {
             UPDATE ai_metering_request_trace
                SET authorization_organization_id = 700,
                    billing_organization_id = 900,
+                   application_id = 'deploy-app-1',
                    enterprise_order_id = 'enterprise-order-1',
                    seat_id = $2,
+                   seat_assigned_at_epoch_millis = 1000,
+                   seat_allocation_method = 'manual',
+                   attribution_resolved_at_epoch_millis = 2000,
                    usage_attribution_status = 'resolved',
-                   seat_attribution_status = 'resolved'
+                   seat_attribution_status = 'resolved',
+                   usage_attribution_snapshot =
+                       '{"schemaVersion":"1","status":"resolved","seatStatus":"resolved"}'::jsonb
              WHERE id = $1
             "#,
         )
@@ -359,11 +387,48 @@ async fn admin_record_store_scopes_cross_org_attribution_and_filters_seats() {
         .await
         .expect("seat filtered page");
     assert_eq!(1, seat_page.items.len());
-    assert_eq!("req-seat-2", seat_page.items[0].request_id);
+    assert_eq!("req-seat-2", seat_page.items[0].gateway_request_id);
     assert_eq!(
         Some("seat-2".to_owned()),
         seat_page.items[0].attribution.seat_id
     );
+
+    // One unresolved request in the seat-2 window from the seat user, plus two
+    // decoys that must not be counted: one outside the seat window and one from
+    // a different user.
+    seed_trace(
+        &context.pool,
+        13,
+        "req-seat-2-unresolved",
+        31,
+        "Owner Two",
+        "2026-01-01T00:01:00Z",
+        200,
+    )
+    .await;
+    mark_unresolved_trace(&context.pool, 13).await;
+    seed_trace(
+        &context.pool,
+        14,
+        "req-seat-2-outside-window",
+        31,
+        "Owner Two",
+        "2026-01-01T00:05:00Z",
+        200,
+    )
+    .await;
+    mark_unresolved_trace(&context.pool, 14).await;
+    seed_trace(
+        &context.pool,
+        15,
+        "req-seat-2-other-user",
+        30,
+        "Owner One",
+        "2026-01-01T00:01:00Z",
+        200,
+    )
+    .await;
+    mark_unresolved_trace(&context.pool, 15).await;
 
     let summary = store
         .summarize_logs(AdminRecordSummaryQuery {
@@ -380,9 +445,9 @@ async fn admin_record_store_scopes_cross_org_attribution_and_filters_seats() {
         .await
         .expect("seat summary");
     assert_eq!("seat-2", summary.seat_id);
-    assert_eq!(1, summary.request_count);
+    assert_eq!(2, summary.request_count);
     assert_eq!(1, summary.resolved_seat_request_count);
-    assert_eq!(0, summary.unresolved_seat_request_count);
+    assert_eq!(1, summary.unresolved_seat_request_count);
 
     context.cleanup().await;
 }

@@ -1,4 +1,5 @@
 pub mod common;
+use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex};
 
 use axum::body::Body;
@@ -56,7 +57,7 @@ async fn admin_record_route_lists_logs_and_normalizes_filters() {
     );
     assert_eq!(
         "req-admin-record-1",
-        payload["data"]["items"][0]["requestId"]
+        payload["data"]["items"][0]["gatewayRequestId"]
     );
     assert_eq!("2026-04-29 09:30:00", payload["data"]["items"][0]["time"]);
     assert_eq!("Production", payload["data"]["items"][0]["tokenName"]);
@@ -232,6 +233,8 @@ async fn admin_record_summary_requires_seat_and_returns_complete_totals() {
     )
     .await;
     assert_eq!("2", payload["data"]["requestCount"]);
+    assert_eq!("1", payload["data"]["resolvedSeatRequestCount"]);
+    assert_eq!("1", payload["data"]["unresolvedSeatRequestCount"]);
     assert_eq!("1628", payload["data"]["totalTokens"]);
     assert_eq!("0.024600", payload["data"]["costs"][0]["amount"]);
     let captured = store.captured_summary.lock().unwrap();
@@ -242,6 +245,105 @@ async fn admin_record_summary_requires_seat_and_returns_complete_totals() {
         query.enterprise_order_id
     );
     assert_eq!(Some("owner@example.com".to_owned()), query.user);
+}
+
+const BACKEND_API_AUTHORITY: &str =
+    include_str!("../../../apis/backend-api/cloudrouter/cloudrouter-backend-api.openapi.json");
+const ADMIN_RECORD_HANDLER: &str = include_str!("../src/api/admin_record.rs");
+
+fn declared_properties(schemas: &Value, schema_name: &str) -> BTreeSet<String> {
+    schemas[schema_name]["properties"]
+        .as_object()
+        .unwrap_or_else(|| panic!("{schema_name} must declare properties"))
+        .keys()
+        .cloned()
+        .collect()
+}
+
+fn serialized_properties<T: serde::Serialize>(value: &T) -> BTreeSet<String> {
+    serde_json::to_value(value)
+        .expect("response DTO serializes")
+        .as_object()
+        .expect("response DTO serializes to an object")
+        .keys()
+        .cloned()
+        .collect()
+}
+
+#[test]
+fn admin_record_log_item_contract_matches_the_rust_response_dto_field_set() {
+    let document: Value = serde_json::from_str(BACKEND_API_AUTHORITY)
+        .expect("published backend OpenAPI authority parses");
+    let schemas = &document["components"]["schemas"];
+
+    let declared = declared_properties(schemas, "AdminRecordLogItem");
+    let serialized = serialized_properties(&AdminRecordLogItem::default());
+    assert_eq!(
+        declared, serialized,
+        "AdminRecordLogItem must declare exactly the fields the Rust response DTO serializes"
+    );
+
+    let attribution = &schemas["AdminRecordLogItem"]["properties"]["attribution"];
+    let attribution_ref = attribution
+        .get("allOf")
+        .and_then(|all_of| all_of.get(0))
+        .and_then(|branch| branch.get("$ref"))
+        .or_else(|| attribution.get("$ref"))
+        .and_then(Value::as_str);
+    assert_eq!(
+        Some("#/components/schemas/UsageAttributionView"),
+        attribution_ref,
+        "attribution must reference the shared UsageAttributionView schema"
+    );
+
+    let declared_view = declared_properties(schemas, "UsageAttributionView");
+    let serialized_view = serialized_properties(&UsageAttributionView::default());
+    assert_eq!(
+        declared_view, serialized_view,
+        "UsageAttributionView must declare exactly the fields the Rust attribution DTO serializes"
+    );
+
+    let required: BTreeSet<&str> = schemas["AdminRecordLogItem"]["required"]
+        .as_array()
+        .expect("AdminRecordLogItem must declare required fields")
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    for field in ["gatewayRequestId", "pointsPerUnit", "attribution"] {
+        assert!(
+            required.contains(field),
+            "AdminRecordLogItem must require {field} because the server always returns it"
+        );
+    }
+}
+
+#[test]
+fn admin_record_attribution_query_parameters_are_capped_at_the_handler_length() {
+    let document: Value = serde_json::from_str(BACKEND_API_AUTHORITY)
+        .expect("published backend OpenAPI authority parses");
+    assert!(
+        ADMIN_RECORD_HANDLER.contains("const MAX_ATTRIBUTION_FILTER_LEN: usize = 64;"),
+        "the admin record handler must cap seat and enterprise order filters at 64 characters"
+    );
+    for path in [
+        "/backend/v3/api/system/records",
+        "/backend/v3/api/system/records/summary",
+    ] {
+        let parameters = document["paths"][path]["get"]["parameters"]
+            .as_array()
+            .unwrap_or_else(|| panic!("{path} must declare query parameters"));
+        for name in ["seat_id", "enterprise_order_id"] {
+            let parameter = parameters
+                .iter()
+                .find(|parameter| parameter["name"] == name)
+                .unwrap_or_else(|| panic!("{path} must declare {name}"));
+            assert_eq!(
+                64,
+                parameter["schema"]["maxLength"].as_u64().unwrap_or(0),
+                "{path} {name} maxLength must match the handler and database cap"
+            );
+        }
+    }
 }
 
 fn signed_request(method: &str, path: &str) -> Request<Body> {
@@ -278,7 +380,7 @@ impl AdminRecordStore for TestAdminRecordStore {
                 items: vec![AdminRecordLogItem {
                     id: "trace-100".to_owned(),
                     user: "owner@example.com".to_owned(),
-                    request_id: "req-admin-record-1".to_owned(),
+                    gateway_request_id: "req-admin-record-1".to_owned(),
                     time: "2026-04-29 09:30:00".to_owned(),
                     token_name: "Production".to_owned(),
                     group: "standard-group".to_owned(),
@@ -366,8 +468,8 @@ impl AdminRecordStore for TestAdminRecordStore {
                 ],
                 first_request_at: Some("2026-04-29 09:30:00".to_owned()),
                 last_request_at: Some("2026-04-29 09:31:00".to_owned()),
-                resolved_seat_request_count: 2,
-                unresolved_seat_request_count: 0,
+                resolved_seat_request_count: 1,
+                unresolved_seat_request_count: 1,
             })
         })
     }

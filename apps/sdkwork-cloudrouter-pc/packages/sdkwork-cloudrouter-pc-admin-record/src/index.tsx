@@ -428,7 +428,7 @@ export function RecordAdmin() {
 
                             {/* Right Values */}
                             <div className="flex flex-col gap-3 text-slate-700 dark:text-slate-300">
-                              <div className="font-mono text-[11px] py-0.5 text-slate-500 dark:text-slate-400">{log.requestId}</div>
+                              <div className="font-mono text-[11px] py-0.5 text-slate-500 dark:text-slate-400">{log.gatewayRequestId}</div>
                               <div className="font-mono text-[11px] py-0.5 text-slate-500 dark:text-slate-400">{log.cacheReadTokens}</div>
 
                               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1 px-3 bg-white dark:bg-white/5 rounded border border-slate-200 dark:border-white/5 w-fit shadow-sm dark:shadow-none">

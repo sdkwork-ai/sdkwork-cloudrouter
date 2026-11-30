@@ -80,7 +80,7 @@ fn postgres_admin_record_store_pages_by_keyset_not_by_ranking_every_row() {
         "admin record list must not compute a windowed total per row"
     );
     assert!(
-        record_sql.contains("LIMIT $6"),
+        record_sql.contains("LIMIT $10"),
         "admin record list must bound the page with the keyset limit"
     );
 }

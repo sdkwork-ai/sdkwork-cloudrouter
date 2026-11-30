@@ -203,6 +203,37 @@ const SUMMARIZE_ADMIN_RECORD_LOGS: &str = r#"
           OR lower(COALESCE(CAST(t.user_id AS TEXT), '')) LIKE $3
       )
 )
+, seat_window AS (
+    SELECT
+        MIN(started_at) AS first_request_at,
+        MAX(started_at) AS last_request_at
+    FROM scoped_traces
+)
+, unresolved_traces AS (
+    -- A resolved seat-attributed row always has a seat id, and the attribution
+    -- constraint forbids a seat id on any non-resolved seat attribution. The
+    -- unresolved denominator therefore cannot be a seat-id predicate: it is
+    -- the same tenant/authorization-organization slice, same seat user, same
+    -- enterprise order (when provided), inside the seat's own request window,
+    -- whose seat attribution never resolved.
+    SELECT t.id
+    FROM ai_metering_request_trace t
+    JOIN seat_window w
+      ON w.first_request_at IS NOT NULL
+     AND t.started_at >= w.first_request_at
+     AND t.started_at <= w.last_request_at
+    WHERE t.status = 1
+      AND t.tenant_id = $1
+      AND (COALESCE(t.authorization_organization_id, t.organization_id) = $2 OR t.organization_id = $2)
+      AND COALESCE(t.seat_attribution_status, 'legacy_unresolved') <> 'resolved'
+      AND ($5::text IS NULL OR t.enterprise_order_id = $5)
+      AND EXISTS (
+          SELECT 1
+          FROM scoped_traces s
+          WHERE s.user_id IS NOT DISTINCT FROM t.user_id
+            AND COALESCE(s.authorization_organization_id, s.organization_id) = COALESCE(t.authorization_organization_id, t.organization_id)
+      )
+)
 , usage_tokens_by_request AS (
     SELECT
         b.request_id,
@@ -242,7 +273,7 @@ const SUMMARIZE_ADMIN_RECORD_LOGS: &str = r#"
     GROUP BY b.tenant_id, b.organization_id, b.authorization_organization_id, b.request_id, b.currency
 )
 SELECT
-    (SELECT COUNT(*) FROM scoped_traces) AS request_count,
+    ((SELECT COUNT(*) FROM scoped_traces) + (SELECT COUNT(*) FROM unresolved_traces)) AS request_count,
     CAST(COALESCE((SELECT SUM(CAST(prompt_tokens AS NUMERIC)) FROM usage_tokens_by_request), 0) AS TEXT) AS input_tokens,
     CAST(COALESCE((SELECT SUM(CAST(cached_tokens AS NUMERIC)) FROM usage_tokens_by_request), 0) AS TEXT) AS cache_read_tokens,
     CAST(COALESCE((SELECT SUM(CAST(completion_tokens AS NUMERIC)) FROM usage_tokens_by_request), 0) AS TEXT) AS output_tokens,
@@ -258,8 +289,8 @@ SELECT
     ), '[]'::json) AS costs,
     CAST((SELECT MIN(started_at) FROM scoped_traces) AS TEXT) AS first_request_at,
     CAST((SELECT MAX(started_at) FROM scoped_traces) AS TEXT) AS last_request_at,
-    (SELECT COUNT(*) FROM scoped_traces WHERE seat_attribution_status = 'resolved') AS resolved_seat_request_count,
-    (SELECT COUNT(*) FROM scoped_traces WHERE COALESCE(seat_attribution_status, 'legacy_unresolved') <> 'resolved') AS unresolved_seat_request_count
+    (SELECT COUNT(*) FROM scoped_traces) AS resolved_seat_request_count,
+    (SELECT COUNT(*) FROM unresolved_traces) AS unresolved_seat_request_count
 "#;
 
 #[derive(Debug, Clone)]
@@ -397,7 +428,7 @@ fn row_to_log(row: sqlx::postgres::PgRow) -> Result<AdminRecordLogItem, DomainEr
     Ok(AdminRecordLogItem {
         id: string_cell(&row, "id"),
         user: string_cell(&row, "user_label"),
-        request_id: string_cell(&row, "request_id"),
+        gateway_request_id: string_cell(&row, "request_id"),
         time: string_cell(&row, "started_at"),
         token_name: string_cell(&row, "api_key_name_snapshot"),
         group: string_cell(&row, "upstream_account_group_snapshot"),
@@ -732,6 +763,47 @@ mod tests {
         ));
         assert!(SUMMARIZE_ADMIN_RECORD_LOGS.contains("json_agg"));
         assert!(!SUMMARIZE_ADMIN_RECORD_LOGS.contains("LIMIT"));
+    }
+
+    #[test]
+    fn summary_counts_unresolved_requests_from_the_seat_window_instead_of_a_seat_id() {
+        assert!(
+            SUMMARIZE_ADMIN_RECORD_LOGS
+                .contains("((SELECT COUNT(*) FROM scoped_traces) + (SELECT COUNT(*) FROM unresolved_traces)) AS request_count"),
+            "seat summary request count must be resolved plus unresolved"
+        );
+        assert!(
+            SUMMARIZE_ADMIN_RECORD_LOGS.contains("(SELECT COUNT(*) FROM scoped_traces) AS resolved_seat_request_count"),
+            "resolved seat request count must count only the exact seat"
+        );
+        assert!(
+            SUMMARIZE_ADMIN_RECORD_LOGS.contains("(SELECT COUNT(*) FROM unresolved_traces) AS unresolved_seat_request_count"),
+            "unresolved seat request count must come from the unresolved CTE"
+        );
+        let unresolved_cte = SUMMARIZE_ADMIN_RECORD_LOGS
+            .split_once(", unresolved_traces AS (")
+            .expect("summary SQL must declare the unresolved CTE")
+            .1
+            .split_once(", usage_tokens_by_request AS (")
+            .expect("unresolved CTE must end before the token aggregation")
+            .0;
+        assert!(
+            !unresolved_cte.contains("seat_id = $4") && !unresolved_cte.contains("seat_id ="),
+            "the unresolved denominator must not filter by seat id: the database forbids a seat id on a non-resolved attribution"
+        );
+        assert!(
+            unresolved_cte.contains("t.started_at >= w.first_request_at")
+                && unresolved_cte.contains("t.started_at <= w.last_request_at"),
+            "unresolved requests must stay inside the seat's first..last request window"
+        );
+        assert!(
+            unresolved_cte.contains("COALESCE(t.seat_attribution_status, 'legacy_unresolved') <> 'resolved'"),
+            "unresolved requests must exclude resolved seat attributions"
+        );
+        assert!(
+            unresolved_cte.contains("s.user_id IS NOT DISTINCT FROM t.user_id"),
+            "unresolved requests must share the seat user"
+        );
     }
 
     fn assert_user_label_order(sql: &str) {

@@ -25,7 +25,7 @@ type LogHttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'OPTIONS' | '
 export interface LogRecord {
   id: string;
   user: string;
-  requestId: string;
+  gatewayRequestId: string;
   time: string;
   tokenName: string;
   group: string;
@@ -202,7 +202,11 @@ function normalizeLogRecord(value: unknown): LogRecord {
   return {
     id: readRequiredString(item, 'id', 'Log record id is required'),
     user: readRequiredString(item, 'user', 'Log user is required'),
-    requestId: readRequiredString(item, 'requestId', 'Log request id is required'),
+    gatewayRequestId: readRequiredString(
+      item,
+      'gatewayRequestId',
+      'Log gateway request id is required',
+    ),
     time: readRequiredString(item, 'time', 'Log time is required'),
     tokenName: readRequiredString(item, 'tokenName', 'Log token name is required'),
     group: readRequiredString(item, 'group', 'Log group is required'),

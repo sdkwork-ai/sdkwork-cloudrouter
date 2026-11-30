@@ -54,6 +54,8 @@ pub struct AdminRecordCurrencyAmount {
 pub struct AdminRecordSummary {
     pub seat_id: String,
     pub enterprise_order_id: Option<String>,
+    /// `resolved_seat_request_count` plus `unresolved_seat_request_count`.
+    /// Token, point, and cost totals stay scoped to the seat's own requests.
     #[serde(with = "sdkwork_utils_rust::serde_int64")]
     pub request_count: i64,
     #[serde(with = "sdkwork_utils_rust::serde_int64")]
@@ -64,12 +66,22 @@ pub struct AdminRecordSummary {
     pub output_tokens: i64,
     #[serde(with = "sdkwork_utils_rust::serde_int64")]
     pub total_tokens: i64,
+    /// Token-Bank points consumed only by requests attributed to this exact seat.
     pub points: String,
+    /// Per-currency cash cost consumed only by requests attributed to this exact seat.
     pub costs: Vec<AdminRecordCurrencyAmount>,
+    /// First request timestamp inside the seat's own request window.
     pub first_request_at: Option<String>,
+    /// Last request timestamp inside the seat's own request window.
     pub last_request_at: Option<String>,
+    /// Requests attributed to this exact seat.
     #[serde(with = "sdkwork_utils_rust::serde_int64")]
     pub resolved_seat_request_count: i64,
+    /// Requests in the same tenant/authorization organization, from the seat's
+    /// user and enterprise order (when provided), inside the seat's
+    /// first..last request window whose seat attribution is not resolved.
+    /// The database forbids a seat id on a non-resolved attribution, so this
+    /// count cannot be derived from a seat-id predicate.
     #[serde(with = "sdkwork_utils_rust::serde_int64")]
     pub unresolved_seat_request_count: i64,
 }
@@ -87,7 +99,12 @@ pub struct AdminRecordListPage {
 pub struct AdminRecordLogItem {
     pub id: String,
     pub user: String,
-    pub request_id: String,
+    /// Gateway request id recorded by the upstream request trace. It is a
+    /// domain identifier, not the SDKWork envelope correlation id (`traceId`),
+    /// so the wire field follows the domain-source naming rule (API_SPEC §15,
+    /// SDK_SPEC §546).
+    #[serde(rename = "gatewayRequestId")]
+    pub gateway_request_id: String,
     pub time: String,
     pub token_name: String,
     pub group: String,
