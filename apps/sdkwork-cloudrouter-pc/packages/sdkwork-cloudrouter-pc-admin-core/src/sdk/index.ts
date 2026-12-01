@@ -98,6 +98,8 @@ export type {
   UpstreamAccountGroupMember,
   UpstreamAccountGroupMemberInput,
   UpstreamAccountGroupModelListEntry,
+  UpstreamAccountGroupInitializationPreviewRequest,
+  UpstreamAccountGroupInitializationPreviewResponse,
   UpstreamAccountGroupResourcePrice,
   UpstreamAccountGroupResourcePriceInput,
   UpstreamAccountGroupRouteExplanation,

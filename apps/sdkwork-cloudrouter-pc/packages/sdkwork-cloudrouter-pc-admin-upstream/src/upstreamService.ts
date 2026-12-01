@@ -22,10 +22,11 @@ import type {
   UpdateUpstreamSupplierRequest,
   UpstreamAccount,
   UpstreamAccountGroup,
-  UpstreamResourceCatalogResponse,
-  UpstreamAccountGroupModelListEntry,
   UpstreamAccountGroupInitializationPreviewRequest,
   UpstreamAccountGroupInitializationPreviewResponse,
+  UpstreamAccountGroupModelListEntry,
+  UpstreamResourceCatalogResponse,
+  UpstreamSupplier,
   VerifyUpstreamAccountRequest,
 } from '@sdkwork/cloudrouter-pc-admin-core/sdk';
 
