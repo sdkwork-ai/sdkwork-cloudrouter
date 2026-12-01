@@ -1,0 +1,398 @@
+# Payment reconciliation tables (module `payment-reconciliation` / `payment-control-plane`).
+#
+# These tables are declared in the sibling module contracts under
+# `database/modules/`, but a fresh install materializes only the root baseline
+# (`sdkwork-database-cli init --app-root .` applies the module rooted at
+# `database/` and nothing else). Registering them here is what makes the root
+# baseline the complete end state instead of coming up without them — before
+# this fragment existed the reconciliation runtime failed at its first read, and
+# every usage settlement failed while linking its fact to the ledger.
+#
+# Ownership stays with the module registries: `payment-reconciliation` owns the
+# three statement/result tables and `payment-control-plane` owns
+# `commerce_payment_reconciliation_run`.
+#
+# Types follow the `commerce_*` family convention (TEXT identifiers, TEXT decimal
+# money), so `total_difference_amount` is BIGINT because the payment-owned run
+# table follows sdkwork-payment's integer minor-unit money contract.
+tables:
+- table: commerce_payment_statement
+  domain: payment
+  profile: provider_statement_header
+  compliance_level: L3
+  system_of_record: true
+  write_owner: router-service
+  description: Provider settlement statement header downloaded and parsed by the
+    Cloud Router payment reconciliation runtime.
+  api_surfaces:
+  - backend
+  - worker
+  columns:
+    id:
+      type: string(64)
+      constraints: NOT NULL PRIMARY KEY
+    account_group_id: int64
+    tenant_id:
+      type: string(64)
+      constraints: NOT NULL
+    organization_id:
+      type: string(64)
+      constraints: NOT NULL DEFAULT '0'
+    statement_no:
+      type: string(128)
+      constraints: NOT NULL
+    supplier_code:
+      type: string(64)
+      constraints: NOT NULL
+    provider_account_id: string(128)
+    statement_type:
+      type: string(64)
+      constraints: NOT NULL
+    settlement_currency:
+      type: string(10)
+      constraints: NOT NULL
+    period_start:
+      type: instant
+      constraints: NOT NULL
+    period_end:
+      type: instant
+      constraints: NOT NULL
+    provider_statement_id: string(128)
+    file_ref: string(512)
+    file_digest:
+      type: string(128)
+      constraints: NOT NULL DEFAULT ''
+    download_status:
+      type: string(32)
+      constraints: NOT NULL DEFAULT 'pending'
+    parse_status:
+      type: string(32)
+      constraints: NOT NULL DEFAULT 'pending'
+    row_count:
+      type: int64
+      constraints: NOT NULL DEFAULT 0
+    total_amount:
+      type: string(64)
+      constraints: NOT NULL DEFAULT '0.00'
+    fee_amount:
+      type: string(64)
+      constraints: NOT NULL DEFAULT '0.00'
+    net_amount:
+      type: string(64)
+      constraints: NOT NULL DEFAULT '0.00'
+    downloaded_at: instant
+    parsed_at: instant
+    request_no:
+      type: string(64)
+      constraints: NOT NULL
+    idempotency_key:
+      type: string(128)
+      constraints: NOT NULL
+    created_at:
+      type: instant
+      constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+    updated_at:
+      type: instant
+      constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+    deleted_at: instant
+    version:
+      type: int64
+      constraints: NOT NULL DEFAULT 0
+  check_constraints:
+  - name: ck_commerce_payment_statement_row_count
+    expression: row_count >= 0
+  indexes:
+  - name: ux_commerce_payment_statement_idempotency
+    unique: true
+    columns:
+    - tenant_id
+    - idempotency_key
+    where: deleted_at IS NULL
+  - name: ux_commerce_payment_statement_no
+    unique: true
+    columns:
+    - tenant_id
+    - organization_id
+    - statement_no
+    where: deleted_at IS NULL
+  - name: idx_commerce_payment_statement_period
+    columns:
+    - tenant_id
+    - supplier_code
+    - period_start
+    - period_end
+    where: deleted_at IS NULL
+  - name: idx_commerce_payment_statement_run_match
+    columns:
+    - tenant_id
+    - supplier_code
+    - period_start
+    - period_end
+    where: deleted_at IS NULL
+- table: commerce_payment_statement_item
+  domain: payment
+  profile: provider_statement_row
+  compliance_level: L3
+  system_of_record: true
+  write_owner: router-service
+  description: One parsed provider statement row, matched against Cloud Router
+    payment attempts and refunds during reconciliation.
+  api_surfaces:
+  - backend
+  - worker
+  columns:
+    id:
+      type: string(64)
+      constraints: NOT NULL PRIMARY KEY
+    account_group_id: int64
+    tenant_id:
+      type: string(64)
+      constraints: NOT NULL
+    organization_id:
+      type: string(64)
+      constraints: NOT NULL DEFAULT '0'
+    statement_id:
+      type: string(64)
+      constraints: NOT NULL
+    supplier_code:
+      type: string(64)
+      constraints: NOT NULL
+    provider_account_id: string(128)
+    row_no:
+      type: string(64)
+      constraints: NOT NULL
+    native_trade_id: string(128)
+    native_refund_id: string(128)
+    native_order_no: string(128)
+    sdkwork_out_trade_no: string(128)
+    sdkwork_out_refund_no: string(128)
+    transaction_type:
+      type: string(64)
+      constraints: NOT NULL
+    occurred_at:
+      type: instant
+      constraints: NOT NULL
+    settled_at: instant
+    gross_amount:
+      type: string(64)
+      constraints: NOT NULL
+    fee_amount:
+      type: string(64)
+      constraints: NOT NULL
+    net_amount:
+      type: string(64)
+      constraints: NOT NULL
+    currency_code:
+      type: string(10)
+      constraints: NOT NULL
+    provider_status:
+      type: string(64)
+      constraints: NOT NULL
+    raw_row_digest:
+      type: string(128)
+      constraints: NOT NULL
+    metadata_json:
+      type: json
+      constraints: NOT NULL DEFAULT '{}'::jsonb
+    created_at:
+      type: instant
+      constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+    updated_at:
+      type: instant
+      constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+    deleted_at: instant
+    version:
+      type: int64
+      constraints: NOT NULL DEFAULT 0
+  indexes:
+  - name: ux_commerce_payment_statement_item_row
+    unique: true
+    columns:
+    - tenant_id
+    - statement_id
+    - row_no
+    where: deleted_at IS NULL
+  - name: idx_commerce_payment_statement_item_statement
+    columns:
+    - tenant_id
+    - statement_id
+    - transaction_type
+  - name: idx_commerce_payment_statement_item_trade
+    columns:
+    - tenant_id
+    - native_trade_id
+    - native_refund_id
+- table: commerce_payment_reconciliation_item
+  domain: payment
+  profile: reconciliation_difference
+  compliance_level: L3
+  system_of_record: true
+  write_owner: router-service
+  description: One reconciliation difference between a provider statement row
+    and the Cloud Router payment/refund records, with its resolution state.
+  api_surfaces:
+  - backend
+  - worker
+  columns:
+    id:
+      type: string(64)
+      constraints: NOT NULL PRIMARY KEY
+    account_group_id: int64
+    tenant_id:
+      type: string(64)
+      constraints: NOT NULL
+    organization_id:
+      type: string(64)
+      constraints: NOT NULL DEFAULT '0'
+    reconciliation_run_id:
+      type: string(64)
+      constraints: NOT NULL
+    statement_id:
+      type: string(64)
+      constraints: NOT NULL
+    statement_item_id: string(64)
+    payment_attempt_id: string(64)
+    refund_id: string(64)
+    refund_attempt_id: string(64)
+    supplier_code:
+      type: string(64)
+      constraints: NOT NULL
+    difference_type:
+      type: string(64)
+      constraints: NOT NULL
+    match_status:
+      type: string(32)
+      constraints: NOT NULL DEFAULT 'mismatch'
+    internal_amount: string(64)
+    provider_amount: string(64)
+    difference_amount: string(64)
+    currency_code: string(10)
+    internal_status: string(64)
+    provider_status: string(64)
+    resolution_status:
+      type: string(32)
+      constraints: NOT NULL DEFAULT 'unresolved'
+    resolution_note: string(512)
+    resolved_by: string(64)
+    resolved_at: instant
+    created_at:
+      type: instant
+      constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+    updated_at:
+      type: instant
+      constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+    deleted_at: instant
+    version:
+      type: int64
+      constraints: NOT NULL DEFAULT 0
+  check_constraints:
+  - name: ck_commerce_payment_reconciliation_item_match_status
+    expression: match_status IN ('matched', 'mismatch', 'missing_internal', 'missing_provider')
+  - name: ck_commerce_payment_reconciliation_item_resolution_status
+    expression: resolution_status IN ('unresolved', 'resolved', 'ignored')
+  indexes:
+  - name: idx_commerce_payment_reconciliation_item_run
+    columns:
+    - tenant_id
+    - reconciliation_run_id
+    - resolution_status
+  - name: idx_commerce_payment_reconciliation_item_statement
+    columns:
+    - tenant_id
+    - statement_id
+    - statement_item_id
+- table: commerce_payment_reconciliation_run
+  domain: payment
+  profile: reconciliation_run
+  compliance_level: L3
+  system_of_record: true
+  write_owner: router-service
+  description: One reconciliation run header (owned by the payment-control-plane
+    module) recording the compared period, counters, and outcome.
+  api_surfaces:
+  - backend
+  - worker
+  columns:
+    id:
+      type: string(64)
+      constraints: NOT NULL PRIMARY KEY
+    account_group_id: int64
+    tenant_id:
+      type: string(64)
+      constraints: NOT NULL
+    organization_id:
+      type: string(64)
+      constraints: NOT NULL DEFAULT '0'
+    run_no:
+      type: string(128)
+      constraints: NOT NULL
+    provider_code: string(64)
+    provider_account_id: string(128)
+    reconciliation_type:
+      type: string(32)
+      constraints: NOT NULL DEFAULT 'daily'
+    period_start:
+      type: instant
+      constraints: NOT NULL
+    period_end:
+      type: instant
+      constraints: NOT NULL
+    status:
+      type: string(32)
+      constraints: NOT NULL DEFAULT 'pending'
+    matched_count:
+      type: int32
+      constraints: NOT NULL DEFAULT 0
+    mismatched_count:
+      type: int32
+      constraints: NOT NULL DEFAULT 0
+    unmatched_count:
+      type: int32
+      constraints: NOT NULL DEFAULT 0
+    total_difference_amount:
+      type: int64
+      constraints: NOT NULL DEFAULT 0
+    currency_code:
+      type: string(10)
+      constraints: NOT NULL DEFAULT 'CNY'
+    request_no: string(64)
+    idempotency_key:
+      type: string(128)
+      constraints: NOT NULL
+    version:
+      type: int64
+      constraints: NOT NULL DEFAULT 0
+    created_at:
+      type: instant
+      constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+    updated_at:
+      type: instant
+      constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+    deleted_at: instant
+  check_constraints:
+  - name: ck_commerce_payment_reconciliation_run_type
+    expression: reconciliation_type IN ('daily', 'weekly', 'monthly', 'manual', 'settlement')
+  - name: ck_commerce_payment_reconciliation_run_status
+    expression: status IN ('pending', 'queued', 'running', 'succeeded', 'failed', 'canceled')
+  - name: ck_commerce_payment_reconciliation_run_counts
+    expression: matched_count >= 0 AND mismatched_count >= 0 AND unmatched_count >= 0
+  indexes:
+  - name: ux_commerce_payment_reconciliation_run_no
+    unique: true
+    columns:
+    - tenant_id
+    - organization_id
+    - run_no
+    where: deleted_at IS NULL
+  - name: ux_commerce_payment_reconciliation_run_idempotency
+    unique: true
+    columns:
+    - tenant_id
+    - idempotency_key
+    where: deleted_at IS NULL
+  - name: idx_commerce_payment_reconciliation_run_period
+    columns:
+    - tenant_id
+    - provider_code
+    - period_start
+    - period_end

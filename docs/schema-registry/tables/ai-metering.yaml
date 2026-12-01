@@ -689,3 +689,84 @@ tables:
     - task_status
     - next_poll_at
     - id
+- table: ai_metering_usage_ledger_link
+  domain: ai
+  profile: relation_entity
+  compliance_level: L3
+  system_of_record: true
+  write_owner: router-service
+  common_columns: relation_entity
+  description: Direct many-to-many links between settled usage facts and account
+    ledger entries, covering aggregate adjustments and crash recovery. Written by
+    `usage_settlement_store` inside the settling transaction, so a missing table
+    breaks every usage settlement at its link step.
+  api_surfaces:
+  - worker
+  columns:
+    usage_id:
+      type: int64
+      constraints: NOT NULL
+    settlement_id:
+      type: int64
+      constraints: NOT NULL
+    request_id:
+      type: string(128)
+      constraints: NOT NULL
+    ledger_entry_id:
+      type: string(64)
+      constraints: NOT NULL
+    ledger_account_id:
+      type: string(64)
+      constraints: NOT NULL
+    transaction_no:
+      type: string(128)
+      constraints: NOT NULL
+    relation_type:
+      type: string(16)
+      constraints: NOT NULL
+  required_columns:
+  - usage_id
+  - settlement_id
+  - request_id
+  - ledger_entry_id
+  - ledger_account_id
+  - transaction_no
+  - relation_type
+  unique_constraints:
+  - name: uk_ai_metering_usage_ledger_link_uuid
+    columns:
+    - uuid
+  - name: uk_ai_metering_usage_ledger_link_scope
+    columns:
+    - tenant_id
+    - organization_id
+    - usage_id
+    - ledger_entry_id
+    - relation_type
+  check_constraints:
+  - name: ck_ai_metering_usage_ledger_link_relation
+    expression: relation_type IN ('charge', 'adjustment', 'recovery')
+  indexes:
+  - name: idx_ai_metering_usage_ledger_link_entry
+    columns:
+    - tenant_id
+    - ledger_entry_id
+    - usage_id
+  - name: idx_ai_metering_usage_ledger_link_usage
+    columns:
+    - tenant_id
+    - organization_id
+    - usage_id
+    - relation_type
+  - name: idx_ai_metering_usage_ledger_link_request
+    columns:
+    - tenant_id
+    - organization_id
+    - request_id
+    - relation_type
+  - name: idx_ai_metering_usage_ledger_link_settlement
+    columns:
+    - tenant_id
+    - organization_id
+    - settlement_id
+    - usage_id

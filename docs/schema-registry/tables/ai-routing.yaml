@@ -343,17 +343,18 @@ tables:
     environment: int32
     pricing_plan_id: int64
     pricing_plan_code: string(64)
-    cost_multiplier:
-      type: decimal
-      constraints: NOT NULL DEFAULT 1
     sale_multiplier:
       type: decimal
       constraints: NOT NULL DEFAULT 1
     billing_type: int32
     capacity_limit: int64
     allowed_origin: json
-    vendor_code:
-      type: string(64)
+    supported_vendors:
+      type: json
+      constraints: NOT NULL DEFAULT '[]'::jsonb
+    supported_models:
+      type: json
+      constraints: NOT NULL DEFAULT '[]'::jsonb
     modalities:
       type: json
       constraints: NOT NULL DEFAULT '[]'::jsonb
@@ -380,7 +381,7 @@ tables:
   - name: ck_ai_upstream_account_group_fallback_mode
     expression: fallback_mode IN ('none', 'sequential', 'same_supplier', 'cross_supplier')
   - name: ck_ai_upstream_account_group_financial_values
-    expression: cost_multiplier > 0 AND sale_multiplier > 0
+    expression: sale_multiplier > 0
       AND priority >= 0
       AND (capacity_limit IS NULL OR capacity_limit >= 0)
   indexes:
@@ -415,13 +416,10 @@ tables:
     - status
     - updated_at
     - id
-  - name: idx_ai_upstream_account_group_vendor
+  - name: idx_ai_upstream_account_group_supported_vendors
     columns:
-    - tenant_id
-    - organization_id
-    - vendor_code
-    - status
-    - id
+    - supported_vendors
+    using: gin
 - table: ai_upstream_account_group_member
   domain: ai
   profile: relation_entity
@@ -451,7 +449,6 @@ tables:
     routing_weight:
       type: int32
       constraints: NOT NULL DEFAULT 100
-    cost_multiplier_override: decimal
     enabled:
       type: bool
       constraints: NOT NULL DEFAULT TRUE

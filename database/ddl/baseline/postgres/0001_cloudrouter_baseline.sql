@@ -1,6 +1,6 @@
 -- Generated from docs/schema-registry/sdkwork-cloudrouter.tables.yaml.
 -- Registry version: 0.5.0.
--- Registry SHA-256: 857346c8a524f227a6970b56ba41944e312e5083e5636ec03580bb292b44ceb7.
+-- Registry SHA-256: b2a82cd3e66e7d0f6ca87922391e4ffb195fd6c26bad0535861c518f903cc7f2.
 -- Dialect: postgres.
 -- Materialize: python -B -m tools.schema_compiler --dialect postgres --materialize.
 -- Do not edit by hand; update Schema Registry and regenerate.
@@ -767,17 +767,19 @@ CREATE INDEX IF NOT EXISTS idx_ai_metering_usage_meter_occurred ON ai_metering_u
 CREATE INDEX IF NOT EXISTS idx_ai_metering_usage_settlement_status ON ai_metering_usage (tenant_id, organization_id, settlement_status, occurred_at, id);
 CREATE INDEX IF NOT EXISTS idx_ai_metering_usage_retention ON ai_metering_usage (retention_until, id);
 
--- Direct many-to-many links between settled usage facts and account ledger
--- entries, including aggregate adjustments and crash recovery. Written by
--- `usage_settlement_store.rs` inside the settling transaction. Migration
--- `0060_ai_metering_usage_ledger_link` created it for upgrades but it was never
--- folded into this baseline, so a fresh install came up without it and every
--- usage settlement failed while linking its fact to the ledger.
 CREATE TABLE IF NOT EXISTS ai_metering_usage_ledger_link (
     id BIGINT NOT NULL PRIMARY KEY,
     uuid VARCHAR(64) NOT NULL,
-    tenant_id BIGINT NOT NULL,
+    tenant_id BIGINT NOT NULL DEFAULT 0,
     organization_id BIGINT NOT NULL DEFAULT 0,
+    data_scope INTEGER NOT NULL DEFAULT 0,
+    status INTEGER NOT NULL DEFAULT 1,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    version BIGINT NOT NULL DEFAULT 0,
+    deleted_at TIMESTAMPTZ,
+    deleted_by BIGINT,
+    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
     usage_id BIGINT NOT NULL,
     settlement_id BIGINT NOT NULL,
     request_id VARCHAR(128) NOT NULL,
@@ -785,13 +787,12 @@ CREATE TABLE IF NOT EXISTS ai_metering_usage_ledger_link (
     ledger_account_id VARCHAR(64) NOT NULL,
     transaction_no VARCHAR(128) NOT NULL,
     relation_type VARCHAR(16) NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT uk_ai_metering_usage_ledger_link_uuid UNIQUE (uuid),
-    CONSTRAINT uk_ai_metering_usage_ledger_link_scope UNIQUE (tenant_id, organization_id, usage_id, ledger_entry_id, relation_type),
-    CONSTRAINT ck_ai_metering_usage_ledger_link_tenant_scope CHECK (tenant_id > 0 AND organization_id >= 0),
+    CONSTRAINT ck_ai_metering_usage_ledger_link_tenant_scope CHECK (tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)),
     CONSTRAINT ck_ai_metering_usage_ledger_link_relation CHECK (relation_type IN ('charge', 'adjustment', 'recovery'))
 );
 
+CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_metering_usage_ledger_link_uuid ON ai_metering_usage_ledger_link (uuid) WHERE deleted_at IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_metering_usage_ledger_link_scope ON ai_metering_usage_ledger_link (tenant_id, organization_id, usage_id, ledger_entry_id, relation_type) WHERE deleted_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_ai_metering_usage_ledger_link_entry ON ai_metering_usage_ledger_link (tenant_id, ledger_entry_id, usage_id);
 CREATE INDEX IF NOT EXISTS idx_ai_metering_usage_ledger_link_usage ON ai_metering_usage_ledger_link (tenant_id, organization_id, usage_id, relation_type);
 CREATE INDEX IF NOT EXISTS idx_ai_metering_usage_ledger_link_request ON ai_metering_usage_ledger_link (tenant_id, organization_id, request_id, relation_type);
@@ -1367,12 +1368,12 @@ CREATE TABLE IF NOT EXISTS ai_upstream_account_group (
     environment INTEGER,
     pricing_plan_id BIGINT,
     pricing_plan_code VARCHAR(64),
-    cost_multiplier NUMERIC(38, 12) NOT NULL DEFAULT 1,
     sale_multiplier NUMERIC(38, 12) NOT NULL DEFAULT 1,
     billing_type INTEGER,
     capacity_limit BIGINT,
     allowed_origin JSONB,
-    vendor_code VARCHAR(64),
+    supported_vendors JSONB NOT NULL DEFAULT '[]'::jsonb,
+    supported_models JSONB NOT NULL DEFAULT '[]'::jsonb,
     modalities JSONB NOT NULL DEFAULT '[]'::jsonb,
     tags JSONB NOT NULL DEFAULT '[]'::jsonb,
     is_default BOOLEAN NOT NULL DEFAULT FALSE,
@@ -1380,7 +1381,7 @@ CREATE TABLE IF NOT EXISTS ai_upstream_account_group (
     CONSTRAINT ck_ai_upstream_account_group_type CHECK (group_type IN ('mixed', 'llm', 'image', 'video', 'audio', 'music', 'other')),
     CONSTRAINT ck_ai_upstream_account_group_routing_strategy CHECK (routing_strategy IN ('weighted', 'round_robin', 'least_latency', 'least_cost', 'quality_first', 'failover')),
     CONSTRAINT ck_ai_upstream_account_group_fallback_mode CHECK (fallback_mode IN ('none', 'sequential', 'same_supplier', 'cross_supplier')),
-    CONSTRAINT ck_ai_upstream_account_group_financial_values CHECK (cost_multiplier > 0 AND sale_multiplier > 0 AND priority >= 0 AND (capacity_limit IS NULL OR capacity_limit >= 0))
+    CONSTRAINT ck_ai_upstream_account_group_financial_values CHECK (sale_multiplier > 0 AND priority >= 0 AND (capacity_limit IS NULL OR capacity_limit >= 0))
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_upstream_account_group_uuid ON ai_upstream_account_group (uuid);
@@ -1390,7 +1391,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_upstream_account_group_default_per_tenan
 CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_upstream_account_group_scope_id ON ai_upstream_account_group (tenant_id, organization_id, id);
 CREATE INDEX IF NOT EXISTS idx_ai_upstream_account_group_tenant_status_updated ON ai_upstream_account_group (tenant_id, organization_id, status, updated_at, id);
 CREATE INDEX IF NOT EXISTS idx_ai_upstream_account_group_pricing ON ai_upstream_account_group (tenant_id, organization_id, pricing_plan_id, status, updated_at, id);
-CREATE INDEX IF NOT EXISTS idx_ai_upstream_account_group_vendor ON ai_upstream_account_group (tenant_id, organization_id, vendor_code, status, id);
+CREATE INDEX IF NOT EXISTS idx_ai_upstream_account_group_supported_vendors ON ai_upstream_account_group (supported_vendors);
 
 CREATE TABLE IF NOT EXISTS ai_upstream_account_group_member (
     id BIGINT NOT NULL PRIMARY KEY,
@@ -1409,7 +1410,6 @@ CREATE TABLE IF NOT EXISTS ai_upstream_account_group_member (
     account_id BIGINT NOT NULL,
     priority INTEGER NOT NULL DEFAULT 100,
     routing_weight INTEGER NOT NULL DEFAULT 100,
-    cost_multiplier_override NUMERIC(38, 12),
     enabled BOOLEAN NOT NULL DEFAULT TRUE,
     effective_from TIMESTAMPTZ,
     effective_to TIMESTAMPTZ,
@@ -2132,6 +2132,73 @@ CREATE TABLE IF NOT EXISTS commerce_payment_operation_attempt (
 CREATE INDEX IF NOT EXISTS idx_commerce_payment_operation_attempt_no ON commerce_payment_operation_attempt (tenant_id, operation_no);
 CREATE INDEX IF NOT EXISTS idx_commerce_payment_operation_attempt_resource ON commerce_payment_operation_attempt (tenant_id, sdkwork_resource_type, sdkwork_resource_id);
 
+CREATE TABLE IF NOT EXISTS commerce_payment_reconciliation_item (
+    id VARCHAR(64) NOT NULL PRIMARY KEY,
+    account_group_id BIGINT,
+    tenant_id VARCHAR(64) NOT NULL,
+    organization_id VARCHAR(64) NOT NULL DEFAULT '0',
+    reconciliation_run_id VARCHAR(64) NOT NULL,
+    statement_id VARCHAR(64) NOT NULL,
+    statement_item_id VARCHAR(64),
+    payment_attempt_id VARCHAR(64),
+    refund_id VARCHAR(64),
+    refund_attempt_id VARCHAR(64),
+    supplier_code VARCHAR(64) NOT NULL,
+    difference_type VARCHAR(64) NOT NULL,
+    match_status VARCHAR(32) NOT NULL DEFAULT 'mismatch',
+    internal_amount VARCHAR(64),
+    provider_amount VARCHAR(64),
+    difference_amount VARCHAR(64),
+    currency_code VARCHAR(10),
+    internal_status VARCHAR(64),
+    provider_status VARCHAR(64),
+    resolution_status VARCHAR(32) NOT NULL DEFAULT 'unresolved',
+    resolution_note VARCHAR(512),
+    resolved_by VARCHAR(64),
+    resolved_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted_at TIMESTAMPTZ,
+    version BIGINT NOT NULL DEFAULT 0,
+    CONSTRAINT ck_commerce_payment_reconciliation_item_match_status CHECK (match_status IN ('matched', 'mismatch', 'missing_internal', 'missing_provider')),
+    CONSTRAINT ck_commerce_payment_reconciliation_item_resolution_status CHECK (resolution_status IN ('unresolved', 'resolved', 'ignored'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_commerce_payment_reconciliation_item_run ON commerce_payment_reconciliation_item (tenant_id, reconciliation_run_id, resolution_status);
+CREATE INDEX IF NOT EXISTS idx_commerce_payment_reconciliation_item_statement ON commerce_payment_reconciliation_item (tenant_id, statement_id, statement_item_id);
+
+CREATE TABLE IF NOT EXISTS commerce_payment_reconciliation_run (
+    id VARCHAR(64) NOT NULL PRIMARY KEY,
+    account_group_id BIGINT,
+    tenant_id VARCHAR(64) NOT NULL,
+    organization_id VARCHAR(64) NOT NULL DEFAULT '0',
+    run_no VARCHAR(128) NOT NULL,
+    provider_code VARCHAR(64),
+    provider_account_id VARCHAR(128),
+    reconciliation_type VARCHAR(32) NOT NULL DEFAULT 'daily',
+    period_start TIMESTAMPTZ NOT NULL,
+    period_end TIMESTAMPTZ NOT NULL,
+    status VARCHAR(32) NOT NULL DEFAULT 'pending',
+    matched_count INTEGER NOT NULL DEFAULT 0,
+    mismatched_count INTEGER NOT NULL DEFAULT 0,
+    unmatched_count INTEGER NOT NULL DEFAULT 0,
+    total_difference_amount BIGINT NOT NULL DEFAULT 0,
+    currency_code VARCHAR(10) NOT NULL DEFAULT 'CNY',
+    request_no VARCHAR(64),
+    idempotency_key VARCHAR(128) NOT NULL,
+    version BIGINT NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted_at TIMESTAMPTZ,
+    CONSTRAINT ck_commerce_payment_reconciliation_run_type CHECK (reconciliation_type IN ('daily', 'weekly', 'monthly', 'manual', 'settlement')),
+    CONSTRAINT ck_commerce_payment_reconciliation_run_status CHECK (status IN ('pending', 'queued', 'running', 'succeeded', 'failed', 'canceled')),
+    CONSTRAINT ck_commerce_payment_reconciliation_run_counts CHECK (matched_count >= 0 AND mismatched_count >= 0 AND unmatched_count >= 0)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS ux_commerce_payment_reconciliation_run_no ON commerce_payment_reconciliation_run (tenant_id, organization_id, run_no) WHERE deleted_at IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_commerce_payment_reconciliation_run_idempotency ON commerce_payment_reconciliation_run (tenant_id, idempotency_key) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_commerce_payment_reconciliation_run_period ON commerce_payment_reconciliation_run (tenant_id, provider_code, period_start, period_end);
+
 CREATE TABLE IF NOT EXISTS commerce_payment_route_decision (
     id TEXT NOT NULL PRIMARY KEY,
     tenant_id TEXT NOT NULL,
@@ -2154,6 +2221,77 @@ CREATE TABLE IF NOT EXISTS commerce_payment_route_decision (
 );
 
 CREATE INDEX IF NOT EXISTS idx_commerce_payment_route_decision_intent ON commerce_payment_route_decision (tenant_id, payment_intent_id);
+
+CREATE TABLE IF NOT EXISTS commerce_payment_statement (
+    id VARCHAR(64) NOT NULL PRIMARY KEY,
+    account_group_id BIGINT,
+    tenant_id VARCHAR(64) NOT NULL,
+    organization_id VARCHAR(64) NOT NULL DEFAULT '0',
+    statement_no VARCHAR(128) NOT NULL,
+    supplier_code VARCHAR(64) NOT NULL,
+    provider_account_id VARCHAR(128),
+    statement_type VARCHAR(64) NOT NULL,
+    settlement_currency VARCHAR(10) NOT NULL,
+    period_start TIMESTAMPTZ NOT NULL,
+    period_end TIMESTAMPTZ NOT NULL,
+    provider_statement_id VARCHAR(128),
+    file_ref VARCHAR(512),
+    file_digest VARCHAR(128) NOT NULL DEFAULT '',
+    download_status VARCHAR(32) NOT NULL DEFAULT 'pending',
+    parse_status VARCHAR(32) NOT NULL DEFAULT 'pending',
+    row_count BIGINT NOT NULL DEFAULT 0,
+    total_amount VARCHAR(64) NOT NULL DEFAULT '0.00',
+    fee_amount VARCHAR(64) NOT NULL DEFAULT '0.00',
+    net_amount VARCHAR(64) NOT NULL DEFAULT '0.00',
+    downloaded_at TIMESTAMPTZ,
+    parsed_at TIMESTAMPTZ,
+    request_no VARCHAR(64) NOT NULL,
+    idempotency_key VARCHAR(128) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted_at TIMESTAMPTZ,
+    version BIGINT NOT NULL DEFAULT 0,
+    CONSTRAINT ck_commerce_payment_statement_row_count CHECK (row_count >= 0)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS ux_commerce_payment_statement_idempotency ON commerce_payment_statement (tenant_id, idempotency_key) WHERE deleted_at IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_commerce_payment_statement_no ON commerce_payment_statement (tenant_id, organization_id, statement_no) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_commerce_payment_statement_period ON commerce_payment_statement (tenant_id, supplier_code, period_start, period_end) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_commerce_payment_statement_run_match ON commerce_payment_statement (tenant_id, supplier_code, period_start, period_end) WHERE deleted_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS commerce_payment_statement_item (
+    id VARCHAR(64) NOT NULL PRIMARY KEY,
+    account_group_id BIGINT,
+    tenant_id VARCHAR(64) NOT NULL,
+    organization_id VARCHAR(64) NOT NULL DEFAULT '0',
+    statement_id VARCHAR(64) NOT NULL,
+    supplier_code VARCHAR(64) NOT NULL,
+    provider_account_id VARCHAR(128),
+    row_no VARCHAR(64) NOT NULL,
+    native_trade_id VARCHAR(128),
+    native_refund_id VARCHAR(128),
+    native_order_no VARCHAR(128),
+    sdkwork_out_trade_no VARCHAR(128),
+    sdkwork_out_refund_no VARCHAR(128),
+    transaction_type VARCHAR(64) NOT NULL,
+    occurred_at TIMESTAMPTZ NOT NULL,
+    settled_at TIMESTAMPTZ,
+    gross_amount VARCHAR(64) NOT NULL,
+    fee_amount VARCHAR(64) NOT NULL,
+    net_amount VARCHAR(64) NOT NULL,
+    currency_code VARCHAR(10) NOT NULL,
+    provider_status VARCHAR(64) NOT NULL,
+    raw_row_digest VARCHAR(128) NOT NULL,
+    metadata_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted_at TIMESTAMPTZ,
+    version BIGINT NOT NULL DEFAULT 0
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS ux_commerce_payment_statement_item_row ON commerce_payment_statement_item (tenant_id, statement_id, row_no) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_commerce_payment_statement_item_statement ON commerce_payment_statement_item (tenant_id, statement_id, transaction_type);
+CREATE INDEX IF NOT EXISTS idx_commerce_payment_statement_item_trade ON commerce_payment_statement_item (tenant_id, native_trade_id, native_refund_id);
 
 CREATE TABLE IF NOT EXISTS commerce_refund_attempt (
     id TEXT NOT NULL PRIMARY KEY,
@@ -2193,182 +2331,6 @@ CREATE TABLE IF NOT EXISTS commerce_refund_item (
 );
 
 CREATE INDEX IF NOT EXISTS idx_commerce_refund_item_refund ON commerce_refund_item (tenant_id, refund_id);
-
--- =============================================================================
--- Payment reconciliation tables (federated modules `payment-reconciliation`
--- and `payment-control-plane`)
---
--- `PostgresPaymentReconciliationStore` and the reconciliation worker write all
--- four of these tables. They are declared by the sibling module baselines under
--- `database/modules/`, but a fresh install materializes only this root baseline
--- (`sdkwork-database-cli init --app-root .` applies the module rooted at
--- `database/` and nothing else), so before this block existed every fresh
--- install came up without them and the reconciliation runtime failed at its
--- first read. They are folded here so the baseline is the complete end state,
--- exactly as the other module-owned tables above already are.
---
--- Ownership stays with the module registries: `payment-reconciliation` owns the
--- three statement/result tables and `payment-control-plane` owns
--- `commerce_payment_reconciliation_run`. `scripts/check-database-ownership.mjs`
--- enforces that every registered module table is present here. Types follow the
--- `commerce_*` family convention (`TEXT` identifiers, `TEXT` decimal money);
--- `total_difference_amount` is `BIGINT` because the payment-owned run table
--- follows sdkwork-payment's integer minor-unit money contract.
--- =============================================================================
-
-CREATE TABLE IF NOT EXISTS commerce_payment_statement (
-    id                      TEXT PRIMARY KEY,
-    tenant_id               TEXT NOT NULL,
-    organization_id         TEXT NOT NULL DEFAULT '0',
-    statement_no            TEXT NOT NULL,
-    supplier_code           TEXT NOT NULL,
-    provider_account_id     TEXT,
-    statement_type          TEXT NOT NULL,
-    settlement_currency     TEXT NOT NULL,
-    period_start            TIMESTAMPTZ NOT NULL,
-    period_end              TIMESTAMPTZ NOT NULL,
-    provider_statement_id   TEXT,
-    file_ref                TEXT,
-    file_digest             TEXT NOT NULL DEFAULT '',
-    download_status         TEXT NOT NULL DEFAULT 'pending',
-    parse_status            TEXT NOT NULL DEFAULT 'pending',
-    row_count               BIGINT NOT NULL DEFAULT 0,
-    total_amount            TEXT NOT NULL DEFAULT '0.00',
-    fee_amount              TEXT NOT NULL DEFAULT '0.00',
-    net_amount              TEXT NOT NULL DEFAULT '0.00',
-    downloaded_at           TIMESTAMPTZ,
-    parsed_at               TIMESTAMPTZ,
-    request_no              TEXT NOT NULL,
-    idempotency_key         TEXT NOT NULL,
-    created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    deleted_at              TIMESTAMPTZ,
-    version                 BIGINT NOT NULL DEFAULT 0
-);
-
-CREATE UNIQUE INDEX IF NOT EXISTS ux_commerce_payment_statement_idempotency
-    ON commerce_payment_statement (tenant_id, idempotency_key)
-    WHERE deleted_at IS NULL;
-
-CREATE INDEX IF NOT EXISTS idx_commerce_payment_statement_run_match
-    ON commerce_payment_statement (tenant_id, supplier_code, period_start, period_end)
-    WHERE deleted_at IS NULL;
-
-CREATE TABLE IF NOT EXISTS commerce_payment_statement_item (
-    id                      TEXT PRIMARY KEY,
-    tenant_id               TEXT NOT NULL,
-    organization_id         TEXT NOT NULL DEFAULT '0',
-    statement_id            TEXT NOT NULL,
-    supplier_code           TEXT NOT NULL,
-    provider_account_id     TEXT,
-    row_no                  TEXT NOT NULL,
-    native_trade_id         TEXT,
-    native_refund_id        TEXT,
-    native_order_no         TEXT,
-    sdkwork_out_trade_no    TEXT,
-    sdkwork_out_refund_no   TEXT,
-    transaction_type        TEXT NOT NULL,
-    occurred_at             TIMESTAMPTZ NOT NULL,
-    settled_at              TIMESTAMPTZ,
-    gross_amount            TEXT NOT NULL,
-    fee_amount              TEXT NOT NULL,
-    net_amount              TEXT NOT NULL,
-    currency_code           TEXT NOT NULL,
-    provider_status         TEXT NOT NULL,
-    raw_row_digest          TEXT NOT NULL,
-    metadata_json           JSONB NOT NULL DEFAULT '{}'::jsonb,
-    created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    deleted_at              TIMESTAMPTZ,
-    version                 BIGINT NOT NULL DEFAULT 0
-);
-
-CREATE UNIQUE INDEX IF NOT EXISTS ux_commerce_payment_statement_item_row
-    ON commerce_payment_statement_item (tenant_id, statement_id, row_no)
-    WHERE deleted_at IS NULL;
-
-CREATE INDEX IF NOT EXISTS idx_commerce_payment_statement_item_statement
-    ON commerce_payment_statement_item (tenant_id, statement_id)
-    WHERE deleted_at IS NULL;
-
-CREATE INDEX IF NOT EXISTS idx_commerce_payment_statement_item_trade_no
-    ON commerce_payment_statement_item (tenant_id, sdkwork_out_trade_no)
-    WHERE deleted_at IS NULL AND sdkwork_out_trade_no IS NOT NULL;
-
-CREATE INDEX IF NOT EXISTS idx_commerce_payment_statement_item_refund_no
-    ON commerce_payment_statement_item (tenant_id, sdkwork_out_refund_no)
-    WHERE deleted_at IS NULL AND sdkwork_out_refund_no IS NOT NULL;
-
-CREATE TABLE IF NOT EXISTS commerce_payment_reconciliation_item (
-    id                      TEXT PRIMARY KEY,
-    tenant_id               TEXT NOT NULL,
-    organization_id         TEXT NOT NULL DEFAULT '0',
-    reconciliation_run_id   TEXT NOT NULL,
-    statement_id            TEXT NOT NULL,
-    statement_item_id       TEXT,
-    payment_attempt_id      TEXT,
-    refund_id               TEXT,
-    refund_attempt_id       TEXT,
-    supplier_code           TEXT NOT NULL,
-    difference_type         TEXT NOT NULL,
-    match_status            TEXT NOT NULL DEFAULT 'mismatch',
-    internal_amount         TEXT,
-    provider_amount         TEXT,
-    difference_amount       TEXT,
-    currency_code           TEXT,
-    internal_status         TEXT,
-    provider_status         TEXT,
-    resolution_status       TEXT NOT NULL DEFAULT 'unresolved',
-    resolution_note         TEXT,
-    resolved_by             TEXT,
-    resolved_at             TIMESTAMPTZ,
-    created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    deleted_at              TIMESTAMPTZ,
-    version                 BIGINT NOT NULL DEFAULT 0
-);
-
-CREATE INDEX IF NOT EXISTS idx_commerce_payment_reconciliation_item_run
-    ON commerce_payment_reconciliation_item (tenant_id, reconciliation_run_id, difference_type)
-    WHERE deleted_at IS NULL;
-
-CREATE INDEX IF NOT EXISTS idx_commerce_payment_reconciliation_item_unresolved
-    ON commerce_payment_reconciliation_item (tenant_id, resolution_status, created_at)
-    WHERE deleted_at IS NULL AND resolution_status = 'unresolved';
-
-CREATE TABLE IF NOT EXISTS commerce_payment_reconciliation_run (
-    id                      TEXT PRIMARY KEY,
-    tenant_id               TEXT NOT NULL,
-    organization_id         TEXT NOT NULL DEFAULT '0',
-    run_no                  TEXT NOT NULL,
-    provider_code           TEXT,
-    provider_account_id     TEXT,
-    reconciliation_type     TEXT NOT NULL DEFAULT 'daily'
-                            CHECK (reconciliation_type IN ('daily', 'weekly', 'monthly', 'manual', 'settlement')),
-    period_start            TIMESTAMPTZ NOT NULL,
-    period_end              TIMESTAMPTZ NOT NULL,
-    status                  TEXT NOT NULL DEFAULT 'pending'
-                            CHECK (status IN ('pending', 'queued', 'running', 'succeeded', 'failed', 'canceled')),
-    matched_count           INTEGER NOT NULL DEFAULT 0,
-    mismatched_count        INTEGER NOT NULL DEFAULT 0,
-    unmatched_count         INTEGER NOT NULL DEFAULT 0,
-    total_difference_amount BIGINT NOT NULL DEFAULT 0,
-    currency_code           TEXT NOT NULL DEFAULT 'CNY',
-    request_no              TEXT,
-    idempotency_key         TEXT NOT NULL,
-    version                 BIGINT NOT NULL DEFAULT 0,
-    created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    deleted_at              TIMESTAMPTZ NULL
-);
-
-CREATE UNIQUE INDEX IF NOT EXISTS ux_commerce_payment_reconciliation_run_no
-    ON commerce_payment_reconciliation_run (tenant_id, run_no)
-    WHERE deleted_at IS NULL;
-
-CREATE INDEX IF NOT EXISTS idx_commerce_payment_reconciliation_run_claim
-    ON commerce_payment_reconciliation_run (tenant_id, status, created_at)
-    WHERE deleted_at IS NULL;
 
 CREATE TABLE IF NOT EXISTS dc_audit_log (
     id BIGINT NOT NULL PRIMARY KEY,
