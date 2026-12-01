@@ -1,6 +1,6 @@
 -- Generated from docs/schema-registry/sdkwork-cloudrouter.tables.yaml.
 -- Registry version: 0.5.0.
--- Registry SHA-256: 9e29f06fb7751a1916612058a61628217c38900c9627ac7e105838f63f46d463.
+-- Registry SHA-256: f4b2c790b5b78f19fca0d3eddc0fb108045ef1349131c9da4623b6be820621ee.
 -- Dialect: postgres.
 -- Materialize: python -B -m tools.schema_compiler --dialect postgres --materialize.
 -- Do not edit by hand; update Schema Registry and regenerate.
@@ -791,8 +791,8 @@ CREATE TABLE IF NOT EXISTS ai_metering_usage_ledger_link (
     CONSTRAINT ck_ai_metering_usage_ledger_link_relation CHECK (relation_type IN ('charge', 'adjustment', 'recovery'))
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_metering_usage_ledger_link_uuid ON ai_metering_usage_ledger_link (uuid) WHERE deleted_at IS NULL;
-CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_metering_usage_ledger_link_scope ON ai_metering_usage_ledger_link (tenant_id, organization_id, usage_id, ledger_entry_id, relation_type) WHERE deleted_at IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_metering_usage_ledger_link_uuid ON ai_metering_usage_ledger_link (uuid);
+CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_metering_usage_ledger_link_scope ON ai_metering_usage_ledger_link (tenant_id, organization_id, usage_id, ledger_entry_id, relation_type);
 CREATE INDEX IF NOT EXISTS idx_ai_metering_usage_ledger_link_entry ON ai_metering_usage_ledger_link (tenant_id, ledger_entry_id, usage_id);
 CREATE INDEX IF NOT EXISTS idx_ai_metering_usage_ledger_link_usage ON ai_metering_usage_ledger_link (tenant_id, organization_id, usage_id, relation_type);
 CREATE INDEX IF NOT EXISTS idx_ai_metering_usage_ledger_link_request ON ai_metering_usage_ledger_link (tenant_id, organization_id, request_id, relation_type);

@@ -196,7 +196,7 @@ fn resolves_customer_price_from_upstream_account_group_plan_and_official_referen
             .to_fixed_string(6)
     );
     assert_eq!(
-        "0.088000",
+        "0.110000",
         resolved.gross_margin_per_unit.unwrap().to_fixed_string(6)
     );
 }

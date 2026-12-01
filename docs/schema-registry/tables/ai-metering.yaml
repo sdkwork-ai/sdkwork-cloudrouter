@@ -692,6 +692,11 @@ tables:
 - table: ai_metering_usage_ledger_link
   domain: ai
   profile: relation_entity
+  # Settlement links are an append-only audit chain: they are never soft-deleted,
+  # so their uniqueness must hold across the whole lifecycle. A partial index
+  # (`deleted_at IS NULL`) cannot satisfy the ON CONFLICT the settlement store
+  # uses to make linking idempotent, so the full-lifecycle policy is required.
+  soft_delete_policy: full_lifecycle_unique
   compliance_level: L3
   system_of_record: true
   write_owner: router-service

@@ -52,13 +52,16 @@ const RETIRED_UPSTREAM_TABLES: [&str; 16] = [
 #[test]
 fn snapshot_query_set_is_complete_and_uses_only_postgresql_upstream_authorities() {
     let queries = PricingCatalogSql::snapshot_load_queries();
-    assert_eq!(18, queries.len());
+    // 19 snapshot queries: the pricing default-region loader joined the set when
+    // per-region pricing landed; keep this in step so a new loader is never
+    // added without its completeness assertions.
+    assert_eq!(19, queries.len());
 
     let sql = queries.join("\n");
     for table in CANONICAL_UPSTREAM_TABLES {
         assert!(
             sql.contains(table),
-            "PostgreSQL catalog snapshot must use canonical table {table}"
+            "PostgreSQL catalog snapshot set must use {table}"
         );
     }
     for table in SNAPSHOT_SET_EXTRA_TABLES {
@@ -272,7 +275,8 @@ fn account_group_query_projects_routing_and_settlement_controls() {
         "routing_strategy",
         "fallback_mode",
         "priority",
-        "cost_multiplier",
+        "supported_vendors",
+        "supported_models",
         "sale_multiplier",
         "account_group.group_type",
         "account_group.modalities",
