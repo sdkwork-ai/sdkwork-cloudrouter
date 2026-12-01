@@ -52,7 +52,6 @@ fn catalog_with_chat_prices() -> InMemoryPricingCatalog {
         "standard-group",
         "standard",
         DecimalValue::parse("1.000000").unwrap(),
-        DecimalValue::parse("1.000000").unwrap(),
     ));
     catalog
         .add_api_key(GatewayApiKey::new(100, 10, "sk-test", "hash:sk-test").with_owner(10, 20, 30));
@@ -1323,7 +1322,6 @@ fn catalog_with_deepseek_dual_region_chat_prices() -> InMemoryPricingCatalog {
         20,
         "standard-group",
         "standard",
-        DecimalValue::parse("1.000000").unwrap(),
         DecimalValue::parse("1.000000").unwrap(),
     ));
     catalog

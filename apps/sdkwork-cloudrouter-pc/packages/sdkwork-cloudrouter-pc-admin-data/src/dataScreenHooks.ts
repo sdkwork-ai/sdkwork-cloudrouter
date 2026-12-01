@@ -14,7 +14,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { DataScreenSnapshot } from './dataScreenService';
+import { DataScreenAbortError, type DataScreenSnapshot } from './dataScreenService';
 
 export type DataScreenPhase = 'loading' | 'ready' | 'empty';
 
@@ -43,16 +43,19 @@ const DEFAULT_LOAD_TIMEOUT_MS = 30_000;
  * Runs the data screen load on mount and on the polling cadence.
  *
  * `load` must be stable (wrap it in `useCallback`); a new identity restarts the
- * poller. `enabled: false` pauses both the first load and the polling. A failed
- * refresh keeps the previous snapshot and only flips `stale`, because blanking a
- * wall on one transient error is worse than showing a stale minute.
+ * poller — and cancels the previous one, so switching the time range never leaves
+ * an older response racing a newer one onto the wall.
+ *
+ * `enabled: false` pauses both the first load and the polling. A failed refresh
+ * keeps the previous snapshot and only flips `stale`, because blanking a wall on
+ * one transient error is worse than showing a stale minute.
  *
  * The hook also owns the load ceiling: a wall that waits forever on one stuck
  * module shows nothing, so `loadTimeoutMs` bounds the `loading` phase even when
  * the service itself never settles.
  */
 export function useDataScreenQuery(
-  load: () => Promise<DataScreenSnapshot>,
+  load: (context: { signal: AbortSignal; onPartial: (snapshot: DataScreenSnapshot) => void }) => Promise<DataScreenSnapshot>,
   options: UseDataScreenQueryOptions = {},
 ): DataScreenQueryState {
   const { enabled = true, refreshIntervalMs = 0, loadTimeoutMs = DEFAULT_LOAD_TIMEOUT_MS } = options;
@@ -73,6 +76,7 @@ export function useDataScreenQuery(
     }
     let active = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const controller = new AbortController();
 
     const run = async (): Promise<void> => {
       const hasSnapshot = snapshotRef.current !== null;
@@ -82,8 +86,20 @@ export function useDataScreenQuery(
         setPhase('loading');
       }
       try {
-        const next = await withDeadline(load(), loadTimeoutMs);
-        if (!active) {
+        const next = await withDeadline(
+          load({
+            signal: controller.signal,
+            // The core tier paints the wall before the secondary panels land.
+            onPartial: (partial) => {
+              if (active && !controller.signal.aborted) {
+                setSnapshot(partial);
+                setPhase('ready');
+              }
+            },
+          }),
+          loadTimeoutMs,
+        );
+        if (!active || controller.signal.aborted) {
           return;
         }
         setSnapshot(next);
@@ -91,7 +107,7 @@ export function useDataScreenQuery(
         setStale(false);
         setErrorMessage('');
       } catch (error) {
-        if (!active) {
+        if (!active || controller.signal.aborted || error instanceof DataScreenAbortError) {
           return;
         }
         const message = error instanceof Error && error.message ? error.message : 'Data screen request failed.';
@@ -103,7 +119,7 @@ export function useDataScreenQuery(
           setErrorMessage(message);
         }
       } finally {
-        if (active) {
+        if (active && !controller.signal.aborted) {
           setRefreshing(false);
           if (refreshIntervalMs > 0) {
             timer = setTimeout(() => void run(), refreshIntervalMs);
@@ -115,6 +131,7 @@ export function useDataScreenQuery(
     void run();
     return () => {
       active = false;
+      controller.abort();
       if (timer) {
         clearTimeout(timer);
       }

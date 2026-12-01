@@ -15,7 +15,9 @@ use crate::types::{
     AdminAnalyticsTimeRange,
 };
 
-const LOAD_SUMMARY: &str = r#"
+fn load_summary_sql() -> sqlx::AssertSqlSafe<String> {
+    billable_usage_query(&format!(
+        r#"
 SELECT
     COUNT(DISTINCT COALESCE(CAST(NULLIF(owner_id, 0) AS TEXT), CAST(NULLIF(user_id, 0) AS TEXT), NULLIF(owner_name_snapshot, ''), 'unknown')) AS total_users,
     COUNT(DISTINCT COALESCE(CAST(NULLIF(owner_id, 0) AS TEXT), CAST(NULLIF(user_id, 0) AS TEXT), NULLIF(owner_name_snapshot, ''), 'unknown')) AS active_users,
@@ -29,16 +31,7 @@ FROM billable_usage usage
 LEFT JOIN (
     SELECT DISTINCT tenant_id, organization_id, request_id
     FROM ai_metering_request_trace
-    WHERE status = 1
-      AND tenant_id = $1
-      AND (organization_id = $2 OR organization_id = 0 OR organization_id = '0')
-      AND NULLIF(request_id, '') IS NOT NULL
-      AND started_at IS NOT NULL
-       AND started_at >= $3::timestamptz
-       AND started_at <= $4::timestamptz
-      AND ((http_status IS NOT NULL AND http_status >= 400)
-        OR error_type IS NOT NULL
-        OR NULLIF(provider_error_code, '') IS NOT NULL)
+    WHERE {FAILED_REQUEST_SCOPE}
 ) failed_request
   ON failed_request.tenant_id = usage.tenant_id
  AND failed_request.organization_id IS NOT DISTINCT FROM usage.organization_id
@@ -47,7 +40,22 @@ WHERE usage.tenant_id = $1
   AND (usage.organization_id = $2 OR usage.organization_id = 0 OR usage.organization_id = '0')
   AND usage.occurred_at >= $3::timestamptz
   AND usage.occurred_at <= $4::timestamptz
-"#;
+"#
+    ))
+}
+
+/// Metric columns every ranking is aggregated from.
+///
+/// A ranking is an ordering choice over the same three per-user / per-model
+/// aggregates, so carrying the aggregates into a single grouped stage lets the
+/// three orderings read one aggregate pass instead of three.
+const RANKING_AGGREGATES: &str = "
+    COALESCE(SUM(COALESCE(request_count, 1)), 0) AS request_count_sort,
+    CAST(COALESCE(SUM(COALESCE(request_count, 1)), 0) AS TEXT) AS request_count,
+    COALESCE(SUM(COALESCE(total_tokens, prompt_tokens + completion_tokens + cached_tokens, 0)), 0) AS total_tokens_sort,
+    CAST(COALESCE(SUM(COALESCE(total_tokens, prompt_tokens + completion_tokens + cached_tokens, 0)), 0) AS TEXT) AS total_tokens,
+    COALESCE(SUM(COALESCE(debit_points, 0)), 0) AS points_sort,
+    CAST(COALESCE(SUM(COALESCE(debit_points, 0)), 0) AS TEXT) AS points";
 
 const BILLABLE_USAGE_SELECT: &str = r#"
 SELECT
@@ -144,6 +152,22 @@ fn billable_usage_query(body: &str) -> sqlx::AssertSqlSafe<String> {
     ))
 }
 
+/// Ranks one dimension in a single grouped pass, then reads it three times.
+///
+/// `billable_usage` is a plain CTE, so PostgreSQL inlines it into every branch
+/// that references it. A statement that unions three orderings would therefore
+/// pay for the charge/legacy union - and its per-row request-trace lookups -
+/// three times. The aggregate is the expensive stage, so it is grouped once and
+/// materialised; the orderings only re-read those rows.
+fn ranking_query(aggregate_body: &str, rankings: &str) -> String {
+    format!(
+        r#"WITH billable_usage AS ({BILLABLE_USAGE_SELECT})
+, agg AS MATERIALIZED ({aggregate_body})
+, ranked AS ({rankings})
+"#
+    )
+}
+
 const USER_POINTS_ORDER: &str = "points_sort DESC, request_count_sort DESC, user_name ASC";
 const USER_TOKENS_ORDER: &str = "total_tokens_sort DESC, request_count_sort DESC, user_name ASC";
 const USER_REQUESTS_ORDER: &str =
@@ -153,6 +177,127 @@ const MODEL_POINTS_ORDER: &str = "points_sort DESC, request_count_sort DESC, mod
 const MODEL_TOKENS_ORDER: &str = "total_tokens_sort DESC, request_count_sort DESC, model ASC";
 const MODEL_REQUESTS_ORDER: &str =
     "request_count_sort DESC, total_tokens_sort DESC, points_sort DESC, model ASC";
+
+const USER_GROUP_KEY: &str = "COALESCE(CAST(NULLIF(owner_id, 0) AS TEXT), CAST(NULLIF(user_id, 0) AS TEXT), NULLIF(owner_name_snapshot, ''), 'unknown')";
+const USER_NAME: &str = "COALESCE(NULLIF(owner_name_snapshot, ''), CAST(NULLIF(owner_id, 0) AS TEXT), CAST(NULLIF(user_id, 0) AS TEXT), 'unknown')";
+const MODEL_NAME: &str = "COALESCE(NULLIF(model, ''), NULLIF(catalog_key, ''), 'unknown')";
+const MODEL_CATALOG_KEY: &str =
+    "COALESCE(NULLIF(catalog_key, ''), NULLIF(model, ''), 'unknown')";
+const USAGE_SCOPE: &str = "usage.tenant_id = $1
+  AND (usage.organization_id = $2 OR usage.organization_id = 0 OR usage.organization_id = '0')
+  AND usage.occurred_at >= $3::timestamptz
+  AND usage.occurred_at <= $4::timestamptz";
+const FAILED_REQUEST_SCOPE: &str = "status = 1
+      AND tenant_id = $1
+      AND (organization_id = $2 OR organization_id = 0 OR organization_id = '0')
+      AND NULLIF(request_id, '') IS NOT NULL
+      AND started_at IS NOT NULL
+      AND started_at >= $3::timestamptz
+      AND started_at <= $4::timestamptz
+      AND ((http_status IS NOT NULL AND http_status >= 400)
+        OR error_type IS NOT NULL
+        OR NULLIF(provider_error_code, '') IS NOT NULL)";
+
+const USER_RANKINGS: &str = r#"
+SELECT
+    agg.*,
+    ROW_NUMBER() OVER (ORDER BY {USER_POINTS_ORDER}) AS points_rank,
+    ROW_NUMBER() OVER (ORDER BY {USER_TOKENS_ORDER}) AS tokens_rank,
+    ROW_NUMBER() OVER (ORDER BY {USER_REQUESTS_ORDER}) AS requests_rank
+FROM agg
+"#;
+
+const USER_AGGREGATE: &str = r#"
+    SELECT
+        {USER_GROUP_KEY} AS user_id,
+        {USER_NAME} AS user_name,
+        {RANKING_AGGREGATES}
+    FROM billable_usage
+    WHERE tenant_id = $1
+      AND (organization_id = $2 OR organization_id = 0 OR organization_id = '0')
+      AND occurred_at >= $3::timestamptz
+      AND occurred_at <= $4::timestamptz
+    GROUP BY {USER_GROUP_KEY}, {USER_NAME}
+"#;
+
+const MODEL_AGGREGATE: &str = r#"
+    SELECT
+        {MODEL_NAME} AS model,
+        {MODEL_CATALOG_KEY} AS catalog_key,
+        modality AS modality,
+        COUNT(DISTINCT failed_request.request_id) AS failed_requests,
+        COUNT(DISTINCT {USER_GROUP_KEY}) AS user_count,
+        {RANKING_AGGREGATES},
+        CAST(COALESCE(SUM(COALESCE(upstream_cost_amount, 0)), 0) AS TEXT) AS upstream_cost
+    FROM billable_usage usage
+    LEFT JOIN (
+        SELECT DISTINCT tenant_id, organization_id, request_id
+        FROM ai_metering_request_trace
+        WHERE {FAILED_REQUEST_SCOPE}
+    ) failed_request
+      ON failed_request.tenant_id = usage.tenant_id
+     AND failed_request.organization_id IS NOT DISTINCT FROM usage.organization_id
+     AND failed_request.request_id = usage.request_id
+    WHERE {USAGE_SCOPE}
+    GROUP BY {MODEL_NAME}, {MODEL_CATALOG_KEY}, modality
+"#;
+
+const MODEL_RANKINGS: &str = r#"
+SELECT
+    agg.*,
+    ROW_NUMBER() OVER (ORDER BY {MODEL_POINTS_ORDER}) AS points_rank,
+    ROW_NUMBER() OVER (ORDER BY {MODEL_TOKENS_ORDER}) AS tokens_rank,
+    ROW_NUMBER() OVER (ORDER BY {MODEL_REQUESTS_ORDER}) AS requests_rank
+FROM agg
+"#;
+
+/// The three user rankings are orderings over one per-user aggregate.
+fn user_rankings_sql() -> sqlx::AssertSqlSafe<String> {
+    sqlx::AssertSqlSafe(format!(
+        r#"{ranking}
+SELECT 'points' AS ordering, user_id, user_name, request_count, total_tokens, points,
+       points_rank, points_rank AS ordinal
+FROM ranked
+WHERE points_rank <= $5
+UNION ALL
+SELECT 'tokens', user_id, user_name, request_count, total_tokens, points,
+       tokens_rank, tokens_rank
+FROM ranked
+WHERE tokens_rank <= $5
+UNION ALL
+SELECT 'requests', user_id, user_name, request_count, total_tokens, points,
+       requests_rank, requests_rank
+FROM ranked
+WHERE requests_rank <= $5
+ORDER BY ordering ASC, ordinal ASC
+"#,
+        ranking = ranking_query(USER_AGGREGATE, USER_RANKINGS),
+    ))
+}
+
+/// The three model rankings are orderings over one per-model aggregate.
+fn model_rankings_sql() -> sqlx::AssertSqlSafe<String> {
+    sqlx::AssertSqlSafe(format!(
+        r#"{ranking}
+SELECT 'points' AS ordering, model, catalog_key, modality, request_count, total_tokens,
+       points, upstream_cost, user_count, failed_requests, points_rank AS ordinal
+FROM ranked
+WHERE points_rank <= $5
+UNION ALL
+SELECT 'tokens', model, catalog_key, modality, request_count, total_tokens,
+       points, upstream_cost, user_count, failed_requests, tokens_rank
+FROM ranked
+WHERE tokens_rank <= $5
+UNION ALL
+SELECT 'requests', model, catalog_key, modality, request_count, total_tokens,
+       points, upstream_cost, user_count, failed_requests, requests_rank
+FROM ranked
+WHERE requests_rank <= $5
+ORDER BY ordering ASC, ordinal ASC
+"#,
+        ranking = ranking_query(MODEL_AGGREGATE, MODEL_RANKINGS),
+    ))
+}
 
 fn user_model_distribution_sql() -> sqlx::AssertSqlSafe<String> {
     billable_usage_query(&format!(
@@ -167,6 +312,7 @@ fn user_model_distribution_sql() -> sqlx::AssertSqlSafe<String> {
       AND (organization_id = $2 OR organization_id = 0 OR organization_id = '0')
       AND occurred_at >= $3::timestamptz
       AND occurred_at <= $4::timestamptz
+      AND occurred_at IS NOT NULL
       AND COALESCE(CAST(NULLIF(owner_id, 0) AS TEXT), CAST(NULLIF(user_id, 0) AS TEXT), NULLIF(owner_name_snapshot, ''), 'unknown') = ANY($5::text[])
     GROUP BY COALESCE(CAST(NULLIF(owner_id, 0) AS TEXT), CAST(NULLIF(user_id, 0) AS TEXT), NULLIF(owner_name_snapshot, ''), 'unknown'), COALESCE(NULLIF(model, ''), NULLIF(catalog_key, ''), 'unknown')
     HAVING COALESCE(SUM(COALESCE(customer_charge_amount, 0)), 0) > 0
@@ -369,64 +515,22 @@ async fn load_snapshot(
         end_time,
     )
     .await?;
-    let user_points_rows = load_user_rankings(
+    let (user_points_rows, user_tokens_rows, user_requests_rows) = load_user_rankings(
         &mut transaction,
         tenant_id,
         organization_id,
         start_time,
         end_time,
         limit,
-        USER_POINTS_ORDER,
     )
     .await?;
-    let user_tokens_rows = load_user_rankings(
+    let (model_points_rows, model_tokens_rows, model_requests_rows) = load_model_rankings(
         &mut transaction,
         tenant_id,
         organization_id,
         start_time,
         end_time,
         limit,
-        USER_TOKENS_ORDER,
-    )
-    .await?;
-    let user_requests_rows = load_user_rankings(
-        &mut transaction,
-        tenant_id,
-        organization_id,
-        start_time,
-        end_time,
-        limit,
-        USER_REQUESTS_ORDER,
-    )
-    .await?;
-    let model_points_rows = load_model_rankings(
-        &mut transaction,
-        tenant_id,
-        organization_id,
-        start_time,
-        end_time,
-        limit,
-        MODEL_POINTS_ORDER,
-    )
-    .await?;
-    let model_tokens_rows = load_model_rankings(
-        &mut transaction,
-        tenant_id,
-        organization_id,
-        start_time,
-        end_time,
-        limit,
-        MODEL_TOKENS_ORDER,
-    )
-    .await?;
-    let model_requests_rows = load_model_rankings(
-        &mut transaction,
-        tenant_id,
-        organization_id,
-        start_time,
-        end_time,
-        limit,
-        MODEL_REQUESTS_ORDER,
     )
     .await?;
     let ranked_user_ids = user_points_rows
@@ -495,7 +599,7 @@ async fn load_summary(
     start_time: &str,
     end_time: &str,
 ) -> RepositoryResult<AnalyticsSummaryRow> {
-    let row = sqlx::query(billable_usage_query(LOAD_SUMMARY))
+    let row = sqlx::query(load_summary_sql())
         .bind(tenant_id)
         .bind(organization_id)
         .bind(start_time)
@@ -592,30 +696,12 @@ async fn load_user_rankings(
     start_time: &str,
     end_time: &str,
     limit: i64,
-    order_by: &'static str,
-) -> RepositoryResult<Vec<AnalyticsUserRankRow>> {
-    let sql = format!(
-        r#"
-        SELECT
-            COALESCE(CAST(NULLIF(owner_id, 0) AS TEXT), CAST(NULLIF(user_id, 0) AS TEXT), NULLIF(owner_name_snapshot, ''), 'unknown') AS user_id,
-            COALESCE(NULLIF(owner_name_snapshot, ''), CAST(NULLIF(owner_id, 0) AS TEXT), CAST(NULLIF(user_id, 0) AS TEXT), 'unknown') AS user_name,
-            COALESCE(SUM(COALESCE(request_count, 1)), 0) AS request_count_sort,
-            CAST(COALESCE(SUM(COALESCE(request_count, 1)), 0) AS TEXT) AS request_count,
-            COALESCE(SUM(COALESCE(total_tokens, prompt_tokens + completion_tokens + cached_tokens, 0)), 0) AS total_tokens_sort,
-            CAST(COALESCE(SUM(COALESCE(total_tokens, prompt_tokens + completion_tokens + cached_tokens, 0)), 0) AS TEXT) AS total_tokens,
-            COALESCE(SUM(COALESCE(debit_points, 0)), 0) AS points_sort,
-            CAST(COALESCE(SUM(COALESCE(debit_points, 0)), 0) AS TEXT) AS points
-        FROM billable_usage
-        WHERE tenant_id = $1
-          AND (organization_id = $2 OR organization_id = 0 OR organization_id = '0')
-          AND occurred_at >= $3::timestamptz
-          AND occurred_at <= $4::timestamptz
-        GROUP BY COALESCE(CAST(NULLIF(owner_id, 0) AS TEXT), CAST(NULLIF(user_id, 0) AS TEXT), NULLIF(owner_name_snapshot, ''), 'unknown'), COALESCE(NULLIF(owner_name_snapshot, ''), CAST(NULLIF(owner_id, 0) AS TEXT), CAST(NULLIF(user_id, 0) AS TEXT), 'unknown')
-        ORDER BY {order_by}
-        LIMIT $5
-        "#
-    );
-    let rows = sqlx::query(billable_usage_query(&sql))
+) -> RepositoryResult<(
+    Vec<AnalyticsUserRankRow>,
+    Vec<AnalyticsUserRankRow>,
+    Vec<AnalyticsUserRankRow>,
+)> {
+    let rows = sqlx::query(user_rankings_sql())
         .bind(tenant_id)
         .bind(organization_id)
         .bind(start_time)
@@ -625,17 +711,29 @@ async fn load_user_rankings(
         .await
         .map_err(|error| store_error("admin analytics query", error))?;
 
-    rows.into_iter()
-        .map(|row| {
-            Ok(AnalyticsUserRankRow {
-                user_id: string_cell(&row, "user_id")?,
-                user_name: string_cell(&row, "user_name")?,
-                request_count: integer_cell(&row, "request_count")?,
-                total_tokens: decimal_cell(&row, "total_tokens")?,
-                points: decimal_cell(&row, "points")?,
-            })
-        })
-        .collect()
+    let mut points = Vec::new();
+    let mut tokens = Vec::new();
+    let mut requests = Vec::new();
+    for row in rows {
+        let rank_row = AnalyticsUserRankRow {
+            user_id: string_cell(&row, "user_id")?,
+            user_name: string_cell(&row, "user_name")?,
+            request_count: integer_cell(&row, "request_count")?,
+            total_tokens: decimal_cell(&row, "total_tokens")?,
+            points: decimal_cell(&row, "points")?,
+        };
+        match string_cell(&row, "ordering")?.as_str() {
+            "points" => points.push(rank_row),
+            "tokens" => tokens.push(rank_row),
+            "requests" => requests.push(rank_row),
+            ordering => {
+                return Err(RepositoryError::new(format!(
+                    "unknown admin analytics user ranking ordering: {ordering}"
+                )))
+            }
+        }
+    }
+    Ok((points, tokens, requests))
 }
 
 async fn load_model_rankings(
@@ -645,54 +743,12 @@ async fn load_model_rankings(
     start_time: &str,
     end_time: &str,
     limit: i64,
-    order_by: &'static str,
-) -> RepositoryResult<Vec<AnalyticsModelRankRow>> {
-    let sql = format!(
-        r#"
-        SELECT
-            COALESCE(NULLIF(model, ''), NULLIF(catalog_key, ''), 'unknown') AS model,
-            COALESCE(NULLIF(catalog_key, ''), NULLIF(model, ''), 'unknown') AS catalog_key,
-            modality AS modality,
-            COALESCE(SUM(COALESCE(request_count, 1)), 0) AS request_count_sort,
-            CAST(COALESCE(SUM(COALESCE(request_count, 1)), 0) AS TEXT) AS request_count,
-            COALESCE(SUM(COALESCE(total_tokens, prompt_tokens + completion_tokens + cached_tokens, 0)), 0) AS total_tokens_sort,
-            CAST(COALESCE(SUM(COALESCE(total_tokens, prompt_tokens + completion_tokens + cached_tokens, 0)), 0) AS TEXT) AS total_tokens,
-            COALESCE(SUM(COALESCE(debit_points, 0)), 0) AS points_sort,
-            CAST(COALESCE(SUM(COALESCE(debit_points, 0)), 0) AS TEXT) AS points,
-            CAST(COALESCE(SUM(COALESCE(upstream_cost_amount, 0)), 0) AS TEXT) AS upstream_cost,
-            COUNT(DISTINCT COALESCE(CAST(NULLIF(owner_id, 0) AS TEXT), CAST(NULLIF(user_id, 0) AS TEXT), NULLIF(owner_name_snapshot, ''), 'unknown')) AS user_count,
-            COUNT(DISTINCT CASE WHEN failed_request.request_id IS NULL THEN NULL ELSE usage.request_id END) AS failed_requests
-        FROM billable_usage usage
-        LEFT JOIN (
-            SELECT DISTINCT tenant_id, organization_id, request_id
-            FROM ai_metering_request_trace
-            WHERE status = 1
-              AND tenant_id = $1
-              AND (organization_id = $2 OR organization_id = 0 OR organization_id = '0')
-              AND NULLIF(request_id, '') IS NOT NULL
-              AND started_at IS NOT NULL
-              AND started_at >= $3::timestamptz
-              AND started_at <= $4::timestamptz
-              AND ((http_status IS NOT NULL AND http_status >= 400)
-                OR error_type IS NOT NULL
-                OR NULLIF(provider_error_code, '') IS NOT NULL)
-        ) failed_request
-          ON failed_request.tenant_id = usage.tenant_id
-         AND failed_request.organization_id IS NOT DISTINCT FROM usage.organization_id
-         AND failed_request.request_id = usage.request_id
-        WHERE usage.tenant_id = $1
-          AND (usage.organization_id = $2 OR usage.organization_id = 0 OR usage.organization_id = '0')
-          AND usage.occurred_at >= $3::timestamptz
-          AND usage.occurred_at <= $4::timestamptz
-        GROUP BY
-            COALESCE(NULLIF(model, ''), NULLIF(catalog_key, ''), 'unknown'),
-            COALESCE(NULLIF(catalog_key, ''), NULLIF(model, ''), 'unknown'),
-            modality
-        ORDER BY {order_by}
-        LIMIT $5
-        "#
-    );
-    let rows = sqlx::query(billable_usage_query(&sql))
+) -> RepositoryResult<(
+    Vec<AnalyticsModelRankRow>,
+    Vec<AnalyticsModelRankRow>,
+    Vec<AnalyticsModelRankRow>,
+)> {
+    let rows = sqlx::query(model_rankings_sql())
         .bind(tenant_id)
         .bind(organization_id)
         .bind(start_time)
@@ -702,24 +758,36 @@ async fn load_model_rankings(
         .await
         .map_err(|error| store_error("admin analytics query", error))?;
 
-    rows.into_iter()
-        .map(|row| {
-            let model = string_cell(&row, "model")?;
-            let catalog_key = string_cell(&row, "catalog_key")?;
-            Ok(AnalyticsModelRankRow {
-                vendor: vendor_from_catalog_key(&catalog_key, &model),
-                model,
-                catalog_key,
-                modality: optional_integer_cell(&row, "modality")?,
-                request_count: integer_cell(&row, "request_count")?,
-                total_tokens: decimal_cell(&row, "total_tokens")?,
-                points: decimal_cell(&row, "points")?,
-                upstream_cost: decimal_cell(&row, "upstream_cost")?,
-                user_count: integer_cell(&row, "user_count")?,
-                failed_requests: integer_cell(&row, "failed_requests")?,
-            })
-        })
-        .collect()
+    let mut points = Vec::new();
+    let mut tokens = Vec::new();
+    let mut requests = Vec::new();
+    for row in rows {
+        let model = string_cell(&row, "model")?;
+        let catalog_key = string_cell(&row, "catalog_key")?;
+        let rank_row = AnalyticsModelRankRow {
+            vendor: vendor_from_catalog_key(&catalog_key, &model),
+            model,
+            catalog_key,
+            modality: optional_integer_cell(&row, "modality")?,
+            request_count: integer_cell(&row, "request_count")?,
+            total_tokens: decimal_cell(&row, "total_tokens")?,
+            points: decimal_cell(&row, "points")?,
+            upstream_cost: decimal_cell(&row, "upstream_cost")?,
+            user_count: integer_cell(&row, "user_count")?,
+            failed_requests: integer_cell(&row, "failed_requests")?,
+        };
+        match string_cell(&row, "ordering")?.as_str() {
+            "points" => points.push(rank_row),
+            "tokens" => tokens.push(rank_row),
+            "requests" => requests.push(rank_row),
+            ordering => {
+                return Err(RepositoryError::new(format!(
+                    "unknown admin analytics model ranking ordering: {ordering}"
+                )))
+            }
+        }
+    }
+    Ok((points, tokens, requests))
 }
 
 async fn load_user_model_distributions(

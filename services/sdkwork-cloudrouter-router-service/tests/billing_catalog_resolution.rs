@@ -149,7 +149,6 @@ fn catalog_with_rates(catalog_key: &str, meters: &[BillingMeter]) -> InMemoryPri
         "standard-group",
         "standard",
         DecimalValue::ONE,
-        DecimalValue::ONE,
     ));
     catalog.add_api_key(
         GatewayApiKey::new(API_KEY_ID, ACCOUNT_GROUP_ID, "sk-test", "hash:sk-test").with_owner(

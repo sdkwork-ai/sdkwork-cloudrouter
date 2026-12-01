@@ -46,6 +46,11 @@ export const ADMIN_MODULE_CATALOG = [
     descriptionKey: 'admin.siteSettings.adminModules.items.rtc.description',
   },
   {
+    id: 'accountCenter',
+    labelKey: 'admin.siteSettings.adminModules.items.accountCenter.label',
+    descriptionKey: 'admin.siteSettings.adminModules.items.accountCenter.description',
+  },
+  {
     id: 'productCenter',
     labelKey: 'admin.siteSettings.adminModules.items.productCenter.label',
     descriptionKey: 'admin.siteSettings.adminModules.items.productCenter.description',

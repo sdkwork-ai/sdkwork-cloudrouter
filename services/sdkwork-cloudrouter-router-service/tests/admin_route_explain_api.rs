@@ -19,7 +19,6 @@ fn catalog() -> InMemoryPricingCatalog {
         "tenant-one",
         "standard",
         DecimalValue::parse("1.000000").unwrap(),
-        DecimalValue::parse("1.000000").unwrap(),
     ));
     catalog.add_upstream_account_group(UpstreamAccountGroup::new_scoped(
         20,
@@ -27,7 +26,6 @@ fn catalog() -> InMemoryPricingCatalog {
         8,
         "tenant-two",
         "standard",
-        DecimalValue::parse("1.000000").unwrap(),
         DecimalValue::parse("1.000000").unwrap(),
     ));
     catalog

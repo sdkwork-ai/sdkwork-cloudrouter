@@ -20,12 +20,17 @@
  *   units with currency-aware exponents before anything is shown.
  */
 
-import {
-  getCloudRouterBackendSdkClient,
-  getSdkworkPaymentBackendSdkClient,
-  type CloudRouterBackendSdkClient,
-  type SdkworkPaymentBackendSdkClient,
+// Type-only imports: they are erased at build time, so the generated client
+// family stays out of the wall's initial chunk. The runtime clients resolve
+// lazily on the first call through `lazySdkClients.ts`.
+import type {
+  CloudRouterBackendSdkClient,
+  SdkworkPaymentBackendSdkClient,
 } from '@sdkwork/cloudroutes-pc-commons/sdk-clients';
+import {
+  lazyCloudRouterBackendSdkClient,
+  lazySdkworkPaymentBackendSdkClient,
+} from './lazySdkClients.ts';
 
 export type DataScreenSectionId =
   | 'analytics'
@@ -245,7 +250,52 @@ export interface DataScreenSnapshot {
   health: DataScreenHealth | null;
   economy: DataScreenEconomy | null;
   insights: readonly DataScreenInsight[];
+  /**
+   * True while a tier-2 (secondary) source is still in flight.
+   *
+   * The wall renders the moment the core panel data lands; the panels that need
+   * this tier keep their own skeleton until it settles instead of holding the
+   * whole screen hostage to the slowest module.
+   */
+  partial: boolean;
+  /** Section ids whose tier-2 request has not settled yet. */
+  pendingSections: readonly DataScreenSectionId[];
 }
+
+/**
+ * Which panel each source feeds.
+ *
+ * Core panels are what a visitor reads first (headline numbers, trend, orders,
+ * recharge), so their requests are issued first and painted as soon as their own
+ * data lands. Everything else is secondary and fills in behind.
+ */
+export type DataScreenPanelId =
+  | 'wall'
+  | 'trend'
+  | 'model'
+  | 'modality'
+  | 'ranking'
+  | 'orders'
+  | 'recharge'
+  | 'live'
+  | 'health';
+
+export type DataScreenPanelTier = 'core' | 'secondary';
+
+/** Projected panel readiness inside one snapshot. */
+export type DataScreenPanelState = Partial<Record<DataScreenPanelId, DataScreenPanelTier>>;
+
+export const DATA_SCREEN_PANEL_SOURCES: Readonly<Record<DataScreenPanelId, readonly DataScreenSectionId[]>> = {
+  wall: ['analytics'],
+  trend: ['analytics'],
+  ranking: ['analytics'],
+  model: ['dashboard'],
+  modality: ['dashboard'],
+  live: ['dashboard'],
+  orders: ['payments'],
+  recharge: ['recharges'],
+  health: ['serviceNodes'],
+};
 
 /** Raised when every independent source failed, so the screen can offer a retry. */
 export class DataScreenUnavailableError extends Error {
@@ -473,29 +523,29 @@ type RefundSummaryQuery = Parameters<SdkworkPaymentBackendSdkClient['payments'][
 
 function createSdkSourcePort(): DataScreenSourcePort {
   return {
-    analytics: (range, rankWindow) => getCloudRouterBackendSdkClient()
+    analytics: async (range, rankWindow) => (await lazyCloudRouterBackendSdkClient().get())
       .system.analytics.admin.overview
       .retrieve({ timeRange: range, rankingSize: rankWindow === 'monthly' ? 8 : 6 }),
-    dashboard: () => getCloudRouterBackendSdkClient().system.dashboard.admin.overview.retrieve(),
-    paymentSummary: (range) => getSdkworkPaymentBackendSdkClient()
+    dashboard: async () => (await lazyCloudRouterBackendSdkClient().get()).system.dashboard.admin.overview.retrieve(),
+    paymentSummary: async (range) => (await lazySdkworkPaymentBackendSdkClient().get())
       .payments.intents.summary
       .retrieve({ timeRange: range } as PaymentSummaryQuery),
-    refundSummary: (range) => getSdkworkPaymentBackendSdkClient()
+    refundSummary: async (range) => (await lazySdkworkPaymentBackendSdkClient().get())
       .payments.refunds.summary
       .retrieve({ timeRange: range } as RefundSummaryQuery),
-    rechargeRecords: () => getCloudRouterBackendSdkClient()
+    rechargeRecords: async () => (await lazyCloudRouterBackendSdkClient().get())
       .billing.rechargeRecords
       .list({ page: 1, pageSize: 100 }) as unknown as Promise<RechargePageSource>,
-    referralStats: () => getCloudRouterBackendSdkClient()
+    referralStats: async () => (await lazyCloudRouterBackendSdkClient().get())
       .billing.referralStats
       .list({ page: 1, pageSize: 50 }) as unknown as Promise<ReferralStatsSource>,
-    referralStrategies: () => getCloudRouterBackendSdkClient()
+    referralStrategies: async () => (await lazyCloudRouterBackendSdkClient().get())
       .billing.referralStrategies
       .list({ page: 1, pageSize: 50 }) as unknown as Promise<ReferralStrategySource>,
-    serviceNodes: () => getCloudRouterBackendSdkClient()
+    serviceNodes: async () => (await lazyCloudRouterBackendSdkClient().get())
       .system.serviceNodes
       .list({ page: 1, pageSize: 100 }),
-    exchangeRules: () => getCloudRouterBackendSdkClient()
+    exchangeRules: async () => (await lazyCloudRouterBackendSdkClient().get())
       .billing.exchangeRules
       .list({ page: 1, pageSize: 50 }),
   };
@@ -895,14 +945,6 @@ function describeSourceError(error: unknown): string {
   return 'Request failed.';
 }
 
-async function runSection<T>(id: DataScreenSectionId, load: () => Promise<T>): Promise<SectionOutcome<T>> {
-  try {
-    return { value: await withTimeout(load, id), state: { id, status: 'ready', message: '' } };
-  } catch (error) {
-    return { value: null, state: { id, status: 'degraded', message: describeSourceError(error) } };
-  }
-}
-
 /**
  * Per-source ceiling.
  *
@@ -938,42 +980,161 @@ function normalizeRankWindow(value: unknown): DataScreenRankWindow {
   return value === 'monthly' ? 'monthly' : 'weekly';
 }
 
+/* ------------------------------------------------------------------ *
+ * Request cache, cancellation, and tiering
+ * ------------------------------------------------------------------ */
+
 /**
- * Loads every independent source and folds them into one snapshot.
+ * How long a source answer may be reused.
  *
- * Analytics is the backbone (wall, trend, distributions, rankings, insights).
- * When it fails those panels are omitted and the surviving commercial panels
- * still render, so an outage never produces a screen of zeros that reads like a
- * real business state. Only when every source fails does the screen surface
- * {@link DataScreenUnavailableError}, which the page turns into a retry state.
+ * Changing the time range used to re-download the whole wall, including the
+ * referral programme, the service-node inventory and the exchange rule, none of
+ * which depend on the selected window. A short TTL makes those window switches
+ * instant while still refreshing them on the minute-long cadence.
  */
-export async function loadDataScreenSnapshot(rawQuery: DataScreenQuery = {}): Promise<DataScreenSnapshot> {
-  const range = normalizeRange(rawQuery.range);
-  const rankWindow = normalizeRankWindow(rawQuery.rankWindow);
-  const port = dataScreenSourcePort;
+export const DATA_SCREEN_CACHE_TTL_MS = 30_000;
 
-  const [
-    analyticsOutcome,
-    dashboardOutcome,
-    paymentsOutcome,
-    refundsOutcome,
-    rechargeOutcome,
-    referralOutcome,
-    strategyOutcome,
-    nodesOutcome,
-    exchangeOutcome,
-  ] = await Promise.all([
-    runSection('analytics', () => port.analytics(range, rankWindow)),
-    runSection('dashboard', () => port.dashboard()),
-    runSection('payments', () => port.paymentSummary(range)),
-    runSection('payments', () => port.refundSummary(range)),
-    runSection('recharges', () => port.rechargeRecords()),
-    runSection('referrals', () => port.referralStats()),
-    runSection('referrals', () => port.referralStrategies()),
-    runSection('serviceNodes', () => port.serviceNodes()),
-    runSection('payments', () => port.exchangeRules()),
-  ]);
+/** Sources whose answer does not change with the selected time range. */
+const RANGE_INDEPENDENT_SOURCES: ReadonlySet<string> = new Set([
+  'referrals',
+  'referrals:strategies',
+  'serviceNodes',
+  'recharges',
+  'payments:exchange',
+]);
 
+interface CacheEntry {
+  value: unknown;
+  storedAt: number;
+}
+
+const sourceCache = new Map<string, CacheEntry>();
+const inflight = new Map<string, Promise<unknown>>();
+
+/** Clears cached source answers (tests, and a host switching tenant/session). */
+export function clearDataScreenCache(): void {
+  sourceCache.clear();
+  inflight.clear();
+}
+
+function cacheKey(key: string, range?: DataScreenRange): string {
+  return RANGE_INDEPENDENT_SOURCES.has(key) || !range ? key : `${key}:${range}`;
+}
+
+/** Thrown when the caller cancelled the load; never reported as a degraded source. */
+export class DataScreenAbortError extends Error {
+  constructor() {
+    super('Data screen load cancelled.');
+    this.name = 'DataScreenAbortError';
+  }
+}
+
+interface SourceRun<T> {
+  key: string;
+  section: DataScreenSectionId;
+  /** `core` sources are requested first; `secondary` sources follow. */
+  tier: DataScreenPanelTier;
+  range?: DataScreenRange;
+  load: () => Promise<T>;
+}
+
+/**
+ * Section ids in first-appearance order, without duplicates.
+ *
+ * Several endpoints feed one section (payments = intents + refunds + exchange
+ * rule), so the pending set must be keyed by section, not by request.
+ */
+function uniqueSections(runs: readonly SourceRun<unknown>[]): DataScreenSectionId[] {
+  return [...new Set(runs.map((run) => run.section))];
+}
+
+/**
+ * Runs one source with cache, single-flight de-duplication, a deadline and
+ * cancellation. A cancelled or aborted run resolves to `skipped` so the caller
+ * can drop the old snapshot without reporting a fake outage.
+ */
+type SourceResult<T> = SectionOutcome<T> & { skipped: boolean };
+
+function runSource<T>(run: SourceRun<T>, signal?: AbortSignal): Promise<SourceResult<T>> {
+  if (signal?.aborted) {
+    return Promise.resolve({ value: null, state: sectionState(run.section, 'ready'), skipped: true });
+  }
+  const key = cacheKey(run.key, run.range);
+  const cached = sourceCache.get(key);
+  if (cached && Date.now() - cached.storedAt < DATA_SCREEN_CACHE_TTL_MS) {
+    return Promise.resolve({ value: cached.value as T, state: sectionState(run.section, 'ready'), skipped: false });
+  }
+  const existing = inflight.get(key) as Promise<T> | undefined;
+  const request = existing ?? withTimeout(run.load, run.section);
+  if (!existing) {
+    inflight.set(key, request);
+    void request.then(
+      () => inflight.delete(key),
+      () => inflight.delete(key),
+    );
+  }
+  return settle(request, run.section, key, signal);
+}
+
+function sectionState(id: DataScreenSectionId, status: DataScreenSectionStatus, message = ''): DataScreenSectionState {
+  return { id, status, message };
+}
+
+function settle<T>(
+  request: Promise<T>,
+  section: DataScreenSectionId,
+  key: string,
+  signal?: AbortSignal,
+): Promise<SourceResult<T>> {
+  return new Promise<SourceResult<T>>((resolve) => {
+    const onAbort = (): void => {
+      resolve({ value: null, state: sectionState(section, 'ready'), skipped: true });
+    };
+    signal?.addEventListener('abort', onAbort, { once: true });
+    request.then(
+      (value) => {
+        signal?.removeEventListener('abort', onAbort);
+        sourceCache.set(key, { value, storedAt: Date.now() });
+        resolve({ value, state: sectionState(section, 'ready'), skipped: signal?.aborted === true });
+      },
+      (error: unknown) => {
+        signal?.removeEventListener('abort', onAbort);
+        if (signal?.aborted) {
+          resolve({ value: null, state: sectionState(section, 'ready'), skipped: true });
+          return;
+        }
+        resolve({ value: null, state: sectionState(section, 'degraded', describeSourceError(error)), skipped: false });
+      },
+    );
+  });
+}
+
+/**
+ * Folds source results into a snapshot.
+ *
+ * The same folding runs twice: once as soon as the core sources settle (so the
+ * wall paints early with `partial: true`) and again when the secondary sources
+ * land. Keeping it in one place is what guarantees the early and final renders
+ * agree — a second, hand-written "partial" render path would drift.
+ */
+interface SnapshotInput {
+  range: DataScreenRange;
+  rankWindow: DataScreenRankWindow;
+  analytics: AnalyticsSource | null;
+  dashboard: DashboardSource | null;
+  paymentSummary: PaymentSummarySource | null;
+  refundSummary: RefundSummarySource | null;
+  recharge: RechargePageSource | null;
+  referralStats: ReferralStatsSource | null;
+  referralStrategies: ReferralStrategySource | null;
+  serviceNodes: ServiceNodeSource | null;
+  exchangeRules: ExchangeRuleSource | null;
+  sections: readonly DataScreenSectionState[];
+  pendingSections?: readonly DataScreenSectionId[];
+  partial?: boolean;
+}
+
+function buildSnapshot(input: SnapshotInput): DataScreenSnapshot {
   const sections: DataScreenSectionState[] = [];
   const record = (state: DataScreenSectionState): void => {
     const existing = sections.find((entry) => entry.id === state.id);
@@ -986,59 +1147,48 @@ export async function loadDataScreenSnapshot(rawQuery: DataScreenQuery = {}): Pr
       existing.message = existing.message || state.message;
     }
   };
-  [
-    analyticsOutcome, dashboardOutcome, paymentsOutcome, refundsOutcome,
-    rechargeOutcome, referralOutcome, strategyOutcome, nodesOutcome, exchangeOutcome,
-  ].forEach((outcome) => record(outcome.state));
+  input.sections.forEach(record);
 
   let summary: DataScreenSummary | null = null;
   let trend: readonly DataScreenTrendPoint[] = [];
   let modelRanking: readonly DataScreenRankItem[] = [];
   let userRanking: readonly DataScreenRankItem[] = [];
   let insights: readonly DataScreenInsight[] = [];
-  if (analyticsOutcome.value) {
+  if (input.analytics) {
     try {
-      const analytics = analyticsOutcome.value;
-      summary = normalizeSummary(analytics);
-      trend = normalizeTrend(analytics);
-      modelRanking = normalizeModelRanking(analytics);
-      userRanking = normalizeUserRanking(analytics);
-      insights = normalizeInsights(analytics);
+      summary = normalizeSummary(input.analytics);
+      trend = normalizeTrend(input.analytics);
+      modelRanking = normalizeModelRanking(input.analytics);
+      userRanking = normalizeUserRanking(input.analytics);
+      insights = normalizeInsights(input.analytics);
     } catch (error) {
-      summary = null;
-      trend = [];
-      modelRanking = [];
-      userRanking = [];
-      insights = [];
-      record({ id: 'analytics', status: 'degraded', message: describeSourceError(error) });
+      record(sectionState('analytics', 'degraded', describeSourceError(error)));
     }
   }
 
-  const modelDistribution = dashboardOutcome.value
-    ? buildShares(dashboardOutcome.value.modelDistribution, MODEL_PALETTE)
+  const modelDistribution = input.dashboard
+    ? buildShares(input.dashboard.modelDistribution, MODEL_PALETTE)
     : [];
-  const modalityDistribution = dashboardOutcome.value
-    ? buildShares(dashboardOutcome.value.multimodal, MODALITY_PALETTE)
+  const modalityDistribution = input.dashboard
+    ? buildShares(input.dashboard.multimodal, MODALITY_PALETTE)
     : [];
-  const liveTraces = dashboardOutcome.value ? normalizeLiveTraces(dashboardOutcome.value) : [];
+  const liveTraces = input.dashboard ? normalizeLiveTraces(input.dashboard) : [];
 
   let payments: DataScreenPayments | null = null;
-  if (paymentsOutcome.value) {
+  if (input.paymentSummary) {
     try {
-      payments = normalizePayments(paymentsOutcome.value, refundsOutcome.value);
+      payments = normalizePayments(input.paymentSummary, input.refundSummary);
     } catch (error) {
-      record({ id: 'payments', status: 'degraded', message: describeSourceError(error) });
-      payments = null;
+      record(sectionState('payments', 'degraded', describeSourceError(error)));
     }
   }
+  const recharge = input.recharge ? normalizeRecharge(input.recharge) : null;
 
-  const recharge = rechargeOutcome.value ? normalizeRecharge(rechargeOutcome.value) : null;
-
-  const snapshot: DataScreenSnapshot = {
-    range,
-    rankWindow,
-    windowStart: analyticsOutcome.value ? analyticsOutcome.value.startTime : '',
-    windowEnd: analyticsOutcome.value ? analyticsOutcome.value.endTime : '',
+  return {
+    range: input.range,
+    rankWindow: input.rankWindow,
+    windowStart: input.analytics ? input.analytics.startTime : '',
+    windowEnd: input.analytics ? input.analytics.endTime : '',
     generatedAt: new Date().toISOString(),
     sections,
     summary,
@@ -1050,14 +1200,163 @@ export async function loadDataScreenSnapshot(rawQuery: DataScreenQuery = {}): Pr
     liveTraces,
     payments,
     recharge,
-    referral: referralOutcome.value ? normalizeReferral(referralOutcome.value, strategyOutcome.value) : null,
-    health: nodesOutcome.value ? normalizeHealth(nodesOutcome.value) : null,
-    economy: normalizeEconomy(exchangeOutcome.value, payments, recharge),
+    referral: input.referralStats ? normalizeReferral(input.referralStats, input.referralStrategies) : null,
+    health: input.serviceNodes ? normalizeHealth(input.serviceNodes) : null,
+    economy: normalizeEconomy(input.exchangeRules, payments, recharge),
     insights,
+    partial: input.partial === true,
+    pendingSections: input.pendingSections ?? [],
+  };
+}
+
+/**
+ * Every source the wall reads, in request order.
+ *
+ * Order matters: the browser caps concurrent connections per origin, so issuing
+ * the headline sources first keeps them from queueing behind the heavy dashboard
+ * aggregation. `dashboard` is deliberately last among the core sources because it
+ * is the slowest server-side call on the platform.
+ */
+function buildSourceRuns(
+  port: DataScreenSourcePort,
+  range: DataScreenRange,
+  rankWindow: DataScreenRankWindow,
+): readonly SourceRun<unknown>[] {
+  return [
+    { key: 'analytics', section: 'analytics', tier: 'core', range, load: () => port.analytics(range, rankWindow) },
+    { key: 'payments', section: 'payments', tier: 'core', range, load: () => port.paymentSummary(range) },
+    { key: 'recharges', section: 'recharges', tier: 'core', load: () => port.rechargeRecords() },
+    { key: 'dashboard', section: 'dashboard', tier: 'core', load: () => port.dashboard() },
+    { key: 'payments:refunds', section: 'payments', tier: 'secondary', range, load: () => port.refundSummary(range) },
+    { key: 'payments:exchange', section: 'payments', tier: 'secondary', load: () => port.exchangeRules() },
+    { key: 'referrals', section: 'referrals', tier: 'secondary', load: () => port.referralStats() },
+    { key: 'referrals:strategies', section: 'referrals', tier: 'secondary', load: () => port.referralStrategies() },
+    { key: 'serviceNodes', section: 'serviceNodes', tier: 'secondary', load: () => port.serviceNodes() },
+  ] as readonly SourceRun<unknown>[];
+}
+
+export interface LoadDataScreenOptions {
+  /** Cancel an in-flight load (range switch, pause, unmount). */
+  signal?: AbortSignal;
+  /**
+   * Invoked as soon as the FIRST core source settles, before the rest of the
+   * wall does. The wall uses it to paint the headline numbers immediately.
+   *
+   * A partial snapshot may carry `null` panels for core sources that have not
+   * answered yet; those panels stay in their own loading state.
+   */
+  onPartial?: (snapshot: DataScreenSnapshot) => void;
+}
+
+/**
+ * Loads the wall in two tiers and folds them into one snapshot.
+ *
+ * Tiering is the whole point: the previous implementation awaited every source in
+ * one `Promise.all`, so the headline numbers waited on the slowest module (the
+ * dashboard aggregation can take seconds) and the screen stayed blank meanwhile.
+ * Now the core sources settle first and `onPartial` paints the wall; the
+ * secondary sources (refunds, exchange rule, referrals, nodes) fill in behind and
+ * the returned snapshot is the complete one.
+ *
+ * Analytics is the backbone (wall, trend, distributions, rankings, insights).
+ * When it fails those panels are omitted and the surviving commercial panels
+ * still render, so an outage never produces a screen of zeros that reads like a
+ * real business state. Only when every source fails does the screen surface
+ * {@link DataScreenUnavailableError}, which the page turns into a retry state.
+ */
+export async function loadDataScreenSnapshot(
+  rawQuery: DataScreenQuery = {},
+  options: LoadDataScreenOptions = {},
+): Promise<DataScreenSnapshot> {
+  const range = normalizeRange(rawQuery.range);
+  const rankWindow = normalizeRankWindow(rawQuery.rankWindow);
+  const port = dataScreenSourcePort;
+  const { signal, onPartial } = options;
+  const runs = buildSourceRuns(port, range, rankWindow);
+
+  const values = new Map<string, unknown>();
+  const states: DataScreenSectionState[] = [];
+  const settledKeys = new Set<string>();
+  let cancelled = false;
+  let partialEmitted = false;
+
+  const settleRun = (result: SourceResult<unknown>, key: string): boolean => {
+    if (result.skipped) {
+      cancelled = true;
+      return false;
+    }
+    settledKeys.add(key);
+    states.push(result.state);
+    if (result.value !== null) {
+      values.set(key, result.value);
+    }
+    return true;
   };
 
-  if (sections.every((section) => section.status === 'degraded')) {
-    throw new DataScreenUnavailableError(sections);
+  /** Snapshot input from everything that has settled so far. */
+  const baseInput = (): SnapshotInput => ({
+    range,
+    rankWindow,
+    analytics: (values.get('analytics') ?? null) as AnalyticsSource | null,
+    dashboard: (values.get('dashboard') ?? null) as DashboardSource | null,
+    paymentSummary: (values.get('payments') ?? null) as PaymentSummarySource | null,
+    refundSummary: (values.get('payments:refunds') ?? null) as RefundSummarySource | null,
+    recharge: (values.get('recharges') ?? null) as RechargePageSource | null,
+    referralStats: (values.get('referrals') ?? null) as ReferralStatsSource | null,
+    referralStrategies: (values.get('referrals:strategies') ?? null) as ReferralStrategySource | null,
+    serviceNodes: (values.get('serviceNodes') ?? null) as ServiceNodeSource | null,
+    exchangeRules: (values.get('payments:exchange') ?? null) as ExchangeRuleSource | null,
+    sections: [...states],
+  });
+
+  // Core tier: issue in priority order. The first answer paints the wall, so a
+  // slow member (the dashboard aggregation) no longer delays the headline
+  // numbers — it only fills in its own panels when it arrives.
+  const coreRuns = runs.filter((run) => run.tier === 'core');
+  const secondaryRuns = runs.filter((run) => run.tier === 'secondary');
+  const pendingSections = uniqueSections(secondaryRuns);
+
+  const corePromises = coreRuns.map((run) => runSource(run, signal).then((result) => {
+    settleRun(result, run.key);
+    if (onPartial && !cancelled && !signal?.aborted && !partialEmitted) {
+      partialEmitted = true;
+      onPartial(buildSnapshot({
+        ...baseInput(),
+        pendingSections: uniqueSections([
+          ...coreRuns.filter((candidate) => !settledKeys.has(candidate.key)),
+          ...secondaryRuns,
+        ]),
+        partial: true,
+      }));
+    }
+    return result;
+  }));
+  await Promise.all(corePromises);
+  if (cancelled || signal?.aborted) {
+    throw new DataScreenAbortError();
+  }
+
+  // A core tier that produced nothing usable still emits the empty wall once, so
+  // the page leaves its loading state instead of waiting for the secondary tier.
+  if (onPartial && !partialEmitted && secondaryRuns.length > 0) {
+    onPartial(buildSnapshot({ ...baseInput(), pendingSections, partial: true }));
+  }
+
+  const secondaryResults = await Promise.all(secondaryRuns.map((run) => runSource(run, signal)));
+  secondaryResults.forEach((result, index) => settleRun(result, secondaryRuns[index]?.key ?? ''));
+  if (cancelled || signal?.aborted) {
+    throw new DataScreenAbortError();
+  }
+
+  const snapshot = buildSnapshot({
+    ...baseInput(),
+    sections: [...states],
+    pendingSections: [],
+    partial: false,
+  });
+
+  if (snapshot.sections.length > 0 && snapshot.sections.every((section) => section.status === 'degraded')) {
+    throw new DataScreenUnavailableError(snapshot.sections);
   }
   return snapshot;
 }

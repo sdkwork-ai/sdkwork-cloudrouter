@@ -41,7 +41,6 @@ fn account_group(
         ORGANIZATION_ID,
         &format!("group-{id}"),
         "standard",
-        decimal("1.000000"),
         decimal("1.100000"),
     )
     .with_routing_strategy(strategy)
@@ -517,7 +516,9 @@ fn non_route_binding_does_not_override_the_group_routing_strategy() {
 }
 
 #[test]
-fn least_cost_strategy_uses_contract_group_and_member_multipliers() {
+fn least_cost_strategy_orders_by_account_contract_multiplier() {
+    // Procurement cost is the account contract price alone: a group or member
+    // factor can no longer reorder accounts, so the cheaper contract wins.
     let group_id = 16;
     let mut catalog = catalog_for_group(account_group(
         group_id,
@@ -527,15 +528,12 @@ fn least_cost_strategy_uses_contract_group_and_member_multipliers() {
     add_route_and_price(
         &mut catalog,
         account_route(group_id, 3001, "supplier-a", 1, 100)
-            .with_contract_cost_multiplier(decimal("0.800000")),
+            .with_contract_cost_multiplier(decimal("1.200000")),
     );
-    let cheaper_binding = UpstreamAccountGroupBinding::new(group_id, 1, 100)
-        .with_cost_multiplier_override(Some(decimal("0.500000")));
     add_route_and_price(
         &mut catalog,
         account_route(group_id, 3002, "supplier-b", 1, 100)
-            .with_contract_cost_multiplier(decimal("1.200000"))
-            .with_account_group_bindings(vec![cheaper_binding]),
+            .with_contract_cost_multiplier(decimal("0.800000")),
     );
 
     assert_eq!(3002, select_account(&catalog, group_id));
@@ -1073,14 +1071,14 @@ fn route_key_requests_use_the_same_group_strategy() {
 }
 
 #[test]
-fn non_positive_cost_multiplier_is_rejected_as_invalid_routing_configuration() {
+fn non_positive_sale_multiplier_is_rejected_as_invalid_routing_configuration() {
     let group_id = 33;
     let mut invalid_group = account_group(
         group_id,
         UpstreamAccountRoutingStrategy::LeastCost,
         UpstreamAccountFallbackMode::None,
     );
-    invalid_group.cost_multiplier = DecimalValue::ZERO;
+    invalid_group.sale_multiplier = DecimalValue::ZERO;
     let mut catalog = catalog_for_group(invalid_group);
     add_route_and_price(
         &mut catalog,
@@ -1093,7 +1091,7 @@ fn non_positive_cost_multiplier_is_rejected_as_invalid_routing_configuration() {
 
     assert!(error
         .to_string()
-        .contains("cost multiplier must be positive"));
+        .contains("sale multiplier must be positive"));
 }
 
 #[test]
@@ -1806,7 +1804,6 @@ fn diagnostic_fails_when_binding_api_scope_does_not_match() {
         capabilities: vec![],
         resource_entitlements: None,
         effective_resource_entitlements: None,
-        cost_multiplier_override: None,
     }];
     add_route_and_price(&mut catalog, route);
 
@@ -1845,7 +1842,6 @@ fn diagnostic_fails_when_binding_capability_does_not_match() {
         capabilities: vec!["image".to_owned()],
         resource_entitlements: None,
         effective_resource_entitlements: None,
-        cost_multiplier_override: None,
     }];
     add_route_and_price(&mut catalog, route);
 

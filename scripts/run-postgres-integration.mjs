@@ -102,13 +102,13 @@ function hasPostgresDatabaseUrl(env = process.env) {
   return (env[POSTGRES_TEST_DATABASE_URL] ?? '').trim().length > 0;
 }
 
-function postgresIntegrationCargoArgs(extraArgs = []) {
+function postgresIntegrationCargoArgs(testTarget, extraArgs = []) {
   const args = [
     'test',
     '-p',
     'sdkwork-cloudrouter-router-service',
     '--test',
-    'postgres_transaction_integration',
+    testTarget,
   ];
   return extraArgs.length > 0 ? [...args, '--', ...extraArgs] : args;
 }
@@ -138,6 +138,41 @@ function postgresDockerComposeArgs(action, workspaceRoot = DEFAULT_WORKSPACE_ROO
 function dockerAvailabilityArgs() {
   return ['version', '--format', '{{.Server.Version}}'];
 }
+
+/**
+ * Every test target in this crate that reads `SDKWORK_DATABASE_URL`.
+ *
+ * Cargo has no "run all targets that need a database" mode, and each of these
+ * binaries *self-skips* when the variable is absent: every test returns early
+ * through `let Some(ctx) = ... else { return }`, so the binary still reports
+ * `test result: ok`. Running only a subset — or running them without a
+ * database — therefore produced a green lane that never touched a schema. That
+ * is exactly how a fresh install missing five billing tables, and a settled
+ * usage fact that rejected its own verbatim replay, stayed undetected.
+ *
+ * `postgres_transaction_integration` is first because it builds the widest
+ * schema and fails fastest on a baseline defect.
+ */
+const POSTGRES_TEST_TARGETS = [
+  'postgres_transaction_integration',
+  'postgres_usage_settlement_store_e2e',
+  'postgres_payment_refund_cap_e2e',
+  'postgres_payment_reconciliation_live',
+  'postgres_admin_record_keyset',
+  'postgres_admin_upstream_store',
+  'postgres_app_routing_read_store',
+  'postgres_chat_completion_routing_e2e',
+  'postgres_marketing_recharge_e2e',
+  'postgres_openai_invocation_telemetry_plugin',
+  'postgres_pricing_catalog_loader',
+  'postgres_pricing_integrity_migration',
+  'postgres_responses_resource_routing_e2e',
+  'postgres_runtime_invocation_reaper',
+  'postgres_site_settings_store',
+  'postgres_soft_delete_active_unique',
+  'postgres_upstream_routing_migration',
+  'ai_routing_seed_idempotency',
+];
 
 function createPostgresIntegrationPlan(
   settings,
@@ -171,13 +206,18 @@ function createPostgresIntegrationPlan(
     });
   }
 
-  steps.push({
-    label: 'postgres transaction integration',
-    command: 'cargo',
-    args: postgresIntegrationCargoArgs(settings.extraArgs),
-    cwd: workspaceRoot,
-    env: testEnv,
-  });
+  // One cargo invocation per target: `--test` accepts a single target, and
+  // separate steps make a failure point at the suite that broke instead of at
+  // an opaque combined run.
+  for (const testTarget of POSTGRES_TEST_TARGETS) {
+    steps.push({
+      label: `postgres ${testTarget}`,
+      command: 'cargo',
+      args: postgresIntegrationCargoArgs(testTarget, settings.extraArgs),
+      cwd: workspaceRoot,
+      env: testEnv,
+    });
+  }
 
   if (settings.withDocker && !settings.keepDocker) {
     steps.push({

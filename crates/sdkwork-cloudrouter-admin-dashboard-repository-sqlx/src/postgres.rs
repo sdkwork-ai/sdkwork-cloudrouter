@@ -1,5 +1,5 @@
 use sdkwork_cloudrouter_router_service::domain::DomainError;
-use sqlx::{AssertSqlSafe, PgPool, Row};
+use sqlx::{PgPool, Row};
 
 use crate::error::{store_error, RepositoryError, RepositoryResult};
 use crate::modality;
@@ -98,12 +98,6 @@ WHERE legacy.status = 1
         AND current_decision.status = 1
   )
 "#;
-
-fn billable_usage_query(body: &str) -> AssertSqlSafe<String> {
-    AssertSqlSafe(format!(
-        "WITH billable_usage AS ({BILLABLE_USAGE_SELECT})\n{body}"
-    ))
-}
 
 const LOAD_USER_CONSUMPTION: &str = r#"
 SELECT
@@ -245,6 +239,18 @@ WHERE u.tenant_id = $1::text
   AND (LOWER(CAST(u.status AS TEXT)) = 'active' OR CAST(u.status AS TEXT) = '1')
 "#;
 
+/// Wraps a dashboard section query around the shared billable usage CTE.
+///
+/// The CTE stays inline on purpose: each section reads it exactly once, so
+/// materialising it would defeat the `occurred_at` predicate pushdown into the
+/// charge-line scan. Cross-section reuse is achieved by running the sections
+/// concurrently, not by materialising the union.
+fn billable_usage_query(body: &str) -> sqlx::AssertSqlSafe<String> {
+    sqlx::AssertSqlSafe(format!(
+        "WITH billable_usage AS ({BILLABLE_USAGE_SELECT})\n{body}"
+    ))
+}
+
 #[derive(Debug, Clone)]
 pub struct PostgresAdminDashboardReadStore {
     pool: PgPool,
@@ -261,22 +267,22 @@ impl AdminDashboardReadStore for PostgresAdminDashboardReadStore {
         Box::pin(async move {
             let result: RepositoryResult<_> = async {
                 let subject = query.subject;
-                let active_users =
-                    load_active_users(&self.pool, subject.tenant_id, subject.organization_id)
-                        .await?;
-                let user_consumption =
-                    load_user_consumption(&self.pool, subject.tenant_id, subject.organization_id)
-                        .await?;
-                let multimodal =
-                    load_multimodal(&self.pool, subject.tenant_id, subject.organization_id).await?;
-                let traffic =
-                    load_traffic(&self.pool, subject.tenant_id, subject.organization_id).await?;
-                let model_distribution =
-                    load_model_distribution(&self.pool, subject.tenant_id, subject.organization_id)
-                        .await?;
+                let tenant_id = subject.tenant_id;
+                let organization_id = subject.organization_id;
+
+                // The dashboard is a read-only composition of independent
+                // reports, so the sections run concurrently instead of as a
+                // serial chain in which the page latency is the sum of six
+                // round trips.
+                let (active_users, user_consumption, multimodal, traffic, model_distribution) = tokio::try_join!(
+                    load_active_users(&self.pool, tenant_id, organization_id),
+                    load_user_consumption(&self.pool, tenant_id, organization_id),
+                    load_multimodal(&self.pool, tenant_id, organization_id),
+                    load_traffic(&self.pool, tenant_id, organization_id),
+                    load_model_distribution(&self.pool, tenant_id, organization_id),
+                )?;
                 let recent_usage =
-                    load_recent_usage(&self.pool, subject.tenant_id, subject.organization_id)
-                        .await?;
+                    load_recent_usage(&self.pool, tenant_id, organization_id).await?;
 
                 Ok(AdminDashboardSnapshot {
                     active_users,

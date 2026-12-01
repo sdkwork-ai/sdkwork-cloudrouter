@@ -5,6 +5,7 @@
  */
 import { IAM_ADMIN_PERMISSION_HINTS } from '@sdkwork/cloudrouter-pc-admin-iam/contribution';
 import { RTC_ADMIN_PERMISSION_HINTS } from '@sdkwork/cloudrouter-pc-admin-rtc/contribution';
+import { ACCOUNTS_ADMIN_PERMISSION_HINTS } from '@sdkwork/account-pc-admin-accounts/contribution';
 import { TRADE_ADMIN_PERMISSION_HINTS } from '@sdkwork/order-pc-admin-trade/contribution';
 import { PRODUCT_CENTER_ADMIN_PERMISSION_HINTS } from '@sdkwork/cloudrouter-pc-admin-product/contribution';
 import { HARDWARE_ADMIN_PERMISSION_HINTS } from '@sdkwork/cloudrouter-pc-admin-hardware/contribution';
@@ -51,6 +52,10 @@ export const ADMIN_ROUTE_PERMISSION_HINTS: readonly AdminRoutePermissionHint[] =
   { pathPrefix: '/admin/documents', requiredPermission: 'cloudrouter.admin.access' },
   ...IAM_ADMIN_PERMISSION_HINTS,
   ...RTC_ADMIN_PERMISSION_HINTS,
+  // Account Centre: every screen carries its own wallet/billing permission from
+  // the owning package (read, operate, adjust, policy, admission, operations), so
+  // granting the lookup never grants a write as a side effect.
+  ...ACCOUNTS_ADMIN_PERMISSION_HINTS,
   ...PRODUCT_CENTER_ADMIN_PERMISSION_HINTS,
   ...TRADE_ADMIN_PERMISSION_HINTS,
   ...HARDWARE_ADMIN_PERMISSION_HINTS,

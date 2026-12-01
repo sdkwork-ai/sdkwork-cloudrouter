@@ -349,14 +349,24 @@ async fn create_schema(pool: &PgPool) {
     // writes. The merchandise catalog family (`commerce_product_*`) is *not*
     // provisioned here: the admin marketing store must not write a sibling
     // repository's catalog tables, so no fixture of them is required.
+    // Apply each script verbatim on ONE connection. Splitting on `;` cannot work
+    // here: the order e2e migration wraps its constraint repairs in a
+    // `$con$ ... $con$` DO block whose body is full of semicolons, and a naive
+    // split produced a fragment PostgreSQL rejects with 42601. `raw_sql` sends
+    // the script as-is, so dollared bodies survive, and a single connection
+    // keeps every statement in one session instead of racing pool connections
+    // for the same table lock.
+    let mut connection = pool
+        .acquire()
+        .await
+        .expect("acquire a connection for schema setup");
     for baseline in [ORDER_BASELINE, ORDER_E2E_MIGRATION, EXTRA_TABLES] {
-        for statement in split_statements(baseline) {
-            sqlx::query(sqlx::AssertSqlSafe(statement.to_owned()))
-                .execute(pool)
-                .await
-                .expect("apply baseline DDL");
-        }
+        sqlx::raw_sql(sqlx::AssertSqlSafe(baseline.to_owned()))
+            .execute(&mut *connection)
+            .await
+            .expect("apply baseline DDL");
     }
+    drop(connection);
 }
 
 const EXTRA_TABLES: &str = r#"
@@ -396,13 +406,19 @@ CREATE TABLE IF NOT EXISTS commerce_exchange_rule (
 "#;
 
 async fn seed_platform_catalog(pool: &PgPool) {
+    // `commerce_recharge_package.price_amount` holds canonical MINOR units: the
+    // order baseline's money convergence rewrites a legacy major decimal
+    // (`50.00`) to `5000`. This fixture runs after that convergence, so it must
+    // insert minor units directly. Seeding `'10.00'` here stored 10 — one-tenth
+    // of a cent — and the admin read projected it back as `0.10`, so the test
+    // could never see a 10.00 package.
     sqlx::query(
         r#"
         INSERT INTO commerce_recharge_package
             (id, tenant_id, organization_id, external_id, package_no, sku_id, name, price_amount, currency_code, bonus_points, status, sort_weight, request_no, idempotency_key, created_at, updated_at)
         VALUES
-            ('platform-pkg-1', '100001', '0', 1, 'platform-pkg-1', 'platform-sku-1', 'Points recharge 10.00 CNY', '10.00', 'CNY', 0, 'active', 10, 'platform-seed-1', 'platform-seed-1', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-            ('platform-pkg-2', '100001', '0', 2, 'platform-pkg-2', 'platform-sku-2', 'Points recharge 50.00 CNY', '50.00', 'CNY', 10, 'active', 20, 'platform-seed-2', 'platform-seed-2', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+            ('platform-pkg-1', '100001', '0', 1, 'platform-pkg-1', 'platform-sku-1', 'Points recharge 10.00 CNY', '1000', 'CNY', 0, 'active', 10, 'platform-seed-1', 'platform-seed-1', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+            ('platform-pkg-2', '100001', '0', 2, 'platform-pkg-2', 'platform-sku-2', 'Points recharge 50.00 CNY', '5000', 'CNY', 10, 'active', 20, 'platform-seed-2', 'platform-seed-2', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
         "#,
     )
     .execute(pool)

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   ArrowDownRight,
@@ -79,6 +79,14 @@ type CustomPieLegendProps = {
   unit: '$' | '%';
 };
 
+type TooltipContentProps = Omit<CustomTooltipProps, 'payload'> & {
+  payload?: readonly unknown[];
+};
+
+type PieLegendProps = {
+  payload?: readonly unknown[];
+};
+
 type DashboardTrendMetric = 'tokens' | 'points' | 'requests';
 
 const TREND_CHART_DATA_KEYS = {
@@ -109,6 +117,53 @@ const SUMMARY_CARD_COLORS = [
 ] as const;
 
 type DashboardChartTab = 'modelDistribution' | 'userConsumption';
+
+function readTrendMetricLabel(
+  t: ReturnType<typeof useTranslation>['t'],
+  name: string | number | undefined,
+): string | undefined {
+  if (name === 'tokens' || name === 'chartTokens') {
+    return t("admin.dashboard.index.text.1rty913", "Token 消耗");
+  }
+  if (name === 'points' || name === 'chartPoints') {
+    return t('admin.dashboard.trend.points', 'Compute Credits consumed');
+  }
+  if (name === 'requests' || name === 'chartRequests') {
+    return t("admin.dashboard.index.text.1j8nxcs", "API 请求");
+  }
+  return undefined;
+}
+
+function readTooltipValue(entry: ChartPayloadEntry): string | number {
+  if (entry.name === 'chartTokens') {
+    return entry.payload?.tokens ?? 0;
+  }
+  if (entry.name === 'chartRequests') {
+    return entry.payload?.requests ?? 0;
+  }
+  if (entry.name === 'chartPoints') {
+    return entry.payload?.points ?? 0;
+  }
+  if (entry.name === 'chartValue') {
+    return entry.payload?.value ?? 0;
+  }
+  return entry.value ?? 0;
+}
+
+const PIE_TOOLTIP_CONTENT_STYLE = {
+  backgroundColor: '#1a1a1a',
+  border: '1px solid rgba(255,255,255,0.1)',
+  borderRadius: '8px',
+  boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.5)',
+};
+const PIE_TOOLTIP_ITEM_STYLE = { fontSize: '13px', color: '#fff', fontWeight: 500 };
+const TREND_TOOLTIP_CURSOR_AREA = { stroke: 'rgba(150,150,150,0.2)', strokeWidth: 1 };
+const TREND_TOOLTIP_CURSOR_BAR = { fill: 'rgba(150,150,150,0.1)' };
+const MODEL_TOOLTIP_CURSOR = { fill: 'rgba(150,150,150,0.05)' };
+const toChargeTooltip = (_value: unknown, _name: unknown, item?: { payload?: { value?: string | number } }) =>
+  `$${Number(item?.payload?.value ?? 0)}`;
+const toPercentTooltip = (_value: unknown, _name: unknown, item?: { payload?: { value?: string | number } }) =>
+  `${Number(item?.payload?.value ?? 0)}%`;
 
 export function DashboardAdmin() {
   const { t, i18n } = useTranslation();
@@ -159,36 +214,12 @@ export function DashboardAdmin() {
     };
   }, [refreshRequest, t]);
 
-  const getTrendMetricLabel = (name: string | number | undefined): string | undefined => {
-    if (name === 'tokens' || name === 'chartTokens') {
-      return t("admin.dashboard.index.text.1rty913", "Token 消耗");
-    }
-    if (name === 'points' || name === 'chartPoints') {
-      return t('admin.dashboard.trend.points', 'Compute Credits consumed');
-    }
-    if (name === 'requests' || name === 'chartRequests') {
-      return t("admin.dashboard.index.text.1j8nxcs", "API 请求");
-    }
-    return undefined;
-  };
-
-  const readTooltipValue = (entry: ChartPayloadEntry): string | number => {
-    if (entry.name === 'chartTokens') {
-      return entry.payload?.tokens ?? 0;
-    }
-    if (entry.name === 'chartRequests') {
-      return entry.payload?.requests ?? 0;
-    }
-    if (entry.name === 'chartPoints') {
-      return entry.payload?.points ?? 0;
-    }
-    if (entry.name === 'chartValue') {
-      return entry.payload?.value ?? 0;
-    }
-    return entry.value ?? 0;
-  };
-
-  const CustomTooltip = ({ active, payload = [], label }: CustomTooltipProps) => {
+  // The tooltip and legend elements are handed to Recharts as `content`
+  // elements. Defining them inside the component created brand-new element
+  // types on every render, so React threw the subtree away and re-mounted all
+  // tooltip/legend children each time the page re-rendered. They are memoised
+  // on their real inputs instead.
+  const renderTooltip = useCallback(({ active, payload = [], label }: CustomTooltipProps) => {
     if (active && payload.length) {
       return (
         <div className="bg-white dark:bg-[#1a1a1a] border border-slate-200 dark:border-white/10 p-3 rounded-lg shadow-xl outline-none">
@@ -198,7 +229,7 @@ export function DashboardAdmin() {
               <div key={index} className="flex items-center gap-2 text-xs">
                 <div className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color ?? '#64748b' }} />
                 <span className="text-slate-600 dark:text-slate-400">
-                  {getTrendMetricLabel(entry.name) ?? String(entry.name === 'chartValue' ? label ?? entry.payload?.name ?? '' : entry.name ?? '')}
+                  {readTrendMetricLabel(t, entry.name) ?? String(entry.name === 'chartValue' ? label ?? entry.payload?.name ?? '' : entry.name ?? '')}
                 </span>
                 <span className="font-semibold text-slate-900 dark:text-white ml-auto pl-4">
                   {entry.name === 'chartPoints'
@@ -212,9 +243,9 @@ export function DashboardAdmin() {
       );
     }
     return null;
-  };
+  }, [displayLocale, t]);
 
-  const CustomPieLegend = ({ payload = [], unit }: CustomPieLegendProps) => {
+  const renderPieLegend = useCallback(({ payload = [], unit }: CustomPieLegendProps) => {
     return (
       <ul className="flex flex-col gap-3">
         {payload.map((entry, index) => (
@@ -230,7 +261,21 @@ export function DashboardAdmin() {
         ))}
       </ul>
     );
-  };
+  }, []);
+
+  const tooltipContent = useMemo(
+    () => ({ active, payload, label }: TooltipContentProps) =>
+      renderTooltip({ active, payload: payload as ChartPayloadEntry[] | undefined, label }),
+    [renderTooltip],
+  );
+  const pieLegendContent = useMemo(
+    () => ({ payload }: PieLegendProps) => renderPieLegend({ payload: payload as ChartPayloadEntry[] | undefined, unit: '$' }),
+    [renderPieLegend],
+  );
+  const percentLegendContent = useMemo(
+    () => ({ payload }: PieLegendProps) => renderPieLegend({ payload: payload as ChartPayloadEntry[] | undefined, unit: '%' }),
+    [renderPieLegend],
+  );
 
   const hasSnapshot = summaryCards.length > 0;
   if (loading && !hasSnapshot) {
@@ -373,7 +418,7 @@ export function DashboardAdmin() {
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#888" strokeOpacity={0.15} />
                 <XAxis dataKey="time" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#888' }} dy={10} />
                 <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#888' }} tickFormatter={formatCompactAxisValue} />
-                <Tooltip content={<CustomTooltip />} cursor={{ stroke: 'rgba(150,150,150,0.2)', strokeWidth: 1 }} />
+                <Tooltip content={tooltipContent} cursor={TREND_TOOLTIP_CURSOR_AREA} />
                 <Area
                   type="monotone"
                   dataKey={trendChartDataKey}
@@ -389,7 +434,7 @@ export function DashboardAdmin() {
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#888" strokeOpacity={0.15} />
                 <XAxis dataKey="time" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#888' }} dy={10} />
                 <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#888' }} tickFormatter={formatCompactAxisValue} />
-                <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(150,150,150,0.1)' }} />
+                <Tooltip content={tooltipContent} cursor={TREND_TOOLTIP_CURSOR_BAR} />
                 <Bar
                   dataKey={trendChartDataKey}
                   fill={trendMetric === 'points' ? '#f59e0b' : trendMetric === 'requests' ? '#10b981' : '#3b82f6'}
@@ -433,7 +478,7 @@ export function DashboardAdmin() {
                 <BarChart data={modelDistribution} layout="vertical" margin={{ top: 10, right: 20, left: 0, bottom: 10 }}>
                   <XAxis type="number" hide />
                   <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#888' }} width={140} />
-                  <Tooltip cursor={{ fill: 'rgba(150,150,150,0.05)' }} content={<CustomTooltip />} />
+                  <Tooltip cursor={MODEL_TOOLTIP_CURSOR} content={tooltipContent} />
                   <Bar dataKey="chartValue" radius={[0, 4, 4, 0]} barSize={14}>
                     {modelDistribution.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={entry.color} />
@@ -460,15 +505,15 @@ export function DashboardAdmin() {
                     ))}
                   </Pie>
                   <Tooltip
-                    contentStyle={{ backgroundColor: '#1a1a1a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.5)' }}
-                    itemStyle={{ fontSize: '13px', color: '#fff', fontWeight: 500 }}
-                    formatter={(_value, _name, item) => `$${Number(item?.payload?.value ?? 0)}`}
+                    contentStyle={PIE_TOOLTIP_CONTENT_STYLE}
+                    itemStyle={PIE_TOOLTIP_ITEM_STYLE}
+                    formatter={toChargeTooltip}
                   />
                   <Legend
                     layout="vertical"
                     verticalAlign="middle"
                     align="right"
-                    content={<CustomPieLegend unit="$" />}
+                    content={pieLegendContent}
                   />
                 </PieChart>
               </ResponsiveContainer>
@@ -504,15 +549,15 @@ export function DashboardAdmin() {
                   ))}
                 </Pie>
                 <Tooltip
-                  contentStyle={{ backgroundColor: '#1a1a1a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.5)' }}
-                  itemStyle={{ fontSize: '13px', color: '#fff', fontWeight: 500 }}
-                  formatter={(_value, _name, item) => `${Number(item?.payload?.value ?? 0)}%`}
+                  contentStyle={PIE_TOOLTIP_CONTENT_STYLE}
+                  itemStyle={PIE_TOOLTIP_ITEM_STYLE}
+                  formatter={toPercentTooltip}
                 />
                 <Legend
                   layout="vertical"
                   verticalAlign="middle"
                   align="right"
-                  content={<CustomPieLegend unit="%" />}
+                  content={percentLegendContent}
                 />
               </PieChart>
             </ResponsiveContainer>

@@ -321,8 +321,9 @@ fn account_group_rows_use_decimal_cost_and_sale_multipliers() {
         routing_strategy: "least_cost".to_owned(),
         fallback_mode: "same_supplier".to_owned(),
         priority: 10,
-        cost_multiplier: "1.080000".to_owned(),
         sale_multiplier: "1.250000".to_owned(),
+        supported_vendors_json: "[]".to_owned(),
+        supported_models_json: "[]".to_owned(),
         model_blacklist_json: "[]".to_owned(),
         model_whitelist_json: "[]".to_owned(),
     }
@@ -336,10 +337,6 @@ fn account_group_rows_use_decimal_cost_and_sale_multipliers() {
     assert_eq!(
         UpstreamAccountFallbackMode::SameSupplier,
         group.fallback_mode
-    );
-    assert_eq!(
-        DecimalValue::parse("1.080000").unwrap(),
-        group.cost_multiplier
     );
     assert_eq!(
         DecimalValue::parse("1.250000").unwrap(),
@@ -362,8 +359,9 @@ fn account_group_rows_use_decimal_cost_and_sale_multipliers() {
         routing_strategy: "weighted".to_owned(),
         fallback_mode: "sequential".to_owned(),
         priority: 100,
-        cost_multiplier: "not-a-decimal".to_owned(),
-        sale_multiplier: "1.000000".to_owned(),
+        sale_multiplier: "not-a-decimal".to_owned(),
+        supported_vendors_json: "[]".to_owned(),
+        supported_models_json: "[]".to_owned(),
         model_blacklist_json: "[]".to_owned(),
         model_whitelist_json: "[]".to_owned(),
     };
@@ -402,10 +400,6 @@ fn upstream_account_route_rows_preserve_endpoint_credential_and_group_identity()
     assert_eq!(Some(125), route.last_latency_ms);
     assert_eq!(1, route.account_group_bindings.len());
     assert_eq!(10, route.account_group_bindings[0].account_group_id);
-    assert_eq!(
-        Some(DecimalValue::parse("1.020000").unwrap()),
-        route.account_group_bindings[0].cost_multiplier_override
-    );
 }
 
 #[test]

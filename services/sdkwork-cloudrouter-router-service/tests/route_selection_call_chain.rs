@@ -151,7 +151,6 @@ fn catalog_with_callable_account(key_hash: String) -> InMemoryPricingCatalog {
             10,
             "standard-group",
             "standard",
-            DecimalValue::parse("1.000000").unwrap(),
             DecimalValue::parse("1.100000").unwrap(),
         )
         .with_routing_strategy(UpstreamAccountRoutingStrategy::Failover),
@@ -206,7 +205,6 @@ fn catalog_without_upstream_snapshot(key_hash: String) -> InMemoryPricingCatalog
         10,
         "standard-group",
         "standard",
-        DecimalValue::parse("1.000000").unwrap(),
         DecimalValue::parse("1.100000").unwrap(),
     ));
     catalog.add_api_key(GatewayApiKey::new(101, 10, "sk-live", &key_hash).with_owner(10, 20, 30));
@@ -355,7 +353,6 @@ async fn call_chain_logs_diagnose_api_scope_mismatch_as_no_group_bindings() {
         capabilities: vec![],
         resource_entitlements: None,
         effective_resource_entitlements: None,
-        cost_multiplier_override: None,
     }];
     catalog.add_upstream_account_route(route);
 

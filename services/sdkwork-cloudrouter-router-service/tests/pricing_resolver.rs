@@ -49,7 +49,6 @@ fn catalog_with_openai_model() -> InMemoryPricingCatalog {
         10,
         "standard-group",
         "standard",
-        DecimalValue::parse("1.250000").unwrap(),
         DecimalValue::parse("1.100000").unwrap(),
     ));
     catalog.add_api_key(GatewayApiKey::new(100, 10, "sk-test", "hash:sk-test"));
@@ -78,13 +77,12 @@ fn catalog_with_openai_model() -> InMemoryPricingCatalog {
 }
 
 #[test]
-fn applies_account_contract_and_group_override_to_procurement_cost() {
+fn applies_account_contract_multiplier_to_procurement_cost() {
     let mut catalog = catalog_with_openai_model();
     catalog.add_upstream_account_route(
         UpstreamAccountRoute::new("openrouter", 3001)
             .with_contract_cost_multiplier(DecimalValue::parse("0.800000").unwrap())
-            .with_account_group_bindings(vec![UpstreamAccountGroupBinding::new(10, 100, 100)
-                .with_cost_multiplier_override(Some(DecimalValue::parse("1.500000").unwrap()))]),
+            .with_account_group_bindings(vec![UpstreamAccountGroupBinding::new(10, 100, 100)]),
     );
 
     let resolved = PricingResolver::new(&catalog)
@@ -110,18 +108,18 @@ fn applies_account_contract_and_group_override_to_procurement_cost() {
             .to_fixed_string(6)
     );
     assert_eq!(
-        "1.200000",
+        "0.800000",
         resolved
             .procurement_cost_multiplier
             .unwrap()
             .to_fixed_string(6)
     );
     assert_eq!(
-        "0.132000",
+        "0.088000",
         resolved.procurement_cost.unwrap().to_fixed_string(6)
     );
     assert_eq!(
-        "0.066000",
+        "0.110000",
         resolved.gross_margin_per_unit.unwrap().to_fixed_string(6)
     );
 }
@@ -170,7 +168,7 @@ fn resolves_customer_price_from_upstream_account_group_plan_and_official_referen
         resolved.customer_charge.unit_price.to_fixed_string(6)
     );
     assert_eq!(
-        "0.110000",
+        "0.088000",
         resolved.procurement_cost.unwrap().to_fixed_string(6)
     );
     assert_eq!(
@@ -180,21 +178,15 @@ fn resolves_customer_price_from_upstream_account_group_plan_and_official_referen
             .unwrap()
             .to_fixed_string(6)
     );
-    assert_eq!(
-        "1.250000",
-        resolved
-            .account_group_cost_multiplier
-            .unwrap()
-            .to_fixed_string(6)
-    );
-    assert_eq!(
-        "1.000000",
+    // Procurement is the account contract price alone: the group and member
+    // factors are gone, so the combined multiplier equals the contract one.
+    assert_eq!( 
+        "0.800000",
         resolved
             .procurement_cost_multiplier
             .unwrap()
             .to_fixed_string(6)
     );
-    assert_eq!("1.100000", resolved.sale_multiplier.to_fixed_string(6));
     assert_eq!("1.200000", resolved.reference_multiplier.to_fixed_string(6));
     assert_eq!(
         "0.180000",
@@ -294,7 +286,6 @@ fn model_catalog_identity_does_not_supply_pricing_region_without_route_context()
         10,
         "standard-group",
         "standard",
-        DecimalValue::parse("1.000000").unwrap(),
         DecimalValue::parse("1.100000").unwrap(),
     ));
     catalog.add_api_key(GatewayApiKey::new(100, 10, "sk-test", "hash:sk-test"));
@@ -354,7 +345,6 @@ fn base_catalog_key_resolves_selected_account_region_price_stack() {
         10,
         "standard-group",
         "standard",
-        DecimalValue::parse("1.000000").unwrap(),
         DecimalValue::parse("1.000000").unwrap(),
     ));
     catalog.add_api_key(GatewayApiKey::new(100, 10, "sk-test", "hash:sk-test"));
@@ -516,7 +506,6 @@ fn selected_route_region_disambiguates_same_supplier_account_deployments() {
         "standard-group",
         "standard",
         DecimalValue::parse("1.000000").unwrap(),
-        DecimalValue::parse("1.000000").unwrap(),
     ));
     catalog.add_api_key(GatewayApiKey::new(100, 10, "sk-test", "hash:sk-test"));
     catalog.add_model_upstream_route(
@@ -599,7 +588,7 @@ fn selected_route_region_disambiguates_same_supplier_account_deployments() {
 }
 
 #[test]
-fn rejects_selected_account_that_is_not_an_upstream_route_for_the_model() {
+fn an_unbound_account_reports_no_margin_instead_of_failing_the_charge() {
     let mut catalog = catalog_with_openai_model();
     catalog.add_price(
         ModelPrice::new(
@@ -614,7 +603,10 @@ fn rejects_selected_account_that_is_not_an_upstream_route_for_the_model() {
     );
     let resolver = PricingResolver::new(&catalog);
 
-    let error = resolver
+    // An account whose binding cannot be resolved is a purchasing-side gap: it
+    // must leave gross margin unreported, never reject a request whose customer
+    // price the group already determines.
+    let resolved = resolver
         .resolve(ResolveModelPriceQuery {
             api_key_id: 100,
             account_group_id: None,
@@ -626,9 +618,14 @@ fn rejects_selected_account_that_is_not_an_upstream_route_for_the_model() {
             default_region_code: None,
             occurred_at: occurred_at(),
         })
-        .unwrap_err();
+        .unwrap();
 
-    assert!(error.to_string().contains("account 9999"));
+    assert!(resolved.procurement_cost.is_none());
+    assert!(resolved.gross_margin_per_unit.is_none());
+    assert_eq!(
+        "0.198000",
+        resolved.customer_charge.unit_price.to_fixed_string(6)
+    );
 }
 
 #[test]
@@ -653,7 +650,6 @@ fn upstream_account_route_resolves_price_stack_with_its_explicit_region() {
         10,
         "standard-group",
         "standard",
-        DecimalValue::parse("1.000000").unwrap(),
         DecimalValue::parse("1.000000").unwrap(),
     ));
     catalog.add_api_key(GatewayApiKey::new(100, 10, "sk-test", "hash:sk-test"));
@@ -769,7 +765,7 @@ fn explicit_plan_customer_price_overrides_official_reference_and_keeps_group_mul
             .to_fixed_string(6)
     );
     assert_eq!(
-        "0.160000",
+        "0.182000",
         resolved.gross_margin_per_unit.unwrap().to_fixed_string(6)
     );
 }

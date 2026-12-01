@@ -73,7 +73,6 @@ fn catalog_for_model_list() -> InMemoryPricingCatalog {
         10,
         "standard-group",
         "standard",
-        DecimalValue::parse("1.000000").unwrap(),
         DecimalValue::parse("1.100000").unwrap(),
     ));
     catalog.add_upstream_account_group(
@@ -81,7 +80,6 @@ fn catalog_for_model_list() -> InMemoryPricingCatalog {
             11,
             "premium-lab",
             "standard",
-            DecimalValue::parse("1.000000").unwrap(),
             DecimalValue::parse("1.100000").unwrap(),
         )
         .with_name("Premium Lab"),
@@ -391,7 +389,6 @@ fn list_models_returns_complete_admin_group_catalog_independent_of_item_filters(
             12,
             "empty-admin-group",
             "standard",
-            DecimalValue::parse("1.000000").unwrap(),
             DecimalValue::parse("1.100000").unwrap(),
         )
         .with_name("Empty Admin Group"),
@@ -482,7 +479,6 @@ fn list_models_counts_group_models_from_resource_entitlements() {
             10,
             "openai-only",
             "standard",
-            DecimalValue::parse("1.000000").unwrap(),
             DecimalValue::parse("1.100000").unwrap(),
         )
         .with_name("OpenAI Only"),
@@ -492,7 +488,6 @@ fn list_models_counts_group_models_from_resource_entitlements() {
             11,
             "empty-admin-group",
             "standard",
-            DecimalValue::parse("1.000000").unwrap(),
             DecimalValue::parse("1.100000").unwrap(),
         )
         .with_name("Empty Admin Group"),
@@ -680,14 +675,12 @@ fn list_models_reports_no_group_membership_while_no_account_route_is_callable() 
         10,
         "openai.text",
         "standard",
-        DecimalValue::parse("1.000000").unwrap(),
         DecimalValue::parse("1.100000").unwrap(),
     ));
     catalog.add_upstream_account_group(UpstreamAccountGroup::new(
         11,
         "openai.image",
         "standard",
-        DecimalValue::parse("1.000000").unwrap(),
         DecimalValue::parse("1.100000").unwrap(),
     ));
     let service = ModelCatalogQueryService::new(&catalog);

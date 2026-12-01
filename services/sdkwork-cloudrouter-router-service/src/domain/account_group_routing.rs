@@ -518,7 +518,6 @@ mod tests {
             routing_strategy: crate::domain::UpstreamAccountRoutingStrategy::Weighted,
             fallback_mode: crate::domain::UpstreamAccountFallbackMode::Sequential,
             priority: 100,
-            cost_multiplier: DecimalValue::ONE,
             sale_multiplier: DecimalValue::ONE,
         }
     }

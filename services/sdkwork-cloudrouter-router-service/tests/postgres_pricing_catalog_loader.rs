@@ -45,6 +45,40 @@ async fn postgres_loader_reads_routing_config_version_fingerprint() {
     .execute(&pool)
     .await
     .unwrap();
+    // `load_routing_config_version` fingerprints every low-frequency catalog
+    // table with a `MAX(updated_at)` probe, so each one must exist even when it
+    // is empty. This suite used to rely on a neighbouring suite having created
+    // them in the shared database; once the live-database lane ran suites in
+    // isolation it failed with `relation "ai_model_vendor" does not exist`. The
+    // temp tables carry only the columns the fingerprint reads.
+    for table in [
+        "iam_gateway_api_key",
+        "iam_gateway_api_key_account_group",
+        "ai_model_vendor",
+        "ai_model",
+        "ai_model_mapping_rule",
+        "ai_model_mapping_rule_binding",
+        "pricing_price_book",
+        "pricing_rate",
+        "pricing_default_region",
+        "cloudrouter_pricing_plan",
+        "cloudrouter_pricing_rule",
+        "ai_resource",
+        "ai_resource_group",
+        "ai_resource_group_item",
+        "ai_upstream_supplier",
+        "ai_upstream_supplier_auth_method",
+        "ai_upstream_supplier_endpoint",
+        "ai_upstream_account",
+        "ai_upstream_account_credential",
+    ] {
+        sqlx::query(sqlx::AssertSqlSafe(format!(
+            "CREATE TEMP TABLE {table} (updated_at TIMESTAMPTZ, deleted_at TIMESTAMPTZ) ON COMMIT PRESERVE ROWS"
+        )))
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
     sqlx::query(
         r#"
         INSERT INTO ai_config_version
@@ -220,7 +254,7 @@ async fn postgres_executes_the_authoritative_upstream_account_route_query() {
             id BIGINT PRIMARY KEY,
             account_group_id BIGINT,
             account_id BIGINT,
-            cost_multiplier_override NUMERIC(38, 12),
+
             deleted_at TIMESTAMPTZ,
             effective_from TIMESTAMPTZ,
             effective_to TIMESTAMPTZ,

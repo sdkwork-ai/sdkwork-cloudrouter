@@ -22,7 +22,6 @@ fn authenticates_api_key_by_hash_without_exposing_secret() {
         "standard-group",
         "standard",
         DecimalValue::parse("1.000000").unwrap(),
-        DecimalValue::parse("1.000000").unwrap(),
     ));
     catalog.add_plan(PricingPlan::new(
         "standard",

@@ -49,14 +49,12 @@ fn catalog_with_two_group_scoped_keys(
         10,
         "openai-group",
         "standard",
-        DecimalValue::parse("1.000000").unwrap(),
         DecimalValue::parse("1.100000").unwrap(),
     ));
     catalog.add_upstream_account_group(UpstreamAccountGroup::new(
         20,
         "anthropic-group",
         "standard",
-        DecimalValue::parse("1.000000").unwrap(),
         DecimalValue::parse("1.100000").unwrap(),
     ));
     let openai_account = UpstreamAccountRoute::new("openai-supplier", 1001)
@@ -196,7 +194,6 @@ fn group_scoped_vendors_require_callable_accounts() {
         10,
         "openai-group",
         "standard",
-        DecimalValue::parse("1.000000").unwrap(),
         DecimalValue::parse("1.100000").unwrap(),
     ));
     // Bound to the group but not callable: no base URL / no credential.
@@ -243,7 +240,6 @@ fn vendor_name_falls_back_to_the_code_when_unknown() {
         10,
         "group",
         "standard",
-        DecimalValue::parse("1.000000").unwrap(),
         DecimalValue::parse("1.100000").unwrap(),
     ));
     catalog.add_upstream_account_route(

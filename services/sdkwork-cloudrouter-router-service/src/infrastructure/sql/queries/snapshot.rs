@@ -722,7 +722,6 @@ SELECT
                 'accountGroupId', b.account_group_id,
                 'priority', COALESCE(b.priority, 100),
                 'weight', COALESCE(b.routing_weight, 100),
-                'costMultiplierOverride', b.cost_multiplier_override::text,
                 'apiScope', CASE
                     WHEN NOT EXISTS (
                         SELECT 1 FROM effective_matched_resource_scope mrs

@@ -115,7 +115,6 @@ fn catalog_with_hashed_api_key_without_routing(key_hash: String) -> InMemoryPric
             10,
             "standard-group",
             "standard",
-            DecimalValue::parse("1.000000").unwrap(),
             DecimalValue::parse("1.100000").unwrap(),
         )
         .with_routing_strategy(UpstreamAccountRoutingStrategy::Failover),
@@ -200,7 +199,6 @@ fn catalog_with_hashed_api_key_without_upstream_route_snapshot(
         10,
         "standard-group",
         "standard",
-        DecimalValue::parse("1.000000").unwrap(),
         DecimalValue::parse("1.100000").unwrap(),
     ));
     catalog.add_api_key(GatewayApiKey::new(101, 10, "sk-live", &key_hash).with_owner(10, 20, 30));
@@ -292,7 +290,6 @@ fn catalog_with_group_channel_routes(
         20,
         "premium-group",
         "standard",
-        DecimalValue::parse("1.000000").unwrap(),
         DecimalValue::parse("1.000000").unwrap(),
     ));
     catalog.add_api_key(
@@ -421,7 +418,6 @@ fn catalog_with_regional_minimax_pricing_and_routes(key_hash: String) -> InMemor
         10,
         "standard-group",
         "standard",
-        DecimalValue::parse("1.000000").unwrap(),
         DecimalValue::parse("1.000000").unwrap(),
     ));
     catalog.add_api_key(GatewayApiKey::new(101, 10, "sk-live", &key_hash).with_owner(10, 20, 30));
@@ -1640,7 +1636,6 @@ async fn openai_chat_completions_routes_vendor_qualified_model_by_bare_model_fal
             10,
             "standard-group",
             "standard",
-            DecimalValue::parse("1.000000").unwrap(),
             DecimalValue::parse("1.100000").unwrap(),
         )
         .with_routing_strategy(UpstreamAccountRoutingStrategy::Failover),
@@ -1749,7 +1744,6 @@ async fn openai_chat_completions_sends_relay_suppliers_the_qualified_catalog_key
             10,
             "standard-group",
             "standard",
-            DecimalValue::parse("1.000000").unwrap(),
             DecimalValue::parse("1.100000").unwrap(),
         )
         .with_routing_strategy(UpstreamAccountRoutingStrategy::Failover),
@@ -1953,7 +1947,6 @@ async fn openai_chat_completions_reports_pricing_unavailable_for_callable_route_
         10,
         "standard-group",
         "standard",
-        DecimalValue::parse("1.000000").unwrap(),
         DecimalValue::parse("1.100000").unwrap(),
     ));
     catalog.add_api_key(GatewayApiKey::new(101, 10, "sk-live", &key_hash).with_owner(10, 20, 30));

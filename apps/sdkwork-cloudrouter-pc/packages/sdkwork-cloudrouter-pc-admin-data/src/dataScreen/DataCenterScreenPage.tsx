@@ -61,8 +61,15 @@ import {
 } from '../dataScreenChart.ts';
 import { ScreenButton, ScreenEmpty, ScreenMeter, ScreenPanel, ScreenSegmented, ScreenStatValue } from './ScreenFrame.tsx';
 import { ScreenDonut } from './ScreenCharts.tsx';
-import type { TrendMetric } from './ScreenTrendChart.tsx';
 import './dataScreen.css';
+
+/**
+ * Metric the trend stage can plot.
+ *
+ * Declared here rather than in a chart module: the stage draws itself, and a
+ * second chart component would ship dead code into the wall's lazy chunk.
+ */
+export type TrendMetric = 'tokens' | 'requests' | 'points';
 
 const RANGE_OPTIONS: readonly DataScreenRange[] = ['daily', 'weekly', 'monthly', 'yearly'];
 const TREND_METRICS: readonly TrendMetric[] = ['tokens', 'requests', 'points'];
@@ -91,7 +98,17 @@ export function DataCenterScreenPage({ onExit, onOpenConsole }: DataCenterScreen
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [rankTab, setRankTab] = useState<'models' | 'users'>('users');
 
-  const load = useCallback(() => loadDataScreenSnapshot({ range }), [range]);
+  /**
+   * The loader is tiered: the core sources paint the wall through `onPartial`
+   * and the secondary sources fill in behind. Passing the abort signal means a
+   * range switch cancels the previous load instead of racing it onto the wall.
+   */
+  const load = useCallback(
+    (context: { signal: AbortSignal; onPartial: (partial: DataScreenSnapshot) => void }) => (
+      loadDataScreenSnapshot({ range }, context)
+    ),
+    [range],
+  );
   const state = useDataScreenQuery(load, { refreshIntervalMs: paused ? 0 : REFRESH_INTERVAL_MS });
 
   useEffect(() => {
@@ -259,23 +276,31 @@ export function DataCenterScreenPage({ onExit, onOpenConsole }: DataCenterScreen
               className="screen-panel--distribution"
               title={t('admin.dataCenter.screen.model.title', 'Model mix')}
             >
-              <SharePanel
-                emptyMessage={t('admin.dataCenter.screen.model.empty', 'No model traffic in this window')}
-                items={snapshot.modelDistribution}
-                unitLabel={t('admin.dataCenter.screen.creditsUnit', 'Credits')}
-              />
+              {snapshot.partial && !snapshot.modelDistribution.length
+                ? <ScreenLoading label={t('admin.dataCenter.screen.loading', 'Loading…')} />
+                : (
+                  <SharePanel
+                    emptyMessage={t('admin.dataCenter.screen.model.empty', 'No model traffic in this window')}
+                    items={snapshot.modelDistribution}
+                    unitLabel={t('admin.dataCenter.screen.creditsUnit', 'Credits')}
+                  />
+                )}
             </ScreenPanel>
           </section>
 
           <section className="screen-grid-quad">
             <ScreenPanel accent="emerald" title={t('admin.dataCenter.screen.modality.title', 'Multimodal share')}>
-              <ScreenDonut
-                centerLabel={t('admin.dataCenter.screen.modality.centerLabel', 'modalities')}
-                centerValue={String(snapshot.modalityDistribution.length || '—')}
-                emptyMessage={t('admin.dataCenter.screen.modality.empty', 'No modality traffic in this window')}
-                items={snapshot.modalityDistribution}
-                legend="bottom"
-              />
+              {snapshot.partial && snapshot.modalityDistribution.length === 0
+                ? <ScreenLoading label={t('admin.dataCenter.screen.loading', 'Loading…')} />
+                : (
+                  <ScreenDonut
+                    centerLabel={t('admin.dataCenter.screen.modality.centerLabel', 'modalities')}
+                    centerValue={String(snapshot.modalityDistribution.length || '—')}
+                    emptyMessage={t('admin.dataCenter.screen.modality.empty', 'No modality traffic in this window')}
+                    items={snapshot.modalityDistribution}
+                    legend="bottom"
+                  />
+                )}
             </ScreenPanel>
             <ScreenPanel
               accent="amber"
@@ -303,7 +328,9 @@ export function DataCenterScreenPage({ onExit, onOpenConsole }: DataCenterScreen
             </ScreenPanel>
 
             <ScreenPanel accent="violet" title={t('admin.dataCenter.screen.recharge.title', 'Recharge & credits')}>
-              <RechargePanel snapshot={snapshot} />
+              {snapshot.partial && !snapshot.recharge
+                ? <ScreenLoading label={t('admin.dataCenter.screen.loading', 'Loading…')} />
+                : <RechargePanel snapshot={snapshot} />}
             </ScreenPanel>
           </section>
 
@@ -319,7 +346,9 @@ export function DataCenterScreenPage({ onExit, onOpenConsole }: DataCenterScreen
               className="screen-panel--live"
               title={t('admin.dataCenter.screen.live.title', 'Live invocation feed')}
             >
-              <LiveFeed snapshot={snapshot} />
+              {snapshot.partial && snapshot.liveTraces.length === 0
+                ? <ScreenLoading label={t('admin.dataCenter.screen.loading', 'Loading…')} />
+                : <LiveFeed snapshot={snapshot} />}
             </ScreenPanel>
 
             <ScreenPanel accent="amber" title={t('admin.dataCenter.screen.insights.title', 'Operational health')}>

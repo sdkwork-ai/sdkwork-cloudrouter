@@ -164,7 +164,6 @@ fn catalog_for_upstream_base_url(
             10,
             "standard-group",
             "standard",
-            DecimalValue::parse("1.000000").unwrap(),
             DecimalValue::parse("1.100000").unwrap(),
         )
         .with_routing_strategy(UpstreamAccountRoutingStrategy::Failover),

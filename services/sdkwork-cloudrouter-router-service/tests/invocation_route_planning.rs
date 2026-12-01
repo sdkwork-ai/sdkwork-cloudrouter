@@ -51,7 +51,6 @@ fn base_catalog_with_group_strategy(
             "standard-group",
             "standard",
             DecimalValue::parse("1.000000").unwrap(),
-            DecimalValue::parse("1.000000").unwrap(),
         )
         .with_routing_strategy(routing_strategy),
     );

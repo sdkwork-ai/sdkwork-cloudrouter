@@ -317,7 +317,6 @@ impl GatewayApiKeyManagementReadStore for TestApiKeyReadStore {
                     "enterprise",
                     "enterprise-plan",
                     DecimalValue::ONE,
-                    DecimalValue::ONE,
                 )
                 .with_name("Enterprise customers")],
                 ..Default::default()
@@ -350,7 +349,6 @@ impl GatewayApiKeyManagementReadStore for TestApiKeyReadStore {
                         "premium",
                         "premium-plan",
                         DecimalValue::ONE,
-                        DecimalValue::ONE,
                     )
                     .with_name("Premium customers"),
                 );
@@ -361,7 +359,6 @@ impl GatewayApiKeyManagementReadStore for TestApiKeyReadStore {
                         20,
                         "default",
                         "standard",
-                        DecimalValue::ONE,
                         DecimalValue::ONE,
                     )
                     .with_name("Default customers"),
@@ -442,7 +439,6 @@ impl GatewayApiKeyCommandStore for TestApiKeyCommandStore {
                 command.organization_id,
                 &command.code,
                 &command.pricing_plan_code,
-                command.cost_multiplier,
                 command.sale_multiplier,
             )
             .with_name(&command.name))

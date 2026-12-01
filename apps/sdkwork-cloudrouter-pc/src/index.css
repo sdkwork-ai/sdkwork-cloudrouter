@@ -36,6 +36,10 @@
 @source "../../../../sdkwork-ui/sdkwork-ui-pc-react/src";
 @source "../../../../sdkwork-core/sdkwork-core-pc-react/src";
 @source "../../../../sdkwork-account/apps/sdkwork-account-pc/packages/sdkwork-account-pc-wallet/src";
+/* Account Centre admin screens (wallets, ledger, reservations, adjustments,
+   billing policy) mount inside the Cloud Router admin host, so their utility
+   classes must be collected by this stylesheet. */
+@source "../../../../sdkwork-account/apps/sdkwork-account-pc/packages/sdkwork-account-pc-admin-accounts/src";
 @source "../../../../sdkwork-promotion/apps/sdkwork-promotion-pc/packages/sdkwork-promotion-pc-coupon/src";
 @source "../../../../sdkwork-membership/apps/sdkwork-membership-pc/packages/sdkwork-membership-pc-membership/src";
 @source "../../../../sdkwork-membership/apps/sdkwork-membership-pc/packages/sdkwork-membership-pc-subscription/src";
@@ -6859,14 +6863,26 @@ textarea.admin-control {
     color 150ms ease;
 }
 
-.admin-segmented__item:hover:not(:disabled):not([aria-pressed='true']) {
+.admin-segmented__item:hover:not(:disabled):not([aria-pressed='true']):not([aria-selected='true']) {
   background: var(--admin-surface-bg-hover);
   color: var(--admin-surface-text);
 }
 
-.admin-segmented__item[aria-pressed='true'] {
+/*
+ * The selected segment is expressed by `aria-pressed` (a two-state switch) or by
+ * `aria-selected` (a tablist). Both must paint the accent: an `aria-selected`
+ * segment without this rule renders as flat, unselected text, which is how the
+ * Agent management / admin-segmented tablist used to look.
+ */
+.admin-segmented__item[aria-pressed='true'],
+.admin-segmented__item[aria-selected='true'] {
   background: var(--admin-accent);
   color: #ffffff;
+}
+
+.admin-segmented__item:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--admin-accent-soft);
 }
 
 .admin-segmented__item:disabled {

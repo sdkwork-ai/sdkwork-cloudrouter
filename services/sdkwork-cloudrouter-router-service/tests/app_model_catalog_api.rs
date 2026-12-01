@@ -114,7 +114,6 @@ fn catalog() -> InMemoryPricingCatalog {
         10,
         "standard-group",
         "standard",
-        DecimalValue::parse("1.000000").unwrap(),
         DecimalValue::parse("1.100000").unwrap(),
     ));
     catalog.add_upstream_account_group(
@@ -122,7 +121,6 @@ fn catalog() -> InMemoryPricingCatalog {
             11,
             "premium-lab",
             "standard",
-            DecimalValue::parse("1.000000").unwrap(),
             DecimalValue::parse("1.100000").unwrap(),
         )
         .with_name("Premium Lab"),
@@ -612,7 +610,6 @@ async fn app_model_catalog_route_returns_public_taxonomy_and_filters_server_side
             12,
             "empty-admin-group",
             "standard",
-            DecimalValue::parse("1.000000").unwrap(),
             DecimalValue::parse("1.100000").unwrap(),
         )
         .with_name("Empty Admin Group"),

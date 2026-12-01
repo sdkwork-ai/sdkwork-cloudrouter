@@ -1992,7 +1992,7 @@ async fn postgres_default_admin_upstream_topology_complete(
                     WHERE account_group.tenant_id = $1::bigint
                       AND account_group.organization_id = $2::bigint
                       AND account_group.group_code = $3
-                      AND account_group.vendor_code = $5
+                      AND account_group.supported_vendors @> jsonb_build_array($5::text)
                       AND account_group.status = 1
                       AND account_group.deleted_at IS NULL
                 )
@@ -2002,7 +2002,7 @@ async fn postgres_default_admin_upstream_topology_complete(
             .bind(DEFAULT_IAM_ORGANIZATION_ID)
             .bind(group.group_code.as_str())
             .bind(group.resource_group_code.as_str())
-            .bind(group.vendor_code.as_deref())
+            .bind(group.vendor_code.as_deref().unwrap_or_default())
             .fetch_one(pool)
             .await?
         };
@@ -2680,6 +2680,14 @@ async fn import_postgres_default_admin_upstream_topology(
         );
         let modalities_json = serde_json::json!(&group.modalities).to_string();
         let tags_json = serde_json::json!(&group.tags).to_string();
+        // A seeded group that pins one vendor declares it as its supported set;
+        // groups without one stay unconstrained (empty array).
+        let supported_vendors_json = serde_json::json!(group
+            .vendor_code
+            .as_deref()
+            .map(|vendor| vec![vendor])
+            .unwrap_or_default())
+        .to_string();
 
         if group.is_default {
             // Clear the default flag on every other **mixed** group in the same
@@ -2715,8 +2723,8 @@ async fn import_postgres_default_admin_upstream_topology(
                 id, uuid, tenant_id, organization_id, data_scope, status, metadata,
                 group_code, group_name, group_name_i18n, description, group_type,
                 routing_strategy, fallback_mode, priority, environment,
-                pricing_plan_code, cost_multiplier, sale_multiplier,
-                billing_type, allowed_origin, vendor_code, modalities, tags,
+                pricing_plan_code, sale_multiplier,
+                billing_type, allowed_origin, supported_vendors, supported_models, modalities, tags,
                 is_default
             ) VALUES (
                 $1, $2, $3, $4, $5, 1, $6::jsonb,
@@ -2724,8 +2732,8 @@ async fn import_postgres_default_admin_upstream_topology(
                 -- `routing_strategy` is the closed enum the selector reads;
                 -- price-first is the documented default.
                 'least_cost', 'sequential', $12, 1,
-                'standard', 1.000000000000, 1.000000000000,
-                1, '[]'::jsonb, $13, $14::jsonb, $15::jsonb,
+                'standard', 1.000000000000,
+                1, '[]'::jsonb, $13::jsonb, '[]'::jsonb, $14::jsonb, $15::jsonb,
                 $16
             )
             ON CONFLICT (tenant_id, organization_id, group_code) DO UPDATE SET
@@ -2741,11 +2749,10 @@ async fn import_postgres_default_admin_upstream_topology(
                 priority = EXCLUDED.priority,
                 environment = EXCLUDED.environment,
                 pricing_plan_code = EXCLUDED.pricing_plan_code,
-                cost_multiplier = EXCLUDED.cost_multiplier,
                 sale_multiplier = EXCLUDED.sale_multiplier,
                 billing_type = EXCLUDED.billing_type,
                 allowed_origin = EXCLUDED.allowed_origin,
-                vendor_code = EXCLUDED.vendor_code,
+                supported_vendors = EXCLUDED.supported_vendors,
                 modalities = EXCLUDED.modalities,
                 tags = EXCLUDED.tags,
                 status = EXCLUDED.status,
@@ -2769,7 +2776,7 @@ async fn import_postgres_default_admin_upstream_topology(
         .bind(DEFAULT_ADMIN_DATA_SCOPE)
         .bind(&metadata)
         .bind(group.group_code.as_str())
-        .bind(group.group_name.as_str())
+        .bind(&supported_vendors_json)
         .bind(group.group_name_i18n.as_str())
         .bind(format!(
             "Default routing group authorized for {}",
@@ -2777,7 +2784,7 @@ async fn import_postgres_default_admin_upstream_topology(
         ))
         .bind(group.group_type)
         .bind(group.priority)
-        .bind(group.vendor_code.as_deref())
+        .bind(&supported_vendors_json)
         .bind(modalities_json)
         .bind(tags_json)
         .bind(group.is_default)

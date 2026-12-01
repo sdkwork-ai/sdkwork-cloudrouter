@@ -141,36 +141,31 @@ export class AdminDashboardService {
     query: DashboardDataQuery = {},
   ): Promise<DashboardDataSnapshot> {
     normalizeDashboardTrafficTimeRange(query.timeRange);
-    const result = await getCloudRouterBackendSdkClient().system.dashboard.admin.overview.retrieve();
-    const data = readRequiredRecord(result, 'Admin dashboard overview is required');
-    const activeUsers = readRequiredNonNegativeNumber(data, 'activeUsers', 'Dashboard active users are required');
-    const backendUserConsumption = readRequiredRecordArray(data, 'userConsumption', 'Dashboard userConsumption is required', 'Dashboard pie chart record is required')
-      .map(normalizePieChartData);
-    const backendMultimodal = readRequiredRecordArray(data, 'multimodal', 'Dashboard multimodal is required', 'Dashboard pie chart record is required')
-      .map(normalizePieChartData);
-    readRequiredRecordArray(data, 'traffic', 'Dashboard traffic is required', 'Dashboard traffic record is required')
-      .map(normalizeTrafficData);
-    const backendModelDistribution = readRequiredRecordArray(data, 'modelDistribution', 'Dashboard modelDistribution is required', 'Dashboard pie chart record is required')
-      .map(normalizePieChartData);
-    const recentUsage = readRequiredRecordArray(data, 'recentUsage', 'Dashboard recentUsage is required', 'Recent usage trace record is required')
-      .map(normalizeRecentUsageTrace);
-    const analytics = await fetchDailyDashboardAnalytics();
-    const userConsumption = withInitialPieChartData(backendUserConsumption, INITIAL_USER_CONSUMPTION);
-    const multimodal = withInitialPieChartData(backendMultimodal, INITIAL_MULTIMODAL_DATA);
+    // The overview and the daily analytics are two independent read models.
+    // Awaiting them one after the other made the first screen cost the sum of
+    // both round trips; they are dispatched together so it costs the slower one.
+    // Either rejection settles the snapshot immediately; the other call is a
+    // read-only GET whose result is simply discarded with the page.
+    const [overview, analytics] = await Promise.all([
+      fetchDashboardOverviewSnapshot(),
+      fetchDailyDashboardAnalytics(),
+    ]);
+    const userConsumption = withInitialPieChartData(overview.userConsumption, INITIAL_USER_CONSUMPTION);
+    const multimodal = withInitialPieChartData(overview.multimodal, INITIAL_MULTIMODAL_DATA);
     const traffic = withInitialTrafficData(analytics.traffic);
-    const modelDistribution = withInitialPieChartData(backendModelDistribution, INITIAL_MODEL_DISTRIBUTION);
+    const modelDistribution = withInitialPieChartData(overview.modelDistribution, INITIAL_MODEL_DISTRIBUTION);
     return {
-      activeUsers,
+      activeUsers: overview.activeUsers,
       summaryCards: createDashboardSummaryCards({
-        activeUsers,
+        activeUsers: overview.activeUsers,
         summary: analytics.summary,
-        multimodal: backendMultimodal,
+        multimodal: overview.multimodal,
       }, t),
       userConsumption,
       multimodal,
       traffic,
       modelDistribution,
-      recentUsage,
+      recentUsage: overview.recentUsage,
     };
   }
 
@@ -178,6 +173,39 @@ export class AdminDashboardService {
     const result = await getCloudRouterBackendSdkClient().system.installation.status.retrieve();
     return normalizeInstallationStatus(readRequiredRecord(result, 'Installation status is required'));
   }
+}
+
+interface DashboardOverviewSnapshot {
+  activeUsers: number;
+  userConsumption: PieChartData[];
+  multimodal: PieChartData[];
+  modelDistribution: PieChartData[];
+  recentUsage: RecentUsageTrace[];
+}
+
+async function fetchDashboardOverviewSnapshot(): Promise<DashboardOverviewSnapshot> {
+  const result = await getCloudRouterBackendSdkClient().system.dashboard.admin.overview.retrieve();
+  const data = readRequiredRecord(result, 'Admin dashboard overview is required');
+  // The overview traffic series is validated but not rendered: the trend chart
+  // is fed by the analytics series below. Validate the contract without
+  // materialising rows nobody displays.
+  validateTrafficRecords(data);
+  return {
+    activeUsers: readRequiredNonNegativeNumber(data, 'activeUsers', 'Dashboard active users are required'),
+    userConsumption: readRequiredRecordArray(data, 'userConsumption', 'Dashboard userConsumption is required', 'Dashboard pie chart record is required')
+      .map(normalizePieChartData),
+    multimodal: readRequiredRecordArray(data, 'multimodal', 'Dashboard multimodal is required', 'Dashboard pie chart record is required')
+      .map(normalizePieChartData),
+    modelDistribution: readRequiredRecordArray(data, 'modelDistribution', 'Dashboard modelDistribution is required', 'Dashboard pie chart record is required')
+      .map(normalizePieChartData),
+    recentUsage: readRequiredRecordArray(data, 'recentUsage', 'Dashboard recentUsage is required', 'Recent usage trace record is required')
+      .map(normalizeRecentUsageTrace),
+  };
+}
+
+function validateTrafficRecords(record: ApiRecord): void {
+  readRequiredRecordArray(record, 'traffic', 'Dashboard traffic is required', 'Dashboard traffic record is required')
+    .forEach(normalizeTrafficData);
 }
 
 async function fetchDailyDashboardAnalytics(): Promise<DashboardAnalyticsSnapshot> {

@@ -80,7 +80,6 @@ fn catalog() -> InMemoryPricingCatalog {
         "standard-group",
         "standard",
         DecimalValue::parse("1.000000").unwrap(),
-        DecimalValue::parse("1.000000").unwrap(),
     ));
     catalog.add_api_key(
         GatewayApiKey::new(API_KEY_ID, ACCOUNT_GROUP_ID, "sk-test", "hash:sk-test").with_owner(

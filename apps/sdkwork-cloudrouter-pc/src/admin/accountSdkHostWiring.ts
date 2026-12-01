@@ -35,21 +35,29 @@ export function configureCloudRouterAccountBackendSdkClient(): void {
 }
 
 /**
- * Adapts the shared backend service to the narrow surface the account admin
- * package consumes.
+ * Adapts the shared backend service to the two surfaces the account admin package
+ * consumes: `wallet` (accounts, ledger, lots, holds, adjustments, billing policies,
+ * outbox, health) and `tokenBank` (credits, debits, grants, reversals, holds,
+ * transfers).
  *
- * The generated client nests the wallet surface under `commerce`; the admin package
- * deliberately depends on a small `wallet`-shaped interface so it never imports a
- * generated transport type. Both shapes are accepted here for that reason.
+ * `@sdkwork/account-service` nests both surfaces under `commerce` — the generated
+ * client's own shape. The flat `wallet`/`tokenBank` keys are also accepted because
+ * an injected double in tests (and any future re-shape of the shared service) may
+ * expose them directly, and the host must not hard-code one internal nesting.
  */
 export function getCloudRouterAccountAdminClient(): SdkworkAccountAdminClient {
   const service = getSdkworkAccountBackendService() as unknown as {
-    commerce?: { wallet?: unknown };
+    commerce?: { wallet?: unknown; tokenBank?: unknown };
     wallet?: unknown;
+    tokenBank?: unknown;
   };
   const wallet = service.commerce?.wallet ?? service.wallet;
+  const tokenBank = service.commerce?.tokenBank ?? service.tokenBank;
   if (!wallet) {
     throw new Error('account backend service does not expose the wallet surface');
   }
-  return { wallet } as SdkworkAccountAdminClient;
+  if (!tokenBank) {
+    throw new Error('account backend service does not expose the token-bank surface');
+  }
+  return { wallet, tokenBank } as SdkworkAccountAdminClient;
 }

@@ -4333,15 +4333,11 @@ impl sdkwork_cloudrouter_router_service::ports::PricingCatalog for TestRuntimeCa
                 "standard",
                 sdkwork_cloudrouter_router_service::domain::DecimalValue::parse("1.000000")
                     .unwrap(),
-                sdkwork_cloudrouter_router_service::domain::DecimalValue::parse("1.000000")
-                    .unwrap(),
             ),
             sdkwork_cloudrouter_router_service::domain::UpstreamAccountGroup::new(
                 20,
                 "unroutable",
                 "standard",
-                sdkwork_cloudrouter_router_service::domain::DecimalValue::parse("1.000000")
-                    .unwrap(),
                 sdkwork_cloudrouter_router_service::domain::DecimalValue::parse("1.000000")
                     .unwrap(),
             ),

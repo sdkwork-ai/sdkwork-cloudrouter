@@ -1099,19 +1099,13 @@ fn parse_upstream_account_route_group_binding(
         "effective_resource_entitlements",
         index,
     )?;
-    let cost_multiplier_override = object
-        .get("costMultiplierOverride")
-        .and_then(serde_json::Value::as_str)
-        .map(DecimalValue::parse)
-        .transpose()?;
     let mut binding = UpstreamAccountGroupBinding::new_resource_scoped(
         account_group_id,
         priority,
         weight,
         api_scope,
         capabilities,
-    )
-    .with_cost_multiplier_override(cost_multiplier_override);
+    );
     if let Some(resource_entitlements) = resource_entitlements {
         binding = binding.with_resource_entitlements(resource_entitlements);
     }

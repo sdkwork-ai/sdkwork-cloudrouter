@@ -688,7 +688,6 @@ fn seed_catalog(provider_a: &str, provider_b: &str) -> InMemoryPricingCatalog {
         DEFAULT_GROUP_ID,
         DEFAULT_GROUP_CODE,
         "standard",
-        DecimalValue::parse("1.000000").unwrap(),
         DecimalValue::parse("1.100000").unwrap(),
     );
     default_group.tenant_id = TENANT_ID;

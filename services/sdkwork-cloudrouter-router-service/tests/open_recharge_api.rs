@@ -258,7 +258,6 @@ fn relay_harness_with_balance(
         10,
         "standard-group",
         "standard",
-        DecimalValue::parse("1.000000").expect("group price"),
         DecimalValue::parse("1.100000").expect("reference price"),
     ));
     catalog.add_plan(PricingPlan::new(

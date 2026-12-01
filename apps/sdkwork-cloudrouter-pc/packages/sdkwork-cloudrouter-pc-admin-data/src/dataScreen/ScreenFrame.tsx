@@ -184,3 +184,23 @@ export function ScreenMeter({
 export function ScreenEmpty({ message }: { message: string }) {
   return <div className="screen-empty">{message}</div>;
 }
+
+/**
+ * Skeleton for a panel whose source is still in flight.
+ *
+ * Tiered loading means secondary panels arrive after the wall has painted, so a
+ * panel must say "loading" instead of showing the empty state — "no data" and
+ * "not here yet" are different answers and a visitor should never confuse them.
+ */
+export function ScreenLoading({ label }: { label: string }) {
+  return (
+    <div className="screen-loading" data-screen-panel-loading role="status">
+      <span aria-hidden="true" className="screen-loading__bars">
+        <span />
+        <span />
+        <span />
+      </span>
+      <span className="screen-loading__label">{label}</span>
+    </div>
+  );
+}

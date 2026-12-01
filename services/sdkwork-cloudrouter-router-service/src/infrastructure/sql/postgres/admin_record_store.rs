@@ -46,7 +46,7 @@ const LIST_ADMIN_RECORD_LOGS: &str = r#"
         CAST(COALESCE(MAX(COALESCE(unit_size, 1000000)), 1000000) AS TEXT) AS unit_size
     FROM billable_usage
     WHERE tenant_id = $1
-      AND (COALESCE(authorization_organization_id, organization_id) = $2 OR organization_id = $2)
+      AND (COALESCE(authorization_organization_id, organization_id) = $2)
       AND NULLIF(request_id, '') IS NOT NULL
     GROUP BY tenant_id, organization_id, authorization_organization_id, request_id
 )
@@ -135,7 +135,8 @@ LEFT JOIN ai_routing_decision_log d
  AND d.request_id = t.request_id
 WHERE t.status = 1
   AND t.tenant_id = $1
-  AND (COALESCE(t.authorization_organization_id, t.organization_id) = $2 OR t.organization_id = $2)
+  AND (COALESCE(t.authorization_organization_id, t.organization_id) = $2
+       OR t.billing_organization_id = $2)
   AND t.started_at IS NOT NULL
 AND (
     $3::text IS NULL
@@ -183,6 +184,15 @@ LIMIT $10
 
 const SUMMARIZE_ADMIN_RECORD_LOGS: &str = r#"
 , scoped_traces AS (
+    -- Organization scope is the authorization organization, falling back to the
+    -- billing organization only when authorization is NULL. There used to be an
+    -- extra `OR t.organization_id = $2` disjunct, which the unresolved-request
+    -- CTE below did not share. Since `organization_id` defaults to the platform
+    -- sentinel 0, that disjunct matched every un-attributed row in the tenant, so
+    -- an operator scoped to organization 800 was shown the rows of organizations
+    -- 700 and 900. `COALESCE` alone is the correct predicate: it still resolves
+    -- rows whose authorization organization is NULL, because those fall back to
+    -- their own `organization_id`.
     SELECT t.*
     FROM ai_metering_request_trace t
     LEFT JOIN iam_user iu
@@ -190,7 +200,7 @@ const SUMMARIZE_ADMIN_RECORD_LOGS: &str = r#"
      AND iu.id = CAST(t.user_id AS TEXT)
     WHERE t.status = 1
       AND t.tenant_id = $1
-      AND (COALESCE(t.authorization_organization_id, t.organization_id) = $2 OR t.organization_id = $2)
+      AND (COALESCE(t.authorization_organization_id, t.organization_id) = $2)
       AND t.started_at IS NOT NULL
       AND t.seat_id = $4
       AND ($5::text IS NULL OR t.enterprise_order_id = $5)
@@ -224,7 +234,7 @@ const SUMMARIZE_ADMIN_RECORD_LOGS: &str = r#"
      AND t.started_at <= w.last_request_at
     WHERE t.status = 1
       AND t.tenant_id = $1
-      AND (COALESCE(t.authorization_organization_id, t.organization_id) = $2 OR t.organization_id = $2)
+      AND (COALESCE(t.authorization_organization_id, t.organization_id) = $2)
       AND COALESCE(t.seat_attribution_status, 'legacy_unresolved') <> 'resolved'
       AND ($5::text IS NULL OR t.enterprise_order_id = $5)
       AND EXISTS (
@@ -243,7 +253,7 @@ const SUMMARIZE_ADMIN_RECORD_LOGS: &str = r#"
         CAST(COALESCE(SUM(COALESCE(b.debit_points, 0)), 0) AS TEXT) AS debit_points
     FROM billable_usage b
     WHERE b.tenant_id = $1
-      AND (COALESCE(b.authorization_organization_id, b.organization_id) = $2 OR b.organization_id = $2)
+      AND (COALESCE(b.authorization_organization_id, b.organization_id) = $2)
       AND EXISTS (
           SELECT 1
           FROM scoped_traces t
@@ -261,7 +271,7 @@ const SUMMARIZE_ADMIN_RECORD_LOGS: &str = r#"
         CAST(COALESCE(SUM(COALESCE(b.customer_charge_amount, 0)), 0) AS TEXT) AS customer_charge_amount
     FROM billable_usage b
     WHERE b.tenant_id = $1
-      AND (COALESCE(b.authorization_organization_id, b.organization_id) = $2 OR b.organization_id = $2)
+      AND (COALESCE(b.authorization_organization_id, b.organization_id) = $2)
       AND EXISTS (
           SELECT 1
           FROM scoped_traces t
@@ -738,7 +748,7 @@ mod tests {
     #[test]
     fn list_logs_preserves_authorization_and_billing_org_visibility() {
         assert!(LIST_ADMIN_RECORD_LOGS.contains(
-            "(COALESCE(t.authorization_organization_id, t.organization_id) = $2 OR t.organization_id = $2)"
+            "(COALESCE(t.authorization_organization_id, t.organization_id) = $2)"
         ));
         assert!(LIST_ADMIN_RECORD_LOGS.contains("__ATTRIBUTION_PROJECTION__"));
         assert!(LIST_ADMIN_RECORD_LOGS.contains(
@@ -756,7 +766,7 @@ mod tests {
     fn summary_aggregates_usage_once_per_request_and_keeps_org_scope() {
         assert!(SUMMARIZE_ADMIN_RECORD_LOGS.contains("t.seat_id = $4"));
         assert!(SUMMARIZE_ADMIN_RECORD_LOGS.contains(
-            "(COALESCE(t.authorization_organization_id, t.organization_id) = $2 OR t.organization_id = $2)"
+            "(COALESCE(t.authorization_organization_id, t.organization_id) = $2)"
         ));
         assert!(SUMMARIZE_ADMIN_RECORD_LOGS.contains(
             "GROUP BY b.tenant_id, b.organization_id, b.authorization_organization_id, b.request_id"

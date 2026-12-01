@@ -421,7 +421,6 @@ mod tests {
             routing_strategy: UpstreamAccountRoutingStrategy::Weighted,
             fallback_mode: UpstreamAccountFallbackMode::Sequential,
             priority: 100,
-            cost_multiplier: DecimalValue::ONE,
             sale_multiplier: DecimalValue::ONE,
         }
     }

@@ -2846,10 +2846,24 @@ test("admin module registry exposes the owned commercial management centers", ()
   const adminHostSource = readPortalFile("./src/admin/cloudRouterAdminHostMount.tsx");
   const operationsMenu = findAdminModuleMenuSource(adminRegistrySource, "operations");
 
-  assert.deepEqual(findOrderedMatches(adminRegistrySource, /id:\s*'([^']+)'/g), ["home", "dataCenter", "appCenter", "membershipCenter", "communityCenter", "courseCenter", "rechargeCenter", "marketingCenter", "partnerCenter", "paymentCenter", "storageCenter", "domainCenter", "documentCenter", "operations"]);
-  assert.deepEqual(findOrderedMatches(adminRegistrySource, /moduleId:\s*'([^']+)'/g), ["home", "dataCenter", "appCenter", "membershipCenter", "communityCenter", "courseCenter", "rechargeCenter", "partnerCenter", "marketingCenter", "paymentCenter", "storageCenter", "domainCenter", "documentCenter", "operations"]);
+  // The Account Centre module inserts after the identity modules (money is
+  // attributed to IAM subjects) and before the commerce centers.
+  assert.deepEqual(findOrderedMatches(adminRegistrySource, /id:\s*'([^']+)'/g), ["home", "dataCenter", "appCenter", "accountCenter", "membershipCenter", "communityCenter", "courseCenter", "rechargeCenter", "marketingCenter", "partnerCenter", "paymentCenter", "storageCenter", "domainCenter", "documentCenter", "operations"]);
+  assert.deepEqual(findOrderedMatches(adminRegistrySource, /moduleId:\s*'([^']+)'/g), ["home", "dataCenter", "appCenter", "accountCenter", "membershipCenter", "communityCenter", "courseCenter", "rechargeCenter", "partnerCenter", "marketingCenter", "paymentCenter", "storageCenter", "domainCenter", "documentCenter", "operations"]);
   assert.doesNotMatch(operationsMenu, /\/admin\/oauth/);
-  assert.doesNotMatch(adminRegistrySource, /path:\s*'\/admin\/(catalog|orders|finance|wallet|oauth|service-providers|agents|prompts|mcp|announcement|user|organization)'/);
+  // `mcp` is a live capability module (`/admin/mcp`, `/admin/mcp/categories`), so the
+  // legacy-path guard must not treat it as a retired admin surface. Every other
+  // entry in the list is still forbidden.
+  assert.doesNotMatch(adminRegistrySource, /path:\s*'\/admin\/(catalog|orders|finance|wallet|oauth|service-providers|agents|prompts|announcement|user|organization)'/);
+  assert.doesNotMatch(
+    adminRegistrySource,
+    /path:\s*'\/admin\/mcp\/(?!categories'|:serverKey')/,
+    "only the MCP catalog and its per-server detail routes may live under /admin/mcp",
+  );
+  // The Account Centre owns `/admin/accounts`; the retired `/admin/wallet` alias
+  // must never come back as a second money surface.
+  assert.doesNotMatch(adminRegistrySource, /path:\s*'\/admin\/(wallet|billing|ledger)/);
+  assert.match(adminRegistrySource, /path:\s*'\/admin\/accounts\/overview'/);
 
   for (const pkg of [
     "@sdkwork/cloudrouter-pc-admin-catalog",

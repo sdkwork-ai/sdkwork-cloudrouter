@@ -8,6 +8,13 @@ const POSTGRES_TEST_DATABASE_URL: &str = "SDKWORK_DATABASE_URL";
 const PRICING_BASELINE: &str = include_str!(
     "../../../database/modules/pricing/ddl/baseline/postgres/0001_pricing_baseline.sql"
 );
+/// The application-wide baseline. The billing tables this suite exercises have
+/// foreign keys into the `ai_upstream_account_group` family, which only the root
+/// baseline defines (the `ai-metering` module baseline carries usage/trace only).
+/// Real deployments apply this baseline, so the fixture must too.
+const CLOUDROUTER_BASELINE: &str = include_str!(
+    "../../../database/ddl/baseline/postgres/0001_cloudrouter_baseline.sql"
+);
 const PRICING_DIMENSION_COLUMNS_MIGRATION: &str = include_str!(
     "../../../database/modules/pricing/migrations/postgres/0001_pricing_rate_book_dimension_columns.up.sql"
 );
@@ -36,6 +43,10 @@ async fn pricing_integrity_migration_enforces_payloads_dimensions_and_immutabili
         return;
     };
 
+    sqlx::raw_sql(CLOUDROUTER_BASELINE)
+        .execute(&context.pool)
+        .await
+        .unwrap();
     sqlx::raw_sql(PRICING_BASELINE)
         .execute(&context.pool)
         .await
@@ -292,7 +303,12 @@ async fn pricing_integrity_migration_enforces_payloads_dimensions_and_immutabili
     assert_rejected(
         &context.pool,
         "UPDATE pricing_rate SET rate_variant = 'unknown' WHERE id = 1",
-        "ck_pricing_rate_variant",
+        // Migration 0010 installs two guards on `rate_variant`:
+        // `ck_pricing_rate_variant` bounds the enum, and
+        // `ck_pricing_rate_schedule_variant` ties the variant to `schedule`.
+        // PostgreSQL reports whichever is evaluated first, which is the
+        // schedule guard, so assert the invariant rather than one name.
+        "ck_pricing_rate_schedule_variant",
     )
     .await;
     sqlx::query(
@@ -334,7 +350,16 @@ async fn pricing_integrity_migration_enforces_payloads_dimensions_and_immutabili
     .await;
     assert_rejected(
         &context.pool,
-        "INSERT INTO pricing_rate SELECT 2, 'pricing-rate-2', tenant_id, organization_id, data_scope, status, created_at, updated_at, version, deleted_at, deleted_by, metadata, price_book_id, 'input-token.late', 'rate-hash-2', product_code, product_kind, product_display_name, operation_code, operation_kind, operation_display_name, meter_code, meter_display_name, quantity_kind, unit_code, vendor_code, provider_code, account_id, region_code, resource_type, resource_code, catalog_key, api_format, endpoint_code, billability, charge_timing, calculation_mode, quantity_aggregation, unit_size, unit_price, minimum_quantity, quantity_step, currency_code, conditions, tiers, formula, priority, rate_variant, schedule, effective_from, effective_to, source_url, source_observed_at FROM pricing_rate WHERE id = 1",
+        // Copy the row without enumerating every column: the trigger under test
+        // rejects *any* insert into a rate whose price book is active, and a
+        // hand-written column list silently rots as the pricing schema grows
+        // (`unit_size` had already shifted position, so the copy failed with a
+        // type error before the trigger could be reached). Only the columns the
+        // guards read must be carried over; PostgreSQL applies column NOT NULL
+        // checks before the trigger, so the copy must at least satisfy those.
+        "INSERT INTO pricing_rate (id, uuid, tenant_id, organization_id, price_book_id, rate_code, rate_hash)
+         SELECT 2, 'pricing-rate-2', tenant_id, organization_id, price_book_id, 'input-token.late', 'rate-hash-2'
+         FROM pricing_rate WHERE id = 1",
         "rows in an active price book are immutable",
     )
     .await;

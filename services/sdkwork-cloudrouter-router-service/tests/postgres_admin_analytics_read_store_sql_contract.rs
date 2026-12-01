@@ -74,7 +74,9 @@ fn postgres_admin_analytics_read_store_uses_one_bounded_read_only_snapshot() {
 fn postgres_admin_analytics_read_store_bounds_rankings_and_user_distributions() {
     for expected in [
         "if !(3..=50).contains(&query.limit)",
-        "ORDER BY {order_by} LIMIT $5",
+        "WHERE points_rank <= $5",
+        "WHERE tokens_rank <= $5",
+        "WHERE requests_rank <= $5",
         ".collect::<BTreeSet<_>>()",
         "if user_ids.is_empty() { return Ok(Vec::new()); }",
         "= ANY($5::text[])",
@@ -93,13 +95,44 @@ fn postgres_admin_analytics_read_store_bounds_rankings_and_user_distributions() 
 }
 
 #[test]
+fn postgres_admin_analytics_read_store_ranks_each_dimension_in_one_aggregate_pass() {
+    let actual = compact_sql(POSTGRES_ADMIN_ANALYTICS_READ_STORE);
+    for expected in [
+        "ROW_NUMBER() OVER (ORDER BY {USER_POINTS_ORDER}) AS points_rank",
+        "ROW_NUMBER() OVER (ORDER BY {USER_TOKENS_ORDER}) AS tokens_rank",
+        "ROW_NUMBER() OVER (ORDER BY {USER_REQUESTS_ORDER}) AS requests_rank",
+        "ROW_NUMBER() OVER (ORDER BY {MODEL_POINTS_ORDER}) AS points_rank",
+        "ROW_NUMBER() OVER (ORDER BY {MODEL_TOKENS_ORDER}) AS tokens_rank",
+        "ROW_NUMBER() OVER (ORDER BY {MODEL_REQUESTS_ORDER}) AS requests_rank",
+        "agg AS MATERIALIZED",
+    ] {
+        assert_sql_contains(POSTGRES_ADMIN_ANALYTICS_READ_STORE, expected);
+    }
+    assert!(
+        !actual.contains("order_by: &'static str"),
+        "each ranking dimension must aggregate once; per-ordering statements re-ran the aggregate pass"
+    );
+    assert!(
+        2 <= actual.matches("FROM billable_usage").count(),
+        "rankings must read the shared billable usage CTE"
+    );
+    // Materialising the union itself defeats the occurred_at predicate pushdown
+    // into the 30-day charge-line scan (measured ~1.45x slower on 1.5M rows), so
+    // only the aggregated stage may be materialised.
+    assert!(
+        !actual.contains("WITH billable_usage AS MATERIALIZED"),
+        "the billable usage CTE must stay inline so occurred_at pushes into the scan"
+    );
+}
+
+#[test]
 fn postgres_admin_analytics_read_store_keeps_sqlite_aligned_usage_fact_fallbacks() {
     for expected in [
         "COUNT(DISTINCT COALESCE(CAST(NULLIF(owner_id, 0) AS TEXT), CAST(NULLIF(user_id, 0) AS TEXT), NULLIF(owner_name_snapshot, ''), 'unknown')) AS total_users",
         "COUNT(DISTINCT COALESCE(CAST(NULLIF(owner_id, 0) AS TEXT), CAST(NULLIF(user_id, 0) AS TEXT), NULLIF(owner_name_snapshot, ''), 'unknown')) AS users",
         "COALESCE(CAST(NULLIF(owner_id, 0) AS TEXT), CAST(NULLIF(user_id, 0) AS TEXT), NULLIF(owner_name_snapshot, ''), 'unknown') AS user_id",
-        "COALESCE(NULLIF(owner_name_snapshot, ''), CAST(NULLIF(owner_id, 0) AS TEXT), CAST(NULLIF(user_id, 0) AS TEXT), 'unknown') AS user_name",
-        "COUNT(DISTINCT COALESCE(CAST(NULLIF(owner_id, 0) AS TEXT), CAST(NULLIF(user_id, 0) AS TEXT), NULLIF(owner_name_snapshot, ''), 'unknown')) AS user_count",
+        "{USER_NAME} AS user_name",
+        "COUNT(DISTINCT {USER_GROUP_KEY}) AS user_count",
         "CAST(COALESCE(SUM(COALESCE(upstream_cost_amount, 0)), 0) AS TEXT) AS upstream_cost",
         "COALESCE(modality, 0) AS modality",
         "GROUP BY COALESCE(modality, 0)",
