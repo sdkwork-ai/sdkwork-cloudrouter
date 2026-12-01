@@ -36,6 +36,9 @@ pub struct InMemoryPricingCatalog {
     upstream_account_group_metric_snapshots: Vec<UpstreamAccountGroupMetricSnapshot>,
     prices: Vec<ModelPrice>,
     account_group_model_access: HashMap<i64, AccountGroupModelAccess>,
+    /// Support scopes declared per account group, mirroring the snapshot's
+    /// `supported_vendors` / `supported_models` columns.
+    support_scope_by_group: HashMap<i64, crate::domain::AccountGroupSupportScope>,
     supplier_model_access: HashMap<String, SupplierModelAccess>,
     account_model_access: HashMap<i64, AccountModelAccess>,
     supplier_default_base_urls: HashMap<String, String>,
@@ -188,6 +191,16 @@ impl InMemoryPricingCatalog {
 
     pub fn set_account_model_access(&mut self, access: AccountModelAccess) {
         self.account_model_access.insert(access.account_id, access);
+    }
+
+    /// Declares the support scope of one account group for tests that exercise
+    /// the model -> candidate-group index.
+    pub fn set_account_group_support_scope(
+        &mut self,
+        group_id: i64,
+        scope: crate::domain::AccountGroupSupportScope,
+    ) {
+        self.support_scope_by_group.insert(group_id, scope);
     }
 
     /// Stores the account-pool gate diagnosis reported by selection errors
@@ -445,6 +458,47 @@ impl UpstreamAccountRouteCatalog for InMemoryPricingCatalog {
 
     fn account_group_model_access(&self, group_id: i64) -> Option<AccountGroupModelAccess> {
         self.account_group_model_access.get(&group_id).cloned()
+    }
+
+    fn supported_group_ids_for_model(
+        &self,
+        model_keys: &[&str],
+    ) -> std::collections::BTreeSet<i64> {
+        // Delegates to the domain predicate so the in-memory catalog and the
+        // SQL indexes cannot drift: `supports()` is the single definition of
+        // what a declaration covers.
+        let mut ids = std::collections::BTreeSet::new();
+        for (group_id, scope) in &self.support_scope_by_group {
+            let matched = model_keys.iter().any(|key| {
+                let key = key.trim();
+                if key.is_empty() {
+                    return false;
+                }
+                match key.split_once('/') {
+                    Some((vendor, bare)) => scope.allows(vendor, bare),
+                    // A bare model id carries no vendor, so only a model entry
+                    // can answer for it. Falling back to the vendor list here
+                    // would let `supported_vendors: ["openai"]` serve every
+                    // OpenAI model even when `supported_models` narrowed that
+                    // vendor to one model.
+                    None => scope
+                        .models
+                        .iter()
+                        .any(|entry| scope.allows(&entry.vendor_code, key)),
+                }
+            });
+            if matched {
+                ids.insert(*group_id);
+            }
+        }
+        ids
+    }
+
+    fn account_group_support_scope(
+        &self,
+        group_id: i64,
+    ) -> Option<crate::domain::AccountGroupSupportScope> {
+        self.support_scope_by_group.get(&group_id).cloned()
     }
 
     fn supplier_model_access(&self, supplier_code: &str) -> Option<SupplierModelAccess> {

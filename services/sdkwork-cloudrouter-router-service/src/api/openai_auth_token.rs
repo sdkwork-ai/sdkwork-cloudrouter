@@ -126,22 +126,42 @@ where
             }
         }
     }
-    // Restrict one-to-many rules to groups that can actually serve this model,
-    // so a configured list is a real failover list instead of pinning a group
+    // Candidate pool: the groups that can actually serve this model, so a
+    // configured rule list is a real failover list instead of pinning a group
     // that has no account for the model.
+    //
+    // Two authorities narrow it, in this order:
+    //
+    // 1. the snapshot's support index (`supported_vendors` /
+    //    `supported_models`) — a hash lookup that turns "which pools stock this
+    //    model" into O(1) instead of a per-request rescan of every group against
+    //    every account route;
+    // 2. account reachability (`model_supported_group_ids`) — the stricter
+    //    question of whether the model can actually be served, which also covers
+    //    the model access policy.
+    //
+    // An empty result from (2) means the catalog has no usable route for this
+    // model at all; falling through to the account default lets the route
+    // planner report the precise model-route gap instead of masking it as
+    // "no default group".
     let model_support = requested_model.and_then(|model| {
         let found = crate::application::resolve_catalog_model(catalog, model)?;
-        let ids = crate::application::model_supported_group_ids(
+        let reachable = crate::application::model_supported_group_ids(
             catalog,
             &found,
             identity.tenant_id,
             identity.organization_id,
         );
-        // An empty set means the catalog has no route for this model at all.
-        // Keep the previous behaviour there (fall through to the account
-        // default so the route planner can report the precise model-route gap)
-        // instead of masking it as "no default group".
-        (!ids.is_empty()).then_some(ids)
+        if reachable.is_empty() {
+            return None;
+        }
+        Some(
+            crate::application::narrow_candidates_to_declared_support(
+                catalog,
+                &found,
+                reachable,
+            ),
+        )
     });
     let Some(selection) = crate::domain::select_session_account_group_with_user_routing_and_support(
         &groups,

@@ -769,6 +769,64 @@ where
 }
 
 /// True when the group's model access policy forbids `model`.
+/// Narrows a reachable-group set to the groups that actually **declare support**
+/// for `model`.
+///
+/// This is the routing hot path's first stage. `candidates` is what account
+/// reachability already proved; the support index answers the cheaper, earlier
+/// question of which pools stock the model at all, so the selector stops
+/// considering pools that would only fail later against account routes.
+///
+/// Two deliberate properties:
+///
+/// * when **no** group declares support for the model, the input is returned
+///   unchanged. An unconfigured deployment (or a model nobody has claimed yet)
+///   must keep routing exactly as it did before support scopes existed — the
+///   declaration narrows, it never becomes a requirement;
+/// * the result is intersected, never widened: a group that declares support but
+///   cannot actually reach the model is still excluded.
+pub fn narrow_candidates_to_declared_support<C>(
+    catalog: &C,
+    model: &AiModel,
+    candidates: Vec<i64>,
+) -> Vec<i64>
+where
+    C: UpstreamAccountRouteCatalog + ?Sized,
+{
+    let keys = [model.model.trim(), model.catalog_key.trim()]
+        .into_iter()
+        .filter(|key| !key.is_empty())
+        .collect::<Vec<_>>();
+    let declared = catalog.supported_group_ids_for_model(&keys);
+    // Fall back only when **no group anywhere** declares a support scope for
+    // this model. Distinguish that from "the declaring groups simply are not in
+    // this candidate list": consulting the per-group scopes keeps a narrowed
+    // vendor honest, because a group that declared `openai` but listed only
+    // `gpt-4o` must not serve `gpt-4o-mini` merely because no other group
+    // matched.
+    if declared.is_empty() && !any_candidate_declares_support(catalog, &candidates, &keys) {
+        return candidates;
+    }
+    candidates
+        .into_iter()
+        .filter(|group_id| declared.contains(group_id))
+        .collect()
+}
+
+/// True when any candidate group carries a non-unconstrained support scope that
+/// was consulted for `keys`. Used only to tell "nobody configured support
+/// ranges" apart from "the declaring groups are not candidates here".
+fn any_candidate_declares_support<C>(catalog: &C, candidates: &[i64], keys: &[&str]) -> bool
+where
+    C: UpstreamAccountRouteCatalog + ?Sized,
+{
+    let _ = keys;
+    candidates.iter().any(|group_id| {
+        catalog
+            .account_group_support_scope(*group_id)
+            .is_some_and(|scope| !scope.is_unconstrained())
+    })
+}
 pub fn group_model_access_forbids(
     access: Option<&AccountGroupModelAccess>,
     model: &AiModel,
@@ -797,9 +855,9 @@ pub fn scope_serves_modality(
 mod tests {
     use super::*;
     use crate::domain::{
-        AccountGroupModalityScope, DecimalValue, ModelVendor, ModelVendorDefinition,
-        UpstreamAccountGroup, UpstreamAccountGroupBinding, UpstreamAccountRoutingStrategy,
-        UpstreamResourceEntitlement,
+        AccountGroupModalityScope, AccountGroupSupportScope, DecimalValue, ModelVendor,
+        ModelVendorDefinition, SupportedModelEntry, UpstreamAccountGroup,
+        UpstreamAccountGroupBinding, UpstreamAccountRoutingStrategy, UpstreamResourceEntitlement,
     };
     use crate::infrastructure::InMemoryPricingCatalog;
 
@@ -820,7 +878,6 @@ mod tests {
             routing_strategy: UpstreamAccountRoutingStrategy::LeastCost,
             fallback_mode: crate::domain::UpstreamAccountFallbackMode::Sequential,
             priority: 100,
-            cost_multiplier: DecimalValue::ONE,
             sale_multiplier: DecimalValue::ONE,
         }
     }
@@ -954,5 +1011,78 @@ mod tests {
         assert!(groups
             .iter()
             .any(|group| group.group_id == 20 && group.selected));
+    }
+
+    #[test]
+    fn declared_support_narrows_the_candidate_pool() {
+        let mut catalog = InMemoryPricingCatalog::default();
+        catalog.set_account_group_support_scope(
+            10,
+            AccountGroupSupportScope::new(&["openai"], Vec::new()),
+        );
+        catalog.set_account_group_support_scope(
+            20,
+            AccountGroupSupportScope::new(
+                &[],
+                vec![SupportedModelEntry::new("openai", vec!["gpt-4.1".to_owned()])],
+            ),
+        );
+        let model = AiModel::new("gpt-4o", "GPT-4o", "openai", vec!["chat"]);
+        assert_eq!(
+            vec![10],
+            narrow_candidates_to_declared_support(&catalog, &model, vec![10, 20]),
+            "group 10 declares the whole vendor, group 20 declares a different model"
+        );
+    }
+
+    #[test]
+    fn an_unconfigured_catalog_keeps_every_candidate() {
+        // No group declares anything, so the declaration must not act as a
+        // requirement: routing keeps every group account reachability found.
+        let catalog = InMemoryPricingCatalog::default();
+        let model = AiModel::new("gpt-4o", "GPT-4o", "openai", vec!["chat"]);
+        assert_eq!(
+            vec![10, 20, 30],
+            narrow_candidates_to_declared_support(&catalog, &model, vec![10, 20, 30])
+        );
+    }
+
+    #[test]
+    fn declared_support_never_widens_the_reachable_set() {
+        // Only group 99 declares the model. Reachability passed group 10 to us,
+        // and 10 does not declare it, so the intersection is empty — the
+        // declaration excluded the group, but never added 99.
+        let mut catalog = InMemoryPricingCatalog::default();
+        catalog.set_account_group_support_scope(
+            99,
+            AccountGroupSupportScope::new(&["openai"], Vec::new()),
+        );
+        let model = AiModel::new("gpt-4o", "GPT-4o", "openai", vec!["chat"]);
+        assert!(
+            narrow_candidates_to_declared_support(&catalog, &model, vec![10]).is_empty(),
+            "a declaring group that is not reachable must not be added to the pool"
+        );
+    }
+
+    #[test]
+    fn narrow_model_declaration_excludes_the_rest_of_the_vendor() {
+        let mut catalog = InMemoryPricingCatalog::default();
+        catalog.set_account_group_support_scope(
+            10,
+            AccountGroupSupportScope::new(
+                &["openai"],
+                vec![SupportedModelEntry::new("openai", vec!["gpt-4o".to_owned()])],
+            ),
+        );
+        let matched = AiModel::new("gpt-4o", "GPT-4o", "openai", vec!["chat"]);
+        let other = AiModel::new("gpt-4o-mini", "GPT-4o mini", "openai", vec!["chat"]);
+        assert_eq!(
+            vec![10],
+            narrow_candidates_to_declared_support(&catalog, &matched, vec![10])
+        );
+        assert!(
+            narrow_candidates_to_declared_support(&catalog, &other, vec![10]).is_empty(),
+            "a model entry that lists one model must not leak the vendor's other models"
+        );
     }
 }
