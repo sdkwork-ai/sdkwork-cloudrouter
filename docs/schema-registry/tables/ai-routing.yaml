@@ -490,7 +490,6 @@ tables:
   check_constraints:
   - name: ck_ai_upstream_account_group_member_non_negative_weighting
     expression: priority >= 0 AND routing_weight >= 0
-      AND (cost_multiplier_override IS NULL OR cost_multiplier_override > 0)
   - name: ck_ai_upstream_account_group_member_effective_interval
     expression: effective_to IS NULL OR effective_from IS NULL OR effective_to > effective_from
   indexes:
