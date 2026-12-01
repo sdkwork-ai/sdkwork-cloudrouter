@@ -292,7 +292,6 @@ mod list_group_scoped_vendors_tests {
             10,
             "standard-group",
             "standard",
-            DecimalValue::parse("1.000000").unwrap(),
             DecimalValue::parse("1.100000").unwrap(),
         ));
         catalog.add_upstream_account_route(

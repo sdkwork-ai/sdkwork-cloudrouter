@@ -256,7 +256,6 @@ mod tests {
                 code,
                 "standard",
                 DecimalValue::ONE,
-                DecimalValue::ONE,
             );
             group.is_default = true;
             catalog.add_upstream_account_group(group);

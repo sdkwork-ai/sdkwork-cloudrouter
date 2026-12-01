@@ -1,4 +1,5 @@
 mod account_group_routing;
+mod account_group_support;
 mod async_usage_task;
 mod billing_owner;
 mod model_group;
@@ -17,6 +18,7 @@ pub use account_group_routing::{
     AccountGroupRouteScope, SessionAccountGroupRoutingSelection, UserAccountGroupRoute,
     ACCOUNT_GROUP_ROUTING_HEADER, ACCOUNT_GROUP_ROUTING_HEADER_MAX_LEN,
 };
+pub use account_group_support::{AccountGroupSupportScope, SupportedModelEntry};
 
 pub use async_usage_task::{
     AsyncUsageTask, AsyncUsageTaskKind, AsyncUsageTaskStatus, NewAsyncUsageTask,

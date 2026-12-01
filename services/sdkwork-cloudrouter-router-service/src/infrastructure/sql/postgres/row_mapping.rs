@@ -201,8 +201,9 @@ pub async fn load_upstream_account_groups(
             routing_strategy: row.try_get("routing_strategy")?,
             fallback_mode: row.try_get("fallback_mode")?,
             priority: row.try_get("priority")?,
-            cost_multiplier: row.try_get("cost_multiplier")?,
             sale_multiplier: row.try_get("sale_multiplier")?,
+            supported_vendors_json: row.try_get("supported_vendors")?,
+            supported_models_json: row.try_get("supported_models")?,
             model_blacklist_json: row.try_get("model_blacklist")?,
             model_whitelist_json: row.try_get("model_whitelist")?,
         })

@@ -272,6 +272,40 @@ pub trait UpstreamAccountRouteCatalog: PricingCatalog + PricingDefaultRegionProv
         Vec::new()
     }
 
+    /// Ids of the account groups that **declare support** for any of
+    /// `model_keys` (a request's bare model id and/or catalog key spellings).
+    ///
+    /// This is the routing hot path's candidate pool: a group that does not
+    /// declare the model is simply not a place this request can be served, so
+    /// the selector narrows to these groups before touching account routes.
+    ///
+    /// An **empty** result means "no group declares anything for this model" —
+    /// callers must treat that as "unconstrained" and fall back to the previous
+    /// behaviour instead of failing. A deployment that never configured support
+    /// ranges therefore routes exactly as it did before the feature existed.
+    ///
+    /// This is a supply declaration, not access control: exclusion here never
+    /// produces a `ModelForbidden`. The model blacklist/whitelist still decides
+    /// rejection once a group is chosen.
+    fn supported_group_ids_for_model(&self, model_keys: &[&str]) -> std::collections::BTreeSet<i64> {
+        let _ = model_keys;
+        std::collections::BTreeSet::new()
+    }
+
+    /// The support scope an account group declares, or `None` when this catalog
+    /// does not carry support scopes at all.
+    ///
+    /// Catalogs that return `None` are treated as "every group is
+    /// unconstrained", which preserves the pre-feature behaviour for in-memory
+    /// test catalogs and compatibility wrappers.
+    fn account_group_support_scope(
+        &self,
+        group_id: i64,
+    ) -> Option<crate::domain::AccountGroupSupportScope> {
+        let _ = group_id;
+        None
+    }
+
     /// Returns the per-gate account-pool diagnosis captured while loading the
     /// snapshot when zero upstream account routes were loaded, so selection
     /// errors can state exactly which configuration gate blocks the pool.

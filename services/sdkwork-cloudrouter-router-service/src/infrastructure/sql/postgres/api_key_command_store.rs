@@ -346,10 +346,6 @@ fn upstream_account_group_from_row(
         &row.try_get::<String, _>("pricing_plan_code")
             .map_err(row_error)?,
         crate::domain::DecimalValue::parse(
-            &row.try_get::<String, _>("cost_multiplier")
-                .map_err(row_error)?,
-        )?,
-        crate::domain::DecimalValue::parse(
             &row.try_get::<String, _>("sale_multiplier")
                 .map_err(row_error)?,
         )?,

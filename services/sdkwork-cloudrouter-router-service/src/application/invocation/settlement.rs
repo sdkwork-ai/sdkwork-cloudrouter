@@ -625,7 +625,6 @@ fn pricing_snapshot(
             "saleMultiplier": quote.sale_multiplier.as_str(),
             "referenceMultiplier": quote.reference_multiplier.as_str(),
             "accountContractCostMultiplier": quote.account_contract_cost_multiplier.as_deref(),
-            "accountGroupCostMultiplier": quote.account_group_cost_multiplier.as_deref(),
             "procurementCostMultiplier": quote.procurement_cost_multiplier.as_deref()
         }
     })
@@ -688,7 +687,6 @@ fn adapter_usage_pricing_snapshot(
             "sale": quote.sale_multiplier.as_str(),
             "reference": quote.reference_multiplier.as_str(),
             "accountContractCost": quote.account_contract_cost_multiplier.as_deref(),
-            "accountGroupCost": quote.account_group_cost_multiplier.as_deref(),
             "procurementCost": quote.procurement_cost_multiplier.as_deref()
         },
         "unitPrice": {

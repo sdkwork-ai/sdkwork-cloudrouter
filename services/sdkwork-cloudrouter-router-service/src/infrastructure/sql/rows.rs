@@ -616,8 +616,11 @@ pub struct UpstreamAccountGroupRow {
     pub routing_strategy: String,
     pub fallback_mode: String,
     pub priority: i32,
-    pub cost_multiplier: String,
     pub sale_multiplier: String,
+    /// `ai_upstream_account_group.supported_vendors` as the raw JSON text.
+    pub supported_vendors_json: String,
+    /// `ai_upstream_account_group.supported_models` as the raw JSON text.
+    pub supported_models_json: String,
     pub model_blacklist_json: String,
     pub model_whitelist_json: String,
 }
@@ -643,6 +646,41 @@ impl UpstreamAccountGroupRow {
             },
             modalities,
         )
+    }
+
+    /// The support scope declared by the row.
+    ///
+    /// Malformed payloads degrade to "unconstrained" with a warning instead of
+    /// failing the whole catalog load: the columns are operator-authored JSON,
+    /// and one bad group must not take every account pool offline. Degrading
+    /// widens the group back to the fallback path, which is the safe direction.
+    pub fn support_scope(&self) -> crate::domain::AccountGroupSupportScope {
+        let vendors = match serde_json::from_str::<Vec<String>>(&self.supported_vendors_json) {
+            Ok(values) => values,
+            Err(error) => {
+                tracing::warn!(
+                    account_group_code = %self.code,
+                    %error,
+                    "account group supported_vendors is malformed; degrading to an unconstrained scope"
+                );
+                return crate::domain::AccountGroupSupportScope::unconstrained();
+            }
+        };
+        let models = match serde_json::from_str::<Vec<crate::domain::SupportedModelEntry>>(
+            &self.supported_models_json,
+        ) {
+            Ok(entries) => entries,
+            Err(error) => {
+                tracing::warn!(
+                    account_group_code = %self.code,
+                    %error,
+                    "account group supported_models is malformed; degrading to an unconstrained scope"
+                );
+                return crate::domain::AccountGroupSupportScope::unconstrained();
+            }
+        };
+        let vendor_refs = vendors.iter().map(String::as_str).collect::<Vec<_>>();
+        crate::domain::AccountGroupSupportScope::new(&vendor_refs, models)
     }
 }
 
@@ -834,7 +872,6 @@ impl UpstreamAccountGroupRow {
                 &self.fallback_mode,
             )?,
             priority: self.priority.max(0),
-            cost_multiplier: DecimalValue::parse(&self.cost_multiplier)?,
             sale_multiplier: DecimalValue::parse(&self.sale_multiplier)?,
         })
     }

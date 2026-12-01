@@ -60,12 +60,6 @@ pub(crate) fn plan_upstream_account_routes(
 }
 
 fn validate_group_multipliers(group: &UpstreamAccountGroup) -> DomainResult<()> {
-    if group.cost_multiplier <= DecimalValue::ZERO {
-        return Err(DomainError::new(format!(
-            "upstream account group {} cost multiplier must be positive",
-            group.id
-        )));
-    }
     if group.sale_multiplier <= DecimalValue::ZERO {
         return Err(DomainError::new(format!(
             "upstream account group {} sale multiplier must be positive",
@@ -123,16 +117,11 @@ fn build_account_candidate(
             "upstream account {account_id} contract cost multiplier must be positive"
         )));
     }
-    let member_cost_multiplier = binding
-        .cost_multiplier_override
-        .unwrap_or(group.cost_multiplier);
-    if member_cost_multiplier <= DecimalValue::ZERO {
-        return Err(DomainError::new(format!(
-            "upstream account group member for account {account_id} cost multiplier must be positive"
-        )));
-    }
-    let effective_cost_multiplier =
-        contract_cost_multiplier.checked_multiply(member_cost_multiplier)?;
+    // Procurement cost is the account's contract price and nothing else: the
+    // group sells, the account buys. Multiplying a member/group factor here is
+    // what used to make one account's buying price depend on which group it was
+    // routed through.
+    let effective_cost_multiplier = contract_cost_multiplier;
     let last_latency_ms = routes
         .iter()
         .filter_map(|route| route.last_latency_ms)
@@ -574,7 +563,6 @@ mod tests {
             GROUP_ID,
             "group-1",
             "standard",
-            decimal("1.000000"),
             decimal("1.100000"),
         )
         .with_routing_strategy(strategy)

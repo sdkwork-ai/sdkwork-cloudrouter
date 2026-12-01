@@ -759,9 +759,6 @@ pub(super) fn quote_from_resolution(
         account_contract_cost_multiplier: resolved
             .account_contract_cost_multiplier
             .map(|value| value.to_fixed_string(6)),
-        account_group_cost_multiplier: resolved
-            .account_group_cost_multiplier
-            .map(|value| value.to_fixed_string(6)),
         procurement_cost_multiplier: resolved
             .procurement_cost_multiplier
             .map(|value| value.to_fixed_string(6)),
@@ -1829,7 +1826,6 @@ mod tests {
             raw_upstream_cost_unit_price: Some(price.clone()),
             procurement_cost_unit_price: Some(price.clone()),
             account_contract_cost_multiplier: Some("1.000000".to_owned()),
-            account_group_cost_multiplier: Some("1.000000".to_owned()),
             procurement_cost_multiplier: Some("1.000000".to_owned()),
             customer_charge_before_sale_multiplier: price.clone(),
             customer_charge_unit_price: price,

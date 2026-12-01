@@ -1588,9 +1588,6 @@ fn adapter_usage_pricing_snapshot(input: AdapterUsagePricingSnapshotInput<'_>) -
             "accountContractCost": price
                 .account_contract_cost_multiplier
                 .map(|multiplier| multiplier.to_fixed_string(6)),
-            "accountGroupCost": price
-                .account_group_cost_multiplier
-                .map(|multiplier| multiplier.to_fixed_string(6)),
             "procurementCost": price
                 .procurement_cost_multiplier
                 .map(|multiplier| multiplier.to_fixed_string(6))

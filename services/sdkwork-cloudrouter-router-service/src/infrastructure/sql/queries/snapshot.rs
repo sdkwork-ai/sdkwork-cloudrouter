@@ -1087,8 +1087,9 @@ SELECT
     account_group.routing_strategy,
     account_group.fallback_mode,
     account_group.priority,
-    account_group.cost_multiplier::text AS cost_multiplier,
     account_group.sale_multiplier::text AS sale_multiplier,
+    COALESCE(account_group.supported_vendors::text, '[]') AS supported_vendors,
+    COALESCE(account_group.supported_models::text, '[]') AS supported_models,
     COALESCE((
         SELECT jsonb_agg(jsonb_build_object('vendorCode', policy.vendor_code, 'models', model_access_models.model_patterns) ORDER BY policy.priority ASC, policy.id ASC)
         FROM ai_model_access_policy policy

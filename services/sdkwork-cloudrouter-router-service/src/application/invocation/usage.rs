@@ -171,7 +171,6 @@ pub struct InvocationPricingQuote {
     pub raw_upstream_cost_unit_price: Option<Money>,
     pub procurement_cost_unit_price: Option<Money>,
     pub account_contract_cost_multiplier: Option<String>,
-    pub account_group_cost_multiplier: Option<String>,
     pub procurement_cost_multiplier: Option<String>,
     pub customer_charge_before_sale_multiplier: Money,
     pub customer_charge_unit_price: Money,

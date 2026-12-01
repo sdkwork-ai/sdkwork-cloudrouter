@@ -147,6 +147,22 @@ pub struct SqlPricingCatalogSnapshot {
     /// Modality scope (`group_type` / `modalities`) per account group id, used
     /// by session (auth-token) default-group selection.
     group_modality_scopes: HashMap<i64, crate::domain::AccountGroupModalityScope>,
+    /// Support scope (`supported_vendors` / `supported_models`) declared by each
+    /// account group. Unconstrained groups are stored too, so callers can tell
+    /// "declares nothing" from "group absent".
+    support_scope_by_group: HashMap<i64, crate::domain::AccountGroupSupportScope>,
+    /// Model spelling (lowercase bare model id **and** `vendor/model` catalog
+    /// key) → groups declaring support for it. Built once so the routing hot
+    /// path turns "which pools can serve this model" into a hash lookup
+    /// instead of rescanning every group against every account route.
+    ///
+    /// Entries whose model list is empty (whole-vendor declaration) are
+    /// deliberately **not** expanded here: expanding them would index every
+    /// catalog model against those groups and make the index as large as the
+    /// catalog itself. They are covered by `supported_groups_by_vendor`.
+    supported_groups_by_model: HashMap<String, BTreeSet<i64>>,
+    /// Vendor code (lowercase) → groups declaring support for it.
+    supported_groups_by_vendor: HashMap<String, BTreeSet<i64>>,
     api_keys: Vec<GatewayApiKey>,
     access_policies: Vec<GatewayAccessPolicy>,
     quota_policies: Vec<QuotaPolicy>,
@@ -381,6 +397,51 @@ fn index_video_pricing_tiers(
 /// 只取条件维度为 `tier_code` 的费率，且只取 `eq` 之外的比较符也一起收进来
 /// （目录目前全是 `eq`）：这个索引的用途是"目录在这个计量单位上到底按哪些档位
 /// 报价"，不是"某个请求会命中哪条费率"，所以条件操作符不影响取值集合。
+/// Builds the model → account-group and vendor → account-group indexes from the
+/// support scopes declared in the snapshot.
+///
+/// Each declared model is indexed under both spellings a request can arrive as:
+/// the bare model id (`gpt-4o`) and the canonical catalog key
+/// (`openai/gpt-4o`). Indexing both is what lets the routing hot path resolve a
+/// candidate pool with one lookup regardless of how the caller spelled the
+/// model.
+///
+/// Whole-vendor entries (`models: []`) only feed the vendor index — see the
+/// field docs on [`SqlPricingCatalogSnapshot::supported_groups_by_model`] for
+/// why expanding them would be wrong.
+fn index_account_group_support(
+    scopes: &HashMap<i64, crate::domain::AccountGroupSupportScope>,
+) -> (
+    HashMap<String, BTreeSet<i64>>,
+    HashMap<String, BTreeSet<i64>>,
+) {
+    let mut by_model: HashMap<String, BTreeSet<i64>> = HashMap::new();
+    let mut by_vendor: HashMap<String, BTreeSet<i64>> = HashMap::new();
+    for (group_id, scope) in scopes {
+        for vendor in &scope.vendors {
+            by_vendor.entry(vendor.clone()).or_default().insert(*group_id);
+        }
+        for entry in &scope.models {
+            by_vendor
+                .entry(entry.vendor_code.clone())
+                .or_default()
+                .insert(*group_id);
+            for model in &entry.models {
+                let model = model.trim().to_ascii_lowercase();
+                if model.is_empty() {
+                    continue;
+                }
+                by_model.entry(model.clone()).or_default().insert(*group_id);
+                by_model
+                    .entry(format!("{}/{}", entry.vendor_code, model))
+                    .or_default()
+                    .insert(*group_id);
+            }
+        }
+    }
+    (by_model, by_vendor)
+}
+
 fn index_priced_video_tier_codes(
     prices: &[ScopedModelPrice],
 ) -> HashMap<(String, String), BTreeSet<String>> {
@@ -704,10 +765,15 @@ impl SqlPricingCatalogSnapshot {
         let model_keys_by_endpoint_code = index_model_keys_by_endpoint(&rows.model_api_endpoints);
         let mut group_modality_scopes = HashMap::with_capacity(rows.upstream_account_groups.len());
         let mut upstream_account_groups = Vec::with_capacity(rows.upstream_account_groups.len());
+        let mut support_scope_by_group =
+            HashMap::with_capacity(rows.upstream_account_groups.len());
         for row in rows.upstream_account_groups {
             group_modality_scopes.insert(row.id, row.modality_scope());
+            support_scope_by_group.insert(row.id, row.support_scope());
             upstream_account_groups.push(row.try_into_domain()?);
         }
+        let (supported_groups_by_model, supported_groups_by_vendor) =
+            index_account_group_support(&support_scope_by_group);
         // One corrupt rule must not fail the whole catalog: an unknown scope or
         // an out-of-scope row is dropped and routing falls back to the account
         // default, exactly as before the table existed.
@@ -743,6 +809,9 @@ impl SqlPricingCatalogSnapshot {
             upstream_account_groups,
             user_account_group_routes,
             group_modality_scopes,
+            support_scope_by_group,
+            supported_groups_by_model,
+            supported_groups_by_vendor,
             api_keys: map_rows(rows.api_keys, GatewayApiKeyRow::try_into_domain)?,
             access_policies: map_rows(
                 rows.access_policies,
@@ -1069,6 +1138,18 @@ impl UpstreamAccountRouteCatalog for RefreshableSqlPricingCatalog {
 
     fn account_group_model_access(&self, group_id: i64) -> Option<AccountGroupModelAccess> {
         self.current_snapshot().account_group_model_access(group_id)
+    }
+
+    fn supported_group_ids_for_model(&self, model_keys: &[&str]) -> BTreeSet<i64> {
+        self.current_snapshot()
+            .supported_group_ids_for_model(model_keys)
+    }
+
+    fn account_group_support_scope(
+        &self,
+        group_id: i64,
+    ) -> Option<crate::domain::AccountGroupSupportScope> {
+        self.current_snapshot().account_group_support_scope(group_id)
     }
 
     fn supplier_model_access(&self, supplier_code: &str) -> Option<SupplierModelAccess> {
@@ -1675,6 +1756,27 @@ impl UpstreamAccountRouteCatalog for SqlPricingCatalogSnapshot {
         self.account_group_model_access_by_id
             .get(&group_id)
             .cloned()
+    }
+
+    fn supported_group_ids_for_model(&self, model_keys: &[&str]) -> BTreeSet<i64> {
+        let mut ids: BTreeSet<i64> = BTreeSet::new();
+        for key in model_keys {
+            let key = key.trim().to_ascii_lowercase();
+            if key.is_empty() {
+                continue;
+            }
+            if let Some(groups) = self.supported_groups_by_model.get(&key) {
+                ids.extend(groups.iter().copied());
+            }
+        }
+        ids
+    }
+
+    fn account_group_support_scope(
+        &self,
+        group_id: i64,
+    ) -> Option<crate::domain::AccountGroupSupportScope> {
+        self.support_scope_by_group.get(&group_id).cloned()
     }
 
     fn supplier_model_access(&self, supplier_code: &str) -> Option<SupplierModelAccess> {
