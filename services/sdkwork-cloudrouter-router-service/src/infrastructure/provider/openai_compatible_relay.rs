@@ -68,6 +68,13 @@ pub const DEFAULT_PROVIDER_RESPONSE_MAX_BYTES: u64 = 64 * 1024 * 1024;
 /// Streaming responses are relayed incrementally and do not use this buffer.
 pub const MAX_PROVIDER_RESPONSE_MAX_BYTES: u64 = 256 * 1024 * 1024;
 const UPSTREAM_VERIFICATION_RESPONSE_MAX_BYTES: usize = 1024 * 1024;
+/// Cap on the provider's non-2xx error payload that a streamed chat call reads
+/// back for diagnostics.
+///
+/// A vendor rejection is a small JSON document describing the bad field, not a
+/// generated stream, so 64 KiB is far above any real answer while still
+/// bounding what an unexpected or hostile upstream can make us buffer.
+const STREAM_ERROR_BODY_LIMIT_BYTES: usize = 64 * 1024;
 /// The only provider status that may be replayed for a non-idempotent POST.
 ///
 /// A rate-limit rejection is decided before the provider starts generating, so
@@ -1621,6 +1628,57 @@ async fn send_chat_completion_stream_with_runtime(
         content_type = content_type.as_deref().unwrap_or(""),
         "upstream OpenAI-compatible chat stream response received"
     );
+    // A non-2xx answer is a small JSON error document, never an event stream,
+    // so it can be drained here without disturbing the success path. The
+    // vendor's `error.message` is the only place that names the offending
+    // request field ("messages[3].content must be...", "invalid model", ...),
+    // and it was previously dropped: the caller saw a bare
+    // `400 provider_http_400 / upstream invocation failed`, and the request
+    // log carried no reason at all. Capture and log it at the boundary where
+    // the bytes still exist.
+    let mut error_body_bytes = None;
+    if status_code >= 400 {
+        let collected = axum::body::to_bytes(
+            Body::new(response.into_body()),
+            STREAM_ERROR_BODY_LIMIT_BYTES,
+        )
+        .await
+        .map(|bytes| bytes.to_vec());
+        match collected {
+            Ok(bytes) => {
+                let reason = String::from_utf8_lossy(&bytes);
+                let redacted = crate::redaction::redact_sensitive_tokens(reason.trim());
+                tracing::warn!(
+                    supplier_code = %request.supplier_code,
+                    provider_account_id = request.provider_account_id,
+                    status_code,
+                    body_bytes = bytes.len(),
+                    provider_error = %redacted.chars().take(1024).collect::<String>(),
+                    "upstream provider rejected the chat stream request"
+                );
+                error_body_bytes = Some(bytes);
+            }
+            Err(error) => {
+                tracing::warn!(
+                    supplier_code = %request.supplier_code,
+                    provider_account_id = request.provider_account_id,
+                    status_code,
+                    error = %error,
+                    "failed to read the upstream provider error body"
+                );
+            }
+        }
+        return Ok(ChatCompletionStreamRelayResponse::new(
+            status_code,
+            content_type,
+            Body::new(PermitHoldingBody::new(
+                Full::new(Bytes::from_static(b"")),
+                dispatch_permit,
+            )),
+        )
+        .with_headers(headers)
+        .with_error_body_bytes(error_body_bytes));
+    }
     // The header timeout above bounds only header arrival; the stream body
     // itself must carry total/idle deadlines or a stalled provider pins the
     // client and upstream connections indefinitely.

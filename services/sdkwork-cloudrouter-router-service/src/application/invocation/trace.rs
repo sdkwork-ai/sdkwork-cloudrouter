@@ -200,8 +200,7 @@ mod tests {
         let mut invocation = test_invocation();
         invocation.telemetry.provider_error_code = Some("provider_http_400".to_owned());
         invocation.telemetry.error_type = Some("invalid_request_error".to_owned());
-        invocation.telemetry.error_message_masked =
-            provider_message.map(str::to_owned);
+        invocation.telemetry.error_message_masked = provider_message.map(str::to_owned);
         invocation
             .routing
             .attempted_routes
@@ -248,8 +247,7 @@ mod tests {
     /// message fills the gap instead of leaving the trace undiagnosable.
     #[test]
     fn attempt_message_fills_a_missing_upstream_message() {
-        let mut invocation =
-            invocation_with_upstream_400(None, "provider returned status 400");
+        let mut invocation = invocation_with_upstream_400(None, "provider returned status 400");
 
         update_trace_from_invocation(&mut invocation, None);
 
@@ -272,7 +270,7 @@ mod tests {
             "provider returned status 400",
         );
         let error = InvocationError::new(
-            crate::application::invocation::InvocationErrorKind::Billing,
+            crate::application::invocation::InvocationErrorKind::BillingUnavailable,
             "settlement did not produce a billable amount",
         );
 

@@ -1159,13 +1159,27 @@ where
     if !status.is_success() {
         let retryable =
             route_http_status_is_retryable(route, default_retry_policy, response.status_code);
+        // Prefer the vendor's own rejection message. A bare
+        // "provider stream relay returned HTTP 400" describes a transport fact
+        // and sends every investigation at the wrong layer; the JSON error body
+        // names the field the vendor actually refused.
+        let provider_error_body = response
+            .error_body_bytes
+            .as_deref()
+            .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(bytes).ok())
+            .unwrap_or(serde_json::Value::Null);
+        let fallback_reason = format!(
+            "provider stream relay returned HTTP {}",
+            response.status_code
+        );
+        let error_code = provider_error_code_from_body(&provider_error_body, &fallback_reason);
+        let error_type = provider_error_type_from_body(&provider_error_body, response.status_code);
+        let error_message =
+            provider_error_message_from_body(&provider_error_body, &fallback_reason);
         let fault = OpenAiInvocationFault::relay_http_status(
             response.status_code,
             retryable,
-            format!(
-                "provider stream relay returned HTTP {}",
-                response.status_code
-            ),
+            error_message.clone(),
         )
         .with_latency_ms(elapsed_millis(started_at));
         record_request_trace(
@@ -1175,9 +1189,9 @@ where
                 Some(route),
                 Some(response.status_code),
                 fault.latency_ms,
-                Some(fault.error_code.clone()),
-                Some("server_error".to_owned()),
-                Some(fault.message.clone()),
+                Some(error_code),
+                Some(error_type),
+                Some(error_message),
             ),
         )
         .await;

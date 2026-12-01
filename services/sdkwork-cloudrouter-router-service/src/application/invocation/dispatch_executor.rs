@@ -202,7 +202,13 @@ impl InvocationInterceptor for DispatchExecutor {
                         Ok(response) => {
                             let status_code = effective_response_status_code(invocation, &response);
                             let retryable = retryable_status(candidate, status_code);
-                            tracing::debug!(
+                            // WARN, not DEBUG: a provider rejection is the single
+                            // most common reason a caller-visible request fails,
+                            // and the production log level is `info`, so a DEBUG
+                            // line here made every upstream 4xx invisible in the
+                            // gateway log — the operator saw a 400 in the access
+                            // event and nothing anywhere saying why.
+                            tracing::warn!(
                                 stage = "dispatch",
                                 attempt_no,
                                 status_code,
@@ -212,6 +218,10 @@ impl InvocationInterceptor for DispatchExecutor {
                                 account_id = candidate.account_id,
                                 request_id = %invocation.request.request_id,
                                 trace_id = %invocation.request.trace_id.as_deref().unwrap_or(""),
+                                provider_error = %upstream_error_message(&response)
+                                    .map(|reason| crate::redaction::redact_sensitive_tokens(&reason)
+                                        .chars().take(1024).collect::<String>())
+                                    .unwrap_or_default(),
                                 "dispatch attempt returned non-success provider status"
                             );
                             // Surface the upstream rejection reason (redacted)

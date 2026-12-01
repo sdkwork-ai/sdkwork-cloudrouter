@@ -147,12 +147,17 @@ fn adapter_response_to_stream_response(
     response: AdapterInvocationResponse,
 ) -> ChatCompletionStreamRelayResponse {
     if !(200..300).contains(&response.status_code) {
+        // The adapter already buffered the whole answer, so the vendor's error
+        // document is in hand; hand it on as well so the rejection reason
+        // reaches the request log exactly as it does on the direct relay path.
+        let error_body = response.body.to_string().into_bytes();
         return ChatCompletionStreamRelayResponse::new(
             response.status_code,
             response_content_type(&response.headers)
                 .or_else(|| Some("application/json".to_owned())),
             Body::from(response.body.to_string()),
-        );
+        )
+        .with_error_body_bytes(Some(error_body));
     }
 
     ChatCompletionStreamRelayResponse::new(
