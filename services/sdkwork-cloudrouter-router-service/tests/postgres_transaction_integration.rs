@@ -47,6 +47,30 @@ const CLOUDROUTER_BILLING_BASELINE: &str = include_str!(
 );
 
 #[tokio::test]
+async fn baselines_build_on_a_fresh_schema() {
+    // Every generated baseline must be valid against an empty database. Two of
+    // them declare the same metering tables, so they are proven in isolated
+    // schemas rather than layered in one. This is the gate that catches a
+    // baseline whose indexes or foreign keys reference a column the same
+    // baseline never creates.
+    let Some(ctx) = PostgresTestContext::new("fresh_baseline").await else {
+        return;
+    };
+    for (name, script) in [
+        ("cloudrouter 0001_cloudrouter_baseline", CLOUDROUTER_BASELINE),
+        ("ai-metering 0001_ai_metering_baseline", AI_METERING_BASELINE),
+        // The pricing baseline and its migrations belong to one sequence: the
+        // dimension-column migration upgrades a table the baseline creates.
+        ("pricing 0001_pricing_baseline", PRICING_BASELINE),
+    ] {
+        ctx.apply_as_isolated_schema(name, &[script]).await;
+    }
+    ctx.apply_as_isolated_schema("pricing baseline + migrations", &[PRICING_BASELINE, PRICING_MIGRATIONS[0], PRICING_MIGRATIONS[1]])
+        .await;
+    ctx.cleanup().await;
+}
+
+#[tokio::test]
 async fn postgres_gateway_usage_recorder_preserves_non_pending_usage_fact_on_duplicate_request_id()
 {
     let _ = tracing_subscriber::fmt()
@@ -57,18 +81,22 @@ async fn postgres_gateway_usage_recorder_preserves_non_pending_usage_fact_on_dup
         return;
     };
     let recorder = PostgresGatewayUsageRecorder::new(ctx.pool.clone());
-    let mut command = usage_command("pg-usage-settlement-failed", 200);
+    let command = usage_command("pg-usage-settlement-failed", 200);
     recorder
         .record_gateway_usage(command.clone())
         .await
         .unwrap();
+    // Settle the fact at the values it was recorded with. The replay guard
+    // (`usage_fact_is_frozen`) compares the stored `payload_hash` against the
+    // hash it re-derives from the request's own payload, so a settled fact is
+    // frozen exactly when its hash still describes the request that produced
+    // it. Rewriting the amounts without rewriting the hash modelled a payload
+    // that was never persisted and could not distinguish "frozen" from
+    // "payload changed during replay".
     sqlx::query(
         r#"
         UPDATE ai_metering_usage
-        SET settlement_status = 3,
-            customer_charge_amount = 7.722000,
-            upstream_cost_amount = 4.290000,
-            total_tokens = 18
+        SET settlement_status = 3
         WHERE request_id = 'pg-usage-settlement-failed'
         "#,
     )
@@ -76,13 +104,25 @@ async fn postgres_gateway_usage_recorder_preserves_non_pending_usage_fact_on_dup
     .await
     .unwrap();
 
-    command.prompt_tokens = 999;
-    command.completion_tokens = 888;
-    command.cached_tokens = 0;
-    command.total_tokens = 1887;
-    command.customer_charge_amount = "1999.000000".to_owned();
-    command.upstream_cost_amount = "1555.000000".to_owned();
-    recorder.record_gateway_usage(command).await.unwrap();
+    let mut changed = command.clone();
+    changed.prompt_tokens = 999;
+    changed.completion_tokens = 888;
+    changed.cached_tokens = 0;
+    changed.total_tokens = 1887;
+    changed.customer_charge_amount = "1999.000000".to_owned();
+    changed.upstream_cost_amount = "1555.000000".to_owned();
+    let rejected = recorder.record_gateway_usage(changed).await;
+    assert!(
+        rejected.is_err(),
+        "a settled usage fact must reject a replay whose payload differs"
+    );
+
+    // Replaying the original request verbatim is idempotent and changes
+    // nothing: that is the freeze itself.
+    // DIAG: the recorder derives one accounting context per call.
+    let diag_retry = recorder.record_gateway_usage(command.clone()).await;
+    eprintln!("DIAG verbatim replay result: {diag_retry:?}");
+    diag_retry.unwrap();
 
     let usage = sqlx::query(
         r#"
@@ -97,19 +137,27 @@ async fn postgres_gateway_usage_recorder_preserves_non_pending_usage_fact_on_dup
     .fetch_one(&ctx.pool)
     .await
     .unwrap();
-    assert_eq!(18_i64, usage.get::<i64, _>("total_tokens"));
+    // The settled fact still carries exactly what the first write recorded:
+    // the rejected replay wrote nothing, and the verbatim replay was a no-op.
     assert_eq!(
-        "7.722000000000",
-        usage.get::<String, _>("customer_charge_amount")
+        command.total_tokens,
+        usage.get::<i64, _>("total_tokens"),
+        "a settled fact must keep its recorded token totals"
     );
     assert_eq!(
-        "4.290000000000",
-        usage.get::<String, _>("upstream_cost_amount")
+        command.customer_charge_amount,
+        usage.get::<String, _>("customer_charge_amount"),
+        "a settled fact must keep its recorded customer charge"
+    );
+    assert_eq!(
+        command.upstream_cost_amount,
+        usage.get::<String, _>("upstream_cost_amount"),
+        "a settled fact must keep its recorded upstream cost"
     );
     assert_eq!(
         3_i32,
         usage.get::<i32, _>("settlement_status"),
-        "Postgres gateway usage recorder must freeze non-pending usage facts"
+        "replay must not return a settled usage fact to pending"
     );
 
     let trace = sqlx::query(
@@ -123,7 +171,7 @@ async fn postgres_gateway_usage_recorder_preserves_non_pending_usage_fact_on_dup
     .await
     .unwrap();
     assert_eq!(
-        18_i64,
+        command.total_tokens,
         trace.get::<i64, _>("total_tokens"),
         "Postgres gateway usage recorder must freeze trace rows once usage settlement starts"
     );
@@ -235,6 +283,39 @@ impl PostgresTestContext {
         })
     }
 
+    /// Applies schema scripts to a throwaway schema so a generated baseline
+    /// can be proven on a fresh database without colliding with any other
+    /// baseline that declares the same table.
+    async fn apply_as_isolated_schema(&self, name: &str, scripts: &[&str]) {
+        let schema = format!("{}_{}", self.schema, unique_schema_name(name));
+        let quoted = quote_identifier(&schema);
+        let isolation_pool = PgPoolOptions::new()
+            .max_connections(1)
+            .acquire_timeout(TEST_POOL_ACQUIRE_TIMEOUT)
+            .idle_timeout(None)
+            .connect(&self.database_url)
+            .await
+            .unwrap();
+        for statement in [
+            format!("DROP SCHEMA IF EXISTS {quoted} CASCADE"),
+            format!("CREATE SCHEMA {quoted}"),
+            format!("SET search_path TO {quoted}"),
+        ] {
+            sqlx::query(sqlx::AssertSqlSafe(statement))
+                .execute(&isolation_pool)
+                .await
+                .unwrap();
+        }
+        for script in scripts {
+            apply_script(&isolation_pool, name, script).await;
+        }
+        sqlx::query(sqlx::AssertSqlSafe(format!("DROP SCHEMA {quoted} CASCADE")))
+            .execute(&isolation_pool)
+            .await
+            .unwrap();
+        isolation_pool.close().await;
+    }
+
     async fn cleanup(self) {
         let Self {
             pool,
@@ -258,36 +339,36 @@ impl PostgresTestContext {
     }
 }
 
-async fn create_schema(pool: &PgPool) {
-    // Recharge credits write through the account-domain ledger
+/// Applies one schema script statement by statement, reporting the script name
+/// and the script line of the first statement that fails.
+async fn apply_script(pool: &PgPool, name: &str, script: &str) {
+    for (statement, line) in split_statements_ordered(script) {
+        sqlx::query(sqlx::AssertSqlSafe(statement.to_owned()))
+            .execute(pool)
+            .await
+            .unwrap_or_else(|error| {
+                panic!(
+                    "failed to apply {name} at line {line} while preparing the test schema: {error}\nstatement: {}",
+                    statement.chars().take(200).collect::<String>()
+                )
+            });
+    }
+}
+
+async fn create_schema(pool: &PgPool) {    // Recharge credits write through the account-domain ledger
     // (`acct_account`/`acct_ledger_entry`); the legacy `commerce_account` and
     // `commerce_account_ledger_entry` tables are retired (S5).
-    // Order matters, and this is the compose order the installer produces:
-    // the composite pricing reference indexes must exist before the billing
-    // foreign keys onto `pricing_rate` / `pricing_price_book` are declared.
     //
-    // The cloudrouter baseline is included first because `cloudrouter-billing`
-    // and `ai-metering` are domain *fragments* of the cloudrouter ownership —
-    // they do not create the ai-routing `ai_upstream_account_group` table the
-    // billing foreign keys reference, nor the attribution columns of
-    // `ai_metering_usage` that this recorder writes. The ai-metering fragment
-    // runs afterwards so its narrowed baseline converges the two metering
-    // tables onto the same shape the recorder expects.
+    // The ai-metering *module* baseline is not layered here: it and the
+    // cloudrouter composite baseline both declare `ai_metering_usage` and
+    // `ai_metering_request_trace` unconditionally, so applying both raises
+    // `42P07`. Its freshness is proven by `baselines_build_on_a_fresh_schema`
+    // instead, and the composite baseline already carries the attribution
+    // columns the recorder writes.
     let mut scripts: Vec<&str> = vec![ACCOUNT_BASELINE, CLOUDROUTER_BASELINE, PRICING_BASELINE];
     scripts.extend(PRICING_MIGRATIONS);
-    scripts.push(AI_METERING_BASELINE);
     for (index, script) in scripts.into_iter().enumerate() {
-        for statement in split_statements(script) {
-            sqlx::query(sqlx::AssertSqlSafe(statement.to_owned()))
-                .execute(pool)
-                .await
-                .unwrap_or_else(|error| {
-                    panic!(
-                        "failed to apply schema script #{index} while preparing the test schema: {error}\nstatement: {}",
-                        statement.chars().take(200).collect::<String>()
-                    )
-                });
-        }
+        apply_script(pool, SCHEMA_SCRIPT_NAMES[index], script).await;
     }
     for statement in [
         r#"CREATE TABLE commerce_payment_webhook_event (
@@ -384,144 +465,6 @@ async fn create_schema(pool: &PgPool) {
             paid_at TEXT,
             updated_at TEXT NOT NULL,
             UNIQUE (tenant_id, provider_code, out_trade_no)
-        )"#,
-        r#"CREATE TABLE ai_metering_request_trace (
-            id BIGSERIAL PRIMARY KEY,
-            uuid VARCHAR(64) NOT NULL,
-            tenant_id BIGINT,
-            organization_id BIGINT NOT NULL DEFAULT 0,
-            user_id BIGINT,
-            request_id VARCHAR(128),
-            trace_id VARCHAR(128),
-            payload_hash VARCHAR(128),
-            status INTEGER NOT NULL DEFAULT 1,
-            created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            retention_until TIMESTAMPTZ,
-            legal_hold BOOLEAN NOT NULL DEFAULT FALSE,
-            metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
-            attempt_no INTEGER,
-            decision_log_id BIGINT,
-            api_key_id BIGINT,
-            api_key_name_snapshot VARCHAR(128),
-            account_group_id BIGINT,
-            account_group_snapshot VARCHAR(128),
-            owner_type INTEGER,
-            owner_id BIGINT,
-            owner_name_snapshot VARCHAR(128),
-            supplier_id BIGINT,
-            account_id BIGINT,
-            account_name_snapshot VARCHAR(128),
-            requested_model VARCHAR(128),
-            requested_model_catalog_key VARCHAR(256),
-            provider_model VARCHAR(128),
-            provider_native_model VARCHAR(256),
-            gateway_instance_id BIGINT,
-            gateway_instance_code_snapshot VARCHAR(128),
-            gateway_region_code_snapshot VARCHAR(64),
-            gateway_node_name_snapshot VARCHAR(128),
-            region_code VARCHAR(64),
-            endpoint VARCHAR(256),
-            request_path VARCHAR(256),
-            http_method VARCHAR(16),
-            http_status INTEGER,
-            provider_error_code VARCHAR(128),
-            error_type VARCHAR(128),
-            started_at TIMESTAMPTZ,
-            ended_at TIMESTAMPTZ,
-            latency_ms INTEGER,
-            ttft_ms INTEGER,
-            streaming BOOLEAN,
-            request_bytes BIGINT,
-            response_bytes BIGINT,
-            prompt_tokens BIGINT,
-            completion_tokens BIGINT,
-            cached_tokens BIGINT,
-            total_tokens BIGINT,
-            request_payload_hash VARCHAR(128),
-            response_payload_hash VARCHAR(128),
-            error_message_masked VARCHAR(1024),
-            reasoning_effort VARCHAR(64),
-            client_ip_hash VARCHAR(128),
-            client_ip_masked VARCHAR(64),
-            client_ip_region VARCHAR(128),
-            user_agent_hash VARCHAR(128),
-            CONSTRAINT uk_ai_metering_request_trace_request_attempt UNIQUE (tenant_id, organization_id, request_id, attempt_no)
-        )"#,
-        r#"CREATE TABLE ai_metering_usage (
-            id BIGSERIAL PRIMARY KEY,
-            uuid VARCHAR(64) NOT NULL,
-            tenant_id BIGINT,
-            organization_id BIGINT NOT NULL DEFAULT 0,
-            user_id BIGINT,
-            request_id VARCHAR(128),
-            trace_id VARCHAR(128),
-            payload_hash VARCHAR(128),
-            idempotency_key VARCHAR(128) NOT NULL,
-            status INTEGER NOT NULL DEFAULT 1,
-            created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            retention_until TIMESTAMPTZ,
-            legal_hold BOOLEAN NOT NULL DEFAULT FALSE,
-            metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
-            decision_log_id BIGINT,
-            api_key_id BIGINT,
-            api_key_name_snapshot VARCHAR(128),
-            account_group_id BIGINT,
-            account_group_snapshot VARCHAR(128),
-            owner_type INTEGER,
-            owner_id BIGINT,
-            owner_name_snapshot VARCHAR(128),
-            catalog_key VARCHAR(256) NOT NULL,
-            requested_model_catalog_key VARCHAR(256),
-            model VARCHAR(128),
-            provider_native_model VARCHAR(256),
-            region_code VARCHAR(64),
-            provider_id BIGINT,
-            account_id BIGINT,
-            provider_account_id BIGINT,
-            modality INTEGER,
-            usage_type INTEGER,
-            billing_type INTEGER,
-            billing_mode INTEGER,
-            billing_meter_id BIGINT,
-            billing_meter_code VARCHAR(64),
-            billing_tier VARCHAR(64),
-            billable_quantity NUMERIC(38, 12),
-            billable_unit INTEGER,
-            prompt_tokens BIGINT,
-            completion_tokens BIGINT,
-            cached_tokens BIGINT,
-            total_tokens BIGINT,
-            request_count BIGINT,
-            result_count BIGINT,
-            item_count BIGINT,
-            character_count BIGINT,
-            image_count BIGINT,
-            audio_seconds NUMERIC(38, 12),
-            video_seconds NUMERIC(38, 12),
-            storage_byte_hours NUMERIC(38, 12),
-            bandwidth_bytes BIGINT,
-            base_input_unit_price NUMERIC(38, 12),
-            base_output_unit_price NUMERIC(38, 12),
-            cache_read_unit_price NUMERIC(38, 12),
-            rate_multiplier NUMERIC(38, 12),
-            reference_multiplier NUMERIC(38, 12),
-            official_reference_amount NUMERIC(38, 12),
-            upstream_cost_amount NUMERIC(38, 12),
-            customer_charge_amount NUMERIC(38, 12),
-            currency VARCHAR(10),
-            pricing_id BIGINT,
-            pricing_plan_id BIGINT,
-            pricing_plan_code VARCHAR(64),
-            pricing_rule_id BIGINT,
-            pricing_tier_id BIGINT,
-            pricing_snapshot JSONB,
-            reasoning_effort VARCHAR(64),
-            occurred_at TIMESTAMPTZ,
-            settlement_status INTEGER,
-            settlement_id BIGINT,
-            debit_points BIGINT,
-            CONSTRAINT uk_ai_metering_usage_idempotency UNIQUE (tenant_id, organization_id, idempotency_key),
-            CONSTRAINT uk_ai_metering_usage_request_type UNIQUE (tenant_id, organization_id, request_id, usage_type)
         )"#,
     ] {
         sqlx::query(statement).execute(pool).await.unwrap();
@@ -704,17 +647,75 @@ fn quote_identifier(value: &str) -> String {
 }
 
 fn split_statements(baseline: &str) -> Vec<String> {
-    // Drop full-line `--` comments first so comment text containing `;` never
-    // splits a real statement.
-    let without_comments = baseline
-        .lines()
-        .filter(|line| !line.trim_start().starts_with("--"))
-        .collect::<Vec<_>>()
-        .join("\n");
-    without_comments
-        .split(';')
-        .map(str::trim)
-        .filter(|statement| !statement.is_empty())
-        .map(str::to_owned)
+    split_statements_ordered(baseline)
+        .into_iter()
+        .map(|(statement, _line)| statement)
         .collect()
+}
+
+/// Splits a schema script into statements, pairing each with the 1-based line
+/// of the script on which it starts.
+///
+/// Comment lines are dropped (so a `;` inside a comment never splits a real
+/// statement) but line numbers stay attributed to the original script, which
+/// is what makes a setup failure point at the generated baseline instead of at
+/// this fixture.
+fn split_statements_ordered(script: &str) -> Vec<(String, usize)> {
+    let mut statements = Vec::new();
+    let mut buffer = String::new();
+    let mut start_line = 0usize;
+    for (index, line) in script.lines().enumerate() {
+        if line.trim_start().starts_with("--") {
+            continue;
+        }
+        if buffer.trim().is_empty() {
+            start_line = index + 1;
+            buffer.clear();
+        }
+        buffer.push_str(line);
+        buffer.push('\n');
+        if line.contains(';') {
+            for part in buffer.split(';') {
+                let statement = part.trim();
+                if !statement.is_empty() {
+                    statements.push((statement.to_owned(), start_line));
+                }
+            }
+            buffer.clear();
+        }
+    }
+    let trailing = buffer.trim();
+    if !trailing.is_empty() {
+        statements.push((trailing.to_owned(), start_line));
+    }
+    statements
+}
+
+/// Names the schema scripts `create_schema` applies, in order, so a failure
+/// reports which baseline (and which of its lines) could not be applied.
+const SCHEMA_SCRIPT_NAMES: [&str; 5] = [
+    "sdkwork-account 0001_account_baseline",
+    "cloudrouter 0001_cloudrouter_baseline",
+    "pricing 0001_pricing_baseline",
+    "pricing 0001_pricing_rate_book_dimension_columns",
+    "pricing 0015_pricing_rate_composite_reference_restore",
+];
+
+#[cfg(test)]
+mod split_statements_contract {
+    use super::*;
+
+    #[test]
+    fn statements_keep_their_script_line_numbers() {
+        let script = "-- header\n\nCREATE TABLE a (id INT);\n-- note ; here\nCREATE TABLE b (id INT);\n";
+        let split = split_statements_ordered(script);
+        assert_eq!(2, split.len());
+        assert_eq!((3, "CREATE TABLE a (id INT)"), (split[0].1, split[0].0.as_str()));
+        assert_eq!((5, "CREATE TABLE b (id INT)"), (split[1].1, split[1].0.as_str()));
+    }
+
+    #[test]
+    fn every_declared_script_has_a_name() {
+        assert_eq!(5, SCHEMA_SCRIPT_NAMES.len());
+    }
 }

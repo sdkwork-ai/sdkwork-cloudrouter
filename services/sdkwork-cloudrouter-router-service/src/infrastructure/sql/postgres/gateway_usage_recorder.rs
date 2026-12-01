@@ -492,7 +492,14 @@ struct PersistedRatingDecisionRow {
     decision_status: String,
     /// Pricing layer reported by the decision
     /// (`plan_reference`, `plan_rule`, `group_resource`, `group_multiplier`).
-    pricing_layer: String,
+    ///
+    /// The column is nullable: a decision taken without a plan, rule or group
+    /// resource source records no layer. Decoding it as `String` failed every
+    /// such write with "unexpected null", so the rating decision was never
+    /// persisted and the usage fact dead-lettered. No writer reads the value
+    /// back, so it is retained here only to keep the `RETURNING` projection and
+    /// this row struct in step for the column-name contract test.
+    pricing_layer: Option<String>,
     billability: String,
 }
 
