@@ -2,8 +2,6 @@ import type { UpstreamAccountGroupModelListEntry } from './upstream-account-grou
 
 /** Upstream account group schema exposed by Cloud Router. */
 export interface UpstreamAccountGroup {
-  /** Cost multiplier field on upstream account group. */
-  costMultiplier: string;
   /** Description field on upstream account group. */
   description: string | null;
   /** Environment field on upstream account group. */
@@ -36,14 +34,10 @@ export interface UpstreamAccountGroup {
   saleMultiplier: string;
   /** Status field on upstream account group. */
   status: number;
-  /** Tags field on upstream account group. */
-  tags?: ('stable' | 'hot' | 'recommended' | 'promotion' | 'new' | 'premium' | 'high_value' | 'official' | 'beta' | 'limited')[];
-  /** Updated at field on upstream account group. */
-  updatedAt: string;
-  /** Uuid field on upstream account group. */
-  uuid: string;
-  /** Vendor code field on upstream account group. */
-  vendorCode?: string | null;
+  /** Per-vendor model lists this group declares it serves. An entry with an empty models array means every model of that vendor. */
+  supportedModels: UpstreamAccountGroupModelListEntry[];
+  /** Vendor codes this group declares it serves, lowercase and deduplicated. Empty means the group is not vendor-constrained. */
+  supportedVendors: string[];
   /** Version field on upstream account group. */
   version: string;
 }

@@ -6480,7 +6480,11 @@ frontend_operations:
               additionalProperties: false
               name: UpstreamAccountGroup
               properties:
-                costMultiplier: { maxLength: 64, type: string }
+                supportedVendors:
+                  description: Vendor codes this group declares it serves, lowercase and deduplicated. Empty means the group is not vendor-constrained.
+                  items: { maxLength: 64, type: string }
+                  maxItems: 50
+                  type: array
                 description: { maxLength: 4000, nullable: true, type: string }
                 environment: { format: int32, nullable: true, type: integer }
                 fallbackMode: { enum: [none, sequential, same_supplier, cross_supplier], type: string }
@@ -6533,18 +6537,28 @@ frontend_operations:
                 routingStrategy: { enum: [weighted, round_robin, least_latency, least_cost, quality_first, failover], type: string }
                 saleMultiplier: { maxLength: 64, type: string }
                 status: { format: int32, type: integer }
-                tags:
-                  items: { enum: [stable, hot, recommended, promotion, new, premium, high_value, official, beta, limited], maxLength: 16, type: string }
+                supportedModels:
+                  description: Per-vendor model lists this group declares it serves. An entry with an empty models array means every model of that vendor.
+                  items:
+                    additionalProperties: false
+                    name: UpstreamAccountGroupModelListEntry
+                    properties:
+                      models:
+                        items: { maxLength: 256, type: string }
+                        maxItems: 200
+                        type: array
+                      vendorCode: { maxLength: 64, type: string }
+                    required: [vendorCode, models]
+                    type: object
+                  maxItems: 100
                   type: array
-                updatedAt: { format: date-time, type: string }
-                uuid: { maxLength: 64, type: string }
-                vendorCode:
-                  description: Model vendor code this group is bound to; null means the group is not vendor-bound.
-                  maxLength: 64
-                  nullable: true
-                  type: string
+                supportedVendors:
+                  description: Vendor codes this group declares it serves, lowercase and deduplicated. Empty means the group is not vendor-constrained.
+                  items: { maxLength: 64, type: string }
+                  maxItems: 50
+                  type: array
                 version: { maxLength: 32, type: string }
-              required: [id, uuid, groupCode, groupName, description, groupType, routingStrategy, fallbackMode, priority, costMultiplier, saleMultiplier, environment, isDefault, status, version, updatedAt]
+              required: [id, uuid, groupCode, groupName, description, groupType, routingStrategy, fallbackMode, priority, saleMultiplier, supportedVendors, supportedModels, environment, isDefault, status, version, updatedAt]
               type: object
             type: array
           pageInfo:
@@ -6585,7 +6599,6 @@ frontend_operations:
         additionalProperties: false
         name: CreateUpstreamAccountGroupRequest
         properties:
-          costMultiplier: { maxLength: 64, nullable: true, type: string }
           description: { maxLength: 4000, nullable: true, type: string }
           environment: { format: int32, nullable: true, type: integer }
           fallbackMode: { enum: [none, sequential, same_supplier, cross_supplier], nullable: true, type: string }
@@ -6635,11 +6648,27 @@ frontend_operations:
             maxItems: 5
             nullable: true
             type: array
-          vendorCode:
-            description: Model vendor code this group is bound to; null means the group is not vendor-bound.
-            maxLength: 64
+          supportedModels:
+            description: Per-vendor model lists this group declares it serves. An entry with an empty models array means every model of that vendor.
+            items:
+              additionalProperties: false
+              properties:
+                models:
+                  items: { maxLength: 256, type: string }
+                  maxItems: 100
+                  type: array
+                vendorCode: { maxLength: 64, type: string }
+              required: [vendorCode, models]
+              type: object
+            maxItems: 100
             nullable: true
-            type: string
+            type: array
+          supportedVendors:
+            description: Vendor codes this group declares it serves, lowercase and deduplicated. Empty means the group is not vendor-constrained.
+            items: { maxLength: 64, type: string }
+            maxItems: 50
+            nullable: true
+            type: array
         required: [groupName]
         type: object
     write_tables:
@@ -6670,6 +6699,72 @@ frontend_operations:
       - ai_upstream_account_group
       - ops_audit_log
       - ops_config_snapshot
+  - route: /admin/upstream
+    source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts
+    operation: previewUpstreamAccountGroupInitialization
+    operation_id: upstreamAccountGroups.initializationPreview
+    kind: action
+    api_surface: backend
+    api_method: POST
+    api_path: /backend/v3/api/ai/upstream_account_groups/initialization_preview
+    sdk_domain: ai
+    read_sources:
+      - ai_upstream_account_group
+    request_schema:
+      name: UpstreamAccountGroupInitializationPreviewRequest
+      schema:
+        additionalProperties: false
+        name: UpstreamAccountGroupInitializationPreviewRequest
+        properties:
+          existingModels:
+            description: Entries the operator already has. They are merged in, so models they removed stay removed and only unseen catalog models are added.
+            items:
+              additionalProperties: false
+              properties:
+                models:
+                  items: { maxLength: 256, type: string }
+                  maxItems: 100
+                  type: array
+                vendorCode: { maxLength: 64, type: string }
+              required: [vendorCode, models]
+              type: object
+            maxItems: 100
+            nullable: true
+            type: array
+          vendorCodes:
+            description: Vendors the operator selected. Their active catalog models are what the preview initializes.
+            items: { maxLength: 64, type: string }
+            maxItems: 50
+            minItems: 1
+            type: array
+        required: [vendorCodes]
+        type: object
+    response_schema:
+      name: UpstreamAccountGroupInitializationPreviewResponse
+      schema:
+        additionalProperties: false
+        name: UpstreamAccountGroupInitializationPreviewResponse
+        properties:
+          models:
+            items:
+              additionalProperties: false
+              name: UpstreamAccountGroupModelListEntry
+              properties:
+                models:
+                  items: { maxLength: 256, type: string }
+                  maxItems: 200
+                  type: array
+                vendorCode: { maxLength: 64, type: string }
+              required: [vendorCode, models]
+              type: object
+            type: array
+          vendors:
+            items: { maxLength: 64, type: string }
+            type: array
+        required: [vendors, models]
+        type: object
+    write_tables: []
+    idempotency_required: false
   - route: /admin/upstream
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts
     operation: getUpstreamAccountGroup
@@ -6720,7 +6815,6 @@ frontend_operations:
         additionalProperties: false
         name: UpdateUpstreamAccountGroupRequest
         properties:
-          costMultiplier: { maxLength: 64, nullable: true, type: string }
           description: { maxLength: 4000, nullable: true, type: string }
           environment: { format: int32, nullable: true, type: integer }
           fallbackMode: { enum: [none, sequential, same_supplier, cross_supplier], nullable: true, type: string }
@@ -6771,12 +6865,27 @@ frontend_operations:
             items: { enum: [stable, hot, recommended, promotion, new, premium, high_value, official, beta, limited], maxLength: 16, type: string }
             maxItems: 5
             nullable: true
-            type: array
-          vendorCode:
-            description: Model vendor code this group is bound to; null means the group is not vendor-bound.
-            maxLength: 64
+          supportedModels:
+            description: Per-vendor model lists this group declares it serves. An entry with an empty models array means every model of that vendor.
+            items:
+              additionalProperties: false
+              properties:
+                models:
+                  items: { maxLength: 256, type: string }
+                  maxItems: 100
+                  type: array
+                vendorCode: { maxLength: 64, type: string }
+              required: [vendorCode, models]
+              type: object
+            maxItems: 100
             nullable: true
-            type: string
+            type: array
+          supportedVendors:
+            description: Vendor codes this group declares it serves, lowercase and deduplicated. Empty means the group is not vendor-constrained.
+            items: { maxLength: 64, type: string }
+            maxItems: 50
+            nullable: true
+            type: array
         required: []
         type: object
     write_tables:
@@ -6811,13 +6920,12 @@ frontend_operations:
                 accountCode: { maxLength: 128, type: string }
                 accountId: { maxLength: 32, type: string }
                 accountName: { maxLength: 200, type: string }
-                costMultiplierOverride: { maxLength: 64, nullable: true, type: string }
                 enabled: { type: boolean }
                 id: { maxLength: 32, type: string }
                 priority: { format: int32, minimum: 0, type: integer }
                 routingWeight: { format: int32, minimum: 0, type: integer }
                 status: { format: int32, type: integer }
-              required: [id, accountId, accountCode, accountName, priority, routingWeight, costMultiplierOverride, enabled, status]
+              required: [id, accountId, accountCode, accountName, priority, routingWeight, enabled, status]
               type: object
             type: array
           pageInfo:
@@ -6870,7 +6978,6 @@ frontend_operations:
               name: UpstreamAccountGroupMemberInput
               properties:
                 accountId: { maxLength: 32, type: string }
-                costMultiplierOverride: { maxLength: 64, nullable: true, type: string }
                 enabled: { nullable: true, type: boolean }
                 priority: { format: int32, minimum: 0, nullable: true, type: integer }
                 routingWeight: { format: int32, minimum: 0, nullable: true, type: integer }

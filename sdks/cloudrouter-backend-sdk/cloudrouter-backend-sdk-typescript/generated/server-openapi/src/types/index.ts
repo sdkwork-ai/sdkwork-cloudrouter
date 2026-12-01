@@ -216,6 +216,8 @@ export type { UpstreamAccountCredentialListResponse } from './upstream-account-c
 export type { UpstreamAccountCredentialSecret } from './upstream-account-credential-secret';
 export type { UpstreamAccountCredentialSecretItemResponse } from './upstream-account-credential-secret-item-response';
 export type { UpstreamAccountGroup } from './upstream-account-group';
+export type { UpstreamAccountGroupInitializationPreviewRequest } from './upstream-account-group-initialization-preview-request';
+export type { UpstreamAccountGroupInitializationPreviewResponse } from './upstream-account-group-initialization-preview-response';
 export type { UpstreamAccountGroupItemResponse } from './upstream-account-group-item-response';
 export type { UpstreamAccountGroupListResponse } from './upstream-account-group-list-response';
 export type { UpstreamAccountGroupMember } from './upstream-account-group-member';

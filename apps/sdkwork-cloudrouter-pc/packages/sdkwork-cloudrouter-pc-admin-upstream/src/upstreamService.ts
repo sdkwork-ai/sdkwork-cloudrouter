@@ -23,7 +23,9 @@ import type {
   UpstreamAccount,
   UpstreamAccountGroup,
   UpstreamResourceCatalogResponse,
-  UpstreamSupplier,
+  UpstreamAccountGroupModelListEntry,
+  UpstreamAccountGroupInitializationPreviewRequest,
+  UpstreamAccountGroupInitializationPreviewResponse,
   VerifyUpstreamAccountRequest,
 } from '@sdkwork/cloudrouter-pc-admin-core/sdk';
 
@@ -306,6 +308,17 @@ export async function updateUpstreamAccountGroupResources(
   );
 }
 
+/// Previews the support range a Vendor selection initializes.
+///
+/// Read-only on the server: models the operator already removed are passed
+/// back in `existingModels` and stay removed, so the catalog only fills in what
+/// they have not seen yet.
+export async function previewUpstreamAccountGroupInitialization(
+  input: UpstreamAccountGroupInitializationPreviewRequest,
+): Promise<UpstreamAccountGroupInitializationPreviewResponse> {
+  return getCloudRouterBackendSdkClient().ai.upstreamAccountGroups.initializationPreview(input);
+}
+
 export async function explainUpstreamAccountGroupRoute(
   accountGroupId: string,
   input: ExplainUpstreamAccountGroupRouteRequest,
@@ -354,6 +367,7 @@ export const upstreamService = {
     replaceResources: updateUpstreamAccountGroupResources,
     listPrices: listUpstreamAccountGroupPrices,
     replacePrices: updateUpstreamAccountGroupPrices,
+    previewInitialization: previewUpstreamAccountGroupInitialization,
     explain: explainUpstreamAccountGroupRoute,
   },
 };

@@ -1,7 +1,5 @@
 /** Create upstream account group request schema exposed by Cloud Router. */
 export interface CreateUpstreamAccountGroupRequest {
-  /** Cost multiplier field on create upstream account group request. */
-  costMultiplier?: string | null;
   /** Description field on create upstream account group request. */
   description?: string | null;
   /** Environment field on create upstream account group request. */
@@ -28,8 +26,10 @@ export interface CreateUpstreamAccountGroupRequest {
   saleMultiplier?: string | null;
   /** Status field on create upstream account group request. */
   status?: number | null;
+  /** Per-vendor model lists this group declares it serves. An entry with an empty models array means every model of that vendor. */
+  supportedModels?: { models: string[]; vendorCode: string; }[] | null;
+  /** Vendor codes this group declares it serves, lowercase and deduplicated. Empty means the group is not vendor-constrained. */
+  supportedVendors?: string[] | null;
   /** Tags field on create upstream account group request. */
   tags?: ('stable' | 'hot' | 'recommended' | 'promotion' | 'new' | 'premium' | 'high_value' | 'official' | 'beta' | 'limited')[] | null;
-  /** Vendor code field on create upstream account group request. */
-  vendorCode?: string | null;
 }

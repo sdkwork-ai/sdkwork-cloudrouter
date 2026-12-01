@@ -22555,11 +22555,6 @@
           "additionalProperties": false,
           "name": "CreateUpstreamAccountGroupRequest",
           "properties": {
-            "costMultiplier": {
-              "maxLength": 64,
-              "nullable": true,
-              "type": "string"
-            },
             "description": {
               "maxLength": 4000,
               "nullable": true,
@@ -22701,6 +22696,44 @@
               "nullable": true,
               "type": "integer"
             },
+            "supportedModels": {
+              "description": "Per-vendor model lists this group declares it serves. An entry with an empty models array means every model of that vendor.",
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "models": {
+                    "items": {
+                      "maxLength": 256,
+                      "type": "string"
+                    },
+                    "maxItems": 100,
+                    "type": "array"
+                  },
+                  "vendorCode": {
+                    "maxLength": 64,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "vendorCode",
+                  "models"
+                ],
+                "type": "object"
+              },
+              "maxItems": 100,
+              "nullable": true,
+              "type": "array"
+            },
+            "supportedVendors": {
+              "description": "Vendor codes this group declares it serves, lowercase and deduplicated. Empty means the group is not vendor-constrained.",
+              "items": {
+                "maxLength": 64,
+                "type": "string"
+              },
+              "maxItems": 50,
+              "nullable": true,
+              "type": "array"
+            },
             "tags": {
               "items": {
                 "enum": [
@@ -22721,12 +22754,6 @@
               "maxItems": 5,
               "nullable": true,
               "type": "array"
-            },
-            "vendorCode": {
-              "description": "Model vendor code this group is bound to; null means the group is not vendor-bound.",
-              "maxLength": 64,
-              "nullable": true,
-              "type": "string"
             }
           },
           "required": [
@@ -23961,11 +23988,6 @@
                     "maxLength": 200,
                     "type": "string"
                   },
-                  "costMultiplierOverride": {
-                    "maxLength": 64,
-                    "nullable": true,
-                    "type": "string"
-                  },
                   "enabled": {
                     "type": "boolean"
                   },
@@ -23995,7 +24017,6 @@
                   "accountName",
                   "priority",
                   "routingWeight",
-                  "costMultiplierOverride",
                   "enabled",
                   "status"
                 ],
@@ -24344,10 +24365,6 @@
                 "additionalProperties": false,
                 "name": "UpstreamAccountGroup",
                 "properties": {
-                  "costMultiplier": {
-                    "maxLength": 64,
-                    "type": "string"
-                  },
                   "description": {
                     "maxLength": 4000,
                     "nullable": true,
@@ -24496,38 +24513,42 @@
                     "format": "int32",
                     "type": "integer"
                   },
-                  "tags": {
+                  "supportedModels": {
+                    "description": "Per-vendor model lists this group declares it serves. An entry with an empty models array means every model of that vendor.",
                     "items": {
-                      "enum": [
-                        "stable",
-                        "hot",
-                        "recommended",
-                        "promotion",
-                        "new",
-                        "premium",
-                        "high_value",
-                        "official",
-                        "beta",
-                        "limited"
+                      "additionalProperties": false,
+                      "name": "UpstreamAccountGroupModelListEntry",
+                      "properties": {
+                        "models": {
+                          "items": {
+                            "maxLength": 256,
+                            "type": "string"
+                          },
+                          "maxItems": 200,
+                          "type": "array"
+                        },
+                        "vendorCode": {
+                          "maxLength": 64,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "vendorCode",
+                        "models"
                       ],
-                      "maxLength": 16,
-                      "type": "string"
+                      "type": "object"
                     },
+                    "maxItems": 100,
                     "type": "array"
                   },
-                  "updatedAt": {
-                    "format": "date-time",
-                    "type": "string"
-                  },
-                  "uuid": {
-                    "maxLength": 64,
-                    "type": "string"
-                  },
-                  "vendorCode": {
-                    "description": "Model vendor code this group is bound to; null means the group is not vendor-bound.",
-                    "maxLength": 64,
-                    "nullable": true,
-                    "type": "string"
+                  "supportedVendors": {
+                    "description": "Vendor codes this group declares it serves, lowercase and deduplicated. Empty means the group is not vendor-constrained.",
+                    "items": {
+                      "maxLength": 64,
+                      "type": "string"
+                    },
+                    "maxItems": 50,
+                    "type": "array"
                   },
                   "version": {
                     "maxLength": 32,
@@ -24544,8 +24565,9 @@
                   "routingStrategy",
                   "fallbackMode",
                   "priority",
-                  "costMultiplier",
                   "saleMultiplier",
+                  "supportedVendors",
+                  "supportedModels",
                   "environment",
                   "isDefault",
                   "status",
@@ -25595,6 +25617,135 @@
       "write_tables": []
     },
     {
+      "api_method": "POST",
+      "api_path": "/backend/v3/api/ai/upstream_account_groups/initialization_preview",
+      "api_surface": "backend",
+      "file_targets": [],
+      "idempotency_required": false,
+      "if_match_required": false,
+      "key": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts#previewUpstreamAccountGroupInitialization@/admin/upstream",
+      "kind": "action",
+      "module": "pc-admin-upstream",
+      "openapi_exposed": true,
+      "operation": "previewUpstreamAccountGroupInitialization",
+      "operation_id": "upstreamAccountGroups.initializationPreview",
+      "path_params": [],
+      "query_parameters": [],
+      "query_parameters_declared": false,
+      "read_sources": [
+        "ai_upstream_account_group"
+      ],
+      "request_body_required": null,
+      "request_id_header": false,
+      "request_schema": {
+        "name": "UpstreamAccountGroupInitializationPreviewRequest",
+        "schema": {
+          "additionalProperties": false,
+          "name": "UpstreamAccountGroupInitializationPreviewRequest",
+          "properties": {
+            "existingModels": {
+              "description": "Entries the operator already has. They are merged in, so models they removed stay removed and only unseen catalog models are added.",
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "models": {
+                    "items": {
+                      "maxLength": 256,
+                      "type": "string"
+                    },
+                    "maxItems": 100,
+                    "type": "array"
+                  },
+                  "vendorCode": {
+                    "maxLength": 64,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "vendorCode",
+                  "models"
+                ],
+                "type": "object"
+              },
+              "maxItems": 100,
+              "nullable": true,
+              "type": "array"
+            },
+            "vendorCodes": {
+              "description": "Vendors the operator selected. Their active catalog models are what the preview initializes.",
+              "items": {
+                "maxLength": 64,
+                "type": "string"
+              },
+              "maxItems": 50,
+              "minItems": 1,
+              "type": "array"
+            }
+          },
+          "required": [
+            "vendorCodes"
+          ],
+          "type": "object"
+        }
+      },
+      "response_schema": {
+        "name": "UpstreamAccountGroupInitializationPreviewResponse",
+        "schema": {
+          "additionalProperties": false,
+          "name": "UpstreamAccountGroupInitializationPreviewResponse",
+          "properties": {
+            "models": {
+              "items": {
+                "additionalProperties": false,
+                "name": "UpstreamAccountGroupModelListEntry",
+                "properties": {
+                  "models": {
+                    "items": {
+                      "maxLength": 256,
+                      "type": "string"
+                    },
+                    "maxItems": 200,
+                    "type": "array"
+                  },
+                  "vendorCode": {
+                    "maxLength": 64,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "vendorCode",
+                  "models"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "vendors": {
+              "items": {
+                "maxLength": 64,
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "vendors",
+            "models"
+          ],
+          "type": "object"
+        }
+      },
+      "route": "/admin/upstream",
+      "route_scope": "admin",
+      "sdk_api_prefix": "/backend/v3/api",
+      "sdk_client": "SdkworkBackendClient",
+      "sdk_domain": "intelligence",
+      "sdk_family": "cloudrouter-backend-sdk",
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
+      "tag": "ai",
+      "write_tables": []
+    },
+    {
       "api_method": "GET",
       "api_path": "/backend/v3/api/ai/upstream_accounts/{accountId}/credentials/{credentialId}/secret",
       "api_surface": "backend",
@@ -25873,11 +26024,6 @@
           "additionalProperties": false,
           "name": "UpdateUpstreamAccountGroupRequest",
           "properties": {
-            "costMultiplier": {
-              "maxLength": 64,
-              "nullable": true,
-              "type": "string"
-            },
             "description": {
               "maxLength": 4000,
               "nullable": true,
@@ -26019,6 +26165,44 @@
               "nullable": true,
               "type": "integer"
             },
+            "supportedModels": {
+              "description": "Per-vendor model lists this group declares it serves. An entry with an empty models array means every model of that vendor.",
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "models": {
+                    "items": {
+                      "maxLength": 256,
+                      "type": "string"
+                    },
+                    "maxItems": 100,
+                    "type": "array"
+                  },
+                  "vendorCode": {
+                    "maxLength": 64,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "vendorCode",
+                  "models"
+                ],
+                "type": "object"
+              },
+              "maxItems": 100,
+              "nullable": true,
+              "type": "array"
+            },
+            "supportedVendors": {
+              "description": "Vendor codes this group declares it serves, lowercase and deduplicated. Empty means the group is not vendor-constrained.",
+              "items": {
+                "maxLength": 64,
+                "type": "string"
+              },
+              "maxItems": 50,
+              "nullable": true,
+              "type": "array"
+            },
             "tags": {
               "items": {
                 "enum": [
@@ -26037,14 +26221,7 @@
                 "type": "string"
               },
               "maxItems": 5,
-              "nullable": true,
-              "type": "array"
-            },
-            "vendorCode": {
-              "description": "Model vendor code this group is bound to; null means the group is not vendor-bound.",
-              "maxLength": 64,
-              "nullable": true,
-              "type": "string"
+              "nullable": true
             }
           },
           "required": [],
@@ -26119,11 +26296,6 @@
                 "properties": {
                   "accountId": {
                     "maxLength": 32,
-                    "type": "string"
-                  },
-                  "costMultiplierOverride": {
-                    "maxLength": 64,
-                    "nullable": true,
                     "type": "string"
                   },
                   "enabled": {
@@ -38706,22 +38878,22 @@
       "DELETE": 23,
       "GET": 133,
       "PATCH": 23,
-      "POST": 63,
+      "POST": 64,
       "PUT": 16
     },
     "api_surface_counts": {
       "app": 83,
-      "backend": 175
+      "backend": 176
     },
-    "operation_count": 258,
+    "operation_count": 259,
     "route_scope_counts": {
-      "admin": 175,
+      "admin": 176,
       "console": 39,
       "public": 44
     },
     "sdk_client_counts": {
       "SdkworkAppClient": 83,
-      "SdkworkBackendClient": 175
+      "SdkworkBackendClient": 176
     }
   }
 }

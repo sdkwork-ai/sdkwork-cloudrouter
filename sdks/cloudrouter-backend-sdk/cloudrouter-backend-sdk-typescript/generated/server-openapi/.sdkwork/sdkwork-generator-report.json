@@ -12,7 +12,7 @@
   "mode": "apply",
   "hasChanges": true,
   "hasDestructiveChanges": false,
-  "changeFingerprint": "a1c85be0752bedec33b72136be553148af8ca716e9dea8bd1396e3ec0ef48cd0",
+  "changeFingerprint": "8fce242e33b92cd01968e097ced29e6498db2447846c9239daf23c9ec3708c8d",
   "changeImpact": {
     "schemaVersion": 1,
     "areas": [
@@ -242,6 +242,8 @@
           "src/types/upstream-account-credential-secret-item-response.ts",
           "src/types/upstream-account-credential-secret.ts",
           "src/types/upstream-account-credential.ts",
+          "src/types/upstream-account-group-initialization-preview-request.ts",
+          "src/types/upstream-account-group-initialization-preview-response.ts",
           "src/types/upstream-account-group-item-response.ts",
           "src/types/upstream-account-group-list-response.ts",
           "src/types/upstream-account-group-member-collection-response.ts",
@@ -469,10 +471,10 @@
     "localVersions": []
   },
   "stats": {
-    "totalFiles": 413,
-    "models": 382,
+    "totalFiles": 416,
+    "models": 385,
     "apis": 8,
-    "types": 384
+    "types": 387
   },
   "warnings": [
     {
@@ -519,12 +521,12 @@
   "syncSummary": {
     "dryRun": false,
     "controlPlaneEnabled": true,
-    "writtenFiles": 284,
+    "writtenFiles": 286,
     "skippedScaffoldFiles": 0,
     "skippedUnchangedGeneratedFiles": 0,
     "deletedGeneratedFiles": 0,
     "changeSummaryPath": ".sdkwork/sdkwork-generator-changes.json",
-    "changeFingerprint": "a1c85be0752bedec33b72136be553148af8ca716e9dea8bd1396e3ec0ef48cd0",
+    "changeFingerprint": "8fce242e33b92cd01968e097ced29e6498db2447846c9239daf23c9ec3708c8d",
     "changes": {
       "createdGeneratedFiles": [
         "bin/publish-core.mjs",
@@ -748,6 +750,8 @@
         "src/types/upstream-account-credential-secret-item-response.ts",
         "src/types/upstream-account-credential-secret.ts",
         "src/types/upstream-account-credential.ts",
+        "src/types/upstream-account-group-initialization-preview-request.ts",
+        "src/types/upstream-account-group-initialization-preview-response.ts",
         "src/types/upstream-account-group-item-response.ts",
         "src/types/upstream-account-group-list-response.ts",
         "src/types/upstream-account-group-member-collection-response.ts",
@@ -1049,6 +1053,8 @@
             "src/types/upstream-account-credential-secret-item-response.ts",
             "src/types/upstream-account-credential-secret.ts",
             "src/types/upstream-account-credential.ts",
+            "src/types/upstream-account-group-initialization-preview-request.ts",
+            "src/types/upstream-account-group-initialization-preview-response.ts",
             "src/types/upstream-account-group-item-response.ts",
             "src/types/upstream-account-group-list-response.ts",
             "src/types/upstream-account-group-member-collection-response.ts",

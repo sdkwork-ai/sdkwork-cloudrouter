@@ -6,8 +6,6 @@ export interface UpstreamAccountGroupMember {
   accountId: string;
   /** Account name field on upstream account group member. */
   accountName: string;
-  /** Cost multiplier override field on upstream account group member. */
-  costMultiplierOverride: string | null;
   /** Enabled field on upstream account group member. */
   enabled: boolean;
   /** Id field on upstream account group member. */
