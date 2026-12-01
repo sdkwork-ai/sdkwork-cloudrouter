@@ -4,6 +4,7 @@ import { MembershipPackageGroupsPage } from './pages/MembershipPackageGroupsPage
 import { MembershipPackagesPage } from './pages/MembershipPackagesPage';
 import { MembershipPlansPage } from './pages/MembershipPlansPage';
 import { MembershipRechargePackagesPage } from './pages/MembershipRechargePackagesPage';
+import { MembershipTeamSeatsPage } from './pages/MembershipTeamSeatsPage';
 import { TokenBankRatesPage } from './pages/TokenBankRatesPage';
 import { fetchMembershipAdminEntitlements } from './membershipsService';
 
@@ -14,7 +15,8 @@ export type MembershipsAdminSectionId =
   | 'plans'
   | 'members'
   | 'entitlements'
-  | 'rechargePackages';
+  | 'rechargePackages'
+  | 'teamSeats';
 
 type MembershipsAdminProps = {
   sectionId?: string;
@@ -29,6 +31,7 @@ function resolveMembershipSectionId(sectionId?: string): MembershipsAdminSection
     || sectionId === 'members'
     || sectionId === 'entitlements'
     || sectionId === 'rechargePackages'
+    || sectionId === 'teamSeats'
   ) {
     return sectionId;
   }
@@ -59,6 +62,8 @@ export function MembershipsAdmin({ sectionId }: MembershipsAdminProps = {}) {
         <MembersTab />
       ) : activeSection === 'entitlements' ? (
         <EntitlementsTab loadEntitlements={fetchMembershipAdminEntitlements} />
+      ) : activeSection === 'teamSeats' ? (
+        <MembershipTeamSeatsPage />
       ) : (
         <MembershipRechargePackagesPage />
       )}

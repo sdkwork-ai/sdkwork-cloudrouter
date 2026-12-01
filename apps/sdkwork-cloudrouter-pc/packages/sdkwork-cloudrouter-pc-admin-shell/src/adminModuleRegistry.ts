@@ -28,6 +28,7 @@ import {
   HardDrive,
   Home,
   KeyRound,
+  Landmark,
   Layers3,
   LayoutDashboard,
   ListTree,
@@ -88,6 +89,7 @@ export type AdminModuleId =
   | 'appCenter'
   | 'iam'
   | 'rtc'
+  | 'accountCenter'
   | 'membershipCenter'
   | 'communityCenter'
   | 'courseCenter'
@@ -194,6 +196,16 @@ export const ADMIN_MODULES: AdminModuleDef[] = [
   }),
   IAM_ADMIN_MODULE_DEF,
   RTC_ADMIN_MODULE_DEF,
+  // Account Centre: the ledger of record. It sits right after the identity
+  // modules because money is attributed to the subjects IAM owns, and an operator
+  // moving from a user to that user's wallet should not cross the whole header.
+  moduleBlock({
+    id: 'accountCenter',
+    nameKey: 'admin.header.accountCenter',
+    icon: Landmark,
+    defaultPath: '/admin/accounts/overview',
+    pathPrefixes: ['/admin/accounts'],
+  }),
   PRODUCT_CENTER_ADMIN_MODULE_DEF,
   TRADE_ADMIN_MODULE_DEF,
   ENTERPRISE_ADMIN_MODULE_DEF,
@@ -412,6 +424,34 @@ export const ADMIN_MODULE_MENUS: AdminModuleMenu[] = [
   },
   IAM_ADMIN_MENU,
   RTC_ADMIN_MENU,
+  // Account Centre menu. The groups follow the money's path through the ledger:
+  // locate a wallet, read what moved, then repair what is stuck or wrong. The
+  // funding rules and their diagnostic come last because they are configuration,
+  // not daily operations.
+  {
+    moduleId: 'accountCenter',
+    items: [
+      itemBlock({ path: '/admin/accounts/overview', labelKey: 'admin.menu.accounts.overview', icon: LayoutDashboard }),
+    ],
+    groups: [
+      groupBlock('admin.menu.accounts.ledgerGroup', [
+        itemBlock({ path: '/admin/accounts/directory', labelKey: 'admin.menu.accounts.directory', icon: UsersRound }),
+        itemBlock({ path: '/admin/accounts/ledger', labelKey: 'admin.menu.accounts.ledger', icon: ReceiptText, iconColor: 'text-lobster-400' }),
+        itemBlock({ path: '/admin/accounts/allowances', labelKey: 'admin.menu.accounts.allowances', icon: TicketPercent }),
+      ]),
+      groupBlock('admin.menu.accounts.operationsGroup', [
+        itemBlock({ path: '/admin/accounts/reservations', labelKey: 'admin.menu.accounts.reservations', icon: ShieldAlert, iconColor: 'text-red-500' }),
+        itemBlock({ path: '/admin/accounts/adjustments', labelKey: 'admin.menu.accounts.adjustments', icon: Undo2, iconColor: 'text-lobster-400' }),
+      ]),
+      groupBlock('admin.menu.accounts.policyGroup', [
+        itemBlock({ path: '/admin/accounts/policy', labelKey: 'admin.menu.accounts.policy', icon: SlidersHorizontal }),
+        itemBlock({ path: '/admin/accounts/simulate', labelKey: 'admin.menu.accounts.simulate', icon: Gauge }),
+      ]),
+      groupBlock('admin.menu.accounts.healthGroup', [
+        itemBlock({ path: '/admin/accounts/operations', labelKey: 'admin.menu.accounts.operations', icon: DatabaseZap }),
+      ]),
+    ],
+  },
   PRODUCT_CENTER_ADMIN_MENU,
   TRADE_ADMIN_MENU,
   ENTERPRISE_ADMIN_MENU,
@@ -431,6 +471,11 @@ export const ADMIN_MODULE_MENUS: AdminModuleMenu[] = [
       groupBlock('admin.menu.memberships.users', [
         itemBlock({ path: '/admin/memberships/members', labelKey: 'admin.menu.memberships.members', icon: Users }),
         itemBlock({ path: '/admin/memberships/entitlements', labelKey: 'admin.menu.memberships.entitlements', icon: ShieldCheck }),
+      ]),
+      // Organization licensing: members outnumber purchased seats, so seat
+      // assignment is managed explicitly instead of per member record.
+      groupBlock('admin.menu.memberships.organization', [
+        itemBlock({ path: '/admin/memberships/teamSeats', labelKey: 'admin.menu.memberships.teamSeats', icon: UsersRound }),
       ]),
     ],
   },

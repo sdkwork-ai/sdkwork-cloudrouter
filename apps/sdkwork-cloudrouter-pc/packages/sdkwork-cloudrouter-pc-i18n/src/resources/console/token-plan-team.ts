@@ -133,6 +133,11 @@ export const consoleTokenPlanTeamMessages: I18nMessageBundle = {
     'token_plan.team.policy_saved': 'Seat policy updated.',
     'token_plan.team.policy_save': 'Save policy',
     'token_plan.team.policy_saving': 'Saving…',
+    'token_plan.team.allocate_hint': '{{seats}} purchased seat(s) are still unassigned. Filling them licenses active organization members immediately.',
+    'token_plan.team.allocate_action': 'Fill free seats',
+    'token_plan.team.allocate_running': 'Allocating…',
+    'token_plan.team.allocate_success': '{{count}} member(s) received a free seat.',
+    'token_plan.team.allocate_none': 'No free seat was available to allocate.',
 
     'token_plan.team.error_forbidden': 'Only organization owners and admins can manage seats.',
     'token_plan.team.error_already_assigned': 'This member already holds a seat.',
@@ -275,6 +280,11 @@ export const consoleTokenPlanTeamMessages: I18nMessageBundle = {
     'token_plan.team.policy_saved': '坐席策略已更新。',
     'token_plan.team.policy_save': '保存策略',
     'token_plan.team.policy_saving': '保存中…',
+    'token_plan.team.allocate_hint': '还有 {{seats}} 个已购坐席未分配。立即填充会把它们分配给组织内的有效成员。',
+    'token_plan.team.allocate_action': '填充空闲坐席',
+    'token_plan.team.allocate_running': '分配中…',
+    'token_plan.team.allocate_success': '已为 {{count}} 位成员分配空闲坐席。',
+    'token_plan.team.allocate_none': '当前没有可分配的空闲坐席。',
 
     'token_plan.team.error_forbidden': '仅组织所有者或管理员可以管理坐席。',
     'token_plan.team.error_already_assigned': '该成员已持有坐席。',

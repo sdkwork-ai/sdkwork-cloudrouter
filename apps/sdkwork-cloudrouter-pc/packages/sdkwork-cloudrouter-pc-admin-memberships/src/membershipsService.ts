@@ -403,6 +403,227 @@ async function backendMembershipsCatalogMetaRetrieve() {
   return getSdkworkMembershipBackendSdkClient().memberships.metaCatalog.retrieve();
 }
 
+// --- Organization (team) seat management ---------------------------------
+//
+// An organization usually has far more members than purchased seats, so the
+// console licenses seats explicitly instead of treating every member as
+// licensed. Every call here names the organization id: the admin surface is a
+// tenant-wide ops view and never relies on an organization-scoped session.
+
+/** One organization subscription as the ops surface sees it. */
+export interface MembershipsAdminTeamSubscription {
+  subscriptionId: string;
+  organizationId: string;
+  planId: string;
+  planName?: string;
+  status: string;
+  startsAt: string;
+  expiresAt: string;
+  seatsPurchased: number;
+  seatsUsed: number;
+  seatsAvailable: number;
+  seatPolicy: 'strict' | 'flex_overflow';
+  autoAssignSeat: boolean;
+  ownerUserId: string;
+}
+
+/** One active seat assignment. */
+export interface MembershipsAdminTeamSeat {
+  userId: string;
+  membershipId?: string;
+  seatNo: number;
+  assignedAt: string;
+  memberDisplayName?: string;
+  assignedByUserId?: string;
+}
+
+export interface MembershipsAdminTeamSeatPage {
+  items: MembershipsAdminTeamSeat[];
+  total: number;
+  page: number;
+  pageSize: number;
+  hasMore: boolean;
+}
+
+function toInt64Number(value: unknown, fallback = 0): number {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof value === 'string') {
+    const parsed = Number.parseInt(value, 10);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return fallback;
+}
+
+function toSeatPolicy(value: unknown): 'strict' | 'flex_overflow' {
+  return value === 'flex_overflow' ? 'flex_overflow' : 'strict';
+}
+
+/** Reads an optional string field, dropping blanks. */
+function optionalField(record: ApiRecord, key: string): string | undefined {
+  const value = readString(record, key, '').trim();
+  return value.length > 0 ? value : undefined;
+}
+
+function toMembershipsAdminTeamSubscription(
+  item: ApiRecord,
+): MembershipsAdminTeamSubscription {
+  const seatsPurchased = toInt64Number(item.seatsPurchased, 1);
+  const seatsUsed = toInt64Number(item.seatsUsed, 0);
+  const planName = optionalField(item, 'planName');
+  return {
+    subscriptionId: readString(item, 'subscriptionId'),
+    organizationId: readString(item, 'organizationId'),
+    planId: readString(item, 'planId'),
+    ...(planName ? { planName } : {}),
+    status: readString(item, 'status'),
+    startsAt: readString(item, 'startsAt'),
+    expiresAt: readString(item, 'expiresAt'),
+    seatsPurchased,
+    seatsUsed,
+    seatsAvailable: Math.max(0, seatsPurchased - seatsUsed),
+    seatPolicy: toSeatPolicy(item.seatPolicy),
+    autoAssignSeat: item.autoAssignSeat !== false,
+    ownerUserId: readString(item, 'ownerUserId'),
+  };
+}
+
+function toMembershipsAdminTeamSeat(item: ApiRecord): MembershipsAdminTeamSeat {
+  const membershipId = optionalField(item, 'membershipId');
+  const memberDisplayName = optionalField(item, 'memberDisplayName');
+  const assignedByUserId = optionalField(item, 'assignedByUserId');
+  return {
+    userId: readString(item, 'userId'),
+    ...(membershipId ? { membershipId } : {}),
+    seatNo: toInt64Number(item.seatNo, 0),
+    assignedAt: readString(item, 'assignedAt'),
+    ...(memberDisplayName ? { memberDisplayName } : {}),
+    ...(assignedByUserId ? { assignedByUserId } : {}),
+  };
+}
+
+/** Lists the organization team subscriptions of the tenant. */
+export async function fetchMembershipsAdminTeamSubscriptions(params?: {
+  q?: string;
+  organizationId?: string;
+  page?: number;
+  pageSize?: number;
+}): Promise<MembershipsAdminTeamSubscription[]> {
+  const result = await getSdkworkMembershipBackendSdkClient().memberships.teamSubscriptions.list({
+    ...(params?.q?.trim() ? { q: params.q.trim() } : {}),
+    ...(params?.organizationId?.trim() ? { organizationId: params.organizationId.trim() } : {}),
+    ...(params?.page ? { page: params.page } : {}),
+    ...(params?.pageSize ? { pageSize: params.pageSize } : {}),
+  });
+  return result.items.map((item) =>
+    toMembershipsAdminTeamSubscription(item as unknown as ApiRecord),
+  );
+}
+
+/** Loads one organization team subscription, or `undefined` when unlicensed. */
+export async function fetchMembershipsAdminTeamSubscription(
+  organizationId: string,
+): Promise<MembershipsAdminTeamSubscription | undefined> {
+  const items = await fetchMembershipsAdminTeamSubscriptions({
+    organizationId,
+    pageSize: 1,
+  });
+  return items.find((item) => item.organizationId === organizationId) ?? items[0];
+}
+
+/** Lists the active seat assignments of one organization. */
+export async function fetchMembershipsAdminTeamSeats(
+  organizationId: string,
+  params?: { q?: string; page?: number; pageSize?: number },
+): Promise<MembershipsAdminTeamSeatPage> {
+  const page = params?.page ?? 1;
+  const pageSize = params?.pageSize ?? 50;
+  const result = await getSdkworkMembershipBackendSdkClient().memberships.teamSeats.list({
+    organizationId,
+    ...(params?.q?.trim() ? { q: params.q.trim() } : {}),
+    page,
+    pageSize,
+  });
+  const items = result.items.map((item) =>
+    toMembershipsAdminTeamSeat(item as unknown as ApiRecord),
+  );
+  const totalItems = toInt64Number(result.pageInfo?.totalItems, items.length);
+  return {
+    items,
+    total: totalItems,
+    page,
+    pageSize,
+    hasMore: result.pageInfo?.hasMore === true,
+  };
+}
+
+/** Assigns one seat to an active organization member. */
+export async function assignMembershipsAdminTeamSeat(
+  organizationId: string,
+  userId: string,
+): Promise<MembershipsAdminTeamSeat> {
+  const result = await getSdkworkMembershipBackendSdkClient().memberships.teamSeats.create({
+    organizationId,
+    userId,
+  });
+  return toMembershipsAdminTeamSeat(result as unknown as ApiRecord);
+}
+
+/** Releases the seat currently held by one organization member. */
+export async function releaseMembershipsAdminTeamSeat(
+  organizationId: string,
+  userId: string,
+): Promise<void> {
+  await getSdkworkMembershipBackendSdkClient().memberships.teamSeats.delete(userId, {
+    organizationId,
+  });
+}
+
+/** Updates the seat policy and auto-assign flag of an organization subscription. */
+export async function updateMembershipsAdminTeamSeatPolicy(
+  organizationId: string,
+  input: { seatPolicy: 'strict' | 'flex_overflow'; autoAssignSeat: boolean },
+): Promise<MembershipsAdminTeamSubscription> {
+  const result = await getSdkworkMembershipBackendSdkClient().memberships.teamSeatPolicy.update({
+    organizationId,
+    seatPolicy: input.seatPolicy,
+    autoAssignSeat: input.autoAssignSeat,
+  });
+  return toMembershipsAdminTeamSubscription(result as unknown as ApiRecord);
+}
+
+/** Revokes seat assignments of members IAM no longer reports as active. */
+export async function reconcileMembershipsAdminTeamSeats(
+  organizationId: string,
+): Promise<{ revokedCount: number; seatsUsed: number; seatsPurchased: number }> {
+  const result = await getSdkworkMembershipBackendSdkClient().memberships.teamSeats.reconcile({
+    organizationId,
+  });
+  const reconciliation = result as unknown as ApiRecord;
+  return {
+    revokedCount: toInt64Number(reconciliation.revokedCount),
+    seatsUsed: toInt64Number(reconciliation.seatsUsed),
+    seatsPurchased: toInt64Number(reconciliation.seatsPurchased),
+  };
+}
+
+/**
+ * Fills every free seat from the organization roster.
+ *
+ * This is what `autoAssignSeat` means in practice: an organization that bought
+ * seats but never assigned them by hand gets them filled from active members,
+ * stopping exactly at the purchased count.
+ */
+export async function allocateMembershipsAdminTeamSeats(
+  organizationId: string,
+): Promise<MembershipsAdminTeamSeat[]> {
+  const result = await getSdkworkMembershipBackendSdkClient().memberships.teamSeats.allocate({
+    organizationId,
+  });
+  return result.items.map((item) =>
+    toMembershipsAdminTeamSeat(item as unknown as ApiRecord),
+  );
+}
+
 async function backendMembershipsRechargePackagesList(params?: Parameters<BackendRechargesService['packages']['list']>[0]) {
   return getCloudRouterBackendSdkClient().recharges.packages.list(params);
 }

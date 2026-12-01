@@ -308,6 +308,27 @@ export const cloudRouterTeamSubscriptionPort: SdkworkTeamSubscriptionPort = {
   },
 
   /**
+   * Fills every free seat from the organization roster.
+   *
+   * The app-side team surface has no organization id to send on this call: the
+   * backend resolves the licensed organization from the authenticated
+   * organization-scoped principal, exactly like the other seat operations.
+   */
+  async allocateSeats(): Promise<readonly SdkworkTeamSeatAssignmentResult[]> {
+    try {
+      const result = await teamMemberships().teamSeats.allocate();
+      return result.items.map((item) => ({
+        userId: item.userId,
+        ...(item.membershipId ? { membershipId: item.membershipId } : {}),
+        seatNo: Number.parseInt(String(item.seatNo), 10) || 0,
+        ...(item.assignedAt ? { assignedAt: item.assignedAt } : {}),
+      }));
+    } catch (error) {
+      throw normalizeSdkworkTeamError(error);
+    }
+  },
+
+  /**
    * Binds the caller's paid-but-unbound team subscription to an organization.
    *
    * Business rule: a team subscription can be bought before any organization
