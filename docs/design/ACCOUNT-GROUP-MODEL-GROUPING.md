@@ -1,0 +1,279 @@
+# 供应商账号分组：终局设计（无兼容层）
+
+> 状态：设计定稿，待实施。系统尚未上线，**不保留任何兼容层、过渡开关与历史技术债**。
+> 本文是唯一权威设计；实现偏离本文必须在此更新。
+>
+> 核心三件事：
+> 1. **分组声明支持范围**（支持哪些 Vendor、哪些模型），选择 Vendor 后初始化模型；
+> 2. **路由按「模型 → 候选分组」索引走快路径**，再在分组内选号；
+> 3. **计费分层**：进价只在账号维护，售价在分组按模型维护，客户售价与选中账号无关。
+
+## 1. 终局数据模型
+
+### 1.1 `ai_upstream_account_group`（分组）
+
+| 列 | 类型 | 说明 |
+| --- | --- | --- |
+| `supported_vendors` | `JSONB NOT NULL DEFAULT '[]'` | 支持的 vendor 代码集合，小写去重。`[]` = 未限定 |
+| `supported_models` | `JSONB NOT NULL DEFAULT '[]'` | `[{vendorCode, models[]}]`；`models: []` = 该 vendor 全部模型 |
+| `sale_multiplier` | `DECIMAL` | **保留**：分组兜底售价倍率（未单独定价的模型用它） |
+| `modalities` / `group_type` | 既有 | 保留：模态维度的默认分组选择 |
+| `is_default` | 既有 | 保留：分组默认选择 |
+
+**删除的列（技术债）：**
+
+| 列 | 删除理由 |
+| --- | --- |
+| `cost_multiplier` | 进价属于账号，不属于分组。与 `account.contract_cost_multiplier` 重复，且会与成员覆盖三者相乘，口径不可解释 |
+| `vendor_code` | 单值 vendor 锁定，且**从未参与任何过滤逻辑**；被 `supported_vendors` 集合完整取代 |
+
+### 1.2 `ai_upstream_account`（账号）
+
+| 列 | 类型 | 说明 |
+| --- | --- | --- |
+| `contract_cost_multiplier` | `DECIMAL NOT NULL DEFAULT 1` | **进价的唯一来源**，在账号录入/编辑中维护 |
+
+### 1.3 `ai_upstream_account_group_member`（成员）
+
+**删除列：** `cost_multiplier_override`。理由：同一个账号在不同分组里有不同进价在语义上不成立——进价是账号属性，不是「账号在某个分组里」的属性。
+
+成员只保留**路由属性**：`priority`、`routing_weight`、`enabled`、`effective_from`、`effective_to`。
+
+### 1.4 `ai_group_resource_price`（分组按模型售价）
+
+**已存在，继续使用**，是「分组复制配置每个模型的销售价格」的落地表：
+
+```
+account_group_id + catalog_key + operation_code + meter_code + region_code + provider_code
+price_mode ∈ { multiplier, markup, unit_price, free }
+```
+
+判定：命中即**直接决定**客户售价，**不再**叠乘 `sale_multiplier`；未命中才回落 `sale_multiplier`。
+provider 精确匹配优先于通配；同优先级歧义 fail-closed。
+
+### 1.5 sdkwork-models 侧
+
+`UpstreamAccountGroupBinding` **删除** `cost_multiplier_override` 字段与
+`with_cost_multiplier_override()` builder。
+
+## 2. 支持范围语义
+
+```
+未声明（vendors 与 models 皆空）  → 不限制
+supported_vendors 有值            → 只在该 vendor 集合内
+supported_models 有值             → 只在该 (vendor, model) 集合内
+model_blacklist（deny）           → 最终硬约束，命中断言 ModelForbidden，不尝试其他分组
+model_whitelist（allow）非空      → 最终硬约束
+```
+
+判定分两个阶段，**不可合并**：
+
+- **候选池阶段**（§3）：不在集合内的分组**静默跳过**——语义是「这个分组不供给该模型」，不是「禁止」。
+- **硬约束阶段**（选号前）：黑名单命中 → **`ModelForbidden` 硬失败**——语义是「运营明确禁止」。
+
+合并这两者会让运营误配时得到「模型被禁止」的误导性报错。
+
+## 3. 路由
+
+### 3.1 快照索引
+
+`SqlPricingCatalogSnapshot` 新增（装载时一次构建，查询 O(1)）：
+
+```rust
+supported_groups_by_model: HashMap<String, BTreeSet<i64>>,   // 小写 model 名 & 目录键
+supported_groups_by_vendor: HashMap<String, BTreeSet<i64>>,
+support_scope_by_group: HashMap<i64, AccountGroupSupportScope>,
+```
+
+装载规则：
+
+- `models` 非空 → 每个模型同时写 `model` 与 `vendor/model` 两种拼写；
+- `models` 为空（= 该 vendor 全部模型）→ **不展开进模型索引**（否则索引规模与目录模型数同阶），
+  由 vendor 索引承担；
+- JSON 损坏 → 降级为空集合 + warn（一块坏数据不能让整份目录装载失败）。
+
+trait 方法：`supported_group_ids_for_model()` / `account_group_support_scope()`。
+
+### 3.2 两段式选路
+
+```
+第 0 段：解析请求模型身份（catalog keys / vendor codes）
+第 1 段：候选分组 = 支持该模型的分组集合（索引查询）
+         - 候选集为空 → 回退到「全部 in-scope 分组」（无分组声明时的正常路径）
+第 2 段：既有优先级，仅在候选集内
+         header → model 规则 → vendor 规则 → modality 规则
+         → 模态默认 → mixed 默认 → default-group 约定 → 唯一分组
+第 3 段：分组内选号（既有 planner：健康 / 资源授权 / 计价 / failover）
+```
+
+实现落点是既有 `select_session_account_group_with_user_routing_and_support` 的
+`supported_group_ids` 参数——它在 `in_scope` 计算阶段生效，先于所有选择步骤，
+因此 header override 与默认分组回退也一并受候选集约束（今天它们不受约束，是漏洞）。
+
+### 3.3 复杂度
+
+| 步骤 | 今天 | 改后 |
+| --- | --- | --- |
+| 模型 → 分组 | `O(G × R)` 每请求重扫 | `O(1)` 哈希 + `O(|候选|)` |
+| 分组内选号 | `O(R)` | `O(|候选| × 组内账号数)` |
+
+## 4. 计费
+
+### 4.1 分层与不变式
+
+| 侧 | 维护位置 | 来源 |
+| --- | --- | --- |
+| **售价** | 分组，**按模型** | `ai_group_resource_price` 优先，否则 `group.sale_multiplier` |
+| **进价** | 账号 | `account.contract_cost_multiplier`（唯一来源） |
+
+```
+客户应付 = group_resource_price(...) ?? 基准价 × group.sale_multiplier
+         ⇒ 只由「分组 + 模型 + 计量 + 区域 + 时间」决定，与选中账号无关
+
+采购成本 = 账号价格 × account.contract_cost_multiplier    ⇒ 只由选中账号决定
+毛利     = 客户应付 − 采购成本
+```
+
+**核心不变式：同一分组、同一模型，无论落到哪个账号、走哪家供应商，客户应付金额逐字节相同。**
+这是「按分组计费」的确切定义，必须由测试钉死。
+
+### 4.2 移除的耦合
+
+`pricing_resolver.rs` 中三处必须清理：
+
+1. `if raw_upstream_cost.is_some()` 门控整个 `procurement_multipliers` 解析 → 采购倍率只依赖账号；
+2. `Err("upstream price and procurement multiplier context must be resolved together")` 短路 →
+   删除。**采购侧任何缺失只能让毛利不可算，永远不能让客户应付失败**；
+3. `ProcurementMultipliers` 不再含 `account_group_multiplier`；改为
+   `account_contract_multiplier`（账号进价）+ `combined_multiplier`（= 账号进价），
+   并带 `provisionCostSource` 标注来源。
+
+### 4.3 planner
+
+`build_account_candidate()` 的
+`contract_cost_multiplier × (override ?? group.cost_multiplier)` 改为
+`contract_cost_multiplier`（仅账号）。
+
+## 5. 管理端
+
+### 5.1 分组表单「支持范围」
+
+- Vendor 多选（数据源：`upstream_resource_catalog` 的 `resourceType==='vendor'`）；
+- **选中 Vendor 即初始化该 vendor 的模型全量列表**（默认全选），追加不清空；
+- 取消 Vendor 提示「将移除该 vendor 及其模型」；
+- 每 vendor 支持全选/全不选与搜索；`models: []` 语义在 UI 显式标注为「该 vendor 全部模型」。
+
+### 5.2 分组「模型定价」
+
+与支持范围联动：为已声明支持的模型批量创建/更新 `ai_group_resource_price`；
+未定价模型标注「继承分组倍率」。
+
+### 5.3 账号表单
+
+进价 `contractCostMultiplier` 保持在此维护，文案明确「进价（采购成本）」。
+分组表单**不再出现**成本倍率字段。
+
+### 5.4 移除的前端依赖
+
+- `pricingGroupMatchesRate` 的 `group.vendorCode` 单值过滤 → 改为 `supportedVendors` 集合语义；
+- `toGroupPickerOptions` 的 `vendorCode` → 改为 `supportedVendors`；
+- 分组列表/表单的成本倍率列与字段。
+
+## 6. API 契约
+
+新增字段（`UpstreamAccountGroup` / Create / Update）：
+
+| 字段 | 类型 |
+| --- | --- |
+| `supportedVendors` | `string[]`（≤50，小写） |
+| `supportedModels` | `UpstreamAccountGroupModelListEntry[]`（≤100 条目） |
+
+删除字段：`costMultiplier`（分组）、`vendorCode`（分组）、成员 `costMultiplierOverride`。
+
+新增只读 operation（无副作用）：
+
+```
+POST /backend/v3/api/ai/upstream_account_groups/initialization_preview
+request : { vendorCodes: string[], existingModels?: UpstreamAccountGroupModelListEntry[] }
+response: { vendors: string[], models: UpstreamAccountGroupModelListEntry[] }
+```
+
+## 7. 迁移
+
+一次性迁移，无兼容分支：
+
+1. 新增 `supported_vendors`、`supported_models`（默认 `'[]'`）；
+2. 回填：`vendor_code` → `supported_vendors`（种子数据里已有单值 vendor 的分组）；
+3. 删除 `ai_upstream_account_group.cost_multiplier`、`.vendor_code`；
+4. 删除 `ai_upstream_account_group_member.cost_multiplier_override`；
+5. 同步 `docs/schema-registry/tables/ai-routing.yaml` 并重新编译基线。
+
+## 8. 验证
+
+- 领域：`supports()` 真值表；候选集优先级；候选集为空回退；header 受候选集约束；
+  `ModelForbidden` 仍为硬失败。
+- 快照：索引构建、空 `models` 不展开、JSON 损坏降级。
+- 计费：**核心断言**——同一分组同一模型，`supplier_code`/`account_id` 任意变化，
+  客户应付金额逐字节相同；进价只随账号变化。
+- 路由纵向：声明支持范围的分组只路由其声明模型；未声明分组行为不变。
+- 契约：`check-api-operation-patterns.mjs`、`check-api-response-envelope.mjs`、`api:materialize:check`。
+- 数据库：`schema_compiler --check`、`check-database-framework-standard.mjs`。
+- 前端：`typecheck`、`lint`、admin-upstream vitest。
+- 跨仓库：`sdkwork-models` 的 `pricing_resolver` + planner 用例。
+
+## 9. 交付顺序
+
+`debt-audit` → `design-final` → `db-layer` → `routing-billing` → `api-layer` → `ui-layer` → `regression`
+
+## 10. 实施状态
+
+截至本稿，下列各层已落地并各自通过测试；**契约生成与前端界面尚未完成**，原因见 §11。
+
+| 层 | 状态 | 验证 |
+| --- | --- | --- |
+| 数据库注册表与基线 | 完成 | `check-database-framework-standard` 通过；基线由注册表重新生成 |
+| 领域支持范围判定 | 完成 | `account_group_support` 9 cases |
+| 计费分层（进价归账号） | 完成（跨 `sdkwork-models`） | catalog 136 cases |
+| 模型 → 候选分组索引 | 完成 | 路由与选路用例 |
+| 选路接入候选集 | 完成 | `model_group_catalog` 8 cases |
+| 存储层 DTO / SQL | 完成 | 编译 + 路由套件 |
+| backend-api 字段与预览接口 | 完成 | backend-api 37 cases |
+| OpenAPI / SDK 重生成 | **未完成** | 见 §11 |
+| PC 管理端界面 | **未开始** | 依赖 §11 |
+
+### 10.1 顺带修复的既有技术债
+
+重新生成基线时暴露了两处「生成产物被手工打补丁」的隐患，均已在本次修复为正式声明：
+
+- `ai_metering_usage_ledger_link` 从未进入 schema 注册表；
+- payment-reconciliation 的 3 张表从未登记，靠手工追加维持在生成的基线里。
+
+两者的共同后果是：任何人重新生成基线，这些表都会静默消失，全新安装随即在用量结算或对账首次读取时失败。
+现在它们都在 `docs/schema-registry/tables/` 下有正式定义，基线可无损重新生成。
+
+### 10.2 选路的回退语义（实现要点）
+
+`narrow_candidates_to_declared_support` 只在**有候选分组声明了支持范围**时才收窄。
+「没人声明」与「声明了但不含该模型」必须区分：前者保持原有路由，后者才排除该分组。
+若把两者合并，一次误配的 vendor 列表会静默抹掉它没列出的模型。
+
+## 11. 当前阻塞
+
+`tools/cloudrouter_openapi_generator.py` 是 Python 工具，本机 Python 解释器不可用
+（`WindowsApps\python.exe` 为 0 字节占位）。连带阻塞：
+
+```
+OpenAPI 生成（Python）→ SDK 生成（Node，可用）→ 前端类型 → 管理端界面
+```
+
+`sdkgen` 本身是 Node 工具且可用，缺的只是它上游的 OpenAPI JSON。
+**不采用**手工改写 `generated/openapi/*.json` 取巧：那会重新制造本任务要清除的「生成物被手工修改」类技术债。
+
+恢复 Python 后需要执行：
+
+```bash
+python -B -m tools.cloudrouter_openapi_generator --root .
+pnpm api:materialize:write
+node sdks/cloudrouter-backend-sdk/bin/generate-sdk.mjs
+pnpm --dir apps/sdkwork-cloudrouter-pc typecheck
+```
