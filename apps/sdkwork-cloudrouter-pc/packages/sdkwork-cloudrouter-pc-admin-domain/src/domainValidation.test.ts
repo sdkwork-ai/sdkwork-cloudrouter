@@ -14,10 +14,12 @@ import {
   toCreateCertificateInput,
   toCreateZoneInput,
   toDnsRecordInput,
+  toUpdateCloudAccountInput,
   toVerificationFileInput,
   toZoneFilingInput,
   toZonePoliceFilingInput,
   validateCertificateForm,
+  validateCloudAccountEditForm,
   validateCloudAccountForm,
   validateDnsRecordForm,
   validateVerificationFileForm,
@@ -25,6 +27,7 @@ import {
   validateZoneFilingForm,
   validateZonePoliceFilingForm,
   type DomainCertificateForm,
+  type DomainCloudAccountEditForm,
   type DomainCloudAccountForm,
   type DomainDnsRecordForm,
   type DomainVerificationFileForm,
@@ -325,8 +328,66 @@ describe('form validation', () => {
     );
   });
 
-  it('accepts platform verification files and rejects traversal shapes', () => {
-    expect(hasDomainFieldErrors(validateVerificationFileForm(validVerificationFile))).toBe(false);
+  it('requires a rotated secret when editing an existing DNS account', () => {
+    const validEdit: DomainCloudAccountEditForm = {
+      displayName: 'Aliyun main',
+      dnsProvider: 'ALIYUN_DNS',
+      scopeType: 'tenant',
+      environment: 'production',
+      isDefault: true,
+      accessKeyId: 'LTAI5tExample',
+      secretAccessKey: 'secret',
+      confirmsCredential: true,
+    };
+    expect(hasDomainFieldErrors(validateCloudAccountEditForm(validEdit))).toBe(false);
+
+    // The account-center write always stores the secret it is handed, so an edit
+    // that leaves the secret blank is not expressible and must be refused.
+    expect(validateCloudAccountEditForm({ ...validEdit, secretAccessKey: '   ' }).secretAccessKey)
+      .toBe('admin.domainCenter.validation.required');
+
+    // Cloudflare authenticates with a bearer token, so it needs no public half.
+    expect(
+      validateCloudAccountEditForm({
+        ...validEdit,
+        dnsProvider: 'CLOUDFLARE',
+        accessKeyId: '',
+      }).accessKeyId,
+    ).toBeUndefined();
+
+    expect(
+      validateCloudAccountEditForm({ ...validEdit, confirmsCredential: false }).confirmsCredential,
+    ).toBe('admin.domainCenter.validation.credentialConfirmationRequired');
+  });
+
+  it('carries the account identity fields verbatim into a re-registration', () => {
+    const input = toUpdateCloudAccountInput(
+      { accountCode: 'aliyun_main', dnsProvider: 'ALIYUN_DNS' },
+      {
+        displayName: '  Renamed  ',
+        dnsProvider: 'ALIYUN_DNS',
+        scopeType: 'tenant',
+        environment: 'sandbox',
+        isDefault: true,
+        accessKeyId: ' LTAI5tExample ',
+        secretAccessKey: 'rotated',
+        confirmsCredential: true,
+      },
+    );
+
+    // These three are what the account center matches on to find the account
+    // being reused; losing any of them turns an edit into a silent create.
+    expect(input.accountCode).toBe('aliyun_main');
+    expect(input.dnsProvider).toBe('ALIYUN_DNS');
+    expect(input.scopeType).toBe('tenant');
+    expect(input.displayName).toBe('Renamed');
+    expect(input.accessKeyId).toBe('LTAI5tExample');
+    expect(input.secretAccessKey).toBe('rotated');
+    expect(input.isDefault).toBe(true);
+    expect(input.confirmsCredential).toBe(true);
+  });
+
+  it('accepts platform verification files and rejects traversal shapes', () => {    expect(hasDomainFieldErrors(validateVerificationFileForm(validVerificationFile))).toBe(false);
     expect(toVerificationFileInput(validVerificationFile)).toEqual({
       platform: 'WECHAT_OFFICIAL_ACCOUNT',
       fileName: 'MP_verify_abc123.txt',

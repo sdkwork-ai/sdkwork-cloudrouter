@@ -37,6 +37,7 @@ import type {
   DomainVerificationFileCheck,
   DomainVerifyResult,
   DomainZone,
+  UpdateDomainCloudAccountInput,
   UpdateDomainDnsRecordInput,
   UpdateDomainHostnameInput,
   UpdateDomainZoneInput,
@@ -457,6 +458,28 @@ export const domainCenterService = {
     return client().domain.cloudAccounts.create(
       input,
       createIdempotencyParams('domain-cloud-account-create'),
+    );
+  },
+
+  /**
+   * Rotates the secret behind an existing account and re-applies its editable
+   * metadata.
+   *
+   * The account center exposes no `update` operation on this surface
+   * (`cloudAccounts.list` and `cloudAccounts.create` are the whole contract), and
+   * `create` is the documented registration entry point that reuses an account
+   * which already matches on vendor, scope and code. Sending the same identity
+   * fields back with a new secret therefore re-binds the credential without
+   * creating a duplicate row. When the control plane answers `reused: false` the
+   * identity fields no longer matched anything and a new account was created,
+   * which the caller must surface instead of reporting a silent edit.
+   */
+  async updateCloudAccountCredential(
+    input: UpdateDomainCloudAccountInput,
+  ): Promise<DomainCloudAccountRegistration> {
+    return client().domain.cloudAccounts.create(
+      input,
+      createIdempotencyParams('domain-cloud-account-update'),
     );
   },
 } as const;

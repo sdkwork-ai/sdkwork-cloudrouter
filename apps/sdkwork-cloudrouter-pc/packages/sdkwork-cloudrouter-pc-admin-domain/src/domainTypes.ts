@@ -17,6 +17,7 @@ import type {
   CertificateChallengePresentationResponse,
   CertificateChallengeReleaseResult,
   CertificateResponse,
+  CreateCloudAccountRequest,
 } from '@sdkwork/deployments-app-sdk';
 
 export type {
@@ -45,6 +46,17 @@ export type {
 } from '@sdkwork/deployments-app-sdk';
 
 export type DomainZoneStatus = 'ACTIVE' | 'PAUSED';
+
+/**
+ * The account-center write the console can actually issue.
+ *
+ * `cloudAccounts.create` is the only account-center mutation this module's SDK
+ * exposes: the same request shape both registers a new account and re-applies an
+ * existing one. An "edit" on this surface is therefore a re-registration carrying
+ * the account's identity fields plus a newly rotated secret.
+ */
+export type UpdateDomainCloudAccountInput = CreateCloudAccountRequest;
+
 export type DomainZoneScope = 'USER' | 'PLATFORM';
 export type DomainHostnameStatus = 'ACTIVE' | 'PAUSED';
 export type DomainHostnameType = 'EXACT' | 'WILDCARD';

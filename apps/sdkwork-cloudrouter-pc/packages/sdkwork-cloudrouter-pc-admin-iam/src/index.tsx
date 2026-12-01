@@ -237,6 +237,16 @@ const LazyIamOrganizationsAdmin = lazy(async () => {
             },
             positions: { read: can('iam.positions.read') },
             roleBindings: { read: can('iam.role_bindings.read') },
+            // The organization super administrator is the account an enterprise
+            // signs in with (`login_scope = "ORGANIZATION"`). Appointing one
+            // writes the organization's owner membership, so it rides on the
+            // organization update grant; creating the not-yet-registered person
+            // inline additionally needs the user-create grant.
+            superAdmin: {
+              createUser: can('iam.users.create'),
+              read: can('iam.organizations.read'),
+              update: can('iam.organizations.update'),
+            },
           }}
         />
       );

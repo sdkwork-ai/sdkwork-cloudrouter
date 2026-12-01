@@ -616,6 +616,86 @@ export function toCreateCloudAccountInput(
   return input;
 }
 
+/**
+ * Whether a DNS family's credential can be rotated from the console.
+ *
+ * Rotation is a whole-credential write, not a field patch: the account center is
+ * handed a complete secret pair. Cloudflare's bearer token has no public half, so
+ * it rotates with a token alone; the key-pair families need both halves.
+ */
+export function rotatedCredentialFieldHint(
+  provider: DomainCloudAccountForm['dnsProvider'],
+): 'both' | 'secretOnly' {
+  return dnsProviderNeedsAccessKeyId(provider) ? 'both' : 'secretOnly';
+}
+
+export interface DomainCloudAccountEditForm {
+  displayName: string;
+  dnsProvider: DomainCloudAccountForm['dnsProvider'];
+  scopeType: DomainCloudAccountForm['scopeType'];
+  environment: DomainCloudAccountForm['environment'];
+  isDefault: boolean;
+  accessKeyId: string;
+  secretAccessKey: string;
+  confirmsCredential: boolean;
+}
+
+/**
+ * Validation for an edit.
+ *
+ * A secret is still mandatory — the account center's write path stores the secret
+ * it was handed, so "saving without touching the secret" is not something this
+ * contract can express. The dialog therefore asks for a rotation rather than
+ * pretending a metadata-only edit is available.
+ */
+export function validateCloudAccountEditForm(form: DomainCloudAccountEditForm): DomainFieldErrors {
+  const errors: DomainFieldErrors = {};
+  if (isBlank(form.displayName)) {
+    errors.displayName = validationKey('required');
+  } else if (form.displayName.trim().length > 128) {
+    errors.displayName = validationKey('tooLong');
+  }
+  if (dnsProviderNeedsAccessKeyId(form.dnsProvider) && isBlank(form.accessKeyId)) {
+    errors.accessKeyId = validationKey('required');
+  }
+  if (isBlank(form.secretAccessKey)) {
+    errors.secretAccessKey = validationKey('required');
+  }
+  if (!form.confirmsCredential) {
+    errors.confirmsCredential = validationKey('credentialConfirmationRequired');
+  }
+  return errors;
+}
+
+/**
+ * Builds the re-registration request for an existing account.
+ *
+ * The identity fields (`accountCode`, `dnsProvider`, `scopeType`) are the ones the
+ * account center matches on to find the account being reused, so they are carried
+ * verbatim from the row rather than re-derived from the form.
+ */
+export function toUpdateCloudAccountInput(
+  account: { accountCode: string; dnsProvider: DomainCloudAccountForm['dnsProvider'] },
+  form: DomainCloudAccountEditForm,
+): CreateDomainCloudAccountInput {
+  const input: CreateDomainCloudAccountInput = {
+    displayName: form.displayName.trim(),
+    dnsProvider: account.dnsProvider,
+    accountCode: account.accountCode,
+    scopeType: form.scopeType,
+    environment: form.environment,
+    secretAccessKey: form.secretAccessKey,
+    confirmsCredential: true,
+  };
+  if (form.isDefault) {
+    input.isDefault = true;
+  }
+  if (dnsProviderNeedsAccessKeyId(account.dnsProvider) && !isBlank(form.accessKeyId)) {
+    input.accessKeyId = form.accessKeyId.trim();
+  }
+  return input;
+}
+
 export interface DomainVerificationFileForm {
   platform: DomainVerificationFilePlatform;
   fileName: string;

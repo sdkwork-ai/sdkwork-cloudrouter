@@ -661,6 +661,23 @@ export const adminDomainCenterMessages: I18nMessageBundle = {
     'admin.domainCenter.accounts.scopeNotice': 'Least privilege',
     'admin.domainCenter.accounts.scopeNoticeDesc':
       'Grant the credential permission to edit only the zones the platform will publish into; DNS credentials are the highest-impact secret on this surface.',
+    'admin.domainCenter.accounts.actions.edit': 'Edit and rotate credential',
+    'admin.domainCenter.accounts.actions.delete': 'Delete account',
+    'admin.domainCenter.accounts.errors.edit': 'DNS account could not be updated',
+    'admin.domainCenter.accounts.edit.createdInstead':
+      'The control plane did not recognise this account from its identity fields and created a new one instead of updating it. Nothing was changed here; re-open the list and check for a duplicate account.',
+    'admin.domainCenter.accounts.dialog.editTitle': 'Edit DNS automation account',
+    'admin.domainCenter.accounts.dialog.editDescription':
+      'Update the account metadata and rotate its credential. The secret is written once and never returned, so a new one must be supplied to save.',
+    'admin.domainCenter.accounts.fields.accountCodeImmutable':
+      'The account is matched by its code; it cannot be changed after registration.',
+    'admin.domainCenter.accounts.fields.secretRotateHint':
+      'Write-only. Saving replaces the stored secret with this value.',
+    'admin.domainCenter.accounts.delete.title': 'Delete DNS account',
+    'admin.domainCenter.accounts.delete.description':
+      'Remove {{name}} ({{code}})? Zones and certificates that pin this account stop being able to publish DNS records, and every certificate order that needs it will fail until another account is bound.',
+    'admin.domainCenter.accounts.delete.unsupported':
+      'Deleting a DNS account is not available here. The credential is owned by the provider account center and this surface exposes no delete operation, so the account must be removed, disabled, or archived there.',
 
     // Ownership verification files
     'admin.domainCenter.verificationFiles.title': 'Ownership verification files',
@@ -1305,6 +1322,21 @@ export const adminDomainCenterMessages: I18nMessageBundle = {
     'admin.domainCenter.accounts.scopeNotice': '最小权限',
     'admin.domainCenter.accounts.scopeNoticeDesc':
       '仅授予该凭据编辑平台将要发布的域名分区的权限；DNS 凭据是本界面影响面最大的密钥。',
+    'admin.domainCenter.accounts.actions.edit': '编辑并轮换凭据',
+    'admin.domainCenter.accounts.actions.delete': '删除账号',
+    'admin.domainCenter.accounts.errors.edit': 'DNS 账号更新失败',
+    'admin.domainCenter.accounts.edit.createdInstead':
+      '控制面未能按身份字段识别出该账号，改为新建了一个账号而不是更新原账号。此处未做任何变更，请重新打开列表并检查是否出现重复账号。',
+    'admin.domainCenter.accounts.dialog.editTitle': '编辑 DNS 自动化账号',
+    'admin.domainCenter.accounts.dialog.editDescription':
+      '更新账号元数据并轮换其凭据。密钥只写入一次且不会返回，因此保存时必须提供新的密钥。',
+    'admin.domainCenter.accounts.fields.accountCodeImmutable': '账号按账号代码匹配，注册后不可更改。',
+    'admin.domainCenter.accounts.fields.secretRotateHint': '只写字段。保存时用此值替换已存储的密钥。',
+    'admin.domainCenter.accounts.delete.title': '删除 DNS 账号',
+    'admin.domainCenter.accounts.delete.description':
+      '确定删除 {{name}}（{{code}}）？绑定该账号的域名分区与证书将无法再发布 DNS 记录，在绑定其他账号之前，所有依赖它的证书签发都会失败。',
+    'admin.domainCenter.accounts.delete.unsupported':
+      '此处不提供删除 DNS 账号的操作。该凭据由厂商账号中心持有，本界面未开放删除接口，请到账号中心删除、禁用或归档该账号。',
 
     // Ownership verification files
     'admin.domainCenter.verificationFiles.title': '归属校验文件',
