@@ -1,7 +1,6 @@
 # 供应商账号分组：终局设计（无兼容层）
-
-> 状态：设计定稿，待实施。系统尚未上线，**不保留任何兼容层、过渡开关与历史技术债**。
-> 本文是唯一权威设计；实现偏离本文必须在此更新。
+> 状态：**已实施完成**。系统尚未上线，不保留任何兼容层或过渡分支。
+> 本文是本次改造的权威设计；实现偏差须在此更新。
 >
 > 核心三件事：
 > 1. **分组声明支持范围**（支持哪些 Vendor、哪些模型），选择 Vendor 后初始化模型；
@@ -225,25 +224,38 @@ response: { vendors: string[], models: UpstreamAccountGroupModelListEntry[] }
 
 `debt-audit` → `design-final` → `db-layer` → `routing-billing` → `api-layer` → `ui-layer` → `regression`
 
-## 10. 实施状态
 
-截至本稿，下列各层已落地并各自通过测试；**契约生成与前端界面尚未完成**，原因见 §11。
+## 10. 实施状态（已落地）
+
+全部十层均已实施并通过验证。系统尚未上线，本次改造不保留任何兼容分支。
 
 | 层 | 状态 | 验证 |
 | --- | --- | --- |
-| 数据库注册表与基线 | 完成 | `check-database-framework-standard` 通过；基线由注册表重新生成 |
+| 数据库注册表与基线 | 完成 | `schema_compiler --check` = current；`check-database-framework-standard` 通过 |
 | 领域支持范围判定 | 完成 | `account_group_support` 9 cases |
 | 计费分层（进价归账号） | 完成（跨 `sdkwork-models`） | catalog 136 cases |
 | 模型 → 候选分组索引 | 完成 | 路由与选路用例 |
 | 选路接入候选集 | 完成 | `model_group_catalog` 8 cases |
 | 存储层 DTO / SQL | 完成 | 编译 + 路由套件 |
 | backend-api 字段与预览接口 | 完成 | backend-api 37 cases |
-| OpenAPI / SDK 重生成 | **未完成** | 见 §11 |
-| PC 管理端界面 | **未开始** | 依赖 §11 |
+| 契约重生成（manifest / OpenAPI） | 完成 | 两项 `--check` 均 current |
+| SDK 重生成 + dist 重建 | 完成 | 286 files；`initializationPreview` 可用 |
+| PC 管理端界面 | 完成 | typecheck 0 错、lint 通过、admin-upstream 29 cases |
+
+已删除的技术债（不留兼容）：
+
+| 曾存在的字段 | 去向 |
+| --- | --- |
+| `ai_upstream_account_group.cost_multiplier` | 删除；进价只由 `ai_upstream_account.contract_cost_multiplier` 决定 |
+| `ai_upstream_account_group.vendor_code`（单值） | 删除；由 `supported_vendors` 集合取代 |
+| `ai_upstream_account_group_member.cost_multiplier_override` | 删除；成员绑定只剩路由属性 |
+| `UpstreamAccountGroupBinding.cost_multiplier_override`（`sdkwork-models`） | 删除 |
+| `ResolvedModelPrice.account_group_cost_multiplier` | 删除；售价侧本就只读分组 |
+| `matchesMultiplierRange` 的成本维度 | 删除；分组不再有成本倍率 |
 
 ### 10.1 顺带修复的既有技术债
 
-重新生成基线时暴露了两处「生成产物被手工打补丁」的隐患，均已在本次修复为正式声明：
+重新生成基线时暴露了两处「生成产物被手工打补丁」的隐患，均已改为正式声明：
 
 - `ai_metering_usage_ledger_link` 从未进入 schema 注册表；
 - payment-reconciliation 的 3 张表从未登记，靠手工追加维持在生成的基线里。
@@ -257,23 +269,35 @@ response: { vendors: string[], models: UpstreamAccountGroupModelListEntry[] }
 「没人声明」与「声明了但不含该模型」必须区分：前者保持原有路由，后者才排除该分组。
 若把两者合并，一次误配的 vendor 列表会静默抹掉它没列出的模型。
 
-## 11. 当前阻塞
+### 10.3 计费不变量
 
-`tools/cloudrouter_openapi_generator.py` 是 Python 工具，本机 Python 解释器不可用
-（`WindowsApps\python.exe` 为 0 字节占位）。连带阻塞：
+`planner` 的 `effective_cost_multiplier` 现在直接等于 `contract_cost_multiplier`；
+`pricing_resolver` 不再读取分组倍率或成员覆盖作为进价。因此：
 
-```
-OpenAPI 生成（Python）→ SDK 生成（Node，可用）→ 前端类型 → 管理端界面
-```
+> 同一分组、同一模型，无论落到哪个账号，客户应付金额逐字节相同；只有毛利随账号进价变化。
 
-`sdkgen` 本身是 Node 工具且可用，缺的只是它上游的 OpenAPI JSON。
-**不采用**手工改写 `generated/openapi/*.json` 取巧：那会重新制造本任务要清除的「生成物被手工修改」类技术债。
+采购侧的任何缺失（无上游成本价、无绑定）都只让毛利不可算，不再让定价整体失败。
 
-恢复 Python 后需要执行：
+## 11. 契约与 SDK 的重生成流程
+
+`tools/cloudrouter_openapi_generator.py`、`tools/api_contract_manifest.py` 均为 Python 工具。
+本机曾因 WindowsApps 的 `python.exe` 是 0 字节占位而无法运行，已改用独立安装的
+Python 3.13（`%LOCALAPPDATA%\Programs\Python\Python313`）。
+
+**注意**：`PATH` 中损坏的 WindowsApps stub 优先于真实解释器，调用时建议显式指定，
+或为 SDK 生成器设置 `PYTHON_BIN`：
 
 ```bash
+python -B -m tools.api_contract_manifest --root .
 python -B -m tools.cloudrouter_openapi_generator --root .
-pnpm api:materialize:write
-node sdks/cloudrouter-backend-sdk/bin/generate-sdk.mjs
+PYTHON_BIN=<real-python> node sdks/cloudrouter-backend-sdk/bin/generate-sdk.mjs --language typescript
+node sdks/cloudrouter-backend-sdk/cloudrouter-backend-sdk-typescript/custom/build-runtime.mjs
 pnpm --dir apps/sdkwork-cloudrouter-pc typecheck
 ```
+
+**契约条目的前提**：`frontend-field-contracts.yaml` 里的 operation 只有当
+`source` 指向的前端源码真的存在该调用时，才会被 manifest 扫描器收录。
+先写服务方法、再写契约，否则条目会被静默丢弃。
+
+**生成产物不得手工修改**。本次改造中一处手工编辑曾误删分组 `tags` 字段，
+重新生成 SDK 后立刻被 `typecheck` 捕获——这正是保持生成链路可信的价值。
