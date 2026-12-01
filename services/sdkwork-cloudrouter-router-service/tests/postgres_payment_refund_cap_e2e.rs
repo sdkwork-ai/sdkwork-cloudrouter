@@ -109,16 +109,23 @@ impl PostgresTestContext {
             .connect(&database_url)
             .await
             .unwrap();
-        for statement in split_statements(PAYMENT_BASELINE) {
-            sqlx::query(sqlx::AssertSqlSafe(statement))
-                .execute(&pool)
-                .await
-                .expect("apply payment baseline DDL");
-        }
+        // Apply the whole baseline as one multi-statement script on ONE
+        // connection. Splitting on `;` cannot work here: both module baselines
+        // end with an idempotent `DO $$ BEGIN ... END $$;` guard whose body is
+        // full of semicolons. `raw_sql` sends the script verbatim, so the
+        // PL/pgSQL bodies survive intact, and using a single connection keeps
+        // every statement in one session instead of racing pool connections
+        // for the same table lock.
+        let mut setup = pool.acquire().await.unwrap();
+        sqlx::raw_sql(sqlx::AssertSqlSafe(PAYMENT_BASELINE))
+            .execute(&mut *setup)
+            .await
+            .expect("apply payment baseline DDL");
         sqlx::raw_sql(PAYMENT_RUNTIME_SHAPE_GUARD)
-            .execute(&pool)
+            .execute(&mut *setup)
             .await
             .expect("apply payment runtime shape guard");
+        drop(setup);
 
         Some(Self {
             pool,
@@ -152,20 +159,6 @@ impl PostgresTestContext {
 
 fn quote_identifier(value: &str) -> String {
     format!("\"{}\"", value.replace('"', "\"\""))
-}
-
-fn split_statements(baseline: &str) -> Vec<String> {
-    let without_comments = baseline
-        .lines()
-        .filter(|line| !line.trim_start().starts_with("--"))
-        .collect::<Vec<_>>()
-        .join("\n");
-    without_comments
-        .split(';')
-        .map(str::trim)
-        .filter(|statement| !statement.is_empty())
-        .map(str::to_owned)
-        .collect()
 }
 
 fn timestamp(offset_seconds: i64) -> String {

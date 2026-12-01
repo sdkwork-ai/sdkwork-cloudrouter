@@ -119,10 +119,10 @@ async fn postgres_gateway_usage_recorder_preserves_non_pending_usage_fact_on_dup
 
     // Replaying the original request verbatim is idempotent and changes
     // nothing: that is the freeze itself.
-    // DIAG: the recorder derives one accounting context per call.
-    let diag_retry = recorder.record_gateway_usage(command.clone()).await;
-    eprintln!("DIAG verbatim replay result: {diag_retry:?}");
-    diag_retry.unwrap();
+    recorder
+        .record_gateway_usage(command.clone())
+        .await
+        .unwrap();
 
     let usage = sqlx::query(
         r#"
@@ -139,20 +139,25 @@ async fn postgres_gateway_usage_recorder_preserves_non_pending_usage_fact_on_dup
     .unwrap();
     // The settled fact still carries exactly what the first write recorded:
     // the rejected replay wrote nothing, and the verbatim replay was a no-op.
+    //
+    // Compare money as a decimal quantity, not as text: the columns are
+    // `NUMERIC(38, 12)`, so reading them back as text renders the scale of the
+    // column (`4.290000000000`) rather than the scale the caller happened to
+    // bind (`4.290000`). The value, which is what must be preserved, is equal.
     assert_eq!(
         command.total_tokens,
         usage.get::<i64, _>("total_tokens"),
         "a settled fact must keep its recorded token totals"
     );
-    assert_eq!(
-        command.customer_charge_amount,
-        usage.get::<String, _>("customer_charge_amount"),
-        "a settled fact must keep its recorded customer charge"
+    assert_decimal_eq(
+        &command.customer_charge_amount,
+        &usage.get::<String, _>("customer_charge_amount"),
+        "a settled fact must keep its recorded customer charge",
     );
-    assert_eq!(
-        command.upstream_cost_amount,
-        usage.get::<String, _>("upstream_cost_amount"),
-        "a settled fact must keep its recorded upstream cost"
+    assert_decimal_eq(
+        &command.upstream_cost_amount,
+        &usage.get::<String, _>("upstream_cost_amount"),
+        "a settled fact must keep its recorded upstream cost",
     );
     assert_eq!(
         3_i32,
@@ -342,9 +347,18 @@ impl PostgresTestContext {
 /// Applies one schema script statement by statement, reporting the script name
 /// and the script line of the first statement that fails.
 async fn apply_script(pool: &PgPool, name: &str, script: &str) {
+    // Apply every statement of one script on a SINGLE connection. Running them
+    // through the pool lets each statement land on whichever connection is free,
+    // so a later `ALTER TABLE` can wait on a lock still held by an earlier
+    // statement's connection while that connection waits for the pool — a
+    // setup deadlock that hangs the whole test binary instead of failing it.
+    let mut connection = pool
+        .acquire()
+        .await
+        .expect("acquire a connection for schema setup");
     for (statement, line) in split_statements_ordered(script) {
         sqlx::query(sqlx::AssertSqlSafe(statement.to_owned()))
-            .execute(pool)
+            .execute(&mut *connection)
             .await
             .unwrap_or_else(|error| {
                 panic!(
@@ -353,6 +367,7 @@ async fn apply_script(pool: &PgPool, name: &str, script: &str) {
                 )
             });
     }
+    drop(connection);
 }
 
 async fn create_schema(pool: &PgPool) {    // Recharge credits write through the account-domain ledger
@@ -644,6 +659,43 @@ fn unique_schema_name(label: &str) -> String {
 
 fn quote_identifier(value: &str) -> String {
     format!("\"{}\"", value.replace('"', "\"\""))
+}
+
+/// Asserts two decimal strings denote the same quantity regardless of scale.
+///
+/// `NUMERIC(38, 12)` columns render their stored scale when cast to text, so a
+/// bound `4.290000` reads back as `4.290000000000`. Comparing the values — not
+/// the textual scales — is what "the fact kept its recorded amount" means.
+fn assert_decimal_eq(expected: &str, actual: &str, context: &str) {
+    assert_eq!(
+        normalize_decimal(expected),
+        normalize_decimal(actual),
+        "{context}"
+    );
+}
+
+/// Canonicalizes a decimal string by combining its sign, integer part, and
+/// scale-stripped fraction so `4.290000`, `4.290000000000` and `+4.29` match.
+fn normalize_decimal(value: &str) -> String {
+    let trimmed = value.trim();
+    let (negative, unsigned) = match trimmed.strip_prefix('-') {
+        Some(rest) => (true, rest),
+        None => (false, trimmed.strip_prefix('+').unwrap_or(trimmed)),
+    };
+    let (integer, fraction) = match unsigned.split_once('.') {
+        Some((integer, fraction)) => (integer.to_owned(), fraction.to_owned()),
+        None => (unsigned.to_owned(), String::new()),
+    };
+    let integer = integer.trim_start_matches('0');
+    let integer = if integer.is_empty() { "0" } else { integer };
+    let fraction = fraction.trim_end_matches('0');
+    let is_zero = integer == "0" && fraction.is_empty();
+    format!(
+        "{}{}.{}",
+        if negative && !is_zero { "-" } else { "" },
+        integer,
+        fraction
+    )
 }
 
 fn split_statements(baseline: &str) -> Vec<String> {

@@ -1626,18 +1626,52 @@ fn usage_attribution_organization_id(
     .then_some(organization_id)
 }
 
+/// Fields of the accounting context that describe the persisted payload.
+///
+/// Deliberately not the whole [`GatewayAccountingRecordContext`]: its
+/// `ended_at_epoch_millis` is the *record clock* — `record_gateway_usage`
+/// builds the context with `current_epoch_millis()`, and nothing in
+/// [`GatewayUsageRecordCommand`] carries an end time — so it is a fresh value on
+/// every call, including a verbatim retry of the same request. Hashing it made
+/// every retry differ from its first write, and once a fact was settled each
+/// verbatim replay was rejected as "payload changed during replay" even though
+/// the payload was identical.
+///
+/// It is also not part of the frozen identity: the usage-fact upsert projects
+/// `excluded.ended_at`-equivalent trace columns and the request trace re-projects
+/// `ended_at = excluded.ended_at` on conflict, so the recorded end time is
+/// allowed to advance on a retry. A value the write is free to change can never
+/// be a replay identity.
+///
+/// The persisted trace attribution — which gateway instance and node handled the
+/// request — is what remains, and it is genuinely part of the payload: a replay
+/// carrying a different gateway identity is a different write.
+#[derive(serde::Serialize)]
+struct UsagePayloadContext<'a> {
+    attribution: &'a GatewayTraceAttribution,
+}
+
 fn usage_payload_hash(
     command: &GatewayUsageRecordCommand,
     context: &GatewayAccountingRecordContext,
 ) -> Result<String, DomainError> {
-    let payload =
-        serde_json::to_vec(&(command, context.ended_at_epoch_millis)).map_err(|error| {
-            DomainError::new(format!("failed to hash gateway usage payload: {error}"))
-        })?;
-    Ok(format!(
+    Ok(usage_payload_hash_of(
+        command,
+        UsagePayloadContext {
+            attribution: &context.attribution,
+        },
+    ))
+}
+
+fn usage_payload_hash_of<C: serde::Serialize>(
+    command: &GatewayUsageRecordCommand,
+    persisted: C,
+) -> String {
+    let payload = serde_json::to_vec(&(command, persisted)).unwrap_or_default();
+    format!(
         "usage-payload:v1:{}",
         hex::encode(Sha256::digest(payload))
-    ))
+    )
 }
 
 fn trace_metadata_json(command: &GatewayRequestTraceCommand) -> String {
@@ -1842,6 +1876,8 @@ mod tests {
     #[test]
     fn usage_payload_hash_is_stable_and_covers_financial_attribution() {
         let command = GatewayUsageRecordCommand::default();
+        // A baseline context; the record clock below is exercised separately
+        // because it must not enter the fingerprint.
         let context = GatewayAccountingRecordContext {
             attribution: GatewayTraceAttribution::default(),
             started_at_epoch_millis: 1_000,
@@ -1877,13 +1913,42 @@ mod tests {
         ] {
             assert_ne!(original, usage_payload_hash(&changed, &context).unwrap());
         }
+        // The persisted attribution is part of the fingerprint: a replay from a
+        // different gateway instance is a different payload.
         let changed_context = GatewayAccountingRecordContext {
-            ended_at_epoch_millis: 2_001,
-            ..context
+            attribution: GatewayTraceAttribution {
+                gateway_instance_id: Some(9),
+                ..context.attribution.clone()
+            },
+            ..context.clone()
         };
         assert_ne!(
             original,
             usage_payload_hash(&command, &changed_context).unwrap()
+        );
+        // ... but the record clock is not a payload field. Nothing in the
+        // command carries an end time; `record_gateway_usage` stamps
+        // `current_epoch_millis()` on every call, and the trace re-projects
+        // `ended_at` on conflict, so a retry of an unchanged request legitimately
+        // records a later end time. Hashing it rejected every verbatim replay of
+        // a settled fact as "payload changed during replay".
+        let later_clock = GatewayAccountingRecordContext {
+            ended_at_epoch_millis: 2_001,
+            ..context.clone()
+        };
+        assert_eq!(
+            original,
+            usage_payload_hash(&command, &later_clock).unwrap()
+        );
+        // ... but the user-agent hash is telemetry only and never persisted on
+        // the usage fact, so it must not enter the fingerprint.
+        let changed_user_agent = GatewayAccountingRecordContext {
+            user_agent_hash: Some("a".repeat(64)),
+            ..context.clone()
+        };
+        assert_eq!(
+            usage_payload_hash(&command, &context).unwrap(),
+            usage_payload_hash(&command, &changed_user_agent).unwrap()
         );
     }
 

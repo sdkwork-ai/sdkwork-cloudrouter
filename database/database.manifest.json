@@ -50,7 +50,7 @@
     "provider": "default",
     "hooks": []
   },
-  "materializedTableCount": 59,
+  "materializedTableCount": 60,
   "materializedTables": [
     "ai_chat_context_snapshot",
     "ai_chat_conversation",
@@ -67,6 +67,7 @@
     "ai_metering_async_task",
     "ai_metering_request_trace",
     "ai_metering_usage",
+    "ai_metering_usage_ledger_link",
     "ai_model_access_policy",
     "ai_model_mapping_rule",
     "ai_model_mapping_rule_binding",

@@ -93,21 +93,28 @@ async fn settlement_debits_user_token_bank_wallet_and_marks_facts_settled() {
     let debits = ledger_debit_total(&ctx.pool, USER_ID).await;
     assert_eq!(
         4_200_000_000, debits,
-        "exactly one usage_settlement ledger entry must exist for the batch"
+        "the batch debit must not be duplicated across the two requests"
     );
     let links = usage_ledger_links(&ctx.pool).await;
     assert_eq!(
         2,
         links.len(),
-        "each usage fact must link to the batch ledger entry"
+        "each usage fact must link to the ledger entry that settled it"
     );
+    // Settlement appends one ledger entry per invocation request id (the
+    // account idempotency contract keys `request_no` on the entry), so the two
+    // facts here — different request ids — are settled by two distinct
+    // entries. `ai_metering_usage_ledger_link` is the many-to-many link that
+    // records which entry settled which fact, precisely so a single logical
+    // settlement batch is not assumed to have one entry.
     assert_eq!(
-        1,
+        2,
         links
             .iter()
             .map(|(entry, _, _)| entry)
             .collect::<std::collections::BTreeSet<_>>()
-            .len()
+            .len(),
+        "each request keeps its own request-scoped ledger entry"
     );
     assert!(links
         .iter()
@@ -941,24 +948,45 @@ async fn insert_usage_fact(
     request_id: &str,
     amount: &str,
 ) -> Result<(), sqlx::Error> {
+    // `ai_metering_usage` requires an explicit attribution triple since
+    // `0059_usage_attribution_contract` dropped the historical defaults, so the
+    // fixture states the same `not_applicable` attribution that the gateway
+    // usage recorder writes for a request it could not resolve to a seat. The
+    // scalar columns and the bounded snapshot must agree, per
+    // `ck_ai_metering_usage_attribution`.
+    let organization_id = ORGANIZATION_ID;
     sqlx::query(
         r#"
         INSERT INTO ai_metering_usage
             (id, uuid, tenant_id, organization_id, user_id, request_id, idempotency_key,
              status, catalog_key, usage_type, billing_meter_code, billable_quantity,
-             currency, customer_charge_amount, occurred_at, settlement_status)
+             currency, customer_charge_amount, occurred_at, settlement_status,
+             authorization_organization_id, billing_organization_id,
+             usage_attribution_status, seat_attribution_status,
+             usage_attribution_schema_version, usage_attribution_snapshot)
         VALUES
             ($1, $2, $3, $4, $5, $6, $6, 1, 'gpt-4o', 1, 'tokens', 1, 'USD', CAST($7 AS NUMERIC),
-             CURRENT_TIMESTAMP, 0)
+             CURRENT_TIMESTAMP, 0,
+             $8, $9,
+             'not_applicable', 'not_applicable', '1.0',
+             jsonb_build_object(
+                 'schemaVersion', '1.0',
+                 'status', 'not_applicable',
+                 'seatStatus', 'not_applicable',
+                 'authorizationOrganizationId', CAST($8 AS TEXT),
+                 'billingOrganizationId', CAST($9 AS TEXT)
+             ))
         "#,
     )
     .bind(id)
     .bind(format!("uuid-{request_id}"))
     .bind(TENANT_ID)
-    .bind(ORGANIZATION_ID)
+    .bind(organization_id)
     .bind(user_id)
     .bind(request_id)
     .bind(amount)
+    .bind(organization_id)
+    .bind(organization_id)
     .execute(pool)
     .await?;
     Ok(())

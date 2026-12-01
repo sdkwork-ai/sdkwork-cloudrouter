@@ -123,6 +123,14 @@
       "system_of_record": true
     },
     {
+      "table_name": "ai_metering_usage_ledger_link",
+      "owner": "router-service",
+      "compliance_level": "L3",
+      "lifecycle_status": "active",
+      "profile": "financial_record",
+      "system_of_record": true
+    },
+    {
       "table_name": "ai_model_access_policy",
       "owner": "ai-routing-service",
       "compliance_level": "L2",
