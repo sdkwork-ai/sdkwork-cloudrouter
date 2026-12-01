@@ -2,7 +2,7 @@ use axum::extract::rejection::{JsonRejection, QueryRejection};
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
-use axum::routing::get;
+use axum::routing::{get, post};
 use axum::{Json, Router};
 use sdkwork_cloudrouter_router_service::api::admin_sql_subject::RequiredAdminSqlScopedSubject;
 use sdkwork_cloudrouter_router_service::ports::{
@@ -14,6 +14,7 @@ use sdkwork_utils_rust::SdkWorkResultCode;
 use serde::{Deserialize, Serialize};
 
 use super::shared::{
+    success_response,
     bounded_list_response, collection_item_response, decode_json, decode_query, domain_error,
     idempotency_uuid, item_response, list_query, list_response, no_content_response, not_found,
     optional_text, parse_id, parse_if_match, positive_decimal, problem, problem_keyed,
@@ -239,6 +240,10 @@ struct MemberResponse {
 pub(super) fn routes() -> Router<UpstreamState> {
     Router::new()
         .route(
+            "/backend/v3/api/ai/upstream_account_groups/initialization_preview",
+            post(preview_initialization),
+        )
+        .route(
             "/backend/v3/api/ai/upstream_account_groups",
             get(list_groups).post(create_group),
         )
@@ -258,6 +263,146 @@ pub(super) fn routes() -> Router<UpstreamState> {
             "/backend/v3/api/ai/upstream_account_groups/{accountGroupId}/prices",
             get(list_prices).put(replace_prices),
         )
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct InitializationPreviewRequest {
+    vendor_codes: Vec<String>,
+    existing_models: Option<Vec<ModelListEntryInput>>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct InitializationPreviewResponse {
+    vendors: Vec<String>,
+    models: Vec<ModelListEntryResponse>,
+}
+
+/// Preview the support range a Vendor selection initializes.
+///
+/// Read-only by construction: it reports what the catalog publishes for the
+/// chosen vendors so the console can prefill the form, and never persists
+/// anything. The console keeps the operator's edits (models they removed stay
+/// removed) by passing them back in `existingModels`, which is merged in rather
+/// than overwritten.
+async fn preview_initialization(
+    State(state): State<UpstreamState>,
+    RequiredAdminSqlScopedSubject(scoped): RequiredAdminSqlScopedSubject,
+    payload: Result<Json<InitializationPreviewRequest>, JsonRejection>,
+) -> Response {
+    let payload = match decode_json(payload) {
+        Ok(value) => value,
+        Err(response) => return response.into_response(),
+    };
+    let vendors = match supported_vendors(Some(payload.vendor_codes)) {
+        Ok(value) => value,
+        Err(problem) => return problem.into_response(),
+    };
+    if vendors.is_empty() {
+        return problem_keyed(
+            SdkWorkResultCode::InvalidParameter,
+            "validation.admin.upstream.accountGroup.supportedVendors.required",
+            serde_json::Value::Null,
+            "vendorCodes must name at least one vendor",
+        )
+        .into_response();
+    }
+    let Some(store) = &state.resource_store else {
+        return problem_keyed(
+            SdkWorkResultCode::UnprocessableEntity,
+            "business.admin.upstream.resourceCatalog.unavailable",
+            serde_json::Value::Null,
+            "resource catalog is not available for this deployment",
+        )
+        .into_response();
+    };
+
+    // Start from the operator's current entries so a model they removed stays
+    // removed; the catalog only adds the models they have not seen yet.
+    let mut merged: Vec<(String, Vec<String>)> = payload
+        .existing_models
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|entry| !entry.vendor_code.trim().is_empty())
+        .map(|entry| {
+            (
+                entry.vendor_code.trim().to_ascii_lowercase(),
+                entry
+                    .models
+                    .iter()
+                    .map(|model| model.trim().to_owned())
+                    .filter(|model| !model.is_empty())
+                    .collect(),
+            )
+        })
+        .collect();
+
+    let catalog_subject = super::resource_catalog::resource_subject(scoped);
+    for vendor in &vendors {
+        let page = match store
+            .list_ai_resources(sdkwork_models_contract_service::ListAdminAiResourcesQuery {
+                subject: catalog_subject.clone(),
+                q: None,
+                resource_type: Some("model".to_owned()),
+                status: Some("active".to_owned()),
+                access_channel_kind: None,
+                vendor_code: Some(vendor.clone()),
+                agent_provider_id: None,
+                require_valid_access_channel_metadata: false,
+                limit: Some(super::resource_catalog::CATALOG_LIMIT),
+                offset: None,
+            })
+            .await
+        {
+            Ok(page) => page,
+            Err(error) => return domain_error(error),
+        };
+        let mut catalog_models = page
+            .items
+            .into_iter()
+            .filter(|item| {
+                item.vendor_code
+                    .as_deref()
+                    .is_some_and(|code| code.eq_ignore_ascii_case(vendor))
+            })
+            .filter_map(|item| {
+                item.model
+                    .map(|model| model.trim().to_owned())
+                    .filter(|model| !model.is_empty())
+                    .or_else(|| {
+                        item.catalog_key
+                            .map(|key| key.trim().to_owned())
+                            .filter(|key| !key.is_empty())
+                    })
+            })
+            .collect::<Vec<_>>();
+        catalog_models.sort();
+        catalog_models.dedup();
+
+        match merged.iter_mut().find(|(code, _)| code == vendor) {
+            Some((_, models)) => {
+                for model in catalog_models {
+                    if !models.iter().any(|existing| existing.eq_ignore_ascii_case(&model)) {
+                        models.push(model);
+                    }
+                }
+            }
+            None => merged.push((vendor.clone(), catalog_models)),
+        }
+    }
+
+    let models = merged
+        .into_iter()
+        .map(|(vendor_code, models)| ModelListEntryResponse {
+            vendor_code,
+            models,
+        })
+        .collect();
+    success_response(
+        StatusCode::OK,
+        InitializationPreviewResponse { vendors, models },
+    )
 }
 
 async fn list_groups(

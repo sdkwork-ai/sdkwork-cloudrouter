@@ -13,7 +13,7 @@ use serde::Serialize;
 
 use super::shared::{domain_error, problem_keyed, success_response, UpstreamState};
 
-const CATALOG_LIMIT: i64 = 200;
+pub(super) const CATALOG_LIMIT: i64 = 200;
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -123,7 +123,7 @@ async fn resource_catalog(
     )
 }
 
-fn resource_subject(scoped: SqlScopedAdminSubject) -> AdminAiResourceSubject {
+pub(super) fn resource_subject(scoped: SqlScopedAdminSubject) -> AdminAiResourceSubject {
     AdminAiResourceSubject {
         tenant_id: scoped.tenant_id,
         organization_id: scoped.organization_id,
