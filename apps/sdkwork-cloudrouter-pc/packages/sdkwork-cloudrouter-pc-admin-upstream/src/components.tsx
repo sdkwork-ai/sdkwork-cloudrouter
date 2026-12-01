@@ -322,19 +322,17 @@ export function GroupTypeFilter({ value, onChange, className }: { value: GroupTy
 
 /** 倍率范围过滤值：空字符串表示该边界不限制 */
 export interface MultiplierRangeValue {
-  costMin: string;
-  costMax: string;
   saleMin: string;
   saleMax: string;
 }
 
-export const EMPTY_MULTIPLIER_RANGE: MultiplierRangeValue = { costMin: '', costMax: '', saleMin: '', saleMax: '' };
+export const EMPTY_MULTIPLIER_RANGE: MultiplierRangeValue = { saleMin: '', saleMax: '' };
 
 export function hasMultiplierFilter(range: MultiplierRangeValue): boolean {
-  return [range.costMin, range.costMax, range.saleMin, range.saleMax].some((value) => value.trim() !== '');
+  return [range.saleMin, range.saleMax].some((value) => value.trim() !== '');
 }
 
-export function matchesMultiplierRange(group: { costMultiplier: string; saleMultiplier: string }, range: MultiplierRangeValue): boolean {
+export function matchesMultiplierRange(group: { saleMultiplier: string }, range: MultiplierRangeValue): boolean {
   const within = (value: number, min: string, max: string): boolean => {
     if (min.trim() !== '') {
       const minValue = parseFloat(min);
@@ -346,7 +344,7 @@ export function matchesMultiplierRange(group: { costMultiplier: string; saleMult
     }
     return true;
   };
-  return within(parseFloat(group.costMultiplier), range.costMin, range.costMax) && within(parseFloat(group.saleMultiplier), range.saleMin, range.saleMax);
+  return within(parseFloat(group.saleMultiplier), range.saleMin, range.saleMax);
 }
 
 const rangeInputClass = 'h-7 w-20 min-w-0 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-900 outline-none transition focus:border-lobster-500 focus:ring-2 focus:ring-lobster-500/15 dark:border-white/10 dark:bg-white/5 dark:text-white';
@@ -370,7 +368,6 @@ export function MultiplierRangeFilter({ value, onChange, className }: { value: M
   return (
     <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 ${className ?? ''}`}>
       <span className="text-xs font-medium text-slate-600 dark:text-slate-300">{t('admin.upstream.accountGroup.multiplier.title')}</span>
-      <MultiplierRangeInputs label={t('admin.upstream.accountGroup.multiplier.cost')} min={value.costMin} max={value.costMax} onMinChange={update('costMin')} onMaxChange={update('costMax')} />
       <MultiplierRangeInputs label={t('admin.upstream.accountGroup.multiplier.sale')} min={value.saleMin} max={value.saleMax} onMinChange={update('saleMin')} onMaxChange={update('saleMax')} />
       {active ? <button type="button" className="text-xs font-medium text-lobster-600 hover:underline dark:text-lobster-400" onClick={() => onChange(EMPTY_MULTIPLIER_RANGE)}>{t('common.actions.clear')}</button> : null}
     </div>

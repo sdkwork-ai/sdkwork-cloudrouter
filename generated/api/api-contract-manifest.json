@@ -24550,6 +24550,25 @@
                     "maxItems": 50,
                     "type": "array"
                   },
+                  "tags": {
+                    "items": {
+                      "enum": [
+                        "stable",
+                        "hot",
+                        "recommended",
+                        "promotion",
+                        "new",
+                        "premium",
+                        "high_value",
+                        "official",
+                        "beta",
+                        "limited"
+                      ],
+                      "maxLength": 16,
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
                   "version": {
                     "maxLength": 32,
                     "type": "string"
@@ -24568,6 +24587,7 @@
                   "saleMultiplier",
                   "supportedVendors",
                   "supportedModels",
+                  "tags",
                   "environment",
                   "isDefault",
                   "status",

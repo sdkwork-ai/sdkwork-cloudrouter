@@ -10,6 +10,7 @@ import type {
   UpstreamResourceCatalogResponse,
 } from '@sdkwork/cloudrouter-pc-admin-core/sdk';
 import { upstreamService } from './upstreamService';
+import { AccountGroupSupportEditor } from './accountGroupSupportEditor';
 import { GroupResourcesModal, GroupRouteExplainModal } from './groupAccessModals';
 import { GroupResourcePricesModal } from './groupResourcePricesModal';
 import {
@@ -192,13 +193,13 @@ export function AccountGroupAdminPanel() {
       <InlineError message={error} />
       <AdminTableShell>
         <table className="w-full min-w-[1180px] text-left text-sm">
-          <thead className="sticky top-0 z-10 bg-slate-50 text-xs uppercase text-slate-500 dark:bg-[#111] dark:text-slate-400"><tr><th className="px-4 py-3">{t('admin.upstream.accountGroup.table.group')}</th><th className="px-4 py-3">{t('admin.upstream.accountGroup.table.tags')}</th><th className="px-4 py-3">{t('admin.upstream.accountGroup.table.routingStrategy')}</th><th className="px-4 py-3">{t('admin.upstream.accountGroup.table.fallback')}</th><th className="px-4 py-3">{t('admin.upstream.accountGroup.table.costMultiplier')}</th><th className="px-4 py-3">{t('admin.upstream.accountGroup.table.saleMultiplier')}</th><th className="px-4 py-3">{t('admin.upstream.accountGroup.table.status')}</th><th className="px-4 py-3 text-right">{t('admin.upstream.accountGroup.table.actions')}</th></tr></thead>
+          <thead className="sticky top-0 z-10 bg-slate-50 text-xs uppercase text-slate-500 dark:bg-[#111] dark:text-slate-400"><tr><th className="px-4 py-3">{t('admin.upstream.accountGroup.table.group')}</th><th className="px-4 py-3">{t('admin.upstream.accountGroup.table.tags')}</th><th className="px-4 py-3">{t('admin.upstream.accountGroup.table.routingStrategy')}</th><th className="px-4 py-3">{t('admin.upstream.accountGroup.table.fallback')}</th><th className="px-4 py-3">{t('admin.upstream.accountGroup.table.saleMultiplier')}</th><th className="px-4 py-3">{t('admin.upstream.accountGroup.table.status')}</th><th className="px-4 py-3 text-right">{t('admin.upstream.accountGroup.table.actions')}</th></tr></thead>
           <tbody className="divide-y divide-slate-100 dark:divide-white/5">
-            {visibleItems.length === 0 ? <TableState loading={loading} empty={t(listFiltered ? 'admin.upstream.accountGroup.filter.empty' : 'admin.upstream.accountGroup.empty')} colSpan={8} /> : visibleItems.map((group) => (
+            {visibleItems.length === 0 ? <TableState loading={loading} empty={t(listFiltered ? 'admin.upstream.accountGroup.filter.empty' : 'admin.upstream.accountGroup.empty')} colSpan={7} /> : visibleItems.map((group) => (
               <tr key={group.id} className="text-slate-700 hover:bg-slate-50/80 dark:text-slate-200 dark:hover:bg-white/[0.03]">
                 <td className="px-4 py-3"><span className="flex items-center gap-2"><span className="block font-semibold text-slate-900 dark:text-white">{resolveGroupDisplayName(group, i18n.language)}</span>{group.isDefault ? <span className="rounded-full bg-lobster-50 px-2 py-0.5 text-xs font-semibold text-lobster-700 dark:bg-lobster-500/10 dark:text-lobster-300">{t('admin.upstream.accountGroup.table.default')}</span> : null}</span><span className="block font-mono text-xs text-slate-500">{group.groupCode}</span></td>
                 <td className="px-4 py-3"><div className="flex max-w-44 flex-wrap gap-1">{group.tags?.map((tag) => <TagBadge key={tag} tag={tag} small />)}</div></td>
-                <td className="px-4 py-3">{labelStrategy(group.routingStrategy, t)}</td><td className="px-4 py-3">{labelFallback(group.fallbackMode, t)}</td><td className="px-4 py-3 font-mono">×{formatDecimalDisplay(group.costMultiplier)}</td><td className="px-4 py-3 font-mono">×{formatDecimalDisplay(group.saleMultiplier)}</td><td className="px-4 py-3"><StatusBadge status={group.status} /></td>
+                <td className="px-4 py-3">{labelStrategy(group.routingStrategy, t)}</td><td className="px-4 py-3">{labelFallback(group.fallbackMode, t)}</td><td className="px-4 py-3 font-mono">×{formatDecimalDisplay(group.saleMultiplier)}</td><td className="px-4 py-3"><StatusBadge status={group.status} /></td>
                 <td className="px-4 py-3"><div className="flex justify-end gap-1">{!group.isDefault ? <button type="button" className={secondaryButtonClass} onClick={() => setDefaultTarget(group)} title={t('admin.upstream.accountGroup.actions.setDefault')}><Star className="h-4 w-4" /></button> : null}<button type="button" className={secondaryButtonClass} onClick={() => setResourceTarget(group)} title={t('admin.upstream.accountGroup.actions.resources')}><Layers className="h-4 w-4" /></button><button type="button" className={secondaryButtonClass} onClick={() => setPriceTarget(group)} title={t('admin.upstream.accountGroup.actions.prices')}><CircleDollarSign className="h-4 w-4" /></button><button type="button" className={secondaryButtonClass} onClick={() => setExplainTarget(group)} title={t('admin.upstream.accountGroup.actions.explain')}><Search className="h-4 w-4" /></button><button type="button" className={dangerButtonClass} onClick={() => setBlacklistTarget(group)} title={t('admin.upstream.accountGroup.actions.modelBlacklist')}><ShieldOff className="h-4 w-4" /></button><button type="button" className={secondaryButtonClass} onClick={() => setTagsTarget(group)} title={t('admin.upstream.accountGroup.actions.tags')}><Tags className="h-4 w-4" /></button><button type="button" className={secondaryButtonClass} onClick={() => setCopying(group)} title={t('admin.upstream.accountGroup.actions.copy')}><Copy className="h-4 w-4" /></button><button type="button" className={secondaryButtonClass} onClick={() => setEditing(group)} title={t('common.actions.edit')}><Edit3 className="h-4 w-4" /></button><button type="button" className={dangerButtonClass} onClick={() => setDeleteTarget(group)} title={t('common.actions.delete')}><Trash2 className="h-4 w-4" /></button></div></td>
               </tr>
             ))}
@@ -229,6 +230,9 @@ function AccountGroupModal({ group, copying, busy, onSubmit, onClose }: { group:
   // 模型黑白名单：创建/编辑/复制时可直接管理（结构 {vendorCode, models}，随主请求提交）
   const [modelBlacklist, setModelBlacklist] = useState<UpstreamAccountGroupModelListEntry[]>(() => group?.modelBlacklist ?? []);
   const [modelWhitelist, setModelWhitelist] = useState<UpstreamAccountGroupModelListEntry[]>(() => group?.modelWhitelist ?? []);
+  // 支持范围：分组声明供应哪些 vendor / 模型（不是禁止，禁止仍由下方黑白名单决定）
+  const [supportedVendors, setSupportedVendors] = useState<string[]>(() => group?.supportedVendors ?? []);
+  const [supportedModels, setSupportedModels] = useState<UpstreamAccountGroupModelListEntry[]>(() => group?.supportedModels ?? []);
   const [catalog, setCatalog] = useState<UpstreamResourceCatalogResponse | null>(null);
 
   useEffect(() => {
@@ -263,7 +267,7 @@ function AccountGroupModal({ group, copying, busy, onSubmit, onClose }: { group:
           <Field label={t('admin.upstream.common.fields.environment')}><select name="environment" className={selectClass} defaultValue={group?.environment ?? 1}><option value="1">{t('admin.upstream.common.environment.production')}</option><option value="2">{t('admin.upstream.common.environment.sandbox')}</option></select></Field>
           <Field label={t('admin.upstream.accountGroup.form.routingStrategy')}><select name="routingStrategy" className={selectClass} defaultValue={group?.routingStrategy ?? 'least_cost'}><option value="weighted">{t('admin.upstream.accountGroup.strategy.weighted')}</option><option value="round_robin">{t('admin.upstream.accountGroup.strategy.roundRobin')}</option><option value="least_latency">{t('admin.upstream.accountGroup.strategy.leastLatency')}</option><option value="least_cost">{t('admin.upstream.accountGroup.strategy.leastCost')}</option><option value="quality_first">{t('admin.upstream.accountGroup.strategy.qualityFirst')}</option><option value="failover">{t('admin.upstream.accountGroup.strategy.failover')}</option></select></Field>
           <Field label={t('admin.upstream.accountGroup.form.fallbackMode')}><select name="fallbackMode" className={selectClass} defaultValue={group?.fallbackMode ?? 'cross_supplier'}><option value="none">{t('admin.upstream.accountGroup.fallback.none')}</option><option value="sequential">{t('admin.upstream.accountGroup.fallback.sequential')}</option><option value="same_supplier">{t('admin.upstream.accountGroup.fallback.sameSupplier')}</option><option value="cross_supplier">{t('admin.upstream.accountGroup.fallback.crossSupplier')}</option></select></Field>
-          <Field label={t('admin.upstream.accountGroup.form.costMultiplier')} required><input name="costMultiplier" type="number" min="0" step="0.000001" className={inputClass} defaultValue={formatDecimalDisplay(group?.costMultiplier, '1')} required /></Field>
+
           <Field label={t('admin.upstream.accountGroup.form.saleMultiplier')} required><input name="saleMultiplier" type="number" min="0" step="0.000001" className={inputClass} defaultValue={formatDecimalDisplay(group?.saleMultiplier, '1')} required /></Field>
           <Field label={t('admin.upstream.common.fields.priority')}><input name="priority" type="number" min="0" className={inputClass} defaultValue={group?.priority ?? 100} /></Field>
           <Field label={t('admin.upstream.common.fields.status')}><select name="status" className={selectClass} defaultValue={group?.status ?? 1}><option value="1">{t('common.status.active')}</option><option value="0">{t('common.status.disabled')}</option></select></Field>
@@ -284,6 +288,14 @@ function AccountGroupModal({ group, copying, busy, onSubmit, onClose }: { group:
         <div className="min-w-0 overflow-y-auto border-t border-slate-200 p-5 lg:border-l lg:border-t-0 dark:border-white/10">
           <h3 className="mb-3 text-sm font-bold text-slate-900 dark:text-white">{t('admin.upstream.accountGroup.access.title')}</h3>
           <div className="grid gap-3">
+            <input type="hidden" name="supportedVendors" value={JSON.stringify(supportedVendors)} />
+            <input type="hidden" name="supportedModels" value={JSON.stringify(supportedModels)} />
+            <AccountGroupSupportEditor
+              vendors={supportedVendors}
+              entries={supportedModels}
+              onVendorsChange={setSupportedVendors}
+              onEntriesChange={setSupportedModels}
+            />
             <input type="hidden" name="modelBlacklist" value={JSON.stringify(normalizeModelList(modelBlacklist))} />
             <input type="hidden" name="modelWhitelist" value={JSON.stringify(normalizeModelList(modelWhitelist))} />
             <ModelAccessListEditor
@@ -454,15 +466,27 @@ function groupInput(form: FormData, t: TranslationFunction): CreateUpstreamAccou
     environment: numeric(form, 'environment', 1),
     routingStrategy: required(form, 'routingStrategy', t('admin.upstream.accountGroup.form.routingStrategy'), t) as CreateUpstreamAccountGroupRequest['routingStrategy'],
     fallbackMode: required(form, 'fallbackMode', t('admin.upstream.accountGroup.form.fallbackMode'), t) as CreateUpstreamAccountGroupRequest['fallbackMode'],
-    costMultiplier: required(form, 'costMultiplier', t('admin.upstream.accountGroup.form.costMultiplier'), t),
+
     saleMultiplier: required(form, 'saleMultiplier', t('admin.upstream.accountGroup.form.saleMultiplier'), t),
     priority: numeric(form, 'priority', 100),
     status: numeric(form, 'status', 1),
     description: optional(form, 'description'),
     tags: parseTags(form),
+    supportedVendors: parseStringArray(form, 'supportedVendors'),
+    supportedModels: parseModelEntries(form, 'supportedModels'),
     modelBlacklist: parseModelEntries(form, 'modelBlacklist'),
     modelWhitelist: parseModelEntries(form, 'modelWhitelist'),
   };
+}
+
+function parseStringArray(form: FormData, key: string): string[] {
+  const raw = String(form.get(key) ?? '[]').trim();
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed) ? parsed.filter((value): value is string => typeof value === 'string') : [];
+  } catch {
+    return [];
+  }
 }
 
 function parseModelEntries(form: FormData, key: string): CreateUpstreamAccountGroupRequest['modelBlacklist'] {

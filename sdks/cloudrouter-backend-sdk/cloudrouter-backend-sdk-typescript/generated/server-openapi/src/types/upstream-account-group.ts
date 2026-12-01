@@ -38,6 +38,8 @@ export interface UpstreamAccountGroup {
   supportedModels: UpstreamAccountGroupModelListEntry[];
   /** Vendor codes this group declares it serves, lowercase and deduplicated. Empty means the group is not vendor-constrained. */
   supportedVendors: string[];
+  /** Tags field on upstream account group. */
+  tags: ('stable' | 'hot' | 'recommended' | 'promotion' | 'new' | 'premium' | 'high_value' | 'official' | 'beta' | 'limited')[];
   /** Version field on upstream account group. */
   version: string;
 }

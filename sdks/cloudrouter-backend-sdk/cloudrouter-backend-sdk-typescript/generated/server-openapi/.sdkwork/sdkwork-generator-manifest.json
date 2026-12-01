@@ -976,7 +976,7 @@
     },
     {
       "path": "src/types/upstream-account-group.ts",
-      "sha256": "45dab0d098022cda7d35935044938866b0688913546732af68276890d793ecc1"
+      "sha256": "50e6e62ae2e3a17fb2650288cd148bf05e0c768117c3edecc27f3891c1a833c2"
     },
     {
       "path": "src/types/upstream-account-item-response.ts",

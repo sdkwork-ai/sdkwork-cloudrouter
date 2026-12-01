@@ -292,7 +292,7 @@ export function AccountAdminPanel() {
         const group = groups.find((item) => item.id === groupId);
         if (!group) return;
         const members = await upstreamService.accountGroups.listMembers(group.id);
-        const existing = members.map(({ accountId, costMultiplierOverride, enabled, priority, routingWeight, status }) => ({ accountId, costMultiplierOverride, enabled, priority, routingWeight, status }));
+        const existing = members.map(({ accountId, enabled, priority, routingWeight, status }) => ({ accountId, enabled, priority, routingWeight, status }));
         if (existing.some((member) => member.accountId === account.id)) return;
         await upstreamService.accountGroups.replaceMembers(group, { items: [...existing, { accountId: account.id, priority: 100, routingWeight: 100, enabled: true, status: 1 }] });
       };
@@ -362,7 +362,7 @@ export function AccountAdminPanel() {
       const members = await upstreamService.accountGroups.listMembers(group.id);
       const remaining = members
         .filter((member) => member.accountId !== account.id)
-        .map(({ accountId, costMultiplierOverride, enabled, priority, routingWeight, status }) => ({ accountId, costMultiplierOverride, enabled, priority, routingWeight, status }));
+        .map(({ accountId, enabled, priority, routingWeight, status }) => ({ accountId, enabled, priority, routingWeight, status }));
       await upstreamService.accountGroups.replaceMembers(group, { items: remaining });
     }));
   };
@@ -489,7 +489,7 @@ export function AccountAdminPanel() {
                 <span className="block truncate text-sm font-medium text-slate-800 dark:text-slate-200">{resolveGroupDisplayName(group, i18n.language)}</span>
                 <span className="block truncate font-mono text-xs text-slate-400">{group.groupCode}</span>
                 {group.tags && group.tags.length > 0 ? <span className="mt-0.5 flex flex-wrap gap-1">{group.tags.map((tag) => <TagBadge key={tag} tag={tag} small />)}</span> : null}
-                <span className="block truncate font-mono text-xs text-slate-400">{t('admin.upstream.accountGroup.table.costMultiplier')} ×{formatDecimalDisplay(group.costMultiplier)} · {t('admin.upstream.accountGroup.table.saleMultiplier')} ×{formatDecimalDisplay(group.saleMultiplier)}</span>
+                <span className="block truncate font-mono text-xs text-slate-400">{t('admin.upstream.accountGroup.table.saleMultiplier')} ×{formatDecimalDisplay(group.saleMultiplier)}</span>
               </span>
               <span className="shrink-0 text-xs text-slate-400">{memberships[group.id] ? t('admin.upstream.account.groups.accountCount', { count: memberships[group.id].length }) : null}</span>
             </button>
