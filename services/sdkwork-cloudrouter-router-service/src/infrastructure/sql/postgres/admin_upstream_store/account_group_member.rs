@@ -21,7 +21,6 @@ const MEMBER_COLUMNS: &str = r#"
     account.account_name,
     member.priority,
     member.routing_weight,
-    member.cost_multiplier_override::text AS cost_multiplier_override,
     member.enabled,
     member.status
 "#;
@@ -86,19 +85,16 @@ pub(super) async fn replace(
             INSERT INTO ai_upstream_account_group_member (
                 id, uuid, tenant_id, organization_id, data_scope, status,
                 created_at, updated_at, version, metadata,
-                account_group_id, account_id, priority, routing_weight,
-                cost_multiplier_override, enabled
+                account_group_id, account_id, priority, routing_weight, enabled
             ) VALUES (
                 $1, $2, $3, $4, $5, $6,
                 $7::timestamptz, $7::timestamptz, 0, '{}'::jsonb,
-                $8, $9, $10, $11,
-                $12::numeric, $13
+                $8, $9, $10, $11, $12
             )
             ON CONFLICT (tenant_id, organization_id, account_group_id, account_id)
             DO UPDATE SET
                 priority = EXCLUDED.priority,
                 routing_weight = EXCLUDED.routing_weight,
-                cost_multiplier_override = EXCLUDED.cost_multiplier_override,
                 enabled = EXCLUDED.enabled,
                 status = EXCLUDED.status,
                 deleted_at = NULL,
@@ -118,7 +114,6 @@ pub(super) async fn replace(
         .bind(item.account_id)
         .bind(item.priority)
         .bind(item.routing_weight)
-        .bind(item.cost_multiplier_override.as_deref())
         .bind(item.enabled)
         .execute(&mut *tx)
         .await
@@ -265,21 +260,6 @@ fn validate_inputs(items: &[AdminUpstreamAccountGroupMemberInput]) -> DomainResu
                 "member priority and routingWeight must be non-negative",
             ));
         }
-        if item
-            .cost_multiplier_override
-            .as_deref()
-            .is_some_and(|value| {
-                value
-                    .trim()
-                    .parse::<f64>()
-                    .ok()
-                    .is_none_or(|number| !number.is_finite() || number <= 0.0)
-            })
-        {
-            return Err(DomainError::new(
-                "costMultiplierOverride must be a positive decimal",
-            ));
-        }
     }
     Ok(())
 }
@@ -311,11 +291,6 @@ fn map_row(row: PgRow) -> DomainResult<AdminUpstreamAccountGroupMemberItem> {
             &row,
             "routing_weight",
             "failed to map account group member routing weight",
-        )?,
-        cost_multiplier_override: column(
-            &row,
-            "cost_multiplier_override",
-            "failed to map account group member cost multiplier",
         )?,
         enabled: column(
             &row,

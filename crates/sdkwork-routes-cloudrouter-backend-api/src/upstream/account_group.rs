@@ -27,6 +27,8 @@ const MAX_CODE_LENGTH: usize = 128;
 const MAX_NAME_LENGTH: usize = 200;
 const MAX_DESCRIPTION_LENGTH: usize = 4_000;
 const MAX_VENDOR_CODE_LENGTH: usize = 64;
+/// Upper bound on the declared vendor set of one account group.
+const MAX_SUPPORTED_VENDORS: usize = 50;
 const SUPPORTED_MODALITIES: [&str; 5] = ["text", "audio", "image", "video", "music"];
 const SUPPORTED_GROUP_TYPES: [&str; 7] =
     ["mixed", "llm", "image", "video", "audio", "music", "other"];
@@ -57,10 +59,10 @@ struct AccountGroupCreateRequest {
     routing_strategy: Option<String>,
     fallback_mode: Option<String>,
     priority: Option<i32>,
-    cost_multiplier: Option<String>,
+    supported_vendors: Option<Vec<String>>,
     sale_multiplier: Option<String>,
     environment: Option<i32>,
-    vendor_code: Option<String>,
+    supported_models: Option<Vec<ModelListEntryInput>>,
     modalities: Option<Vec<String>>,
     tags: Option<Vec<String>>,
     model_blacklist: Option<Vec<ModelListEntryInput>>,
@@ -77,10 +79,10 @@ struct AccountGroupUpdateRequest {
     routing_strategy: Option<String>,
     fallback_mode: Option<String>,
     priority: Option<i32>,
-    cost_multiplier: Option<String>,
+    supported_vendors: Option<Vec<String>>,
     sale_multiplier: Option<String>,
     environment: Option<i32>,
-    vendor_code: Option<String>,
+    supported_models: Option<Vec<ModelListEntryInput>>,
     modalities: Option<Vec<String>>,
     tags: Option<Vec<String>>,
     model_blacklist: Option<Vec<ModelListEntryInput>>,
@@ -101,7 +103,6 @@ struct MemberRequestItem {
     account_id: String,
     priority: Option<i32>,
     routing_weight: Option<i32>,
-    cost_multiplier_override: Option<String>,
     enabled: Option<bool>,
     status: Option<i32>,
 }
@@ -208,10 +209,10 @@ struct AccountGroupResponse {
     routing_strategy: String,
     fallback_mode: String,
     priority: i32,
-    cost_multiplier: String,
+    supported_vendors: Vec<String>,
     sale_multiplier: String,
     environment: Option<i32>,
-    vendor_code: Option<String>,
+    supported_models: Vec<ModelListEntryResponse>,
     modalities: Vec<String>,
     tags: Vec<String>,
     model_blacklist: Vec<ModelListEntryResponse>,
@@ -231,7 +232,6 @@ struct MemberResponse {
     account_name: String,
     priority: i32,
     routing_weight: i32,
-    cost_multiplier_override: Option<String>,
     enabled: bool,
     status: i32,
 }
@@ -671,16 +671,13 @@ fn create_command(
                 .unwrap_or_else(|| "sequential".to_owned()),
         )?,
         priority: non_negative(request.priority.unwrap_or(100), "priority")?,
-        cost_multiplier: positive_decimal(
-            request.cost_multiplier.unwrap_or_else(|| "1".to_owned()),
-            "costMultiplier",
-        )?,
         sale_multiplier: positive_decimal(
             request.sale_multiplier.unwrap_or_else(|| "1".to_owned()),
             "saleMultiplier",
         )?,
         environment: request.environment,
-        vendor_code: vendor_code(request.vendor_code)?,
+        supported_vendors: supported_vendors(request.supported_vendors)?,
+        supported_models: model_list("accountGroup", request.supported_models)?,
         modalities: modalities(request.modalities)?,
         tags: tags(request.tags)?,
         model_blacklist: model_list("accountGroup", request.model_blacklist)?,
@@ -728,20 +725,19 @@ fn update_command(
             .transpose()?
             .unwrap_or(existing.fallback_mode),
         priority: non_negative(request.priority.unwrap_or(existing.priority), "priority")?,
-        cost_multiplier: request
-            .cost_multiplier
-            .map(|value| positive_decimal(value, "costMultiplier"))
-            .transpose()?
-            .unwrap_or(existing.cost_multiplier),
         sale_multiplier: request
             .sale_multiplier
             .map(|value| positive_decimal(value, "saleMultiplier"))
             .transpose()?
             .unwrap_or(existing.sale_multiplier),
         environment: request.environment.or(existing.environment),
-        vendor_code: match request.vendor_code {
-            Some(value) => vendor_code(Some(value))?,
-            None => existing.vendor_code,
+        supported_vendors: match request.supported_vendors {
+            Some(values) => supported_vendors(Some(values))?,
+            None => existing.supported_vendors,
+        },
+        supported_models: match request.supported_models {
+            Some(values) => model_list("accountGroup", Some(values))?,
+            None => existing.supported_models,
         },
         modalities: match request.modalities {
             Some(values) => modalities(Some(values))?,
@@ -788,10 +784,6 @@ fn member_inputs(
                 account_id: parse_id(item.account_id, "accountId")?,
                 priority: non_negative(item.priority.unwrap_or(100), "priority")?,
                 routing_weight: non_negative(item.routing_weight.unwrap_or(100), "routingWeight")?,
-                cost_multiplier_override: item
-                    .cost_multiplier_override
-                    .map(|value| positive_decimal(value, "costMultiplierOverride"))
-                    .transpose()?,
                 enabled: item.enabled.unwrap_or(true),
                 status: status(item.status.unwrap_or(1))?,
             })
@@ -898,13 +890,30 @@ fn fallback_mode(value: String) -> RequestResult<String> {
     Ok(value)
 }
 
-fn vendor_code(value: Option<String>) -> RequestResult<Option<String>> {
-    match value {
-        None => Ok(None),
-        Some(value) => optional_text(Some(value), "vendorCode", MAX_VENDOR_CODE_LENGTH),
+/// Normalizes the declared vendor set: lowercase, trimmed, deduplicated, and
+/// bounded so one group cannot declare an unbounded scope.
+fn supported_vendors(values: Option<Vec<String>>) -> RequestResult<Vec<String>> {
+    let Some(values) = values else {
+        return Ok(Vec::new());
+    };
+    if values.len() > MAX_SUPPORTED_VENDORS {
+        return Err(problem_keyed(
+            SdkWorkResultCode::InvalidParameter,
+            "validation.admin.upstream.accountGroup.supportedVendors.maxItems",
+            serde_json::json!({ "max": MAX_SUPPORTED_VENDORS }),
+            format!("supportedVendors must contain at most {MAX_SUPPORTED_VENDORS} items"),
+        ));
     }
+    let mut normalized: Vec<String> = Vec::new();
+    for value in values {
+        let value = required_text(value, "supportedVendors", MAX_VENDOR_CODE_LENGTH)?;
+        let value = value.to_ascii_lowercase();
+        if !normalized.contains(&value) {
+            normalized.push(value);
+        }
+    }
+    Ok(normalized)
 }
-
 fn modalities(values: Option<Vec<String>>) -> RequestResult<Vec<String>> {
     let Some(values) = values else {
         return Ok(Vec::new());
@@ -1012,10 +1021,17 @@ impl From<AdminUpstreamAccountGroupItem> for AccountGroupResponse {
             routing_strategy: item.routing_strategy,
             fallback_mode: item.fallback_mode,
             priority: item.priority,
-            cost_multiplier: item.cost_multiplier,
             sale_multiplier: item.sale_multiplier,
             environment: item.environment,
-            vendor_code: item.vendor_code,
+            supported_vendors: item.supported_vendors,
+            supported_models: item
+                .supported_models
+                .into_iter()
+                .map(|entry| ModelListEntryResponse {
+                    vendor_code: entry.vendor_code,
+                    models: entry.models,
+                })
+                .collect(),
             modalities: item.modalities,
             tags: item.tags,
             model_blacklist: item
@@ -1051,7 +1067,6 @@ impl From<AdminUpstreamAccountGroupMemberItem> for MemberResponse {
             account_name: item.account_name,
             priority: item.priority,
             routing_weight: item.routing_weight,
-            cost_multiplier_override: item.cost_multiplier_override,
             enabled: item.enabled,
             status: item.status,
         }

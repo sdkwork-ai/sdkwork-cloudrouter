@@ -12,16 +12,18 @@ use crate::infrastructure::sql::account_rate_card::{
 use crate::infrastructure::sql::runtime_id::next_cloud_runtime_id;
 use crate::ports::{
     AdminUpstreamAccountGroupItem, AdminUpstreamListQuery, AdminUpstreamPage, AdminUpstreamSubject,
-    SaveAdminUpstreamAccountGroupCommand,
+    AdminUpstreamModelListEntry, SaveAdminUpstreamAccountGroupCommand,
 };
 
 const GROUP_COLUMNS: &str = r#"
     id, uuid, group_code, group_name, group_name_i18n::text AS group_name_i18n,
     description, group_type,
     routing_strategy, fallback_mode, priority,
-    cost_multiplier::text AS cost_multiplier,
     sale_multiplier::text AS sale_multiplier,
-    environment, vendor_code, modalities::text AS modalities, tags::text AS tags,
+    environment,
+    supported_vendors::text AS supported_vendors,
+    supported_models::text AS supported_models,
+    modalities::text AS modalities, tags::text AS tags,
     status, is_default, version,
     TO_CHAR(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS updated_at
 "#;
@@ -421,15 +423,15 @@ async fn insert(
             created_at, updated_at, version, metadata,
             group_code, group_name, description, group_type,
             routing_strategy, fallback_mode, priority,
-            cost_multiplier, sale_multiplier, environment,
-            vendor_code, modalities, tags, is_default
+            sale_multiplier, environment,
+            supported_vendors, supported_models, modalities, tags, is_default
         ) VALUES (
             $1, $2, $3, $4, $5, $6,
             $7::timestamptz, $7::timestamptz, 0, '{}'::jsonb,
             $8, $9, $10, $11,
             $12, $13, $14,
-            $15::numeric, $16::numeric, $17,
-            $18, $19::jsonb, $20::jsonb, $21
+            $15::numeric, $16,
+            $17::jsonb, $18::jsonb, $19::jsonb, $20::jsonb, $21
         )
         "#,
     )
@@ -447,10 +449,10 @@ async fn insert(
     .bind(command.routing_strategy.trim())
     .bind(command.fallback_mode.trim())
     .bind(command.priority)
-    .bind(command.cost_multiplier.trim())
     .bind(command.sale_multiplier.trim())
     .bind(command.environment)
-    .bind(command.vendor_code.as_deref().map(str::trim))
+    .bind(supported_vendors_json(&command.supported_vendors))
+    .bind(model_list_json(&command.supported_models))
     .bind(modalities_json(&command.modalities))
     .bind(tags_json(&command.tags))
     .bind(command.is_default)
@@ -513,10 +515,10 @@ async fn update(
             routing_strategy = $4,
             fallback_mode = $5,
             priority = $6,
-            cost_multiplier = $7::numeric,
-            sale_multiplier = $8::numeric,
-            environment = $9,
-            vendor_code = $10,
+            sale_multiplier = $7::numeric,
+            environment = $8,
+            supported_vendors = $9::jsonb,
+            supported_models = $10::jsonb,
             modalities = $11::jsonb,
             tags = $12::jsonb,
             status = $13,
@@ -533,10 +535,10 @@ async fn update(
     .bind(command.routing_strategy.trim())
     .bind(command.fallback_mode.trim())
     .bind(command.priority)
-    .bind(command.cost_multiplier.trim())
     .bind(command.sale_multiplier.trim())
     .bind(command.environment)
-    .bind(command.vendor_code.as_deref().map(str::trim))
+    .bind(supported_vendors_json(&command.supported_vendors))
+    .bind(model_list_json(&command.supported_models))
     .bind(modalities_json(&command.modalities))
     .bind(tags_json(&command.tags))
     .bind(command.status)
@@ -659,7 +661,6 @@ fn validate_command(command: &SaveAdminUpstreamAccountGroupCommand) -> DomainRes
         return Err(DomainError::new("group priority must be non-negative"));
     }
     for (field, value) in [
-        ("costMultiplier", command.cost_multiplier.as_str()),
         ("saleMultiplier", command.sale_multiplier.as_str()),
     ] {
         if value
@@ -720,11 +721,6 @@ fn map_row(row: PgRow) -> DomainResult<AdminUpstreamAccountGroupItem> {
             "priority",
             "failed to map upstream account group priority",
         )?,
-        cost_multiplier: column(
-            &row,
-            "cost_multiplier",
-            "failed to map upstream account group cost multiplier",
-        )?,
         sale_multiplier: column(
             &row,
             "sale_multiplier",
@@ -735,11 +731,16 @@ fn map_row(row: PgRow) -> DomainResult<AdminUpstreamAccountGroupItem> {
             "environment",
             "failed to map upstream account group environment",
         )?,
-        vendor_code: column(
+        supported_vendors: parse_supported_vendors(column(
             &row,
-            "vendor_code",
-            "failed to map upstream account group vendor code",
-        )?,
+            "supported_vendors",
+            "failed to map upstream account group supported vendors",
+        )?)?,
+        supported_models: parse_supported_models(column(
+            &row,
+            "supported_models",
+            "failed to map upstream account group supported models",
+        )?)?,
         modalities: parse_modalities(column(
             &row,
             "modalities",
@@ -800,4 +801,65 @@ fn parse_tags(value: String) -> DomainResult<Vec<String>> {
             "failed to parse upstream account group tags: {error}"
         ))
     })
+}
+
+/// Serializes the declared vendor set, normalizing case and dropping blanks so
+/// the stored scope cannot hold `OpenAI` and `openai` as different vendors.
+fn supported_vendors_json(vendors: &[String]) -> String {
+    let mut normalized: Vec<String> = Vec::new();
+    for vendor in vendors {
+        let vendor = vendor.trim().to_ascii_lowercase();
+        if vendor.is_empty() || normalized.contains(&vendor) {
+            continue;
+        }
+        normalized.push(vendor);
+    }
+    serde_json::to_string(&normalized).unwrap_or_else(|_| "[]".to_owned())
+}
+
+/// Serializes the per-vendor model lists in the `{vendorCode, models[]}` shape
+/// the support scope and the model access policy both read.
+fn model_list_json(entries: &[AdminUpstreamModelListEntry]) -> String {
+    let payload = entries
+        .iter()
+        .filter(|entry| !entry.vendor_code.trim().is_empty())
+        .map(|entry| {
+            serde_json::json!({
+                "vendorCode": entry.vendor_code.trim().to_ascii_lowercase(),
+                "models": entry
+                    .models
+                    .iter()
+                    .map(|model| model.trim())
+                    .filter(|model| !model.is_empty())
+                    .collect::<Vec<_>>(),
+            })
+        })
+        .collect::<Vec<_>>();
+    serde_json::to_string(&payload).unwrap_or_else(|_| "[]".to_owned())
+}
+
+fn parse_supported_vendors(value: String) -> DomainResult<Vec<String>> {
+    serde_json::from_str(&value).map_err(|error| {
+        DomainError::new(format!(
+            "failed to parse upstream account group supported vendors: {error}"
+        ))
+    })
+}
+
+fn parse_supported_models(value: String) -> DomainResult<Vec<AdminUpstreamModelListEntry>> {
+    serde_json::from_str::<Vec<crate::domain::SupportedModelEntry>>(&value)
+        .map(|entries| {
+            entries
+                .into_iter()
+                .map(|entry| AdminUpstreamModelListEntry {
+                    vendor_code: entry.vendor_code,
+                    models: entry.models,
+                })
+                .collect()
+        })
+        .map_err(|error| {
+            DomainError::new(format!(
+                "failed to parse upstream account group supported models: {error}"
+            ))
+        })
 }

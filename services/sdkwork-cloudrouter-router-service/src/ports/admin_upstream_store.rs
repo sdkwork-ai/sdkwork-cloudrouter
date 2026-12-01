@@ -416,10 +416,13 @@ pub struct AdminUpstreamAccountGroupItem {
     pub routing_strategy: String,
     pub fallback_mode: String,
     pub priority: i32,
-    pub cost_multiplier: String,
     pub sale_multiplier: String,
     pub environment: Option<i32>,
-    pub vendor_code: Option<String>,
+    /// Vendor codes this group declares it serves. Empty means unconstrained.
+    pub supported_vendors: Vec<String>,
+    /// Per-vendor model lists this group declares it serves. An entry with an
+    /// empty `models` list means every model of that vendor.
+    pub supported_models: Vec<AdminUpstreamModelListEntry>,
     pub modalities: Vec<String>,
     pub tags: Vec<String>,
     pub model_blacklist: Vec<AdminUpstreamModelListEntry>,
@@ -443,10 +446,12 @@ pub struct SaveAdminUpstreamAccountGroupCommand {
     pub routing_strategy: String,
     pub fallback_mode: String,
     pub priority: i32,
-    pub cost_multiplier: String,
     pub sale_multiplier: String,
     pub environment: Option<i32>,
-    pub vendor_code: Option<String>,
+    /// Vendor codes this group declares it serves. Empty means unconstrained.
+    pub supported_vendors: Vec<String>,
+    /// Per-vendor model lists this group declares it serves.
+    pub supported_models: Vec<AdminUpstreamModelListEntry>,
     pub modalities: Vec<String>,
     pub tags: Vec<String>,
     pub model_blacklist: Vec<AdminUpstreamModelListEntry>,
@@ -464,7 +469,6 @@ pub struct AdminUpstreamAccountGroupMemberItem {
     pub account_name: String,
     pub priority: i32,
     pub routing_weight: i32,
-    pub cost_multiplier_override: Option<String>,
     pub enabled: bool,
     pub status: i32,
 }
@@ -474,7 +478,6 @@ pub struct AdminUpstreamAccountGroupMemberInput {
     pub account_id: i64,
     pub priority: i32,
     pub routing_weight: i32,
-    pub cost_multiplier_override: Option<String>,
     pub enabled: bool,
     pub status: i32,
 }
