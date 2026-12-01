@@ -318,25 +318,7 @@ async fn preview_initialization(
         .into_response();
     };
 
-    // Start from the operator's current entries so a model they removed stays
-    // removed; the catalog only adds the models they have not seen yet.
-    let mut merged: Vec<(String, Vec<String>)> = payload
-        .existing_models
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|entry| !entry.vendor_code.trim().is_empty())
-        .map(|entry| {
-            (
-                entry.vendor_code.trim().to_ascii_lowercase(),
-                entry
-                    .models
-                    .iter()
-                    .map(|model| model.trim().to_owned())
-                    .filter(|model| !model.is_empty())
-                    .collect(),
-            )
-        })
-        .collect();
+    let mut merged = seeded_from_existing(payload.existing_models, &vendors);
 
     let catalog_subject = super::resource_catalog::resource_subject(scoped);
     for vendor in &vendors {
@@ -777,6 +759,38 @@ fn price_inputs(request: PriceReplaceRequest) -> RequestResult<Vec<AdminGroupRes
 
 /// 自动生成唯一分组代码：group-<16位随机hex>。
 /// 数据库唯一索引（tenant+org+group_code）兜底保证唯一性。
+
+/// Seeds the preview's model lists from the entries the operator already has.
+///
+/// Two rules, both deliberately narrow:
+///
+/// * models the operator removed stay removed — the catalog only adds what they
+///   have not seen yet, so re-opening the form never resurrects a deleted model;
+/// * entries for a vendor no longer selected are dropped. Keeping them would
+///   make deselecting a vendor do nothing, and the preview would describe a set
+///   wider than the one the operator just chose.
+fn seeded_from_existing(
+    existing: Option<Vec<ModelListEntryInput>>,
+    selected_vendors: &[String],
+) -> Vec<(String, Vec<String>)> {
+    existing
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|entry| !entry.vendor_code.trim().is_empty())
+        .map(|entry| {
+            (
+                entry.vendor_code.trim().to_ascii_lowercase(),
+                entry
+                    .models
+                    .iter()
+                    .map(|model| model.trim().to_owned())
+                    .filter(|model| !model.is_empty())
+                    .collect(),
+            )
+        })
+        .filter(|(vendor_code, _)| selected_vendors.contains(vendor_code))
+        .collect()
+}
 fn generate_group_code() -> RequestResult<String> {
     let mut bytes = [0u8; 8];
     getrandom::fill(&mut bytes).map_err(|error| {
@@ -1215,5 +1229,54 @@ impl From<AdminUpstreamAccountGroupMemberItem> for MemberResponse {
             enabled: item.enabled,
             status: item.status,
         }
+    }
+}
+
+#[cfg(test)]
+mod support_preview_tests {
+    use super::*;
+
+    fn entry(vendor: &str, models: &[&str]) -> ModelListEntryInput {
+        ModelListEntryInput {
+            vendor_code: vendor.to_owned(),
+            models: models.iter().map(|model| (*model).to_owned()).collect(),
+        }
+    }
+
+    #[test]
+    fn models_the_operator_removed_are_not_resurrected() {
+        // The operator deselected gpt-4.1 from openai and kept only gpt-4o; the
+        // seed must carry exactly that, so the catalog can only append.
+        let seeded = seeded_from_existing(
+            Some(vec![entry("openai", &["gpt-4o"])]),
+            &["openai".to_owned()],
+        );
+        assert_eq!(vec![("openai".to_owned(), vec!["gpt-4o".to_owned()])], seeded);
+    }
+
+    #[test]
+    fn a_deselected_vendor_is_dropped_from_the_preview() {
+        // Deselecting a vendor has to actually remove it, otherwise the
+        // checkbox appears to do nothing.
+        let seeded = seeded_from_existing(
+            Some(vec![entry("openai", &["gpt-4o"]), entry("anthropic", &["claude-3"])]),
+            &["openai".to_owned()],
+        );
+        assert_eq!(1, seeded.len());
+        assert_eq!("openai", seeded[0].0);
+    }
+
+    #[test]
+    fn vendors_are_normalized_and_blank_entries_ignored() {
+        let seeded = seeded_from_existing(
+            Some(vec![entry(" OpenAI ", &[" gpt-4o ", " "]), entry("  ", &["x"])]),
+            &["openai".to_owned()],
+        );
+        assert_eq!(vec![("openai".to_owned(), vec!["gpt-4o".to_owned()])], seeded);
+    }
+
+    #[test]
+    fn a_missing_existing_payload_seeds_nothing() {
+        assert!(seeded_from_existing(None, &["openai".to_owned()]).is_empty());
     }
 }
