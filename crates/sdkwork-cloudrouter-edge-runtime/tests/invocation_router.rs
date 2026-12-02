@@ -475,7 +475,6 @@ fn catalog_with_hashed_api_key_and_base_url(
         "standard-group",
         "standard",
         DecimalValue::parse("1.000000").unwrap(),
-        DecimalValue::parse("1.100000").unwrap(),
     ));
     catalog.add_api_key(GatewayApiKey::new(101, 10, "sk-live", key_hash).with_owner(10, 20, 30));
     add_price_pair(
@@ -856,7 +855,6 @@ fn catalog_with_openrouter_style_model_and_hashed_api_key(
         "standard-group",
         "standard",
         DecimalValue::parse("1.000000").unwrap(),
-        DecimalValue::parse("1.100000").unwrap(),
     ));
     catalog.add_api_key(GatewayApiKey::new(101, 10, "sk-live", key_hash).with_owner(10, 20, 30));
     for meter in [BillingMeter::LlmInputToken, BillingMeter::LlmOutputToken] {

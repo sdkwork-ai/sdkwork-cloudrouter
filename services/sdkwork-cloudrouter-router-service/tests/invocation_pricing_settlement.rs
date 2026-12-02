@@ -1031,6 +1031,59 @@ async fn settlement_produces_usage_commands_for_each_usage_line() {
     );
 }
 
+/// A waived charge returns the reservation untouched, so no Token Bank
+/// balance is debited. The persisted usage facts must therefore carry zero
+/// `debit_points`; publishing the priced amount made `/admin/record` claim a
+/// debit the wallet never took.
+#[tokio::test]
+async fn settlement_records_zero_token_bank_points_for_a_waived_charge() {
+    let catalog = Arc::new(catalog_with_chat_prices());
+    let mut invocation = chat_invocation();
+    PricingPreflightInterceptor::new(Arc::clone(&catalog))
+        .before(&mut invocation)
+        .await
+        .expect("pricing");
+    invocation.usage.add_line(
+        sdkwork_cloudrouter_router_service::application::InvocationUsageLine::new(
+            BillingMeter::LlmInputToken,
+            GatewayUsageQuantity::tokens(12).unwrap(),
+        ),
+    );
+    invocation.usage.add_line(
+        sdkwork_cloudrouter_router_service::application::InvocationUsageLine::new(
+            BillingMeter::LlmOutputToken,
+            GatewayUsageQuantity::tokens(8).unwrap(),
+        ),
+    );
+
+    PricingFinalizationInterceptor::new(Arc::clone(&catalog))
+        .after(&mut invocation)
+        .await
+        .expect("final pricing");
+    // What usage extraction does when the provider answered 2xx without a
+    // billable result.
+    invocation.charging.waived = Some("result_gate_unsatisfied".to_owned());
+
+    PricingSettlementInterceptor
+        .after(&mut invocation)
+        .await
+        .expect("settlement");
+
+    assert_eq!(2, invocation.usage.settlement_commands.len());
+    for command in &invocation.usage.settlement_commands {
+        assert_eq!(
+            Some(0),
+            command.debit_points,
+            "a waived charge must record zero Token Bank points for meter {}",
+            command.billing_meter_code
+        );
+        assert_eq!(
+            "rated", command.decision_status,
+            "waiving must not change the priced decision of the usage fact"
+        );
+    }
+}
+
 #[tokio::test]
 async fn settlement_assigns_unique_usage_types_to_same_request_usage_lines() {
     let catalog = Arc::new(catalog_with_chat_prices());

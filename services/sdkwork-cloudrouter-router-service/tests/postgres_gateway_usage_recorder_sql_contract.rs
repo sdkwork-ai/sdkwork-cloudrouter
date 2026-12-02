@@ -530,8 +530,12 @@ fn gateway_usage_recorder_writes_trace_and_usage_in_one_transaction() {
     for expected in [
         "self.pool.begin()",
         "upsert_trace(&mut transaction, &trace_command, &context)",
-        "upsert_usage_fact(&mut transaction, &command, &context)",
-        "upsert_billing_ledger(&mut transaction, &command, &context)",
+        "upsert_usage_fact(",
+        "upsert_billing_ledger(",
+        // The recorded Token Bank points must be converted with the configured
+        // cash→points settings, not a hardcoded rate.
+        "points_settings.as_ref()",
+        "self.load_points_settings().await",
         "if chargeable {",
         "transaction.commit()",
         "settlement_status, idempotency_key",
@@ -557,7 +561,13 @@ fn gateway_usage_recorder_writes_trace_and_usage_in_one_transaction() {
     assert!(rating_offset < legacy_usage_offset);
     assert_sql_contains(
         single_record,
-        "let chargeable = upsert_billing_ledger(&mut transaction, &command, &context).await?; if chargeable { upsert_usage_fact",
+        "let chargeable = upsert_billing_ledger( &mut transaction, &command, &context, points_settings.as_ref(), ) .await?; if chargeable { upsert_usage_fact",
+    );
+    // The fact and its charge line must be converted with the configured
+    // cash→Token-Bank settings, or a positive charge records zero points.
+    assert_sql_contains(
+        single_record,
+        "let points_settings = self.load_points_settings().await;",
     );
 }
 

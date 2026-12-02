@@ -4,12 +4,14 @@ use sha2::{Digest, Sha256};
 use sqlx::{PgConnection, PgPool};
 
 use crate::domain::{BillingOwnerKind, DecimalValue, DomainError};
+use crate::infrastructure::sql::postgres::admin_marketing_store::load_recharge_settings_model;
 use crate::infrastructure::sql::runtime_id::next_cloud_runtime_id;
 use crate::infrastructure::sql::store_error::redacted_store_error;
 use crate::ports::{
-    token_points_for_charge_amount, GatewayAccountingRecordContext, GatewayRequestTraceCommand,
-    GatewayTraceAttribution, GatewayUsageAttribution, GatewayUsageAttributionStatus,
-    GatewayUsageRecordCommand, GatewayUsageRecordFuture, GatewayUsageRecorder,
+    allocated_debit_points_for_command, AdminMarketingSubject, GatewayAccountingRecordContext,
+    GatewayRequestTraceCommand, GatewayTraceAttribution, GatewayUsageAttribution,
+    GatewayUsageAttributionStatus, GatewayUsageRecordCommand, GatewayUsageRecordFuture,
+    GatewayUsageRecorder, RechargeSettingsModel,
 };
 
 /// usage 归因 owner_id：个人主体 = 实际成员 user_id；组织主体 = 团队 org id。
@@ -520,6 +522,34 @@ impl PostgresGatewayUsageRecorder {
     pub fn new_with_attribution(pool: PgPool, attribution: GatewayTraceAttribution) -> Self {
         Self { pool, attribution }
     }
+
+    /// Loads the configured cash→Token-Bank exchange settings used to convert a
+    /// usage fact's cash amount into recorded `debit_points`. Returns `None`
+    /// only when the rule cannot be read at all, so the recorder never invents
+    /// points at a rate the wallet did not use.
+    async fn load_points_settings(&self) -> Option<RechargeSettingsModel> {
+        match load_recharge_settings_model(
+            &self.pool,
+            AdminMarketingSubject {
+                tenant_id: 0,
+                organization_id: 0,
+                operator_id: 0,
+                operator_type: 0,
+            },
+        )
+        .await
+        {
+            Ok(settings) => Some(settings),
+            Err(error) => {
+                tracing::warn!(
+                    stage = "gateway_usage_recorder",
+                    error = %error,
+                    "recharge exchange settings unavailable; usage facts cannot be converted to Token Bank points"
+                );
+                None
+            }
+        }
+    }
 }
 
 impl GatewayUsageRecorder for PostgresGatewayUsageRecorder {
@@ -577,6 +607,11 @@ impl GatewayUsageRecorder for PostgresGatewayUsageRecorder {
             let mut transaction = self.pool.begin().await.map_err(|error| {
                 store_error("failed to begin gateway usage batch transaction", error)
             })?;
+            // Resolve the configured cash→Token-Bank exchange rate before the
+            // first fact is written: facts recorded outside the settlement
+            // allocation path must convert their cash amount with the same rate
+            // the wallet uses, not a hardcoded default.
+            let points_settings = self.load_points_settings().await;
             for (trace_command, context) in aggregate_batch_traces(&records)? {
                 upsert_trace(&mut transaction, &trace_command, &context).await?;
             }
@@ -588,9 +623,21 @@ impl GatewayUsageRecorder for PostgresGatewayUsageRecorder {
                 if usage_fact_is_frozen(&mut transaction, command, context).await? {
                     continue;
                 }
-                let chargeable = upsert_billing_ledger(&mut transaction, command, context).await?;
+                let chargeable = upsert_billing_ledger(
+                    &mut transaction,
+                    command,
+                    context,
+                    points_settings.as_ref(),
+                )
+                .await?;
                 if chargeable {
-                    upsert_usage_fact(&mut transaction, command, context).await?;
+                    upsert_usage_fact(
+                        &mut transaction,
+                        command,
+                        context,
+                        points_settings.as_ref(),
+                    )
+                    .await?;
                 }
             }
             transaction.commit().await.map_err(|error| {
@@ -629,12 +676,24 @@ impl GatewayUsageRecorder for PostgresGatewayUsageRecorder {
                 self.pool.begin().await.map_err(|error| {
                     store_error("failed to begin gateway usage transaction", error)
                 })?;
+            let points_settings = self.load_points_settings().await;
             upsert_trace(&mut transaction, &trace_command, &context).await?;
             if !usage_fact_is_frozen(&mut transaction, &command, &context).await? {
-                let chargeable =
-                    upsert_billing_ledger(&mut transaction, &command, &context).await?;
+                let chargeable = upsert_billing_ledger(
+                    &mut transaction,
+                    &command,
+                    &context,
+                    points_settings.as_ref(),
+                )
+                .await?;
                 if chargeable {
-                    upsert_usage_fact(&mut transaction, &command, &context).await?;
+                    upsert_usage_fact(
+                        &mut transaction,
+                        &command,
+                        &context,
+                        points_settings.as_ref(),
+                    )
+                    .await?;
                 }
             }
             transaction.commit().await.map_err(|error| {
@@ -864,6 +923,7 @@ async fn upsert_usage_fact(
     connection: &mut PgConnection,
     command: &GatewayUsageRecordCommand,
     context: &GatewayAccountingRecordContext,
+    points_settings: Option<&RechargeSettingsModel>,
 ) -> Result<(), DomainError> {
     let payload_hash = usage_payload_hash(command, context)?;
     let usage_attribution = &command.usage_attribution;
@@ -922,7 +982,7 @@ async fn upsert_usage_fact(
         .bind(context.ended_at_epoch_millis)
         .bind(SETTLEMENT_PENDING)
         .bind(usage_idempotency_key(command))
-        .bind(command_debit_points(command))
+        .bind(command_debit_points(command, points_settings))
         .bind(command.billing_owner_name.as_deref())
         .bind(usage_attribution_organization_id(
             usage_attribution,
@@ -972,6 +1032,7 @@ async fn upsert_billing_ledger(
     connection: &mut PgConnection,
     command: &GatewayUsageRecordCommand,
     context: &GatewayAccountingRecordContext,
+    points_settings: Option<&RechargeSettingsModel>,
 ) -> Result<bool, DomainError> {
     let measurement_key = format!("{}:{}", command.billing_meter_code, command.usage_type);
     let product_code = ledger_product_code(command);
@@ -1201,7 +1262,7 @@ async fn upsert_billing_ledger(
         .bind(&command.customer_charge_amount)
         .bind(&command.currency)
         .bind(context.ended_at_epoch_millis)
-        .bind(command_debit_points(command))
+        .bind(command_debit_points(command, points_settings))
         .execute(&mut *connection)
         .await
         .map_err(|error| store_error("failed to upsert cloudrouter charge line", error))?;
@@ -1744,22 +1805,39 @@ fn store_error(context: &str, error: sqlx::Error) -> DomainError {
 /// Resolves the Token Bank points actually persisted for a usage fact / charge
 /// line. Commands that flowed through the settlement allocation path already
 /// carry the cumulative-ceiling `debit_points` value and take precedence.
-/// Everything else falls back to the per-fact ceiling (`token_points_for_charge_amount`)
-/// when the fact is rated and chargeable, and to zero for non-chargeable facts
-/// so the admin usage records always have a displayable value.
-fn command_debit_points(command: &GatewayUsageRecordCommand) -> Option<i64> {
+///
+/// Everything else is converted from the recorded cash amount with the
+/// **configured** exchange settings. The previous fallback used a hardcoded
+/// 10-points-per-major-unit conversion, which understated every fact priced in
+/// a currency other than the base one: a request whose charge survived as a
+/// positive 0.002 CNY amount converted to 0 micro-points, so `/admin/record`
+/// showed a cash cost with a blank points cell even though the wallet had
+/// debited the configured amount.
+fn command_debit_points(
+    command: &GatewayUsageRecordCommand,
+    points_settings: Option<&RechargeSettingsModel>,
+) -> Option<i64> {
     if let Some(points) = command.debit_points {
         return Some(points);
     }
-    if command.decision_status != "rated" || command.billability != "chargeable" {
-        return Some(0);
+    match points_settings {
+        Some(settings) => allocated_debit_points_for_command(command, settings),
+        // No settings at all: keep zero for non-chargeable facts, and leave a
+        // positively charged fact without a displayable value rather than
+        // inventing one at an unknown rate.
+        None if command.decision_status != "rated"
+            || command.billability != "chargeable" =>
+        {
+            Some(0)
+        }
+        None => None,
     }
-    token_points_for_charge_amount(&command.customer_charge_amount)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ports::parse_recharge_settings_model;
 
     impl Default for GatewayUsageRecordCommand {
         fn default() -> Self {
@@ -1841,7 +1919,8 @@ mod tests {
             debit_points: Some(42),
             ..GatewayUsageRecordCommand::default()
         };
-        assert_eq!(command_debit_points(&command), Some(42));
+        let settings = parse_recharge_settings_model(None, None, None).expect("settings");
+        assert_eq!(command_debit_points(&command, Some(&settings)), Some(42));
     }
 
     #[test]
@@ -1850,7 +1929,11 @@ mod tests {
             customer_charge_amount: "0.15".to_owned(),
             ..GatewayUsageRecordCommand::default()
         };
-        assert_eq!(command_debit_points(&command), Some(1_500_000));
+        let settings = parse_recharge_settings_model(None, None, None).expect("settings");
+        assert_eq!(
+            command_debit_points(&command, Some(&settings)),
+            Some(1_500_000)
+        );
     }
 
     #[test]
@@ -1861,7 +1944,8 @@ mod tests {
             customer_charge_amount: "0.15".to_owned(),
             ..GatewayUsageRecordCommand::default()
         };
-        assert_eq!(command_debit_points(&command), Some(0));
+        let settings = parse_recharge_settings_model(None, None, None).expect("settings");
+        assert_eq!(command_debit_points(&command, Some(&settings)), Some(0));
     }
 
     #[test]
@@ -1870,7 +1954,35 @@ mod tests {
             customer_charge_amount: "not-a-number".to_owned(),
             ..GatewayUsageRecordCommand::default()
         };
-        assert_eq!(command_debit_points(&command), None);
+        let settings = parse_recharge_settings_model(None, None, None).expect("settings");
+        assert_eq!(command_debit_points(&command, Some(&settings)), None);
+    }
+
+    /// The regression behind the blank `/admin/record` points cell: the
+    /// fallback used a hardcoded conversion, so a fact carrying a real cash
+    /// amount produced 0 points. Every positive chargeable amount must convert
+    /// to at least one micro-point at the configured rate.
+    #[test]
+    fn command_debit_points_converts_a_positive_charge_with_the_configured_rate() {
+        let settings = parse_recharge_settings_model(None, None, None).expect("settings");
+        for (currency, amount) in [
+            ("CNY", "0.000396"),
+            ("CNY", "0.002481"),
+            ("CNY", "0.003942"),
+            ("USD", "0.000030"),
+        ] {
+            let command = GatewayUsageRecordCommand {
+                customer_charge_amount: amount.to_owned(),
+                currency: currency.to_owned(),
+                ..GatewayUsageRecordCommand::default()
+            };
+            let points = command_debit_points(&command, Some(&settings))
+                .unwrap_or_else(|| panic!("{currency} {amount} must convert to points"));
+            assert!(
+                points >= 1,
+                "{currency} {amount} produced {points} micro-points; a positive charge must not record zero"
+            );
+        }
     }
 
     #[test]

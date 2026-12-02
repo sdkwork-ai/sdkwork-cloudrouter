@@ -684,7 +684,6 @@ fn catalog_with_all_media_accounts(
         "default-group",
         "standard",
         DecimalValue::parse("1.000000").unwrap(),
-        DecimalValue::parse("1.100000").unwrap(),
     ));
     catalog.add_api_key(
         sdkwork_cloudrouter_router_service::domain::GatewayApiKey::new(

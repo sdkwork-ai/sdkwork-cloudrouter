@@ -206,12 +206,22 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
         external_operation_count = 0
         required_statuses = {"402", "403", "408", "409", "413", "422", "429", "503", "504"}
 
+        # SDKWork-owned operations that happen to share a vendor prefix. They
+        # answer `SdkWorkApiResponse` + `ProblemDetail` rather than a vendor
+        # error envelope, and the generator already refuses to inject one into
+        # them (see the `/v1/recharge/` skip in
+        # `_apply_vendor_error_protocols`). Counting them here made this gate
+        # demand vendor envelopes for an SDKWork-owned surface.
+        sdkwork_owned_path_prefixes = ("/v1/recharge/",)
+
         for path, path_item in spec["paths"].items():
             schema_name = next(
                 (schema for prefix, schema in protocol_prefixes.items() if path.startswith(prefix)),
                 None,
             )
             if schema_name is None:
+                continue
+            if path.startswith(sdkwork_owned_path_prefixes):
                 continue
             for method, operation in path_item.items():
                 if method.startswith("x-"):
@@ -239,7 +249,12 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
                             f"{status} {method.upper()} {path} must preserve non-JSON upstream errors",
                         )
 
-        self.assertEqual(219, external_operation_count)
+        # 220 vendor-mirror operations: the 219 this gate counted before, plus
+        # `POST /alibaba/api/v1/services/audio/tts/SpeechSynthesizer`. The
+        # Alibaba provider prefix publishes four operations, not three; the
+        # published-surface count is pinned here so a silently dropped
+        # operation fails this test instead of shrinking the vendor surface.
+        self.assertEqual(220, external_operation_count)
 
     def test_public_openai_surface_excludes_provider_control_plane_operations(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

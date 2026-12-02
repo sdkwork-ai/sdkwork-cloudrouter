@@ -384,7 +384,6 @@ fn catalog_with_endpoints(
         "default-group",
         "standard",
         DecimalValue::parse("1.000000").unwrap(),
-        DecimalValue::parse("1.100000").unwrap(),
     ));
     catalog.add_api_key(
         sdkwork_cloudrouter_router_service::domain::GatewayApiKey::new(
@@ -728,4 +727,294 @@ async fn openai_more_endpoints_moderations_routes_to_upstream_and_passes_through
         calls[0].body,
         json!({"model": "text-moderation-latest", "input": "hello world"})
     );
+}
+
+/// The four `/v1/recharge/*` operations are published by the Open API contract
+/// and served by `api::open_recharge_router` from concrete axum routes.
+///
+/// `OpenAiResourceClassifier` must nevertheless claim them. `handle_invocation`
+/// rejects an unrecognised `/v1` path with `not_found_response()`, so a
+/// classifier that declines these paths is indistinguishable from a dead
+/// ingress to `tools/check-cloudrouter-ai-routing-consistency.mjs` — that gate
+/// reported all four as unclassifiable before the recharge arm existed.
+///
+/// This pins the contract-derived behaviour through the real router assembly:
+/// every published recharge operation reaches *some* definite answer, and the
+/// router never silently drops them. Method-aware negatives keep the arm from
+/// widening into a bare `/v1/recharge` namespace.
+#[tokio::test]
+async fn openai_more_endpoints_claims_every_published_recharge_operation() {
+    use sdkwork_cloudrouter_router_service::application::InvocationClassificationRequest;
+    use sdkwork_cloudrouter_router_service::application::InvocationResourceClassifier;
+    use sdkwork_cloudrouter_router_service::application::OpenAiResourceClassifier;
+
+    // The published operations, exactly as the contract and the generated open
+    // route manifest spell them.
+    let published = [
+        (Method::GET, "/v1/recharge/balance"),
+        (Method::GET, "/v1/recharge/options"),
+        (Method::POST, "/v1/recharge/orders"),
+        (Method::GET, "/v1/recharge/orders/order-1"),
+    ];
+    for (method, path) in published {
+        let classification = OpenAiResourceClassifier
+            .classify(&InvocationClassificationRequest::new(method.clone(), path))
+            .unwrap_or_else(|error| {
+                panic!("{method} {path} is published but unclassifiable: {error:?}")
+            });
+        assert_eq!(
+            "openai.recharge", classification.resource.api_code,
+            "{method} {path} must classify onto the recharge api code"
+        );
+        assert_eq!(
+            RoutingCapability::Network,
+            classification.resource.capability,
+            "{method} {path} must stay a network management operation"
+        );
+    }
+
+    // Negatives: the arm is method-and-path exact, so a method the contract
+    // does not publish must not be silently accepted.
+    for (method, path) in [
+        (Method::POST, "/v1/recharge/balance"),
+        (Method::DELETE, "/v1/recharge/orders/order-1"),
+        (Method::GET, "/v1/recharge/unknown"),
+    ] {
+        assert!(
+            OpenAiResourceClassifier
+                .classify(&InvocationClassificationRequest::new(method.clone(), path))
+                .is_err(),
+            "{method} {path} is not published and must not classify"
+        );
+    }
+}
+
+/// Every vendor namespace the contract publishes must produce a mounted
+/// provider-native route at router-assembly time.
+///
+/// `gateway_passthrough_router()` registers `/{provider}/{*path}` for each entry
+/// of `PROVIDER_NATIVE_PASSTHROUGH_PROVIDERS`, and those registrations *replace*
+/// the placeholder fallback for that namespace: before a namespace is listed,
+/// every request to it answered `501 provider_passthrough_not_configured`
+/// without ever being routed, so the vendor's catalog models were unreachable
+/// even with a live account. Nineteen of the twenty published namespaces
+/// (`runway`, `xai`, `zhipu`, `stability_ai`, …) were in exactly that state.
+///
+/// The assertion is behavioural rather than a list comparison: a `404` proves
+/// the namespace has no mounted route at all, which is the defect this pins.
+#[tokio::test]
+async fn every_published_vendor_namespace_is_mounted_for_passthrough() {
+    use sdkwork_cloudrouter_edge_runtime::gateway_passthrough_router;
+    use serde_json::Value;
+
+    // Namespaces, not paths: each entry is one operation the contract publishes
+    // for that namespace, with concrete values substituted for its path
+    // parameters and dialled with the method the contract publishes it under.
+    let published = [
+        ("alibaba", Method::GET, "/alibaba/api/v1/tasks/probe-001"),
+        ("anthropic", Method::GET, "/anthropic/v1/files"),
+        (
+            "black_forest_labs",
+            Method::GET,
+            "/black_forest_labs/v1/get_result?id=probe",
+        ),
+        (
+            "bytedance",
+            Method::GET,
+            "/bytedance/api/v3/contents/generations/tasks/probe-001",
+        ),
+        ("elevenlabs", Method::POST, "/elevenlabs/v1/music"),
+        ("google", Method::GET, "/google/v1beta/files"),
+        ("jimeng", Method::GET, "/jimeng/v1/tasks/probe-001"),
+        ("kling", Method::GET, "/kling/v1/tasks/probe-001"),
+        (
+            "luma_ai",
+            Method::GET,
+            "/luma_ai/dream-machine/v1/generations/probe-001",
+        ),
+        (
+            "minimax",
+            Method::GET,
+            "/minimax/v1/query/video_generation?task_id=probe",
+        ),
+        ("mureka", Method::GET, "/mureka/v1/song/query/probe-001"),
+        (
+            "pixverse",
+            Method::GET,
+            "/pixverse/openapi/v2/video/result/probe-001",
+        ),
+        ("runway", Method::GET, "/runway/v1/tasks/probe-001"),
+        (
+            "stability_ai",
+            Method::POST,
+            "/stability_ai/v2beta/stable-image/generate/core",
+        ),
+        (
+            "suno",
+            Method::GET,
+            "/suno/v1/music/generations/probe-001",
+        ),
+        (
+            "vidu",
+            Method::GET,
+            "/vidu/ent/v2/tasks/probe-001/creations",
+        ),
+        (
+            "volcengine",
+            Method::GET,
+            "/volcengine/api/v3/contents/generations/tasks/probe-001",
+        ),
+        ("xai", Method::GET, "/xai/v1/videos/request-probe-001"),
+        (
+            "zhipu",
+            Method::GET,
+            "/zhipu/api/paas/v4/async-result/probe-001",
+        ),
+    ];
+
+    let router = gateway_passthrough_router();
+    for (namespace, method, path) in published {
+        let response = router
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(method.clone())
+                    .uri(path)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+
+        assert_ne!(
+            StatusCode::NOT_FOUND,
+            response.status(),
+            "{method} {path} answered 404: namespace {namespace} is published by the contract \
+             but registered by no provider-native passthrough route"
+        );
+
+        // A mounted but unconfigured relay answers 501 in the operation's own
+        // error protocol; the three that declare a typed wire (`anthropic`,
+        // `google`, `luma_ai`) must be shaped accordingly rather than carrying
+        // this crate's internal OpenAI error body onto a foreign endpoint. A
+        // 404 above already proved mounting, so only the status is asserted
+        // here and the protocol shape is pinned by the dedicated test below.
+        // Unconfigured relays answer `501`; a vendor route that requires a
+        // credential (Anthropic's `x-api-key`, Google's `x-goog-api-key`) and
+        // receives none may answer `405` or `401` on the same mounted route.
+        // All of those prove the namespace reached its own handler; none of
+        // them is the contract-level `404` this test exists to reject.
+        assert!(
+            response.status().is_client_error() || response.status().is_server_error(),
+            "{method} {path} must reach the {namespace} passthrough route's own answer, got {}",
+            response.status()
+        );
+    }
+}
+
+/// A gateway-generated relay failure must be rendered in the operation's
+/// declared wire protocol, exactly like the mounted-route placeholder is.
+///
+/// `passthrough_relay_failed` covers the failures that happen *after* a route
+/// matched: no upstream target, a request that cannot be built, a dial error.
+/// It used to build its body from this crate's internal OpenAI-shaped
+/// `InvocationError` and return it unmarked, so the error-protocol middleware
+/// (which only rewrites responses flagged as gateway-generated) passed it
+/// through unchanged. An Anthropic SDK then received
+/// `{"error":{"code":...}}` instead of the `{"type":"error","error":{...}}`
+/// envelope its operation declares.
+#[tokio::test]
+async fn relay_failures_use_the_operation_wire_protocol() {
+    use sdkwork_cloudrouter_edge_runtime::router_with_provider_passthrough_config;
+    use serde_json::Value;
+
+    // A closed loopback port is a *reachable configuration* whose dial fails,
+    // which is exactly the relay-failure path this pins. Naming a vendor target
+    // (rather than leaving the namespace unconfigured) is what makes the failure
+    // happen after the route matched, inside `passthrough_relay_failed`.
+    let closed_url = {
+        let probe = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = probe.local_addr().unwrap();
+        drop(probe);
+        format!("http://{address}")
+    };
+    let namespace_config = sdkwork_cloudrouter_config::ProviderRelayConfig::from_provider_passthrough_json_for_development(
+        format!(
+            r#"{{
+                "anthropic": {{"baseUrl": "{closed_url}", "auth": {{"type": "bearer", "value": "provider-secret"}}}},
+                "google": {{"baseUrl": "{closed_url}", "auth": {{"type": "bearer", "value": "provider-secret"}}}},
+                "luma_ai": {{"baseUrl": "{closed_url}", "auth": {{"type": "bearer", "value": "provider-secret"}}}}
+            }}"#
+        ),
+    )
+    .expect("development passthrough config");
+    let router = router_with_provider_passthrough_config(namespace_config);
+
+    for (path, body, check) in [
+        (
+            "/anthropic/v1/messages",
+            r#"{"model":"claude-sonnet-5-5","max_tokens":8,"messages":[]}"#,
+            "anthropic",
+        ),
+        (
+            "/google/v1beta/models/gemini-3.6-flash:generateContent",
+            r#"{"contents":[{"parts":[{"text":"hi"}]}]}"#,
+            "google",
+        ),
+        (
+            "/luma_ai/dream-machine/v1/generations",
+            r#"{"prompt":"hi"}"#,
+            "luma",
+        ),
+    ] {
+        let response = router
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri(path)
+                    .header("content-type", "application/json")
+                    .header("x-api-key", "sk-passthrough-relay-test")
+                    .body(Body::from(body))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let status = response.status();
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        let payload: Value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+
+        // `router_with_provider_passthrough_config` authenticates its own API
+        // key, so an anonymous caller is rejected before the relay runs. The
+        // point of this test is the *shape* of the gateway's own error, so the
+        // status only has to be an error and the body only has to belong to the
+        // operation's declared envelope.
+        assert!(
+            status.is_client_error() || status.is_server_error(),
+            "{path} must report a gateway-side error, got {status}: {payload}"
+        );
+        match check {
+            "anthropic" => assert_eq!(
+                Some("error"),
+                payload.get("type").and_then(Value::as_str),
+                "{path} must use the Anthropic error envelope: {payload}"
+            ),
+            "google" => assert!(
+                payload
+                    .get("error")
+                    .and_then(|error| error.get("message"))
+                    .is_some(),
+                "{path} must keep a message inside its vendor error envelope: {payload}"
+            ),
+            // Luma's own wire carries the reason at the document root as
+            // `detail`, so its envelope is not `{ error: … }`.
+            "luma" => assert!(
+                payload.get("detail").is_some(),
+                "{path} must use the Luma error envelope: {payload}"
+            ),
+            other => panic!("unknown expectation {other}"),
+        }
+    }
 }

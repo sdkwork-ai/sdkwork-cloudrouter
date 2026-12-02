@@ -413,6 +413,18 @@ async fn upstream_to_axum_response(
                 buffered.extend_from_slice(data);
             }
         }
+        // Scrubbing must never depend on the upstream body being valid UTF-8.
+        // A vendor that answers a rejected credential with a latin-1 page, a
+        // BOM, or any other non-UTF-8 byte sequence previously took the strict
+        // `Err(_)` path and had its bytes replayed verbatim — the provider
+        // credentials were attached to that very request, so the leak crossed
+        // tenants with no redaction at all. Decode lossily instead: every
+        // credential pattern is ASCII, so a lossy decode still exposes them to
+        // the shared redaction pass.
+        if !overflow && std::str::from_utf8(&buffered).is_err() {
+            let lossy = String::from_utf8_lossy(&buffered).into_owned();
+            buffered = bytes::BytesMut::from(redact_sensitive_tokens(&lossy).as_bytes());
+        }
         let body: axum::body::Body = if overflow {
             error_body_withheld = true;
             axum::body::Body::from(withheld_provider_error_body())
@@ -909,6 +921,86 @@ mod tests {
         let body = String::from_utf8(body.to_vec()).expect("body is utf-8");
         assert!(!body.contains(leaked), "leaked credential in body: {body}");
         assert!(body.contains("[REDACTED]"), "body must be scrubbed: {body}");
+        server.abort();
+    }
+
+    /// Regression pin: the scrubbing above must not depend on the upstream error
+    /// body being valid UTF-8.
+    ///
+    /// A vendor that answers a rejected credential with a latin-1 page, a BOM, or
+    /// any other non-UTF-8 error body previously took the `Err(_)` arm of the
+    /// decoding step, which replayed the buffered bytes verbatim. The provider
+    /// credentials had just been attached to that request, so the leak crossed
+    /// tenants with no scrubbing at all. The non-UTF-8 body must either be
+    /// scrubbed lossily or withheld whole — never forwarded raw.
+    #[tokio::test]
+    async fn passthrough_non_utf8_error_bodies_are_never_forwarded_raw() {
+        // `0xE9` is invalid on its own in UTF-8, so this body fails the strict
+        // decode. The credential appears verbatim inside it.
+        const LEAKED: &str = "sk-gateway-secret-1234567890";
+        let mut raw: Vec<u8> = b"Erreur: cl".to_vec();
+        raw.push(0xE9);
+        raw.extend_from_slice(b" refus");
+        raw.push(0xE9);
+        raw.extend_from_slice(format!("e ({LEAKED})").as_bytes());
+        let upstream = Router::new().route(
+            "/v1/invoke",
+            post(move || {
+                let raw = raw.clone();
+                async move {
+                    (
+                        axum::http::StatusCode::UNAUTHORIZED,
+                        [(
+                            axum::http::header::CONTENT_TYPE,
+                            axum::http::HeaderValue::from_static("text/plain"),
+                        )],
+                        raw,
+                    )
+                }
+            }),
+        );
+        let (address, server) = spawn_upstream(upstream).await;
+        let target = ProviderPassthroughTarget::new(
+            "test-provider",
+            format!("http://{address}"),
+            ProviderPassthroughAuth::bearer("provider-secret").expect("test provider auth"),
+            Vec::new(),
+        );
+        let (parts, _) = Request::builder()
+            .method("POST")
+            .uri("/test-provider/v1/invoke")
+            .body(())
+            .expect("test passthrough request")
+            .into_parts();
+        let upstream_uri = format!("http://{address}/v1/invoke")
+            .parse()
+            .expect("test upstream URI");
+
+        let response = forward_provider_passthrough_to_target(
+            &build_provider_passthrough_client(
+                OutboundTargetPolicy::Development,
+                ProviderRelayHttpPoolConfig::default(),
+                None,
+            ),
+            OutboundTargetPolicy::Development,
+            parts,
+            Bytes::new(),
+            &target,
+            upstream_uri,
+            Duration::from_secs(5),
+        )
+        .await
+        .expect("forwarding must succeed");
+
+        assert_eq!(response.status(), axum::http::StatusCode::UNAUTHORIZED);
+        let body = axum::body::to_bytes(response.into_body(), 64 * 1024)
+            .await
+            .expect("read forwarded body");
+        let body = String::from_utf8_lossy(&body).to_string();
+        assert!(
+            !body.contains(LEAKED),
+            "non-UTF-8 error body leaked the provider credential: {body}"
+        );
         server.abort();
     }
 

@@ -29,7 +29,6 @@ fn catalog_with_hashed_api_key(key_hash: String) -> InMemoryPricingCatalog {
         "standard-group",
         "standard",
         DecimalValue::parse("1.000000").unwrap(),
-        DecimalValue::parse("1.100000").unwrap(),
     ));
     catalog.add_api_key(GatewayApiKey::new(101, 10, "sk-live", &key_hash));
     catalog

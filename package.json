@@ -115,6 +115,7 @@
     "api:vendor-door-coverage:check": "node tools/audit-vendor-door-coverage.mjs --root .",
     "check:catalog-pricing-alignment": "node tools/check-catalog-pricing-alignment.mjs --root .",
     "api:chain-reachability:check": "node scripts/dev/audit-api-chain-reachability.mjs",
+    "api:open-api-probe-coverage:check": "node scripts/dev/check-open-api-probe-coverage.mjs",
     "api:chain-reachability:gaps": "node scripts/dev/audit-api-chain-reachability.mjs --list-gaps",
     "api:model-route-reachability:check": "node scripts/dev/audit-model-route-reachability.mjs",
     "api:dial-url-shape:check": "node scripts/dev/audit-upstream-dial-url-shape.mjs",

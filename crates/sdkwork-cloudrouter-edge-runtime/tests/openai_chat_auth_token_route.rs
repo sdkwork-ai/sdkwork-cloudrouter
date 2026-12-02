@@ -167,7 +167,6 @@ fn catalog_with_default_group_and_account_for_group_id(
         DEFAULT_GROUP_CODE,
         "standard",
         DecimalValue::parse("1.000000").unwrap(),
-        DecimalValue::parse("1.100000").unwrap(),
     );
     default_group.tenant_id = TENANT_ID;
     default_group.organization_id = 0;
@@ -219,7 +218,6 @@ fn catalog_with_backup_pool_and_user_rule(user_rule_group: Option<i64>) -> InMem
         "backup-group",
         "standard",
         DecimalValue::parse("1.000000").unwrap(),
-        DecimalValue::parse("1.100000").unwrap(),
     );
     backup_group.tenant_id = TENANT_ID;
     backup_group.organization_id = 0;

@@ -45,8 +45,15 @@
 //! rejection or a network failure is the expected residual while the seed ships
 //! placeholder credentials.
 //!
-//! Requires a running PostgreSQL at `SDKWORK_DATABASE_URL`; skips cleanly when
-//! the variable is absent.
+//! Requires a running PostgreSQL at `SDKWORK_DATABASE_URL`.
+//!
+//! The real-DB probe skips cleanly when that variable is absent. It must not
+//! fall back to the hard-coded development DSN: `PgTestContext::from_env(true)`
+//! never returns `None`, so the "skip" branch was dead code and an absent
+//! variable panicked on connect instead — taking the whole
+//! `run-cloud-router-rust-tests.mjs` gateway step down with it. Passing `false`
+//! honours the documented skip and keeps a missing database from masquerading as
+//! a gateway failure.
 
 use axum::body::Body;
 use axum::http::Request;
@@ -1179,6 +1186,56 @@ const API_CASES: &[ApiCase] = &[
         body: r#"{}"#,
         expectation: ApiExpectation::Synthetic,
     },
+    // `/v1/models/{model}/groups` is the third read of the model catalogue and
+    // the only one that answers from the gateway's own routing tables rather
+    // than from an upstream provider, so it is dialled like the other two.
+    ApiCase {
+        api_code: "listModelGroups",
+        method: "GET",
+        path: "/v1/models/gemini-3.6-flash/groups",
+        published_path: "/v1/models/{model}/groups",
+        body: r#"{}"#,
+        expectation: ApiExpectation::Synthetic,
+    },
+    // The relay recharge surface is SDKWork-owned (`SdkWorkApiResponse` bodies,
+    // `ProblemDetail` errors) and is served by `api::open_recharge_router` from
+    // concrete axum routes rather than by the invocation pipeline. Driving it
+    // through the same router proves the published `/v1` paths reach a live
+    // handler instead of the gateway's `not_found_response`; the bodies are
+    // deliberately minimal because the probe asserts the chain, not the
+    // commerce rules.
+    ApiCase {
+        api_code: "rechargeRetrieveBalance",
+        method: "GET",
+        path: "/v1/recharge/balance",
+        published_path: "/v1/recharge/balance",
+        body: r#"{}"#,
+        expectation: ApiExpectation::Synthetic,
+    },
+    ApiCase {
+        api_code: "rechargeListOptions",
+        method: "GET",
+        path: "/v1/recharge/options",
+        published_path: "/v1/recharge/options",
+        body: r#"{}"#,
+        expectation: ApiExpectation::Synthetic,
+    },
+    ApiCase {
+        api_code: "rechargeCreateOrder",
+        method: "POST",
+        path: "/v1/recharge/orders",
+        published_path: "/v1/recharge/orders",
+        body: r#"{"amount":"1.00"}"#,
+        expectation: ApiExpectation::Synthetic,
+    },
+    ApiCase {
+        api_code: "rechargeRetrieveOrder",
+        method: "GET",
+        path: "/v1/recharge/orders/order-probe-001",
+        published_path: "/v1/recharge/orders/{order_id}",
+        body: r#"{}"#,
+        expectation: ApiExpectation::Synthetic,
+    },
     ApiCase {
         api_code: "openai.moderations",
         method: "POST",
@@ -1675,6 +1732,441 @@ const API_CASES: &[ApiCase] = &[
         body: r#"{}"#,
         expectation: ApiExpectation::Routable,
     },
+    // --- vendor-native generation surfaces the contract publishes but no probe
+    // dialled before. Each one is a first step of a create/poll pair: the body
+    // carries the vendor's own model id so the pricing resolver can find a rate,
+    // and the poll case names a placeholder task id, which the sticky object
+    // router answers with its documented fail-closed miss (not a 404).
+    //
+    // Coverage matters here for a reason the static gates cannot see: until
+    // these cases existed, `scripts/dev/check-open-api-probe-coverage.mjs`
+    // reported 58 published operations nobody dialled, and a vendor whose
+    // inbound namespace was missing from the passthrough router would have
+    // answered 404 on every one of them without a single test going red.
+    ApiCase {
+        api_code: "alibabaCreateImageGeneration",
+        method: "POST",
+        path: "/alibaba/api/v1/services/aigc/text2image/image-synthesis",
+        published_path: "",
+        body: r#"{"model":"wan2.5-t2i-preview","input":{"prompt":"a paper plane"}}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "alibabaCreateVideoGeneration",
+        method: "POST",
+        path: "/alibaba/api/v1/services/aigc/video-generation/video-synthesis",
+        published_path: "",
+        body: r#"{"model":"wan2.5-t2v-preview","input":{"prompt":"a paper plane"}}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "alibabaCreateSpeech",
+        method: "POST",
+        path: "/alibaba/api/v1/services/audio/tts/SpeechSynthesizer",
+        published_path: "",
+        body: r#"{"model":"qwen3-tts-flash","input":{"text":"hello"}}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "alibabaRetrieveVideoGenerationTask",
+        method: "GET",
+        path: "/alibaba/api/v1/tasks/task-probe-001",
+        published_path: "/alibaba/api/v1/tasks/{task_id}",
+        body: r#"{}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "blackForestLabsCreateVideo",
+        method: "POST",
+        path: "/black_forest_labs/v1/flux-3-video",
+        published_path: "",
+        body: r#"{"prompt":"a paper plane"}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "blackForestLabsCreateImage",
+        method: "POST",
+        path: "/black_forest_labs/v1/flux-3-image",
+        published_path: "/black_forest_labs/v1/flux-{model}",
+        body: r#"{"prompt":"a paper plane"}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "blackForestLabsRetrieveImageTask",
+        method: "GET",
+        path: "/black_forest_labs/v1/get_result?id=task-probe-001",
+        published_path: "/black_forest_labs/v1/get_result",
+        body: r#"{}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "bytedanceCreateVideoGeneration",
+        method: "POST",
+        path: "/bytedance/api/v3/contents/generations/tasks",
+        published_path: "",
+        body: r#"{"model":"doubao-seedance-2-5-260628","content":[{"type":"text","text":"a paper plane"}]}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "bytedanceRetrieveVideoGeneration",
+        method: "GET",
+        path: "/bytedance/api/v3/contents/generations/tasks/task-probe-001",
+        published_path: "/bytedance/api/v3/contents/generations/tasks/{task_id}",
+        body: r#"{}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "bytedanceCreateImageGeneration",
+        method: "POST",
+        path: "/bytedance/api/v3/images/generations",
+        published_path: "",
+        body: r#"{"model":"doubao-seedream-4-0-250828","prompt":"a paper plane"}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "bytedanceCreateSpeech",
+        method: "POST",
+        path: "/bytedance/api/v3/tts/unidirectional",
+        published_path: "",
+        body: r#"{"model":"seed-tts-2.0-standard","input":"hello"}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "elevenlabsCreateMusicGeneration",
+        method: "POST",
+        path: "/elevenlabs/v1/music",
+        published_path: "",
+        body: r#"{"model_id":"music_v1","prompt":"upbeat"}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "elevenlabsCreateVoiceClone",
+        method: "POST",
+        path: "/elevenlabs/v1/voices/add",
+        published_path: "",
+        body: r#"{"name":"probe-voice","description":"probe"}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "googleRetrieveVideoOperation",
+        method: "GET",
+        path: "/google/v1beta/models/veo-3.1-generate-preview/operations/operation-probe-001",
+        published_path: "/google/v1beta/models/{model}/operations/{operation_id}",
+        body: r#"{}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "googleGenerateImages",
+        method: "POST",
+        path: "/google/v1beta/models/gemini-3.6-flash-image:generateImages",
+        published_path: "/google/v1beta/models/{model}:generateImages",
+        body: r#"{"prompt":"a paper plane"}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "googleGenerateVideos",
+        method: "POST",
+        path: "/google/v1beta/models/veo-3.1-generate-preview:generateVideos",
+        published_path: "/google/v1beta/models/{model}:generateVideos",
+        body: r#"{"prompt":"a paper plane"}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "jimengRetrieveVideoGeneration",
+        method: "GET",
+        path: "/jimeng/v1/tasks/task-probe-001",
+        published_path: "/jimeng/v1/tasks/{task_id}",
+        body: r#"{}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "jimengCreateVideoGeneration",
+        method: "POST",
+        path: "/jimeng/v1/videos/generations",
+        published_path: "",
+        body: r#"{"model":"jimeng-video-2","prompt":"a paper plane"}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "klingCreateTextToAudio",
+        method: "POST",
+        path: "/kling/v1/audio/text-to-audio",
+        published_path: "",
+        body: r#"{"model_name":"kling-v3","text":"hello","voice":"default"}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "klingRetrieveTextToAudio",
+        method: "GET",
+        path: "/kling/v1/audio/text-to-audio/task-probe-001",
+        published_path: "/kling/v1/audio/text-to-audio/{task_id}",
+        body: r#"{}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "klingCreateVideoToAudio",
+        method: "POST",
+        path: "/kling/v1/audio/video-to-audio",
+        published_path: "",
+        body: r#"{"model_name":"kling-v3","video_url":"https://cdn.example.test/d.mp4"}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "klingCreateImageGeneration",
+        method: "POST",
+        path: "/kling/v1/images/generations",
+        published_path: "",
+        body: r#"{"model_name":"kling-v3","prompt":"a paper plane"}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "klingRetrieveImageGeneration",
+        method: "GET",
+        path: "/kling/v1/tasks/task-probe-001",
+        published_path: "/kling/v1/tasks/{task_id}",
+        body: r#"{}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "lumaCreateVideoGeneration",
+        method: "POST",
+        path: "/luma_ai/dream-machine/v1/generations",
+        published_path: "",
+        body: r#"{"model":"ray-3","prompt":"a paper plane"}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "lumaRetrieveVideoGeneration",
+        method: "GET",
+        path: "/luma_ai/dream-machine/v1/generations/generation-probe-001",
+        published_path: "/luma_ai/dream-machine/v1/generations/{generation_id}",
+        body: r#"{}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "minimaxRetrieveVideoFile",
+        method: "GET",
+        path: "/minimax/v1/files/retrieve?file_id=file-probe-001",
+        published_path: "/minimax/v1/files/retrieve",
+        body: r#"{}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "minimaxCreateImageGeneration",
+        method: "POST",
+        path: "/minimax/v1/image_generation",
+        published_path: "",
+        body: r#"{"model":"image-01","prompt":"a paper plane"}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "minimaxRetrieveVideoGeneration",
+        method: "GET",
+        path: "/minimax/v1/query/video_generation?task_id=task-probe-001",
+        published_path: "/minimax/v1/query/video_generation",
+        body: r#"{}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "minimaxCreateSpeech",
+        method: "POST",
+        path: "/minimax/v1/t2a_v2",
+        published_path: "",
+        body: r#"{"model":"speech-2.6-hd","text":"hello"}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "minimaxCreateVideoGeneration",
+        method: "POST",
+        path: "/minimax/v1/video_generation",
+        published_path: "",
+        body: r#"{"model":"MiniMax-Hailuo-2.3","prompt":"a paper plane"}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "murekaCreateMusicGeneration",
+        method: "POST",
+        path: "/mureka/v1/song/generate",
+        published_path: "",
+        body: r#"{"model":"mureka-v9","prompt":"upbeat"}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "murekaRetrieveMusicGeneration",
+        method: "GET",
+        path: "/mureka/v1/song/query/task-probe-001",
+        published_path: "/mureka/v1/song/query/{task_id}",
+        body: r#"{}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "pixverseRetrieveVideoGeneration",
+        method: "GET",
+        path: "/pixverse/openapi/v2/video/result/video-probe-001",
+        published_path: "/pixverse/openapi/v2/video/result/{video_id}",
+        body: r#"{}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "pixverseCreateVideoGeneration",
+        method: "POST",
+        path: "/pixverse/openapi/v2/video/text/generate",
+        published_path: "",
+        body: r#"{"model":"v5.6","prompt":"a paper plane"}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "runwayCreateImageToVideo",
+        method: "POST",
+        path: "/runway/v1/image_to_video",
+        published_path: "",
+        body: r#"{"model":"gen4_turbo","promptImage":"https://cdn.example.test/p.png","promptText":"a paper plane"}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "runwayRetrieveImageTask",
+        method: "GET",
+        path: "/runway/v1/tasks/task-probe-001",
+        published_path: "/runway/v1/tasks/{task_id}",
+        body: r#"{}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "runwayCreateImage",
+        method: "POST",
+        path: "/runway/v1/text_to_image",
+        published_path: "",
+        body: r#"{"model":"gen4_image","promptText":"a paper plane"}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "runwayCreateTextToVideo",
+        method: "POST",
+        path: "/runway/v1/text_to_video",
+        published_path: "",
+        body: r#"{"model":"gen4_turbo","promptText":"a paper plane"}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "stabilityAiCreateAudio",
+        method: "POST",
+        path: "/stability_ai/v2beta/audio/stable-audio-2/text-to-audio",
+        published_path: "",
+        body: r#"{"prompt":"a paper plane","duration":5}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "stabilityAiCreateImage",
+        method: "POST",
+        path: "/stability_ai/v2beta/stable-image/generate/core",
+        published_path: "/stability_ai/v2beta/stable-image/generate/{mode}",
+        body: r#"{"prompt":"a paper plane"}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "viduCreateTextToAudio",
+        method: "POST",
+        path: "/vidu/ent/v2/text2audio",
+        published_path: "",
+        body: r#"{"model":"audio-2.0","text":"hello"}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "viduCreateTimingToAudio",
+        method: "POST",
+        path: "/vidu/ent/v2/timing2audio",
+        published_path: "",
+        body: r#"{"model":"audio-2.0","timing":["hello"]}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "volcengineCreateImageGeneration",
+        method: "POST",
+        path: "/volcengine/api/v3/images/generations",
+        published_path: "",
+        body: r#"{"model":"doubao-seedream-4-0-250828","prompt":"a paper plane"}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "xaiCreateImageEdit",
+        method: "POST",
+        path: "/xai/v1/images/edits",
+        published_path: "",
+        body: r#"{"model":"grok-image-2","prompt":"a paper plane"}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "xaiCreateImageGeneration",
+        method: "POST",
+        path: "/xai/v1/images/generations",
+        published_path: "",
+        body: r#"{"model":"grok-image-2","prompt":"a paper plane"}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "xaiRetrieveImageGeneration",
+        method: "GET",
+        path: "/xai/v1/images/request-probe-001",
+        published_path: "/xai/v1/images/{request_id}",
+        body: r#"{}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "xaiCreateVideoEdit",
+        method: "POST",
+        path: "/xai/v1/videos/edits",
+        published_path: "",
+        body: r#"{"model":"grok-video-2","prompt":"a paper plane"}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "xaiCreateVideoExtension",
+        method: "POST",
+        path: "/xai/v1/videos/extensions",
+        published_path: "",
+        body: r#"{"model":"grok-video-2","prompt":"a paper plane"}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "xaiCreateVideoGeneration",
+        method: "POST",
+        path: "/xai/v1/videos/generations",
+        published_path: "",
+        body: r#"{"model":"grok-video-2","prompt":"a paper plane"}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "xaiRetrieveVideoGeneration",
+        method: "GET",
+        path: "/xai/v1/videos/request-probe-001",
+        published_path: "/xai/v1/videos/{request_id}",
+        body: r#"{}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "zhipuRetrieveVideoGeneration",
+        method: "GET",
+        path: "/zhipu/api/paas/v4/async-result/task-probe-001",
+        published_path: "/zhipu/api/paas/v4/async-result/{task_id}",
+        body: r#"{}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "zhipuCreateImageGeneration",
+        method: "POST",
+        path: "/zhipu/api/paas/v4/images/generations",
+        published_path: "",
+        body: r#"{"model":"cogview-4","prompt":"a paper plane"}"#,
+        expectation: ApiExpectation::Routable,
+    },
+    ApiCase {
+        api_code: "zhipuCreateVideoGeneration",
+        method: "POST",
+        path: "/zhipu/api/paas/v4/videos/generations",
+        published_path: "",
+        body: r#"{"model":"cogvideox-3","prompt":"a paper plane"}"#,
+        expectation: ApiExpectation::Routable,
+    },
 ];
 
 /// Credits every `token_bank` wallet in the tenant so the prepaid hold can
@@ -1891,7 +2383,7 @@ fn normalise_path(path: &str) -> String {
 
 #[tokio::test]
 async fn every_published_api_reaches_its_vendor_account_on_the_real_catalog() {
-    let Some(pg) = PgTestContext::from_env(true).await else {
+    let Some(pg) = PgTestContext::from_env(false).await else {
         eprintln!("skipping: set SDKWORK_DATABASE_URL to run the real-DB e2e test");
         return;
     };

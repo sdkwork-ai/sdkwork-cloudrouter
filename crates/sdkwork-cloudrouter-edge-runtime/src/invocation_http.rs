@@ -1705,7 +1705,6 @@ mod gateway_dispatch_defaults_tests {
             "standard-group",
             "standard",
             DecimalValue::parse("1.000000").unwrap(),
-            DecimalValue::parse("1.100000").unwrap(),
         ));
         catalog.add_upstream_account_route(
             UpstreamAccountRoute::new("openai-supplier", 1001)

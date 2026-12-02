@@ -433,4 +433,69 @@ mod tests {
             open_api_capability_for_request(&Method::GET, "/typesafe/v1/systemone")
         );
     }
+
+    /// The published capability routers are mounted per family, and each one
+    /// answers `404` for any request whose capability does not match its own —
+    /// that is the whole gate. So a *missing* family router is not a routing
+    /// mistake the composition can detect: every request to that family simply
+    /// 404s on a published path.
+    ///
+    /// This pins the complete variant set. A new `OpenApiCapability` variant is
+    /// a new family router that has to be mounted in
+    /// `sdkwork-api-cloudrouter-assembly`; adding it here forces that wiring to
+    /// be considered instead of leaving its operations silently unreachable.
+    #[test]
+    fn every_open_api_capability_family_is_enumerated() {
+        // Arrange by request, not by hand-written variant list: every family is
+        // asserted through a real published path so this table cannot drift from
+        // the contract the way a bare variant list would.
+        let families = [
+            (Method::POST, "/v1/assistants", OpenApiCapability::Agent),
+            (Method::POST, "/v1/audio/speech", OpenApiCapability::Audio),
+            (Method::POST, "/v1/files", OpenApiCapability::Drive),
+            (
+                Method::POST,
+                "/cloud/v3/iaas/compute/instances",
+                OpenApiCapability::Iaas,
+            ),
+            (
+                Method::POST,
+                "/v1/images/generations",
+                OpenApiCapability::Image,
+            ),
+            (
+                Method::POST,
+                "/v1/vector_stores/vector-1/search",
+                OpenApiCapability::Knowledgebase,
+            ),
+            (Method::POST, "/v1/chat/completions", OpenApiCapability::Llm),
+            (Method::POST, "/v1/conversations", OpenApiCapability::Memory),
+            (
+                Method::POST,
+                "/paas/v3/ocr/recognitions",
+                OpenApiCapability::Paas,
+            ),
+            (
+                Method::POST,
+                "/payments/v3/payment_intents",
+                OpenApiCapability::Payment,
+            ),
+            (Method::POST, "/v1/videos", OpenApiCapability::Video),
+        ];
+        assert_eq!(
+            11,
+            families.len(),
+            "OpenApiCapability gained or lost a family; mount its router in sdkwork-api-cloudrouter-assembly"
+        );
+
+        // A family nobody can reach would mount a router that never answers, so
+        // every variant must be claimed by at least one published operation.
+        for (method, path, family) in families {
+            assert_eq!(
+                Some(family),
+                open_api_capability_for_request(&method, path),
+                "{method} {path} must resolve to its capability family"
+            );
+        }
+    }
 }

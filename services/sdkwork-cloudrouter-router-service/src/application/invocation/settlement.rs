@@ -10,7 +10,7 @@ use crate::domain::{
     provider_native_model_id, BillingMeter, BillingOwnerKind, DecimalValue, RoutingCapability,
 };
 use crate::ports::{
-    allocate_request_debit_points, now_epoch_millis, parse_recharge_settings_model,
+    allocate_request_debit_points_for_charge, now_epoch_millis, parse_recharge_settings_model,
     GatewayUsageQuantity, GatewayUsageRecordCommand,
 };
 
@@ -37,6 +37,12 @@ impl InvocationInterceptor for PricingSettlementInterceptor {
             {
                 return Ok(());
             }
+            // A waived charge produced no customer debit at all: the settlement
+            // path returns the reservation untouched. The usage lines are still
+            // persisted as evidence, but every recorded `debit_points` must be
+            // zero, otherwise the admin usage record claims a Token Bank debit
+            // the wallet never took.
+            let waived = invocation.charging.waived.is_some();
 
             invocation.usage.settlement_commands.clear();
             let mut commands = Vec::new();
@@ -95,8 +101,17 @@ impl InvocationInterceptor for PricingSettlementInterceptor {
                 .clone()
                 .or_else(|| parse_recharge_settings_model(None, None, None).ok());
             if let Some(settings) = settings {
-                allocate_request_debit_points(&mut commands, &settings)
+                allocate_request_debit_points_for_charge(&mut commands, &settings, waived)
                     .map_err(|error| settlement_error(error.to_string()))?;
+            } else {
+                // No usable exchange settings at all: there is no honest rate
+                // to publish, so a waived request records zero points instead
+                // of leaving the field empty.
+                if waived {
+                    for command in commands.iter_mut() {
+                        command.debit_points = Some(0);
+                    }
+                }
             }
             invocation.usage.settlement_commands = commands;
             Ok(())

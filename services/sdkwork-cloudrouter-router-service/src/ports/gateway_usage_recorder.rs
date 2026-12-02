@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::domain::{BillingMeter, BillingOwnerKind, DecimalValue, DomainError, DomainResult};
-use crate::ports::{token_points_for_charge, RechargeSettingsModel};
+use crate::ports::{points_per_currency_unit_string, token_points_for_charge, RechargeSettingsModel};
 
 pub type GatewayUsageRecordFuture<'a> = Pin<Box<dyn Future<Output = DomainResult<()>> + Send + 'a>>;
 
@@ -1085,6 +1085,34 @@ impl GatewayUsageQuantity {
     }
 }
 
+/// Token Bank smallest-unit micro-points for a single currency amount under the
+/// **configured** exchange settings (`amount × currency→CNY × base points per
+/// CNY`, ceiled at the micro scale). This is the same conversion the wallet
+/// debit uses, so the recorded `debit_points` of a usage fact never drifts from
+/// what was actually taken from the Token Bank. Unlike the strict settlement
+/// path it never fails: when the currency has no explicit rate the subject's
+/// base-currency conversion is used, so the admin usage record still shows the
+/// points a positive cash amount is worth instead of a blank cell.
+pub fn configured_token_points_for_charge(
+    customer_charge_amount: &str,
+    currency_code: &str,
+    settings: &RechargeSettingsModel,
+) -> Option<i64> {
+    if DecimalValue::parse(customer_charge_amount).is_ok_and(|value| value <= DecimalValue::ZERO) {
+        return Some(0);
+    }
+    let factor = points_per_currency_unit_string(currency_code, settings).ok()?;
+    let product = decimal_multiply(
+        customer_charge_amount,
+        &factor,
+        6,
+        DecimalRounding::Ceil,
+    )
+    .ok()?;
+    let micro = decimal_to_scaled(&product, 6, DecimalRounding::Floor).ok()?;
+    i64::try_from(micro).ok()
+}
+
 /// Token Bank smallest-unit micro-points for a single currency amount, using
 /// the same rounding rule as the billing store and settlement worker: the
 /// ceiling of `amount × 10 × 1e6` micro (one whole point == 1e6 micro, and one
@@ -1119,9 +1147,25 @@ pub fn token_points_for_decimal(value: DecimalValue) -> Option<i64> {
 /// (currency→CNY × base points per CNY) so a funded wallet and a charged fiat
 /// amount stay consistent for every currency. Non-chargeable facts are recorded
 /// with zero points.
+///
+/// `waived` means the request produced no customer charge at all (the provider
+/// answered 2xx with nothing the vendor bills for, or the account admission
+/// waived it). The wallet returns the reservation untouched, so every fact of
+/// that request must carry zero points; charging the priced amount here would
+/// publish a Token Bank debit that never happened.
 pub fn allocate_request_debit_points(
     commands: &mut [GatewayUsageRecordCommand],
     settings: &RechargeSettingsModel,
+) -> DomainResult<()> {
+    allocate_request_debit_points_for_charge(commands, settings, false)
+}
+
+/// [`allocate_request_debit_points`] with the request-level waived flag made
+/// explicit, so the settlement interceptor and its tests share one rule.
+pub fn allocate_request_debit_points_for_charge(
+    commands: &mut [GatewayUsageRecordCommand],
+    settings: &RechargeSettingsModel,
+    waived: bool,
 ) -> DomainResult<()> {
     let Some(currency) = commands
         .iter()
@@ -1133,7 +1177,7 @@ pub fn allocate_request_debit_points(
     let mut cumulative = DecimalValue::ZERO;
     let mut allocated = 0_i64;
     for command in commands.iter_mut() {
-        if command.decision_status != "rated" || command.billability != "chargeable" {
+        if waived || command.decision_status != "rated" || command.billability != "chargeable" {
             command.debit_points = Some(0);
             continue;
         }
@@ -1169,6 +1213,32 @@ pub fn allocate_request_debit_points(
         allocated = cumulative_points;
     }
     Ok(())
+}
+
+/// The Token Bank points a single usage fact owes at the **configured** exchange
+/// rate, for facts recorded outside the settlement allocation path (deferred /
+/// recovery recorders, retries that rebuild a command from the request).
+///
+/// It applies the same "only rated and chargeable facts are charged" rule as
+/// [`allocate_request_debit_points_for_charge`] and then converts the recorded
+/// cash amount with [`configured_token_points_for_charge`]. The previous
+/// fallback used the hardcoded 10-points-per-major-unit conversion, which
+/// silently priced every non-CNY fact wrong: a 0.002 CNY request that settles
+/// at the configured 10 CNY→points rate became 0 at the wallet. Returning
+/// `None` keeps the historical "no displayable value" behaviour only when the
+/// amount genuinely cannot be parsed.
+pub fn allocated_debit_points_for_command(
+    command: &GatewayUsageRecordCommand,
+    settings: &RechargeSettingsModel,
+) -> Option<i64> {
+    if command.decision_status != "rated" || command.billability != "chargeable" {
+        return Some(0);
+    }
+    configured_token_points_for_charge(
+        &command.customer_charge_amount,
+        &command.currency,
+        settings,
+    )
 }
 
 impl GatewayUsageRecordCommand {

@@ -331,7 +331,11 @@ pub use gateway_chain_policy_store::{
     CHAIN_POLICY_SCOPE_GLOBAL,
 };
 pub(crate) use gateway_usage_recorder::MAX_PRICING_SNAPSHOT_BYTES;
-pub use gateway_usage_recorder::{allocate_request_debit_points, token_points_for_charge_amount};
+pub use gateway_usage_recorder::{
+    allocated_debit_points_for_command, allocate_request_debit_points,
+    allocate_request_debit_points_for_charge, configured_token_points_for_charge,
+    token_points_for_charge_amount,
+};
 pub use gateway_usage_recorder::{
     hash_optional_text, GatewayAccountingRecordContext, GatewayOfficialRateReference,
     GatewayPricingFormula, GatewayPricingFormulaTerm, GatewayPricingRateCondition,

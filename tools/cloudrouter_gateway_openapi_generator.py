@@ -4470,7 +4470,7 @@ class CloudRouterGatewayOpenApiGenerator:
                     "rechargeRetrieveBalance",
                     "Relay recharge balance",
                     "Returns the calling API key owner's recharge balance on this relay.",
-                    "RechargeBalanceEnvelope",
+                    "OpenAiRechargeBalanceEnvelope",
                 )
             },
             "/v1/recharge/options": {
@@ -4478,7 +4478,7 @@ class CloudRouterGatewayOpenApiGenerator:
                     "rechargeListOptions",
                     "Relay recharge options",
                     "Returns the recharge package catalog and custom-amount bounds for the calling API key owner.",
-                    "RechargeOptionsEnvelope",
+                    "OpenAiRechargeOptionsEnvelope",
                 )
             },
             "/v1/recharge/orders": {
@@ -4486,8 +4486,8 @@ class CloudRouterGatewayOpenApiGenerator:
                     "rechargeCreateOrder",
                     "Create a relay recharge order",
                     "Creates a recharge order for the calling API key owner and returns the cashier link and QR payload.",
-                    "RechargeOrderEnvelope",
-                    request_schema="RechargeOrderCreateRequest",
+                    "OpenAiRechargeOrderEnvelope",
+                    request_schema="OpenAiRechargeOrderCreateRequest",
                     success_status="201",
                 )
             },
@@ -4496,7 +4496,7 @@ class CloudRouterGatewayOpenApiGenerator:
                     "rechargeRetrieveOrder",
                     "Retrieve a relay recharge order",
                     "Returns the current status of one recharge order owned by the calling API key.",
-                    "RechargeOrderEnvelope",
+                    "OpenAiRechargeOrderEnvelope",
                     parameters=[self._path_param("order_id", "Recharge order identifier returned by the create call.")],
                 )
             },
@@ -4512,6 +4512,13 @@ class CloudRouterGatewayOpenApiGenerator:
         parameters: list[dict[str, Any]] | None = None,
         success_status: str = "200",
     ) -> dict[str, Any]:
+        # Every published operation documents the same gateway error set, so the
+        # ProblemDetail statuses mirror `common_errors` in `_apply_vendor_error_protocols`
+        # plus the operation-level 501. A recharge operation missing them would be
+        # the only published surface whose documented failure contract is thinner
+        # than the vendor faces sitting next to it on the same `/v1` ingress, and
+        # `test_every_operation_has_complete_documentation_metadata` fails the build
+        # on exactly that divergence.
         problem_response = {
             "description": "Recharge request failed; the body is an RFC 7807 problem detail.",
             "content": {
@@ -4537,10 +4544,19 @@ class CloudRouterGatewayOpenApiGenerator:
                 },
                 "400": problem_response,
                 "401": problem_response,
+                "402": problem_response,
+                "403": problem_response,
                 "404": problem_response,
+                "408": problem_response,
+                "409": problem_response,
+                "413": problem_response,
                 "422": problem_response,
+                "429": problem_response,
                 "500": problem_response,
+                "501": problem_response,
                 "502": problem_response,
+                "503": problem_response,
+                "504": problem_response,
             },
             "security": [{"bearerAuth": []}],
         }
@@ -4571,7 +4587,7 @@ class CloudRouterGatewayOpenApiGenerator:
                     "i18nKey": {"type": "string", "nullable": True, "description": "Optional localization key for the problem."},
                 },
             },
-            "RechargeBalance": {
+            "OpenAiRechargeBalance": {
                 "type": "object",
                 "additionalProperties": False,
                 "required": ["amount", "frozen", "unit", "currencyCode", "checkedAt"],
@@ -4583,17 +4599,17 @@ class CloudRouterGatewayOpenApiGenerator:
                     "checkedAt": {"type": "string", "format": "date-time", "description": "Time the snapshot was produced (RFC 3339)."},
                 },
             },
-            "RechargeBalanceEnvelope": {
+            "OpenAiRechargeBalanceEnvelope": {
                 "type": "object",
                 "additionalProperties": False,
                 "required": ["code", "data", "traceId"],
                 "properties": {
                     "code": {"type": "integer", "format": "int32", "enum": [0], "description": "SDKWork success code; always 0."},
-                    "data": {"$ref": "#/components/schemas/RechargeBalance"},
+                    "data": {"$ref": "#/components/schemas/OpenAiRechargeBalance"},
                     "traceId": {"type": "string", "description": "Server trace identifier."},
                 },
             },
-            "RechargeOption": {
+            "OpenAiRechargeOption": {
                 "type": "object",
                 "additionalProperties": False,
                 "required": ["packageId", "label", "points", "bonusPoints", "grantAmount", "priceAmount", "currencyCode", "recommended"],
@@ -4608,12 +4624,12 @@ class CloudRouterGatewayOpenApiGenerator:
                     "recommended": {"type": "boolean", "description": "Whether the relay recommends this package."},
                 },
             },
-            "RechargeOptions": {
+            "OpenAiRechargeOptions": {
                 "type": "object",
                 "additionalProperties": False,
                 "required": ["items", "currencyCode", "pointsUnit", "customAmountSupported", "agreement"],
                 "properties": {
-                    "items": {"type": "array", "items": {"$ref": "#/components/schemas/RechargeOption"}, "description": "Fixed recharge packages in relay display order."},
+                    "items": {"type": "array", "items": {"$ref": "#/components/schemas/OpenAiRechargeOption"}, "description": "Fixed recharge packages in relay display order."},
                     "currencyCode": {"type": "string", "description": "Currency shared by `items`."},
                     "pointsUnit": {"type": "string", "description": "Points asset label used by the relay."},
                     "customAmountSupported": {"type": "boolean", "description": "Whether the relay accepts an arbitrary amount."},
@@ -4622,17 +4638,17 @@ class CloudRouterGatewayOpenApiGenerator:
                     "agreement": {"type": "string", "description": "Agreement copy the caller must accept before paying."},
                 },
             },
-            "RechargeOptionsEnvelope": {
+            "OpenAiRechargeOptionsEnvelope": {
                 "type": "object",
                 "additionalProperties": False,
                 "required": ["code", "data", "traceId"],
                 "properties": {
                     "code": {"type": "integer", "format": "int32", "enum": [0], "description": "SDKWork success code; always 0."},
-                    "data": {"$ref": "#/components/schemas/RechargeOptions"},
+                    "data": {"$ref": "#/components/schemas/OpenAiRechargeOptions"},
                     "traceId": {"type": "string", "description": "Server trace identifier."},
                 },
             },
-            "RechargeOrderCreateRequest": {
+            "OpenAiRechargeOrderCreateRequest": {
                 "type": "object",
                 "additionalProperties": False,
                 "properties": {
@@ -4642,7 +4658,7 @@ class CloudRouterGatewayOpenApiGenerator:
                     "idempotencyKey": {"type": "string", "nullable": True, "description": "Caller-side idempotency key scoped to the API key owner."},
                 },
             },
-            "RechargeOrder": {
+            "OpenAiRechargeOrder": {
                 "type": "object",
                 "additionalProperties": False,
                 "required": ["orderId", "orderNo", "outTradeNo", "amount", "currencyCode", "points", "status", "nextAction", "cashierUrl", "qrCodePayload", "expiresAt", "paidAt", "createdAt"],
@@ -4662,13 +4678,13 @@ class CloudRouterGatewayOpenApiGenerator:
                     "createdAt": {"type": "string", "format": "date-time", "description": "Order creation time (RFC 3339)."},
                 },
             },
-            "RechargeOrderEnvelope": {
+            "OpenAiRechargeOrderEnvelope": {
                 "type": "object",
                 "additionalProperties": False,
                 "required": ["code", "data", "traceId"],
                 "properties": {
                     "code": {"type": "integer", "format": "int32", "enum": [0], "description": "SDKWork success code; always 0."},
-                    "data": {"$ref": "#/components/schemas/RechargeOrder"},
+                    "data": {"$ref": "#/components/schemas/OpenAiRechargeOrder"},
                     "traceId": {"type": "string", "description": "Server trace identifier."},
                 },
             },

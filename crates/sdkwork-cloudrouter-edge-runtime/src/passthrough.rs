@@ -164,6 +164,17 @@ const PROVIDER_NATIVE_PASSTHROUGH_PROVIDERS: &[&str] = &[
     "kling",
     "vidu",
     "nano-banana",
+    "runway",
+    "xai",
+    "luma_ai",
+    "mureka",
+    "pixverse",
+    "jimeng",
+    "bytedance",
+    "zhipu",
+    "stability_ai",
+    "black_forest_labs",
+    "alibaba",
 ];
 
 pub fn provider_native_passthrough_providers() -> &'static [&'static str] {
@@ -181,8 +192,23 @@ async fn normalize_passthrough_gateway_errors(request: Request, next: Next) -> R
     let method = request.method().clone();
     let path = request.uri().path().to_owned();
     let mut response = next.run(request).await;
-    normalize_gateway_error_protocol_for_request(&mut response, &method, path.as_str()).await;
+    // Only a vendor-native path carries a vendor wire protocol whose error
+    // schema replaces this gateway's own error body. `/v1/...` is the generic
+    // OpenAI-compatible surface this crate owns: the operation declares
+    // `x-sdkwork-external-protocol-id: openai-v1` too, but no OpenAI SDK rejects
+    // an implementation-defined `error.path`. Rewriting it there silently
+    // dropped that field for every gateway-generated 501/503 on `/v1`, because
+    // the vendor error schemas have no `path` member to carry it.
+    if !is_openai_prefixed_path(path.as_str()) {
+        normalize_gateway_error_protocol_for_request(&mut response, &method, path.as_str()).await;
+    }
     response
+}
+
+/// Whether `path` is the shared OpenAI-compatible `/v1` surface rather than a
+/// vendor-namespaced provider face.
+fn is_openai_prefixed_path(path: &str) -> bool {
+    path == "/v1" || path.starts_with("/v1/")
 }
 
 pub fn gateway_passthrough_router() -> Router {
@@ -535,7 +561,15 @@ fn passthrough_not_configured(code: &'static str, message: &'static str, path: &
 
 fn passthrough_relay_failed(_code: &'static str, message: String) -> Response {
     let error = InvocationError::new(InvocationErrorKind::ProviderPassthroughFailed, message);
-    response_from_invocation_error(&error)
+    let mut response = response_from_invocation_error(&error);
+    // A relay failure (target not configured, upstream build/dial failure) is
+    // produced by this gateway, not relayed from the vendor, so it must be
+    // marked as such: `normalize_passthrough_gateway_errors` rewrites marked
+    // errors into the operation's declared wire protocol, and an unmarked error
+    // leaks this crate's internal OpenAI-shaped body onto an Anthropic, Gemini,
+    // Luma or Ark endpoint that declares a different error envelope.
+    sdkwork_cloudrouter_http::mark_gateway_generated_error_response(&mut response);
+    response
 }
 
 fn passthrough_forward_failed(code: &'static str, error: ProviderPassthroughError) -> Response {
@@ -2085,6 +2119,17 @@ fn is_standard_path_namespace(value: &str) -> bool {
             | "kling"
             | "vidu"
             | "nano-banana"
+            | "runway"
+            | "xai"
+            | "luma_ai"
+            | "mureka"
+            | "pixverse"
+            | "jimeng"
+            | "bytedance"
+            | "zhipu"
+            | "stability_ai"
+            | "black_forest_labs"
+            | "alibaba"
     )
 }
 
@@ -2557,7 +2602,6 @@ mod tests {
             "standard-group",
             "standard",
             DecimalValue::parse("1.000000").unwrap(),
-            DecimalValue::parse("1.000000").unwrap(),
         ));
         catalog.add_api_key(GatewayApiKey::new(100, 10, "sk-test", "hash-test"));
         catalog.add_price(
@@ -2708,7 +2752,6 @@ mod tests {
             "standard-group",
             "standard",
             DecimalValue::parse("1.000000").unwrap(),
-            DecimalValue::parse("1.000000").unwrap(),
         ));
         catalog.add_api_key(GatewayApiKey::new(100, 10, "sk-test", "hash-test"));
         catalog.add_price(ModelPrice::new_for_catalog_key(
@@ -2843,7 +2886,6 @@ mod tests {
             10,
             "standard-group",
             "standard",
-            DecimalValue::ONE,
             DecimalValue::ONE,
         ));
         catalog.add_api_key(GatewayApiKey::new(100, 10, "sk-test", "hash-test"));

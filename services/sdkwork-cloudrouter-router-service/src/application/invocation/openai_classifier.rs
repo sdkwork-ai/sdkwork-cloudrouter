@@ -710,6 +710,50 @@ fn classify_openai_spec(method: &Method, path: &str) -> Result<OpenAiRouteSpec, 
         ));
     }
 
+    // API-key relay recharge surface (`/v1/recharge/*`).
+    //
+    // These four operations are published by the Open API contract and mounted
+    // by `api::open_recharge_router`, which serves them from concrete axum
+    // routes. They are deliberately *not* gateway-dispatched: `handle_invocation`
+    // rejects a caught request with `not_found_response()` (404) as soon as this
+    // classifier declines it, so the gateway fallback only has to step aside.
+    // Declining them therefore costs nothing — but failing to claim them here
+    // made `tools/check-cloudrouter-ai-routing-consistency.mjs` report four
+    // published `/v1` paths the classifier cannot classify, which is exactly the
+    // signal that detects a genuinely dead ingress.
+    //
+    // The arms are method-and-path exact. They must stay that way: `/v1/recharge`
+    // is not a vendor namespace, and widening them to a prefix would claim paths
+    // the contract does not publish.
+    if method == Method::GET && path == "/v1/recharge/balance" {
+        return Ok(free_endpoint(
+            "openai/management/recharge",
+            "openai.recharge",
+            RoutingCapability::Network,
+        ));
+    }
+    if method == Method::GET && path == "/v1/recharge/options" {
+        return Ok(free_endpoint(
+            "openai/management/recharge",
+            "openai.recharge",
+            RoutingCapability::Network,
+        ));
+    }
+    if method == Method::POST && path == "/v1/recharge/orders" {
+        return Ok(free_endpoint(
+            "openai/management/recharge",
+            "openai.recharge",
+            RoutingCapability::Network,
+        ));
+    }
+    if method == Method::GET && path.starts_with("/v1/recharge/orders/") {
+        return Ok(free_endpoint(
+            "openai/management/recharge",
+            "openai.recharge",
+            RoutingCapability::Network,
+        ));
+    }
+
     Err(InvocationError::new(
         InvocationErrorKind::ResourceClassification,
         format!("unsupported OpenAI-compatible route: {} {}", method, path),

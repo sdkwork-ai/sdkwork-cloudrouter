@@ -6625,29 +6625,32 @@ COMMIT;
 BEGIN;
 
 ALTER TABLE ai_metering_usage
-    ADD COLUMN authorization_organization_id BIGINT,
-    ADD COLUMN billing_organization_id BIGINT,
-    ADD COLUMN application_id VARCHAR(128),
-    ADD COLUMN enterprise_order_id VARCHAR(64),
-    ADD COLUMN enterprise_order_no VARCHAR(64),
-    ADD COLUMN seat_id VARCHAR(64),
-    ADD COLUMN seat_name_snapshot VARCHAR(128),
-    ADD COLUMN seat_assigned_at_epoch_millis BIGINT,
-    ADD COLUMN seat_allocation_method VARCHAR(32),
-    ADD COLUMN seat_policy_id VARCHAR(64),
-    ADD COLUMN user_name_snapshot VARCHAR(200),
-    ADD COLUMN authorization_organization_name_snapshot VARCHAR(200),
-    ADD COLUMN billing_organization_name_snapshot VARCHAR(200),
-    ADD COLUMN usage_attribution_status VARCHAR(32) NOT NULL DEFAULT 'legacy_unresolved',
-    ADD COLUMN seat_attribution_status VARCHAR(32) NOT NULL DEFAULT 'legacy_unresolved',
-    ADD COLUMN attribution_reason_code VARCHAR(96),
-    ADD COLUMN attribution_resolved_at_epoch_millis BIGINT,
-    ADD COLUMN commerce_order_id VARCHAR(64),
-    ADD COLUMN commerce_subscription_id VARCHAR(64),
-    ADD COLUMN commerce_payment_id VARCHAR(64),
-    ADD COLUMN billing_wallet_id VARCHAR(64),
-    ADD COLUMN usage_attribution_schema_version VARCHAR(16) NOT NULL DEFAULT '1.0',
-    ADD COLUMN usage_attribution_snapshot JSONB,
+    ADD COLUMN IF NOT EXISTS authorization_organization_id BIGINT,
+    ADD COLUMN IF NOT EXISTS billing_organization_id BIGINT,
+    ADD COLUMN IF NOT EXISTS application_id VARCHAR(128),
+    ADD COLUMN IF NOT EXISTS enterprise_order_id VARCHAR(64),
+    ADD COLUMN IF NOT EXISTS enterprise_order_no VARCHAR(64),
+    ADD COLUMN IF NOT EXISTS seat_id VARCHAR(64),
+    ADD COLUMN IF NOT EXISTS seat_name_snapshot VARCHAR(128),
+    ADD COLUMN IF NOT EXISTS seat_assigned_at_epoch_millis BIGINT,
+    ADD COLUMN IF NOT EXISTS seat_allocation_method VARCHAR(32),
+    ADD COLUMN IF NOT EXISTS seat_policy_id VARCHAR(64),
+    ADD COLUMN IF NOT EXISTS user_name_snapshot VARCHAR(200),
+    ADD COLUMN IF NOT EXISTS authorization_organization_name_snapshot VARCHAR(200),
+    ADD COLUMN IF NOT EXISTS billing_organization_name_snapshot VARCHAR(200),
+    ADD COLUMN IF NOT EXISTS usage_attribution_status VARCHAR(32) NOT NULL DEFAULT 'legacy_unresolved',
+    ADD COLUMN IF NOT EXISTS seat_attribution_status VARCHAR(32) NOT NULL DEFAULT 'legacy_unresolved',
+    ADD COLUMN IF NOT EXISTS attribution_reason_code VARCHAR(96),
+    ADD COLUMN IF NOT EXISTS attribution_resolved_at_epoch_millis BIGINT,
+    ADD COLUMN IF NOT EXISTS commerce_order_id VARCHAR(64),
+    ADD COLUMN IF NOT EXISTS commerce_subscription_id VARCHAR(64),
+    ADD COLUMN IF NOT EXISTS commerce_payment_id VARCHAR(64),
+    ADD COLUMN IF NOT EXISTS billing_wallet_id VARCHAR(64),
+    ADD COLUMN IF NOT EXISTS usage_attribution_schema_version VARCHAR(16) NOT NULL DEFAULT '1.0',
+    ADD COLUMN IF NOT EXISTS usage_attribution_snapshot JSONB,
+    DROP CONSTRAINT IF EXISTS ai_metering_usage_ai_metering_usage_attribution,
+    DROP CONSTRAINT IF EXISTS ai_metering_usage_ck_ai_metering_usage_attribution,
+    DROP CONSTRAINT IF EXISTS ck_ai_metering_usage_attribution,
     ADD CONSTRAINT ck_ai_metering_usage_attribution CHECK (
         usage_attribution_status IN ('resolved', 'unresolved', 'not_applicable', 'legacy_unresolved')
         AND seat_attribution_status IN ('resolved', 'unresolved', 'not_applicable', 'legacy_unresolved')
@@ -6672,29 +6675,32 @@ ALTER TABLE ai_metering_usage
     );
 
 ALTER TABLE ai_metering_request_trace
-    ADD COLUMN authorization_organization_id BIGINT,
-    ADD COLUMN billing_organization_id BIGINT,
-    ADD COLUMN application_id VARCHAR(128),
-    ADD COLUMN enterprise_order_id VARCHAR(64),
-    ADD COLUMN enterprise_order_no VARCHAR(64),
-    ADD COLUMN seat_id VARCHAR(64),
-    ADD COLUMN seat_name_snapshot VARCHAR(128),
-    ADD COLUMN seat_assigned_at_epoch_millis BIGINT,
-    ADD COLUMN seat_allocation_method VARCHAR(32),
-    ADD COLUMN seat_policy_id VARCHAR(64),
-    ADD COLUMN user_name_snapshot VARCHAR(200),
-    ADD COLUMN authorization_organization_name_snapshot VARCHAR(200),
-    ADD COLUMN billing_organization_name_snapshot VARCHAR(200),
-    ADD COLUMN usage_attribution_status VARCHAR(32) NOT NULL DEFAULT 'legacy_unresolved',
-    ADD COLUMN seat_attribution_status VARCHAR(32) NOT NULL DEFAULT 'legacy_unresolved',
-    ADD COLUMN attribution_reason_code VARCHAR(96),
-    ADD COLUMN attribution_resolved_at_epoch_millis BIGINT,
-    ADD COLUMN commerce_order_id VARCHAR(64),
-    ADD COLUMN commerce_subscription_id VARCHAR(64),
-    ADD COLUMN commerce_payment_id VARCHAR(64),
-    ADD COLUMN billing_wallet_id VARCHAR(64),
-    ADD COLUMN usage_attribution_schema_version VARCHAR(16) NOT NULL DEFAULT '1.0',
-    ADD COLUMN usage_attribution_snapshot JSONB,
+    ADD COLUMN IF NOT EXISTS authorization_organization_id BIGINT,
+    ADD COLUMN IF NOT EXISTS billing_organization_id BIGINT,
+    ADD COLUMN IF NOT EXISTS application_id VARCHAR(128),
+    ADD COLUMN IF NOT EXISTS enterprise_order_id VARCHAR(64),
+    ADD COLUMN IF NOT EXISTS enterprise_order_no VARCHAR(64),
+    ADD COLUMN IF NOT EXISTS seat_id VARCHAR(64),
+    ADD COLUMN IF NOT EXISTS seat_name_snapshot VARCHAR(128),
+    ADD COLUMN IF NOT EXISTS seat_assigned_at_epoch_millis BIGINT,
+    ADD COLUMN IF NOT EXISTS seat_allocation_method VARCHAR(32),
+    ADD COLUMN IF NOT EXISTS seat_policy_id VARCHAR(64),
+    ADD COLUMN IF NOT EXISTS user_name_snapshot VARCHAR(200),
+    ADD COLUMN IF NOT EXISTS authorization_organization_name_snapshot VARCHAR(200),
+    ADD COLUMN IF NOT EXISTS billing_organization_name_snapshot VARCHAR(200),
+    ADD COLUMN IF NOT EXISTS usage_attribution_status VARCHAR(32) NOT NULL DEFAULT 'legacy_unresolved',
+    ADD COLUMN IF NOT EXISTS seat_attribution_status VARCHAR(32) NOT NULL DEFAULT 'legacy_unresolved',
+    ADD COLUMN IF NOT EXISTS attribution_reason_code VARCHAR(96),
+    ADD COLUMN IF NOT EXISTS attribution_resolved_at_epoch_millis BIGINT,
+    ADD COLUMN IF NOT EXISTS commerce_order_id VARCHAR(64),
+    ADD COLUMN IF NOT EXISTS commerce_subscription_id VARCHAR(64),
+    ADD COLUMN IF NOT EXISTS commerce_payment_id VARCHAR(64),
+    ADD COLUMN IF NOT EXISTS billing_wallet_id VARCHAR(64),
+    ADD COLUMN IF NOT EXISTS usage_attribution_schema_version VARCHAR(16) NOT NULL DEFAULT '1.0',
+    ADD COLUMN IF NOT EXISTS usage_attribution_snapshot JSONB,
+    DROP CONSTRAINT IF EXISTS ai_metering_request_trace_ai_metering_request_trace_attribution,
+    DROP CONSTRAINT IF EXISTS ai_metering_request_trace_ck_ai_metering_request_trace_attribution,
+    DROP CONSTRAINT IF EXISTS ck_ai_metering_request_trace_attribution,
     ADD CONSTRAINT ck_ai_metering_request_trace_attribution CHECK (
         usage_attribution_status IN ('resolved', 'unresolved', 'not_applicable', 'legacy_unresolved')
         AND seat_attribution_status IN ('resolved', 'unresolved', 'not_applicable', 'legacy_unresolved')
@@ -6818,7 +6824,9 @@ ALTER TABLE ai_metering_usage
     ALTER COLUMN usage_attribution_status DROP DEFAULT,
     ALTER COLUMN seat_attribution_status DROP DEFAULT,
     ALTER COLUMN usage_attribution_schema_version DROP DEFAULT,
-    DROP CONSTRAINT ck_ai_metering_usage_attribution,
+    DROP CONSTRAINT IF EXISTS ai_metering_usage_ai_metering_usage_attribution,
+    DROP CONSTRAINT IF EXISTS ai_metering_usage_ck_ai_metering_usage_attribution,
+    DROP CONSTRAINT IF EXISTS ck_ai_metering_usage_attribution,
     ADD CONSTRAINT ck_ai_metering_usage_attribution CHECK (
         usage_attribution_status IN ('resolved', 'unresolved', 'not_applicable', 'legacy_unresolved')
         AND seat_attribution_status IN ('resolved', 'unresolved', 'not_applicable', 'legacy_unresolved')
@@ -6858,11 +6866,19 @@ ALTER TABLE ai_metering_usage
             OR seat_policy_id IS NOT NULL)
     );
 
+-- `ck_ai_metering_request_trace_attribution` is created with the table above and
+-- this file is applied to an empty database, so the constraint *name* is still
+-- the one auto-generated in 543; only the constraint body may be tightened here,
+-- and only by altering the generated name to the canonical one.
 ALTER TABLE ai_metering_request_trace
     ALTER COLUMN usage_attribution_status DROP DEFAULT,
     ALTER COLUMN seat_attribution_status DROP DEFAULT,
-    ALTER COLUMN usage_attribution_schema_version DROP DEFAULT,
-    DROP CONSTRAINT ck_ai_metering_request_trace_attribution,
+    ALTER COLUMN usage_attribution_schema_version DROP DEFAULT;
+
+ALTER TABLE ai_metering_request_trace
+    DROP CONSTRAINT IF EXISTS ai_metering_request_trace_ai_metering_request_trace_attribution,
+    DROP CONSTRAINT IF EXISTS ai_metering_request_trace_ck_ai_metering_request_trace_attribution,
+    DROP CONSTRAINT IF EXISTS ck_ai_metering_request_trace_attribution,
     ADD CONSTRAINT ck_ai_metering_request_trace_attribution CHECK (
         usage_attribution_status IN ('resolved', 'unresolved', 'not_applicable', 'legacy_unresolved')
         AND seat_attribution_status IN ('resolved', 'unresolved', 'not_applicable', 'legacy_unresolved')
