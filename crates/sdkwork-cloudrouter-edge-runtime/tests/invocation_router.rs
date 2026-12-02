@@ -1379,6 +1379,73 @@ async fn invocation_router_provider_400_body_bytes_carry_the_vendor_reason() {
     );
 }
 
+/// The provider-native surface shares the same invocation pipeline as
+/// `/v1/chat/completions`, so `/anthropic/v1/messages` (and its vendor-native
+/// siblings, represented here by `/kling/v1/...`) must carry the provider's
+/// rejection reason the same way.
+#[tokio::test]
+async fn invocation_router_provider_native_400_body_bytes_carry_the_vendor_reason() {
+    let hasher = hasher();
+    let key_hash = hasher.hash_secret("sk-live-secret").unwrap();
+    let usage_recorder = Arc::new(RecordingUsageRecorder::default());
+    let router = sdkwork_cloudrouter_edge_runtime::invocation_router_with_full_pipeline(
+        Arc::new(catalog_with_hashed_api_key(&key_hash)),
+        hasher,
+        Arc::new(RawBytesProviderErrorDispatcher),
+        Some(secret_resolver()),
+        None,
+        Some(usage_recorder.clone()),
+    );
+
+    let response = router
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/kling/v1/videos/text2video")
+                .header("authorization", "Bearer sk-live-secret")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    r#"{"prompt":"city skyline","_gateway_usage":{"lines":[{"meter":"api_result","quantity":"1"}]}}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(StatusCode::BAD_REQUEST, response.status());
+    let stage = response
+        .headers()
+        .get("x-sdkwork-route-stage")
+        .and_then(|value| value.to_str().ok())
+        .unwrap_or_default();
+    let reason = response
+        .headers()
+        .get("x-sdkwork-route-reason")
+        .and_then(|value| value.to_str().ok())
+        .unwrap_or_default();
+    assert_eq!("provider_http_400", stage);
+    assert!(
+        reason.contains("maximum context length"),
+        "a vendor-native 4xx must keep the vendor sentence, got {reason:?}"
+    );
+
+    let traces = usage_recorder.traces();
+    assert_eq!(1, traces.len());
+    assert_eq!(Some(400), traces[0].http_status);
+    assert_eq!(
+        Some("provider_http_400"),
+        traces[0].provider_error_code.as_deref()
+    );
+    assert!(
+        traces[0]
+            .error_message_masked
+            .as_deref()
+            .unwrap_or_default()
+            .contains("maximum context length"),
+        "the provider-native trace must keep the vendor reason"
+    );
+}
+
 #[tokio::test]
 async fn invocation_router_handles_free_models_resource_without_dispatch() {
     let hasher = hasher();

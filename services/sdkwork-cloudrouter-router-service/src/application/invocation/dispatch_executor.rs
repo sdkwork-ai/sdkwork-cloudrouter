@@ -208,19 +208,7 @@ impl InvocationInterceptor for DispatchExecutor {
                             let provider_error = upstream_error_message(&response)
                                 .map(|reason| crate::redaction::redact_sensitive_tokens(&reason));
                             let failure_cause = provider_failure_cause(provider_error.as_deref());
-                            let model = invocation
-                                .resource
-                                .requested_model
-                                .clone()
-                                .or_else(|| candidate.requested_model.clone())
-                                .or_else(|| candidate.catalog_key.clone())
-                                .unwrap_or_default();
-                            let provider_model =
-                                candidate.provider_model.clone().unwrap_or_default();
-                            let request_bytes = request_body_bytes(invocation);
-                            let max_tokens = requested_max_tokens(invocation);
-                            let streaming =
-                                invocation.dispatch.invocation_shape == InvocationShape::SseStream;
+                            let facts = dispatch_failure_facts(invocation, candidate);
                             // WARN, not DEBUG: a provider rejection is the single
                             // most common reason a caller-visible request fails,
                             // and the production log level is `info`, so a DEBUG
@@ -231,9 +219,10 @@ impl InvocationInterceptor for DispatchExecutor {
                             // The line carries the request-side facts a rejection
                             // cannot be diagnosed without (`model`, the completion
                             // budget `max_tokens`, the prompt size `request_bytes`,
-                            // `streaming`) plus a stable `failure_cause` class, so a
-                            // redeployed build answers "which limit did this request
-                            // break" from a single log line.
+                            // `streaming`, the surface `api_code` and the exact
+                            // `request_path`) plus a stable `failure_cause` class,
+                            // so a redeployed build answers "which route, which
+                            // limit, which model" from a single log line.
                             tracing::warn!(
                                 stage = "dispatch",
                                 attempt_no,
@@ -244,11 +233,13 @@ impl InvocationInterceptor for DispatchExecutor {
                                 account_id = candidate.account_id,
                                 request_id = %invocation.request.request_id,
                                 trace_id = %invocation.request.trace_id.as_deref().unwrap_or(""),
-                                model = %model,
-                                provider_model = %provider_model,
-                                streaming,
-                                request_bytes,
-                                max_tokens = max_tokens.unwrap_or_default(),
+                                api_code = %facts.api_code,
+                                request_path = %facts.request_path,
+                                model = %facts.model,
+                                provider_model = %facts.provider_model,
+                                streaming = facts.streaming,
+                                request_bytes = facts.request_bytes,
+                                max_tokens = facts.max_tokens,
                                 failure_cause = failure_cause.unwrap_or("unclassified_provider_rejection"),
                                 provider_error = %provider_error.as_deref().unwrap_or(""),
                                 "dispatch attempt returned non-success provider status"
@@ -264,11 +255,13 @@ impl InvocationInterceptor for DispatchExecutor {
                                 tracing::warn!(
                                     event = "provider_context_window_exceeded",
                                     stage = "dispatch",
-                                    model = %model,
-                                    provider_model = %provider_model,
-                                    streaming,
-                                    request_bytes,
-                                    max_tokens = max_tokens.unwrap_or_default(),
+                                    api_code = %facts.api_code,
+                                    request_path = %facts.request_path,
+                                    model = %facts.model,
+                                    provider_model = %facts.provider_model,
+                                    streaming = facts.streaming,
+                                    request_bytes = facts.request_bytes,
+                                    max_tokens = facts.max_tokens,
                                     supplier_code = %candidate.supplier_code,
                                     account_id = candidate.account_id,
                                     request_id = %invocation.request.request_id,
@@ -320,18 +313,33 @@ impl InvocationInterceptor for DispatchExecutor {
                         Err(error) => {
                             last_response = None;
                             let retryable = retryable_dispatch_error(candidate, &error);
-                            tracing::debug!(
+                            let facts = dispatch_failure_facts(invocation, candidate);
+                            let failure_cause =
+                                provider_failure_cause(Some(error.message.as_str()));
+                            // WARN for the same reason as a provider status: a
+                            // transport failure, timeout, or invalid provider
+                            // answer is caller-visible, and the production log
+                            // level (`info`) dropped this line entirely before.
+                            tracing::warn!(
                                 stage = "dispatch",
                                 attempt_no,
-                                status_code = error.status_code,
+                                status_code = error.status_code.unwrap_or_default(),
                                 error_code = %error.code,
-                                error_message = %error.message,
+                                error_message = %crate::redaction::redact_sensitive_tokens(&error.message),
+                                failure_cause = failure_cause.unwrap_or("unclassified_dispatch_failure"),
                                 retryable,
                                 latency_ms = started.elapsed().as_millis() as i64,
                                 supplier_code = %candidate.supplier_code,
                                 account_id = candidate.account_id,
                                 request_id = %invocation.request.request_id,
                                 trace_id = %invocation.request.trace_id.as_deref().unwrap_or(""),
+                                api_code = %facts.api_code,
+                                request_path = %facts.request_path,
+                                model = %facts.model,
+                                provider_model = %facts.provider_model,
+                                streaming = facts.streaming,
+                                request_bytes = facts.request_bytes,
+                                max_tokens = facts.max_tokens,
                                 "dispatch attempt failed"
                             );
                             invocation.routing.attempted_routes.push(failed_attempt(
@@ -792,7 +800,7 @@ fn provider_error_message(body: &serde_json::Value) -> Option<String> {
 /// across vendors and does not depend on a numeric status that many different
 /// failures share (a 400 is a context overflow, a bad field, a credential
 /// problem, an unknown model, ...).
-fn provider_failure_cause(message: Option<&str>) -> Option<&'static str> {
+pub(super) fn provider_failure_cause(message: Option<&str>) -> Option<&'static str> {
     let message = message?.to_ascii_lowercase();
     const CONTEXT_MARKERS: &[&str] = &[
         "maximum context length",
@@ -838,7 +846,7 @@ fn provider_failure_cause(message: Option<&str>) -> Option<&'static str> {
 /// Only computed on a provider rejection (one extra serialization per failed
 /// request), where the prompt size is the fact that explains a context-window
 /// refusal.
-fn request_body_bytes(invocation: &Invocation) -> usize {
+pub(super) fn request_body_bytes(invocation: &Invocation) -> usize {
     match &invocation.request.body {
         InvocationBody::Empty => 0,
         InvocationBody::Bytes(bytes) => bytes.len(),
@@ -852,7 +860,7 @@ fn request_body_bytes(invocation: &Invocation) -> usize {
 /// Anthropic faces, `max_completion_tokens`/`max_output_tokens` for the newer
 /// ones). Logged next to `request_bytes` because prompt + completion is exactly
 /// the sum a context-window limit is enforced on.
-fn requested_max_tokens(invocation: &Invocation) -> Option<i64> {
+pub(super) fn requested_max_tokens(invocation: &Invocation) -> Option<i64> {
     const KEYS: &[&str] = &["max_tokens", "max_completion_tokens", "max_output_tokens"];
     let pick = |value: &serde_json::Value| {
         KEYS.iter()
@@ -864,6 +872,41 @@ fn requested_max_tokens(invocation: &Invocation) -> Option<i64> {
         InvocationBody::Bytes(bytes) => serde_json::from_slice::<serde_json::Value>(bytes)
             .ok()
             .and_then(|value| pick(&value)),
+    }
+}
+
+/// Request-side facts every provider-failure log line needs to be actionable
+/// without a second lookup: which surface and path, which model the caller
+/// asked for, which upstream model the account serves, the prompt size, the
+/// completion budget, and whether the request streamed.
+struct DispatchFailureFacts {
+    api_code: String,
+    request_path: String,
+    model: String,
+    provider_model: String,
+    request_bytes: usize,
+    max_tokens: i64,
+    streaming: bool,
+}
+
+fn dispatch_failure_facts(
+    invocation: &Invocation,
+    candidate: &InvocationRouteCandidate,
+) -> DispatchFailureFacts {
+    DispatchFailureFacts {
+        api_code: invocation.resource.api_code.clone(),
+        request_path: invocation.request.path.clone(),
+        model: invocation
+            .resource
+            .requested_model
+            .clone()
+            .or_else(|| candidate.requested_model.clone())
+            .or_else(|| candidate.catalog_key.clone())
+            .unwrap_or_default(),
+        provider_model: candidate.provider_model.clone().unwrap_or_default(),
+        request_bytes: request_body_bytes(invocation),
+        max_tokens: requested_max_tokens(invocation).unwrap_or_default(),
+        streaming: invocation.dispatch.invocation_shape == InvocationShape::SseStream,
     }
 }
 

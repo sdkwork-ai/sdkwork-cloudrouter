@@ -1,6 +1,6 @@
 use super::{
     adapter_response_status_code, DispatchMode, Invocation, InvocationError, InvocationFuture,
-    InvocationInterceptor, InvocationRouteAttempt,
+    InvocationInterceptor, InvocationRouteAttempt, InvocationShape,
 };
 
 #[derive(Debug, Clone, Default)]
@@ -53,6 +53,11 @@ fn update_trace_from_invocation(invocation: &mut Invocation, error: Option<&Invo
         if !has_upstream_rejection {
             invocation.telemetry.error_message_masked = Some(mask_error_message(&error.message));
         }
+        log_invocation_failure(
+            invocation,
+            None,
+            invocation.telemetry.error_message_masked.as_deref(),
+        );
     } else if let Some(response) = invocation.dispatch.response.as_ref() {
         let status_code = effective_status_code(invocation, response);
         if status_code >= 400 {
@@ -70,8 +75,66 @@ fn update_trace_from_invocation(invocation: &mut Invocation, error: Option<&Invo
             if let Some(message) = super::dispatch_executor::upstream_error_message(response) {
                 invocation.telemetry.error_message_masked = Some(mask_error_message(&message));
             }
+            log_invocation_failure(
+                invocation,
+                Some(status_code),
+                invocation.telemetry.error_message_masked.as_deref(),
+            );
+        }
+    } else if let Some(normalized) = invocation.telemetry.normalized_response.as_ref() {
+        // A rejected invocation that never produced a dispatch response (routing,
+        // pricing, billing, policy) still needs one summary line an operator can
+        // grep by request id.
+        if normalized.status_code >= 400 {
+            log_invocation_failure(
+                invocation,
+                Some(normalized.status_code),
+                invocation.telemetry.error_message_masked.as_deref(),
+            );
         }
     }
+}
+
+/// Emits exactly one `invocation_failed` summary per rejected invocation.
+///
+/// Every failure class used to leave its explanation in a different stage log —
+/// or nowhere at all above `debug` — while the caller only saw
+/// `40002 Malformed request`. This line joins the caller-visible request id with
+/// the surface, path, model, prompt size, completion budget, failure stage and
+/// the (already redacted) reason, so online triage starts from the id in the
+/// error body instead of a multi-container log hunt.
+fn log_invocation_failure(invocation: &Invocation, status_code: Option<u16>, reason: Option<&str>) {
+    let stage = invocation
+        .telemetry
+        .provider_error_code
+        .as_deref()
+        .filter(|value| !value.is_empty())
+        .unwrap_or_else(|| {
+            invocation
+                .telemetry
+                .error_type
+                .as_deref()
+                .filter(|value| !value.is_empty())
+                .unwrap_or("dispatch_failed")
+        });
+    tracing::warn!(
+        event = "invocation_failed",
+        request_id = %invocation.request.request_id,
+        trace_id = %invocation.request.trace_id.as_deref().unwrap_or(""),
+        api_code = %invocation.resource.api_code,
+        request_path = %invocation.request.path,
+        model = %invocation.resource.requested_model.as_deref().unwrap_or(""),
+        http_status = status_code.unwrap_or_default(),
+        failure_stage = %stage,
+        failure_cause = super::dispatch_executor::provider_failure_cause(reason)
+            .unwrap_or("unclassified"),
+        streaming = invocation.dispatch.invocation_shape == InvocationShape::SseStream,
+        request_bytes = super::dispatch_executor::request_body_bytes(invocation),
+        max_tokens = super::dispatch_executor::requested_max_tokens(invocation)
+            .unwrap_or_default(),
+        reason = %reason.unwrap_or(""),
+        "invocation finished with a non-success response"
+    );
 }
 
 fn effective_status_code(
