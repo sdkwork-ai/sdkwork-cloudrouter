@@ -729,6 +729,79 @@ fn fallback_only_secret_resolver() -> Arc<dyn ProviderSecretResolver + Send + Sy
 }
 
 #[tokio::test]
+async fn invocation_router_answers_a_mock_account_without_reaching_the_dispatcher() {
+    let hasher = hasher();
+    let key_hash = hasher.hash_secret("sk-live-secret").unwrap();
+    let mut catalog = catalog_with_hashed_api_key(&key_hash);
+    catalog.add_mock_account(3001);
+    let real = Arc::new(CapturingDispatcher::default());
+    let engine = Arc::new(
+        sdkwork_cloudrouter_mock_vendor::MockVendorEngine::from_embedded()
+            .expect("embedded mock catalog"),
+    );
+    let dispatcher = Arc::new(
+        sdkwork_cloudrouter_edge_runtime::MockAwareInvocationDispatcher::new(real.clone(), engine),
+    );
+    let router =
+        sdkwork_cloudrouter_edge_runtime::invocation_router_with_catalog_api_key_hasher_dispatcher_and_secret_resolver(
+            Arc::new(catalog),
+            hasher,
+            dispatcher,
+            secret_resolver(),
+        );
+
+    let response = router
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/v1/chat/completions")
+                .header("authorization", "Bearer sk-live-secret")
+                .header("content-type", "application/json")
+                .header("x-request-id", "req-invocation-router-mock")
+                .body(Body::from(
+                    r#"{"model":"gpt-4o-mini","messages":[{"role":"user","content":"ping"}]}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(StatusCode::OK, response.status());
+    assert_eq!(
+        Some("true"),
+        response
+            .headers()
+            .get("x-mock-vendor")
+            .and_then(|value| value.to_str().ok())
+    );
+    let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
+    let payload: serde_json::Value = serde_json::from_slice(&body).unwrap();
+    assert_eq!(
+        Some("chat.completion"),
+        payload.get("object").and_then(|value| value.as_str())
+    );
+    assert_eq!(
+        Some(48),
+        payload
+            .pointer("/usage/total_tokens")
+            .and_then(|value| value.as_i64())
+    );
+    assert!(
+        payload
+            .get("id")
+            .and_then(|value| value.as_str())
+            .is_some_and(|id| id.starts_with("mock_")),
+        "the response must be produced by the mock engine: {payload}"
+    );
+    assert!(
+        real.calls().is_empty(),
+        "the real dispatcher must not be reached for a mock account"
+    );
+}
+
+#[tokio::test]
 async fn invocation_router_dispatches_openai_model_call_through_pipeline() {
     let hasher = hasher();
     let key_hash = hasher.hash_secret("sk-live-secret").unwrap();
