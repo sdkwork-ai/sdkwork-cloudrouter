@@ -358,36 +358,37 @@ export function SupplierAdminPanel() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
+      {/* 工具栏：类型 tabs 固定在最左，其余控件（搜索 / 统计 / 刷新 / 新建）整体靠右 */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" data-admin-upstream-toolbar>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-fit shrink-0 rounded-lg border border-slate-200 bg-white p-0.5 dark:border-white/10 dark:bg-[#171717]" data-admin-upstream-type-filter>
+          {typeFilterOptions.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              onClick={() => setTypeFilter(option.value)}
+              className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition ${typeFilter === option.value ? 'bg-lobster-600 text-white' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'}`}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:justify-end">
           <div data-admin-upstream-search><SearchBox value={query} placeholder={t('admin.upstream.supplier.search.placeholder')} onChange={setQuery} onSubmit={setAppliedQuery} /></div>
-          <div className="flex rounded-lg border border-slate-200 bg-white p-0.5 dark:border-white/10 dark:bg-[#171717]">
-            {typeFilterOptions.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => setTypeFilter(option.value)}
-                className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition ${typeFilter === option.value ? 'bg-lobster-600 text-white' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'}`}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
           <div className="hidden items-center gap-2 text-xs text-slate-500 dark:text-slate-400 md:flex">
             <span className="inline-flex items-center gap-1"><Building2 className="h-3.5 w-3.5 text-lobster-500" />{t('admin.upstream.supplier.stats.official', { count: officialCount })}</span>
             <span className="text-slate-300 dark:text-slate-600">·</span>
             <span className="inline-flex items-center gap-1"><Share2 className="h-3.5 w-3.5 text-amber-500" />{t('admin.upstream.supplier.stats.relay', { count: relayCount })}</span>
           </div>
-        </div>
-        <div className="flex gap-2">
-          <button type="button" className={secondaryButtonClass} onClick={() => void load()} disabled={loading} title={t('common.actions.refresh')}>
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-            {t('common.actions.refresh')}
-          </button>
-          <button type="button" className={primaryButtonClass} onClick={() => setEditor({ mode: 'create', supplier: null })} data-admin-upstream-primary-action>
-            <Plus className="h-4 w-4" />
-            {t('admin.upstream.supplier.actions.new')}
-          </button>
+          <div className="flex gap-2">
+            <button type="button" className={secondaryButtonClass} onClick={() => void load()} disabled={loading} title={t('common.actions.refresh')}>
+              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+              {t('common.actions.refresh')}
+            </button>
+            <button type="button" className={primaryButtonClass} onClick={() => setEditor({ mode: 'create', supplier: null })} data-admin-upstream-primary-action>
+              <Plus className="h-4 w-4" />
+              {t('admin.upstream.supplier.actions.new')}
+            </button>
+          </div>
         </div>
       </div>
       <InlineError message={error} />

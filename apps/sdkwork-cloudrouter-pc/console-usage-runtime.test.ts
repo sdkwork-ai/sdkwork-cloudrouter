@@ -571,7 +571,14 @@ test("console API key management keeps search on the left and create action on t
 });
 
 test("admin searchable list toolbars keep search before primary create actions", () => {
-  const toolbarSpecs = [
+  const toolbarSpecs: {
+    file: string;
+    toolbar: string;
+    search: string;
+    primaryAction: string;
+    /** Optional left-most filter tabs marker that must stay before the search control. */
+    typeFilter?: string;
+  }[] = [
     {
       file: "./packages/sdkwork-cloudrouter-pc-admin-user/src/index.tsx",
       toolbar: "data-admin-user-toolbar",
@@ -583,6 +590,7 @@ test("admin searchable list toolbars keep search before primary create actions",
       toolbar: "data-admin-upstream-toolbar",
       search: "data-admin-upstream-search",
       primaryAction: "data-admin-upstream-primary-action",
+      typeFilter: "data-admin-upstream-type-filter",
     },
   ].filter(({ file }) => portalFileExists(file));
 
@@ -591,10 +599,15 @@ test("admin searchable list toolbars keep search before primary create actions",
     const toolbarIndex = source.indexOf(spec.toolbar);
     const searchIndex = source.indexOf(spec.search);
     const primaryActionIndex = source.indexOf(spec.primaryAction);
+    const typeFilterIndex = spec.typeFilter ? source.indexOf(spec.typeFilter) : -1;
 
     assert.ok(toolbarIndex > -1, `${spec.file} should mark the searchable list toolbar`);
     assert.ok(searchIndex > -1, `${spec.file} should mark the search control`);
     assert.ok(primaryActionIndex > -1, `${spec.file} should mark the primary create action`);
+    if (spec.typeFilter) {
+      assert.ok(typeFilterIndex > -1, `${spec.file} should mark the type filter tabs`);
+      assert.ok(typeFilterIndex < searchIndex, `${spec.file} should keep the type filter tabs left of the search control`);
+    }
     assert.ok(searchIndex < primaryActionIndex, `${spec.file} should place search before the primary action`);
     assert.match(source.slice(Math.max(0, toolbarIndex - 240), toolbarIndex + 240), /justify-between/);
   }
