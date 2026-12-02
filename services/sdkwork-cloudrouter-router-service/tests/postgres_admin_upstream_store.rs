@@ -166,7 +166,7 @@ async fn postgres_upstream_store_enforces_scope_concurrency_and_secret_safety() 
             timeout_ms: Some(30_000),
             status: 1,
             billing_mode: "prepay".to_owned(),
-            mock_enabled: None,
+            mock_enabled: Some(true),
             model_blacklist: Vec::new(),
             model_whitelist: Vec::new(),
             api_key: None,
@@ -185,6 +185,10 @@ async fn postgres_upstream_store_enforces_scope_concurrency_and_secret_safety() 
             base_url: "https://account-chat.openai.com/v1".to_owned(),
         }],
         account.protocols
+    );
+    assert!(
+        account.mock_enabled,
+        "the create command must persist the mock opt-in"
     );
     let long_secret = format!("sk-test-{}", "x".repeat(1024));
     let credential_command = CreateAdminUpstreamAccountCredentialCommand {
@@ -944,6 +948,10 @@ async fn postgres_upstream_store_account_resources_scope_runtime_routes() {
         .expect("get account")
         .expect("account exists");
     assert_eq!(account.version + 1, account_after.version);
+    assert!(
+        account_after.mock_enabled,
+        "replacing account resources must not clear the mock opt-in"
+    );
     let bindings = load_account_route_bindings(&context.pool).await;
     assert_eq!(
         Some("model:gpt-4.1"),
