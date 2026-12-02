@@ -732,6 +732,7 @@ async fn seed_routing_topology(
             tags: Vec::new(),
             model_blacklist: Vec::new(),
             model_whitelist: Vec::new(),
+            billing_policy: None,
             is_default: true,
             status: 1,
             requested_at: REQUESTED_AT.to_owned(),

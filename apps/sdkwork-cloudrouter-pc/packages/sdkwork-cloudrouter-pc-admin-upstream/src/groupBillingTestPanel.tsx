@@ -21,10 +21,11 @@ import {
   selectOfficialRate,
 } from './officialPricing';
 import {
+  billingPolicyWindowSummary,
   calculateBillingQuote,
   compareBillingScenarios,
-  defaultBillingPolicy,
   formatBillingAmount,
+  normalizeBillingPolicy,
   resolveBillingWindow,
   type BillingOverrideMode,
   type BillingPolicy,
@@ -52,6 +53,10 @@ interface ResolvedBasePrice {
  */
 export function GroupBillingTestPanel({ group, onClose }: { group: UpstreamAccountGroup; onClose: () => void }) {
   const { t, i18n } = useTranslation();
+  const savedPolicy = useMemo(
+    () => normalizeBillingPolicy((group as UpstreamAccountGroup & { billingPolicy?: BillingPolicy | null }).billingPolicy),
+    [group],
+  );
   const [rates, setRates] = useState<OfficialPricingRateItem[]>([]);
   const [prices, setPrices] = useState<UpstreamAccountGroupResourcePrice[]>([]);
   const [pointsSettings, setPointsSettings] = useState<TokenBankPointsSettings | null>(null);
@@ -63,9 +68,9 @@ export function GroupBillingTestPanel({ group, onClose }: { group: UpstreamAccou
   const [meterKey, setMeterKey] = useState('');
   const [occurredAt, setOccurredAt] = useState<Date>(() => new Date());
   const [quantity, setQuantity] = useState('1000000');
-  const [mode, setMode] = useState<BillingPolicy['mode']>('time_window');
-  const [peakMultiplier, setPeakMultiplier] = useState('1');
-  const [offPeakMultiplier, setOffPeakMultiplier] = useState('0.5');
+  const [mode, setMode] = useState<BillingPolicy['mode']>(savedPolicy.mode);
+  const [peakMultiplier, setPeakMultiplier] = useState(savedPolicy.peakMultiplier);
+  const [offPeakMultiplier, setOffPeakMultiplier] = useState(savedPolicy.offPeakMultiplier);
 
   const [resolvedByCode, setResolvedByCode] = useState<Record<string, ResolvedBasePrice>>({});
   const [resolving, setResolving] = useState(false);
@@ -122,8 +127,8 @@ export function GroupBillingTestPanel({ group, onClose }: { group: UpstreamAccou
   }, [meterKey, selectedMeter]);
 
   const timeWindowPolicy = useMemo<BillingPolicy>(
-    () => ({ ...defaultBillingPolicy(), peakMultiplier, offPeakMultiplier }),
-    [offPeakMultiplier, peakMultiplier],
+    () => ({ ...savedPolicy, mode: 'time_window', peakMultiplier, offPeakMultiplier }),
+    [offPeakMultiplier, peakMultiplier, savedPolicy],
   );
 
   const policy = useMemo<BillingPolicy>(() => ({ ...timeWindowPolicy, mode }), [mode, timeWindowPolicy]);
@@ -376,7 +381,7 @@ export function GroupBillingTestPanel({ group, onClose }: { group: UpstreamAccou
               </div>
 
               <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                {t('admin.upstream.accountGroup.billingTest.scheduleHint')}
+                {t('admin.upstream.accountGroup.billingTest.scheduleFromGroup', { windows: billingPolicyWindowSummary(savedPolicy) })}
               </p>
             </div>
 

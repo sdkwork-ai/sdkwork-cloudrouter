@@ -80,6 +80,33 @@ export function defaultBillingPolicy(): BillingPolicy {
   };
 }
 
+/**
+ * 把后端/历史数据里的策略合并到当前默认结构。
+ *
+ * 旧分组没有策略或字段不完整时，缺失部分回落默认值（巅峰 1 / 空闲 0.5、平台
+ * 工作日窗口），而不是生成一个无法计费的半套配置。
+ */
+export function normalizeBillingPolicy(value: BillingPolicy | null | undefined): BillingPolicy {
+  const base = defaultBillingPolicy();
+  if (!value) return base;
+  return {
+    mode: value.mode === 'uniform_peak' ? 'uniform_peak' : 'time_window',
+    peakMultiplier: value.peakMultiplier?.trim() || base.peakMultiplier,
+    offPeakMultiplier: value.offPeakMultiplier?.trim() || base.offPeakMultiplier,
+    timeZone: value.timeZone?.trim() || base.timeZone,
+    peakWindows: Array.isArray(value.peakWindows) && value.peakWindows.length > 0
+      ? value.peakWindows.map((window) => ({
+        windowCode: window.windowCode,
+        daysOfWeek: [...window.daysOfWeek],
+        startTime: window.startTime,
+        endTime: window.endTime,
+        endDayOffset: window.endDayOffset === 1 ? 1 : 0,
+      }))
+      : base.peakWindows,
+    holidayDates: Array.isArray(value.holidayDates) ? [...value.holidayDates] : [],
+  };
+}
+
 /** 计费策略非法时抛出，便于 UI 直接把原因显示给运营。 */
 export class BillingPolicyError extends Error {
   constructor(message: string) {
@@ -435,4 +462,11 @@ function scenarioRow(key: BillingScenarioRow['key'], quote: BillingQuote): Billi
 export function billingWindowLabel(resolution: Pick<BillingWindowResolution, 'window' | 'holiday' | 'localTime'>): string {
   if (resolution.holiday) return '法定节假日（空闲价）';
   return resolution.window === 'peak' ? `高峰时段 ${resolution.localTime}` : `空闲时段 ${resolution.localTime}`;
+}
+
+/** 高峰窗口的紧凑展示，例如 "09:00-12:00、14:00-18:00"。 */
+export function billingPolicyWindowSummary(policy: BillingPolicy): string {
+  return policy.peakWindows
+    .map((window) => `${window.startTime.slice(0, 5)}-${window.endTime.slice(0, 5)}`)
+    .join('、');
 }

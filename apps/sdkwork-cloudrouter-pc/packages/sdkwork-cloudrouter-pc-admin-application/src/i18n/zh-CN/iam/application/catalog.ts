@@ -1970,7 +1970,7 @@ export const zh: ApplicationCatalogMessages = {
   scaffoldCategories: {
     title: "脚手架分类",
     description: "脚手架市场的分类体系，用于组织、筛选与运营脚手架。",
-    countTemplate: "共 {count} 个分类",
+    countTemplate: "已加载 {count} 个分类",
     emptyTitle: "还没有脚手架分类",
     emptyDescription: "创建第一个分类后即可用于脚手架归类。",
     loadError: "脚手架分类加载失败，请重试。",
@@ -1981,7 +1981,7 @@ export const zh: ApplicationCatalogMessages = {
     create: "新建分类",
     editAction: "编辑",
     deleteAction: "删除",
-    statuses: { ACTIVE: "启用", DISABLED: "停用", UNKNOWN: "未知" },
+    statuses: { ACTIVE: "已启用", DISABLED: "已停用", UNKNOWN: "未知状态" },
     columns: { category: "分类", key: "标识", parent: "上级", status: "状态", sortOrder: "排序", actions: "操作" },
     form: {
       createTitle: "新建脚手架分类",

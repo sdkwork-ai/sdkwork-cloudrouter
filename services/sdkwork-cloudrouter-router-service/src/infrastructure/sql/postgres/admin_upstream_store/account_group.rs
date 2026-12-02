@@ -24,6 +24,7 @@ const GROUP_COLUMNS: &str = r#"
     supported_vendors::text AS supported_vendors,
     supported_models::text AS supported_models,
     modalities::text AS modalities, tags::text AS tags,
+    COALESCE(metadata->'billingPolicy', 'null'::jsonb)::text AS billing_policy,
     status, is_default, version,
     TO_CHAR(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS updated_at
 "#;
@@ -427,7 +428,9 @@ async fn insert(
             supported_vendors, supported_models, modalities, tags, is_default
         ) VALUES (
             $1, $2, $3, $4, $5, $6,
-            $7::timestamptz, $7::timestamptz, 0, '{}'::jsonb,
+            $7::timestamptz, $7::timestamptz, 0,
+            CASE WHEN $22::jsonb IS NULL THEN '{}'::jsonb
+                 ELSE jsonb_build_object('billingPolicy', $22::jsonb) END,
             $8, $9, $10, $11,
             $12, $13, $14,
             $15::numeric, $16,
@@ -456,6 +459,7 @@ async fn insert(
     .bind(modalities_json(&command.modalities))
     .bind(tags_json(&command.tags))
     .bind(command.is_default)
+    .bind(command.billing_policy.as_ref().map(serde_json::Value::to_string))
     .execute(&mut **tx)
     .await
     .map_err(|error| store_error("failed to create upstream account group", error))?;
@@ -523,10 +527,14 @@ async fn update(
             tags = $12::jsonb,
             status = $13,
             is_default = $14,
+            metadata = CASE WHEN $15::jsonb IS NULL
+                            THEN metadata - 'billingPolicy'
+                            ELSE jsonb_set(COALESCE(metadata, '{}'::jsonb), '{billingPolicy}', $15::jsonb, true)
+                       END,
             version = version + 1,
-            updated_at = $15::timestamptz
-        WHERE tenant_id = $16 AND organization_id = $17
-          AND id = $18 AND version = $19 AND deleted_at IS NULL
+            updated_at = $16::timestamptz
+        WHERE tenant_id = $17 AND organization_id = $18
+          AND id = $19 AND version = $20 AND deleted_at IS NULL
         "#,
     )
     .bind(command.group_name.trim())
@@ -543,6 +551,7 @@ async fn update(
     .bind(tags_json(&command.tags))
     .bind(command.status)
     .bind(command.is_default)
+    .bind(command.billing_policy.as_ref().map(serde_json::Value::to_string))
     .bind(&command.requested_at)
     .bind(command.subject.tenant_id)
     .bind(command.subject.organization_id)
@@ -756,6 +765,11 @@ fn map_row(row: PgRow) -> DomainResult<AdminUpstreamAccountGroupItem> {
         // the row is mapped (see get/get_in_transaction/list).
         model_blacklist: Vec::new(),
         model_whitelist: Vec::new(),
+        billing_policy: parse_billing_policy(column(
+            &row,
+            "billing_policy",
+            "failed to map upstream account group billing policy",
+        )?)?,
         status: column(
             &row,
             "status",
@@ -862,4 +876,17 @@ fn parse_supported_models(value: String) -> DomainResult<Vec<AdminUpstreamModelL
                 "failed to parse upstream account group supported models: {error}"
             ))
         })
+}
+
+/// 分组峰谷策略存放在 metadata.billingPolicy；`'null'::jsonb` 表示未配置。
+fn parse_billing_policy(value: Option<String>) -> DomainResult<Option<serde_json::Value>> {
+    let Some(text) = value else {
+        return Ok(None);
+    };
+    let parsed = serde_json::from_str::<serde_json::Value>(&text).map_err(|error| {
+        DomainError::new(format!(
+            "failed to parse upstream account group billing policy: {error}"
+        ))
+    })?;
+    Ok((!parsed.is_null()).then_some(parsed))
 }

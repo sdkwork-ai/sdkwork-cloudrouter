@@ -10,7 +10,8 @@ import {
   type GroupPriceDraft,
   type GroupPriceMode,
 } from './groupPriceDraft';
-import { calculateBillingQuote, defaultBillingPolicy, formatBillingAmount, type BillingOverrideMode } from './billingPolicy';
+import { calculateBillingQuote, defaultBillingPolicy, formatBillingAmount, type BillingOverrideMode, type BillingPolicy } from './billingPolicy';
+import { BillingPolicyEditor } from './billingPolicyEditor';
 import { inputClass } from './components';
 
 interface ModelRateRow {
@@ -52,6 +53,8 @@ export function GroupPriceTab({
   loading,
   loadError,
   saleMultiplier,
+  policy,
+  onPolicyChange,
   drafts,
   onDraftsChange,
 }: {
@@ -61,6 +64,8 @@ export function GroupPriceTab({
   loading: boolean;
   loadError: string | null;
   saleMultiplier: string;
+  policy: BillingPolicy;
+  onPolicyChange: (policy: BillingPolicy) => void;
   drafts: GroupPriceDraft[];
   onDraftsChange: (drafts: GroupPriceDraft[]) => void;
 }) {
@@ -172,6 +177,7 @@ export function GroupPriceTab({
 
   return (
     <div className="grid gap-3.5">
+      <BillingPolicyEditor policy={policy} onChange={onPolicyChange} />
       <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-white/[0.03]">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
@@ -285,6 +291,12 @@ export function GroupPriceTab({
                           <td className="px-3 py-2 text-right">
                             <span className="block font-mono font-bold text-lobster-600 dark:text-lobster-300">{sale ? formatBillingAmount(sale) : '—'}</span>
                             <span className="block text-[10px] text-slate-400">{row.currencyCode}</span>
+                            <span className="block text-[10px] text-slate-400">
+                              {t('admin.upstream.accountGroup.prices.policy.saleWindowHint', {
+                                peak: formatBillingAmount(policy.peakMultiplier),
+                                offPeak: formatBillingAmount(policy.offPeakMultiplier),
+                              })}
+                            </span>
                           </td>
                           <td className="px-3 py-2">
                             <div className="flex flex-wrap items-center gap-1">

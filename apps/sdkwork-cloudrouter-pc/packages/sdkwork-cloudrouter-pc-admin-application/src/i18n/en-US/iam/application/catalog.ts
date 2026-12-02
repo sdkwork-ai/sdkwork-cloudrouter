@@ -1986,7 +1986,7 @@ export const en: ApplicationCatalogMessages = {
   scaffoldCategories: {
     title: "Scaffold categories",
     description: "The taxonomy that organizes, filters, and curates the application-scaffold market.",
-    countTemplate: "{count} categories",
+    countTemplate: "{count} categories loaded",
     emptyTitle: "No scaffold categories",
     emptyDescription: "Create the first category to classify scaffolds.",
     loadError: "The scaffold categories could not be loaded. Please retry.",
@@ -1997,7 +1997,7 @@ export const en: ApplicationCatalogMessages = {
     create: "New category",
     editAction: "Edit",
     deleteAction: "Delete",
-    statuses: { ACTIVE: "Active", DISABLED: "Disabled", UNKNOWN: "Unknown" },
+    statuses: { ACTIVE: "Active", DISABLED: "Inactive", UNKNOWN: "Unknown status" },
     columns: { category: "Category", key: "Key", parent: "Parent", status: "Status", sortOrder: "Sort", actions: "Actions" },
     form: {
       createTitle: "New scaffold category",

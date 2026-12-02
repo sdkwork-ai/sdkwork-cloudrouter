@@ -69,6 +69,7 @@ struct AccountGroupCreateRequest {
     model_blacklist: Option<Vec<ModelListEntryInput>>,
     model_whitelist: Option<Vec<ModelListEntryInput>>,
     status: Option<i32>,
+    billing_policy: Option<serde_json::Value>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -90,6 +91,7 @@ struct AccountGroupUpdateRequest {
     model_whitelist: Option<Vec<ModelListEntryInput>>,
     is_default: Option<bool>,
     status: Option<i32>,
+    billing_policy: Option<serde_json::Value>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -218,6 +220,7 @@ struct AccountGroupResponse {
     tags: Vec<String>,
     model_blacklist: Vec<ModelListEntryResponse>,
     model_whitelist: Vec<ModelListEntryResponse>,
+    billing_policy: Option<serde_json::Value>,
     is_default: bool,
     status: i32,
     version: String,
@@ -791,6 +794,201 @@ fn seeded_from_existing(
         .filter(|(vendor_code, _)| selected_vendors.contains(vendor_code))
         .collect()
 }
+/// 校验并原样保存峰谷计费策略（存于分组 metadata.billingPolicy）。
+///
+/// 只做边界校验：模式、正倍率、窗口数量/星期/时间格式、节假日日期格式。
+/// 具体计价由运行时读取该 JSON，管理端与计费测试共用同一份结构。
+fn normalize_billing_policy(
+    value: Option<serde_json::Value>,
+) -> RequestResult<Option<serde_json::Value>> {
+    let Some(value) = value else {
+        return Ok(None);
+    };
+    if value.is_null() {
+        return Ok(None);
+    }
+    let Some(object) = value.as_object() else {
+        return Err(problem(
+            SdkWorkResultCode::InvalidParameter,
+            "billingPolicy must be an object".to_owned(),
+        ));
+    };
+    let mode = object
+        .get("mode")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or("time_window");
+    if !matches!(mode, "uniform_peak" | "time_window") {
+        return Err(problem(
+            SdkWorkResultCode::InvalidParameter,
+            "billingPolicy.mode must be uniform_peak or time_window".to_owned(),
+        ));
+    }
+    for (key, fallback) in [("peakMultiplier", "1"), ("offPeakMultiplier", "0.5")] {
+        let raw = object
+            .get(key)
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or(fallback);
+        positive_decimal(raw.to_owned(), key)?;
+    }
+    if let Some(time_zone) = object.get("timeZone").and_then(serde_json::Value::as_str) {
+        let time_zone = time_zone.trim();
+        if time_zone.is_empty() || time_zone.len() > 64 {
+            return Err(problem(
+                SdkWorkResultCode::InvalidParameter,
+                "billingPolicy.timeZone must be a non-empty IANA time zone".to_owned(),
+            ));
+        }
+    }
+    if let Some(windows) = object.get("peakWindows") {
+        let Some(windows) = windows.as_array() else {
+            return Err(problem(
+                SdkWorkResultCode::InvalidParameter,
+                "billingPolicy.peakWindows must be an array".to_owned(),
+            ));
+        };
+        if windows.len() > 16 {
+            return Err(problem(
+                SdkWorkResultCode::InvalidParameter,
+                "billingPolicy.peakWindows must contain at most 16 windows".to_owned(),
+            ));
+        }
+        for window in windows {
+            let Some(window) = window.as_object() else {
+                return Err(problem(
+                    SdkWorkResultCode::InvalidParameter,
+                    "billingPolicy.peakWindows entries must be objects".to_owned(),
+                ));
+            };
+            let Some(days) = window.get("daysOfWeek").and_then(serde_json::Value::as_array)
+            else {
+                return Err(problem(
+                    SdkWorkResultCode::InvalidParameter,
+                    "billingPolicy.peakWindows[].daysOfWeek must be an array".to_owned(),
+                ));
+            };
+            if days.is_empty() || days.len() > 7 {
+                return Err(problem(
+                    SdkWorkResultCode::InvalidParameter,
+                    "billingPolicy.peakWindows[].daysOfWeek must contain 1-7 days".to_owned(),
+                ));
+            }
+            for day in days {
+                let Some(day) = day.as_u64() else {
+                    return Err(problem(
+                        SdkWorkResultCode::InvalidParameter,
+                        "billingPolicy.peakWindows[].daysOfWeek must contain ISO weekdays".to_owned(),
+                    ));
+                };
+                if !(1..=7).contains(&day) {
+                    return Err(problem(
+                        SdkWorkResultCode::InvalidParameter,
+                        "billingPolicy.peakWindows[].daysOfWeek must contain ISO weekdays".to_owned(),
+                    ));
+                }
+            }
+            for key in ["startTime", "endTime"] {
+                let Some(clock) = window.get(key).and_then(serde_json::Value::as_str) else {
+                    return Err(problem(
+                        SdkWorkResultCode::InvalidParameter,
+                        format!("billingPolicy.peakWindows[].{key} must use HH:mm:ss"),
+                    ));
+                };
+                if !valid_clock(clock) {
+                    return Err(problem(
+                        SdkWorkResultCode::InvalidParameter,
+                        format!("billingPolicy.peakWindows[].{key} must use HH:mm:ss"),
+                    ));
+                }
+            }
+            if let Some(offset) = window.get("endDayOffset") {
+                let Some(offset) = offset.as_u64() else {
+                    return Err(problem(
+                        SdkWorkResultCode::InvalidParameter,
+                        "billingPolicy.peakWindows[].endDayOffset must be 0 or 1".to_owned(),
+                    ));
+                };
+                if offset > 1 {
+                    return Err(problem(
+                        SdkWorkResultCode::InvalidParameter,
+                        "billingPolicy.peakWindows[].endDayOffset must be 0 or 1".to_owned(),
+                    ));
+                }
+            }
+            if let Some(holiday_only) = window.get("holidayOnly") {
+                if !holiday_only.is_boolean() {
+                    return Err(problem(
+                        SdkWorkResultCode::InvalidParameter,
+                        "billingPolicy.peakWindows[].holidayOnly must be a boolean".to_owned(),
+                    ));
+                }
+            }
+            if let Some(code) = window.get("windowCode") {
+                let Some(code) = code.as_str() else {
+                    return Err(problem(
+                        SdkWorkResultCode::InvalidParameter,
+                        "billingPolicy.peakWindows[].windowCode must be a string".to_owned(),
+                    ));
+                };
+                if code.trim().is_empty() || code.len() > 64 {
+                    return Err(problem(
+                        SdkWorkResultCode::InvalidParameter,
+                        "billingPolicy.peakWindows[].windowCode must be 1-64 characters".to_owned(),
+                    ));
+                }
+            }
+        }
+    }
+    if let Some(holidays) = object.get("holidayDates") {
+        let Some(holidays) = holidays.as_array() else {
+            return Err(problem(
+                SdkWorkResultCode::InvalidParameter,
+                "billingPolicy.holidayDates must be an array".to_owned(),
+            ));
+        };
+        if holidays.len() > 366 {
+            return Err(problem(
+                SdkWorkResultCode::InvalidParameter,
+                "billingPolicy.holidayDates must contain at most 366 dates".to_owned(),
+            ));
+        }
+        for date in holidays {
+            let Some(date) = date.as_str() else {
+                return Err(problem(
+                    SdkWorkResultCode::InvalidParameter,
+                    "billingPolicy.holidayDates must contain YYYY-MM-DD strings".to_owned(),
+                ));
+            };
+            if !valid_date(date) {
+                return Err(problem(
+                    SdkWorkResultCode::InvalidParameter,
+                    "billingPolicy.holidayDates must contain YYYY-MM-DD strings".to_owned(),
+                ));
+            }
+        }
+    }
+    Ok(Some(value))
+}
+
+fn valid_clock(value: &str) -> bool {
+    let bytes = value.as_bytes();
+    value.len() == 8
+        && bytes[2] == b':'
+        && bytes[5] == b':'
+        && value[0..2].parse::<u32>().map_or(false, |hour| hour < 24)
+        && value[3..5].parse::<u32>().map_or(false, |minute| minute < 60)
+        && value[6..8].parse::<u32>().map_or(false, |second| second < 60)
+}
+
+fn valid_date(value: &str) -> bool {
+    let bytes = value.as_bytes();
+    value.len() == 10
+        && bytes[4] == b'-'
+        && bytes[7] == b'-'
+        && value[0..4].parse::<u32>().is_ok()
+        && value[5..7].parse::<u32>().map_or(false, |month| (1..=12).contains(&month))
+        && value[8..10].parse::<u32>().map_or(false, |day| (1..=31).contains(&day))
+}
+
 fn generate_group_code() -> RequestResult<String> {
     let mut bytes = [0u8; 8];
     getrandom::fill(&mut bytes).map_err(|error| {
@@ -841,6 +1039,7 @@ fn create_command(
         tags: tags(request.tags)?,
         model_blacklist: model_list("accountGroup", request.model_blacklist)?,
         model_whitelist: model_list("accountGroup", request.model_whitelist)?,
+        billing_policy: normalize_billing_policy(request.billing_policy)?,
         is_default: false,
         status: status(request.status.unwrap_or(1))?,
         requested_at: requested_at(),
@@ -913,6 +1112,10 @@ fn update_command(
         model_whitelist: match request.model_whitelist {
             Some(values) => model_list("accountGroup", Some(values))?,
             None => existing.model_whitelist,
+        },
+        billing_policy: match request.billing_policy {
+            Some(value) => normalize_billing_policy(Some(value))?,
+            None => existing.billing_policy,
         },
         is_default: match request.is_default {
             Some(true) => true,
@@ -1209,11 +1412,62 @@ impl From<AdminUpstreamAccountGroupItem> for AccountGroupResponse {
                     models: entry.models,
                 })
                 .collect(),
+            billing_policy: item.billing_policy,
             is_default: item.is_default,
             status: item.status,
             version: item.version.to_string(),
             updated_at: item.updated_at,
         }
+    }
+}
+
+#[cfg(test)]
+mod billing_policy_tests {
+    use super::normalize_billing_policy;
+    use serde_json::json;
+
+    #[test]
+    fn accepts_a_valid_peak_window_policy() {
+        let policy = json!({
+            "mode": "time_window",
+            "peakMultiplier": "1.2",
+            "offPeakMultiplier": "0.6",
+            "timeZone": "Asia/Shanghai",
+            "peakWindows": [
+                {
+                    "windowCode": "peak_morning",
+                    "daysOfWeek": [1, 2, 3, 4, 5],
+                    "startTime": "09:00:00",
+                    "endTime": "12:00:00",
+                    "endDayOffset": 0
+                }
+            ],
+            "holidayDates": ["2026-10-01"]
+        });
+        assert!(normalize_billing_policy(Some(policy)).is_ok());
+    }
+
+    #[test]
+    fn rejects_invalid_mode_multiplier_clock_and_weekday() {
+        for policy in [
+            json!({"mode": "always"}),
+            json!({"mode": "uniform_peak", "peakMultiplier": "0"}),
+            json!({"mode": "uniform_peak", "offPeakMultiplier": "-0.5"}),
+            json!({"mode": "time_window", "peakWindows": [{"daysOfWeek": [1], "startTime": "9:00", "endTime": "12:00:00"}]}),
+            json!({"mode": "time_window", "peakWindows": [{"daysOfWeek": [8], "startTime": "09:00:00", "endTime": "12:00:00"}]}),
+            json!({"mode": "time_window", "holidayDates": ["2026-13-40"]}),
+        ] {
+            assert!(normalize_billing_policy(Some(policy)).is_err());
+        }
+    }
+
+    #[test]
+    fn null_and_absent_both_clear_the_policy() {
+        assert!(matches!(normalize_billing_policy(None), Ok(None)));
+        assert!(matches!(
+            normalize_billing_policy(Some(serde_json::Value::Null)),
+            Ok(None)
+        ));
     }
 }
 

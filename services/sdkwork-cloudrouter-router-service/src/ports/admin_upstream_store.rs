@@ -427,6 +427,8 @@ pub struct AdminUpstreamAccountGroupItem {
     pub tags: Vec<String>,
     pub model_blacklist: Vec<AdminUpstreamModelListEntry>,
     pub model_whitelist: Vec<AdminUpstreamModelListEntry>,
+    /// Peak/off-peak billing policy stored in group metadata (`metadata.billingPolicy`).
+    pub billing_policy: Option<serde_json::Value>,
     pub is_default: bool,
     pub status: i32,
     pub version: i64,
@@ -456,6 +458,8 @@ pub struct SaveAdminUpstreamAccountGroupCommand {
     pub tags: Vec<String>,
     pub model_blacklist: Vec<AdminUpstreamModelListEntry>,
     pub model_whitelist: Vec<AdminUpstreamModelListEntry>,
+    /// Peak/off-peak billing policy stored in group metadata (`metadata.billingPolicy`).
+    pub billing_policy: Option<serde_json::Value>,
     pub is_default: bool,
     pub status: i32,
     pub requested_at: String,

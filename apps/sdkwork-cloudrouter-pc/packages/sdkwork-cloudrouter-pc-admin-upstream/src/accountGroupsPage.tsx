@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { CircleDollarSign, Copy, Edit3, Layers, Plus, RefreshCw, Search, ShieldOff, Star, Tags, Trash2, Calculator } from 'lucide-react';
 import { AdminTableShell, ConfirmDialog } from '@sdkwork/cloudroutes-pc-commons';
 import { formatDecimalDisplay } from '@sdkwork/cloudroutes-pc-commons/runtime';
+import { normalizeBillingPolicy, type BillingPolicy } from './billingPolicy';
 import { useTranslation } from 'react-i18next';
 import type {
   CreateUpstreamAccountGroupRequest,
@@ -275,6 +276,8 @@ function AccountGroupModal({ group, copying, busy, error: submitError, onSubmit,
   // 右侧模型访问控制分三个 tab：支持模型（供应范围 + 白名单）、禁止模型（黑名单）、价格。
   const [accessTab, setAccessTab] = useState<'support' | 'forbidden' | 'price'>('support');
   const [saleMultiplier, setSaleMultiplier] = useState(() => formatDecimalDisplay(group?.saleMultiplier, '1'));
+  const [billingPolicy, setBillingPolicy] = useState<BillingPolicy>(() =>
+    normalizeBillingPolicy((group as (UpstreamAccountGroup & { billingPolicy?: BillingPolicy | null }) | null)?.billingPolicy));
   const [officialRates, setOfficialRates] = useState<OfficialPricingRateItem[]>([]);
   const [ratesLoading, setRatesLoading] = useState(true);
   const [priceDrafts, setPriceDrafts] = useState<GroupPriceDraft[]>([]);
@@ -414,6 +417,7 @@ function AccountGroupModal({ group, copying, busy, error: submitError, onSubmit,
             <input type="hidden" name="modelWhitelist" value={JSON.stringify(normalizeModelList(modelWhitelist))} />
             <input type="hidden" name="groupPrices" value={JSON.stringify(priceDrafts.map(groupPriceDraftToInput))} />
             <input type="hidden" name="groupPricesDirty" value={priceDirty ? '1' : '0'} />
+            <input type="hidden" name="billingPolicy" value={JSON.stringify(billingPolicy)} />
             {submitError ? <InlineError message={submitError} /> : null}
             {accessTab === 'support' ? (
               <div role="tabpanel" className="grid gap-3.5">
@@ -457,6 +461,8 @@ function AccountGroupModal({ group, copying, busy, error: submitError, onSubmit,
                   loading={ratesLoading || priceLoading}
                   loadError={priceError}
                   saleMultiplier={saleMultiplier}
+                  policy={billingPolicy}
+                  onPolicyChange={setBillingPolicy}
                   drafts={priceDrafts}
                   onDraftsChange={changePriceDrafts}
                 />
@@ -631,7 +637,9 @@ function GroupModelBlacklistModal({ group, onSaved, onClose }: { group: Upstream
   );
 }
 
-function groupInput(form: FormData, t: TranslationFunction): CreateUpstreamAccountGroupRequest {
+type AccountGroupInput = CreateUpstreamAccountGroupRequest & { billingPolicy?: BillingPolicy | null };
+
+function groupInput(form: FormData, t: TranslationFunction): AccountGroupInput {
   const groupCode = optional(form, 'groupCode');
   return {
     ...(groupCode ? { groupCode } : {}),
@@ -650,7 +658,21 @@ function groupInput(form: FormData, t: TranslationFunction): CreateUpstreamAccou
     supportedModels: parseModelEntries(form, 'supportedModels'),
     modelBlacklist: parseModelEntries(form, 'modelBlacklist'),
     modelWhitelist: parseModelEntries(form, 'modelWhitelist'),
+    billingPolicy: parseBillingPolicy(form),
   };
+}
+
+/** 峰谷策略来自隐藏字段；解析失败按未配置处理，由后端拒绝非法结构。 */
+function parseBillingPolicy(form: FormData): BillingPolicy | null {
+  const raw = String(form.get('billingPolicy') ?? '').trim();
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    return normalizeBillingPolicy(parsed as BillingPolicy);
+  } catch {
+    return null;
+  }
 }
 
 function parseStringArray(form: FormData, key: string): string[] {
