@@ -63,7 +63,11 @@ impl Default for MockVendorOptions {
 #[derive(Debug)]
 struct CompiledOperation {
     operation: MockOperation,
+    /// The published open-api path (`/kling/v1/videos/generations`).
     template: PathTemplate,
+    /// The path the gateway actually dials: the vendor namespace is stripped
+    /// for provider-native routes (`/v1/videos/generations`).
+    stripped_template: PathTemplate,
 }
 
 /// Answers provider calls with vendor-aligned mock payloads.
@@ -96,6 +100,10 @@ impl MockVendorEngine {
                 .push(CompiledOperation {
                     operation: operation.clone(),
                     template: PathTemplate::new(operation.path.as_str()),
+                    stripped_template: PathTemplate::new(stripped_vendor_path(
+                        operation.path.as_str(),
+                        operation.vendor.as_str(),
+                    )),
                 });
         }
         Self {
@@ -123,7 +131,7 @@ impl MockVendorEngine {
     pub fn respond(&self, request: &MockRequest<'_>) -> MockResponse {
         let method = request.method.trim().to_ascii_uppercase();
         let path = normalize_path(request.path);
-        let Some((operation, params)) = self.find(&method, &path) else {
+        let Some((operation, params)) = self.find(&method, &path, request.supplier_code) else {
             return MockResponse::unmatched(&method, &path);
         };
         let context =
@@ -183,28 +191,98 @@ impl MockVendorEngine {
         }
     }
 
-    fn find(&self, method: &str, path: &str) -> Option<(MockOperation, Vec<(String, String)>)> {
+    fn find(
+        &self,
+        method: &str,
+        path: &str,
+        supplier_code: &str,
+    ) -> Option<(MockOperation, Vec<(String, String)>)> {
         let candidates = self.operations_by_method.get(method)?;
         let segment_count = path.split('/').filter(|part| !part.is_empty()).count();
-        // A literal segment always wins over a parameterised one: the contract
-        // publishes both `/v1/threads/runs` and `/v1/threads/{thread_id}`, and
-        // matching the parameter template first would answer a thread modify
-        // shape for a thread-run create.
-        let mut best: Option<(MockOperation, Vec<(String, String)>)> = None;
-        for candidate in candidates {
-            if candidate.template.segment_count() != segment_count {
-                continue;
-            }
-            if let Some(params) = candidate.template.matches(path) {
-                let better = best
-                    .as_ref()
-                    .is_none_or(|(_, best_params)| params.len() < best_params.len());
-                if better {
-                    best = Some((candidate.operation.clone(), params));
-                }
+        let supplier_code = supplier_code.trim();
+        // Provider-native invocations reach the dispatcher with the vendor
+        // namespace stripped (`/kling/v1/videos/generations` arrives as
+        // `/v1/videos/generations`). Prefer the supplier's own operation on the
+        // dialled path before falling back to the published full path: the
+        // stripped surface is ambiguous (`/v1/files` is both OpenAI's and
+        // Anthropic's), and answering the wrong vendor's shape silently breaks
+        // usage extraction.
+        if !supplier_code.is_empty() {
+            if let Some(found) = best_match(candidates, |candidate| {
+                candidate.stripped_template.matches(path).filter(|_| {
+                    candidate
+                        .operation
+                        .vendor
+                        .eq_ignore_ascii_case(supplier_code)
+                })
+            }) {
+                return Some(found);
             }
         }
-        best
+        // The published path covers the OpenAI-compatible surface and any
+        // provider-native request that was not namespace-stripped.
+        if let Some(found) = best_match(candidates, |candidate| candidate.template.matches(path)) {
+            return Some(found);
+        }
+        // Last resort: a stripped path published by exactly one vendor.
+        let stripped_matches: Vec<&CompiledOperation> = candidates
+            .iter()
+            .filter(|candidate| {
+                candidate.stripped_template.segment_count() == segment_count
+                    && candidate.stripped_template.matches(path).is_some()
+            })
+            .collect();
+        if stripped_matches.len() == 1 {
+            let candidate = stripped_matches[0];
+            let params = candidate.stripped_template.matches(path)?;
+            return Some((candidate.operation.clone(), params));
+        }
+        None
+    }
+}
+
+/// Finds the best literal-first match among the candidates that satisfy
+/// `matches`.
+///
+/// A literal segment always wins over a parameterised one: the contract
+/// publishes both `/v1/threads/runs` and `/v1/threads/{thread_id}`, and
+/// matching the parameter template first would answer a thread modify shape for
+/// a thread-run create.
+fn best_match(
+    candidates: &[CompiledOperation],
+    matcher: impl Fn(&CompiledOperation) -> Option<Vec<(String, String)>>,
+) -> Option<(MockOperation, Vec<(String, String)>)> {
+    let mut best: Option<(MockOperation, Vec<(String, String)>)> = None;
+    for candidate in candidates {
+        let Some(params) = matcher(candidate) else {
+            continue;
+        };
+        let better = best
+            .as_ref()
+            .is_none_or(|(_, best_params)| params.len() < best_params.len());
+        if better {
+            best = Some((candidate.operation.clone(), params));
+        }
+    }
+    best
+}
+
+/// The path the gateway dials for an operation: the open-api path for the
+/// OpenAI-compatible surface, the namespace-stripped path for provider-native
+/// vendors.
+fn stripped_vendor_path<'a>(path: &'a str, vendor: &str) -> &'a str {
+    if vendor.eq_ignore_ascii_case("openai") {
+        return path;
+    }
+    match path.strip_prefix('/').and_then(|rest| rest.split_once('/')) {
+        Some((_, stripped)) => {
+            // The leading slash is part of the contract path; rebuild it
+            // without allocating by returning the slice that starts at the
+            // second segment's slash.
+            let offset = path.len() - stripped.len() - 1;
+            &path[offset..]
+        }
+        None => path,
     }
 }
 

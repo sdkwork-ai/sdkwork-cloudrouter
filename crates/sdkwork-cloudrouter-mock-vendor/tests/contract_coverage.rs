@@ -306,3 +306,71 @@ fn binary_operations_answer_the_declared_media_type() {
     );
     assert!(response.body_bytes.is_some());
 }
+
+fn published_operation_id(engine: &MockVendorEngine, method: &str, path: &str) -> String {
+    engine
+        .catalog()
+        .operations()
+        .iter()
+        .find(|operation| operation.method == method && operation.path == path)
+        .unwrap_or_else(|| panic!("the catalog must publish {method} {path}"))
+        .operation_id
+        .clone()
+}
+
+#[test]
+fn provider_native_requests_match_the_namespace_stripped_vendor_operation() {
+    let engine = engine();
+    // The gateway strips the vendor namespace before dialling the vendor, so a
+    // Kling create reaches the dispatcher as `/v1/videos/generations`.
+    let response = engine
+        .respond(&MockRequest::new("POST", "/v1/videos/generations").with_account("kling", 1));
+    assert_eq!(
+        Some(published_operation_id(
+            &engine,
+            "POST",
+            "/kling/v1/videos/generations"
+        )),
+        response.operation_id,
+        "kling must not inherit the OpenAI-compatible video shape"
+    );
+}
+
+#[test]
+fn stripped_paths_that_collide_resolve_by_supplier() {
+    let engine = engine();
+    for (supplier, path, method, expected) in [
+        ("anthropic", "/v1/files", "GET", "/anthropic/v1/files"),
+        ("openai", "/v1/files", "GET", "/v1/files"),
+        (
+            "volcengine",
+            "/api/v3/contents/generations/tasks",
+            "POST",
+            "/volcengine/api/v3/contents/generations/tasks",
+        ),
+        (
+            "bytedance",
+            "/api/v3/contents/generations/tasks",
+            "POST",
+            "/bytedance/api/v3/contents/generations/tasks",
+        ),
+    ] {
+        let response = engine.respond(&MockRequest::new(method, path).with_account(supplier, 1));
+        assert_eq!(
+            Some(published_operation_id(&engine, method, expected)),
+            response.operation_id,
+            "{supplier} must resolve to {expected}"
+        );
+    }
+}
+
+#[test]
+fn an_unknown_supplier_still_resolves_an_unambiguous_stripped_path() {
+    let engine = engine();
+    let response =
+        engine.respond(&MockRequest::new("GET", "/v1/models/mock").with_account("custom-relay", 1));
+    assert!(
+        response.matched,
+        "an unambiguous stripped path must still match"
+    );
+}

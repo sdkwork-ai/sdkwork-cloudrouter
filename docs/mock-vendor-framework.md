@@ -52,6 +52,7 @@ services/sdkwork-cloudrouter-router-service/  mock_enabled 的领域/持久化/�
 
 运行时再补齐业务语义：
 
+- 匹配使用两条键：网关对 OpenAI 兼容面按完整路径（`/v1/...`）派发，对厂商原生面会先剥离 vendor 命名空间（`/kling/v1/videos/generations` 实际拨号 `/v1/videos/generations`），因此目录同时登记完整路径与剥离路径；剥离路径存在跨厂商歧义时（`/v1/files`、`/v1/videos/generations`、`/api/v3/contents/generations/tasks` 等 14 组）按 `supplier_code → vendor` 精确消歧。
 - 标识字段生成确定性 `mock_<field>_<hash>`；路径参数（如 `GET /v1/videos/{video_id}`）回填请求 ID；
 - `model`、`prompt`、`size`、`duration` 等请求字段回显到响应；
 - token 类操作注入 `usage`（`prompt_tokens` / `completion_tokens` / `total_tokens` 或 `usageMetadata`），保证计费链路有可结算用量；
