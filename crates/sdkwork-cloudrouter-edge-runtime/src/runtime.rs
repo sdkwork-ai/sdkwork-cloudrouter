@@ -99,9 +99,12 @@ use crate::call_chain::CallChainInterceptor;
 use crate::edge_server::EdgeInProcessUpstreams;
 use crate::internal_gateway_replay_store::RedisInternalGatewayReplayStore;
 use crate::invocation_sticky_store::InvocationStickyObjectRouteStore;
+use crate::MockAwareInvocationDispatcher;
 use crate::router;
 use crate::router_with_database_status_and_passthrough_placeholder;
 use crate::InvocationHttpDispatcher;
+use sdkwork_cloudrouter_mock_vendor::MockVendorEngine;
+use sdkwork_cloudrouter_router_service::ports::InvocationDispatcher;
 
 type ApiKeyHasher = Arc<dyn ApiKeySecretHasher + Send + Sync>;
 type CredentialCodec = Arc<dyn UpstreamCredentialSecretCodec + Send + Sync>;
@@ -214,7 +217,7 @@ struct InvocationRuntimeRoutesInput<'a, C> {
 
 #[allow(clippy::too_many_arguments)]
 fn spawn_async_usage_reconciliation<C>(
-    dispatcher: Arc<InvocationHttpDispatcher>,
+    dispatcher: Arc<dyn InvocationDispatcher>,
     catalog: Arc<C>,
     async_usage_store: Option<Arc<dyn AsyncUsageTaskStore + Send + Sync>>,
     billing_store: Option<Arc<dyn GatewayBillingStore + Send + Sync>>,
@@ -291,7 +294,7 @@ where
         sdkwork_cloudrouter_config::RedisConfig::from_env_or_runtime_toml(runtime_toml)
             .ok()
             .flatten();
-    let dispatcher = Arc::new(
+    let http_dispatcher: Arc<dyn InvocationDispatcher> = Arc::new(
         InvocationHttpDispatcher::with_provider_runtime_and_shared_memory_budget(
             response_max_bytes,
             response_memory_budget,
@@ -300,6 +303,24 @@ where
         )
         .map_err(GatewayRouterError::Config)?,
     );
+    // Every invocation goes through the decorator. It forwards to the real
+    // dispatcher unless the routed account opted into the vendor-aligned mock
+    // profile, so a mock account still exercises the whole gateway pipeline
+    // while a malformed catalog can never take the real path down with it.
+    let dispatcher: Arc<dyn InvocationDispatcher> = match MockVendorEngine::from_embedded() {
+        Ok(engine) => Arc::new(MockAwareInvocationDispatcher::new(
+            Arc::clone(&http_dispatcher),
+            Arc::new(engine),
+        )),
+        Err(error) => {
+            tracing::error!(
+                error,
+                "the embedded mock vendor catalog is invalid; mock-enabled accounts will \
+                 call the real vendor until the catalog is regenerated"
+            );
+            http_dispatcher
+        }
+    };
     // Polling reuses this exact dispatcher so it inherits the gateway's egress
     // policy, TLS, proxy and timeouts; the worker is opt-in via config.
     spawn_async_usage_reconciliation(

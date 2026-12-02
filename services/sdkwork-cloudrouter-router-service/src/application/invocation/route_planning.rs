@@ -521,6 +521,7 @@ where
             .as_ref()
             .and_then(|route| route.retry_policy.clone()),
         billing_mode: billing_mode_for(catalog, sticky_route.account_id),
+        mock_enabled: catalog.account_mock_enabled(sticky_route.account_id),
         supplier_type,
     }
 }
@@ -611,6 +612,7 @@ where
     candidate.provider_model = Some(resolved_provider_model);
     candidate.supplier_type = supplier_type;
     candidate.billing_mode = billing_mode_for(catalog, candidate.account_id);
+    candidate.mock_enabled = catalog.account_mock_enabled(candidate.account_id);
     candidate
 }
 
@@ -679,6 +681,8 @@ fn model_candidate(
         timeout_ms: route.timeout_ms,
         retry_policy: route.retry_policy.clone(),
         billing_mode: AccountBillingMode::default(),
+        // Model routes are filled in by the caller, which has the catalog.
+        mock_enabled: false,
         supplier_type: None,
     }
 }
@@ -730,6 +734,7 @@ where
         timeout_ms: route.timeout_ms,
         retry_policy: route.retry_policy.clone(),
         billing_mode: billing_mode_for(catalog, route.account_id),
+        mock_enabled: catalog.account_mock_enabled(route.account_id),
         supplier_type,
     }
 }
@@ -782,6 +787,7 @@ where
         timeout_ms: route.timeout_ms,
         retry_policy: route.retry_policy.clone(),
         billing_mode: billing_mode_for(catalog, route.account_id),
+        mock_enabled: catalog.account_mock_enabled(route.account_id),
         supplier_type,
     }
 }

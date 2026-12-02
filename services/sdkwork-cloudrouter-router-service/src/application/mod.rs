@@ -126,7 +126,7 @@ pub use invocation::{
     InvocationRequest, InvocationResource, InvocationResourceClassifier,
     InvocationResponseMemoryGuard, InvocationRouteAttempt, InvocationRouteCandidate,
     InvocationRouteCandidateKind, InvocationRoutePlan, InvocationRouting, InvocationShape,
-    InvocationSubject, InvocationSurface, InvocationTelemetry, InvocationUsage,
+    InvocationSubject, InvocationSurface, InvocationTelemetry, InvocationUsage, MockVendorDispatch,
     InvocationUsageLine, InvocationUsageLineRole, MetricsInterceptor, OpenAiResourceClassifier,
     PayloadExtractionInterceptor, PipelineAsyncPollTransport, PricingFinalizationInterceptor,
     PricingPreflightInterceptor, PricingSettlementInterceptor, ProviderAdapterDispatchInterceptor,

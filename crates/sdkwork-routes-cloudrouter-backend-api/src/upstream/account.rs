@@ -67,6 +67,7 @@ struct AccountCreateRequest {
     timeout_ms: Option<i32>,
     status: Option<i32>,
     billing_mode: Option<String>,
+    mock_enabled: Option<bool>,
     /// 账号级模型黑白名单（scope_type='account'；deny 行 → 黑名单，allow 行 → 白名单）。
     model_blacklist: Option<Vec<ModelListEntryInput>>,
     model_whitelist: Option<Vec<ModelListEntryInput>>,
@@ -100,6 +101,7 @@ struct AccountUpdateRequest {
     timeout_ms: Option<i32>,
     status: Option<i32>,
     billing_mode: Option<String>,
+    mock_enabled: Option<bool>,
     /// 账号级模型黑白名单；缺省 = 保持当前；空数组 = 清除全部规则。
     model_blacklist: Option<Vec<ModelListEntryInput>>,
     model_whitelist: Option<Vec<ModelListEntryInput>>,
@@ -163,6 +165,7 @@ struct AccountResponse {
     rpm_limit: Option<String>,
     timeout_ms: Option<i32>,
     billing_mode: String,
+    mock_enabled: bool,
     model_blacklist: Vec<ModelListEntryResponse>,
     model_whitelist: Vec<ModelListEntryResponse>,
     health_status: i32,
@@ -738,6 +741,7 @@ fn create_command(
         timeout_ms: positive_i32(request.timeout_ms, "timeoutMs")?,
         status: status(request.status.unwrap_or(1))?,
         billing_mode: normalize_billing_mode(request.billing_mode.as_deref()),
+        mock_enabled: request.mock_enabled,
         model_blacklist: model_list("account", request.model_blacklist)?,
         model_whitelist: model_list("account", request.model_whitelist)?,
         api_key: optional_text(request.api_key, "apiKey", MAX_SECRET_LENGTH)?,
@@ -882,6 +886,7 @@ fn update_command(
                 .as_deref()
                 .unwrap_or(existing.billing_mode.as_str()),
         )),
+        mock_enabled: request.mock_enabled,
         model_blacklist: match request.model_blacklist {
             Some(values) => model_list("account", Some(values))?,
             None => existing.model_blacklist,
@@ -1021,6 +1026,7 @@ impl From<AdminUpstreamAccountItem> for AccountResponse {
             rpm_limit: item.rpm_limit.map(|value| value.to_string()),
             timeout_ms: item.timeout_ms,
             billing_mode: item.billing_mode,
+            mock_enabled: item.mock_enabled,
             model_blacklist: item
                 .model_blacklist
                 .into_iter()
@@ -1264,6 +1270,7 @@ mod tests {
             rpm_limit: None,
             timeout_ms: None,
             billing_mode: "prepay".to_owned(),
+            mock_enabled: false,
             model_blacklist: Vec::new(),
             model_whitelist: Vec::new(),
             health_status: 1,
@@ -1295,6 +1302,7 @@ mod tests {
                 status: None,
 
                 billing_mode: None,
+                mock_enabled: None,
                 model_blacklist: None,
                 model_whitelist: None,
             },
@@ -1330,6 +1338,7 @@ mod tests {
                 status: None,
 
                 billing_mode: None,
+                mock_enabled: None,
                 model_blacklist: None,
                 model_whitelist: None,
             },
@@ -1362,6 +1371,7 @@ mod tests {
                 status: None,
 
                 billing_mode: None,
+                mock_enabled: None,
                 model_blacklist: None,
                 model_whitelist: None,
             },
@@ -1467,6 +1477,7 @@ mod tests {
                 status: None,
 
                 billing_mode: None,
+                mock_enabled: None,
                 model_blacklist: None,
                 model_whitelist: None,
                 api_key: None,
@@ -1503,6 +1514,7 @@ mod tests {
                 timeout_ms: None,
                 status: None,
                 billing_mode: None,
+                mock_enabled: None,
                 model_blacklist: None,
                 model_whitelist: None,
                 api_key: None,

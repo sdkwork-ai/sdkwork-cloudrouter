@@ -674,6 +674,7 @@ SELECT
     NULLIF(c.account_code, '') AS account_code,
     COALESCE(NULLIF(c.region_code, ''), 'global') AS region_code,
     COALESCE(NULLIF(c.billing_mode, ''), 'prepay') AS billing_mode,
+    COALESCE(c.mock_enabled, false) AS mock_enabled,
     c.supplier_id,
     e.id AS endpoint_id,
     NULLIF(e.endpoint_code, '') AS endpoint_code,

@@ -10,6 +10,7 @@ members = [
     "crates/sdkwork-cloudrouter-provider-adapter",
     "crates/sdkwork-cloudrouter-provider-adapter-http",
     "crates/sdkwork-cloudrouter-provider-adapter-registry",
+    "crates/sdkwork-cloudrouter-mock-vendor",
     "crates/sdkwork-cloudrouter-paas-plugin",
     "crates/sdkwork-cloudrouter-security",
     "crates/sdkwork-cloudrouter-http",
@@ -53,6 +54,7 @@ default-members = [
     "crates/sdkwork-cloudrouter-provider-adapter",
     "crates/sdkwork-cloudrouter-provider-adapter-http",
     "crates/sdkwork-cloudrouter-provider-adapter-registry",
+    "crates/sdkwork-cloudrouter-mock-vendor",
     "crates/sdkwork-cloudrouter-paas-plugin",
     "crates/sdkwork-cloudrouter-security",
     "crates/sdkwork-cloudrouter-http",
@@ -226,6 +228,7 @@ sdkwork-cloudrouter-provider-adapter-contract = { path = "crates/sdkwork-cloudro
 sdkwork-cloudrouter-provider-adapter = { path = "crates/sdkwork-cloudrouter-provider-adapter" }
 sdkwork-cloudrouter-provider-adapter-http = { path = "crates/sdkwork-cloudrouter-provider-adapter-http" }
 sdkwork-cloudrouter-provider-adapter-registry = { path = "crates/sdkwork-cloudrouter-provider-adapter-registry" }
+sdkwork-cloudrouter-mock-vendor = { path = "crates/sdkwork-cloudrouter-mock-vendor" }
 sdkwork-cloudrouter-provider-adapter-host = { path = "services/sdkwork-cloudrouter-provider-adapter-host" }
 sdkwork-provider-adapter-alicloud = { path = "crates/provider-adapters/sdkwork-provider-adapter-alicloud" }
 sdkwork-provider-adapter-tencent-cloud = { path = "crates/provider-adapters/sdkwork-provider-adapter-tencent-cloud" }

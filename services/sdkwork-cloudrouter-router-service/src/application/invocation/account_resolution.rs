@@ -5,7 +5,8 @@ use sdkwork_utils_rust::is_blank;
 use super::{
     routing_filter_context, DispatchMode, FilterRejectionKind, Invocation, InvocationAccount,
     InvocationError, InvocationErrorKind, InvocationFuture, InvocationInterceptor,
-    InvocationRouteCandidate, InvocationRouteCandidateKind, InvocationSurface, RoutingFilterChain,
+    InvocationRouteCandidate, InvocationRouteCandidateKind, InvocationSurface, MockVendorDispatch,
+    RoutingFilterChain,
 };
 use crate::ports::UpstreamAccountRouteCatalog;
 
@@ -84,6 +85,10 @@ where
                 account_group_id: candidate.account_group_id,
                 account_group_code: candidate.account_group_code.clone(),
                 pricing_plan_code: candidate.pricing_plan_code.clone(),
+            });
+            invocation.dispatch.mock = candidate.mock_enabled.then(|| MockVendorDispatch {
+                supplier_code: candidate.supplier_code.clone(),
+                account_id: candidate.account_id,
             });
             if invocation.resource.surface == InvocationSurface::ProviderNative {
                 if let Some(model) = invocation

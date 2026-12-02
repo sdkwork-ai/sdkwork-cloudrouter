@@ -471,6 +471,21 @@ fn upstream_account_route_row_parses_effective_resource_entitlements() {
 }
 
 #[test]
+fn account_mock_flag_is_exposed_by_the_route_catalog() {
+    let mut mock_row = upstream_account_route_row(3001);
+    mock_row.mock_enabled = true;
+    let snapshot = SqlPricingCatalogSnapshot::from_rows(PricingCatalogRows {
+        upstream_account_routes: vec![mock_row, upstream_account_route_row(3002)],
+        ..PricingCatalogRows::default()
+    })
+    .expect("test catalog snapshot must be valid");
+
+    assert!(snapshot.account_mock_enabled(3001));
+    assert!(!snapshot.account_mock_enabled(3002));
+    assert!(!snapshot.account_mock_enabled(9999));
+}
+
+#[test]
 fn refreshable_catalog_reuses_the_same_route_allocation_between_reads() {
     let catalog = RefreshableSqlPricingCatalog::new(sql_snapshot_with_account(3001));
 
@@ -554,6 +569,7 @@ fn upstream_account_route_row(account_id: i64) -> UpstreamAccountRouteRow {
         account_code: Some(format!("openai-{account_id}")),
         region_code: "global".to_owned(),
         billing_mode: "prepay".to_owned(),
+        mock_enabled: false,
         supplier_id: 5001,
         endpoint_id: Some(6001),
         endpoint_code: Some("global-primary".to_owned()),

@@ -47,6 +47,19 @@ pub enum DispatchMode {
     NoopFree,
 }
 
+/// Marker describing that a candidate account answers provider calls with the
+/// vendor-aligned mock engine instead of a real outbound request.
+///
+/// The marker lives on the dispatch state (not on [`InvocationAccount`]) so the
+/// gateway dispatcher can short-circuit without teaching the domain account
+/// type about the mock transport. It carries only identity: the engine and its
+/// catalog stay in the edge runtime crate.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MockVendorDispatch {
+    pub supplier_code: String,
+    pub account_id: i64,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum InvocationShape {
     Json,
@@ -169,6 +182,8 @@ pub struct InvocationDispatch {
     pub resolved_secret: Option<ResolvedProviderSecret>,
     pub provider_request: Option<InvocationProviderRequest>,
     pub response: Option<InvocationDispatchResponse>,
+    /// Set when the selected account opted into the mock vendor profile.
+    pub mock: Option<MockVendorDispatch>,
 }
 
 #[derive(Clone, PartialEq, Eq)]
@@ -295,6 +310,7 @@ impl InvocationDispatch {
             resolved_secret: None,
             provider_request: None,
             response: None,
+            mock: None,
         }
     }
 
@@ -306,6 +322,7 @@ impl InvocationDispatch {
             resolved_secret: None,
             provider_request: None,
             response: None,
+            mock: None,
         }
     }
 
@@ -317,6 +334,7 @@ impl InvocationDispatch {
             resolved_secret: None,
             provider_request: None,
             response: Some(InvocationDispatchResponse::json(status_code, body)),
+            mock: None,
         }
     }
 }

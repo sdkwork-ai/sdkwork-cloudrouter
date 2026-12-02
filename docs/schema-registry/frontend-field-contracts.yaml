@@ -7365,8 +7365,9 @@ frontend_operations:
                 upstreamBalanceCurrency: { maxLength: 10, nullable: true, type: string }
                 uuid: { maxLength: 64, type: string }
                 version: { maxLength: 32, type: string }
+                mockEnabled: { type: boolean }
               required: [id, uuid, supplierId, supplierCode, preferredEndpointId, defaultBaseUrl, protocols, accountCode, accountName, accountType, authMethodCode, externalAccountId, environment, regionCode, quotaLimit, quotaUsed, upstreamBalanceAmount,
-                upstreamBalanceCurrency, contractCostMultiplier, rpmLimit, timeoutMs, healthStatus, status, version, updatedAt]
+                upstreamBalanceCurrency, contractCostMultiplier, rpmLimit, timeoutMs, healthStatus, status, version, updatedAt, mockEnabled]
               type: object
             type: array
           pageInfo:
@@ -7432,6 +7433,7 @@ frontend_operations:
           quotaLimit: { maxLength: 64, nullable: true, type: string }
           regionCode: { maxLength: 128, nullable: true, type: string }
           rpmLimit: { maxLength: 32, nullable: true, type: string }
+          mockEnabled: { nullable: true, type: boolean }
           status: { format: int32, nullable: true, type: integer }
           supplierId: { maxLength: 32, type: string }
           timeoutMs: { format: int32, minimum: 1, nullable: true, type: integer }
@@ -7540,6 +7542,7 @@ frontend_operations:
           quotaLimit: { maxLength: 64, nullable: true, type: string }
           regionCode: { maxLength: 128, nullable: true, type: string }
           rpmLimit: { maxLength: 32, nullable: true, type: string }
+          mockEnabled: { nullable: true, type: boolean }
           status: { format: int32, nullable: true, type: integer }
           supplierId: { maxLength: 32, type: string }
           timeoutMs: { format: int32, minimum: 1, nullable: true, type: integer }

@@ -372,6 +372,14 @@ pub trait UpstreamAccountRouteCatalog: PricingCatalog + PricingDefaultRegionProv
         None
     }
 
+    /// Returns whether the account opted into the vendor-aligned mock profile.
+    ///
+    /// Defaults to `false`: a catalog that predates the mock feature keeps
+    /// dispatching every call to the real vendor.
+    fn account_mock_enabled(&self, _account_id: i64) -> bool {
+        false
+    }
+
     /// 按模型名（catalog key 或展示名，精确匹配优先）解析可能的 catalog key
     /// 列表。索引实现为 O(1)；默认实现线性扫描回退（兼容非索引实现）。
     ///

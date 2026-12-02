@@ -1281,6 +1281,7 @@ CREATE TABLE IF NOT EXISTS ai_upstream_account (
     upstream_balance_currency VARCHAR(10),
     contract_cost_multiplier NUMERIC(38, 12) NOT NULL DEFAULT 1,
     billing_mode VARCHAR(32) NOT NULL DEFAULT 'prepay',
+    mock_enabled BOOLEAN NOT NULL DEFAULT FALSE,
     last_balance_checked_at TIMESTAMPTZ,
     last_rotated_at TIMESTAMPTZ,
     next_rotate_at TIMESTAMPTZ,
@@ -1305,6 +1306,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_upstream_account_scope_id ON ai_upstream
 CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_upstream_account_scope_auth_method ON ai_upstream_account (tenant_id, organization_id, id, auth_method_code);
 CREATE INDEX IF NOT EXISTS idx_ai_upstream_account_supplier_status ON ai_upstream_account (tenant_id, organization_id, supplier_id, status, id);
 CREATE INDEX IF NOT EXISTS idx_ai_upstream_account_preferred_endpoint ON ai_upstream_account (tenant_id, organization_id, preferred_endpoint_id, status, id);
+CREATE INDEX IF NOT EXISTS idx_ai_upstream_account_mock_enabled ON ai_upstream_account (tenant_id, organization_id) WHERE mock_enabled AND deleted_at IS NULL;
 
 CREATE TABLE IF NOT EXISTS ai_upstream_account_credential (
     id BIGINT NOT NULL PRIMARY KEY,

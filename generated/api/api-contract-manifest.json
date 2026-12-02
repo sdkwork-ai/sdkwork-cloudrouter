@@ -22279,6 +22279,10 @@
               "nullable": true,
               "type": "string"
             },
+            "mockEnabled": {
+              "nullable": true,
+              "type": "boolean"
+            },
             "preferredEndpointId": {
               "maxLength": 32,
               "nullable": true,
@@ -24828,6 +24832,9 @@
                     "maxLength": 32,
                     "type": "string"
                   },
+                  "mockEnabled": {
+                    "type": "boolean"
+                  },
                   "preferredEndpointId": {
                     "maxLength": 32,
                     "nullable": true,
@@ -24926,7 +24933,8 @@
                   "healthStatus",
                   "status",
                   "version",
-                  "updatedAt"
+                  "updatedAt",
+                  "mockEnabled"
                 ],
                 "type": "object"
               },
@@ -25930,6 +25938,10 @@
               "maxLength": 128,
               "nullable": true,
               "type": "string"
+            },
+            "mockEnabled": {
+              "nullable": true,
+              "type": "boolean"
             },
             "preferredEndpointId": {
               "maxLength": 32,

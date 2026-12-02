@@ -27,6 +27,8 @@ pub struct AsyncPollRequest {
     /// whose task read is `GET <collection>?<task parameter>=<id>` rather than
     /// a path segment (MiniMax).
     pub query: Option<String>,
+    /// Whether the account answers with the vendor-aligned mock profile.
+    pub mock_enabled: bool,
 }
 
 /// Normalized upstream read result.

@@ -6,7 +6,7 @@ use sdkwork_cloudrouter_router_service::application::{
     InvocationDispatch, InvocationDispatchResponse, InvocationErrorKind, InvocationInterceptor,
     InvocationProviderRequest, InvocationRequest, InvocationResource, InvocationRouteCandidate,
     InvocationRouteCandidateKind, InvocationRoutePlan, InvocationRouting, InvocationShape,
-    InvocationSubject, ResolvedProviderSecret,
+    InvocationSubject, MockVendorDispatch, ResolvedProviderSecret,
 };
 use sdkwork_cloudrouter_router_service::domain::{
     AiRouteModelRequirement, AiRouteStrategy, BillingMeter, DomainError, DomainResult,
@@ -78,6 +78,7 @@ fn candidate(supplier_code: &str, account_id: i64) -> InvocationRouteCandidate {
         timeout_ms: None,
         retry_policy: None,
         billing_mode: AccountBillingMode::Prepay,
+        mock_enabled: false,
     }
 }
 
@@ -100,6 +101,7 @@ struct FakeDispatcher {
     outcomes: Arc<Mutex<Vec<Result<InvocationDispatchResponse, InvocationDispatchError>>>>,
     providers: Arc<Mutex<Vec<String>>>,
     provider_requests: Arc<Mutex<Vec<Option<InvocationProviderRequest>>>>,
+    mocks: Arc<Mutex<Vec<Option<MockVendorDispatch>>>>,
 }
 
 #[derive(Clone, Debug)]
@@ -177,6 +179,7 @@ impl FakeDispatcher {
             outcomes: Arc::new(Mutex::new(outcomes)),
             providers: Arc::new(Mutex::new(Vec::new())),
             provider_requests: Arc::new(Mutex::new(Vec::new())),
+            mocks: Arc::new(Mutex::new(Vec::new())),
         }
     }
 
@@ -189,6 +192,10 @@ impl FakeDispatcher {
             .lock()
             .expect("provider requests")
             .clone()
+    }
+
+    fn mocks(&self) -> Vec<Option<MockVendorDispatch>> {
+        self.mocks.lock().expect("mocks").clone()
     }
 }
 
@@ -208,6 +215,10 @@ impl InvocationDispatcher for FakeDispatcher {
                 .lock()
                 .expect("provider requests")
                 .push(invocation.dispatch.provider_request.clone());
+            self.mocks
+                .lock()
+                .expect("mocks")
+                .push(invocation.dispatch.mock.clone());
             let mut outcomes = self.outcomes.lock().expect("outcomes");
             if outcomes.is_empty() {
                 return Err(InvocationDispatchError::new(
@@ -304,6 +315,42 @@ async fn dispatches_internal_adapter_route() {
 }
 
 #[tokio::test]
+async fn a_mock_enabled_candidate_marks_the_dispatch_for_the_mock_dispatcher() {
+    let dispatcher = FakeDispatcher::new(vec![ok(200, json!({"mock": true}))]);
+    let mut mock_candidate = candidate("openai", 1);
+    mock_candidate.mock_enabled = true;
+    let mut invocation =
+        invocation_with_plan(AiRouteStrategy::PrimaryAccount, vec![mock_candidate]);
+
+    DispatchExecutor::new(Arc::new(dispatcher.clone()))
+        .before(&mut invocation)
+        .await
+        .expect("dispatch");
+
+    let mocks = dispatcher.mocks();
+    assert_eq!(1, mocks.len());
+    let mock = mocks[0].as_ref().expect("mock marker");
+    assert_eq!("openai", mock.supplier_code);
+    assert_eq!(1, mock.account_id);
+}
+
+#[tokio::test]
+async fn a_real_candidate_leaves_the_dispatch_unmarked() {
+    let dispatcher = FakeDispatcher::new(vec![ok(200, json!({"real": true}))]);
+    let mut invocation = invocation_with_plan(
+        AiRouteStrategy::PrimaryAccount,
+        vec![candidate("openai", 1)],
+    );
+
+    DispatchExecutor::new(Arc::new(dispatcher.clone()))
+        .before(&mut invocation)
+        .await
+        .expect("dispatch");
+
+    assert_eq!(vec![None], dispatcher.mocks());
+}
+
+#[tokio::test]
 async fn synthetic_local_response_does_not_call_dispatcher() {
     let dispatcher = FakeDispatcher::new(vec![ok(200, json!({"unexpected": true}))]);
     let mut invocation =
@@ -318,6 +365,7 @@ async fn synthetic_local_response_does_not_call_dispatcher() {
             200,
             json!({"local": true}),
         )),
+        mock: None,
     };
 
     DispatchExecutor::new(Arc::new(dispatcher.clone()))

@@ -35,6 +35,7 @@ const ACCOUNT_COLUMNS: &str = r#"
     account.account_type, account.auth_method_code, account.external_account_id,
     account.environment, account.region_code,
     account.billing_mode,
+    account.mock_enabled,
     account.quota_limit::text AS quota_limit,
     account.quota_used::text AS quota_used,
     account.upstream_balance_amount::text AS upstream_balance_amount,
@@ -824,7 +825,7 @@ async fn insert(
             account_code, account_name, account_type, auth_method_code,
             external_account_id, environment, region_code,
             quota_limit, upstream_balance_currency, contract_cost_multiplier,
-            rpm_limit, timeout_ms, billing_mode
+            rpm_limit, timeout_ms, billing_mode, mock_enabled
         ) VALUES (
             $1, $2, $3, $4, $5, $6,
             $7::timestamptz, $7::timestamptz, 0, '{}'::jsonb,
@@ -833,7 +834,7 @@ async fn insert(
             $13, $14, $15, $16,
             $17, $18, $19,
             $20::numeric, $21, $22::numeric,
-            $23, $24, $25
+            $23, $24, $25, $26
         )
         "#,
     )
@@ -862,6 +863,7 @@ async fn insert(
     .bind(command.rpm_limit)
     .bind(command.timeout_ms)
     .bind(normalize_billing_mode(&command.billing_mode))
+    .bind(command.mock_enabled.unwrap_or(false))
     .execute(&mut **tx)
     .await
     .map_err(|error| store_error("failed to create upstream account", error))?;
@@ -999,7 +1001,8 @@ async fn update(
             status = $17,
             billing_mode = $18,
             version = version + 1,
-            updated_at = $19::timestamptz
+            updated_at = $19::timestamptz,
+            mock_enabled = COALESCE($24, mock_enabled)
         WHERE tenant_id = $20 AND organization_id = $21
           AND id = $22 AND version = $23 AND deleted_at IS NULL
         "#,
@@ -1027,6 +1030,7 @@ async fn update(
     .bind(command.subject.organization_id)
     .bind(account_id)
     .bind(expected_version)
+    .bind(command.mock_enabled)
     .execute(&mut **tx)
     .await
     .map_err(|error| store_error("failed to update upstream account", error))?;
@@ -1432,6 +1436,11 @@ fn map_account_row(row: PgRow) -> DomainResult<AdminUpstreamAccountItem> {
             "failed to map upstream account billing mode",
         )
         .unwrap_or_else(|_| "prepay".to_owned()),
+        mock_enabled: column(
+            &row,
+            "mock_enabled",
+            "failed to map upstream account mock flag",
+        )?,
         // Model access rules live in the unified ai_model_access_policy table
         // (scope_type='account'); they are aggregated into these lists by the
         // model access loader after the row is mapped (see list/get/save).

@@ -76,6 +76,8 @@ pub struct InvocationRouteCandidate {
     pub region_code: String,
     /// 账号级计费模式（prepay/postpay），路由解析时从账号配置读取。
     pub billing_mode: AccountBillingMode,
+    /// Whether the account opted into the vendor-aligned mock profile.
+    pub mock_enabled: bool,
     pub credential_id: Option<i64>,
     pub credential_rotation: Option<String>,
     pub base_url: Option<String>,

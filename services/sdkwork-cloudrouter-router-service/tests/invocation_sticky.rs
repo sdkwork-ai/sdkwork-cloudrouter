@@ -529,6 +529,7 @@ async fn session_commit_works_for_streaming_response_without_json_body() {
                 axum::body::Body::empty(),
             ),
         ),
+        mock: None,
     };
 
     StickyCommitInterceptor::new(store.clone())
@@ -571,6 +572,7 @@ async fn interrupted_stream_does_not_commit_a_sticky_binding() {
                 axum::body::Body::empty(),
             ),
         ),
+        mock: None,
     };
     invocation.telemetry.stream_interrupted = true;
 

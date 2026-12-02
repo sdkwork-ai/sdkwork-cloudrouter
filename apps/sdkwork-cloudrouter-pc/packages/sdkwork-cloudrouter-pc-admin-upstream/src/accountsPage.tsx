@@ -559,7 +559,7 @@ export function AccountAdminPanel() {
             <tbody className="divide-y divide-slate-100 dark:divide-white/5">
               {visibleItems.length === 0 ? <TableState loading={loading || membersLoading} empty={emptyText} colSpan={7} /> : visibleItems.map((account) => (
               <tr key={account.id} className="text-slate-700 hover:bg-slate-50/80 dark:text-slate-200 dark:hover:bg-white/[0.03]">
-                <td className="px-4 py-3"><button type="button" className="text-left" onClick={() => setSelected(account)}><span className="block font-semibold text-slate-900 dark:text-white">{account.accountName}</span><span className="block font-mono text-xs text-slate-500">{account.accountCode}</span></button></td>
+                <td className="px-4 py-3"><button type="button" className="text-left" onClick={() => setSelected(account)}><span className="block font-semibold text-slate-900 dark:text-white">{account.accountName}</span><span className="block font-mono text-xs text-slate-500">{account.accountCode}</span>{account.mockEnabled ? <span className="mt-1 inline-flex items-center rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">{t('admin.upstream.account.table.mock')}</span> : null}</button></td>
                 <td className="px-4 py-3"><span className="font-medium">{supplierName(account.supplierId)}</span><span className="block text-xs text-slate-500">{account.supplierCode}</span></td>
                 <td className="px-4 py-3"><span className="font-mono text-xs">{account.authMethodCode}</span></td>
                 <td className="px-4 py-3 font-mono">{formatDecimalDisplay(account.contractCostMultiplier)}</td>
@@ -950,6 +950,12 @@ function AccountModal({ mode, account, suppliers, groups, initialGroupId, busy, 
           <RowField label={t('admin.upstream.account.form.rpmLimit')}><input name="rpmLimit" type="number" min="0" step="1" className={inputClass} defaultValue={account?.rpmLimit ?? ''} /></RowField>
           <RowField label={t('admin.upstream.account.form.timeoutMs')}><input name="timeoutMs" type="number" min="100" max="600000" className={inputClass} defaultValue={account?.timeoutMs ?? 120000} /></RowField>
           <RowField label={t('admin.upstream.common.fields.status')}><select name="status" className={selectClass} defaultValue={account?.status ?? 1}><option value="1">{t('common.status.active')}</option><option value="0">{t('common.status.disabled')}</option></select></RowField>
+          <RowField label={t('admin.upstream.account.form.mockEnabled')}>
+            <label className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300">
+              <input type="checkbox" name="mockEnabled" defaultChecked={account?.mockEnabled ?? false} className="mt-0.5 h-4 w-4 shrink-0 accent-lobster-600" />
+              <span className="leading-relaxed">{t('admin.upstream.account.form.mockEnabledHint')}</span>
+            </label>
+          </RowField>
         </div>
         <div className="flex min-h-0 flex-col gap-3 border-t border-slate-200 pt-4 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
           <div className="mb-1">
@@ -1200,6 +1206,7 @@ function createAccountInput(form: FormData, t: TranslationFunction): CreateUpstr
     rpmLimit: optional(form, 'rpmLimit'),
     timeoutMs: numeric(form, 'timeoutMs', 120000, t('admin.upstream.account.form.timeoutMs'), t),
     status: numeric(form, 'status', 1),
+    mockEnabled: form.get('mockEnabled') === 'on',
     ...(defaultBaseUrl ? { defaultBaseUrl } : {}),
     ...(preferredEndpointId ? { preferredEndpointId } : {}),
     ...(protocols.length > 0 ? { protocols } : {}),
@@ -1225,6 +1232,7 @@ function updateAccountInput(form: FormData, t: TranslationFunction): UpdateUpstr
     rpmLimit: optional(form, 'rpmLimit'),
     timeoutMs: numeric(form, 'timeoutMs', 120000, t('admin.upstream.account.form.timeoutMs'), t),
     status: numeric(form, 'status', 1),
+    mockEnabled: form.get('mockEnabled') === 'on',
   };
 }
 

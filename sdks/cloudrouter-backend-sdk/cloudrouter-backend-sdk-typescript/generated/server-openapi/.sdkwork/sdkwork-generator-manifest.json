@@ -516,7 +516,7 @@
     },
     {
       "path": "src/types/create-upstream-account-request.ts",
-      "sha256": "04c9f0df4e05d60726906ed71175425de6ac4cbd7ebd961bd189b3270a91e5a8"
+      "sha256": "3c7006697444b2d06abd9c0a4a7791eb9d74dad944d2a44427abdbc2ce19f027"
     },
     {
       "path": "src/types/create-upstream-supplier-recharge-order-request.ts",
@@ -868,7 +868,7 @@
     },
     {
       "path": "src/types/update-upstream-account-request.ts",
-      "sha256": "24f2ed1d6c2df001127a1ea8a52860d1ee58030a231834ba4257e1f7b836924a"
+      "sha256": "1dcb0facc52bb977e8f6244ce6266384d99987cbbb2c61954e0a6fe507afd818"
     },
     {
       "path": "src/types/update-upstream-supplier-request.ts",
@@ -1008,7 +1008,7 @@
     },
     {
       "path": "src/types/upstream-account.ts",
-      "sha256": "cb110057298704fe7fd4fd3c54b64c0d6ad54c81b8a90a542c995cc66a9eee6f"
+      "sha256": "365d87e9aee34d84bc81197579ebfe0d3b017c0097a4cfcee972df4c51f7f9dd"
     },
     {
       "path": "src/types/upstream-recharge-balance.ts",

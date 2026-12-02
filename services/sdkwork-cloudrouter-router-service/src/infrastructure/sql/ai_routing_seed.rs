@@ -121,7 +121,7 @@ const DEFAULT_MIXED_ACCOUNT_GROUP_CODE: &str = crate::domain::DEFAULT_ACCOUNT_GR
 /// has the resources, the group grant and therefore the account route missing,
 /// so both operations answer 50201 even though the classifier arms, the
 /// taxonomy routes and the open-api contract are present in the binary.
-const DEFAULT_ADMIN_ROUTING_TOPOLOGY_SEED_SOURCE: &str = "default-admin-routing-topology-seed.v14|vendor-default-accounts|default-group|default-mixed-group-vendor-skeleton|default-relay-suppliers|official.openai.full|openai|official|openai_compatible|https://api.openai.com/v1|vendor-modality-groups|i18n-zh-en|price_first|prepay|anthropic-messages-multi-vendor|bytedance-ark-media-split|relay-media-vendor-groups|typesafe-system-one|deepseek-web-tools";
+const DEFAULT_ADMIN_ROUTING_TOPOLOGY_SEED_SOURCE: &str = "default-admin-routing-topology-seed.v15|vendor-default-accounts|default-group|default-mixed-group-vendor-skeleton|default-relay-suppliers|official.openai.full|openai|official|openai_compatible|https://api.openai.com/v1|vendor-modality-groups|i18n-zh-en|price_first|prepay|anthropic-messages-multi-vendor|bytedance-ark-media-split|relay-media-vendor-groups|typesafe-system-one|deepseek-web-tools|mock-vendor-default-accounts";
 
 /// Environment values for which the bundled vendor default accounts are seeded
 /// in the *enabled* state. Everywhere else (production and any unrecognised
@@ -3311,6 +3311,7 @@ async fn import_postgres_default_vendor_upstream_accounts(
                 "supplierCode": seed.vendor_code,
                 "accountCode": seed.account_code,
                 "initialAccountStatus": if enabled { "enabled" } else { "disabled" },
+                "initialMockStatus": if enabled { "enabled" } else { "disabled" },
                 "seedPurpose": "content-generation-default-account",
             }),
         );
@@ -3584,13 +3585,13 @@ async fn import_postgres_default_vendor_upstream_accounts(
                 supplier_id, supplier_code, preferred_endpoint_id,
                 account_code, account_name, account_type, auth_method_code,
                 credential_rotation_strategy, environment,
-                billing_mode, contract_cost_multiplier
+                billing_mode, contract_cost_multiplier, mock_enabled
             ) VALUES (
                 $1, $2, $3, $4, $5, $6, $7::jsonb,
                 $8, $9, $10,
                 $11, $12, 'standard', $13,
                 'default', 1,
-                'prepay', 1.000000000000
+                'prepay', 1.000000000000, $14
             )
             ON CONFLICT (tenant_id, organization_id, account_code) DO UPDATE SET
                 -- Preserve an operator-configured account: refresh seed
@@ -3632,6 +3633,24 @@ async fn import_postgres_default_vendor_upstream_accounts(
                     THEN EXCLUDED.status
                     ELSE ai_upstream_account.status
                 END,
+                -- Mock convergence mirrors the status rule: the seed may turn
+                -- the mock profile on for a row that still carries its own
+                -- "seeded disabled" marker (an install whose environment was
+                -- mis-read, or a database seeded before the feature existed),
+                -- and never reverses an operator's decision on a row that was
+                -- seeded enabled. A re-deploy therefore cannot silently switch
+                -- a real-vendor account back to mock.
+                mock_enabled = CASE
+                    WHEN ai_upstream_account.metadata ->> 'itemType'
+                        = 'default_vendor_upstream_account'
+                      AND COALESCE(
+                            ai_upstream_account.metadata ->> 'initialMockStatus',
+                            'disabled'
+                          ) = 'disabled'
+                      AND ai_upstream_account.mock_enabled = false
+                    THEN EXCLUDED.mock_enabled
+                    ELSE ai_upstream_account.mock_enabled
+                END,
                 metadata = EXCLUDED.metadata,
                 deleted_at = NULL,
                 deleted_by = NULL
@@ -3661,6 +3680,7 @@ async fn import_postgres_default_vendor_upstream_accounts(
         .bind(seed.account_code)
         .bind(seed.account_name)
         .bind(DEFAULT_VENDOR_AUTH_METHOD_CODE)
+        .bind(enabled)
         .execute(&mut **tx)
         .await?;
 
@@ -4287,6 +4307,7 @@ async fn import_postgres_default_relay_upstream_accounts(
                 "accountCode": seed.account_code,
                 "supplierType": "relay",
                 "initialAccountStatus": if enabled { "enabled" } else { "disabled" },
+                "initialMockStatus": if enabled { "enabled" } else { "disabled" },
                 "seedPurpose": "relay-default-account",
             }),
         );
@@ -4297,13 +4318,13 @@ async fn import_postgres_default_relay_upstream_accounts(
                 supplier_id, supplier_code, preferred_endpoint_id,
                 account_code, account_name, account_type, auth_method_code,
                 credential_rotation_strategy, environment,
-                billing_mode, contract_cost_multiplier
+                billing_mode, contract_cost_multiplier, mock_enabled
             ) VALUES (
                 $1, $2, $3, $4, $5, $6, $7::jsonb,
                 $8, $9, $10,
                 $11, $12, 'standard', $13,
                 'default', 1,
-                'prepay', 1.000000000000
+                'prepay', 1.000000000000, $14
             )
             ON CONFLICT (tenant_id, organization_id, account_code) DO UPDATE SET
                 -- Same one-way convergence as the vendor path above: the seed
@@ -4320,6 +4341,17 @@ async fn import_postgres_default_relay_upstream_accounts(
                         = 'disabled'
                     THEN EXCLUDED.status
                     ELSE ai_upstream_account.status
+                END,
+                mock_enabled = CASE
+                    WHEN ai_upstream_account.metadata ->> 'itemType'
+                        = 'default_relay_upstream_account'
+                      AND COALESCE(
+                            ai_upstream_account.metadata ->> 'initialMockStatus',
+                            'disabled'
+                          ) = 'disabled'
+                      AND ai_upstream_account.mock_enabled = false
+                    THEN EXCLUDED.mock_enabled
+                    ELSE ai_upstream_account.mock_enabled
                 END,
                 metadata = EXCLUDED.metadata,
                 deleted_at = NULL,
@@ -4350,6 +4382,7 @@ async fn import_postgres_default_relay_upstream_accounts(
         .bind(seed.account_code)
         .bind(seed.account_name)
         .bind(DEFAULT_VENDOR_AUTH_METHOD_CODE)
+        .bind(enabled)
         .execute(&mut **tx)
         .await?;
 

@@ -6724,6 +6724,11 @@ tables:
         required: true
         postgres_type: VARCHAR(32)
         constraints: NOT NULL DEFAULT 'prepay'
+      mock_enabled:
+        type: bool
+        required: true
+        postgres_type: BOOLEAN
+        constraints: NOT NULL DEFAULT FALSE
       last_balance_checked_at:
         type: instant
         required: false
@@ -6889,6 +6894,12 @@ tables:
           - id
         unique: false
         where: null
+      - name: idx_ai_upstream_account_mock_enabled
+        columns:
+          - tenant_id
+          - organization_id
+        unique: false
+        where: mock_enabled AND deleted_at IS NULL
     source_tables: []
     source_refs: []
     projection_policy: null

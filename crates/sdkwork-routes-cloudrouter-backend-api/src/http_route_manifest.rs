@@ -95,6 +95,12 @@ const HTTP_ROUTES: &[HttpRoute] = &[
         "upstreamAccountGroups.create",
     ),
     HttpRoute::dual_token(
+        HttpMethod::Post,
+        "/backend/v3/api/ai/upstream_account_groups/initialization_preview",
+        "ai",
+        "upstreamAccountGroups.initializationPreview",
+    ),
+    HttpRoute::dual_token(
         HttpMethod::Delete,
         "/backend/v3/api/ai/upstream_account_groups/{accountGroupId}",
         "ai",
@@ -723,6 +729,18 @@ const HTTP_ROUTES: &[HttpRoute] = &[
         "/backend/v3/api/system/chains/policy/keys/{apiKeyId}",
         "system",
         "chains.policy.apiKey.retrieve",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Get,
+        "/backend/v3/api/system/cors/settings",
+        "system",
+        "cors.settings.retrieve",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Patch,
+        "/backend/v3/api/system/cors/settings",
+        "system",
+        "cors.settings.update",
     ),
     HttpRoute::dual_token(
         HttpMethod::Get,

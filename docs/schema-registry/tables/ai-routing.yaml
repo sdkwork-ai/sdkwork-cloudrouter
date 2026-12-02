@@ -54,6 +54,9 @@ tables:
     billing_mode:
       type: string(32)
       constraints: NOT NULL DEFAULT 'prepay'
+    mock_enabled:
+      type: bool
+      constraints: NOT NULL DEFAULT FALSE
     last_balance_checked_at: instant
     last_rotated_at: instant
     next_rotate_at: instant
@@ -150,6 +153,11 @@ tables:
     - preferred_endpoint_id
     - status
     - id
+  - name: idx_ai_upstream_account_mock_enabled
+    columns:
+    - tenant_id
+    - organization_id
+    where: mock_enabled AND deleted_at IS NULL
 - table: ai_upstream_account_health_state
   domain: ai
   profile: operational_state

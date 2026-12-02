@@ -184,6 +184,9 @@ pub struct SqlPricingCatalogSnapshot {
     supplier_type_by_code: HashMap<String, String>,
     account_base_url_config_by_id: HashMap<i64, AccountBaseUrlConfig>,
     account_billing_modes: HashMap<i64, String>,
+    /// Accounts that opted into the vendor-aligned mock profile. Populated only
+    /// with the positive ids so the hot-path check is a set lookup.
+    account_mock_enabled: HashSet<i64>,
     // --- Indexes for O(1) hot-path lookups ---
     models_by_key: HashMap<String, AiModel>,
     models_by_name: HashMap<String, Vec<String>>,
@@ -697,6 +700,15 @@ impl SqlPricingCatalogSnapshot {
                     .map(|_| (row.account_id, row.billing_mode.clone()))
             })
             .collect::<HashMap<_, _>>();
+        // Accounts that answer with the mock vendor profile. Stored as a set
+        // because the only question the hot path asks is "is this account
+        // mocked", never "what profile does it use".
+        let account_mock_enabled = rows
+            .upstream_account_routes
+            .iter()
+            .filter(|row| row.mock_enabled)
+            .map(|row| row.account_id)
+            .collect::<HashSet<_>>();
         // 默认计费 region 映射；按 tenant/org/catalog_key 唯一键组装。全局
         // (0,0) 配置作为未匹配时的兜底，具体租户配置优先。
         let default_regions_by_key = default_regions_by_key_from_rows(&rows.default_regions);
@@ -837,6 +849,7 @@ impl SqlPricingCatalogSnapshot {
             supplier_type_by_code,
             account_base_url_config_by_id,
             account_billing_modes,
+            account_mock_enabled,
             models_by_key: HashMap::new(),
             models_by_name: HashMap::new(),
             models_by_alias_slug: HashMap::new(),
@@ -1807,6 +1820,10 @@ impl UpstreamAccountRouteCatalog for SqlPricingCatalogSnapshot {
 
     fn account_billing_mode(&self, account_id: i64) -> Option<String> {
         self.account_billing_modes.get(&account_id).cloned()
+    }
+
+    fn account_mock_enabled(&self, account_id: i64) -> bool {
+        self.account_mock_enabled.contains(&account_id)
     }
 
     fn model_catalog_keys_by_name(&self, model_name: &str) -> Vec<String> {

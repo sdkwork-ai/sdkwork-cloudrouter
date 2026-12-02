@@ -8,7 +8,7 @@ use super::{
     DispatchMode, Invocation, InvocationAccount, InvocationBody, InvocationCancellationSignal,
     InvocationDispatchResponse, InvocationError, InvocationErrorKind, InvocationFuture,
     InvocationInterceptor, InvocationRouteAttempt, InvocationRouteCandidate, InvocationShape,
-    InvocationSurface, ResolvedProviderSecret,
+    InvocationSurface, MockVendorDispatch, ResolvedProviderSecret,
 };
 use crate::domain::AiRouteFailureStrategy;
 use crate::ports::{
@@ -93,6 +93,13 @@ impl InvocationInterceptor for DispatchExecutor {
                 let account = account_from_candidate(candidate)?;
                 apply_candidate_resource(invocation, candidate);
                 invocation.account = Some(account.clone());
+                // Keep the mock marker on the candidate that is actually being
+                // dispatched: a failover from a mock account to a real account
+                // must reach the vendor again.
+                invocation.dispatch.mock = candidate.mock_enabled.then(|| MockVendorDispatch {
+                    supplier_code: candidate.supplier_code.clone(),
+                    account_id: candidate.account_id,
+                });
                 if let Some(plan) = invocation.routing.route_plan.as_mut() {
                     plan.selected_index = index;
                 }

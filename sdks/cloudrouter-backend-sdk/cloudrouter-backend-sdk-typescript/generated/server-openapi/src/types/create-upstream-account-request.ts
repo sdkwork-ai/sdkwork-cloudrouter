@@ -20,6 +20,8 @@ export interface CreateUpstreamAccountRequest {
   environment?: number | null;
   /** External account id field on create upstream account request. */
   externalAccountId?: string | null;
+  /** Mock enabled field on create upstream account request. */
+  mockEnabled?: boolean | null;
   /** Preferred endpoint id field on create upstream account request. */
   preferredEndpointId?: string | null;
   /** Protocols field on create upstream account request. */

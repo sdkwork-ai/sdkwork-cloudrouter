@@ -6,8 +6,8 @@ use super::provider_request::ProviderRequestBuilder;
 use super::{
     Invocation, InvocationAccount, InvocationAuthType, InvocationBilling,
     InvocationClassificationRequest, InvocationRequest, InvocationResourceClassifier,
-    InvocationSubject, OpenAiResourceClassifier, ProviderNativeResourceClassifier,
-    ResolvedProviderSecret,
+    InvocationSubject, MockVendorDispatch, OpenAiResourceClassifier,
+    ProviderNativeResourceClassifier, ResolvedProviderSecret,
 };
 use crate::domain::{BillingOwnerKind, DomainError};
 use crate::ports::{
@@ -70,6 +70,10 @@ impl PipelineAsyncPollTransport {
             .filter(|query| !query.is_empty())
             .map(str::to_owned);
         invocation.routing = routing;
+        invocation.dispatch.mock = request.mock_enabled.then(|| MockVendorDispatch {
+            supplier_code: request.supplier_code.clone(),
+            account_id: request.account_id,
+        });
         Ok(invocation)
     }
 }
@@ -219,6 +223,7 @@ mod tests {
             secret: secret.map(str::to_owned),
             path: "/v1/responses/resp_1".to_owned(),
             query: None,
+            mock_enabled: false,
         }
     }
 

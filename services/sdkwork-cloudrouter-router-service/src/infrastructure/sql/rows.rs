@@ -208,6 +208,8 @@ pub struct UpstreamAccountRouteRow {
     pub region_code: String,
     /// 账号级计费模式：prepay（预扣）| postpay（后扣）。
     pub billing_mode: String,
+    /// Whether the account answers with the vendor-aligned mock profile.
+    pub mock_enabled: bool,
     pub supplier_id: i64,
     pub endpoint_id: Option<i64>,
     pub endpoint_code: Option<String>,

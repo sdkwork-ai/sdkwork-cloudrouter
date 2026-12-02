@@ -105,6 +105,7 @@ where
                 secret,
                 path,
                 query,
+                mock_enabled: self.catalog.account_mock_enabled(account.account_id),
             })
             .await
     }

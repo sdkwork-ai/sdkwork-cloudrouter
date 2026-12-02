@@ -5564,6 +5564,7 @@ dependencies = [
  "sdkwork-cloudrouter-database-host",
  "sdkwork-cloudrouter-http",
  "sdkwork-cloudrouter-license",
+ "sdkwork-cloudrouter-mock-vendor",
  "sdkwork-cloudrouter-observability",
  "sdkwork-cloudrouter-open-recharge-repository-sqlx",
  "sdkwork-cloudrouter-provider-adapter-contract",
@@ -5689,6 +5690,14 @@ dependencies = [
  "base64 0.22.1",
  "chrono",
  "ed25519-dalek",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "sdkwork-cloudrouter-mock-vendor"
+version = "0.4.7"
+dependencies = [
  "serde",
  "serde_json",
 ]
@@ -7273,6 +7282,7 @@ dependencies = [
  "sdkwork-database-spi",
  "sdkwork-database-sqlx",
  "sqlx",
+ "tracing",
 ]
 
 [[package]]
@@ -9575,6 +9585,7 @@ dependencies = [
  "sdkwork-database-spi",
  "sdkwork-database-sqlx",
  "sqlx",
+ "tracing",
 ]
 
 [[package]]

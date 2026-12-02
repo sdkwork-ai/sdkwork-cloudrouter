@@ -1,0 +1,17 @@
+[package]
+name = "sdkwork-cloudrouter-mock-vendor"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+description = "Vendor-aligned mock provider responses generated from the Cloud Router open-api contract"
+
+[lib]
+name = "sdkwork_cloudrouter_mock_vendor"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

@@ -22,6 +22,8 @@ export interface UpstreamAccount {
   healthStatus: number;
   /** Id field on upstream account. */
   id: string;
+  /** Mock enabled field on upstream account. */
+  mockEnabled: boolean;
   /** Preferred endpoint id field on upstream account. */
   preferredEndpointId: string | null;
   /** Protocols field on upstream account. */

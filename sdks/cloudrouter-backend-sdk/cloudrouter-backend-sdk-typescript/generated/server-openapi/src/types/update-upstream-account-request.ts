@@ -16,6 +16,8 @@ export interface UpdateUpstreamAccountRequest {
   environment?: number | null;
   /** External account id field on update upstream account request. */
   externalAccountId?: string | null;
+  /** Mock enabled field on update upstream account request. */
+  mockEnabled?: boolean | null;
   /** Preferred endpoint id field on update upstream account request. */
   preferredEndpointId?: string | null;
   /** Protocols field on update upstream account request. */

@@ -686,6 +686,7 @@ mod tests {
             account_code: Some("primary".to_owned()),
             region_code: "global".to_owned(),
             billing_mode: "prepay".to_owned(),
+            mock_enabled: false,
             supplier_id: 13,
             endpoint_id: Some(14),
             endpoint_code: Some("global".to_owned()),

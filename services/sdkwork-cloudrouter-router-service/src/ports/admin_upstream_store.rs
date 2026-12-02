@@ -308,6 +308,8 @@ pub struct AdminUpstreamAccountItem {
     pub timeout_ms: Option<i32>,
     /// 计费模式（prepay/postpay）。
     pub billing_mode: String,
+    /// 账号是否使用厂商对齐的 Mock 调用（默认 false）。
+    pub mock_enabled: bool,
     /// 账号级模型黑白名单（`ai_model_access_policy` scope_type='account' 聚合）。
     pub model_blacklist: Vec<AdminUpstreamModelListEntry>,
     pub model_whitelist: Vec<AdminUpstreamModelListEntry>,
@@ -344,6 +346,8 @@ pub struct SaveAdminUpstreamAccountCommand {
     pub status: i32,
     /// 计费模式（prepay/postpay，默认 prepay）。
     pub billing_mode: String,
+    /// 账号是否使用厂商对齐的 Mock 调用；None = 新建默认 false / 更新保持。
+    pub mock_enabled: Option<bool>,
     /// 账号级模型黑白名单（`ai_model_access_policy` scope_type='account'）。
     pub model_blacklist: Vec<AdminUpstreamModelListEntry>,
     pub model_whitelist: Vec<AdminUpstreamModelListEntry>,

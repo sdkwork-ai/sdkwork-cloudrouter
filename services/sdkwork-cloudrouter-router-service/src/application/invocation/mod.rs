@@ -65,7 +65,7 @@ pub use classification::{
 pub use decision_log::RoutingDecisionLogInterceptor;
 pub use dispatch::{
     DispatchMode, InvocationAdapterTarget, InvocationDispatch, InvocationDispatchResponse,
-    InvocationProviderRequest, InvocationResponseMemoryGuard, InvocationShape,
+    InvocationProviderRequest, InvocationResponseMemoryGuard, InvocationShape, MockVendorDispatch,
     ResolvedProviderSecret,
 };
 pub use dispatch_executor::DispatchExecutor;

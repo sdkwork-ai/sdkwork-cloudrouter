@@ -14,6 +14,7 @@ mod invocation_provider_adapter;
 mod invocation_router;
 mod invocation_sticky_store;
 mod invocation_stream;
+mod mock_dispatcher;
 mod openai_passthrough_routes;
 mod passthrough;
 mod protocol_error;
@@ -36,6 +37,7 @@ pub use edge_server_runtime_config::{
     edge_server_config_from_env_or_runtime_toml, edge_server_enabled,
 };
 pub use invocation_dispatcher::InvocationHttpDispatcher;
+pub use mock_dispatcher::MockAwareInvocationDispatcher;
 pub use invocation_router::{
     invocation_policy_guard_from_runtime_toml_with_instance_count,
     invocation_router_with_catalog_api_key_hasher_and_dispatcher,
