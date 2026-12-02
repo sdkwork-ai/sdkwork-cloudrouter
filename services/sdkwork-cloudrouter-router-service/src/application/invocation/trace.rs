@@ -1,5 +1,3 @@
-use serde_json::Value;
-
 use super::{
     adapter_response_status_code, DispatchMode, Invocation, InvocationError, InvocationFuture,
     InvocationInterceptor, InvocationRouteAttempt,
@@ -60,12 +58,18 @@ fn update_trace_from_invocation(invocation: &mut Invocation, error: Option<&Invo
         if status_code >= 400 {
             invocation.telemetry.error_type = Some(inferred_error_type(status_code));
             invocation.telemetry.provider_error_code = Some(format!("provider_http_{status_code}"));
-            invocation.telemetry.error_message_masked = response
-                .body
-                .as_ref()
-                .and_then(effective_error_body)
-                .and_then(provider_error_message)
-                .map(|message| mask_error_message(&message));
+            // A non-2xx provider answer reaches this layer as raw `body_bytes`
+            // (the dispatcher never parses a failure body into `body`), so the
+            // extraction must read the bytes — and a message the dispatch stage
+            // already captured must never be replaced with `None`. Overwriting
+            // it here is what collapsed every vendor rejection into the generic
+            // "upstream invocation failed" placeholder that `attach_route_failure_headers`
+            // falls back to, leaving `error_message_masked` empty in production
+            // (request 0fb3028d, `400 provider_http_400`, DeepSeek context
+            // overflow) and making the rejection unclassifiable for the caller.
+            if let Some(message) = super::dispatch_executor::upstream_error_message(response) {
+                invocation.telemetry.error_message_masked = Some(mask_error_message(&message));
+            }
         }
     }
 }
@@ -82,10 +86,6 @@ fn effective_status_code(
         .as_ref()
         .and_then(adapter_response_status_code)
         .unwrap_or(response.status_code)
-}
-
-fn effective_error_body(body: &Value) -> Option<&Value> {
-    body.get("body").or(Some(body))
 }
 
 fn apply_attempt(invocation: &mut Invocation, attempt: &InvocationRouteAttempt) {
@@ -125,13 +125,6 @@ fn apply_attempt(invocation: &mut Invocation, attempt: &InvocationRouteAttempt) 
     }
 }
 
-fn provider_error_message(body: &serde_json::Value) -> Option<String> {
-    body.pointer("/error/message")
-        .and_then(serde_json::Value::as_str)
-        .or_else(|| body.get("message").and_then(serde_json::Value::as_str))
-        .map(str::to_owned)
-}
-
 fn inferred_error_type(status_code: u16) -> String {
     if status_code >= 500 {
         "server_error".to_owned()
@@ -155,8 +148,8 @@ fn mask_error_message(message: &str) -> String {
 mod tests {
     use super::*;
     use crate::application::invocation::{
-        InvocationAuthType, InvocationBilling, InvocationRequest, InvocationResource,
-        InvocationSubject,
+        InvocationAuthType, InvocationBilling, InvocationDispatchResponse, InvocationRequest,
+        InvocationResource, InvocationSubject,
     };
     use crate::domain::{BillingOwnerKind, RoutingCapability};
 
@@ -283,6 +276,83 @@ mod tests {
         assert_eq!(
             invocation.telemetry.error_message_masked.as_deref(),
             Some("Invalid request: invalid model"),
+        );
+    }
+
+    /// The exact production failure of 2026-12-02 must keep the vendor's
+    /// sentence.
+    ///
+    /// `POST /anthropic/v1/messages` (DeepSeek `deepseek-flash`) answered
+    /// `400 provider_http_400` because the prompt plus the completion budget
+    /// exceeded the model context window. The dispatcher stores a non-2xx body
+    /// as raw `body_bytes`, so `update_trace_from_invocation` used to read `body`
+    /// = `None` and overwrite the captured reason with `None`; the response then
+    /// carried the generic `upstream invocation failed` placeholder and the
+    /// caller could not classify the rejection as a context overflow.
+    #[test]
+    fn provider_4xx_body_bytes_keep_the_vendor_rejection_message() {
+        let deepseek_body = r#"{"type":"error","error":{"type":"invalid_request_error","message":"This model's maximum context length is 1048576 tokens. However, you requested 1077301 tokens (684085 in the messages, 393216 in the completion). Please reduce the length of the messages or completion."}}"#;
+        let mut invocation = invocation_with_upstream_400(None, "provider returned status 400");
+        invocation.dispatch.response = Some(InvocationDispatchResponse::bytes(
+            400,
+            deepseek_body.as_bytes().to_vec(),
+            Some("application/json".to_owned()),
+        ));
+
+        update_trace_from_invocation(&mut invocation, None);
+
+        let message = invocation
+            .telemetry
+            .error_message_masked
+            .as_deref()
+            .unwrap_or_default();
+        assert!(
+            message.contains("maximum context length"),
+            "the vendor sentence must survive, got {message:?}"
+        );
+        assert!(
+            !message.starts_with('{'),
+            "the extracted `error.message` must be used, not the whole JSON envelope"
+        );
+        assert_eq!(
+            invocation.telemetry.provider_error_code.as_deref(),
+            Some("provider_http_400"),
+        );
+    }
+
+    /// A response with no readable body must not erase a reason the dispatch
+    /// stage already captured: `None` is an absence of new information, not a
+    /// correction.
+    #[test]
+    fn provider_4xx_without_a_body_keeps_the_captured_reason() {
+        let mut invocation = invocation_with_upstream_400(
+            Some("invalid_request_error: messages[3].content must not be empty"),
+            "provider returned status 400",
+        );
+        invocation.dispatch.response = Some(InvocationDispatchResponse::empty(400));
+
+        update_trace_from_invocation(&mut invocation, None);
+
+        assert_eq!(
+            invocation.telemetry.error_message_masked.as_deref(),
+            Some("invalid_request_error: messages[3].content must not be empty"),
+        );
+    }
+
+    /// The stage code must be recorded from the status alone, so a vendor
+    /// rejection whose body is unreadable still maps to `provider_http_<status>`
+    /// rather than the generic `dispatch_failed` stage.
+    #[test]
+    fn provider_4xx_stage_is_recorded_without_a_readable_body() {
+        let mut invocation = invocation_with_upstream_400(None, "provider returned status 400");
+        invocation.telemetry.provider_error_code = None;
+        invocation.dispatch.response = Some(InvocationDispatchResponse::empty(400));
+
+        update_trace_from_invocation(&mut invocation, None);
+
+        assert_eq!(
+            invocation.telemetry.provider_error_code.as_deref(),
+            Some("provider_http_400"),
         );
     }
 }

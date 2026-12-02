@@ -5,7 +5,7 @@ use super::provider_adapter_dispatch::validate_provider_adapter_target;
 use super::provider_request::ProviderRequestBuilder;
 use super::{
     adapter_response_status_code, tenant_lease_loss_error, BillingMode, BillingQuantitySource,
-    DispatchMode, Invocation, InvocationAccount, InvocationCancellationSignal,
+    DispatchMode, Invocation, InvocationAccount, InvocationBody, InvocationCancellationSignal,
     InvocationDispatchResponse, InvocationError, InvocationErrorKind, InvocationFuture,
     InvocationInterceptor, InvocationRouteAttempt, InvocationRouteCandidate, InvocationShape,
     InvocationSurface, ResolvedProviderSecret,
@@ -202,12 +202,38 @@ impl InvocationInterceptor for DispatchExecutor {
                         Ok(response) => {
                             let status_code = effective_response_status_code(invocation, &response);
                             let retryable = retryable_status(candidate, status_code);
+                            // One extraction feeds both the operator log and
+                            // the caller-visible reason; both must name the
+                            // vendor's own words, not the raw JSON envelope.
+                            let provider_error = upstream_error_message(&response)
+                                .map(|reason| crate::redaction::redact_sensitive_tokens(&reason));
+                            let failure_cause = provider_failure_cause(provider_error.as_deref());
+                            let model = invocation
+                                .resource
+                                .requested_model
+                                .clone()
+                                .or_else(|| candidate.requested_model.clone())
+                                .or_else(|| candidate.catalog_key.clone())
+                                .unwrap_or_default();
+                            let provider_model =
+                                candidate.provider_model.clone().unwrap_or_default();
+                            let request_bytes = request_body_bytes(invocation);
+                            let max_tokens = requested_max_tokens(invocation);
+                            let streaming =
+                                invocation.dispatch.invocation_shape == InvocationShape::SseStream;
                             // WARN, not DEBUG: a provider rejection is the single
                             // most common reason a caller-visible request fails,
                             // and the production log level is `info`, so a DEBUG
                             // line here made every upstream 4xx invisible in the
                             // gateway log — the operator saw a 400 in the access
                             // event and nothing anywhere saying why.
+                            //
+                            // The line carries the request-side facts a rejection
+                            // cannot be diagnosed without (`model`, the completion
+                            // budget `max_tokens`, the prompt size `request_bytes`,
+                            // `streaming`) plus a stable `failure_cause` class, so a
+                            // redeployed build answers "which limit did this request
+                            // break" from a single log line.
                             tracing::warn!(
                                 stage = "dispatch",
                                 attempt_no,
@@ -218,20 +244,56 @@ impl InvocationInterceptor for DispatchExecutor {
                                 account_id = candidate.account_id,
                                 request_id = %invocation.request.request_id,
                                 trace_id = %invocation.request.trace_id.as_deref().unwrap_or(""),
-                                provider_error = %upstream_error_message(&response)
-                                    .map(|reason| crate::redaction::redact_sensitive_tokens(&reason)
-                                        .chars().take(1024).collect::<String>())
-                                    .unwrap_or_default(),
+                                model = %model,
+                                provider_model = %provider_model,
+                                streaming,
+                                request_bytes,
+                                max_tokens = max_tokens.unwrap_or_default(),
+                                failure_cause = failure_cause.unwrap_or("unclassified_provider_rejection"),
+                                provider_error = %provider_error.as_deref().unwrap_or(""),
                                 "dispatch attempt returned non-success provider status"
                             );
+                            // A context-window overflow is the one rejection a
+                            // caller can recover from by itself (compact the
+                            // conversation or lower the completion budget), and
+                            // the vendor's arithmetic is the whole diagnosis.
+                            // Emit it as its own event so an operator can grep a
+                            // redeployed build for `provider_context_window_exceeded`
+                            // instead of reconstructing the request from a status.
+                            if failure_cause == Some("context_window_exceeded") {
+                                tracing::warn!(
+                                    event = "provider_context_window_exceeded",
+                                    stage = "dispatch",
+                                    model = %model,
+                                    provider_model = %provider_model,
+                                    streaming,
+                                    request_bytes,
+                                    max_tokens = max_tokens.unwrap_or_default(),
+                                    supplier_code = %candidate.supplier_code,
+                                    account_id = candidate.account_id,
+                                    request_id = %invocation.request.request_id,
+                                    trace_id = %invocation.request.trace_id.as_deref().unwrap_or(""),
+                                    upstream_message = %provider_error.as_deref().unwrap_or(""),
+                                    remediation = "compact the conversation or lower max_tokens so \
+                                                   prompt_tokens + max_tokens stays within the \
+                                                   model context window",
+                                    "provider rejected the request because prompt plus max_tokens \
+                                     exceeds the model context window"
+                                );
+                            }
                             // Surface the upstream rejection reason (redacted)
                             // so the response can carry the exact cause
                             // instead of a generic gateway error.
-                            if let Some(reason) = upstream_error_message(&response) {
-                                invocation.telemetry.provider_error_code =
-                                    Some(format!("provider_http_{status_code}"));
-                                invocation.telemetry.error_message_masked =
-                                    Some(crate::redaction::redact_sensitive_tokens(&reason));
+                            //
+                            // The stage code is recorded even when the vendor
+                            // sent no readable message: a caller must still learn
+                            // that the provider (not this gateway) rejected the
+                            // request, and only the reason text depends on the
+                            // body being parseable.
+                            invocation.telemetry.provider_error_code =
+                                Some(format!("provider_http_{status_code}"));
+                            if let Some(reason) = provider_error {
+                                invocation.telemetry.error_message_masked = Some(reason);
                             }
                             if matches!(status_code, 401 | 403) {
                                 invocation.dispatch.resolved_secret = None;
@@ -668,27 +730,141 @@ fn error_message(error: &InvocationDispatchError) -> String {
     }
 }
 
-/// Extracts a redacted upstream rejection message from a non-success
-/// dispatch response: prefers the structured OpenAI `error.message`, falls
-/// back to the raw body text (truncated).
-fn upstream_error_message(response: &InvocationDispatchResponse) -> Option<String> {
-    if let Some(body) = response.body.as_ref() {
-        if let Some(message) = body
-            .get("error")
-            .and_then(|error| error.get("message"))
-            .and_then(|value| value.as_str())
-            .map(str::trim)
-            .filter(|value| !value.is_empty())
-        {
-            return Some(message.chars().take(512).collect());
-        }
+/// Character budget for a provider-authored rejection reason. The vendor
+/// sentence is bounded by the vendor; this cap only protects the log line, the
+/// response header (which caps again at 512) and the telemetry column.
+pub(super) const UPSTREAM_ERROR_MESSAGE_MAX_CHARS: usize = 1024;
+
+/// Extracts the vendor's own rejection message from a non-success dispatch
+/// response: `error.message` (OpenAI/DeepSeek/Anthropic shape), then a bare
+/// `message`, then the raw body text (truncated).
+///
+/// A non-2xx provider answer is stored by the HTTP dispatcher as raw
+/// `body_bytes` — it never parses a failure body into `body` — so reading only
+/// `body` returns nothing. That is why every vendor 4xx used to reach the log as
+/// the whole JSON document and the telemetry as `None`; the bytes must be parsed
+/// here before falling back to raw text.
+pub(super) fn upstream_error_message(response: &InvocationDispatchResponse) -> Option<String> {
+    let structured = response
+        .body
+        .as_ref()
+        .and_then(provider_error_message)
+        .or_else(|| {
+            response
+                .body_bytes
+                .as_deref()
+                .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(bytes).ok())
+                .and_then(|body| provider_error_message(&body))
+        });
+    if let Some(message) = structured {
+        return Some(
+            message
+                .chars()
+                .take(UPSTREAM_ERROR_MESSAGE_MAX_CHARS)
+                .collect(),
+        );
     }
     response
         .body_bytes
         .as_deref()
         .map(|bytes| String::from_utf8_lossy(bytes).into_owned())
-        .map(|text| text.trim().chars().take(512).collect())
+        .map(|text| {
+            text.trim()
+                .chars()
+                .take(UPSTREAM_ERROR_MESSAGE_MAX_CHARS)
+                .collect()
+        })
         .filter(|text: &String| !text.is_empty())
+}
+
+fn provider_error_message(body: &serde_json::Value) -> Option<String> {
+    body.pointer("/error/message")
+        .and_then(serde_json::Value::as_str)
+        .or_else(|| body.get("message").and_then(serde_json::Value::as_str))
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned)
+}
+
+/// Stable, greppable class for the provider's rejection.
+///
+/// The class is derived from the vendor's own sentence, so it stays meaningful
+/// across vendors and does not depend on a numeric status that many different
+/// failures share (a 400 is a context overflow, a bad field, a credential
+/// problem, an unknown model, ...).
+fn provider_failure_cause(message: Option<&str>) -> Option<&'static str> {
+    let message = message?.to_ascii_lowercase();
+    const CONTEXT_MARKERS: &[&str] = &[
+        "maximum context length",
+        "context_length_exceeded",
+        "context length",
+        "context window",
+        "prompt is too long",
+        "prompt too long",
+        "too many tokens",
+    ];
+    if CONTEXT_MARKERS
+        .iter()
+        .any(|marker| message.contains(marker))
+    {
+        return Some("context_window_exceeded");
+    }
+    if message.contains("invalid api key")
+        || message.contains("incorrect api key")
+        || message.contains("authentication")
+    {
+        return Some("invalid_credential");
+    }
+    if message.contains("insufficient_quota")
+        || message.contains("insufficient balance")
+        || message.contains("quota")
+    {
+        return Some("insufficient_quota");
+    }
+    if message.contains("rate limit") {
+        return Some("rate_limited");
+    }
+    if message.contains("model_not_found")
+        || message.contains("does not exist")
+        || message.contains("no such model")
+    {
+        return Some("model_not_found");
+    }
+    None
+}
+
+/// Size of the JSON request body the caller sent, in bytes.
+///
+/// Only computed on a provider rejection (one extra serialization per failed
+/// request), where the prompt size is the fact that explains a context-window
+/// refusal.
+fn request_body_bytes(invocation: &Invocation) -> usize {
+    match &invocation.request.body {
+        InvocationBody::Empty => 0,
+        InvocationBody::Bytes(bytes) => bytes.len(),
+        InvocationBody::Json(value) => serde_json::to_vec(value)
+            .map(|bytes| bytes.len())
+            .unwrap_or_default(),
+    }
+}
+
+/// Completion budget the caller requested (`max_tokens` for the OpenAI and
+/// Anthropic faces, `max_completion_tokens`/`max_output_tokens` for the newer
+/// ones). Logged next to `request_bytes` because prompt + completion is exactly
+/// the sum a context-window limit is enforced on.
+fn requested_max_tokens(invocation: &Invocation) -> Option<i64> {
+    const KEYS: &[&str] = &["max_tokens", "max_completion_tokens", "max_output_tokens"];
+    let pick = |value: &serde_json::Value| {
+        KEYS.iter()
+            .find_map(|key| value.get(*key).and_then(serde_json::Value::as_i64))
+    };
+    match &invocation.request.body {
+        InvocationBody::Empty => None,
+        InvocationBody::Json(value) => pick(value),
+        InvocationBody::Bytes(bytes) => serde_json::from_slice::<serde_json::Value>(bytes)
+            .ok()
+            .and_then(|value| pick(&value)),
+    }
 }
 
 fn provider_status_message(status_code: u16, retryable: bool) -> String {
@@ -710,5 +886,74 @@ fn ensure_dispatch_active(
         Err(tenant_lease_loss_error())
     } else {
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn provider_4xx_body_bytes_yield_the_vendor_message() {
+        // The dispatcher stores every non-2xx body as raw bytes; reading only
+        // `body` is what made the vendor sentence unreachable.
+        let response = InvocationDispatchResponse::bytes(
+            400,
+            br#"{"type":"error","error":{"type":"invalid_request_error","message":"This model's maximum context length is 1048576 tokens."}}"#
+                .to_vec(),
+            Some("application/json".to_owned()),
+        );
+
+        assert_eq!(
+            upstream_error_message(&response).as_deref(),
+            Some("This model's maximum context length is 1048576 tokens."),
+        );
+    }
+
+    #[test]
+    fn structured_body_prefers_the_error_message() {
+        let response = InvocationDispatchResponse::json(
+            400,
+            serde_json::json!({"error": {"message": "messages[3].content must not be empty"}}),
+        );
+
+        assert_eq!(
+            upstream_error_message(&response).as_deref(),
+            Some("messages[3].content must not be empty"),
+        );
+    }
+
+    #[test]
+    fn unparseable_body_falls_back_to_raw_text() {
+        let response = InvocationDispatchResponse::bytes(
+            502,
+            b"upstream connect error or disconnect".to_vec(),
+            None,
+        );
+
+        assert_eq!(
+            upstream_error_message(&response).as_deref(),
+            Some("upstream connect error or disconnect"),
+        );
+    }
+
+    #[test]
+    fn context_window_overflow_is_a_stable_cause() {
+        assert_eq!(
+            provider_failure_cause(Some(
+                "This model's maximum context length is 1048576 tokens. However, you requested \
+                 1077301 tokens (684085 in the messages, 393216 in the completion)."
+            )),
+            Some("context_window_exceeded"),
+        );
+        assert_eq!(
+            provider_failure_cause(Some("context_length_exceeded")),
+            Some("context_window_exceeded"),
+        );
+        assert_eq!(
+            provider_failure_cause(Some("invalid_request_error: field required")),
+            None,
+        );
+        assert_eq!(provider_failure_cause(None), None);
     }
 }

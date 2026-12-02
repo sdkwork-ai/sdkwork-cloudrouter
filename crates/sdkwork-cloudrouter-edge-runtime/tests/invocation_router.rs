@@ -248,6 +248,27 @@ impl InvocationDispatcher for ProviderErrorDispatcher {
     }
 }
 
+/// Answers a non-2xx provider response the way the production HTTP dispatcher
+/// does: as raw bytes, never as a parsed `body`.
+#[derive(Debug, Default)]
+struct RawBytesProviderErrorDispatcher;
+impl InvocationDispatcher for RawBytesProviderErrorDispatcher {
+    fn dispatch<'a>(
+        &'a self,
+        _invocation: &'a Invocation,
+        _account: &'a InvocationAccount,
+    ) -> InvocationDispatcherFuture<'a> {
+        Box::pin(async move {
+            Ok(InvocationDispatchResponse::bytes(
+                400,
+                br#"{"type":"error","error":{"type":"invalid_request_error","message":"This model's maximum context length is 1048576 tokens. However, you requested 1077301 tokens (684085 in the messages, 393216 in the completion). Please reduce the length of the messages or completion."}}"#
+                    .to_vec(),
+                Some("application/json".to_owned()),
+            ))
+        })
+    }
+}
+
 #[derive(Debug)]
 struct MapSecretResolver {
     secrets: HashMap<String, String>,
@@ -1277,6 +1298,84 @@ async fn invocation_router_returns_provider_error_response_without_usage_settlem
     assert_eq!(
         Some("invalid_request_error"),
         traces[0].error_type.as_deref()
+    );
+}
+
+/// Production regression (2026-12-02): a streaming `/anthropic/v1/messages`
+/// call was rejected by DeepSeek with
+/// `This model's maximum context length is 1048576 tokens ... you requested
+/// 1077301 tokens (684085 in the messages, 393216 in the completion)`.
+///
+/// The production dispatcher stores a non-2xx provider body as raw
+/// `body_bytes`, so the telemetry interceptor read `body = None`, overwrote the
+/// captured reason with `None`, and `attach_route_failure_headers` fell back to
+/// the `upstream invocation failed` placeholder. The caller therefore could not
+/// classify the rejection as a context overflow — the one failure an agent can
+/// recover from by compacting — and the gateway log named only the status.
+#[tokio::test]
+async fn invocation_router_provider_400_body_bytes_carry_the_vendor_reason() {
+    let hasher = hasher();
+    let key_hash = hasher.hash_secret("sk-live-secret").unwrap();
+    let usage_recorder = Arc::new(RecordingUsageRecorder::default());
+    let router = sdkwork_cloudrouter_edge_runtime::invocation_router_with_full_pipeline(
+        Arc::new(catalog_with_hashed_api_key(&key_hash)),
+        hasher,
+        Arc::new(RawBytesProviderErrorDispatcher),
+        Some(secret_resolver()),
+        None,
+        Some(usage_recorder.clone()),
+    );
+
+    let response = router
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/v1/chat/completions")
+                .header("authorization", "Bearer sk-live-secret")
+                .header("content-type", "application/json")
+                .header("x-request-id", "req-provider-context-overflow")
+                .body(Body::from(
+                    r#"{"model":"gpt-4o-mini","max_tokens":393216,"stream":true,"messages":[{"role":"user","content":"ping"}]}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(StatusCode::BAD_REQUEST, response.status());
+    let stage = response
+        .headers()
+        .get("x-sdkwork-route-stage")
+        .and_then(|value| value.to_str().ok())
+        .unwrap_or_default()
+        .to_owned();
+    let reason = response
+        .headers()
+        .get("x-sdkwork-route-reason")
+        .and_then(|value| value.to_str().ok())
+        .unwrap_or_default()
+        .to_owned();
+    assert_eq!("provider_http_400", stage);
+    assert!(
+        reason.contains("maximum context length"),
+        "the vendor sentence must reach x-sdkwork-route-reason, got {reason:?}"
+    );
+    assert_ne!(
+        "upstream invocation failed", reason,
+        "the generic placeholder must not replace a vendor-authored reason"
+    );
+
+    let traces = usage_recorder.traces();
+    assert_eq!(1, traces.len());
+    assert_eq!(Some(400), traces[0].http_status);
+    assert_eq!(
+        Some("provider_http_400"),
+        traces[0].provider_error_code.as_deref()
+    );
+    let recorded_reason = traces[0].error_message_masked.as_deref().unwrap_or_default();
+    assert!(
+        recorded_reason.contains("maximum context length"),
+        "the request trace must keep the vendor reason, got {recorded_reason:?}"
     );
 }
 
