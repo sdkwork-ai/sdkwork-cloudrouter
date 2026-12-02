@@ -2355,9 +2355,122 @@ export function handleCloudRouterSdkSessionAuthError(error: unknown): boolean {
   return handleSdkworkSessionAuthUnauthorizedError(error, resolveCloudRouterSessionAuthHandlerOptions());
 }
 
+/**
+ * Platform problem code the gateway returns when a well-formed token pair could
+ * not be resolved to its IAM session.
+ *
+ * `40103` is "invalid or expired IAM session". The resolver also answers it
+ * transiently for a freshly created session whose lazy authorization-snapshot
+ * refresh lost a race to a concurrent request of the same session, so a retry
+ * with the same pair resolves it. Any other auth code (a wrong password, a
+ * revoked session) must keep the existing single-attempt behavior.
+ */
+const TRANSIENT_SESSION_RESOLUTION_CODES = new Set(['40103']);
+
+function readSessionAuthProblemCode(error: unknown): string {
+  if (typeof error !== 'object' || error === null) {
+    return '';
+  }
+  const problem = (error as { problem?: unknown }).problem;
+  if (typeof problem !== 'object' || problem === null) {
+    return '';
+  }
+  const code = (problem as { code?: unknown }).code;
+  if (typeof code === 'number' && Number.isFinite(code)) {
+    return String(Math.trunc(code));
+  }
+  return typeof code === 'string' ? code.trim() : '';
+}
+
+/**
+ * Whether the request must not participate in session reuse.
+ *
+ * Credential-entry, anonymous and access-token-only calls do not carry a user
+ * session, so a rejection is never a transient session-resolution failure.
+ */
+function isCredentialEntryRequest(options: unknown): boolean {
+  if (typeof options !== 'object' || options === null) {
+    return false;
+  }
+  const record = options as Record<string, unknown>;
+  return record.skipAuth === true
+    || record.accessTokenOnly === true
+    || record.credentialEntryBootstrap === true;
+}
+
+/**
+ * Whether a rejection may be retried once with the same credentials.
+ *
+ * A 401 is produced before the route handler runs, so the retry cannot replay a
+ * command's side effects. Only the platform session-resolution code is retried:
+ * every other authentication failure keeps its single-attempt semantics.
+ */
+export function isTransientSessionAuthRejection(error: unknown, options: unknown): boolean {
+  if (isCredentialEntryRequest(options)) {
+    return false;
+  }
+  if (!isCloudRouterSdkSessionAuthError(error)) {
+    return false;
+  }
+  return TRANSIENT_SESSION_RESOLUTION_CODES.has(readSessionAuthProblemCode(error));
+}
+
+function hasRetryableUserSession(): boolean {
+  const stored = loadStoredAppSessionToken();
+  return Boolean(stored?.authToken && stored?.accessToken);
+}
+
+const SESSION_AUTH_RETRY_MARKER = Symbol.for('sdkwork.cloudrouter.sessionAuthRetryBoundary');
+
+/**
+ * Retries a transient session-resolution rejection once with the current
+ * credentials before the shared boundary clears the session.
+ *
+ * A client fires its first authenticated batch in parallel right after login.
+ * When the gateway transiently rejects one member of that batch, retrying it
+ * keeps the freshly created session instead of routing the user back to the
+ * login page; a genuinely invalid session rejects the retry too and still takes
+ * the existing clear-and-redirect path.
+ */
+export function attachCloudRouterSdkSessionAuthRetryBoundary<
+  TClient extends CloudRouterSdkClientWithHttp,
+>(client: TClient): TClient {
+  interface RetryHttp {
+    request<TResponse>(path: string, options?: unknown): Promise<TResponse>;
+    [SESSION_AUTH_RETRY_MARKER]?: boolean;
+  }
+
+  const http = client.http as RetryHttp | undefined;
+  if (!http || typeof http.request !== 'function' || http[SESSION_AUTH_RETRY_MARKER]) {
+    return client;
+  }
+
+  const originalRequest = http.request.bind(http);
+  http.request = async <TResponse>(path: string, options?: unknown): Promise<TResponse> => {
+    try {
+      return await originalRequest<TResponse>(path, options);
+    } catch (error) {
+      if (!hasRetryableUserSession() || !isTransientSessionAuthRejection(error, options)) {
+        throw error;
+      }
+      return originalRequest<TResponse>(path, options);
+    }
+  };
+  Object.defineProperty(http, SESSION_AUTH_RETRY_MARKER, {
+    configurable: false,
+    enumerable: false,
+    value: true,
+  });
+  return client;
+}
+
 function attachCloudRouterSdkSessionAuthBoundary<TClient extends CloudRouterSdkClientWithHttp>(client: TClient): TClient {
+  // The retry layer sits inside the session-auth boundary: a transient
+  // rejection is retried first, and only an unrecovered one reaches the shared
+  // clear-and-redirect handler.
+  const withRetry = attachCloudRouterSdkSessionAuthRetryBoundary(client);
   const withAuth = attachSdkworkSdkSessionAuthBoundary(
-    client as unknown as SdkworkSdkClientWithHttp,
+    withRetry as unknown as SdkworkSdkClientWithHttp,
     resolveCloudRouterSessionAuthHandlerOptions(),
   ) as unknown as TClient;
   // Locale propagation composes with the auth boundary on the same HTTP
