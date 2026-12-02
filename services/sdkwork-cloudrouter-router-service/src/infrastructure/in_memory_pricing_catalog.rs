@@ -4,7 +4,7 @@ use crate::domain::{
     ModelVendorDefinition, PriceSide, PricingPlan, QuotaPolicy, ResolveModelMappingContext,
     UpstreamAccountGroup, UpstreamAccountGroupMetricSnapshot, UpstreamAccountRoute,
 };
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 
 use crate::ports::{
@@ -45,6 +45,10 @@ pub struct InMemoryPricingCatalog {
     supplier_type_by_code: HashMap<String, String>,
     default_regions_by_key: HashMap<(i64, i64, String), String>,
     upstream_route_gate_diagnosis: Option<UpstreamRouteGateDiagnosis>,
+    /// Accounts that answer with the vendor-aligned mock profile. Kept beside
+    /// the routes so callability checks can treat them like credentialed
+    /// accounts without teaching `UpstreamAccountRoute` about the mock.
+    mock_account_ids: BTreeSet<i64>,
 }
 
 impl InMemoryPricingCatalog {
@@ -64,6 +68,11 @@ impl InMemoryPricingCatalog {
         self.upstream_account_routes
             .retain(|existing| !same_upstream_account_route_identity(existing, &route));
         self.upstream_account_routes.push(route);
+    }
+
+    /// Marks an account as mock-enabled for callability checks.
+    pub fn add_mock_account(&mut self, account_id: i64) {
+        self.mock_account_ids.insert(account_id);
     }
 
     pub fn add_model_mapping(&mut self, rule: ModelMappingRule) {
@@ -431,6 +440,10 @@ impl PricingCatalog for InMemoryPricingCatalog {
 impl UpstreamAccountRouteCatalog for InMemoryPricingCatalog {
     fn shared_upstream_account_routes(&self) -> Arc<[UpstreamAccountRoute]> {
         self.upstream_account_routes.clone().into()
+    }
+
+    fn account_mock_enabled(&self, account_id: i64) -> bool {
+        self.mock_account_ids.contains(&account_id)
     }
 
     fn list_session_account_groups(&self) -> Vec<crate::domain::SessionAccountGroup> {

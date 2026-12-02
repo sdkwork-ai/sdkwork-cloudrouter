@@ -681,7 +681,10 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
         // 在允许/供应范围内”。
         if let Some(requested_model) = query.requested_model.as_deref() {
             let catalog_key = query.pricing_catalog_key.as_deref();
-            if let Some(access) = self.catalog.account_group_model_access(query.context.group_id) {
+            if let Some(access) = self
+                .catalog
+                .account_group_model_access(query.context.group_id)
+            {
                 let vendor_code = catalog_key
                     .and_then(|key| self.catalog.find_model(key))
                     .map(|model| model.vendor_code);
@@ -1134,6 +1137,11 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
     }
 
     fn route_is_callable(&self, route: &ModelUpstreamRoute) -> bool {
+        if self.catalog.account_mock_enabled(route.account_id) {
+            // A mock account never dials the vendor; the project's callability
+            // gate must not reject it for missing transport configuration.
+            return true;
+        }
         has_text(route.base_url.as_deref())
             && (has_text(route.secret_ref.as_deref())
                 || !route.auth_profile.default_headers.is_empty())
@@ -1540,6 +1548,13 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
     }
 
     fn account_route_is_callable(&self, route: &UpstreamAccountRoute) -> bool {
+        // A mock account answers inside the gateway, so the vendor host and
+        // credential are never dialled. Requiring either would make an
+        // admin-created mock-only account unroutable while the seeded accounts
+        // (which carry placeholder credentials) worked by accident.
+        if self.catalog.account_mock_enabled(route.account_id) {
+            return route.is_account_healthy();
+        }
         has_text(route.base_url.as_deref())
             && (has_text(route.secret_ref.as_deref())
                 || !route.auth_profile.default_headers.is_empty())
@@ -3063,12 +3078,20 @@ mod model_access_spellings_tests {
     fn support_scope_checks_declared_vendor_and_model() {
         let mut catalog = InMemoryPricingCatalog::default();
         catalog.add_model(AiModel::new("gpt-4o", "GPT-4o", "openai", vec!["chat"]));
-        catalog.add_model(AiModel::new("gpt-4o-mini", "GPT-4o mini", "openai", vec!["chat"]));
+        catalog.add_model(AiModel::new(
+            "gpt-4o-mini",
+            "GPT-4o mini",
+            "openai",
+            vec!["chat"],
+        ));
         catalog.set_account_group_support_scope(
             10,
             AccountGroupSupportScope::new(
                 &[],
-                vec![SupportedModelEntry::new("openai", vec!["gpt-4o".to_owned()])],
+                vec![SupportedModelEntry::new(
+                    "openai",
+                    vec!["gpt-4o".to_owned()],
+                )],
             ),
         );
         assert_eq!(
@@ -3107,10 +3130,7 @@ mod model_access_spellings_tests {
             )
         );
         // 未声明任何范围时永远放行。
-        catalog.set_account_group_support_scope(
-            10,
-            AccountGroupSupportScope::unconstrained(),
-        );
+        catalog.set_account_group_support_scope(10, AccountGroupSupportScope::unconstrained());
         assert_eq!(
             None,
             account_group_support_rejection(

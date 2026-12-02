@@ -374,3 +374,255 @@ fn an_unknown_supplier_still_resolves_an_unambiguous_stripped_path() {
         "an unambiguous stripped path must still match"
     );
 }
+
+fn response_body(engine: &MockVendorEngine, method: &str, path: &str, supplier: &str) -> Value {
+    let response = engine.respond(&MockRequest::new(method, path).with_account(supplier, 1));
+    assert!(response.matched, "{method} {path} must be mockable");
+    response.body.unwrap_or(Value::Null)
+}
+
+#[test]
+fn successful_media_bodies_do_not_report_a_business_failure() {
+    let engine = engine();
+    // Kling/Ark carry a nullable `error` object in the contract; a schema-faithful
+    // success body must leave it null, otherwise the media billing path waives
+    // the charge as a provider business failure.
+    for (path, supplier) in [
+        ("/kling/v1/videos/generations/task_1", "kling"),
+        (
+            "/bytedance/api/v3/contents/generations/tasks/task_1",
+            "bytedance",
+        ),
+    ] {
+        let body = response_body(&engine, "GET", path, supplier);
+        assert!(
+            body.get("error").is_none_or(Value::is_null),
+            "{supplier} success body must not carry an error: {body}"
+        );
+    }
+    // PixVerse reports success through numeric codes: ErrCode 0 + Resp.status 1.
+    let pixverse = response_body(
+        &engine,
+        "GET",
+        "/pixverse/openapi/v2/video/result/video_1",
+        "pixverse",
+    );
+    assert_eq!(Some(0), pixverse.get("ErrCode").and_then(Value::as_i64));
+    assert!(
+        pixverse.get("Error").is_none_or(Value::is_null),
+        "PixVerse success must not carry the error envelope: {pixverse}"
+    );
+    assert_eq!(
+        Some(1),
+        pixverse.pointer("/Resp/status").and_then(Value::as_i64)
+    );
+    // MiniMax success code lives in base_resp.
+    let minimax = response_body(
+        &engine,
+        "GET",
+        "/minimax/v1/query/video_generation",
+        "minimax",
+    );
+    assert_eq!(
+        Some(0),
+        minimax
+            .pointer("/base_resp/status_code")
+            .and_then(Value::as_i64)
+    );
+}
+
+#[test]
+fn async_terminal_statuses_match_the_gateway_reconciler() {
+    let engine = engine();
+    for (method, path, supplier, field, expected) in [
+        (
+            "GET",
+            "/v1/batches/batch_1",
+            "openai",
+            "status",
+            "completed",
+        ),
+        (
+            "GET",
+            "/v1/responses/response_1",
+            "openai",
+            "status",
+            "completed",
+        ),
+        (
+            "GET",
+            "/v1/threads/thread_1/runs/run_1",
+            "openai",
+            "status",
+            "completed",
+        ),
+        (
+            "GET",
+            "/v1/vector_stores/store_1/file_batches/batch_1",
+            "openai",
+            "status",
+            "completed",
+        ),
+        (
+            "GET",
+            "/anthropic/v1/messages/batches/batch_1",
+            "anthropic",
+            "processing_status",
+            "ended",
+        ),
+        (
+            "GET",
+            "/kling/v1/videos/generations/task_1",
+            "kling",
+            "status",
+            "succeed",
+        ),
+        (
+            "GET",
+            "/vidu/ent/v2/tasks/task_1/creations",
+            "vidu",
+            "state",
+            "success",
+        ),
+        (
+            "GET",
+            "/runway/v1/tasks/task_1",
+            "runway",
+            "status",
+            "SUCCEEDED",
+        ),
+        (
+            "GET",
+            "/luma_ai/dream-machine/v1/generations/generation_1",
+            "luma_ai",
+            "state",
+            "completed",
+        ),
+        (
+            "GET",
+            "/minimax/v1/query/video_generation",
+            "minimax",
+            "status",
+            "Success",
+        ),
+        (
+            "GET",
+            "/volcengine/api/v3/contents/generations/tasks/task_1",
+            "volcengine",
+            "status",
+            "succeeded",
+        ),
+    ] {
+        let body = response_body(&engine, method, path, supplier);
+        assert_eq!(
+            Some(expected),
+            body.get(field).and_then(Value::as_str),
+            "{method} {path} is not terminal for the gateway reconciler: {body}"
+        );
+    }
+    // Anthropic hands the reconciler a result file to download.
+    let batch = response_body(
+        &engine,
+        "GET",
+        "/anthropic/v1/messages/batches/batch_1",
+        "anthropic",
+    );
+    let results_url = batch
+        .get("results_url")
+        .and_then(Value::as_str)
+        .expect("completed Anthropic batch must carry results_url");
+    assert!(
+        results_url.contains("/v1/files/mock_results_"),
+        "results_url must point at the mock result file: {results_url}"
+    );
+    // OpenAI batches must name the file whose rows settle the batch.
+    let batch = response_body(&engine, "GET", "/v1/batches/batch_1", "openai");
+    assert!(
+        batch
+            .get("output_file_id")
+            .and_then(Value::as_str)
+            .is_some_and(|id| id.starts_with("mock_output_file_id_")),
+        "completed OpenAI batch must carry a mock output file id: {batch}"
+    );
+}
+
+#[test]
+fn batch_result_files_are_billable_usage_rows() {
+    let engine = engine();
+    // The model is captured from the account's last request, because a batch
+    // create body itself carries no model to price the result rows against.
+    let chat = json!({"model": "openai/gpt-4o-mini", "messages": []});
+    let _ = engine.respond(
+        &MockRequest::new("POST", "/v1/chat/completions")
+            .with_body(&chat)
+            .with_account("openai", 1),
+    );
+
+    let response = engine.respond(
+        &MockRequest::new("GET", "/v1/files/mock_output_file_id_test/content")
+            .with_account("openai", 1),
+    );
+    let bytes = response.body_bytes.expect("batch result bytes");
+    let text = String::from_utf8(bytes).expect("batch result is UTF-8 JSONL");
+    let line: Value = serde_json::from_str(text.trim()).expect("batch result line is JSON");
+    assert_eq!(
+        Some("openai/gpt-4o-mini"),
+        line.pointer("/response/body/model").and_then(Value::as_str)
+    );
+    assert_eq!(
+        Some(32),
+        line.pointer("/response/body/usage/prompt_tokens")
+            .and_then(Value::as_i64)
+    );
+    assert_eq!(
+        Some("chat.completion"),
+        line.pointer("/response/body/object")
+            .and_then(Value::as_str)
+    );
+
+    let response = engine.respond(
+        &MockRequest::new("GET", "/v1/files/mock_results_0000000000000001/content")
+            .with_account("anthropic", 2),
+    );
+    let bytes = response.body_bytes.expect("anthropic result bytes");
+    let text = String::from_utf8(bytes).expect("anthropic result is UTF-8 JSONL");
+    let line: Value = serde_json::from_str(text.trim()).expect("result line is JSON");
+    assert_eq!(
+        Some("succeeded"),
+        line.pointer("/result/type").and_then(Value::as_str)
+    );
+    assert_eq!(
+        Some(32),
+        line.pointer("/result/message/usage/input_tokens")
+            .and_then(Value::as_i64)
+    );
+}
+
+#[test]
+fn plain_file_downloads_stay_opaque_bytes() {
+    let engine = engine();
+    let response = engine
+        .respond(&MockRequest::new("GET", "/v1/files/file_abc/content").with_account("openai", 1));
+    let bytes = response.body_bytes.expect("plain file bytes");
+    assert_eq!(
+        "SDKWORK-MOCK-VENDOR-BINARY".as_bytes(),
+        bytes.as_slice(),
+        "a non-batch file must not be turned into JSONL"
+    );
+}
+
+#[test]
+fn vector_store_file_rows_carry_billable_bytes() {
+    let engine = engine();
+    let body = response_body(
+        &engine,
+        "GET",
+        "/v1/vector_stores/store_1/file_batches/batch_1/files",
+        "openai",
+    );
+    let bytes = body
+        .pointer("/data/0/usage_bytes")
+        .and_then(Value::as_i64)
+        .expect("vector store file row carries usage_bytes");
+    assert!(bytes > 0, "storage reconciliation must see a billable size");
+}

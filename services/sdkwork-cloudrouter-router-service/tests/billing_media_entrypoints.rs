@@ -17,10 +17,11 @@
 
 use axum::http::Method;
 use sdkwork_cloudrouter_router_service::application::{
-    AccountBillingMode, AuthenticatedApiKeyContext, BillingPolicyInterceptor, Invocation,
-    InvocationAccount, InvocationBody, InvocationClassificationRequest, InvocationDispatch,
-    InvocationInterceptor, InvocationRequest, InvocationResourceClassifier, InvocationSubject,
-    OpenAiResourceClassifier, ProviderNativeResourceClassifier, UsageExtractionInterceptor,
+    media_completion_billing, AccountBillingMode, AuthenticatedApiKeyContext,
+    BillingPolicyInterceptor, Invocation, InvocationAccount, InvocationBody,
+    InvocationClassificationRequest, InvocationDispatch, InvocationInterceptor, InvocationRequest,
+    InvocationResourceClassifier, InvocationSubject, OpenAiResourceClassifier,
+    ProviderNativeResourceClassifier, UsageExtractionInterceptor,
 };
 use sdkwork_cloudrouter_router_service::domain::ProviderAuthProfile;
 use serde_json::{json, Value};
@@ -467,4 +468,120 @@ async fn stt_without_any_reported_duration_floors_at_one_minute() {
         "1.000000000000", line.quantity.billable_quantity,
         "分钟档的兜底是 1 分钟"
     );
+}
+
+/// The mock vendor's poll bodies must still settle media usage through the real
+/// completion path.
+///
+/// This is the regression that a schema-faithful mock can miss: the sampled body
+/// carries a nullable `error` object and vendor error codes as `1`, which the
+/// media billing path treats as a provider business failure and waives. It also
+/// proves the produced duration fields survive into the quantity.
+#[tokio::test]
+async fn mock_vendor_media_poll_bodies_still_bill_the_completed_job() {
+    let engine = sdkwork_cloudrouter_mock_vendor::MockVendorEngine::from_embedded()
+        .expect("embedded mock catalog");
+    for (supplier, create_path, poll_path, request, expected_minimum) in [
+        (
+            "kling",
+            "/kling/v1/videos/generations",
+            "/kling/v1/videos/generations/task_1",
+            json!({"model": "kling-v2", "prompt": "a cat", "duration": 5}),
+            5,
+        ),
+        (
+            "vidu",
+            "/vidu/ent/v2/text2video",
+            "/vidu/ent/v2/tasks/task_1/creations",
+            json!({"model": "vidu2", "prompt": "a cat", "duration": 5}),
+            5,
+        ),
+        (
+            "runway",
+            "/runway/v1/text_to_video",
+            "/runway/v1/tasks/task_1",
+            json!({"model": "gen4", "prompt": "a cat", "duration": 5}),
+            5,
+        ),
+        (
+            "luma_ai",
+            "/luma_ai/dream-machine/v1/generations",
+            "/luma_ai/dream-machine/v1/generations/gen_1",
+            json!({"model": "ray-2", "prompt": "a cat", "duration": 5}),
+            5,
+        ),
+        (
+            "pixverse",
+            "/pixverse/openapi/v2/video/text/generate",
+            "/pixverse/openapi/v2/video/result/video_1",
+            json!({"model": "v3", "prompt": "a cat", "duration": 5}),
+            5,
+        ),
+        (
+            "minimax",
+            "/minimax/v1/video_generation",
+            "/minimax/v1/query/video_generation",
+            json!({"model": "video-01", "prompt": "a cat", "duration": 6}),
+            6,
+        ),
+        (
+            "bytedance",
+            "/bytedance/api/v3/contents/generations/tasks",
+            "/bytedance/api/v3/contents/generations/tasks/task_1",
+            json!({"model": "doubao-seedance", "content": [], "duration": 5}),
+            5,
+        ),
+        (
+            "volcengine",
+            "/volcengine/api/v3/contents/generations/tasks",
+            "/volcengine/api/v3/contents/generations/tasks/task_1",
+            json!({"model": "doubao-seedance", "content": [], "duration": 5}),
+            5,
+        ),
+    ] {
+        let poll_body = engine
+            .respond(
+                &sdkwork_cloudrouter_mock_vendor::MockRequest::new("GET", poll_path)
+                    .with_account(supplier, 3001),
+            )
+            .body
+            .unwrap_or_else(|| panic!("{poll_path} must produce a mock poll body"));
+        let mut invocation = entrypoint(Method::POST, create_path, request).await;
+        invocation.billing = media_completion_billing(&invocation)
+            .unwrap_or_else(|| panic!("{create_path} must declare a media completion meter"));
+        invocation.dispatch = InvocationDispatch::json_response(200, poll_body);
+        UsageExtractionInterceptor
+            .after(&mut invocation)
+            .await
+            .unwrap_or_else(|error| {
+                panic!("{create_path} mock completion extraction failed: {error}")
+            });
+        assert_eq!(
+            1,
+            invocation.usage.lines.len(),
+            "{create_path} mock completion must settle exactly one line, got {:?}",
+            invocation
+                .usage
+                .lines
+                .iter()
+                .map(|line| format!("{}={}", line.meter.code(), line.quantity.billable_quantity))
+                .collect::<Vec<_>>()
+        );
+        let line = &invocation.usage.lines[0];
+        let quantity: f64 = line
+            .quantity
+            .billable_quantity
+            .parse()
+            .expect("billable quantity is numeric");
+        assert!(
+            quantity >= 1.0,
+            "{create_path} mock completion must bill at least one unit, got {quantity}"
+        );
+        if line.meter.code().ends_with("_second") {
+            assert!(
+                quantity >= expected_minimum as f64,
+                "{create_path} mock completion billed {quantity}, expected at least {expected_minimum}"
+            );
+        }
+    }
 }

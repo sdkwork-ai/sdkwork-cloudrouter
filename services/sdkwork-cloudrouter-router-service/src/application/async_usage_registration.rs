@@ -1090,4 +1090,135 @@ mod tests {
                 .and_then(|value| value.as_str())
         );
     }
+
+    /// Every async-capable create the open-api contract publishes must be
+    /// registrable from the mock vendor body alone. This is the seam where a
+    /// schema-faithful mock can still fail the real flow: the create answer has
+    /// to carry the id under the vendor-specific pointer the registrar reads.
+    #[tokio::test]
+    async fn mock_create_responses_register_every_async_kind() {
+        let engine = sdkwork_cloudrouter_mock_vendor::MockVendorEngine::from_embedded()
+            .expect("embedded mock catalog");
+        for (path, api_code, supplier, request_body, poll_prefix) in [
+            (
+                "/v1/batches",
+                "openai.batches",
+                "openai",
+                serde_json::json!({"input_file_id": "file_1", "endpoint": "/v1/chat/completions"}),
+                "/v1/batches/",
+            ),
+            (
+                "/v1/responses",
+                "openai.responses",
+                "openai",
+                serde_json::json!({"model": "gpt-4o-mini", "background": true, "input": "hi"}),
+                "/v1/responses/",
+            ),
+            (
+                "/v1/threads/runs",
+                "openai.threads",
+                "openai",
+                serde_json::json!({"assistant_id": "asst_1"}),
+                "/v1/threads/",
+            ),
+            (
+                "/v1/messages/batches",
+                "anthropic.batches",
+                "anthropic",
+                serde_json::json!({"requests": []}),
+                "/anthropic/v1/messages/batches/",
+            ),
+            (
+                "/v1/videos/generations",
+                "kling.text_to_video",
+                "kling",
+                serde_json::json!({"model": "kling-v2", "prompt": "a cat"}),
+                "/v1/videos/generations/",
+            ),
+            (
+                "/ent/v2/text2video",
+                "vidu.text_to_video",
+                "vidu",
+                serde_json::json!({"model": "vidu2.0", "prompt": "a cat"}),
+                "/ent/v2/tasks/",
+            ),
+            (
+                "/v1/text_to_video",
+                "runway.text_to_video",
+                "runway",
+                serde_json::json!({"model": "gen4", "prompt": "a cat"}),
+                "/v1/tasks/",
+            ),
+            (
+                "/dream-machine/v1/generations",
+                "luma_ai.video_generation",
+                "luma_ai",
+                serde_json::json!({"model": "ray-2", "prompt": "a cat"}),
+                "/dream-machine/v1/generations/",
+            ),
+            (
+                "/openapi/v2/video/text/generate",
+                "pixverse.video_generation",
+                "pixverse",
+                serde_json::json!({"model": "v3", "prompt": "a cat"}),
+                "/openapi/v2/video/result/",
+            ),
+            (
+                "/v1/video_generation",
+                "minimax.video_generation",
+                "minimax",
+                serde_json::json!({"model": "video-01", "prompt": "a cat"}),
+                "/v1/query/video_generation",
+            ),
+            (
+                "/api/v3/contents/generations/tasks",
+                "bytedance.video_generation",
+                "bytedance",
+                serde_json::json!({"model": "doubao-seedance", "content": []}),
+                "/api/v3/contents/generations/tasks/",
+            ),
+            (
+                "/v1/vector_stores/vs_1/file_batches",
+                "openai.vector_stores",
+                "openai",
+                serde_json::json!({"file_ids": ["file_1"]}),
+                "/v1/vector_stores/vs_1/file_batches/",
+            ),
+        ] {
+            let store = Arc::new(InMemoryAsyncUsageTaskStore::new());
+            let mut invocation = async_creation(path, api_code, request_body.clone());
+            let mock_body = engine
+                .respond(
+                    &sdkwork_cloudrouter_mock_vendor::MockRequest::new("POST", path)
+                        .with_body(&request_body)
+                        .with_account(supplier, 1),
+                )
+                .body
+                .expect("mock create body");
+            invocation.dispatch = InvocationDispatch::json_response(200, mock_body);
+
+            AsyncUsageRegistrationInterceptor::new(store.clone())
+                .after(&mut invocation)
+                .await
+                .unwrap_or_else(|error| {
+                    panic!("{api_code} create from the mock body must register: {error:?}")
+                });
+
+            let task = registered_task(&store).await;
+            assert!(
+                !task.upstream_id.trim().is_empty(),
+                "{api_code} must register a non-empty upstream id"
+            );
+            let poll_path = task
+                .metadata
+                .as_ref()
+                .and_then(|metadata| metadata.get("pollPath"))
+                .and_then(|value| value.as_str())
+                .unwrap_or_default();
+            assert!(
+                poll_path.starts_with(poll_prefix),
+                "{api_code} poll path {poll_path:?} must start with {poll_prefix:?}"
+            );
+        }
+    }
 }

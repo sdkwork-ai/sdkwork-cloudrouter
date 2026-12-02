@@ -73,6 +73,7 @@ serde_json.workspace = true
 tower.workspace = true
 tracing-subscriber.workspace = true
 sdkwork-cloudrouter-test-support.workspace = true
+sdkwork-cloudrouter-mock-vendor.workspace = true
 sdkwork_commerce_promotion_service.workspace = true
 
 [lints]

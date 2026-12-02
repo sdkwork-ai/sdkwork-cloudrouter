@@ -734,6 +734,265 @@ mod tests {
         );
     }
 
+    fn task_polling(kind: AsyncUsageTaskKind, path: &str) -> AsyncUsageTask {
+        let mut task = task(kind);
+        task.metadata = Some(serde_json::json!({
+            "pollPath": path,
+            "model": "openai/gpt-4o-mini"
+        }));
+        task
+    }
+
+    fn mock_body(method: &str, path: &str, supplier: &str) -> Value {
+        sdkwork_cloudrouter_mock_vendor::MockVendorEngine::from_embedded()
+            .expect("embedded mock catalog")
+            .respond(
+                &sdkwork_cloudrouter_mock_vendor::MockRequest::new(method, path)
+                    .with_account(supplier, 1),
+            )
+            .body
+            .unwrap_or(Value::Null)
+    }
+
+    /// The mock vendor's terminal bodies must be recognised by the exact status
+    /// vocabulary the reconciler uses. A generic `succeeded` is not terminal for
+    /// OpenAI/Anthropic objects and would poll forever.
+    #[tokio::test]
+    async fn mock_poll_bodies_are_terminal_for_every_async_kind() {
+        for (kind, path) in [
+            (
+                AsyncUsageTaskKind::BackgroundResponse,
+                "/v1/responses/response_1",
+            ),
+            (
+                AsyncUsageTaskKind::ThreadRun,
+                "/v1/threads/thread_1/runs/run_1",
+            ),
+        ] {
+            let poll = interpret_poll(&task(kind), 200, Some(mock_body("GET", path, "openai")))
+                .expect("interpret mock poll");
+            assert!(
+                matches!(poll, AsyncUsagePoll::Completed { .. }),
+                "{path} must be terminal, got {poll:?}"
+            );
+        }
+
+        for (path, supplier) in [
+            ("/kling/v1/videos/generations/task_1", "kling"),
+            ("/vidu/ent/v2/tasks/task_1/creations", "vidu"),
+            ("/runway/v1/tasks/task_1", "runway"),
+            ("/luma_ai/dream-machine/v1/generations/gen_1", "luma_ai"),
+            ("/pixverse/openapi/v2/video/result/video_1", "pixverse"),
+            ("/minimax/v1/query/video_generation", "minimax"),
+            (
+                "/bytedance/api/v3/contents/generations/tasks/task_1",
+                "bytedance",
+            ),
+            (
+                "/volcengine/api/v3/contents/generations/tasks/task_1",
+                "volcengine",
+            ),
+        ] {
+            let poll = interpret_poll(
+                &task(AsyncUsageTaskKind::MediaTask),
+                200,
+                Some(mock_body("GET", path, supplier)),
+            )
+            .expect("interpret mock media poll");
+            assert!(
+                matches!(poll, AsyncUsagePoll::Completed { .. }),
+                "{path} must be terminal for its vendor status spelling, got {poll:?}"
+            );
+        }
+    }
+
+    /// A completed OpenAI batch is reconciled by downloading its result file.
+    /// The mock must therefore advertise a `completed` batch with an output file
+    /// whose JSONL rows the real parser can sum.
+    #[tokio::test]
+    async fn a_mock_openai_batch_reconciles_through_its_result_file() {
+        let engine = sdkwork_cloudrouter_mock_vendor::MockVendorEngine::from_embedded()
+            .expect("embedded mock catalog");
+        let chat = serde_json::json!({"model": "openai/gpt-4o-mini", "messages": []});
+        let _ = engine.respond(
+            &sdkwork_cloudrouter_mock_vendor::MockRequest::new("POST", "/v1/chat/completions")
+                .with_body(&chat)
+                .with_account("openai", 3001),
+        );
+        let batch = engine
+            .respond(
+                &sdkwork_cloudrouter_mock_vendor::MockRequest::new("GET", "/v1/batches/batch_1")
+                    .with_account("openai", 3001),
+            )
+            .body
+            .expect("mock batch body");
+        let output_file_id = batch["output_file_id"]
+            .as_str()
+            .expect("completed batch carries output_file_id")
+            .to_owned();
+        let content_path = format!("/v1/files/{output_file_id}/content");
+        let content = engine
+            .respond(
+                &sdkwork_cloudrouter_mock_vendor::MockRequest::new("GET", content_path.as_str())
+                    .with_account("openai", 3001),
+            )
+            .body_bytes
+            .expect("mock batch result bytes");
+
+        let transport = FakeTransport::sequence(vec![
+            AsyncPollResponse {
+                status_code: 200,
+                body: Some(batch),
+                body_bytes: None,
+            },
+            AsyncPollResponse {
+                status_code: 200,
+                body: None,
+                body_bytes: Some(content),
+            },
+        ]);
+        let executor = ProviderAsyncUsageExecutor::new(catalog(), transport);
+        let poll = executor
+            .poll(&task_polling(
+                AsyncUsageTaskKind::OpenAiBatch,
+                "/v1/batches/batch_1",
+            ))
+            .await
+            .expect("poll mock batch");
+        match poll {
+            AsyncUsagePoll::Completed { usage_snapshot, .. } => {
+                let row = &usage_snapshot["batchUsage"][0];
+                assert_eq!(
+                    Some("openai/gpt-4o-mini"),
+                    row.get("model").and_then(Value::as_str)
+                );
+                assert!(row.get("inputTokens").and_then(Value::as_i64).unwrap_or(0) > 0);
+            }
+            other => panic!("mock OpenAI batch must complete, got {other:?}"),
+        }
+    }
+
+    /// Anthropic batches end with `processing_status: ended` and a downloadable
+    /// results file; the mock must satisfy both.
+    #[tokio::test]
+    async fn a_mock_anthropic_batch_reconciles_through_its_result_file() {
+        let engine = sdkwork_cloudrouter_mock_vendor::MockVendorEngine::from_embedded()
+            .expect("embedded mock catalog");
+        let message = serde_json::json!({"model": "claude-3-5-sonnet-latest", "max_tokens": 16, "messages": []});
+        let _ = engine.respond(
+            &sdkwork_cloudrouter_mock_vendor::MockRequest::new("POST", "/v1/messages")
+                .with_body(&message)
+                .with_account("anthropic", 3001),
+        );
+        let batch = engine
+            .respond(
+                &sdkwork_cloudrouter_mock_vendor::MockRequest::new(
+                    "GET",
+                    "/anthropic/v1/messages/batches/batch_1",
+                )
+                .with_account("anthropic", 3001),
+            )
+            .body
+            .expect("mock Anthropic batch body");
+        let content = engine
+            .respond(
+                &sdkwork_cloudrouter_mock_vendor::MockRequest::new(
+                    "GET",
+                    "/v1/files/mock_results_0000000000000001/content",
+                )
+                .with_account("anthropic", 3001),
+            )
+            .body_bytes
+            .expect("mock Anthropic result bytes");
+
+        let transport = FakeTransport::sequence(vec![
+            AsyncPollResponse {
+                status_code: 200,
+                body: Some(batch),
+                body_bytes: None,
+            },
+            AsyncPollResponse {
+                status_code: 200,
+                body: None,
+                body_bytes: Some(content),
+            },
+        ]);
+        let executor = ProviderAsyncUsageExecutor::new(catalog(), transport);
+        let poll = executor
+            .poll(&task_polling(
+                AsyncUsageTaskKind::AnthropicBatch,
+                "/anthropic/v1/messages/batches/batch_1",
+            ))
+            .await
+            .expect("poll mock Anthropic batch");
+        match poll {
+            AsyncUsagePoll::Completed { usage_snapshot, .. } => {
+                let row = &usage_snapshot["batchUsage"][0];
+                assert_eq!(
+                    Some("claude-3-5-sonnet-latest"),
+                    row.get("model").and_then(Value::as_str)
+                );
+            }
+            other => panic!("mock Anthropic batch must complete, got {other:?}"),
+        }
+    }
+
+    /// Vector-store ingestion completes by reading the file list; the mock must
+    /// report `completed` and non-zero `usage_bytes` for the storage charge.
+    #[tokio::test]
+    async fn a_mock_vector_store_file_batch_settles_storage_bytes() {
+        let engine = sdkwork_cloudrouter_mock_vendor::MockVendorEngine::from_embedded()
+            .expect("embedded mock catalog");
+        let batch = engine
+            .respond(
+                &sdkwork_cloudrouter_mock_vendor::MockRequest::new(
+                    "GET",
+                    "/v1/vector_stores/vs_1/file_batches/batch_1",
+                )
+                .with_account("openai", 3001),
+            )
+            .body
+            .expect("mock file-batch body");
+        let files = engine
+            .respond(
+                &sdkwork_cloudrouter_mock_vendor::MockRequest::new(
+                    "GET",
+                    "/v1/vector_stores/vs_1/file_batches/batch_1/files",
+                )
+                .with_account("openai", 3001),
+            )
+            .body
+            .expect("mock file-batch file list");
+
+        let transport = FakeTransport::sequence(vec![
+            AsyncPollResponse {
+                status_code: 200,
+                body: Some(batch),
+                body_bytes: None,
+            },
+            AsyncPollResponse {
+                status_code: 200,
+                body: Some(files),
+                body_bytes: None,
+            },
+        ]);
+        let executor = ProviderAsyncUsageExecutor::new(catalog(), transport);
+        let poll = executor
+            .poll(&task_polling(
+                AsyncUsageTaskKind::OpenAiBatch,
+                "/v1/vector_stores/vs_1/file_batches/batch_1",
+            ))
+            .await
+            .expect("poll mock vector store file batch");
+        match poll {
+            AsyncUsagePoll::Completed { usage_snapshot, .. } => assert_eq!(
+                Some(1024),
+                usage_snapshot.get("storageBytes").and_then(Value::as_i64)
+            ),
+            other => panic!("mock file batch must complete, got {other:?}"),
+        }
+    }
+
     #[tokio::test]
     async fn running_states_stay_pending() {
         for status in ["queued", "in_progress", "cancelling", "requires_action"] {

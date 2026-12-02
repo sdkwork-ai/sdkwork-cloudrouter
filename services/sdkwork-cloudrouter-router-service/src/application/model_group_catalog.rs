@@ -62,7 +62,7 @@ impl ModelGroupRoutingIndex {
         let routes = catalog.list_upstream_account_routes();
         let mut callable_accounts: HashMap<i64, Vec<usize>> = HashMap::new();
         for (index, route) in routes.iter().enumerate() {
-            if !route_is_callable(route) {
+            if !route_is_callable_with_mock(route, catalog.account_mock_enabled(route.account_id)) {
                 continue;
             }
             for binding in &route.account_group_bindings {
@@ -283,11 +283,31 @@ pub fn account_route_is_callable_for_group(
     route: &UpstreamAccountRoute,
     account_group_id: i64,
 ) -> bool {
+    account_route_is_callable_for_group_with_mock(route, account_group_id, false)
+}
+
+/// Mock-aware variant of [`account_route_is_callable_for_group`].
+pub fn account_route_is_callable_for_group_with_mock(
+    route: &UpstreamAccountRoute,
+    account_group_id: i64,
+    mock_enabled: bool,
+) -> bool {
     route
         .account_group_bindings
         .iter()
         .any(|binding| binding.account_group_id == account_group_id)
-        && route_is_callable(route)
+        && route_is_callable_with_mock(route, mock_enabled)
+}
+
+/// Mock-aware callability: a mock account only has to be healthy, because the
+/// vendor host and credential are never dialled.
+pub fn route_is_callable_with_mock(route: &UpstreamAccountRoute, mock_enabled: bool) -> bool {
+    if mock_enabled {
+        // A mock account is answered locally; the vendor host and credential
+        // are never used. Only account health remains a routing gate.
+        return route.is_account_healthy();
+    }
+    route_is_callable(route)
 }
 
 /// Shared callability predicate: base URL + credential (or provider default
@@ -760,7 +780,13 @@ where
         .filter(|group| {
             let callable = routes
                 .iter()
-                .filter(|route| account_route_is_callable_for_group(route, group.group.id))
+                .filter(|route| {
+                    account_route_is_callable_for_group_with_mock(
+                        route,
+                        group.group.id,
+                        catalog.account_mock_enabled(route.account_id),
+                    )
+                })
                 .collect::<Vec<_>>();
             model_reachable_via_routes(catalog, model, &callable)
         })
@@ -1024,7 +1050,10 @@ mod tests {
             20,
             AccountGroupSupportScope::new(
                 &[],
-                vec![SupportedModelEntry::new("openai", vec!["gpt-4.1".to_owned()])],
+                vec![SupportedModelEntry::new(
+                    "openai",
+                    vec!["gpt-4.1".to_owned()],
+                )],
             ),
         );
         let model = AiModel::new("gpt-4o", "GPT-4o", "openai", vec!["chat"]);
@@ -1071,7 +1100,10 @@ mod tests {
             10,
             AccountGroupSupportScope::new(
                 &["openai"],
-                vec![SupportedModelEntry::new("openai", vec!["gpt-4o".to_owned()])],
+                vec![SupportedModelEntry::new(
+                    "openai",
+                    vec!["gpt-4o".to_owned()],
+                )],
             ),
         );
         let matched = AiModel::new("gpt-4o", "GPT-4o", "openai", vec!["chat"]);

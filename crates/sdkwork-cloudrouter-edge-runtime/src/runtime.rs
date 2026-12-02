@@ -99,11 +99,11 @@ use crate::call_chain::CallChainInterceptor;
 use crate::edge_server::EdgeInProcessUpstreams;
 use crate::internal_gateway_replay_store::RedisInternalGatewayReplayStore;
 use crate::invocation_sticky_store::InvocationStickyObjectRouteStore;
-use crate::MockAwareInvocationDispatcher;
 use crate::router;
 use crate::router_with_database_status_and_passthrough_placeholder;
 use crate::InvocationHttpDispatcher;
-use sdkwork_cloudrouter_mock_vendor::MockVendorEngine;
+use crate::MockAwareInvocationDispatcher;
+use sdkwork_cloudrouter_mock_vendor::{MockVendorEngine, MockVendorOptions};
 use sdkwork_cloudrouter_router_service::ports::InvocationDispatcher;
 
 type ApiKeyHasher = Arc<dyn ApiKeySecretHasher + Send + Sync>;
@@ -179,6 +179,29 @@ fn positive_runtime_i64(key: &str) -> Option<i64> {
     let value = std::env::var(key).ok()?;
     let value = value.trim().parse::<i64>().ok()?;
     (value > 0).then_some(value)
+}
+
+/// Mock runtime knobs that operators may override for batch reconciliation.
+///
+/// Batch result files must name a model the pricing catalog knows; the default
+/// matches the bundled OpenAI/Anthropic catalog, and a deployment that prices a
+/// different model can point the mock at it without a rebuild.
+fn mock_vendor_options_from_env() -> MockVendorOptions {
+    let mut options = MockVendorOptions::default();
+    if let Some(value) = non_empty_env("SDKWORK_CLOUDROUTER_MOCK_BATCH_MODEL") {
+        options.batch_model = value;
+    }
+    if let Some(value) = non_empty_env("SDKWORK_CLOUDROUTER_MOCK_ANTHROPIC_BATCH_MODEL") {
+        options.anthropic_batch_model = value;
+    }
+    options
+}
+
+fn non_empty_env(key: &str) -> Option<String> {
+    std::env::var(key)
+        .ok()
+        .map(|value| value.trim().to_owned())
+        .filter(|value| !value.is_empty())
 }
 
 struct InvocationRuntimeRoutesInput<'a, C> {
@@ -310,7 +333,7 @@ where
     let dispatcher: Arc<dyn InvocationDispatcher> = match MockVendorEngine::from_embedded() {
         Ok(engine) => Arc::new(MockAwareInvocationDispatcher::new(
             Arc::clone(&http_dispatcher),
-            Arc::new(engine),
+            Arc::new(engine.with_options(mock_vendor_options_from_env())),
         )),
         Err(error) => {
             tracing::error!(

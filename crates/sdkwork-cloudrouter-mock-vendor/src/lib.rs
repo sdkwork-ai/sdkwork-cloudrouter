@@ -33,6 +33,7 @@ mod engine;
 mod matcher;
 mod request;
 mod response;
+mod semantics;
 mod sse;
 
 pub use catalog::{MockCatalog, MockOperation};

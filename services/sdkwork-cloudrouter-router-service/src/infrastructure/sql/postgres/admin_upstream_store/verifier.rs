@@ -122,6 +122,9 @@ async fn verify_account(
     secret_codec: &(dyn UpstreamCredentialSecretCodec + Send + Sync),
     command: VerifyAdminUpstreamAccountCommand,
 ) -> Result<AdminUpstreamAccountVerificationItem, AdminUpstreamAccountVerificationError> {
+    if let Some(item) = mock_verification_item(pool, &command).await? {
+        return Ok(item);
+    }
     let target = load_verification_target(pool, &command).await?;
     ensure_openai_compatible_protocol(&target.protocol_code)?;
     let secret_context = UpstreamCredentialSecretContext::new(
@@ -168,6 +171,56 @@ async fn verify_account(
         .await
         .map_err(|_| AdminUpstreamAccountVerificationError::Internal)?;
     Ok(item)
+}
+
+/// A mock account has no vendor to verify against: the gateway answers its
+/// calls locally. Reporting the placeholder credential as a failed connection
+/// would send an operator chasing a vendor outage that cannot exist.
+async fn mock_verification_item(
+    pool: &PgPool,
+    command: &VerifyAdminUpstreamAccountCommand,
+) -> Result<Option<AdminUpstreamAccountVerificationItem>, AdminUpstreamAccountVerificationError> {
+    let row = sqlx::query(
+        r#"
+        SELECT account.supplier_code,
+               COALESCE(account.preferred_endpoint_id, 0) AS endpoint_id,
+               COALESCE((
+                   SELECT credential.id
+                   FROM ai_upstream_account_credential credential
+                   WHERE credential.tenant_id = account.tenant_id
+                     AND credential.organization_id = account.organization_id
+                     AND credential.account_id = account.id
+                     AND credential.is_active
+                     AND credential.status = 1
+                     AND credential.deleted_at IS NULL
+                   ORDER BY credential.priority, credential.id
+                   LIMIT 1
+               ), 0) AS credential_id
+        FROM ai_upstream_account account
+        WHERE account.tenant_id = $1
+          AND account.organization_id = $2
+          AND account.id = $3
+          AND account.deleted_at IS NULL
+          AND account.mock_enabled
+        "#,
+    )
+    .bind(command.subject.tenant_id)
+    .bind(command.subject.organization_id)
+    .bind(command.account_id)
+    .fetch_optional(pool)
+    .await
+    .map_err(|_| AdminUpstreamAccountVerificationError::Internal)?;
+    Ok(row.map(|row| AdminUpstreamAccountVerificationItem {
+        account_id: command.account_id,
+        supplier_code: row.get("supplier_code"),
+        endpoint_id: row.get("endpoint_id"),
+        credential_id: row.get("credential_id"),
+        success: true,
+        status_code: Some(200),
+        latency_ms: 0,
+        verified_at: command.requested_at.clone(),
+        message: "mock vendor enabled: vendor verification skipped".to_owned(),
+    }))
 }
 
 async fn load_verification_target(

@@ -24,8 +24,8 @@ use crate::api::openai_contract::{
 };
 use crate::api::openai_error::openai_error;
 use crate::application::{
-    account_route_is_callable_for_group, model_access_forbidden_reason, ApiKeyAuthenticator,
-    ApiKeySecretHasher, AuthenticateApiKeyQuery, AuthenticatedApiKeyContext,
+    account_route_is_callable_for_group_with_mock, model_access_forbidden_reason,
+    ApiKeyAuthenticator, ApiKeySecretHasher, AuthenticateApiKeyQuery, AuthenticatedApiKeyContext,
 };
 use crate::ports::{PricingCatalog, UpstreamAccountRouteCatalog};
 
@@ -170,7 +170,13 @@ where
     let callable_accounts = catalog
         .list_upstream_account_routes()
         .into_iter()
-        .filter(|route| account_route_is_callable_for_group(route, account_group_id))
+        .filter(|route| {
+            account_route_is_callable_for_group_with_mock(
+                route,
+                account_group_id,
+                catalog.account_mock_enabled(route.account_id),
+            )
+        })
         .collect::<Vec<_>>();
     // 分组模型黑白名单：禁止的模型不进入可见列表（与路由执行一致，
     // 避免向调用方暴露其分组无权使用的模型）。
@@ -379,7 +385,10 @@ mod list_group_scoped_vendors_tests {
             10,
             AccountGroupSupportScope::new(
                 &[],
-                vec![SupportedModelEntry::new("openai", vec!["gpt-4o".to_owned()])],
+                vec![SupportedModelEntry::new(
+                    "openai",
+                    vec!["gpt-4o".to_owned()],
+                )],
             ),
         );
         let vendors = list_group_scoped_vendors(&catalog, 10);

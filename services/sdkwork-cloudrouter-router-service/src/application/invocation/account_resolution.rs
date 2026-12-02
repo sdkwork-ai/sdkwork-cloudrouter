@@ -156,6 +156,11 @@ fn validate_callable_candidate(
             "resolved route candidate is missing upstream account id",
         ));
     }
+    // A mock account is answered inside the gateway: it needs neither a vendor
+    // host nor a credential, only a healthy route (already enforced upstream).
+    if candidate.mock_enabled {
+        return Ok(());
+    }
     if is_blank(candidate.base_url.as_deref()) {
         return Err(account_error(format!(
             "resolved route candidate {}:{} is missing base URL",

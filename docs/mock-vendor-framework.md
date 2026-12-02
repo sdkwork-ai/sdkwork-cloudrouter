@@ -25,6 +25,7 @@ crates/sdkwork-cloudrouter-mock-vendor/       纯运行时引擎（无网关/数
   src/catalog.rs                              内嵌目录（OnceLock 解析）
   src/matcher.rs                              路径模板匹配（含 {model}:generateContent）
   src/engine.rs                               响应合成：ID、回显、usage、二进制
+  src/semantics.rs                            成功语义归一：状态词、错误码、批量结果文件
   src/sse.rs                                  SSE / 分块 JSON 数组流
 crates/sdkwork-cloudrouter-edge-runtime/src/mock_dispatcher.rs
                                               装饰器：mock 标记 → 本地响应
@@ -57,6 +58,8 @@ services/sdkwork-cloudrouter-router-service/  mock_enabled 的领域/持久化/�
 - `model`、`prompt`、`size`、`duration` 等请求字段回显到响应；
 - token 类操作注入 `usage`（`prompt_tokens` / `completion_tokens` / `total_tokens` 或 `usageMetadata`），保证计费链路有可结算用量；
 - 流式操作输出 OpenAI chat / completions / responses、Anthropic messages、Gemini JSON 数组等协议帧，末帧携带 usage。
+- **成功语义归一**：schema 示例会填满可空错误字段，而网关把“2xx + 非空 `error` / 非零 `ErrCode` / 失败状态词”视为业务失败并**免单**。Mock 在返回前统一清理 `error`/`Error`/`last_error`/`failure*`，把 `code`/`ErrCode`/`base_resp.status_code` 归零，并按厂商真实终态词写状态（OpenAI `completed`、Anthropic `ended`、Kling `succeed`、Vidu `success`、Runway `SUCCEEDED`、Luma `completed`、PixVerse `Resp.status=1`、Ark `succeeded`）。
+- **异步任务可对账**：批量/异步创建响应带厂商字段中的任务 ID；轮询响应返回终态；OpenAI batch 的 `output_file_id` 与 Anthropic `results_url` 指向 Mock 生成的 JSONL 结果文件，能被网关的 `sum_openai_batch_usage` / `sum_anthropic_batch_usage` 解析出 token 行；向量库文件批次返回 `completed` 与非零 `usage_bytes`。
 
 回归检查：
 
@@ -80,6 +83,8 @@ cargo test -p sdkwork-cloudrouter-mock-vendor
 - 管理端：`/admin/upstream` 账号表单新增 “Mock 调用” 开关，列表用 `MOCK` 徽标标记。
 - 种子：`import_postgres_default_vendor_upstream_accounts` 与 relay 账号在同一 dev-like 环境判断下写入 `mock_enabled`，并在 metadata 记录 `initialMockStatus`。重新导入种子只允许 `false → true` 收敛，不会把运营人员手动关闭的 Mock 再打开。
 
+Mock 账号不需要真实厂商凭据或 Base URL：路由可调用性判定对 mock 账号只要求账号健康（领域模型仍保留原有“Base URL + 凭据”规则给真实账号）。因此新建的 Mock-only 账号即使不填 API Key 也能被选中；模型列表、分组供应商列表与 `/v1/models` 使用同一判定。
+
 > 说明：种子指纹已提升到 `v15`，已有开发库会在下次 `ensure_bootstrap_data` 时重新导入并开启默认账号的 Mock。
 
 开发者数据库的验收口径（`tests/ai_routing_seed_idempotency.rs` 在隔离 schema 中真实执行）：
@@ -88,6 +93,13 @@ cargo test -p sdkwork-cloudrouter-mock-vendor
 2. `ai_upstream_account_group_member` 中所有启用成员账号都开启了 Mock，且没有空成员分组；
 3. 运营手动关闭某个种子账号的 Mock 后，再次导入不会反转该决定，启动完整性检查也不会因此永久报 `UpgradeRequired`；
 4. 功能上线前写入的旧账号（没有 `initialMockStatus`）会在下一次导入时自动补写标记并开启 Mock。
+
+## 7. 调试与可观测
+
+- 每个 Mock 响应带 `x-mock-vendor: true`、`x-mock-operation`、`x-mock-account`，调用方可以一眼区分 Mock 与真实流量；未命中目录时状态码 `404`，响应头 `x-mock-vendor: unmatched`。
+- 指标 `sdkwork_cloudrouter_mock_vendor_requests_total{supplier,matched}` 统计 Mock 调用；`matched="false"` 表示账号已开启 Mock 但请求路径不在目录中（路由或目录缺陷）。
+- 管理端账号详情中的“连接验证”对 Mock 账号直接返回成功并提示 `mock vendor enabled: vendor verification skipped`，不会用占位密钥去撞真实厂商。
+- 批量结果文件需要可定价的模型名。默认 `gpt-4o-mini` / `claude-3-5-sonnet-latest`，可用环境变量覆盖：`SDKWORK_CLOUDROUTER_MOCK_BATCH_MODEL`、`SDKWORK_CLOUDROUTER_MOCK_ANTHROPIC_BATCH_MODEL`。同一账号最近一次请求的 `model` 会被优先用于结果文件，因此常见调试路径无需配置。
 
 ## 6. 扩展指南
 

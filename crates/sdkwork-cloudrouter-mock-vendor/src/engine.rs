@@ -1,4 +1,5 @@
 use std::collections::BTreeMap;
+use std::sync::Mutex;
 
 use serde_json::{json, Map, Value};
 
@@ -6,6 +7,7 @@ use crate::catalog::{MockCatalog, MockOperation};
 use crate::matcher::PathTemplate;
 use crate::request::MockRequest;
 use crate::response::MockResponse;
+use crate::semantics::{apply_success_semantics, batch_result_file, BatchFileKind};
 use crate::sse;
 
 /// Marker the generated catalog writes for identifier fields.
@@ -49,6 +51,11 @@ pub struct MockVendorOptions {
     pub asset_base_url: String,
     /// Whether responses carry the `x-mock-*` diagnostic headers.
     pub include_diagnostic_headers: bool,
+    /// Model used for a simulated OpenAI batch result file when the account has
+    /// no earlier request to borrow a model from.
+    pub batch_model: String,
+    /// Model used for a simulated Anthropic batch result file.
+    pub anthropic_batch_model: String,
 }
 
 impl Default for MockVendorOptions {
@@ -56,8 +63,20 @@ impl Default for MockVendorOptions {
         Self {
             asset_base_url: "https://mock.sdkwork.local".to_owned(),
             include_diagnostic_headers: true,
+            batch_model: "gpt-4o-mini".to_owned(),
+            anthropic_batch_model: "claude-3-5-sonnet-latest".to_owned(),
         }
     }
+}
+
+/// Per-engine state that makes the mock behave like a stateful vendor.
+///
+/// Today it remembers the last model each account requested: batch result files
+/// must name the model whose usage they report so the settlement layer can
+/// price the rows, and a batch create request itself carries no model.
+#[derive(Debug, Default)]
+struct MockState {
+    last_model_by_account: BTreeMap<i64, String>,
 }
 
 #[derive(Debug)]
@@ -76,6 +95,7 @@ pub struct MockVendorEngine {
     catalog: MockCatalog,
     operations_by_method: BTreeMap<String, Vec<CompiledOperation>>,
     options: MockVendorOptions,
+    state: Mutex<MockState>,
 }
 
 impl MockVendorEngine {
@@ -110,6 +130,7 @@ impl MockVendorEngine {
             catalog,
             operations_by_method,
             options: MockVendorOptions::default(),
+            state: Mutex::new(MockState::default()),
         }
     }
 
@@ -134,6 +155,19 @@ impl MockVendorEngine {
         let Some((operation, params)) = self.find(&method, &path, request.supplier_code) else {
             return MockResponse::unmatched(&method, &path);
         };
+        if let Some(model) = request
+            .body
+            .and_then(|body| body.get("model"))
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|model| !model.is_empty())
+        {
+            if let Ok(mut state) = self.state.lock() {
+                state
+                    .last_model_by_account
+                    .insert(request.account_id, model.to_owned());
+            }
+        }
         let context =
             MaterializeContext::new(&self.options, request, &path, &method, &operation, &params);
         let mut body = operation.body.clone();
@@ -141,12 +175,14 @@ impl MockVendorEngine {
             materialize_value(body, &context, None, 0);
             echo_request_fields(body, request, 0);
             inject_usage(body, &operation, request, &context);
+            apply_success_semantics(&operation, body, &self.options);
         }
 
         let streaming_requested = request.stream || request.accepts_event_stream();
         let stream = streaming_requested
             .then(|| sse::render(&operation, body.as_ref(), &context))
             .flatten();
+        let file_bytes = self.mock_file_content(&path, request);
         let mut headers = Vec::new();
         if self.options.include_diagnostic_headers {
             headers.push(("x-mock-vendor".to_owned(), "true".to_owned()));
@@ -157,26 +193,36 @@ impl MockVendorEngine {
             headers.push(("x-mock-account".to_owned(), request.account_id.to_string()));
         }
 
-        let (status_code, content_type, body, body_bytes) = match &stream {
-            Some(stream) => (
+        let (status_code, content_type, body, body_bytes) = if let Some(stream) = &stream {
+            (
                 operation.status,
                 Some(stream.content_type().to_owned()),
                 None,
                 None,
-            ),
-            None if operation.binary => (
+            )
+        } else if let Some(bytes) = file_bytes {
+            (
+                operation.status,
+                Some(operation.content_type.clone()),
+                None,
+                Some(bytes),
+            )
+        } else if operation.binary {
+            (
                 operation.status,
                 Some(operation.content_type.clone()),
                 None,
                 Some(binary_payload(&operation.content_type).as_bytes().to_vec()),
-            ),
-            None if body.is_none() => (operation.status, None, None, None),
-            None => (
+            )
+        } else if body.is_none() {
+            (operation.status, None, None, None)
+        } else {
+            (
                 operation.status,
                 Some(operation.content_type.clone()),
                 body,
                 None,
-            ),
+            )
         };
 
         MockResponse {
@@ -189,6 +235,38 @@ impl MockVendorEngine {
             stream,
             headers,
         }
+    }
+
+    /// Renders a batch result file when the mock itself minted the file id.
+    ///
+    /// `output_file_id` values are minted by this engine as
+    /// `mock_output_file_id_*`; Anthropic batch `results_url` values point at a
+    /// `mock_results_*` file. Any other file id stays an opaque byte payload, so
+    /// a plain file download is not turned into JSONL.
+    fn mock_file_content(&self, path: &str, request: &MockRequest<'_>) -> Option<Vec<u8>> {
+        let file_id = path.strip_prefix("/v1/files/")?.strip_suffix("/content")?;
+        let (kind, default_model) = if file_id.starts_with("mock_output_file_id_") {
+            (BatchFileKind::OpenAi, &self.options.batch_model)
+        } else if file_id.starts_with("mock_results_") {
+            (
+                BatchFileKind::Anthropic,
+                &self.options.anthropic_batch_model,
+            )
+        } else {
+            return None;
+        };
+        let model = self
+            .state
+            .lock()
+            .ok()
+            .and_then(|state| {
+                state
+                    .last_model_by_account
+                    .get(&request.account_id)
+                    .cloned()
+            })
+            .unwrap_or_else(|| default_model.clone());
+        Some(batch_result_file(kind, model.as_str()))
     }
 
     fn find(
@@ -547,18 +625,39 @@ fn inject_usage(
     };
     let post = request.method.trim().eq_ignore_ascii_case("post");
     if post {
-        let has_usage = matches!(map.get("usage"), Some(Value::Object(_)));
-        if has_usage {
-            if let Some(Value::Object(usage)) = map.get_mut("usage") {
-                fill_openai_usage(usage);
+        let google_usage = map.contains_key("usageMetadata")
+            || operation.path.contains(":generateContent")
+            || operation.path.contains(":streamGenerateContent")
+            || operation.path.contains(":embedContent")
+            || operation.path.contains(":batchEmbedContents");
+        if google_usage {
+            // Gemini reports tokens in `usageMetadata`. The schema sample also
+            // carries an empty `usage` map, and streaming accumulators read
+            // `usage` first: an empty one there silently drops the real metadata
+            // and settles the stream to zero.
+            let empty_usage =
+                matches!(map.get("usage"), Some(Value::Object(usage)) if usage.is_empty());
+            if empty_usage {
+                map.remove("usage");
             }
-        } else if token_metered_path(&operation.path) {
-            let mut usage = Map::new();
-            fill_openai_usage(&mut usage);
-            map.insert("usage".to_owned(), Value::Object(usage));
-        }
-        if let Some(Value::Object(metadata)) = map.get_mut("usageMetadata") {
-            fill_google_usage(metadata);
+            if let Some(Value::Object(metadata)) = map.get_mut("usageMetadata") {
+                fill_google_usage(metadata);
+            } else if token_metered_path(&operation.path) {
+                let mut metadata = Map::new();
+                fill_google_usage(&mut metadata);
+                map.insert("usageMetadata".to_owned(), Value::Object(metadata));
+            }
+        } else {
+            let has_usage = matches!(map.get("usage"), Some(Value::Object(_)));
+            if has_usage {
+                if let Some(Value::Object(usage)) = map.get_mut("usage") {
+                    fill_openai_usage(usage);
+                }
+            } else if token_metered_path(&operation.path) {
+                let mut usage = Map::new();
+                fill_openai_usage(&mut usage);
+                map.insert("usage".to_owned(), Value::Object(usage));
+            }
         }
     }
     // Vendors that return a ready asset list should carry at least one URL so

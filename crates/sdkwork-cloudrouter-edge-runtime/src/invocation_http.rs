@@ -1063,9 +1063,10 @@ fn apply_gateway_dispatch_defaults<C>(
             .list_upstream_account_routes()
             .into_iter()
             .filter(|route| {
-                sdkwork_cloudrouter_router_service::application::account_route_is_callable_for_group(
+                sdkwork_cloudrouter_router_service::application::account_route_is_callable_for_group_with_mock(
                     route,
                     account_group_id,
+                    catalog.account_mock_enabled(route.account_id),
                 )
             })
             .collect::<Vec<_>>();

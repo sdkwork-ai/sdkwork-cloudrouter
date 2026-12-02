@@ -45,6 +45,12 @@ impl InvocationDispatcher for MockAwareInvocationDispatcher {
             let body = request_body_value(invocation);
             let request = mock_request(invocation, account, body.as_ref());
             let response = self.engine.respond(&request);
+            mock_vendor_requests_total()
+                .with_label_values(&[
+                    mock.supplier_code.as_str(),
+                    if response.matched { "true" } else { "false" },
+                ])
+                .inc();
             tracing::debug!(
                 stage = "mock_vendor",
                 supplier_code = %mock.supplier_code,
@@ -58,6 +64,27 @@ impl InvocationDispatcher for MockAwareInvocationDispatcher {
             Ok(to_dispatch_response(response))
         })
     }
+}
+
+/// Counts mock-answered provider calls, labelled by supplier and whether the
+/// catalog matched. A `matched="false"` series is a routing/catalog defect: the
+/// account is in mock mode but the requested path is not published.
+fn mock_vendor_requests_total() -> prometheus::IntCounterVec {
+    static METRIC: std::sync::OnceLock<prometheus::IntCounterVec> = std::sync::OnceLock::new();
+    METRIC
+        .get_or_init(|| {
+            let metric = prometheus::IntCounterVec::new(
+                prometheus::Opts::new(
+                    "sdkwork_cloudrouter_mock_vendor_requests_total",
+                    "Provider calls answered by the vendor-aligned mock engine.",
+                ),
+                &["supplier", "matched"],
+            )
+            .expect("mock vendor metric definition must be valid");
+            let _ = prometheus::register(Box::new(metric.clone()));
+            metric
+        })
+        .clone()
 }
 
 fn mock_request<'a>(
@@ -266,5 +293,44 @@ mod tests {
             .expect("real dispatch");
         assert_eq!(1, *real.calls.lock().expect("calls"));
         assert_eq!(Some(&json!({"real": true})), response.body.as_ref());
+    }
+
+    #[tokio::test]
+    async fn the_decorator_answers_a_namespace_stripped_native_call() {
+        let real = Arc::new(RecordingDispatcher::default());
+        let dispatcher = MockAwareInvocationDispatcher::new(real.clone(), engine());
+        // The gateway dials Kling with the vendor namespace stripped; the mock
+        // must still resolve the Kling operation, not the OpenAI video face.
+        let invocation = invocation(
+            "/v1/videos/generations",
+            Some(MockVendorDispatch {
+                supplier_code: "kling".to_owned(),
+                account_id: 7,
+            }),
+        );
+        let mut account = account();
+        account.supplier_code = "kling".to_owned();
+
+        let response = dispatcher
+            .dispatch(&invocation, &account)
+            .await
+            .expect("mock dispatch");
+        assert_eq!(0, *real.calls.lock().expect("calls"));
+        let operation = response
+            .headers
+            .get("x-mock-operation")
+            .and_then(|value| value.to_str().ok())
+            .expect("mock operation header");
+        let expected = engine()
+            .catalog()
+            .operations()
+            .iter()
+            .find(|operation| {
+                operation.method == "POST" && operation.path == "/kling/v1/videos/generations"
+            })
+            .expect("Kling create is published")
+            .operation_id
+            .clone();
+        assert_eq!(expected, operation);
     }
 }

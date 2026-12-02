@@ -2358,3 +2358,33 @@ fn ambiguous_bare_model_id_is_not_guessed_as_a_fallback_route() {
         "the primary identity must be reported: {error}"
     );
 }
+
+/// A mock account is answered inside the gateway, so it must be routable
+/// without a vendor credential or base URL. Before the mock-aware predicate the
+/// seeded accounts only worked because they carry placeholder credentials; an
+/// admin-created mock-only account was silently unroutable.
+#[test]
+fn a_credentialless_mock_account_is_still_callable() {
+    let group_id = 20;
+    let mut catalog = catalog_for_group(account_group(
+        group_id,
+        UpstreamAccountRoutingStrategy::Failover,
+        UpstreamAccountFallbackMode::Sequential,
+    ));
+    let route = account_route(group_id, 3001, "openai", 1, 100)
+        .with_upstream_endpoint(None::<String>, None::<String>);
+    add_route_and_price(&mut catalog, route);
+
+    assert!(
+        UpstreamRouteSelector::new(&catalog)
+            .select_model_route(model_query(group_id))
+            .is_err(),
+        "without mock the account has no base URL or credential and must not route"
+    );
+
+    catalog.add_mock_account(3001);
+    let selected = UpstreamRouteSelector::new(&catalog)
+        .select_model_route(model_query(group_id))
+        .expect("a mock account must be callable without vendor transport");
+    assert_eq!(3001, selected.route.account_id);
+}

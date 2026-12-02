@@ -5836,6 +5836,7 @@ dependencies = [
  "sdkwork-cloudrouter-database-host",
  "sdkwork-cloudrouter-health",
  "sdkwork-cloudrouter-http",
+ "sdkwork-cloudrouter-mock-vendor",
  "sdkwork-cloudrouter-provider-adapter-contract",
  "sdkwork-cloudrouter-provider-adapter-http",
  "sdkwork-cloudrouter-provider-adapter-registry",
