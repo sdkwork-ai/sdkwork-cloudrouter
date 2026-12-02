@@ -23,14 +23,19 @@ export interface PageHeaderProps {
 
 export function PageHeader({ title, description, actions }: PageHeaderProps) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="min-w-0">
-        <h1 className="text-xl font-bold text-slate-900 dark:text-white md:text-2xl">{title}</h1>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5 gap-y-1">
+        <h1 className="truncate text-base font-semibold text-slate-900 dark:text-white">{title}</h1>
         {description ? (
-          <p className="mt-1 max-w-3xl text-sm text-slate-500 dark:text-slate-400">{description}</p>
+          <p
+            className="hidden min-w-0 max-w-[30rem] truncate text-xs text-slate-500 dark:text-slate-400 lg:block"
+            title={description}
+          >
+            {description}
+          </p>
         ) : null}
       </div>
-      {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+      {actions ? <div className="ml-auto flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
     </div>
   );
 }
@@ -448,19 +453,23 @@ export function FilterBar({
 }: FilterBarProps) {
   return (
     <form
-      className="flex flex-wrap items-end gap-2 border-b border-slate-200 px-3 py-2 dark:border-white/10"
+      className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-3 py-2 dark:border-white/10"
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit();
       }}
     >
       {filters.map((filter) => (
-        <label className="flex min-w-40 flex-col gap-1 text-xs" key={filter.name}>
-          <span className="font-medium text-slate-500 dark:text-slate-400">{filter.label}</span>
+        <div className="flex min-w-0 shrink-0 items-center gap-1.5" key={filter.name}>
+          <span className="whitespace-nowrap text-xs font-medium text-slate-500 dark:text-slate-400">
+            {filter.label}
+          </span>
           {filter.kind === 'select' ? (
             <select
-              className="h-8 rounded border border-slate-300 bg-white px-2 text-sm text-slate-700 dark:border-white/15 dark:bg-white/5 dark:text-slate-200"
+              aria-label={filter.label}
+              className="h-8 w-36 rounded border border-slate-300 bg-white px-2 text-sm text-slate-700 dark:border-white/15 dark:bg-white/5 dark:text-slate-200"
               onChange={(event) => onChange(filter.name, event.target.value)}
+              title={filter.label}
               value={values[filter.name] ?? ''}
             >
               {(filter.options ?? []).map((option) => (
@@ -471,13 +480,15 @@ export function FilterBar({
             </select>
           ) : (
             <input
-              className="h-8 rounded border border-slate-300 bg-white px-2 text-sm text-slate-700 placeholder:text-slate-400 dark:border-white/15 dark:bg-white/5 dark:text-slate-200"
+              aria-label={filter.label}
+              className="h-8 w-40 rounded border border-slate-300 bg-white px-2 text-sm text-slate-700 placeholder:text-slate-400 dark:border-white/15 dark:bg-white/5 dark:text-slate-200"
               onChange={(event) => onChange(filter.name, event.target.value)}
               placeholder={filter.placeholder}
+              title={filter.label}
               value={values[filter.name] ?? ''}
             />
           )}
-        </label>
+        </div>
       ))}
       <div className="flex items-center gap-2">
         <Button type="submit" variant="primary">

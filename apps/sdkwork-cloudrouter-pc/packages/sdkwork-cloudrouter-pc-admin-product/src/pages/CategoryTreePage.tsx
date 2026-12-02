@@ -264,27 +264,29 @@ export function CategoryTreePage({ service }: ProductCenterPageProps) {
 
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="flex items-center gap-2 text-xl font-bold text-slate-900 dark:text-white">
-            <FolderTree aria-hidden="true" className="h-5 w-5" />
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <FolderTree aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" />
+        <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5 gap-y-1">
+          <h1 className="text-base font-semibold text-slate-900 dark:text-white">
             {t('admin.productCenter.categoryTree.title', 'Category Tree')}
           </h1>
-          <p className="mt-1 max-w-3xl text-sm text-slate-500 dark:text-slate-400">
+          <p
+            className="hidden min-w-0 max-w-[26rem] truncate text-xs text-slate-500 dark:text-slate-400 lg:block"
+            title={t('admin.productCenter.categoryTree.description', 'Browse the taxonomy level by level; every level is a real parent/child relation in the catalog.')}
+          >
             {t('admin.productCenter.categoryTree.description', 'Browse the taxonomy level by level; every level is a real parent/child relation in the catalog.')}
           </p>
+          <span className="whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500 dark:bg-white/10 dark:text-slate-400">
+            {t('admin.productCenter.categoryTree.depthHint', 'Up to 5 levels are supported.')}
+          </span>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2">
           <Button onClick={reload} variant="secondary">
             <RefreshCw aria-hidden="true" className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             {t('admin.productCenter.actions.refresh', 'Refresh')}
           </Button>
         </div>
       </header>
-
-      <p className="text-xs text-slate-500 dark:text-slate-400">
-        {t('admin.productCenter.categoryTree.depthHint', 'Up to 5 levels are supported.')}
-      </p>
 
       {notice ? <Notice onDismiss={() => setNotice(null)} tone="success">{notice}</Notice> : null}
       {actionError ? <Notice onDismiss={() => setActionError(null)} tone="error">{actionError}</Notice> : null}

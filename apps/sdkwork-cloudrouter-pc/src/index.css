@@ -84,6 +84,10 @@
    that module's Tailwind utilities must be generated for this app as well.
    Tailwind v4 does not scan outside the project root on its own. */
 @source "../../../../sdkwork-drive/apps/sdkwork-drive-pc/packages/sdkwork-drive-pc-admin-storage-providers/src";
+/* Space and file governance screens are mounted from the drive operations
+   package, so their responsive field widths and one-row filter utilities must
+   be generated here as well. */
+@source "../../../../sdkwork-drive/apps/sdkwork-drive-pc/packages/sdkwork-drive-pc-admin-operations/src";
 
 @custom-variant dark (&:is(.dark *));
 

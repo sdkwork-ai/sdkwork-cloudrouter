@@ -313,10 +313,10 @@ export function BucketManagerSection({
     <div className={`${CARD_CLASS} flex h-full min-h-0 w-full flex-col overflow-hidden`}>
       <div className="shrink-0 border-b border-slate-200 dark:border-white/10">
         <div className="flex flex-col gap-3 p-3 md:flex-row md:items-end md:justify-between">
-          <label className="flex min-w-[16rem] flex-1 flex-col gap-1 text-xs font-medium text-slate-500 dark:text-slate-400">
-            {t('admin.storage.bucketsAdmin.provider', 'Storage provider')}
+          <div className="min-w-[16rem] flex-1">
             <select
-              className={SELECT_CLASS}
+              aria-label={t('admin.storage.bucketsAdmin.provider', 'Storage provider')}
+              className={`${SELECT_CLASS} w-full`}
               disabled={loadingProviders || providers.length === 0}
               value={selectedProviderId}
               onChange={(event) => {
@@ -334,7 +334,7 @@ export function BucketManagerSection({
                 </option>
               ))}
             </select>
-          </label>
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
               className={SECONDARY_BUTTON_CLASS}

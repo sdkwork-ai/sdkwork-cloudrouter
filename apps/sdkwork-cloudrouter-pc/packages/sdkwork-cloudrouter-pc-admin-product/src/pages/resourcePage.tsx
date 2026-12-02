@@ -389,7 +389,7 @@ export function ResourcePageFrame<T>({
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       <PageHeader
         actions={
           <>
@@ -471,4 +471,3 @@ export function ResourcePageFrame<T>({
     </div>
   );
 }
-

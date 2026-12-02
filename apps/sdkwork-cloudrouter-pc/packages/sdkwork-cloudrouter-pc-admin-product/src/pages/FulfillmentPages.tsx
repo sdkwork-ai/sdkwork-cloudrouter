@@ -814,18 +814,18 @@ export function LogisticsTrackingPage({ service }: ProductCenterPageProps) {
   ], [t]);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       <PageHeader
         actions={
           <>
-            <label className="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
-              <span>{t('admin.productCenter.shipments.filter.status', 'Status')}</span>
-              <input
-                className="h-8 w-32 rounded border border-slate-300 bg-white px-2 text-sm text-slate-700 dark:border-white/15 dark:bg-white/5 dark:text-slate-200"
-                onChange={(event) => setStatusFilter(event.target.value)}
-                value={statusFilter}
-              />
-            </label>
+            <input
+              aria-label={t('admin.productCenter.shipments.filter.status', 'Status')}
+              className="h-8 w-36 rounded border border-slate-300 bg-white px-2 text-sm text-slate-700 placeholder:text-slate-400 dark:border-white/15 dark:bg-white/5 dark:text-slate-200"
+              onChange={(event) => setStatusFilter(event.target.value)}
+              placeholder={t('admin.productCenter.shipments.filter.status', 'Status')}
+              title={t('admin.productCenter.shipments.filter.status', 'Status')}
+              value={statusFilter}
+            />
             <Button onClick={() => setReloadToken((token) => token + 1)} variant="secondary">
               <RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />
               {t('admin.productCenter.actions.refresh', 'Refresh')}
