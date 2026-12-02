@@ -527,6 +527,13 @@ async fn seed_enables_mock_on_every_group_default_account() {
     .execute(&context.pool)
     .await
     .expect("simulate a pre-feature seeded account");
+    assert!(
+        postgres_ai_routing_seed_gap(&context.pool, Some(DEV_ENVIRONMENT))
+            .await
+            .expect("read seed gap for a pre-feature account")
+            .is_some(),
+        "a pre-feature account must be reported incomplete so bootstrap re-imports the seed"
+    );
     seed(&context).await.expect("third seed import");
     let repaired: (bool, String) = sqlx::query_as(
         r#"
@@ -550,6 +557,13 @@ async fn seed_enables_mock_on_every_group_default_account() {
     assert_eq!(
         repaired.1, "enabled",
         "the repair must record the converged marker so a later operator decision is preserved"
+    );
+    assert_eq!(
+        postgres_ai_routing_seed_gap(&context.pool, Some(DEV_ENVIRONMENT))
+            .await
+            .expect("read seed gap after the repair"),
+        None,
+        "the repaired database must be complete again"
     );
 
     context.cleanup().await;
