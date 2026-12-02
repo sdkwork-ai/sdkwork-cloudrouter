@@ -747,9 +747,12 @@ mod tests {
 
     #[test]
     fn list_logs_preserves_authorization_and_billing_org_visibility() {
-        assert!(LIST_ADMIN_RECORD_LOGS.contains(
-            "(COALESCE(t.authorization_organization_id, t.organization_id) = $2)"
-        ));
+        assert!(LIST_ADMIN_RECORD_LOGS
+            .contains("COALESCE(t.authorization_organization_id, t.organization_id) = $2"));
+        assert!(
+            LIST_ADMIN_RECORD_LOGS.contains("OR t.billing_organization_id = $2"),
+            "billing-organization visibility must remain part of the record-log scope"
+        );
         assert!(LIST_ADMIN_RECORD_LOGS.contains("__ATTRIBUTION_PROJECTION__"));
         assert!(LIST_ADMIN_RECORD_LOGS.contains(
             "COALESCE(u.authorization_organization_id, u.organization_id) = COALESCE(t.authorization_organization_id, t.organization_id)"
@@ -765,9 +768,8 @@ mod tests {
     #[test]
     fn summary_aggregates_usage_once_per_request_and_keeps_org_scope() {
         assert!(SUMMARIZE_ADMIN_RECORD_LOGS.contains("t.seat_id = $4"));
-        assert!(SUMMARIZE_ADMIN_RECORD_LOGS.contains(
-            "(COALESCE(t.authorization_organization_id, t.organization_id) = $2)"
-        ));
+        assert!(SUMMARIZE_ADMIN_RECORD_LOGS
+            .contains("(COALESCE(t.authorization_organization_id, t.organization_id) = $2)"));
         assert!(SUMMARIZE_ADMIN_RECORD_LOGS.contains(
             "GROUP BY b.tenant_id, b.organization_id, b.authorization_organization_id, b.request_id"
         ));
@@ -783,11 +785,14 @@ mod tests {
             "seat summary request count must be resolved plus unresolved"
         );
         assert!(
-            SUMMARIZE_ADMIN_RECORD_LOGS.contains("(SELECT COUNT(*) FROM scoped_traces) AS resolved_seat_request_count"),
+            SUMMARIZE_ADMIN_RECORD_LOGS
+                .contains("(SELECT COUNT(*) FROM scoped_traces) AS resolved_seat_request_count"),
             "resolved seat request count must count only the exact seat"
         );
         assert!(
-            SUMMARIZE_ADMIN_RECORD_LOGS.contains("(SELECT COUNT(*) FROM unresolved_traces) AS unresolved_seat_request_count"),
+            SUMMARIZE_ADMIN_RECORD_LOGS.contains(
+                "(SELECT COUNT(*) FROM unresolved_traces) AS unresolved_seat_request_count"
+            ),
             "unresolved seat request count must come from the unresolved CTE"
         );
         let unresolved_cte = SUMMARIZE_ADMIN_RECORD_LOGS
@@ -807,7 +812,8 @@ mod tests {
             "unresolved requests must stay inside the seat's first..last request window"
         );
         assert!(
-            unresolved_cte.contains("COALESCE(t.seat_attribution_status, 'legacy_unresolved') <> 'resolved'"),
+            unresolved_cte
+                .contains("COALESCE(t.seat_attribution_status, 'legacy_unresolved') <> 'resolved'"),
             "unresolved requests must exclude resolved seat attributions"
         );
         assert!(
