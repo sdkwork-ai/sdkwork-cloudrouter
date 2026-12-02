@@ -158,6 +158,10 @@ impl SeedTestContext {
             include_str!("../../../database/migrations/postgres/0027_add_upstream_supplier_endpoint_vendors.up.sql"),
             include_str!("../../../database/migrations/postgres/0028_add_upstream_supplier_default_base_url.up.sql"),
             include_str!("../../../database/migrations/postgres/0030_add_upstream_account_base_urls.up.sql"),
+            // The mock profile is the newest account column; the seed writes it
+            // unconditionally, so the harness must carry the migration that
+            // creates it exactly like a real lifecycle would.
+            include_str!("../../../database/migrations/postgres/0062_upstream_account_mock.up.sql"),
         ] {
             sqlx::raw_sql(migration_sql)
                 .execute(&pool)
@@ -345,6 +349,212 @@ async fn ai_routing_seed_reaches_a_complete_state() {
 /// accounts disabled for production-like environments, so the completeness
 /// predicate has to be gated the same way or the startup bootstrap can never
 /// reach `Installed`.
+#[tokio::test]
+async fn seed_enables_mock_on_every_group_default_account() {
+    let Some(context) = SeedTestContext::new("mock-defaults").await else {
+        return;
+    };
+
+    seed(&context).await.expect("seed import");
+
+    // 1. Every account this seed owns carries the converged marker *and* the
+    //    mock flag. A seeded account that stayed on the real vendor would bill
+    //    a development deployment for live video/image traffic.
+    let unconverged = sqlx::query(
+        r#"
+        SELECT account_code,
+               mock_enabled,
+               COALESCE(
+                   metadata -> 'extra' ->> 'initialMockStatus',
+                   metadata ->> 'initialMockStatus',
+                   '<none>'
+               ) AS initial_mock_status
+        FROM ai_upstream_account
+        WHERE deleted_at IS NULL
+          AND metadata ->> 'itemType' IN (
+              'default_vendor_upstream_account',
+              'default_relay_upstream_account'
+          )
+          AND (
+              mock_enabled = false
+              OR COALESCE(
+                     metadata -> 'extra' ->> 'initialMockStatus',
+                     metadata ->> 'initialMockStatus',
+                     'disabled'
+                 ) <> 'enabled'
+          )
+        ORDER BY account_code
+        "#,
+    )
+    .fetch_all(&context.pool)
+    .await
+    .expect("read seeded mock convergence");
+    let details: Vec<String> = unconverged
+        .iter()
+        .map(|row| {
+            format!(
+                "{} mock={} marker={}",
+                row.get::<String, _>("account_code"),
+                row.get::<bool, _>("mock_enabled"),
+                row.get::<String, _>("initial_mock_status")
+            )
+        })
+        .collect();
+    assert!(
+        details.is_empty(),
+        "these seeded default accounts did not converge onto the mock profile: {details:?}"
+    );
+
+    // 2. Every account that is a member of any bundled group is mock-enabled.
+    //    This is the property the request actually states: the accounts
+    //    configured inside the groups answer with the mock vendor by default.
+    let unmocked_members = sqlx::query(
+        r#"
+        SELECT account_group.group_code, account.account_code
+        FROM ai_upstream_account_group_member member
+        JOIN ai_upstream_account_group account_group
+          ON account_group.tenant_id = member.tenant_id
+         AND account_group.organization_id = member.organization_id
+         AND account_group.id = member.account_group_id
+         AND account_group.deleted_at IS NULL
+        JOIN ai_upstream_account account
+          ON account.tenant_id = member.tenant_id
+         AND account.organization_id = member.organization_id
+         AND account.id = member.account_id
+         AND account.deleted_at IS NULL
+        WHERE member.status = 1
+          AND member.deleted_at IS NULL
+          AND member.enabled
+          AND account.mock_enabled = false
+        ORDER BY account_group.group_code, account.account_code
+        "#,
+    )
+    .fetch_all(&context.pool)
+    .await
+    .expect("read group member mock flags");
+    let unmocked: Vec<String> = unmocked_members
+        .iter()
+        .map(|row| {
+            format!(
+                "{} -> {}",
+                row.get::<String, _>("group_code"),
+                row.get::<String, _>("account_code")
+            )
+        })
+        .collect();
+    assert!(
+        unmocked.is_empty(),
+        "these seeded groups hold a default account that is not mock-enabled: {unmocked:?}"
+    );
+
+    // 3. No bundled group is an empty pool: every seeded group has at least one
+    //    enabled member, so the mock default actually routes.
+    let empty_groups = sqlx::query(
+        r#"
+        SELECT account_group.group_code
+        FROM ai_upstream_account_group account_group
+        WHERE account_group.deleted_at IS NULL
+          AND account_group.metadata ->> 'itemType'
+              = 'default_admin_upstream_account_group'
+          AND NOT EXISTS (
+              SELECT 1
+              FROM ai_upstream_account_group_member member
+              WHERE member.tenant_id = account_group.tenant_id
+                AND member.organization_id = account_group.organization_id
+                AND member.account_group_id = account_group.id
+                AND member.status = 1
+                AND member.deleted_at IS NULL
+                AND member.enabled
+          )
+        ORDER BY account_group.group_code
+        "#,
+    )
+    .fetch_all(&context.pool)
+    .await
+    .expect("read empty bundled groups");
+    let empty: Vec<String> = empty_groups
+        .iter()
+        .map(|row| row.get::<String, _>("group_code"))
+        .collect();
+    assert!(
+        empty.is_empty(),
+        "these seeded groups have no enabled member account: {empty:?}"
+    );
+
+    // 4. An operator who deliberately switches a seeded account back to the real
+    //    vendor must keep that decision: a re-seed preserves it and the
+    //    completeness predicate does not loop forever trying to undo it.
+    sqlx::query(
+        r#"
+        UPDATE ai_upstream_account
+        SET mock_enabled = false
+        WHERE account_code = 'openai-default' AND deleted_at IS NULL
+        "#,
+    )
+    .execute(&context.pool)
+    .await
+    .expect("operator disables mock on the seeded OpenAI account");
+    seed(&context).await.expect("second seed import");
+    let operator_choice: bool = sqlx::query_scalar(
+        "SELECT mock_enabled FROM ai_upstream_account WHERE account_code = 'openai-default' AND deleted_at IS NULL",
+    )
+    .fetch_one(&context.pool)
+    .await
+    .expect("read operator mock choice");
+    assert!(
+        !operator_choice,
+        "a re-seed must not reverse an operator's decision to use the real vendor"
+    );
+    assert_eq!(
+        postgres_ai_routing_seed_gap(&context.pool, Some(DEV_ENVIRONMENT))
+            .await
+            .expect("read seed gap"),
+        None,
+        "an operator-disabled mock account must not leave the install permanently incomplete"
+    );
+
+    // 5. A database seeded before the feature existed (no `initialMockStatus`
+    //    marker) is repaired by the next import instead of staying on the real
+    //    vendor forever.
+    sqlx::query(
+        r#"
+        UPDATE ai_upstream_account
+        SET mock_enabled = false,
+            metadata = metadata #- '{extra,initialMockStatus}'
+        WHERE account_code = 'kling-default' AND deleted_at IS NULL
+        "#,
+    )
+    .execute(&context.pool)
+    .await
+    .expect("simulate a pre-feature seeded account");
+    seed(&context).await.expect("third seed import");
+    let repaired: (bool, String) = sqlx::query_as(
+        r#"
+        SELECT mock_enabled,
+               COALESCE(
+                   metadata -> 'extra' ->> 'initialMockStatus',
+                   metadata ->> 'initialMockStatus',
+                   '<none>'
+               )
+        FROM ai_upstream_account
+        WHERE account_code = 'kling-default' AND deleted_at IS NULL
+        "#,
+    )
+    .fetch_one(&context.pool)
+    .await
+    .expect("read repaired mock convergence");
+    assert!(
+        repaired.0,
+        "a pre-feature seeded account must be switched to mock on the next import"
+    );
+    assert_eq!(
+        repaired.1, "enabled",
+        "the repair must record the converged marker so a later operator decision is preserved"
+    );
+
+    context.cleanup().await;
+}
+
 #[tokio::test]
 async fn production_install_ignores_disabled_vendor_accounts() {
     let Some(context) = SeedTestContext::new("production-gate").await else {

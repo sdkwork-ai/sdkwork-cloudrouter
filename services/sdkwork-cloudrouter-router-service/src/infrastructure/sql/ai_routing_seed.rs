@@ -1769,6 +1769,22 @@ async fn postgres_default_vendor_upstream_accounts_complete(
                   AND account.status = $4
                   AND account.deleted_at IS NULL
                   AND account.metadata ->> 'itemType' = 'default_vendor_upstream_account'
+                  -- A dev-like install must converge the bundled default
+                  -- account onto the mock profile. A row seeded before the
+                  -- feature existed (or while the environment was mis-read)
+                  -- carries no `initialMockStatus`, so it is reported
+                  -- incomplete until the seed rewrites the marker and enables
+                  -- the profile. An account that was seeded enabled and then
+                  -- deliberately switched back to the real vendor keeps
+                  -- `initialMockStatus = 'enabled'` and stays complete here.
+                  AND (
+                      COALESCE(
+                          account.metadata -> 'extra' ->> 'initialMockStatus',
+                          account.metadata ->> 'initialMockStatus',
+                          'disabled'
+                      ) <> 'disabled'
+                      OR account.mock_enabled
+                  )
                   AND EXISTS (
                       SELECT 1
                       FROM ai_upstream_account_credential credential
@@ -1834,6 +1850,14 @@ async fn postgres_default_relay_upstream_accounts_complete(
                   AND account.metadata ->> 'itemType' = 'default_relay_upstream_account'
                   AND supplier.supplier_type = $5
                   AND supplier.deleted_at IS NULL
+                  AND (
+                      COALESCE(
+                          account.metadata -> 'extra' ->> 'initialMockStatus',
+                          account.metadata ->> 'initialMockStatus',
+                          'disabled'
+                      ) <> 'disabled'
+                      OR account.mock_enabled
+                  )
                   AND EXISTS (
                       SELECT 1
                       FROM ai_upstream_account_credential credential
@@ -3311,7 +3335,6 @@ async fn import_postgres_default_vendor_upstream_accounts(
                 "supplierCode": seed.vendor_code,
                 "accountCode": seed.account_code,
                 "initialAccountStatus": if enabled { "enabled" } else { "disabled" },
-                "initialMockStatus": if enabled { "enabled" } else { "disabled" },
                 "seedPurpose": "content-generation-default-account",
             }),
         );
@@ -3328,6 +3351,7 @@ async fn import_postgres_default_vendor_upstream_accounts(
                 "supplierCode": seed.vendor_code,
                 "accountCode": seed.account_code,
                 "initialAccountStatus": if enabled { "enabled" } else { "disabled" },
+                "initialMockStatus": if enabled { "enabled" } else { "disabled" },
                 "seedPurpose": "content-generation-default-account",
             }),
         );
@@ -3644,6 +3668,8 @@ async fn import_postgres_default_vendor_upstream_accounts(
                     WHEN ai_upstream_account.metadata ->> 'itemType'
                         = 'default_vendor_upstream_account'
                       AND COALESCE(
+                            ai_upstream_account.metadata -> 'extra'
+                                ->> 'initialMockStatus',
                             ai_upstream_account.metadata ->> 'initialMockStatus',
                             'disabled'
                           ) = 'disabled'
@@ -4346,6 +4372,8 @@ async fn import_postgres_default_relay_upstream_accounts(
                     WHEN ai_upstream_account.metadata ->> 'itemType'
                         = 'default_relay_upstream_account'
                       AND COALESCE(
+                            ai_upstream_account.metadata -> 'extra'
+                                ->> 'initialMockStatus',
                             ai_upstream_account.metadata ->> 'initialMockStatus',
                             'disabled'
                           ) = 'disabled'
@@ -6246,6 +6274,52 @@ mod tests {
         assert!(
             missing.is_empty(),
             "derived account groups without a bundled default account: {missing:?}"
+        );
+    }
+
+    #[test]
+    fn every_group_default_account_is_mock_enabled_in_dev_like_environments() {
+        // Both seed paths bind `mock_enabled` to the same dev-like decision
+        // that enables the bundled accounts, so every account a group is seeded
+        // with must come from that set. A group whose default account is
+        // missing here would still route real-vendor traffic (and bill for it)
+        // in a development environment.
+        assert!(
+            seed_environment_enables_vendor_accounts(Some("development")),
+            "development is the environment this invariant is stated for"
+        );
+        let mock_accounts: BTreeSet<&str> = DEFAULT_VENDOR_UPSTREAM_ACCOUNTS
+            .iter()
+            .map(|seed| seed.account_code)
+            .chain(DEFAULT_RELAY_SUPPLIERS.iter().map(|seed| seed.account_code))
+            .collect();
+        let vendor_accounts: BTreeMap<&str, &str> = DEFAULT_VENDOR_UPSTREAM_ACCOUNTS
+            .iter()
+            .map(|seed| (seed.vendor_code, seed.account_code))
+            .collect();
+        let catalog = test_catalog();
+        let groups = default_admin_upstream_account_groups(&catalog)
+            .expect("default account groups must derive");
+        let mut missing = Vec::new();
+        for group in &groups {
+            let account_code = group.account_code.as_deref().or_else(|| {
+                group
+                    .vendor_code
+                    .as_deref()
+                    .and_then(|vendor_code| vendor_accounts.get(vendor_code).copied())
+            });
+            match account_code {
+                Some(account_code) if mock_accounts.contains(account_code) => {}
+                Some(account_code) => {
+                    missing.push(format!("{} -> {account_code}", group.group_code));
+                }
+                None => missing.push(format!("{} -> <no default account>", group.group_code)),
+            }
+        }
+        assert!(
+            missing.is_empty(),
+            "these seeded groups do not resolve to a mock-enabled default account in \
+             dev-like environments: {missing:?}"
         );
     }
 

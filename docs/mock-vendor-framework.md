@@ -82,6 +82,13 @@ cargo test -p sdkwork-cloudrouter-mock-vendor
 
 > 说明：种子指纹已提升到 `v15`，已有开发库会在下次 `ensure_bootstrap_data` 时重新导入并开启默认账号的 Mock。
 
+开发者数据库的验收口径（`tests/ai_routing_seed_idempotency.rs` 在隔离 schema 中真实执行）：
+
+1. 每个种子账号都满足 `mock_enabled = true` 且 metadata 带有 `extra.initialMockStatus = enabled`；
+2. `ai_upstream_account_group_member` 中所有启用成员账号都开启了 Mock，且没有空成员分组；
+3. 运营手动关闭某个种子账号的 Mock 后，再次导入不会反转该决定，启动完整性检查也不会因此永久报 `UpgradeRequired`；
+4. 功能上线前写入的旧账号（没有 `initialMockStatus`）会在下一次导入时自动补写标记并开启 Mock。
+
 ## 6. 扩展指南
 
 新增 open-api 操作后：
