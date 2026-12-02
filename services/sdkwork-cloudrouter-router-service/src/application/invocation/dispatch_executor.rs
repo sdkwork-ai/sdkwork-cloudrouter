@@ -233,6 +233,7 @@ impl InvocationInterceptor for DispatchExecutor {
                                 account_id = candidate.account_id,
                                 request_id = %invocation.request.request_id,
                                 trace_id = %invocation.request.trace_id.as_deref().unwrap_or(""),
+                                client_request_id = %facts.client_request_id,
                                 api_code = %facts.api_code,
                                 request_path = %facts.request_path,
                                 model = %facts.model,
@@ -266,6 +267,7 @@ impl InvocationInterceptor for DispatchExecutor {
                                     account_id = candidate.account_id,
                                     request_id = %invocation.request.request_id,
                                     trace_id = %invocation.request.trace_id.as_deref().unwrap_or(""),
+                                    client_request_id = %facts.client_request_id,
                                     upstream_message = %provider_error.as_deref().unwrap_or(""),
                                     remediation = "compact the conversation or lower max_tokens so \
                                                    prompt_tokens + max_tokens stays within the \
@@ -333,6 +335,7 @@ impl InvocationInterceptor for DispatchExecutor {
                                 account_id = candidate.account_id,
                                 request_id = %invocation.request.request_id,
                                 trace_id = %invocation.request.trace_id.as_deref().unwrap_or(""),
+                                client_request_id = %facts.client_request_id,
                                 api_code = %facts.api_code,
                                 request_path = %facts.request_path,
                                 model = %facts.model,
@@ -880,6 +883,7 @@ pub(super) fn requested_max_tokens(invocation: &Invocation) -> Option<i64> {
 /// asked for, which upstream model the account serves, the prompt size, the
 /// completion budget, and whether the request streamed.
 struct DispatchFailureFacts {
+    client_request_id: String,
     api_code: String,
     request_path: String,
     model: String,
@@ -894,6 +898,11 @@ fn dispatch_failure_facts(
     candidate: &InvocationRouteCandidate,
 ) -> DispatchFailureFacts {
     DispatchFailureFacts {
+        client_request_id: invocation
+            .request
+            .client_request_id
+            .clone()
+            .unwrap_or_default(),
         api_code: invocation.resource.api_code.clone(),
         request_path: invocation.request.path.clone(),
         model: invocation

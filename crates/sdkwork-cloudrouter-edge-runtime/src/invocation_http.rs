@@ -334,6 +334,16 @@ where
     C: UpstreamAccountRouteCatalog + Send + Sync + 'static,
 {
     let (parts, body) = request.into_parts();
+    // The web framework injects its correlation id — the `traceId` a caller sees
+    // in a problem body — as a request extension before the handler runs. Keep
+    // it on the invocation so a failure log line, and the recorded request
+    // trace, can be found from the id the user reports instead of a two-hop
+    // search through span ids.
+    let client_request_id = parts
+        .extensions
+        .get::<sdkwork_web_core::request_identity::ServerRequestId>()
+        .map(|request_id| request_id.0.clone())
+        .filter(|request_id| !request_id.is_empty());
     // `[server] trust_forwarded_headers` (default false) decides whether the
     // caller-supplied `x-forwarded-for` chain may define the client IP used by
     // the access-policy allowlist, the call-chain IP stage and the risk rules.
@@ -396,6 +406,7 @@ where
         // The request keeps a copy for downstream logs; the policy guard below
         // still needs the caller's address.
         client_ip.clone(),
+        client_request_id,
     );
     let requested_model =
         sdkwork_cloudrouter_router_service::application::peek_requested_model(&request);
@@ -1005,6 +1016,7 @@ fn invocation_request_from_http(
     headers: HeaderMap,
     body: InvocationBody,
     client_ip: Option<String>,
+    client_request_id: Option<String>,
 ) -> InvocationRequest {
     let request_id = generate_server_request_id();
     let trace_id =
@@ -1023,6 +1035,7 @@ fn invocation_request_from_http(
     request.content_type = content_type;
     request.user_agent = user_agent;
     request.trace_id = trace_id;
+    request.client_request_id = client_request_id;
     request.idempotency_key = idempotency_key;
     request.client_ip = client_ip;
     request

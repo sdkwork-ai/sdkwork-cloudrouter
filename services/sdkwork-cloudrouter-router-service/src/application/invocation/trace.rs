@@ -121,6 +121,7 @@ fn log_invocation_failure(invocation: &Invocation, status_code: Option<u16>, rea
         event = "invocation_failed",
         request_id = %invocation.request.request_id,
         trace_id = %invocation.request.trace_id.as_deref().unwrap_or(""),
+        client_request_id = %invocation.request.client_request_id.as_deref().unwrap_or(""),
         api_code = %invocation.resource.api_code,
         request_path = %invocation.request.path,
         model = %invocation.resource.requested_model.as_deref().unwrap_or(""),

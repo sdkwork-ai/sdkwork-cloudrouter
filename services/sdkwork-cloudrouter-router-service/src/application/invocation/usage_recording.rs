@@ -208,7 +208,15 @@ fn trace_command_from_invocation(
 
     GatewayRequestTraceCommand {
         request_id: invocation.request.request_id.clone(),
-        trace_id: invocation.request.trace_id.clone(),
+        // A caller-visible `traceId` is the web framework's request id when the
+        // call carries no W3C trace context. Recording it keeps the trace row
+        // queryable by the exact id a user quotes from the error body (it was
+        // empty, so an operator could not look the request up at all).
+        trace_id: invocation
+            .request
+            .trace_id
+            .clone()
+            .or_else(|| invocation.request.client_request_id.clone()),
         tenant_id: invocation.subject.tenant_id,
         // usage 归因 organization_id = 计费主体组织（与钱包扣费一致）。
         organization_id: match invocation.subject.billing_owner {

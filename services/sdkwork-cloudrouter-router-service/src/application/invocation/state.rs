@@ -103,6 +103,11 @@ pub struct InvocationRequest {
     pub user_agent: Option<String>,
     pub request_id: String,
     pub trace_id: Option<String>,
+    /// The web framework's correlation id for this request: the id a caller
+    /// sees as `traceId` in a problem body. It is captured from the request
+    /// extension before routing so every failure log line (and the recorded
+    /// request trace) can be found from the id the user reports.
+    pub client_request_id: Option<String>,
     pub idempotency_key: Option<String>,
     /// Ephemeral server-owned token used to conditionally complete or release
     /// the idempotency lease acquired for this invocation. It is never
@@ -135,6 +140,7 @@ impl InvocationRequest {
             user_agent: None,
             request_id: String::new(),
             trace_id: None,
+            client_request_id: None,
             idempotency_key: None,
             idempotency_owner_token: None,
             tenant_inflight_owner_token: None,

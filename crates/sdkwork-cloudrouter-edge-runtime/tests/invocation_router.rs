@@ -1326,21 +1326,24 @@ async fn invocation_router_provider_400_body_bytes_carry_the_vendor_reason() {
         Some(usage_recorder.clone()),
     );
 
-    let response = router
-        .oneshot(
-            Request::builder()
-                .method("POST")
-                .uri("/v1/chat/completions")
-                .header("authorization", "Bearer sk-live-secret")
-                .header("content-type", "application/json")
-                .header("x-request-id", "req-provider-context-overflow")
-                .body(Body::from(
-                    r#"{"model":"gpt-4o-mini","max_tokens":393216,"stream":true,"messages":[{"role":"user","content":"ping"}]}"#,
-                ))
-                .unwrap(),
-        )
-        .await
+    let mut request = Request::builder()
+        .method("POST")
+        .uri("/v1/chat/completions")
+        .header("authorization", "Bearer sk-live-secret")
+        .header("content-type", "application/json")
+        .header("x-request-id", "req-provider-context-overflow")
+        .body(Body::from(
+            r#"{"model":"gpt-4o-mini","max_tokens":393216,"stream":true,"messages":[{"role":"user","content":"ping"}]}"#,
+        ))
         .unwrap();
+    // The web framework injects this extension before the handler; it is the
+    // exact id the caller sees as `traceId` in the problem body.
+    request
+        .extensions_mut()
+        .insert(sdkwork_web_core::request_identity::ServerRequestId(
+            "ui-trace-context-overflow".to_owned(),
+        ));
+    let response = router.oneshot(request).await.unwrap();
 
     assert_eq!(StatusCode::BAD_REQUEST, response.status());
     let stage = response
@@ -1372,10 +1375,18 @@ async fn invocation_router_provider_400_body_bytes_carry_the_vendor_reason() {
         Some("provider_http_400"),
         traces[0].provider_error_code.as_deref()
     );
-    let recorded_reason = traces[0].error_message_masked.as_deref().unwrap_or_default();
+    let recorded_reason = traces[0]
+        .error_message_masked
+        .as_deref()
+        .unwrap_or_default();
     assert!(
         recorded_reason.contains("maximum context length"),
         "the request trace must keep the vendor reason, got {recorded_reason:?}"
+    );
+    assert_eq!(
+        Some("ui-trace-context-overflow"),
+        traces[0].trace_id.as_deref(),
+        "the caller-visible traceId must be recorded so the row is queryable from the id a user quotes"
     );
 }
 
