@@ -28,8 +28,13 @@ export const DEFAULT_CLOUD_ROUTER_AUTH_RUNTIME_CONFIG: SdkworkAuthRuntimeConfig 
   oauthLoginEnabled: false,
   oauthProviders: [],
   qrLoginEnabled: true,
+  // A configuration that cannot be read must not widen the auth surface.
+  // Advertising registration channels here would silently re-enable flows the
+  // operator switched off (`/admin/site/auth`), so the closed default offers
+  // none: the sign-in form stays usable and registration appears only once the
+  // real settings load.
   recoveryMethods: ['email', 'phone'],
-  registerMethods: ['username', 'email', 'phone'],
+  registerMethods: [],
   verificationPolicy: {
     emailCodeLoginEnabled: false,
     emailRegistrationVerificationRequired: false,
@@ -69,12 +74,23 @@ export async function fetchCloudRouterAuthRuntimeConfig(): Promise<SdkworkAuthRu
 }
 
 export function mergeCloudRouterAuthRuntimeConfig(record: ApiRecord): SdkworkAuthRuntimeConfig {
+  // Validate the field eagerly so a malformed value fails the whole read
+  // (instead of silently rendering defaults) but keep it out of the runtime
+  // config: `SdkworkAuthRuntimeConfig` has no QR-login-type member.
   readRequiredEnum(
     record,
     'qrLoginType',
     BACKEND_QR_LOGIN_TYPES,
     'Auth qrLoginType is required',
     'Unsupported auth qrLoginType',
+  );
+  // Read once: the previous inline double-call parsed the same field twice, so
+  // a value that passed the first check could be re-parsed by a second one.
+  const oauthProviderRegion = readOptionalEnum(
+    record,
+    'oauthRegion',
+    OAUTH_REGIONS,
+    'Unsupported auth oauthRegion',
   );
 
   return {
@@ -83,9 +99,7 @@ export function mergeCloudRouterAuthRuntimeConfig(record: ApiRecord): SdkworkAut
     loginMethods: readRequiredEnumArray(record, 'loginMethods', LOGIN_METHODS, 'Auth loginMethods are required', 'Unsupported auth loginMethods'),
     oauthLoginEnabled: readRequiredBoolean(record, 'oauthLoginEnabled', 'Auth oauthLoginEnabled flag is required'),
     oauthProviders: readRequiredProviderArray(record, 'oauthProviders', 'Auth oauthProviders are required'),
-    ...(readOptionalEnum(record, 'oauthRegion', OAUTH_REGIONS, 'Unsupported auth oauthRegion') === undefined
-      ? {}
-      : { oauthProviderRegion: readOptionalEnum(record, 'oauthRegion', OAUTH_REGIONS, 'Unsupported auth oauthRegion') }),
+    ...(oauthProviderRegion === undefined ? {} : { oauthProviderRegion }),
     qrLoginEnabled: readRequiredBoolean(record, 'qrLoginEnabled', 'Auth qrLoginEnabled flag is required'),
     recoveryMethods: readRequiredEnumArray(record, 'recoveryMethods', RECOVERY_METHODS, 'Auth recoveryMethods are required', 'Unsupported auth recoveryMethods', true),
     registerMethods: readRequiredEnumArray(record, 'registerMethods', REGISTER_METHODS, 'Auth registerMethods are required', 'Unsupported auth registerMethods', true),

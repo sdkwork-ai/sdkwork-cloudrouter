@@ -80,6 +80,8 @@ export const backendErrorMessages = {
     'validation.payment.refund.body.invalid': 'Payment refund request body is invalid: {{error}}',
     'validation.payment.intent.body.invalid': 'Payment intent request body is invalid: {{error}}',
     'business.common.notFound': '{{entity}} was not found',
+    'business.auth.accountAlreadyExists': 'This account already exists. Sign in or use a different account.',
+    'business.auth.passwordConfirmationMismatch': 'The two passwords do not match.',
 
     // ---- upstream management (backend-api explicit keys) ----
     'validation.admin.upstream.list.page.min': 'Page must be at least {{min}}',
@@ -201,6 +203,8 @@ export const backendErrorMessages = {
     'validation.payment.refund.body.invalid': '支付退款请求体无效：{{error}}',
     'validation.payment.intent.body.invalid': '支付意图请求体无效：{{error}}',
     'business.common.notFound': '{{entity}} 不存在',
+    'business.auth.accountAlreadyExists': '该账号已存在，请直接登录或更换账号',
+    'business.auth.passwordConfirmationMismatch': '两次输入的密码不一致',
 
     // ---- upstream management (backend-api explicit keys) ----
     'validation.admin.upstream.list.page.min': '页码不能小于 {{min}}',

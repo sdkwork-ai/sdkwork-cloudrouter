@@ -29,5 +29,7 @@
   "errors.result.50201": "上游服务返回错误响应",
   "errors.result.50301": "依赖服务暂时不可用",
   "errors.result.50401": "上游服务响应超时",
-  "business.common.notFound": "{{entity}} 不存在"
+  "business.common.notFound": "{{entity}} 不存在",
+  "business.auth.accountAlreadyExists": "该账号已存在，请直接登录或更换账号",
+  "business.auth.passwordConfirmationMismatch": "两次输入的密码不一致"
 }

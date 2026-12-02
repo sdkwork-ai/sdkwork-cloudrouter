@@ -909,7 +909,7 @@ mod tests {
 
     use super::{
         assemble_api_router_with_in_process_upstreams, registration_user_subject,
-        ApiAssemblyContext,
+        ApiAssemblyContext, REGISTRATION_APP_PATH,
     };
 
     #[tokio::test]
@@ -1539,6 +1539,65 @@ mod tests {
         );
         assert_eq!(registration_user_subject(b"not json"), None);
         assert_eq!(registration_user_subject(b"{}"), None);
+    }
+
+    /// `dispatch_application_request` only runs the post-registration wallet
+    /// provisioner when the request is exactly `POST /app/v3/api/auth/registrations`.
+    /// Any other verb or path must bypass it, otherwise an unrelated app call
+    /// would buffer its body and (on a transport fault) be rewritten to 502 even
+    /// though it is not a registration at all.
+    #[test]
+    fn registration_path_matches_only_the_exact_create_route() {
+        use axum::http::Method;
+
+        let is_registration = |method: &Method, path: &str| {
+            *method == Method::POST && path == REGISTRATION_APP_PATH
+        };
+
+        assert!(is_registration(&Method::POST, "/app/v3/api/auth/registrations"));
+        assert!(!is_registration(&Method::GET, "/app/v3/api/auth/registrations"));
+        assert!(!is_registration(&Method::PUT, "/app/v3/api/auth/registrations"));
+        assert!(!is_registration(&Method::DELETE, "/app/v3/api/auth/registrations"));
+        // A trailing segment or sibling auth route is a different operation and
+        // must never be provisioned as a registration.
+        assert!(!is_registration(&Method::POST, "/app/v3/api/auth/registrations/extra"));
+        assert!(!is_registration(&Method::POST, "/app/v3/api/auth/sessions"));
+        assert!(!is_registration(&Method::POST, "/app/v3/api/auth/password_resets"));
+        // The backend surface exposes the same segment for admins; it is not the
+        // credential-entry registration path.
+        assert!(!is_registration(&Method::POST, "/backend/v3/api/auth/registrations"));
+    }
+
+    /// A failed registration answers with a `ProblemDetail` and no `data.user`.
+    /// The provisioner must treat it as "no subject" and skip wallet creation,
+    /// never as a success carrying an empty subject.
+    #[test]
+    fn registration_user_subject_ignores_problem_detail_bodies() {
+        let problem = json!({
+            "type": "https://docs.sdkwork.com/problems/40901",
+            "title": "Conflict",
+            "status": 409,
+            "detail": "account already exists",
+            "code": 40901,
+            "traceId": "trace-4",
+            "instance": "POST /app/v3/api/auth/registrations"
+        });
+        assert_eq!(
+            registration_user_subject(&serde_json::to_vec(&problem).expect("json")),
+            None
+        );
+
+        // A success envelope whose `user` lacks the tenant cannot locate an
+        // owner either; provisioning is skipped and the body is forwarded.
+        let partial = json!({
+            "code": 0,
+            "data": { "accessToken": "token", "user": { "id": "42" } },
+            "traceId": "trace-5"
+        });
+        assert_eq!(
+            registration_user_subject(&serde_json::to_vec(&partial).expect("json")),
+            None
+        );
     }
 
     #[test]

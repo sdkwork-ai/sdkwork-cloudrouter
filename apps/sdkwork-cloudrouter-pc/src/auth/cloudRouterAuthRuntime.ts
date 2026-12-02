@@ -1,5 +1,6 @@
 import type { SdkworkIamRuntimeAuthRuntimeLike } from '@sdkwork/auth-pc-react';
 import {
+  attachSdkProblem,
   getCloudRouterIamRuntime,
   getCloudRouterMessagingVerificationService,
 } from '@sdkwork/cloudroutes-pc-commons/runtime';
@@ -18,9 +19,20 @@ export function getCloudRouterAuthRuntime(): SdkworkIamRuntimeAuthRuntimeLike {
         passwordResetRequests: runtime.service.auth.passwordResetRequests,
         passwordResets: runtime.service.auth.passwordResets,
         registrations: {
-          create: (body) => runtime.service.auth.registrations.create(
-            toIamRegistrationInput(body),
-          ),
+          create: async (body) => {
+            try {
+              return await runtime.service.auth.registrations.create(
+                toIamRegistrationInput(body),
+              );
+            } catch (error) {
+              // `unwrapIamSdkResponse` rethrows a `ProblemDetail` as a bare
+              // `Error(detail)`, so the numeric platform code (`40901` for a
+              // taken account) is lost before the registration form renders
+              // it. Keep the original problem reachable so the message can be
+              // translated instead of collapsing into generic conflict copy.
+              throw attachSdkProblem(toError(error), readSdkErrorProblem(error));
+            }
+          },
         },
         sessions: {
           ...runtime.service.auth.sessions,
@@ -46,13 +58,34 @@ export function getCloudRouterAuthRuntime(): SdkworkIamRuntimeAuthRuntimeLike {
 
 function toIamRegistrationInput(body: Record<string, unknown>): IamCreateRegistrationInput {
   const password = readRequiredString(body, 'password');
-  const username = readRequiredString(body, 'username');
+  // An email or phone registration derives the account name from the channel
+  // target, so `username` is optional there; only the username channel requires
+  // it. Requiring it unconditionally rejected a valid email registration in
+  // this bridge before the request ever reached IAM.
+  const username = readOptionalString(body, 'username')
+    ?? readOptionalString(body, 'email')
+    ?? readOptionalString(body, 'phone');
+  if (!username) {
+    throw new Error('username, email, or phone must be a non-empty string');
+  }
+
+  const confirmPassword = readOptionalString(body, 'confirmPassword') ?? password;
+  const channel = readOptionalString(body, 'channel');
+  const email = readOptionalString(body, 'email');
+  const phone = readOptionalString(body, 'phone');
+  const verificationCode = readOptionalString(body, 'verificationCode');
+  const tenantId = readOptionalString(body, 'tenantId');
 
   return {
-    ...body,
+    ...(channel ? { channel } : {}),
+    confirmPassword,
+    ...(email ? { email } : {}),
     password,
+    ...(phone ? { phone } : {}),
+    ...(tenantId ? { tenantId } : {}),
     username,
-  };
+    ...(verificationCode ? { verificationCode } : {}),
+  } as IamCreateRegistrationInput;
 }
 
 function toIamRefreshSessionInput(body: Record<string, unknown>): IamRefreshSessionInput {
@@ -72,4 +105,27 @@ function readRequiredString(body: Record<string, unknown>, field: string): strin
     throw new Error(`${field} must be a non-empty string`);
   }
   return value.trim();
+}
+
+function readOptionalString(body: Record<string, unknown>, field: string): string | undefined {
+  const value = body[field];
+  return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+}
+
+function toError(error: unknown): Error {
+  return error instanceof Error ? error : new Error(String(error ?? ''));
+}
+
+/**
+ * Reads the `ProblemDetail` the generated SDK attached to an error before the
+ * IAM adapter flattened it, ignoring any shape it does not recognize.
+ */
+function readSdkErrorProblem(error: unknown): Record<string, unknown> | undefined {
+  if (!error || typeof error !== 'object') {
+    return undefined;
+  }
+  const problem = (error as { problem?: unknown }).problem;
+  return problem && typeof problem === 'object' && !Array.isArray(problem)
+    ? problem as Record<string, unknown>
+    : undefined;
 }

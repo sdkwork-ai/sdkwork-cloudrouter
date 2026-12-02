@@ -29,5 +29,7 @@
   "errors.result.50201": "The upstream service returned a bad gateway response",
   "errors.result.50301": "A required dependency is temporarily unavailable",
   "errors.result.50401": "The upstream service timed out",
-  "business.common.notFound": "{{entity}} was not found"
+  "business.common.notFound": "{{entity}} was not found",
+  "business.auth.accountAlreadyExists": "This account already exists. Sign in or use a different account.",
+  "business.auth.passwordConfirmationMismatch": "The two passwords do not match."
 }
