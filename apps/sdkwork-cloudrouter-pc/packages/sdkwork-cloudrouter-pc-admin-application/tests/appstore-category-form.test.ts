@@ -95,9 +95,9 @@ describe("app store category draft validation", () => {
     expect(listEligibleParents([levelFive])).toEqual([]);
   });
 
-  it("requires a code and the Simplified Chinese name on a new category", () => {
+  it("requires only the Simplified Chinese name on a new category", () => {
     const issues = validateCategoryDraft(createEmptyCategoryDraft(), []);
-    expect(issues.map((issue) => issue.code)).toEqual(["code-required", "name-required"]);
+    expect(issues.map((issue) => issue.code)).toEqual(["name-required"]);
   });
 
   it("rejects codes outside the platform pattern and duplicates", () => {
@@ -163,6 +163,17 @@ describe("app store category draft validation", () => {
     };
     expect(validateCategoryDraft(draft, [])).toContainEqual({ field: "sortOrder", code: "sort-order-invalid" });
   });
+
+  it("rejects a negative sort order instead of sorting it above every row", () => {
+    const draft = {
+      ...createEmptyCategoryDraft(),
+      code: "games",
+      sortOrder: "-10",
+      localizations: createEmptyCategoryDraft().localizations.map((entry) =>
+        entry.locale === "zh-CN" ? { ...entry, displayName: "游戏" } : entry),
+    };
+    expect(validateCategoryDraft(draft, [])).toContainEqual({ field: "sortOrder", code: "sort-order-invalid" });
+  });
 });
 
 describe("app store category draft projection", () => {
@@ -187,6 +198,19 @@ describe("app store category draft projection", () => {
       iconMediaResourceId: "mr-games",
       localizations: [{ locale: "zh-CN", displayName: "游戏", description: "休闲游戏" }],
     });
+  });
+
+  it("omits the code when a new category lets the backend generate it", () => {
+    const draft = {
+      ...createEmptyCategoryDraft(10),
+      localizations: [
+        { locale: "zh-CN", displayName: "新分类", description: "", existing: false },
+      ],
+    };
+
+    const input = toCategoryCreateInput(draft);
+    expect(input).not.toHaveProperty("code");
+    expect(input).toMatchObject({ level: 1, sortOrder: 10 });
   });
 
   it("omits unchanged status and parent on update", () => {

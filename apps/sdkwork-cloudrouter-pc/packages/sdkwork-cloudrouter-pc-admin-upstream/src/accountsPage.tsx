@@ -38,6 +38,7 @@ import {
   Modal,
   MultiplierRangeFilter,
   type MultiplierRangeValue,
+  MultiplierValueFilter,
   primaryButtonClass,
   resolveGroupDisplayName,
   SearchBox,
@@ -51,6 +52,8 @@ import {
   TagFilter,
   UpstreamPageShell,
 } from './components';
+import { loadAccountGroupSnapshot } from './accountGroupPagination';
+import { buildDecimalFacetOptions, matchesDecimalFacet } from './decimalFacet';
 
 type TranslationFunction = ReturnType<typeof useTranslation>['t'];
 
@@ -133,10 +136,13 @@ export function AccountAdminPanel() {
   const { t, i18n } = useTranslation();
   const [items, setItems] = useState<UpstreamAccount[]>([]);
   const [groups, setGroups] = useState<UpstreamAccountGroup[]>([]);
+  const [groupTotal, setGroupTotal] = useState(0);
+  const [groupsTruncated, setGroupsTruncated] = useState(false);
   const [memberships, setMemberships] = useState<Record<string, string[]>>({});
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [typeFilter, setTypeFilter] = useState<GroupTypeFilterValue>('all');
   const [multiplierRange, setMultiplierRange] = useState<MultiplierRangeValue>(EMPTY_MULTIPLIER_RANGE);
+  const [multiplierValue, setMultiplierValue] = useState('');
   const [tagFilter, setTagFilter] = useState<string[]>([]);
   const [groupSearchOpen, setGroupSearchOpen] = useState(false);
   const [filterPanelOpen, setFilterPanelOpen] = useState(false);
@@ -165,21 +171,24 @@ export function AccountAdminPanel() {
     setLoading(true);
     setError(null);
     try {
-      const [accountPage, supplierPage, groupPage] = await Promise.all([
+      const [accountPage, supplierPage, groupSnapshot] = await Promise.all([
         upstreamService.accounts.list({ page, pageSize, q: appliedQuery || undefined }),
         upstreamService.suppliers.list({ page: 1, pageSize: 200 }),
-        upstreamService.accountGroups.list({ page: 1, pageSize: 200 }),
+        // 分组的类型/标签/倍率筛选都在客户端生效，必须拉全（上限内）才能让筛选项、计数与结果一致。
+        loadAccountGroupSnapshot((groupPage, groupPageSize) => upstreamService.accountGroups.list({ page: groupPage, pageSize: groupPageSize })),
       ]);
-      setGroups(groupPage.items);
+      setGroups(groupSnapshot.items);
+      setGroupTotal(groupSnapshot.total);
+      setGroupsTruncated(groupSnapshot.truncated);
       setItems(accountPage.items);
       setPageInfo(accountPage.pageInfo ?? null);
       setSuppliers(supplierPage.items);
-      setSelectedKey((current) => current === null || current === UNGROUPED_KEY || groupPage.items.some((group) => group.id === current) ? current : null);
+      setSelectedKey((current) => current === null || current === UNGROUPED_KEY || groupSnapshot.items.some((group) => group.id === current) ? current : null);
       setSelected((current) => current ? accountPage.items.find((item) => item.id === current.id) ?? null : null);
       // 只保留仍存在的分组成员缓存；当前选中分组的成员由下方懒加载 effect 在 load 后重新拉取，保证数据新鲜。
       // 不在此处批量查询所有分组成员，避免一次进入页面发出上百个成员请求。
       setMemberships((current) => {
-        const known = new Set(groupPage.items.map((group) => group.id));
+        const known = new Set(groupSnapshot.items.map((group) => group.id));
         const selected = selectedKeyRef.current;
         const next: Record<string, string[]> = {};
         for (const [groupId, memberIds] of Object.entries(current)) {
@@ -253,17 +262,32 @@ export function AccountAdminPanel() {
 
   const filteredGroups = useMemo(() => {
     let next = typeFilter === 'all' ? groups : groups.filter((group) => group.groupType === typeFilter);
-    if (hasMultiplierFilter(multiplierRange)) next = next.filter((group) => matchesMultiplierRange(group, multiplierRange));
+    if (multiplierValue !== '') next = next.filter((group) => matchesDecimalFacet(group.saleMultiplier, multiplierValue));
+    else if (hasMultiplierFilter(multiplierRange)) next = next.filter((group) => matchesMultiplierRange(group, multiplierRange));
     if (tagFilter.length > 0) next = next.filter((group) => matchesTagFilter(group, tagFilter));
     if (groupQuery.trim() !== '') {
       const q = groupQuery.trim().toLowerCase();
       next = next.filter((group) => resolveGroupDisplayName(group, i18n.language).toLowerCase().includes(q) || group.groupCode.toLowerCase().includes(q));
     }
     return next;
-  }, [groups, typeFilter, multiplierRange, tagFilter, groupQuery, i18n.language]);
+  }, [groups, typeFilter, multiplierRange, multiplierValue, tagFilter, groupQuery, i18n.language]);
 
-  const groupListFiltered = typeFilter !== 'all' || hasMultiplierFilter(multiplierRange) || tagFilter.length > 0 || groupQuery.trim() !== '';
-  const activeFilterCount = (typeFilter !== 'all' ? 1 : 0) + (tagFilter.length > 0 ? 1 : 0) + (hasMultiplierFilter(multiplierRange) ? 1 : 0);
+  // 已配置倍率选项按全部分组统计，切换类型/标签时选项不会消失，选中项始终可见可取消。
+  const multiplierOptions = useMemo(() => buildDecimalFacetOptions(groups, (group) => group.saleMultiplier), [groups]);
+
+  const groupListFiltered = typeFilter !== 'all' || hasMultiplierFilter(multiplierRange) || multiplierValue !== '' || tagFilter.length > 0 || groupQuery.trim() !== '';
+  const activeFilterCount = (typeFilter !== 'all' ? 1 : 0) + (tagFilter.length > 0 ? 1 : 0) + (hasMultiplierFilter(multiplierRange) || multiplierValue !== '' ? 1 : 0);
+
+  // 精确倍率与区间过滤互斥：选择倍率时清空区间，输入区间时清空精确倍率，避免两个条件叠加导致空结果。
+  const changeMultiplierValue = (next: string) => {
+    setMultiplierValue(next);
+    if (next !== '') setMultiplierRange(EMPTY_MULTIPLIER_RANGE);
+  };
+
+  const changeMultiplierRange = (next: MultiplierRangeValue) => {
+    setMultiplierRange(next);
+    if (hasMultiplierFilter(next)) setMultiplierValue('');
+  };
 
   const changeTypeFilter = (next: GroupTypeFilterValue) => {
     setTypeFilter(next);
@@ -464,7 +488,8 @@ export function AccountAdminPanel() {
                   <div className="absolute right-0 top-full z-50 mt-1 w-72 rounded-xl border border-slate-200 bg-white p-3 shadow-2xl dark:border-white/10 dark:bg-[#1a1a1a]">
                     <GroupTypeFilter value={typeFilter} onChange={changeTypeFilter} />
                     <TagFilter value={tagFilter} onChange={setTagFilter} className="mt-3" />
-                    <MultiplierRangeFilter value={multiplierRange} onChange={setMultiplierRange} className="mt-3" />
+                    <MultiplierValueFilter options={multiplierOptions} value={multiplierValue} onChange={changeMultiplierValue} className="mt-3" />
+                    <MultiplierRangeFilter value={multiplierRange} onChange={changeMultiplierRange} className="mt-3" />
                   </div>
                 </>
               ) : null}
@@ -495,6 +520,11 @@ export function AccountAdminPanel() {
             </button>
           ))}
         </div>
+        {groupsTruncated ? (
+          <p className="shrink-0 border-t border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300">
+            {t('admin.upstream.account.groups.truncated', { shown: groups.length, total: groupTotal })}
+          </p>
+        ) : null}
       </aside>
       <div className="flex min-h-0 flex-col gap-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

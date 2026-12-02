@@ -96,6 +96,30 @@ describe('CascadeCategoryManager', () => {
     expect(screen.getByText('Level three!')).toBeInTheDocument();
   });
 
+  it('follows a selected node when it is re-parented under another root', () => {
+    const roots: CascadeCategoryNode[] = [
+      node('a', undefined, 'Root A'),
+      node('b', undefined, 'Root B'),
+      node('child', 'a', 'Child'),
+    ];
+    const { rerender } = render(<CascadeCategoryManager items={roots} labels={labels} />);
+    fireEvent.click(screen.getByText('Root A'));
+    fireEvent.click(screen.getByText('Child'));
+
+    rerender(
+      <CascadeCategoryManager
+        items={roots.map((item) => item.id === 'child' ? { ...item, parentId: 'b' } : item)}
+        labels={labels}
+      />,
+    );
+
+    // The cached path ids still start at Root A; resolving by the selected
+    // node's current parent chain keeps it visible under Root B.
+    expect(screen.getByText('Child')).toBeInTheDocument();
+    const selectedRoot = screen.getByRole('option', { name: /Root B/u });
+    expect(selectedRoot).toHaveAttribute('aria-selected', 'true');
+  });
+
   it('reports drag-and-drop reordering among siblings', () => {
     const reorder = vi.fn();
     const roots: CascadeCategoryNode[] = [
@@ -152,5 +176,127 @@ describe('CascadeCategoryManager', () => {
 
     expect(screen.getByText('Level one')).toBeInTheDocument();
     expect(screen.getByText('Level two')).toBeInTheDocument();
+  });
+
+  it('applies a deep-link path that changes after mount instead of ignoring it', () => {
+    const { rerender } = render(
+      <CascadeCategoryManager initialPathIds={['l1']} items={items} labels={labels} />,
+    );
+    // l1 selected: column 2 lists its children but nothing below is selected.
+    expect(screen.getByText('Level two')).toBeInTheDocument();
+    expect(screen.queryByText('Level three')).toBeNull();
+
+    rerender(
+      <CascadeCategoryManager initialPathIds={['l1', 'l2']} items={items} labels={labels} />,
+    );
+
+    expect(screen.getByText('Level three')).toBeInTheDocument();
+  });
+
+  it('gives each level its own bounded vertical scroll viewport', () => {
+    render(<CascadeCategoryManager items={items} labels={labels} />);
+
+    const manager = document.querySelector('[data-cascade-category-manager]');
+    expect(manager?.className).toContain('flex-1');
+    expect(manager?.className).toContain('min-h-0');
+
+    const listboxes = screen.getAllByRole('listbox');
+    expect(listboxes).toHaveLength(5);
+    for (const listbox of listboxes) {
+      // `overflow-y-auto` only scrolls when the column is height-bounded; the
+      // `min-h-0` + `h-full` chain is what lets a long level stay inside the
+      // page instead of being clipped by the shell.
+      expect(listbox.className).toContain('overflow-y-auto');
+      expect(listbox.className).toContain('min-h-0');
+      const column = listbox.closest('[data-cascade-column]') as HTMLElement | null;
+      expect(column?.className).toContain('h-full');
+      expect(column?.className).toContain('min-h-0');
+    }
+  });
+
+  it('requests the next page when a column is scrolled to the bottom', () => {
+    const onLoadMore = vi.fn();
+    render(
+      <CascadeCategoryManager
+        items={items}
+        labels={labels}
+        pagination={{
+          hasMore: (_parent, level) => level === 0,
+          loading: () => false,
+          loadMore: 'Load more',
+          loadingLabel: 'Loading more',
+          retry: 'Retry',
+          onLoadMore,
+        }}
+      />,
+    );
+
+    const rootListbox = screen.getAllByRole('listbox')[0] as HTMLElement;
+    fireEvent.scroll(rootListbox);
+
+    expect(onLoadMore).toHaveBeenCalledWith(undefined, 0);
+  });
+
+  it('renders one load-more control per paginated column and blocks a second request', () => {
+    const onLoadMore = vi.fn();
+    const { rerender } = render(
+      <CascadeCategoryManager
+        items={items}
+        labels={labels}
+        pagination={{
+          hasMore: (_parent, level) => level === 0,
+          loading: () => false,
+          loadMore: 'Load more',
+          loadingLabel: 'Loading more',
+          retry: 'Retry',
+          onLoadMore,
+        }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <CascadeCategoryManager
+        items={items}
+        labels={labels}
+        pagination={{
+          hasMore: (_parent, level) => level === 0,
+          loading: (_parent, level) => level === 0,
+          loadMore: 'Load more',
+          loadingLabel: 'Loading more',
+          retry: 'Retry',
+          onLoadMore,
+        }}
+      />,
+    );
+
+    const busy = screen.getByRole('button', { name: /Loading more/u });
+    expect(busy).toBeDisabled();
+  });
+
+  it('shows a column pagination failure with a retry action', () => {
+    const onRetry = vi.fn();
+    render(
+      <CascadeCategoryManager
+        items={items}
+        labels={labels}
+        pagination={{
+          error: (_parent, level) => (level === 0 ? 'Page failed' : undefined),
+          hasMore: () => false,
+          loading: () => false,
+          loadMore: 'Load more',
+          loadingLabel: 'Loading more',
+          retry: 'Retry',
+          onLoadMore: () => undefined,
+          onRetry,
+        }}
+      />,
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Page failed');
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(onRetry).toHaveBeenCalledWith(undefined, 0);
   });
 });

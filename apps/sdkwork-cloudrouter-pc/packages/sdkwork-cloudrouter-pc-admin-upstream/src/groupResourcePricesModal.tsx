@@ -6,8 +6,11 @@ import type {
   UpstreamAccountGroupResourcePriceInput,
   UpstreamResourceCatalogResponse,
 } from '@sdkwork/cloudrouter-pc-admin-core/sdk';
-import { upstreamService } from './upstreamService';
+import { formatDecimalDisplay } from '@sdkwork/cloudroutes-pc-commons/runtime';
+import { upstreamService, listOfficialPricingRates, type OfficialPricingRateItem } from './upstreamService';
 import { errorMessageI18n, InlineError, inputClass, Modal } from './components';
+import { calculateBillingQuote, defaultBillingPolicy, formatBillingAmount, type BillingOverrideMode } from './billingPolicy';
+import { classifyOfficialRateVariant } from './officialPricing';
 
 /** Closed pricing mode set, mirroring the database payload constraint. */
 const PRICE_MODES = ['multiplier', 'markup', 'unit_price', 'free'] as const;
@@ -125,6 +128,7 @@ export function GroupResourcePricesModal({
   const { t } = useTranslation();
   const [drafts, setDrafts] = useState<PriceDraft[]>([]);
   const [entitled, setEntitled] = useState<ResourceOption[]>([]);
+  const [officialRates, setOfficialRates] = useState<OfficialPricingRateItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -135,12 +139,14 @@ export function GroupResourcePricesModal({
       upstreamService.accountGroups.listPrices(group.id),
       upstreamService.accountGroups.listResources(group.id).catch(() => []),
       upstreamService.fetchResourceCatalog().catch(() => null),
+      listOfficialPricingRates({ page: 1, pageSize: 200 }).then((catalog) => catalog.items).catch(() => []),
     ])
-      .then(([prices, resources, catalog]) => {
+      .then(([prices, resources, catalog, rates]) => {
         if (cancelled) return;
         setDrafts(prices.map(toDraft));
         const labeled = buildResourceOptions(resources, catalog);
         setEntitled(labeled);
+        setOfficialRates(rates);
       })
       .catch((cause) => {
         if (!cancelled) {
@@ -165,6 +171,7 @@ export function GroupResourcePricesModal({
     () => entitled.filter((option) => !pricedKeys.has(option.catalogKey.toUpperCase())),
     [entitled, pricedKeys],
   );
+  const modelPriceRows = useMemo(() => buildModelPriceRows(officialRates, entitled), [entitled, officialRates]);
 
   const updateDraft = (index: number, patch: Partial<PriceDraft>) => {
     setDrafts((current) =>
@@ -206,6 +213,84 @@ export function GroupResourcePricesModal({
           {t('admin.upstream.accountGroup.prices.description')}
         </p>
         <InlineError message={error} />
+        {!loading && modelPriceRows.length > 0 ? (
+          <details open className="rounded-lg border border-slate-200 dark:border-white/10">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2">
+              <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                {t('admin.upstream.accountGroup.prices.modelPrices.title')}
+              </span>
+              <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                {t('admin.upstream.accountGroup.prices.modelPrices.count', { count: modelPriceRows.length })}
+              </span>
+            </summary>
+            <div className="min-h-0 max-h-80 overflow-auto border-t border-slate-200 dark:border-white/10">
+              <table className="w-full min-w-[760px] text-left text-xs">
+                <thead className="sticky top-0 z-10 bg-slate-50 text-[10px] uppercase text-slate-500 dark:bg-[#161616] dark:text-slate-400">
+                  <tr>
+                    <th className="px-3 py-2">{t('admin.upstream.accountGroup.prices.modelPrices.model')}</th>
+                    <th className="px-3 py-2">{t('admin.upstream.accountGroup.prices.modelPrices.meter')}</th>
+                    <th className="px-3 py-2 text-right">{t('admin.upstream.accountGroup.prices.modelPrices.base')}</th>
+                    <th className="px-3 py-2 text-right">{t('admin.upstream.accountGroup.prices.modelPrices.peak')}</th>
+                    <th className="px-3 py-2 text-right">{t('admin.upstream.accountGroup.prices.modelPrices.offPeak')}</th>
+                    <th className="px-3 py-2 text-right">{t('admin.upstream.accountGroup.prices.modelPrices.sale')}</th>
+                    <th className="px-3 py-2 text-right">{t('admin.upstream.accountGroup.prices.modelPrices.action')}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-white/5">
+                  {modelPriceRows.map((row) => {
+                    const draft = findDraftForRow(drafts, row);
+                    const base = row.standardUnitPrice || row.peakUnitPrice || row.offPeakUnitPrice || '';
+                    const sale = base ? groupAdjustedUnitPrice(base, group.saleMultiplier ?? '1', draft) : '';
+                    return (
+                      <tr key={`${row.catalogKey}-${row.meterCode}-${row.regionCode}`} className="text-slate-700 dark:text-slate-200">
+                        <td className="px-3 py-2">
+                          <span className="block font-semibold text-slate-900 dark:text-white">{row.label}</span>
+                          <span className="block font-mono text-[10px] text-slate-400">{row.catalogKey}</span>
+                        </td>
+                        <td className="px-3 py-2">
+                          <span className="block">{row.meterDisplayName}</span>
+                          <span className="block text-[10px] text-slate-400">{row.regionCode} · {t('admin.upstream.accountGroup.billingTest.unitHint', { size: formatDecimalDisplay(row.unitSize), unit: row.unitCode })}</span>
+                        </td>
+                        <td className="px-3 py-2 text-right font-mono">{row.standardUnitPrice ? formatDecimalDisplay(row.standardUnitPrice) : '—'}</td>
+                        <td className="px-3 py-2 text-right font-mono text-amber-600 dark:text-amber-300">{row.peakUnitPrice ? formatDecimalDisplay(row.peakUnitPrice) : '—'}</td>
+                        <td className="px-3 py-2 text-right font-mono text-emerald-600 dark:text-emerald-300">{row.offPeakUnitPrice ? formatDecimalDisplay(row.offPeakUnitPrice) : '—'}</td>
+                        <td className="px-3 py-2 text-right font-mono font-semibold text-lobster-600 dark:text-lobster-300">{sale ? formatBillingAmount(sale) : '—'}</td>
+                        <td className="px-3 py-2 text-right">
+                          {draft ? (
+                            <span className="inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
+                              {t('admin.upstream.accountGroup.prices.modelPrices.priced')}
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              className="rounded-md border border-slate-300 px-2 py-1 text-[11px] font-medium text-slate-700 hover:border-lobster-400 hover:text-lobster-700 dark:border-white/15 dark:text-slate-300"
+                              onClick={() => setDrafts((current) => [...current, {
+                                ...emptyDraft(),
+                                resourceType: 'model',
+                                catalogKey: row.catalogKey,
+                                operationCode: row.operationCode,
+                                meterCode: row.meterCode,
+                                regionCode: row.regionCode,
+                                currencyCode: row.currencyCode,
+                                multiplier: group.saleMultiplier ?? '1',
+                                effectiveFrom: new Date().toISOString(),
+                              }])}
+                            >
+                              {t('admin.upstream.accountGroup.prices.modelPrices.price')}
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <p className="border-t border-slate-100 px-3 py-2 text-[10px] text-slate-400 dark:border-white/10">
+              {t('admin.upstream.accountGroup.prices.modelPrices.hint')}
+            </p>
+          </details>
+        ) : null}
         {loading ? (
           <p className="py-8 text-center text-sm text-slate-500">
             {t('admin.upstream.common.status.loading')}
@@ -448,4 +533,99 @@ function buildResourceOptions(
     });
   }
   return [...options.values()].sort((left, right) => left.catalogKey.localeCompare(right.catalogKey));
+}
+
+interface ModelPriceRow {
+  catalogKey: string;
+  label: string;
+  operationCode: string;
+  meterCode: string;
+  meterDisplayName: string;
+  regionCode: string;
+  currencyCode: string;
+  unitSize: string;
+  unitCode: string;
+  standardUnitPrice: string;
+  peakUnitPrice: string;
+  offPeakUnitPrice: string;
+}
+
+/**
+ * 「运行中的模型」价格表：把官方价目里的模型费率按 (模型, 计量, 区域) 合并，
+ * 同时保留标准/峰时/谷时三档，供运营在分组定价前看到基准价与当前售价。
+ */
+function buildModelPriceRows(
+  rates: readonly OfficialPricingRateItem[],
+  entitled: readonly ResourceOption[],
+): ModelPriceRow[] {
+  const entitledKeys = new Set(entitled.map((option) => option.catalogKey.trim().toUpperCase()));
+  const rows = new Map<string, ModelPriceRow>();
+  for (const rate of rates) {
+    const catalogKey = (rate.catalogKey ?? '').trim();
+    if (!catalogKey) continue;
+    if (entitledKeys.size > 0 && !entitledKeys.has(catalogKey.toUpperCase())) continue;
+    if (entitledKeys.size === 0 && rate.resourceType !== 'model') continue;
+    const key = `${catalogKey.toUpperCase()}::${rate.meterCode.toUpperCase()}::${rate.regionCode.toUpperCase()}`;
+    const row = rows.get(key) ?? {
+      catalogKey,
+      label: rate.productDisplayName?.trim() || catalogKey,
+      operationCode: rate.operationCode ?? '',
+      meterCode: rate.meterCode,
+      meterDisplayName: rate.meterDisplayName || rate.meterCode,
+      regionCode: rate.regionCode,
+      currencyCode: rate.currencyCode,
+      unitSize: rate.unitSize,
+      unitCode: rate.unitCode,
+      standardUnitPrice: '',
+      peakUnitPrice: '',
+      offPeakUnitPrice: '',
+    };
+    const variant = classifyOfficialRateVariant(rate);
+    if (variant === 'standard') row.standardUnitPrice = rate.unitPrice;
+    else if (variant === 'peak') row.peakUnitPrice = rate.unitPrice;
+    else if (variant === 'off_peak') row.offPeakUnitPrice = rate.unitPrice;
+    rows.set(key, row);
+  }
+  return [...rows.values()]
+    .sort((left, right) => left.label.localeCompare(right.label) || left.meterCode.localeCompare(right.meterCode) || left.regionCode.localeCompare(right.regionCode))
+    .slice(0, 80);
+}
+
+/** 命中该模型/计量/区域的分组定价草稿；空计量/区域视为通配。 */
+function findDraftForRow(drafts: readonly PriceDraft[], row: ModelPriceRow): PriceDraft | undefined {
+  return drafts.find((draft) =>
+    draft.catalogKey.trim().toUpperCase() === row.catalogKey.trim().toUpperCase()
+    && (draft.meterCode.trim() === '' || draft.meterCode.trim().toUpperCase() === row.meterCode.toUpperCase())
+    && (draft.regionCode.trim() === '' || draft.regionCode.trim().toUpperCase() === row.regionCode.toUpperCase()));
+}
+
+/**
+ * 计算「官方基准价 → 分组售价」的最终单价：
+ * 命中定价草稿时按草稿的倍率/加价/指定单价/免费计算，否则乘分组销售倍率。
+ * 复用账单引擎的定点运算，避免表格和计费测试出现两种算法。
+ */
+function groupAdjustedUnitPrice(base: string, saleMultiplier: string, draft: PriceDraft | undefined): string {
+  try {
+    const override = draft
+      ? {
+        priceMode: draft.priceMode as BillingOverrideMode,
+        multiplier: draft.multiplier,
+        markupAmount: draft.markupAmount,
+        unitPriceOverride: draft.unitPriceOverride,
+      }
+      : null;
+    const quote = calculateBillingQuote({
+      baseUnitPrice: base,
+      unitSize: '1',
+      quantity: '1',
+      currencyCode: '',
+      groupSaleMultiplier: saleMultiplier,
+      override,
+      policy: { ...defaultBillingPolicy(), mode: 'uniform_peak', peakMultiplier: '1' },
+      occurredAt: new Date(),
+    });
+    return quote.finalUnitPrice;
+  } catch {
+    return '';
+  }
 }

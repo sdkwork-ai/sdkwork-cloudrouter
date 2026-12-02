@@ -11,7 +11,7 @@ use crate::application::upstream_base_url::{
     protocol_code_from_api_code, resolve_upstream_base_url,
 };
 use crate::application::{
-    model_access_forbidden_message,
+    model_access_forbidden_message, model_access_forbidden_reason_lists,
     upstream_route_selector::{ensure_route_is_priced, RoutePricingProbe},
     AuthenticatedApiKeyContext, SelectUpstreamAccountRouteQuery, SelectUpstreamModelRouteQuery,
     SelectedUpstreamAccountRoute, SelectedUpstreamModelRoute, UpstreamRouteSelectionErrorKind,
@@ -293,7 +293,13 @@ where
             // "有模型无价格"。
             pricing_resolution: super::requested_resolution(invocation),
         })
-        .map_err(|error| route_error(error.to_string()))?;
+        .map_err(|error| {
+            if error.kind() == UpstreamRouteSelectionErrorKind::ModelForbidden {
+                InvocationError::new(InvocationErrorKind::ModelForbidden, error.to_string())
+            } else {
+                route_error(error.to_string())
+            }
+        })?;
 
     // 最终账号 + 故障转移序列（planner 已按策略排序并按 fallback mode 截断），
     // 供过滤链与 dispatch 的 failover 使用。
@@ -938,19 +944,19 @@ where
         // back to regular route planning, which rejects it with a
         // model-forbidden error.
         if let Some(requested_model) = invocation.resource.requested_model.as_deref() {
+            let catalog_key = resolve_catalog_key(catalog, invocation, requested_model).ok();
+            let vendor_code = catalog_key
+                .as_deref()
+                .and_then(|catalog_key| catalog.find_model(catalog_key))
+                .map(|model| model.vendor_code);
+            // 黑白名单按全部拼写匹配：wire 格式请求名不得绕过黑名单或
+            // 被白名单误拒。
+            let spellings = crate::application::upstream_route_selector::model_access_spellings(
+                catalog,
+                requested_model,
+                catalog_key.as_deref(),
+            );
             if let Some(access) = catalog.account_group_model_access(group_id) {
-                let catalog_key = resolve_catalog_key(catalog, invocation, requested_model).ok();
-                let vendor_code = catalog_key
-                    .as_deref()
-                    .and_then(|catalog_key| catalog.find_model(catalog_key))
-                    .map(|model| model.vendor_code);
-                // 黑白名单按全部拼写匹配：wire 格式请求名不得绕过黑名单或
-                // 被白名单误拒。
-                let spellings = crate::application::upstream_route_selector::model_access_spellings(
-                    catalog,
-                    requested_model,
-                    catalog_key.as_deref(),
-                );
                 if let Some(rule) = crate::application::upstream_route_selector::model_access_forbidden_reason_for_spellings(
                     vendor_code.as_deref(),
                     &spellings,
@@ -960,6 +966,49 @@ where
                         rule,
                         requested_model,
                         &group_id.to_string(),
+                    ));
+                }
+            }
+            // 分组支持范围：声明外模型让 sticky 失效，回退常规规划后由
+            // selector 返回明确的“该分组不提供此模型”错误。
+            if let Some(message) = crate::application::upstream_route_selector::account_group_support_rejection(
+                catalog,
+                group_id,
+                &group_id.to_string(),
+                requested_model,
+                catalog_key.as_deref(),
+            ) {
+                return Some(message);
+            }
+            // 供应商/账号级黑白名单同样约束 sticky：命中即失效，回退后由
+            // 过滤链挑一个未被禁止的账号。
+            if let Some(access) = catalog.supplier_model_access(account_route.supplier_code.trim()) {
+                if model_access_forbidden_reason_lists(
+                    vendor_code.as_deref(),
+                    &spellings,
+                    &access.blacklist,
+                    &access.whitelist,
+                )
+                .is_some()
+                {
+                    return Some(format!(
+                        "sticky upstream account is forbidden for model {requested_model} by upstream supplier {}",
+                        account_route.supplier_code
+                    ));
+                }
+            }
+            if let Some(access) = catalog.account_model_access(account_route.account_id) {
+                if model_access_forbidden_reason_lists(
+                    vendor_code.as_deref(),
+                    &spellings,
+                    &access.blacklist,
+                    &access.whitelist,
+                )
+                .is_some()
+                {
+                    return Some(format!(
+                        "sticky upstream account {} is forbidden for model {requested_model}",
+                        account_route.account_id
                     ));
                 }
             }

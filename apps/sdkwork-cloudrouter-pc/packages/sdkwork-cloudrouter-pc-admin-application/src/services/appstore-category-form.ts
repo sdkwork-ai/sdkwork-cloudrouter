@@ -181,15 +181,19 @@ export function validateCategoryDraft(
   const issues: AppStoreCategoryDraftIssue[] = [];
   const code = draft.code.trim();
 
-  if (!code) {
-    issues.push({ field: "code", code: "code-required" });
-  } else if (!APP_STORE_CATEGORY_CODE_PATTERN.test(code)) {
-    issues.push({ field: "code", code: "code-invalid" });
-  } else if (categories.some(
-    (category) => category.id !== editingId
-      && category.code.trim().toLowerCase() === code.toLowerCase(),
-  )) {
-    issues.push({ field: "code", code: "code-duplicate" });
+  // A create no longer asks for a code: the backend derives one after saving.
+  // An explicit code (edit/import/advanced caller) is still validated.
+  // Editing never re-validates the immutable code (legacy rows may not match
+  // today's pattern); only a create that supplied one explicitly is checked.
+  if (code && !editingId) {
+    if (!APP_STORE_CATEGORY_CODE_PATTERN.test(code)) {
+      issues.push({ field: "code", code: "code-invalid" });
+    } else if (categories.some(
+      (category) => category.id !== editingId
+        && category.code.trim().toLowerCase() === code.toLowerCase(),
+    )) {
+      issues.push({ field: "code", code: "code-duplicate" });
+    }
   }
 
   const primary = draft.localizations.find((entry) => entry.locale === "zh-CN");
@@ -252,7 +256,9 @@ export function parseSortOrder(value: string): number | undefined {
     return undefined;
   }
   const parsed = Number(trimmed);
-  if (!Number.isInteger(parsed) || Math.abs(parsed) > APP_STORE_CATEGORY_SORT_ORDER_MAX) {
+  // The operator contract is 0..999999; negative values used to pass the
+  // absolute-value check and produced rows that sorted above every real one.
+  if (!Number.isInteger(parsed) || parsed < 0 || parsed > APP_STORE_CATEGORY_SORT_ORDER_MAX) {
     return undefined;
   }
   return parsed;
@@ -270,7 +276,7 @@ export function resolveDraftLevel(
 /** Build the create input; callers must have validated the draft first. */
 export function toCategoryCreateInput(draft: AppStoreCategoryDraft): AppStoreCategoryCreateInput {
   return {
-    code: draft.code.trim(),
+    ...(draft.code.trim() ? { code: draft.code.trim() } : {}),
     ...(draft.parentId.trim() ? { parentId: draft.parentId.trim() } : {}),
     level: parseLevel(draft.level) ?? 1,
     sortOrder: parseSortOrder(draft.sortOrder) ?? 0,
@@ -289,12 +295,14 @@ export function toCategoryUpdateInput(
   const parentId = draft.parentId.trim();
   const localizations = toLocalizations(draft);
   const parentChanged = Boolean(parentId) && parentId !== original.parentId;
+  const statusChanged = (original.status === "active" || original.status === "inactive")
+    && draft.status !== original.status;
   return {
     ...(parentChanged
       ? { parentId, level: parseLevel(draft.level) ?? original.level }
       : {}),
     sortOrder: parseSortOrder(draft.sortOrder) ?? original.sortOrder,
-    ...(draft.status !== original.status ? { status: draft.status } : {}),
+    ...(statusChanged ? { status: draft.status } : {}),
     ...(draft.iconMediaResourceId.trim()
       ? { iconMediaResourceId: draft.iconMediaResourceId.trim() }
       : {}),
@@ -333,11 +341,20 @@ export function subtreeHeight(
     list.push(category);
     children.set(category.parentId, list);
   }
-  const visit = (id: string): number => {
+  const visit = (id: string, visited: Set<string>): number => {
+    if (visited.has(id)) {
+      return 0;
+    }
+    visited.add(id);
     const kids = children.get(id) ?? [];
-    return 1 + Math.max(0, ...kids.map((kid) => visit(kid.id)));
+    return 1 + Math.max(0, ...kids.map((kid) => visit(kid.id, visited)));
   };
-  return visit(rootId);
+  // A malformed cycle must terminate instead of overflowing the stack; a
+  // missing root still counts as one level, matching the form's leaf check.
+  if (!categories.some((category) => category.id === rootId)) {
+    return 1;
+  }
+  return visit(rootId, new Set());
 }
 
 /** `true` when `candidateId` is `rootId` or lives below it. */

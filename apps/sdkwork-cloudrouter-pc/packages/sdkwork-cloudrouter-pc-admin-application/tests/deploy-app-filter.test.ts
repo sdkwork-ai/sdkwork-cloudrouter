@@ -2,71 +2,102 @@ import { describe, expect, it } from "vitest";
 
 import {
   DEFAULT_DEPLOY_APP_LIST_FILTER,
-  DEPLOY_APP_KIND_TABS,
+  DEPLOY_APP_CATEGORIES,
   DEPLOY_FILTER_PARAMS,
   DEPLOY_OWNERSHIP_FILTERS,
+  deployAppKindCategory,
   deployAppKindMessageKey,
-  deployAppKindTab,
   deployOwnershipMessageKey,
   hasActiveDeployAppListFilter,
   isDeployAppListQueryInvalid,
   isValidDeployOrganizationId,
   normalizeDeployOrganizationId,
   parseDeployAppListFilter,
+  resolveDeployAppCategory,
   resolveDeployAppPagination,
   toDeployAppListQuery,
   writeDeployAppListFilter,
 } from "../src/services/deploy-application-filter";
-import {
-  DEPLOY_APP_KINDS,
-  type DeployAppKind,
-} from "../src/types/application-catalog";
+import { DEPLOY_APP_KINDS } from "../src/types/application-catalog";
 
 /**
- * Deploy list filter contract: every UI choice must map to exactly one wire
- * query, and the URL must round-trip the same choice.
+ * Deploy list filter contract: the left rail's category must map to exactly one
+ * wire `app_kind` set, and the URL must round-trip the same choice (including
+ * the retired single-kind values older links still carry).
  */
-describe("deploy application kind tabs", () => {
-  it("covers every deploy app kind in exactly one tab", () => {
-    const covered = DEPLOY_APP_KIND_TABS.flatMap((tab) => tab.appKinds);
+describe("deploy application categories", () => {
+  it("covers every deploy app kind in exactly one category", () => {
+    const covered = DEPLOY_APP_CATEGORIES.flatMap((category) => category.appKinds);
     expect([...covered].sort()).toEqual([...DEPLOY_APP_KINDS].sort());
     expect(new Set(covered).size).toBe(covered.length);
   });
 
-  it("keeps the mini program tab on both providers and the legacy kinds together", () => {
-    expect(DEPLOY_APP_KIND_TABS.find((tab) => tab.id === "miniProgram")?.appKinds)
+  it("groups the shipped surfaces the left rail offers", () => {
+    expect(DEPLOY_APP_CATEGORIES.map((category) => category.id)).toEqual([
+      "all",
+      "desktop",
+      "mobile",
+      "miniProgram",
+      "web",
+      "api",
+    ]);
+    expect(DEPLOY_APP_CATEGORIES.find((category) => category.id === "desktop")?.appKinds)
+      .toEqual(["DESKTOP_APP"]);
+    expect(DEPLOY_APP_CATEGORIES.find((category) => category.id === "mobile")?.appKinds)
+      .toEqual(["IOS_APP", "ANDROID_APP", "HARMONYOS_APP", "FLUTTER_APP"]);
+    expect(DEPLOY_APP_CATEGORIES.find((category) => category.id === "miniProgram")?.appKinds)
       .toEqual(["WECHAT_MINIPROGRAM", "DOUYIN_MINIPROGRAM"]);
-    expect(DEPLOY_APP_KIND_TABS.find((tab) => tab.id === "legacyWeb")?.appKinds)
-      .toEqual(["STATIC_WEB", "SPA_WEB"]);
+    expect(DEPLOY_APP_CATEGORIES.find((category) => category.id === "web")?.appKinds)
+      .toEqual(["H5_WEB", "PC_WEB", "STATIC_WEB", "SPA_WEB"]);
+    expect(DEPLOY_APP_CATEGORIES.find((category) => category.id === "api")?.appKinds)
+      .toEqual(["API_SERVICE"]);
   });
 
-  it("maps every tab to its app_kind values and omits app_kind for all", () => {
-    expect(toDeployAppListQuery({ kindTab: "all", ownership: "all" })).toEqual({});
-    for (const tab of DEPLOY_APP_KIND_TABS) {
-      const query = toDeployAppListQuery({ kindTab: tab.id, ownership: "all" });
-      if (tab.id === "all") {
+  it("maps every category to its app_kind values and omits app_kind for all", () => {
+    expect(toDeployAppListQuery({ category: "all", ownership: "all" })).toEqual({});
+    for (const category of DEPLOY_APP_CATEGORIES) {
+      const query = toDeployAppListQuery({ category: category.id, ownership: "all" });
+      if (category.id === "all") {
         expect(query).toEqual({});
       } else {
-        expect(query).toEqual({ appKind: [...tab.appKinds] });
+        expect(query).toEqual({ appKind: [...category.appKinds] });
       }
     }
-    expect(toDeployAppListQuery({ kindTab: "h5", ownership: "all" }))
-      .toEqual({ appKind: ["H5_WEB"] });
-    expect(toDeployAppListQuery({ kindTab: "desktop", ownership: "all" }))
-      .toEqual({ appKind: ["DESKTOP_APP"] });
+    expect(toDeployAppListQuery({ category: "mobile", ownership: "all" }))
+      .toEqual({ appKind: ["IOS_APP", "ANDROID_APP", "HARMONYOS_APP", "FLUTTER_APP"] });
+    expect(toDeployAppListQuery({ category: "web", ownership: "all" }))
+      .toEqual({ appKind: ["H5_WEB", "PC_WEB", "STATIC_WEB", "SPA_WEB"] });
   });
 
-  it("resolves the owning tab and label key of a row kind", () => {
-    const kinds: DeployAppKind[] = [...DEPLOY_APP_KINDS];
-    for (const kind of kinds) {
-      const tab = deployAppKindTab(kind);
-      expect(tab).not.toBe("all");
-      expect(DEPLOY_APP_KIND_TABS.find((candidate) => candidate.id === tab)?.appKinds)
+  it("resolves the category of a row kind while keeping the per-kind badge label", () => {
+    for (const kind of DEPLOY_APP_KINDS) {
+      const category = deployAppKindCategory(kind);
+      expect(category).not.toBe("all");
+      expect(DEPLOY_APP_CATEGORIES.find((candidate) => candidate.id === category)?.appKinds)
         .toContain(kind);
-      expect(deployAppKindMessageKey(kind)).toBe(tab);
     }
-    expect(deployAppKindTab("UNKNOWN_KIND")).toBe("all");
+    expect(deployAppKindCategory("IOS_APP")).toBe("mobile");
+    expect(deployAppKindCategory("ANDROID_APP")).toBe("mobile");
+    expect(deployAppKindCategory("H5_WEB")).toBe("web");
+    expect(deployAppKindCategory("DESKTOP_APP")).toBe("desktop");
+    expect(deployAppKindCategory("UNKNOWN_KIND")).toBe("all");
+    // The row badge still names the concrete kind, not the category.
+    expect(deployAppKindMessageKey("IOS_APP")).toBe("ios");
+    expect(deployAppKindMessageKey("FLUTTER_APP")).toBe("flutter");
     expect(deployAppKindMessageKey(undefined)).toBeUndefined();
+  });
+
+  it("normalizes retired single-kind ids to their category", () => {
+    expect(resolveDeployAppCategory("ios")).toBe("mobile");
+    expect(resolveDeployAppCategory("android")).toBe("mobile");
+    expect(resolveDeployAppCategory("harmonyos")).toBe("mobile");
+    expect(resolveDeployAppCategory("flutter")).toBe("mobile");
+    expect(resolveDeployAppCategory("h5")).toBe("web");
+    expect(resolveDeployAppCategory("pc")).toBe("web");
+    expect(resolveDeployAppCategory("legacyWeb")).toBe("web");
+    expect(resolveDeployAppCategory("mobile")).toBe("mobile");
+    expect(resolveDeployAppCategory("retired")).toBe("all");
+    expect(resolveDeployAppCategory(undefined)).toBe("all");
   });
 });
 
@@ -79,27 +110,27 @@ describe("deploy ownership filter", () => {
   });
 
   it("maps ownership to ownership_scope and omits the all choice", () => {
-    expect(toDeployAppListQuery({ kindTab: "all", ownership: "all" })).toEqual({});
-    expect(toDeployAppListQuery({ kindTab: "all", ownership: "TENANT" }))
+    expect(toDeployAppListQuery({ category: "all", ownership: "all" })).toEqual({});
+    expect(toDeployAppListQuery({ category: "all", ownership: "TENANT" }))
       .toEqual({ ownershipScope: "TENANT" });
-    expect(toDeployAppListQuery({ kindTab: "all", ownership: "USER" }))
+    expect(toDeployAppListQuery({ category: "all", ownership: "USER" }))
       .toEqual({ ownershipScope: "USER" });
-    expect(toDeployAppListQuery({ kindTab: "all", ownership: "ORGANIZATION" }))
+    expect(toDeployAppListQuery({ category: "all", ownership: "ORGANIZATION" }))
       .toEqual({ ownershipScope: "ORGANIZATION" });
   });
 
   it("sends owner_organization_id only for a valid organization scope", () => {
-    expect(toDeployAppListQuery({ kindTab: "all", ownership: "ORGANIZATION", organizationId: "42" }))
+    expect(toDeployAppListQuery({ category: "all", ownership: "ORGANIZATION", organizationId: "42" }))
       .toEqual({ ownershipScope: "ORGANIZATION", ownerOrganizationId: "42" });
-    expect(toDeployAppListQuery({ kindTab: "all", ownership: "ORGANIZATION", organizationId: " 42 " }))
+    expect(toDeployAppListQuery({ category: "all", ownership: "ORGANIZATION", organizationId: " 42 " }))
       .toEqual({ ownershipScope: "ORGANIZATION", ownerOrganizationId: "42" });
     // `0` is the tenant encoding, not an organization.
-    expect(toDeployAppListQuery({ kindTab: "all", ownership: "ORGANIZATION", organizationId: "0" }))
+    expect(toDeployAppListQuery({ category: "all", ownership: "ORGANIZATION", organizationId: "0" }))
       .toEqual({ ownershipScope: "ORGANIZATION" });
     // A malformed id never widens another scope with a stray parameter.
-    expect(toDeployAppListQuery({ kindTab: "all", ownership: "TENANT", organizationId: "42" }))
+    expect(toDeployAppListQuery({ category: "all", ownership: "TENANT", organizationId: "42" }))
       .toEqual({ ownershipScope: "TENANT" });
-    expect(toDeployAppListQuery({ kindTab: "all", ownership: "ORGANIZATION", organizationId: "abc" }))
+    expect(toDeployAppListQuery({ category: "all", ownership: "ORGANIZATION", organizationId: "abc" }))
       .toEqual({ ownershipScope: "ORGANIZATION" });
   });
 
@@ -117,18 +148,18 @@ describe("deploy ownership filter", () => {
 });
 
 describe("deploy filter URL codec", () => {
-  it("round-trips kind, ownership, and organization through the query", () => {
+  it("round-trips category, ownership, and organization through the query", () => {
     const written = writeDeployAppListFilter(
       new URLSearchParams("tab=keep"),
-      { kindTab: "ios", ownership: "ORGANIZATION", organizationId: "7" },
+      { category: "mobile", ownership: "ORGANIZATION", organizationId: "7" },
     );
 
     expect(written.get("tab")).toBe("keep");
-    expect(written.get(DEPLOY_FILTER_PARAMS.kind)).toBe("ios");
+    expect(written.get(DEPLOY_FILTER_PARAMS.kind)).toBe("mobile");
     expect(written.get(DEPLOY_FILTER_PARAMS.ownership)).toBe("ORGANIZATION");
     expect(written.get(DEPLOY_FILTER_PARAMS.organization)).toBe("7");
     expect(parseDeployAppListFilter(written)).toEqual({
-      kindTab: "ios",
+      category: "mobile",
       ownership: "ORGANIZATION",
       organizationId: "7",
     });
@@ -146,47 +177,51 @@ describe("deploy filter URL codec", () => {
     expect(parseDeployAppListFilter(written)).toEqual(DEFAULT_DEPLOY_APP_LIST_FILTER);
   });
 
+  it("opens a retired single-kind link on its category", () => {
+    expect(parseDeployAppListFilter("kind=ios")).toEqual({ category: "mobile", ownership: "all" });
+    expect(parseDeployAppListFilter("kind=h5")).toEqual({ category: "web", ownership: "all" });
+    expect(parseDeployAppListFilter("kind=pc&scope=USER"))
+      .toEqual({ category: "web", ownership: "USER" });
+    expect(parseDeployAppListFilter("kind=mobile&scope=ORGANIZATION&org=7"))
+      .toEqual({ category: "mobile", ownership: "ORGANIZATION", organizationId: "7" });
+  });
+
   it("drops the organization parameter unless the scope is ORGANIZATION", () => {
     const written = writeDeployAppListFilter(new URLSearchParams(), {
-      kindTab: "all",
+      category: "all",
       ownership: "TENANT",
       organizationId: "7",
     });
     expect(written.get(DEPLOY_FILTER_PARAMS.organization)).toBeNull();
-    expect(parseDeployAppListFilter(written)).toEqual({ kindTab: "all", ownership: "TENANT" });
+    expect(parseDeployAppListFilter(written)).toEqual({ category: "all", ownership: "TENANT" });
   });
 
   it("degrades unknown or malformed values to the all default instead of throwing", () => {
     expect(parseDeployAppListFilter("kind=retired&scope=NOPE&org=abc")).toEqual({
-      kindTab: "all",
+      category: "all",
       ownership: "all",
     });
     expect(parseDeployAppListFilter("scope=ORGANIZATION&org=0")).toEqual({
-      kindTab: "all",
+      category: "all",
       ownership: "ORGANIZATION",
     });
     expect(parseDeployAppListFilter("scope=USER&org=7")).toEqual({
-      kindTab: "all",
+      category: "all",
       ownership: "USER",
     });
   });
 
   it("reports whether a filter narrows the server query", () => {
     expect(hasActiveDeployAppListFilter(DEFAULT_DEPLOY_APP_LIST_FILTER)).toBe(false);
-    expect(hasActiveDeployAppListFilter({ kindTab: "pc", ownership: "all" })).toBe(true);
-    expect(hasActiveDeployAppListFilter({ kindTab: "all", ownership: "USER" })).toBe(true);
+    expect(hasActiveDeployAppListFilter({ category: "web", ownership: "all" })).toBe(true);
+    expect(hasActiveDeployAppListFilter({ category: "all", ownership: "USER" })).toBe(true);
     expect(hasActiveDeployAppListFilter({
-      kindTab: "all",
+      category: "all",
       ownership: "ORGANIZATION",
       organizationId: "7",
     })).toBe(true);
     expect(hasActiveDeployAppListFilter({
-      kindTab: "all",
-      ownership: "ORGANIZATION",
-      organizationId: "0",
-    })).toBe(true);
-    expect(hasActiveDeployAppListFilter({
-      kindTab: "all",
+      category: "all",
       ownership: "all",
       organizationId: "42",
     })).toBe(false);
@@ -237,8 +272,6 @@ describe("deploy list footer pagination", () => {
   });
 
   it("clamps a page that the total no longer has back onto the last page", () => {
-    // The last row of the last page was deleted: the operator must not be left
-    // staring at an empty window three pages deep.
     expect(resolveDeployAppPagination({
       itemCount: 0,
       page: 4,

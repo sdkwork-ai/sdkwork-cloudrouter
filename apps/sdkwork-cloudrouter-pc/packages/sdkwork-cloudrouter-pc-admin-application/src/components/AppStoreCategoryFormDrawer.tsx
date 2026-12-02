@@ -40,6 +40,7 @@ import {
 import {
   isAppStoreCategoryConflict,
   isAppStoreCategoryForbidden,
+  isAppStoreCategoryNotFound,
   isAppStoreCategoryUnavailable,
 } from "../services/appstore-categories";
 import type {
@@ -200,29 +201,33 @@ export function AppStoreCategoryFormDrawer({
           {saved ? <StatusNotice tone="success">{copy.saved}</StatusNotice> : null}
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field invalid={Boolean(codeIssue)} required={!editing}>
-              <FieldLabel htmlFor="appstore-category-code">{copy.code}</FieldLabel>
-              <Input
-                aria-describedby={
-                  codeIssue ? "appstore-category-code-error" : "appstore-category-code-hint"
-                }
-                aria-invalid={Boolean(codeIssue)}
-                autoFocus={!editing}
-                disabled={editing || saving}
-                id="appstore-category-code"
-                onChange={(event) => updateDraft("code", event.target.value)}
-                placeholder={copy.codePlaceholder}
-                value={draft.code}
-              />
-              <FieldDescription id="appstore-category-code-hint">
-                {editing ? copy.codeImmutable : copy.codeHint}
-              </FieldDescription>
-              {codeIssue ? (
-                <FieldError id="appstore-category-code-error">
-                  {issueMessage(codeIssue, messages)}
-                </FieldError>
-              ) : null}
-            </Field>
+            {editing ? (
+              <Field invalid={Boolean(codeIssue)}>
+                <FieldLabel htmlFor="appstore-category-code">{copy.code}</FieldLabel>
+                <Input
+                  aria-describedby={
+                    codeIssue ? "appstore-category-code-error" : "appstore-category-code-hint"
+                  }
+                  aria-invalid={Boolean(codeIssue)}
+                  disabled
+                  id="appstore-category-code"
+                  readOnly
+                  value={draft.code}
+                />
+                <FieldDescription id="appstore-category-code-hint">
+                  {copy.codeImmutable}
+                </FieldDescription>
+                {codeIssue ? (
+                  <FieldError id="appstore-category-code-error">
+                    {issueMessage(codeIssue, messages)}
+                  </FieldError>
+                ) : null}
+              </Field>
+            ) : (
+              <p className="text-xs text-[var(--sdk-color-text-muted)] sm:col-span-2">
+                {copy.codeAutoHint}
+              </p>
+            )}
 
             <Field invalid={Boolean(parentIssue)}>
               <FieldLabel htmlFor="appstore-category-parent">{copy.parent}</FieldLabel>
@@ -249,15 +254,17 @@ export function AppStoreCategoryFormDrawer({
               ) : null}
             </Field>
 
-            <Field>
-              <FieldLabel htmlFor="appstore-category-level">{copy.level}</FieldLabel>
-              <Input
-                disabled
-                id="appstore-category-level"
-                readOnly
-                value={draft.level}
-              />
-            </Field>
+            {editing ? (
+              <Field>
+                <FieldLabel htmlFor="appstore-category-level">{copy.level}</FieldLabel>
+                <Input
+                  disabled
+                  id="appstore-category-level"
+                  readOnly
+                  value={draft.level}
+                />
+              </Field>
+            ) : null}
 
             <Field invalid={Boolean(sortOrderIssue)}>
               <FieldLabel htmlFor="appstore-category-sort-order">{copy.sortOrder}</FieldLabel>
@@ -283,24 +290,26 @@ export function AppStoreCategoryFormDrawer({
               ) : null}
             </Field>
 
-            <Field>
-              <FieldLabel htmlFor="appstore-category-status">{copy.status}</FieldLabel>
-              <Select
-                disabled={saving}
-                onValueChange={(value) =>
-                  updateDraft("status", value === "inactive" ? "inactive" : "active")}
-                value={draft.status === "active" ? "active" : "inactive"}
-              >
-                <SelectTrigger aria-label={copy.status} id="appstore-category-status">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="active">{messages.categories.statuses.active}</SelectItem>
-                  <SelectItem value="inactive">{messages.categories.statuses.inactive}</SelectItem>
-                </SelectContent>
-              </Select>
-              <FieldDescription>{copy.statusHint}</FieldDescription>
-            </Field>
+            {editing ? (
+              <Field>
+                <FieldLabel htmlFor="appstore-category-status">{copy.status}</FieldLabel>
+                <Select
+                  disabled={saving}
+                  onValueChange={(value) =>
+                    updateDraft("status", value === "inactive" ? "inactive" : "active")}
+                  value={draft.status === "active" ? "active" : "inactive"}
+                >
+                  <SelectTrigger aria-label={copy.status} id="appstore-category-status">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="active">{messages.categories.statuses.active}</SelectItem>
+                    <SelectItem value="inactive">{messages.categories.statuses.inactive}</SelectItem>
+                  </SelectContent>
+                </Select>
+                <FieldDescription>{copy.statusHint}</FieldDescription>
+              </Field>
+            ) : null}
 
             <Field>
               <FieldLabel htmlFor="appstore-category-icon">{copy.icon}</FieldLabel>
@@ -487,6 +496,9 @@ function saveFailureMessage(
   }
   if (isAppStoreCategoryUnavailable(error)) {
     return messages.categories.unavailable;
+  }
+  if (isAppStoreCategoryNotFound(error)) {
+    return messages.categories.notFound;
   }
   return messages.categories.form.saveError;
 }

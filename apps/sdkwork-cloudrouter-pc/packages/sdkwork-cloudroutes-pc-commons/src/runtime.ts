@@ -35,6 +35,7 @@ export * from './admin-resource-options.ts';
 export * from './app-session-token.ts';
 export * from './decimal.ts';
 export * from './iam-runtime.ts';
+export * from './iam-oauth-resource-accounts.ts';
 export * from './json-value.ts';
 export * from './load-error.ts';
 export * from './problem-message.ts';

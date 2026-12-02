@@ -3,6 +3,7 @@ import { AlertCircle, Loader2, Plus, Search, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { resolveProblemMessage } from '@sdkwork/cloudroutes-pc-commons';
 import type { UpstreamAccountGroup, UpstreamAccountGroupModelListEntry } from '@sdkwork/cloudrouter-pc-admin-core/sdk';
+import type { DecimalFacetOption } from './decimalFacet';
 
 export const inputClass = 'h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-lobster-500 focus:ring-2 focus:ring-lobster-500/15 dark:border-white/10 dark:bg-white/5 dark:text-white';
 export const selectClass = inputClass;
@@ -149,8 +150,8 @@ export function Modal({
   description?: string;
   busy: boolean;
   submitLabel: string;
-  /** 弹窗宽度档位：md 默认 768px，xl 用于左右分栏等宽表单场景；默认 md */
-  size?: 'md' | 'xl';
+  /** 弹窗宽度档位：md 默认 768px，xl 用于左右分栏等宽表单场景，2xl 用于左右分栏且右侧需要承载列表编辑的宽表单；默认 md */
+  size?: 'md' | 'xl' | '2xl';
   /** 宽屏下弹窗撑满高度上限，内容改由左右分栏内部各自滚动；默认 false */
   fillHeight?: boolean;
   /** 弹窗高度上限（配合 fillHeight 使用）；默认 90vh */
@@ -162,7 +163,7 @@ export function Modal({
   closeOnClickOutside?: boolean;
 }) {
   const { t } = useTranslation();
-  const sizeClass = size === 'xl' ? 'max-w-7xl' : 'max-w-3xl';
+  const sizeClass = size === '2xl' ? 'max-w-[1500px]' : size === 'xl' ? 'max-w-7xl' : 'max-w-3xl';
   return (
     <div
       className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm"
@@ -374,6 +375,41 @@ export function MultiplierRangeFilter({ value, onChange, className }: { value: M
   );
 }
 
+/**
+ * 已配置倍率快捷筛选：列出分组中实际出现的销售倍率，点击后只保留该倍率的分组。
+ * 选项值已归一化（"1" 与 "1.000000" 合并为同一项），选中项再次点击即取消。
+ */
+export function MultiplierValueFilter({ options, value, onChange, className }: {
+  options: readonly DecimalFacetOption[];
+  value: string;
+  onChange: (value: string) => void;
+  className?: string;
+}) {
+  const { t } = useTranslation();
+  // 分组列表刷新后选项可能清空；已有选中值时仍渲染清除入口，避免筛选条件无法取消。
+  if (options.length === 0 && value === '') return null;
+  return (
+    <div className={`flex flex-wrap items-center gap-1 ${className ?? ''}`}>
+      <span className="mr-1 shrink-0 text-xs font-medium text-slate-600 dark:text-slate-300">{t('admin.upstream.accountGroup.multiplier.configured')}</span>
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          aria-pressed={value === option.value}
+          className={typeTabClass(value === option.value)}
+          onClick={() => onChange(value === option.value ? '' : option.value)}
+        >
+          ×{option.value}
+          <span className={`ml-1 tabular-nums ${value === option.value ? 'text-white/80' : 'text-slate-400'}`}>{option.count}</span>
+        </button>
+      ))}
+      {value !== '' ? (
+        <button type="button" className="ml-1 shrink-0 text-xs font-medium text-lobster-600 hover:underline dark:text-lobster-400" onClick={() => onChange('')}>{t('common.actions.clear')}</button>
+      ) : null}
+    </div>
+  );
+}
+
 /** 账号分组预定义标签集（营销/运营维度，与后端 SUPPORTED_TAGS 一致） */
 export const SUPPORTED_GROUP_TAGS = ['stable', 'hot', 'recommended', 'promotion', 'new', 'premium', 'high_value', 'official', 'beta', 'limited'] as const;
 export type AccountGroupTag = (typeof SUPPORTED_GROUP_TAGS)[number];
@@ -495,16 +531,25 @@ export function ModelAccessListEditor({
     ? 'text-red-700 dark:text-red-300'
     : 'text-emerald-700 dark:text-emerald-300';
   const label = (suffix: string) => `${keyPrefix}.${suffix}`;
+  const addButtonClass = danger
+    ? 'inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-red-300 px-2 text-xs font-semibold text-red-700 transition hover:bg-red-100 dark:border-red-500/30 dark:text-red-300 dark:hover:bg-red-500/10'
+    : 'inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-emerald-300 px-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-500/30 dark:text-emerald-300 dark:hover:bg-emerald-500/10';
+  const rowClass = 'grid gap-2 rounded-md border border-white/70 bg-white/70 p-2 dark:border-white/10 dark:bg-black/20 sm:grid-cols-[minmax(0,7fr)_minmax(0,10fr)_36px]';
   return (
-    <div className={`grid gap-2 rounded-md border p-3 ${tone}`}>
+    <div className={`grid gap-2.5 rounded-lg border p-3 ${tone}`}>
       <div className="flex items-center justify-between gap-2">
-        <span className={`text-xs font-semibold ${textTone}`}>{title}</span>
-        <button type="button" className={secondaryButtonClass} onClick={() => onEntriesChange([...entries, emptyModelListEntry()])}><Plus className="h-4 w-4" />{t('admin.upstream.common.actions.add')}</button>
+        <span className={`flex min-w-0 items-center gap-2 text-xs font-semibold ${textTone}`}>
+          <span className="truncate">{title}</span>
+          {entries.length > 0 ? <span className="shrink-0 rounded-full bg-white/80 px-1.5 py-px text-[10px] font-semibold tabular-nums dark:bg-black/30">{entries.length}</span> : null}
+        </span>
+        <button type="button" className={addButtonClass} onClick={() => onEntriesChange([...entries, emptyModelListEntry()])}><Plus className="h-3.5 w-3.5" />{t('admin.upstream.common.actions.add')}</button>
       </div>
-      <p className="text-xs text-slate-500 dark:text-slate-400">{hint}</p>
-      {entries.length === 0 ? <p className="py-2 text-center text-sm text-slate-500">{t(label('empty'))}</p> : null}
+      <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">{hint}</p>
+      {entries.length === 0 ? (
+        <p className="rounded-md border border-dashed border-slate-300 py-3 text-center text-xs text-slate-500 dark:border-white/15 dark:text-slate-400">{t(label('empty'))}</p>
+      ) : null}
       {entries.map((entry, index) => (
-        <div key={`${entry.vendorCode}-${index}`} className="grid gap-2 sm:grid-cols-[1fr_1fr_40px]">
+        <div key={`${entry.vendorCode}-${index}`} className={rowClass}>
           <select aria-label={t(label('vendor'))} className={selectClass} value={entry.vendorCode} onChange={(event) => onEntriesChange(updateAt(entries, index, { vendorCode: event.currentTarget.value }))}>
             <option value="">{t(label('selectVendor'))}</option>
             {vendors.map((vendor) => <option key={vendor.vendorCode} value={vendor.vendorCode}>{vendor.label}</option>)}

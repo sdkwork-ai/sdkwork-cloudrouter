@@ -46,38 +46,59 @@ pub struct AdminAuthInviteCodePolicy {
     pub login_required: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AdminAuthWechatOfficial {
-    pub key: String,
-    pub name: String,
+/// Scan-login association with one OAuth-managed WeChat official account.
+///
+/// The authoritative account record lives in the IAM OAuth data plane
+/// (`iam_oauth_resource_account`, kind `official_account`); this snapshot keeps
+/// the reference plus the labels the console renders when the catalog itself is
+/// not loaded. Credentials are never copied here: the IAM account owns the
+/// secret material, so an operator associates an existing account instead of
+/// re-entering an AppID/secret pair per QR channel.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct AdminAuthWechatOfficialAccount {
+    /// IAM `iam_oauth_resource_account.id` the association points at.
+    pub account_id: String,
+    /// Catalog display name captured at association time.
+    pub display_name: String,
+    /// WeChat AppID captured at association time.
     pub app_id: String,
+    /// WeChat original id (`gh_...`) captured at association time.
     pub original_id: String,
-    pub secret_ref: String,
-    pub token_ref: String,
-    pub aes_key_ref: String,
-    pub url: String,
-    pub enabled: bool,
-    pub primary: bool,
+    /// Optional WeChat scene value encoded into the login QR.
     pub scene: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AdminAuthWechatMini {
-    pub key: String,
-    pub name: String,
+/// Scan-login association with one OAuth-managed WeChat mini program.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct AdminAuthWechatMiniProgram {
+    /// IAM `iam_oauth_resource_account.id` the association points at.
+    pub account_id: String,
+    /// Catalog display name captured at association time.
+    pub display_name: String,
+    /// WeChat AppID captured at association time.
     pub app_id: String,
-    pub secret_ref: String,
-    pub url: String,
-    pub enabled: bool,
-    pub primary: bool,
+    /// Mini-program page opened after the scan.
     pub path: String,
+    /// Mini-program release channel the QR opens (`release`/`trial`/`develop`).
     pub env: String,
 }
 
+/// Per-deployment QR login channel configuration.
+///
+/// Each channel owns at most one association: the IAM scan-login surface keeps
+/// exactly one account active per deployment, so a single reference per kind is
+/// the whole configuration. `qr_login_type` on [`AdminAuthSettings`] selects
+/// which association is live.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct AdminAuthWechatSettings {
-    pub official: Vec<AdminAuthWechatOfficial>,
-    pub mini: Vec<AdminAuthWechatMini>,
+    /// Portal origin the login service composes the QR login URL from.
+    ///
+    /// The login path and its query are owned by the auth service, so the
+    /// operator only chooses the deployment origin; an empty value resolves to
+    /// the origin that serves the console.
+    pub web_login_origin: String,
+    pub official_account: Option<AdminAuthWechatOfficialAccount>,
+    pub mini_program: Option<AdminAuthWechatMiniProgram>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -143,6 +164,13 @@ impl AdminAuthSettings {
             self.session_ttl_days = DEFAULT_AUTH_SESSION_TTL_DAYS;
         }
         normalize_wechat_settings(&mut self.wechat);
+        // A QR channel without its association cannot render a login QR. A
+        // snapshot persisted before associations existed (standalone AppID /
+        // secret entries) self-heals to the URL channel instead of surfacing a
+        // channel the deployment can no longer serve.
+        if !self.qr_channel_has_association() {
+            self.qr_login_type = "web".to_owned();
+        }
 
         sync_login_method(
             &mut self.login_methods,
@@ -174,6 +202,18 @@ impl AdminAuthSettings {
 
         self
     }
+
+    /// Whether the configured QR channel has the account association it needs.
+    ///
+    /// The `web` channel always resolves (it falls back to the current site
+    /// origin), so only the WeChat channels can be unservable.
+    pub fn qr_channel_has_association(&self) -> bool {
+        match self.qr_login_type.as_str() {
+            "official" => self.wechat.official_account.is_some(),
+            "mini" => self.wechat.mini_program.is_some(),
+            _ => true,
+        }
+    }
 }
 
 fn normalize_qr_login_type(value: &str) -> String {
@@ -188,68 +228,82 @@ fn normalize_qr_login_type(value: &str) -> String {
 }
 
 fn normalize_wechat_settings(settings: &mut AdminAuthWechatSettings) {
-    normalize_wechat_official_entries(&mut settings.official);
-    normalize_wechat_mini_entries(&mut settings.mini);
+    settings.web_login_origin = normalize_web_login_origin_snapshot(&settings.web_login_origin);
+    settings.official_account = settings
+        .official_account
+        .take()
+        .and_then(normalize_wechat_official_snapshot);
+    settings.mini_program = settings
+        .mini_program
+        .take()
+        .and_then(normalize_wechat_mini_snapshot);
 }
 
-fn normalize_wechat_official_entries(entries: &mut Vec<AdminAuthWechatOfficial>) {
-    entries.retain(|entry| {
-        !entry.key.trim().is_empty()
-            && !entry.name.trim().is_empty()
-            && !entry.app_id.trim().is_empty()
-            && !entry.secret_ref.trim().is_empty()
-            && !entry.token_ref.trim().is_empty()
-    });
-    let mut has_primary = false;
-    for entry in entries {
-        entry.key = compact_ascii(&entry.key, 64);
-        entry.name = compact_text(&entry.name, 64);
-        entry.app_id = compact_ascii(&entry.app_id, 64);
-        entry.original_id = compact_ascii(&entry.original_id, 64);
-        entry.secret_ref = compact_ascii(&entry.secret_ref, 256);
-        entry.token_ref = compact_ascii(&entry.token_ref, 256);
-        entry.aes_key_ref = compact_ascii(&entry.aes_key_ref, 256);
-        entry.url = compact_ascii(&entry.url, 2048);
-        entry.scene = compact_ascii(&entry.scene, 64);
-        if !entry.enabled {
-            entry.primary = false;
-        } else if entry.primary && !has_primary {
-            has_primary = true;
-        } else {
-            entry.primary = false;
-        }
+fn normalize_wechat_official_snapshot(
+    entry: AdminAuthWechatOfficialAccount,
+) -> Option<AdminAuthWechatOfficialAccount> {
+    let account_id = compact_ascii(&entry.account_id, 20);
+    if account_id.is_empty() {
+        return None;
     }
+    Some(AdminAuthWechatOfficialAccount {
+        account_id,
+        display_name: compact_text(&entry.display_name, 64),
+        app_id: compact_ascii(&entry.app_id, 64),
+        original_id: compact_ascii(&entry.original_id, 64),
+        scene: compact_ascii(&entry.scene, 64),
+    })
 }
 
-fn normalize_wechat_mini_entries(entries: &mut Vec<AdminAuthWechatMini>) {
-    entries.retain(|entry| {
-        !entry.key.trim().is_empty()
-            && !entry.name.trim().is_empty()
-            && !entry.app_id.trim().is_empty()
-            && !entry.secret_ref.trim().is_empty()
-            && !entry.path.trim().is_empty()
-    });
-    let mut has_primary = false;
-    for entry in entries {
-        entry.key = compact_ascii(&entry.key, 64);
-        entry.name = compact_text(&entry.name, 64);
-        entry.app_id = compact_ascii(&entry.app_id, 64);
-        entry.secret_ref = compact_ascii(&entry.secret_ref, 256);
-        entry.url = compact_ascii(&entry.url, 2048);
-        entry.path = normalize_mini_path_for_snapshot(&entry.path);
-        entry.env = match entry.env.trim() {
+fn normalize_wechat_mini_snapshot(
+    entry: AdminAuthWechatMiniProgram,
+) -> Option<AdminAuthWechatMiniProgram> {
+    let account_id = compact_ascii(&entry.account_id, 20);
+    if account_id.is_empty() {
+        return None;
+    }
+    Some(AdminAuthWechatMiniProgram {
+        account_id,
+        display_name: compact_text(&entry.display_name, 64),
+        app_id: compact_ascii(&entry.app_id, 64),
+        path: normalize_mini_path_for_snapshot(&entry.path),
+        env: match entry.env.trim() {
             "trial" => "trial".to_owned(),
             "develop" => "develop".to_owned(),
             _ => "release".to_owned(),
-        };
-        if !entry.enabled {
-            entry.primary = false;
-        } else if entry.primary && !has_primary {
-            has_primary = true;
-        } else {
-            entry.primary = false;
-        }
+        },
+    })
+}
+
+/// Keeps a persisted URL-channel origin only while it is still an http(s)
+/// origin without a path; an unusable value degrades to "use the serving site
+/// origin", which is the system default.
+fn normalize_web_login_origin_snapshot(value: &str) -> String {
+    let value = value.trim().trim_end_matches('/');
+    if value.is_empty()
+        || value.chars().count() > 255
+        || !value
+            .bytes()
+            .all(|byte| (0x21..=0x7e).contains(&byte))
+    {
+        return String::new();
     }
+    if !(value.starts_with("https://") || value.starts_with("http://")) {
+        return String::new();
+    }
+    let authority = value
+        .strip_prefix("https://")
+        .or_else(|| value.strip_prefix("http://"))
+        .unwrap_or_default();
+    if authority.is_empty()
+        || authority.contains('/')
+        || authority.contains('?')
+        || authority.contains('#')
+        || authority.contains('@')
+    {
+        return String::new();
+    }
+    value.to_owned()
 }
 
 fn compact_ascii(value: &str, max_len: usize) -> String {

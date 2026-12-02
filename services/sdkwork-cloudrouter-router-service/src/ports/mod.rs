@@ -114,7 +114,7 @@ pub use admin_api_key_rate_limit_store::{
 pub use admin_auth_settings_store::{
     auth_session_ttl_seconds, AdminAuthInviteCodePolicy, AdminAuthSettings,
     AdminAuthSettingsFuture, AdminAuthSettingsStore, AdminAuthSettingsSubject,
-    AdminAuthVerificationPolicy, AdminAuthWechatMini, AdminAuthWechatOfficial,
+    AdminAuthVerificationPolicy, AdminAuthWechatMiniProgram, AdminAuthWechatOfficialAccount,
     AdminAuthWechatSettings, GetAdminAuthSettingsQuery, GetAdminAuthSettingsScopeQuery,
     UpdateAdminAuthSettingsCommand, DEFAULT_AUTH_SESSION_TTL_DAYS, MAX_AUTH_SESSION_TTL_DAYS,
     MIN_AUTH_SESSION_TTL_DAYS, SECONDS_PER_DAY,

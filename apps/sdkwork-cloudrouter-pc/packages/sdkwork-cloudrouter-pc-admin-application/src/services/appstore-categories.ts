@@ -22,7 +22,12 @@ export interface AppStoreCategoryTransport {
       catalog: {
         admin: {
           categories: {
-            list(params?: { cursor?: string; pageSize?: number }): Promise<unknown>;
+            list(params?: {
+              cursor?: string;
+              pageSize?: number;
+              parentCategoryId?: string;
+              rootOnly?: boolean;
+            }): Promise<unknown>;
           };
         };
         categories: {
@@ -37,6 +42,7 @@ export interface AppStoreCategoryTransport {
 export type AppStoreCategoryErrorKind =
   | "unauthorized"
   | "forbidden"
+  | "not-found"
   | "unavailable"
   | "conflict"
   | "validation"
@@ -74,10 +80,15 @@ export function createAppStoreCategoryService(
 
   return {
     async list(input) {
+      const parentId = input?.parentId?.trim();
       const payload = await callCategoryOperation("list", () =>
         catalog.admin.categories.list({
           ...(input?.cursor ? { cursor: input.cursor } : {}),
           pageSize: input?.pageSize ?? CATEGORY_PAGE_SIZE,
+          ...(parentId ? { parentCategoryId: parentId } : {}),
+          // The cascade pages one level at a time; root and child scopes are
+          // mutually exclusive on the backend, so never send both.
+          ...(parentId ? {} : input?.rootOnly ? { rootOnly: true } : {}),
         }),
       );
       return mapCategoryPage(payload);
@@ -122,7 +133,14 @@ export function resetAppStoreCategoryService(): void {
 /** `true` when the App Store backend is not mounted or not reachable. */
 export function isAppStoreCategoryUnavailable(error: unknown): boolean {
   const status = errorStatus(error);
-  if (status === 404 || status === 501 || status === 502 || status === 503) {
+  if (status === 404) {
+    // A mounted catalog answers a missing category with a ProblemDetail; a
+    // gateway/route miss answers a bare 404. Only the latter means "not
+    // deployed", and conflating the two told the operator the service was
+    // unavailable when the row had simply been deleted by someone else.
+    return !hasProblemDetail(error);
+  }
+  if (status === 501 || status === 502 || status === 503) {
     return true;
   }
   const message = errorMessage(error).toLowerCase();
@@ -131,6 +149,11 @@ export function isAppStoreCategoryUnavailable(error: unknown): boolean {
     || message.includes("econnrefused")
     || message.includes("failed to fetch")
     || message.includes("network");
+}
+
+/** `true` when the addressed category no longer exists. */
+export function isAppStoreCategoryNotFound(error: unknown): boolean {
+  return errorStatus(error) === 404 && hasProblemDetail(error);
 }
 
 /** `true` when the caller lacks `appstore.catalog.admin`. */
@@ -192,9 +215,12 @@ export function resolveCategoryDescription(
 
 /** Build the typed `appstore.catalog.categories.create` request body. */
 export function createCategoryRequestBody(input: AppStoreCategoryCreateInput): Record<string, unknown> {
+  const code = input.code?.trim();
   const localizations = normalizeLocalizations(input.localizations);
   return {
-    categoryCode: input.code.trim(),
+    // The create form does not ask for a code; omitting it lets the backend
+    // derive a unique one from the display name.
+    ...(code ? { categoryCode: code } : {}),
     ...(input.parentId?.trim() ? { parentCategoryId: input.parentId.trim() } : {}),
     ...(input.level === undefined ? {} : { categoryLevel: input.level }),
     ...(input.sortOrder === undefined ? {} : { sortOrder: input.sortOrder }),
@@ -231,16 +257,28 @@ export function updateCategoryRequestBody(input: AppStoreCategoryUpdateInput): R
  */
 export function mapCategory(value: unknown): AppStoreCategory | undefined {
   const record = asRecord(value);
-  const category = isRecord(record.category) ? record.category : record;
-  const id = optionalString(category.id);
+  // The aggregate is `{ category, localizations }`; a single-resource response
+  // may be `{ item }`, a create may answer `{ resourceId }`, and a proxy
+  // revision may flatten the row. Accept every shape the console has observed.
+  const category = isRecord(record.category)
+    ? record.category
+    : isRecord(record.item)
+      ? record.item
+      : record;
+  const id = optionalString(category.id)
+    ?? optionalString(record.categoryId)
+    ?? optionalString(record.resourceId);
   if (!id) {
     return undefined;
   }
-  const localizations = Array.isArray(record.localizations)
+  const rawLocalizations = Array.isArray(record.localizations)
     ? record.localizations
-      .map(mapLocalization)
-      .filter((entry): entry is AppStoreCategoryLocalization => entry !== undefined)
-    : [];
+    : Array.isArray(category.localizations)
+      ? category.localizations
+      : [];
+  const localizations = rawLocalizations
+    .map(mapLocalization)
+    .filter((entry): entry is AppStoreCategoryLocalization => entry !== undefined);
   return {
     id,
     code: optionalString(category.categoryCode) ?? optionalString(category.code) ?? id,
@@ -259,15 +297,32 @@ export function mapCategory(value: unknown): AppStoreCategory | undefined {
 export function mapCategoryPage(payload: unknown): AppStoreCategoryPage {
   const record = asRecord(payload);
   const data = isRecord(record.data) ? record.data : record;
-  const rawItems = Array.isArray(data.items) ? data.items : Array.isArray(record.items) ? record.items : [];
-  const pageInfo = isRecord(data.pageInfo) ? data.pageInfo : {};
+  // The backend aggregate names the collection `categories`; the web framework
+  // wraps pages as `items`. A flat cursor response may carry `nextCursor` and
+  // `hasMore` beside the rows instead of inside `pageInfo`.
+  const rawItems = firstArray(data.items, data.categories, record.items, record.categories);
+  const pageInfo = isRecord(data.pageInfo)
+    ? data.pageInfo
+    : isRecord(record.pageInfo)
+      ? record.pageInfo
+      : {};
   const items = rawItems
     .map(mapCategory)
     .filter((item): item is AppStoreCategory => item !== undefined);
-  const nextCursor = optionalString(pageInfo.nextCursor) ?? optionalString(pageInfo.next_cursor);
+  const nextCursor = optionalString(pageInfo.nextCursor)
+    ?? optionalString(pageInfo.next_cursor)
+    ?? optionalString(data.nextCursor)
+    ?? optionalString(data.next_cursor)
+    ?? optionalString(record.nextCursor)
+    ?? optionalString(record.next_cursor);
   return {
     items,
-    hasMore: pageInfo.hasMore === true || pageInfo.has_more === true,
+    hasMore: pageInfo.hasMore === true
+      || pageInfo.has_more === true
+      || data.hasMore === true
+      || data.has_more === true
+      || record.hasMore === true
+      || record.has_more === true,
     ...(nextCursor ? { nextCursor } : {}),
   };
 }
@@ -323,10 +378,15 @@ function synthesizeCreatedCategory(
   const record = asRecord(payload);
   const id = optionalString(record.resourceId)
     ?? optionalString(record.categoryId)
-    ?? input.code.trim();
+    ?? input.code?.trim()
+    ?? input.localizations.find((entry) => entry.displayName.trim())?.displayName.trim()
+    ?? "";
+  const code = input.code?.trim()
+    ?? input.localizations.find((entry) => entry.displayName.trim())?.displayName.trim()
+    ?? id;
   return {
     id,
-    code: input.code.trim(),
+    code,
     ...optionalValue("parentId", input.parentId?.trim()),
     level: input.level ?? 1,
     sortOrder: input.sortOrder ?? 0,
@@ -358,8 +418,11 @@ function classifyCategoryError(
   const status = errorStatus(error);
   const message = errorMessage(error)
     || `The App Store category ${operation} request failed.`;
-  if (isAppStoreCategoryUnavailable({ ...asRecord(error), status })) {
+  if (isAppStoreCategoryUnavailable(error)) {
     return new AppStoreCategoryServiceError("unavailable", message, status);
+  }
+  if (isAppStoreCategoryNotFound(error)) {
+    return new AppStoreCategoryServiceError("not-found", message, status);
   }
   if (status === 401) {
     return new AppStoreCategoryServiceError("unauthorized", message, status);
@@ -398,6 +461,14 @@ function errorMessage(error: unknown): string {
     ?? "";
 }
 
+function hasProblemDetail(error: unknown): boolean {
+  const record = asRecord(error);
+  const problem = asRecord(record.problem);
+  return Object.keys(problem).length > 0
+    || optionalString(record.traceId) !== undefined
+    || optionalString(record.i18nKey) !== undefined;
+}
+
 function optionalValue<K extends string, V>(
   key: K,
   value: V | undefined,
@@ -413,6 +484,15 @@ function numeric(value: unknown): number | undefined {
     return Number(value);
   }
   return undefined;
+}
+
+function firstArray(...candidates: unknown[]): readonly unknown[] {
+  for (const candidate of candidates) {
+    if (Array.isArray(candidate)) {
+      return candidate;
+    }
+  }
+  return [];
 }
 
 function asRecord(value: unknown): Record<string, unknown> {

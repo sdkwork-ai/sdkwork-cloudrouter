@@ -28,6 +28,7 @@ export interface CategoryItemActionsMenuLabels {
  */
 export function CategoryItemActionsMenu({
   canAddChild,
+  disabled = false,
   inactive,
   labels,
   onAddChild,
@@ -38,6 +39,8 @@ export function CategoryItemActionsMenu({
   onToggleStatus,
 }: {
   canAddChild: boolean;
+  /** A write for this row is in flight; block a second overlapping command. */
+  disabled?: boolean;
   inactive: boolean;
   labels: CategoryItemActionsMenuLabels;
   onAddChild: () => void;
@@ -52,6 +55,7 @@ export function CategoryItemActionsMenu({
       <DropdownMenuTrigger asChild>
         <Button
           aria-label={labels.more}
+          disabled={disabled}
           size="sm"
           type="button"
           variant="ghost"

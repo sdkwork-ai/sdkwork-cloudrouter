@@ -2,8 +2,8 @@ import {
   DEPLOY_APP_KINDS,
   DEPLOY_OWNERSHIP_SCOPES,
   type ApplicationCatalogPageInfo,
+  type DeployAppCategoryId,
   type DeployAppKind,
-  type DeployAppKindTabId,
   type DeployAppListFilter,
   type DeployAppListQuery,
   type DeployKindMessageKey,
@@ -24,33 +24,45 @@ import {
  * surface and the mapping is unit-testable without React.
  */
 
-/** One deploy kind tab and the app kinds it selects. */
-export interface DeployAppKindTabDefinition {
-  id: DeployAppKindTabId;
+/** One left-rail category and the app kinds it selects. */
+export interface DeployAppCategoryDefinition {
+  id: DeployAppCategoryId;
   /** Empty for the "all" tab, which sends no `app_kind` at all. */
   appKinds: readonly DeployAppKind[];
 }
 
 /**
- * Kind tabs in product order.
+ * Application categories in rail order.
  *
- * Every `AppKind` value belongs to exactly one tab: the mini program tab covers
- * both providers, and the two legacy rendering-model kinds get their own tab so
- * an old app can still be reached instead of silently disappearing.
+ * Every `AppKind` value belongs to exactly one category, so the server query is
+ * always one unambiguous `app_kind` set. A Flutter build ships both desktop and
+ * mobile targets; it is grouped with mobile because that is where an operator
+ * looks for a packaged app, and the desktop list covers native desktop kinds.
  */
-export const DEPLOY_APP_KIND_TABS: readonly DeployAppKindTabDefinition[] = [
+export const DEPLOY_APP_CATEGORIES: readonly DeployAppCategoryDefinition[] = [
   { appKinds: [], id: "all" },
-  { appKinds: ["H5_WEB"], id: "h5" },
-  { appKinds: ["PC_WEB"], id: "pc" },
-  { appKinds: ["WECHAT_MINIPROGRAM", "DOUYIN_MINIPROGRAM"], id: "miniProgram" },
-  { appKinds: ["FLUTTER_APP"], id: "flutter" },
-  { appKinds: ["IOS_APP"], id: "ios" },
-  { appKinds: ["ANDROID_APP"], id: "android" },
-  { appKinds: ["HARMONYOS_APP"], id: "harmonyos" },
   { appKinds: ["DESKTOP_APP"], id: "desktop" },
+  { appKinds: ["IOS_APP", "ANDROID_APP", "HARMONYOS_APP", "FLUTTER_APP"], id: "mobile" },
+  { appKinds: ["WECHAT_MINIPROGRAM", "DOUYIN_MINIPROGRAM"], id: "miniProgram" },
+  { appKinds: ["H5_WEB", "PC_WEB", "STATIC_WEB", "SPA_WEB"], id: "web" },
   { appKinds: ["API_SERVICE"], id: "api" },
-  { appKinds: ["STATIC_WEB", "SPA_WEB"], id: "legacyWeb" },
 ];
+
+/**
+ * Retired single-kind `kind` values and the category they now belong to.
+ *
+ * Older shared links keep working: a saved `kind=ios` opens the mobile category
+ * instead of falling back to the unfiltered list.
+ */
+const LEGACY_DEPLOY_CATEGORY_IDS: Readonly<Record<string, DeployAppCategoryId>> = {
+  android: "mobile",
+  flutter: "mobile",
+  harmonyos: "mobile",
+  h5: "web",
+  ios: "mobile",
+  legacyWeb: "web",
+  pc: "web",
+};
 
 /** One ownership filter choice; `all` omits `ownership_scope`. */
 export interface DeployOwnershipFilterDefinition {
@@ -74,7 +86,7 @@ export const DEPLOY_OWNERSHIP_FILTERS: readonly DeployOwnershipFilterDefinition[
 
 /** The filter used when the URL carries no (valid) deploy filter. */
 export const DEFAULT_DEPLOY_APP_LIST_FILTER: DeployAppListFilter = {
-  kindTab: "all",
+  category: "all",
   ownership: "all",
 };
 
@@ -120,12 +132,29 @@ export const DEPLOY_APP_KIND_MESSAGE_KEYS: Record<DeployAppKind, DeployKindMessa
  * strip; an unknown kind falls back to "all" so a newer backend enum never
  * breaks the page.
  */
-export function deployAppKindTab(kind: string | undefined): DeployAppKindTabId {
+export function deployAppKindCategory(kind: string | undefined): DeployAppCategoryId {
   if (!kind) {
     return "all";
   }
-  const tab = DEPLOY_APP_KIND_TABS.find((candidate) => candidate.appKinds.includes(kind as DeployAppKind));
-  return tab?.id ?? "all";
+  const category = DEPLOY_APP_CATEGORIES
+    .find((candidate) => candidate.appKinds.includes(kind as DeployAppKind));
+  return category?.id ?? "all";
+}
+
+/**
+ * Resolve a stored `kind` value to its category.
+ *
+ * Accepts a current category id, a retired single-kind id, and anything else as
+ * the unfiltered category, so a URL never produces an impossible filter.
+ */
+export function resolveDeployAppCategory(value: string | null | undefined): DeployAppCategoryId {
+  if (!value) {
+    return DEFAULT_DEPLOY_APP_LIST_FILTER.category;
+  }
+  if (DEPLOY_APP_CATEGORIES.some((category) => category.id === value)) {
+    return value as DeployAppCategoryId;
+  }
+  return LEGACY_DEPLOY_CATEGORY_IDS[value] ?? DEFAULT_DEPLOY_APP_LIST_FILTER.category;
 }
 
 /** The localized label key of one app kind, when the kind is known. */
@@ -180,8 +209,8 @@ export function normalizeDeployOrganizationId(
  * organization only accompanies an `ORGANIZATION` scope.
  */
 export function toDeployAppListQuery(filter: DeployAppListFilter): DeployAppListQuery {
-  const tab = DEPLOY_APP_KIND_TABS.find((candidate) => candidate.id === filter.kindTab);
-  const appKind = tab && tab.appKinds.length > 0 ? [...tab.appKinds] : undefined;
+  const category = DEPLOY_APP_CATEGORIES.find((candidate) => candidate.id === filter.category);
+  const appKind = category && category.appKinds.length > 0 ? [...category.appKinds] : undefined;
   const ownershipScope: DeployOwnershipScope | undefined = filter.ownership === "all"
     ? undefined
     : filter.ownership;
@@ -206,10 +235,7 @@ export function parseDeployAppListFilter(
   search: URLSearchParams | string,
 ): DeployAppListFilter {
   const params = typeof search === "string" ? new URLSearchParams(search) : search;
-  const kind = params.get(DEPLOY_FILTER_PARAMS.kind);
-  const kindTab = DEPLOY_APP_KIND_TABS.some((tab) => tab.id === kind)
-    ? (kind as DeployAppKindTabId)
-    : DEFAULT_DEPLOY_APP_LIST_FILTER.kindTab;
+  const category = resolveDeployAppCategory(params.get(DEPLOY_FILTER_PARAMS.kind));
   const scope = params.get(DEPLOY_FILTER_PARAMS.ownership);
   const ownership = DEPLOY_OWNERSHIP_FILTERS.some((filter) => filter.id === scope)
     ? (scope as DeployOwnershipFilterId)
@@ -218,7 +244,7 @@ export function parseDeployAppListFilter(
     ? normalizeDeployOrganizationId(params.get(DEPLOY_FILTER_PARAMS.organization) ?? undefined)
     : undefined;
   return {
-    kindTab,
+    category,
     ownership,
     ...(organizationId ? { organizationId } : {}),
   };
@@ -235,10 +261,10 @@ export function writeDeployAppListFilter(
   filter: DeployAppListFilter,
 ): URLSearchParams {
   const next = new URLSearchParams(current);
-  if (filter.kindTab === "all") {
+  if (filter.category === "all") {
     next.delete(DEPLOY_FILTER_PARAMS.kind);
   } else {
-    next.set(DEPLOY_FILTER_PARAMS.kind, filter.kindTab);
+    next.set(DEPLOY_FILTER_PARAMS.kind, filter.category);
   }
   if (filter.ownership === "all") {
     next.delete(DEPLOY_FILTER_PARAMS.ownership);
@@ -266,7 +292,7 @@ export function hasActiveDeployAppListFilter(filter: DeployAppListFilter | undef
   if (!filter) {
     return false;
   }
-  return filter.kindTab !== "all" || filter.ownership !== "all";
+  return filter.category !== "all" || filter.ownership !== "all";
 }
 
 /**

@@ -95,15 +95,17 @@ describe("application list header row", () => {
     expect(toolbar?.querySelector('select[aria-label="归属"]')).not.toBeNull();
   });
 
-  it("keeps the endpoint kind tabs on their own row below the header", async () => {
+  it("renders the category rail beside the list instead of inside the header", async () => {
     const loaders = createLoaders();
     renderPage(loaders, { activeView: "deploy" });
 
     await screen.findByText("Storefront");
     const toolbar = document.querySelector("[data-app-center-toolbar]");
-    const kindTabs = document.querySelector("[data-deploy-kind-tabs]");
-    expect(kindTabs).not.toBeNull();
-    expect(toolbar?.contains(kindTabs)).toBe(false);
+    const rail = document.querySelector("[data-deploy-category-rail]");
+    expect(rail).not.toBeNull();
+    expect(toolbar?.contains(rail)).toBe(false);
+    // The rail is the left tab list of the application categories.
+    expect(rail?.querySelectorAll('[role="tab"]').length).toBe(6);
   });
 });
 

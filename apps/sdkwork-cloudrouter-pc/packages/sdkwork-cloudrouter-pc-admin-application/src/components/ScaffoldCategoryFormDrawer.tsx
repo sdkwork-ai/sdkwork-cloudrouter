@@ -43,7 +43,7 @@ export interface ScaffoldCategoryFormDrawerProps {
   initialParentId?: string;
   messages: ApplicationCatalogMessages;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: (category?: ScaffoldCategory) => void;
   service: ApplicationScaffoldAdminService;
 }
 
@@ -140,12 +140,10 @@ export function ScaffoldCategoryFormDrawer({
       status,
     };
     try {
-      if (category) {
-        await service.updateCategory(category.id, input);
-      } else {
-        await service.createCategory(input);
-      }
-      onSaved();
+      const saved = category
+        ? await service.updateCategory(category.id, input)
+        : await service.createCategory(input);
+      onSaved(saved);
       onClose();
     } catch (nextError) {
       setError(nextError);
@@ -163,101 +161,100 @@ export function ScaffoldCategoryFormDrawer({
       }}
       open
     >
-      <DrawerContent size="md">
+      <DrawerContent size="lg">
         <DrawerHeader>
           <DrawerTitle>{category ? copy.editTitle : copy.createTitle}</DrawerTitle>
           <DrawerDescription>{category ? copy.editDescription : copy.createDescription}</DrawerDescription>
         </DrawerHeader>
-        <DrawerBody className="space-y-4">
-          <Field invalid={Boolean(keyError)} required={!category}>
-            <FieldLabel htmlFor="scaffold-category-key">{copy.key}</FieldLabel>
-            <Input
-              aria-describedby={keyError ? "scaffold-category-key-error" : "scaffold-category-key-hint"}
-              aria-invalid={Boolean(keyError)}
-              autoFocus={!category}
-              disabled={Boolean(category)}
-              id="scaffold-category-key"
-              onChange={(event) => {
-                setCategoryKey(event.target.value);
-                if (keyError) {
-                  setKeyError(undefined);
-                }
-              }}
-              placeholder={copy.keyPlaceholder}
-              value={categoryKey}
-            />
-            {keyError ? (
-              <FieldError id="scaffold-category-key-error">{keyError}</FieldError>
-            ) : (
-              <FieldDescription id="scaffold-category-key-hint">{copy.keyHint}</FieldDescription>
-            )}
-          </Field>
+        <DrawerBody className="space-y-5">
+          {error ? (
+            <StatusNotice tone="danger">
+              {isApplicationScaffoldAdminForbidden(error)
+                ? copy.forbidden
+                : isApplicationScaffoldAdminUnavailable(error)
+                  ? copy.unavailable
+                  : copy.saveError}
+            </StatusNotice>
+          ) : null}
 
-          <Field invalid={Boolean(nameError)} required>
-            <FieldLabel htmlFor="scaffold-category-name">{copy.displayName}</FieldLabel>
-            <Input
-              aria-describedby={nameError ? "scaffold-category-name-error" : undefined}
-              aria-invalid={Boolean(nameError)}
-              autoFocus={Boolean(category)}
-              id="scaffold-category-name"
-              onChange={(event) => {
-                setDisplayName(event.target.value);
-                if (nameError) {
-                  setNameError(undefined);
-                }
-              }}
-              placeholder={copy.displayNamePlaceholder}
-              value={displayName}
-            />
-            {nameError ? (
-              <FieldError id="scaffold-category-name-error">{nameError}</FieldError>
-            ) : null}
-          </Field>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field invalid={Boolean(keyError)} required={!category}>
+              <FieldLabel htmlFor="scaffold-category-key">{copy.key}</FieldLabel>
+              <Input
+                aria-describedby={keyError ? "scaffold-category-key-error" : "scaffold-category-key-hint"}
+                aria-invalid={Boolean(keyError)}
+                autoFocus={!category}
+                disabled={Boolean(category)}
+                id="scaffold-category-key"
+                onChange={(event) => {
+                  setCategoryKey(event.target.value);
+                  if (keyError) {
+                    setKeyError(undefined);
+                  }
+                }}
+                placeholder={copy.keyPlaceholder}
+                value={categoryKey}
+              />
+              {keyError ? (
+                <FieldError id="scaffold-category-key-error">{keyError}</FieldError>
+              ) : (
+                <FieldDescription id="scaffold-category-key-hint">{copy.keyHint}</FieldDescription>
+              )}
+            </Field>
 
-          <Field>
-            <FieldLabel htmlFor="scaffold-category-description">{copy.description}</FieldLabel>
-            <Textarea
-              id="scaffold-category-description"
-              onChange={(event) => setDescription(event.target.value)}
-              placeholder={copy.descriptionPlaceholder}
-              rows={3}
-              value={description}
-            />
-          </Field>
-
-          <Field invalid={Boolean(parentError)}>
-            <FieldLabel htmlFor="scaffold-category-parent">{copy.parent}</FieldLabel>
-            <Select
-              onValueChange={(value) => {
-                setParentId(value);
-                setParentError(undefined);
-              }}
-              value={parentId}
-            >
-              <SelectTrigger
-                aria-describedby={parentError ? "scaffold-category-parent-error" : "scaffold-category-parent-hint"}
-                aria-invalid={Boolean(parentError)}
-                id="scaffold-category-parent"
+            <Field invalid={Boolean(parentError)}>
+              <FieldLabel htmlFor="scaffold-category-parent">{copy.parent}</FieldLabel>
+              <Select
+                onValueChange={(value) => {
+                  setParentId(value);
+                  setParentError(undefined);
+                }}
+                value={parentId}
               >
-                <SelectValue placeholder={copy.parentPlaceholder} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ROOT_PARENT}>{messages.scaffoldCategories.rootParent}</SelectItem>
-                {parentOptions.map((candidate) => (
-                  <SelectItem key={candidate.id} value={candidate.id}>
-                    {candidate.displayName}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {parentError ? (
-              <FieldError id="scaffold-category-parent-error">{parentError}</FieldError>
-            ) : (
-              <FieldDescription id="scaffold-category-parent-hint">{copy.parentHint}</FieldDescription>
-            )}
-          </Field>
+                <SelectTrigger
+                  aria-describedby={parentError ? "scaffold-category-parent-error" : "scaffold-category-parent-hint"}
+                  aria-invalid={Boolean(parentError)}
+                  id="scaffold-category-parent"
+                >
+                  <SelectValue placeholder={copy.parentPlaceholder} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ROOT_PARENT}>{messages.scaffoldCategories.rootParent}</SelectItem>
+                  {parentOptions.map((candidate) => (
+                    <SelectItem key={candidate.id} value={candidate.id}>
+                      {candidate.displayName}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {parentError ? (
+                <FieldError id="scaffold-category-parent-error">{parentError}</FieldError>
+              ) : (
+                <FieldDescription id="scaffold-category-parent-hint">{copy.parentHint}</FieldDescription>
+              )}
+            </Field>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+            <Field invalid={Boolean(nameError)} required>
+              <FieldLabel htmlFor="scaffold-category-name">{copy.displayName}</FieldLabel>
+              <Input
+                aria-describedby={nameError ? "scaffold-category-name-error" : undefined}
+                aria-invalid={Boolean(nameError)}
+                autoFocus={Boolean(category)}
+                id="scaffold-category-name"
+                onChange={(event) => {
+                  setDisplayName(event.target.value);
+                  if (nameError) {
+                    setNameError(undefined);
+                  }
+                }}
+                placeholder={copy.displayNamePlaceholder}
+                value={displayName}
+              />
+              {nameError ? (
+                <FieldError id="scaffold-category-name-error">{nameError}</FieldError>
+              ) : null}
+            </Field>
+
             <Field invalid={Boolean(sortError)}>
               <FieldLabel htmlFor="scaffold-category-sort">{copy.sortOrder}</FieldLabel>
               <Input
@@ -279,32 +276,38 @@ export function ScaffoldCategoryFormDrawer({
                 <FieldDescription id="scaffold-category-sort-hint">{copy.sortOrderHint}</FieldDescription>
               )}
             </Field>
-            <Field>
-              <FieldLabel htmlFor="scaffold-category-status">{copy.status}</FieldLabel>
-              <Select
-                onValueChange={(value) => setStatus(value as "ACTIVE" | "DISABLED")}
-                value={status}
-              >
-                <SelectTrigger id="scaffold-category-status">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ACTIVE">{messages.scaffoldCategories.statuses.ACTIVE}</SelectItem>
-                  <SelectItem value="DISABLED">{messages.scaffoldCategories.statuses.DISABLED}</SelectItem>
-                </SelectContent>
-              </Select>
-            </Field>
-          </div>
 
-          {error ? (
-            <StatusNotice tone="danger">
-              {isApplicationScaffoldAdminForbidden(error)
-                ? copy.forbidden
-                : isApplicationScaffoldAdminUnavailable(error)
-                  ? copy.unavailable
-                  : copy.saveError}
-            </StatusNotice>
-          ) : null}
+            {category ? (
+              <Field>
+                <FieldLabel htmlFor="scaffold-category-status">{copy.status}</FieldLabel>
+                <Select
+                  onValueChange={(value) => setStatus(value as "ACTIVE" | "DISABLED")}
+                  value={status}
+                >
+                  <SelectTrigger id="scaffold-category-status">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ACTIVE">{messages.scaffoldCategories.statuses.ACTIVE}</SelectItem>
+                    <SelectItem value="DISABLED">{messages.scaffoldCategories.statuses.DISABLED}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+            ) : null}
+
+            <div className="sm:col-span-2">
+              <Field>
+                <FieldLabel htmlFor="scaffold-category-description">{copy.description}</FieldLabel>
+                <Textarea
+                  id="scaffold-category-description"
+                  onChange={(event) => setDescription(event.target.value)}
+                  placeholder={copy.descriptionPlaceholder}
+                  rows={3}
+                  value={description}
+                />
+              </Field>
+            </div>
+          </div>
         </DrawerBody>
         <DrawerFooter>
           <Button disabled={submitting} onClick={onClose} type="button" variant="secondary">

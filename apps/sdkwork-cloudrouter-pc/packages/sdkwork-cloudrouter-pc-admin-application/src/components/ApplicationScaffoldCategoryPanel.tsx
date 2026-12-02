@@ -28,6 +28,7 @@ import {
   isApplicationScaffoldAdminUnavailable,
   type ApplicationScaffoldAdminService,
   type ScaffoldCategory,
+  type ScaffoldCategoryInput,
 } from "../services/application-scaffold-admin";
 import type { ApplicationScaffoldService } from "../types/application-scaffolds";
 import {
@@ -77,10 +78,14 @@ export function ApplicationScaffoldCategoryPanel(props: ApplicationScaffoldCateg
 function RouterConnectedScaffoldCategoryPanel(props: ApplicationScaffoldCategoryPanelProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedCategoryId = searchParams.get("category") ?? undefined;
-  const onCategorySelect = useCallback((id: string) => {
+  const onCategorySelect = useCallback((id?: string) => {
     setSearchParams((current) => {
       const next = new URLSearchParams(current);
-      next.set("category", id);
+      if (id) {
+        next.set("category", id);
+      } else {
+        next.delete("category");
+      }
       return next;
     }, { replace: true });
   }, [setSearchParams]);
@@ -102,7 +107,7 @@ function ApplicationScaffoldCategoryPanelContent({
   service: injectedService,
 }: ApplicationScaffoldCategoryPanelProps & {
   selectedCategoryId?: string;
-  onCategorySelect?: (id: string) => void;
+  onCategorySelect?: (id?: string) => void;
 }) {
   const copy = messages.scaffoldCategories;
   const service = useMemo(
@@ -122,6 +127,7 @@ function ApplicationScaffoldCategoryPanelContent({
   const [dialogError, setDialogError] = useState<unknown>();
   const [actionError, setActionError] = useState<unknown>();
   const [notice, setNotice] = useState<string>();
+  const [deleteBlocked, setDeleteBlocked] = useState(false);
   const [selectedPath, setSelectedPath] = useState<readonly CategoryNode[]>([]);
   const [locateQuery, setLocateQuery] = useState("");
   const [locatePath, setLocatePath] = useState<readonly string[]>([]);
@@ -140,7 +146,7 @@ function ApplicationScaffoldCategoryPanelContent({
     void service.listCategories().then(
       (items) => {
         if (!cancelled) {
-          setState({ status: "ready", items });
+          setState({ status: "ready", items: sortScaffoldCategories(items) });
         }
       },
       async (error: unknown) => {
@@ -152,7 +158,7 @@ function ApplicationScaffoldCategoryPanelContent({
               setState({
                 status: "ready",
                 readOnly: true,
-                items: items.map((item) => ({
+                items: sortScaffoldCategories(items.map((item) => ({
                   id: item.id,
                   categoryKey: item.categoryKey,
                   displayName: item.displayName,
@@ -160,7 +166,7 @@ function ApplicationScaffoldCategoryPanelContent({
                   ...(item.parentId ? { parentId: item.parentId } : {}),
                   sortOrder: item.sortOrder ?? 0,
                   status: item.status === "DISABLED" ? "DISABLED" : "ACTIVE",
-                })),
+                }))),
               });
             }
             return;
@@ -169,7 +175,9 @@ function ApplicationScaffoldCategoryPanelContent({
           }
         }
         if (!cancelled) {
-          setState({ status: "error", items: [], error });
+          // Keep the last good tree visible; a transient reload failure must
+          // not collapse the cascade and lose the operator's scroll position.
+          setState((current) => ({ status: "error", items: current.items, error }));
         }
       },
     );
@@ -177,6 +185,24 @@ function ApplicationScaffoldCategoryPanelContent({
       cancelled = true;
     };
   }, [fallbackService, reloadToken, service]);
+
+  // Success and blocked-action notices are transient; keeping them pinned above
+  // the cascade would shrink the tree and leave stale advice on screen.
+  useEffect(() => {
+    if (!notice) {
+      return;
+    }
+    const timer = window.setTimeout(() => setNotice(undefined), 6_000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  useEffect(() => {
+    if (!deleteBlocked) {
+      return;
+    }
+    const timer = window.setTimeout(() => setDeleteBlocked(false), 10_000);
+    return () => window.clearTimeout(timer);
+  }, [deleteBlocked]);
 
   const writable = canWrite && !state.readOnly;
   const byId = useMemo(() => new Map(state.items.map((item) => [item.id, item])), [state.items]);
@@ -188,6 +214,34 @@ function ApplicationScaffoldCategoryPanelContent({
     sortOrder: item.sortOrder,
     status: item.status,
   })), [copy.statuses, state.items]);
+
+  const replaceCategoryInState = useCallback((updated: ScaffoldCategory) => {
+    setState((current) => ({
+      ...current,
+      items: sortScaffoldCategories(
+        current.items.map((item) => (item.id === updated.id ? updated : item)),
+      ),
+    }));
+  }, []);
+
+  const patchCategorySortOrders = useCallback((patches: ReadonlyMap<string, number>) => {
+    setState((current) => ({
+      ...current,
+      items: sortScaffoldCategories(
+        current.items.map((item) => {
+          const sortOrder = patches.get(item.id);
+          return sortOrder === undefined ? item : { ...item, sortOrder };
+        }),
+      ),
+    }));
+  }, []);
+
+  const removeCategoryFromState = useCallback((categoryId: string) => {
+    setState((current) => ({
+      ...current,
+      items: current.items.filter((item) => item.id !== categoryId),
+    }));
+  }, []);
 
   const importErrorMessage = (code: keyof ApplicationCatalogMessages["categories"]["importErrors"]): string =>
     messages.categories.importErrors[code] ?? messages.categories.importInvalid;
@@ -268,12 +322,12 @@ function ApplicationScaffoldCategoryPanelContent({
     [selectedCategoryId, state.items],
   );
 
-  const handleSelect = useCallback((_node: CategoryNode, path: readonly CategoryNode[]) => {
+  const handleSelect = useCallback((node: CategoryNode, path: readonly CategoryNode[]) => {
     setSelectedPath(path);
-    const id = path[path.length - 1]?.id;
-    if (id) {
-      onCategorySelect?.(id);
-    }
+    // The locate target is a one-shot jump; keeping it would restore that path
+    // after a reload instead of the operator's current position.
+    setLocatePath([]);
+    onCategorySelect?.(node.id);
   }, [onCategorySelect]);
 
   const locate = () => {
@@ -300,17 +354,39 @@ function ApplicationScaffoldCategoryPanelContent({
     setLocateMiss(false);
   };
 
+  /**
+   * The loaded taxonomy is the complete tree, so a child check is accurate.
+   * The delete command remains the final authority; this only avoids opening a
+   * dialog that the backend is guaranteed to reject.
+   */
+  const requestDelete = (category: ScaffoldCategory) => {
+    setActionError(undefined);
+    if (state.items.some((candidate) => candidate.parentId === category.id)) {
+      setDeleteTarget(undefined);
+      setDeleteBlocked(true);
+      return;
+    }
+    setDeleteBlocked(false);
+    setDialogError(undefined);
+    setDeleteTarget(category);
+  };
+
   const confirmDelete = async () => {
     if (!deleteTarget) {
       return;
     }
+    const deleted = deleteTarget;
     setDeleting(true);
     setDialogError(undefined);
     try {
-      await service.deleteCategory(deleteTarget.id);
+      await service.deleteCategory(deleted.id);
+      removeCategoryFromState(deleted.id);
       setDeleteTarget(undefined);
+      if (selectedCategoryId === deleted.id || selectedPath.some((node) => node.id === deleted.id)) {
+        setSelectedPath([]);
+        onCategorySelect?.(undefined);
+      }
       setNotice(messages.scaffoldCategories.form.saved);
-      setReloadToken((token) => token + 1);
     } catch (error) {
       setDialogError(error);
     } finally {
@@ -327,41 +403,50 @@ function ApplicationScaffoldCategoryPanelContent({
     if (!target) {
       return;
     }
+    const patches = new Map<string, number>();
+    if ((target.sortOrder ?? 0) === (category.sortOrder ?? 0)) {
+      // Tied positions cannot be swapped reliably; reindex the whole sibling
+      // group in one pass, matching the application-category page.
+      siblings.forEach((sibling, siblingIndex) => {
+        const sortOrder = (siblingIndex + 1) * 10;
+        if ((sibling.sortOrder ?? 0) !== sortOrder) {
+          patches.set(sibling.id, sortOrder);
+        }
+      });
+    } else {
+      patches.set(category.id, target.sortOrder ?? 0);
+      patches.set(target.id, category.sortOrder ?? 0);
+    }
+    if (patches.size === 0) {
+      return;
+    }
     try {
-      if (target.sortOrder === category.sortOrder) {
-        await service.updateCategory(category.id, {
-          categoryKey: category.categoryKey,
-          displayName: category.displayName,
-          sortOrder: (category.sortOrder ?? 0) + (direction === "up" ? -1 : 1),
-        });
-      } else {
-        await service.updateCategory(category.id, {
-          categoryKey: category.categoryKey,
-          displayName: category.displayName,
-          sortOrder: target.sortOrder,
-        });
-        await service.updateCategory(target.id, {
-          categoryKey: target.categoryKey,
-          displayName: target.displayName,
-          sortOrder: category.sortOrder,
-        });
+      for (const [id, sortOrder] of patches) {
+        const sibling = byId.get(id);
+        if (!sibling) {
+          continue;
+        }
+        await service.updateCategory(id, scaffoldCategoryUpdateInput(sibling, { sortOrder }));
       }
+      patchCategorySortOrders(patches);
       setActionError(undefined);
-      setReloadToken((token) => token + 1);
     } catch (error) {
       setActionError(error);
+      setReloadToken((token) => token + 1);
     }
   };
 
   const toggleStatus = async (category: ScaffoldCategory) => {
     try {
-      await service.updateCategory(category.id, {
-        categoryKey: category.categoryKey,
-        displayName: category.displayName,
+      const updated = await service.updateCategory(category.id, scaffoldCategoryUpdateInput(category, {
         status: category.status === "ACTIVE" ? "DISABLED" : "ACTIVE",
-      });
+      }));
+      if (updated) {
+        replaceCategoryInState(updated);
+      } else {
+        setReloadToken((token) => token + 1);
+      }
       setActionError(undefined);
-      setReloadToken((token) => token + 1);
     } catch (error) {
       setActionError(error);
     }
@@ -389,19 +474,26 @@ function ApplicationScaffoldCategoryPanelContent({
       return;
     }
     siblings.splice(targetIndex + (position === "after" ? 1 : 0), 0, draggedCategory);
-    try {
-      for (const [index, sibling] of siblings.entries()) {
-        const sortOrder = (index + 1) * 10;
-        if (sibling.sortOrder !== sortOrder) {
-          await service.updateCategory(sibling.id, {
-            categoryKey: sibling.categoryKey,
-            displayName: sibling.displayName,
-            sortOrder,
-          });
-        }
+    const patches = new Map<string, number>();
+    siblings.forEach((sibling, siblingIndex) => {
+      const sortOrder = (siblingIndex + 1) * 10;
+      if ((sibling.sortOrder ?? 0) !== sortOrder) {
+        patches.set(sibling.id, sortOrder);
       }
+    });
+    if (patches.size === 0) {
+      return;
+    }
+    try {
+      for (const [id, sortOrder] of patches) {
+        const sibling = byId.get(id);
+        if (!sibling) {
+          continue;
+        }
+        await service.updateCategory(id, scaffoldCategoryUpdateInput(sibling, { sortOrder }));
+      }
+      patchCategorySortOrders(patches);
       setActionError(undefined);
-      setReloadToken((token) => token + 1);
     } catch (error) {
       setActionError(error);
       setReloadToken((token) => token + 1);
@@ -411,7 +503,7 @@ function ApplicationScaffoldCategoryPanelContent({
   const cascadeLabels = messages.categories.cascade;
 
   return (
-    <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-3" data-app-center-panel="scaffold-categories">
+    <section className="flex h-full min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-hidden" data-app-center-panel="scaffold-categories">
       <input
         accept=".json,application/json"
         className="hidden"
@@ -502,6 +594,9 @@ function ApplicationScaffoldCategoryPanelContent({
       {actionError ? (
         <StatusNotice tone="danger">{messages.scaffoldCategories.loadError}</StatusNotice>
       ) : null}
+      {deleteBlocked ? (
+        <StatusNotice tone="danger">{copy.delete.blockedChildren}</StatusNotice>
+      ) : null}
       {importError ? <StatusNotice tone="danger">{importError}</StatusNotice> : null}
 
       {selectedPath.length > 0 ? (
@@ -566,10 +661,7 @@ function ApplicationScaffoldCategoryPanelContent({
                     delete: copy.deleteAction,
                   }}
                   onAddChild={() => setFormTarget({ parentId: category.id })}
-                  onDelete={() => {
-                    setDialogError(undefined);
-                    setDeleteTarget(category);
-                  }}
+                  onDelete={() => requestDelete(category)}
                   onEdit={() => setFormTarget({ category })}
                   onMoveDown={() => void moveSibling(category, "down")}
                   onMoveUp={() => void moveSibling(category, "up")}
@@ -596,7 +688,7 @@ function ApplicationScaffoldCategoryPanelContent({
           selectHint: cascadeLabels.selectHint,
           dragHint: cascadeLabels.dragHint,
         }}
-        loading={state.status === "loading"}
+        loading={state.status === "loading" && state.items.length === 0}
         maxDepth={5}
         onSelect={handleSelect}
       />
@@ -612,9 +704,19 @@ function ApplicationScaffoldCategoryPanelContent({
           {...(formTarget.parentId ? { initialParentId: formTarget.parentId } : {})}
           messages={messages}
           onClose={() => setFormTarget(undefined)}
-          onSaved={() => {
+          onSaved={(saved) => {
             setNotice(messages.scaffoldCategories.form.saved);
-            setReloadToken((token) => token + 1);
+            if (!saved) {
+              setReloadToken((token) => token + 1);
+              return;
+            }
+            setState((current) => {
+              const exists = current.items.some((item) => item.id === saved.id);
+              const items = exists
+                ? current.items.map((item) => (item.id === saved.id ? saved : item))
+                : [...current.items, saved];
+              return { ...current, status: "ready", items: sortScaffoldCategories(items) };
+            });
           }}
           service={service}
         />
@@ -679,6 +781,31 @@ function resolveFailure(error: unknown, messages: ApplicationCatalogMessages): s
   return messages.scaffoldCategories.loadError;
 }
 
+/** Full update payload so a sort/status change never drops the other fields. */
+function scaffoldCategoryUpdateInput(
+  category: ScaffoldCategory,
+  overrides: Partial<ScaffoldCategoryInput>,
+): ScaffoldCategoryInput {
+  return {
+    categoryKey: category.categoryKey,
+    displayName: category.displayName,
+    ...(category.description ? { description: category.description } : {}),
+    ...(category.parentId ? { parentId: category.parentId } : {}),
+    sortOrder: category.sortOrder,
+    status: category.status === "DISABLED" ? "DISABLED" : "ACTIVE",
+    ...overrides,
+  };
+}
+
+/** Match the cascade's sibling ordering: sort order, then stable key. */
+function sortScaffoldCategories(items: readonly ScaffoldCategory[]): readonly ScaffoldCategory[] {
+  return [...items].sort(
+    (left, right) =>
+      (left.sortOrder ?? 0) - (right.sortOrder ?? 0)
+      || left.categoryKey.localeCompare(right.categoryKey),
+  );
+}
+
 function deleteError(error: unknown, messages: ApplicationCatalogMessages): string {
   if (isApplicationScaffoldAdminForbidden(error)) {
     return messages.scaffoldCategories.delete.forbidden;
@@ -692,7 +819,7 @@ function deleteError(error: unknown, messages: ApplicationCatalogMessages): stri
   return messages.scaffoldCategories.delete.error;
 }
 
-/** Ancestor-first ids for a deep link such as `?category=<id>`. */
+/** Ancestor-first ids for a deep link such as `?category=<id|categoryKey>`. */
 function buildPathIds(
   categoryId: string | undefined,
   categories: readonly ScaffoldCategory[],
@@ -701,9 +828,10 @@ function buildPathIds(
     return [];
   }
   const byId = new Map(categories.map((category) => [category.id, category]));
+  const byKey = new Map(categories.map((category) => [category.categoryKey, category]));
   const path: string[] = [];
   const seen = new Set<string>();
-  let current = byId.get(categoryId);
+  let current = byId.get(categoryId) ?? byKey.get(categoryId);
   while (current && !seen.has(current.id)) {
     seen.add(current.id);
     path.unshift(current.id);

@@ -257,3 +257,7 @@ apps/sdkwork-cloudrouter-flutter-mobile/test/failures/
 # Local filing-dialog preview scratch (never commit)
 .filing-preview.*
 
+
+# Local screenshot harness for the account-group create modal (never commit)
+apps/sdkwork-cloudrouter-pc/shots-accountgroup/
+apps/sdkwork-cloudrouter-pc/shots-storage-center/

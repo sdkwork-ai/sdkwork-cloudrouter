@@ -12,6 +12,7 @@ import {
   Layers,
   MessageCircle,
   RefreshCw,
+  Rocket,
   Search,
   ShieldCheck,
   Smartphone,
@@ -38,10 +39,10 @@ import {
 import { BottomPagination } from "@sdkwork/cloudroutes-pc-commons";
 
 import {
-  DeployApplicationFilters,
+  DeployApplicationCategoryRail,
   DeployApplicationHeaderFilters,
   type DeployOrganizationLookup,
-} from "../components/DeployApplicationFilters";
+} from "../components/DeployApplicationCategoryRail";
 import {
   AppCenterCountLabel,
   AppCenterListHeader,
@@ -50,11 +51,20 @@ import {
 } from "../components/AppCenterListShell";
 import { ApplicationIntegrationDrawer } from "../components/ApplicationIntegrationDrawer";
 import { ApplicationRowActionsMenu } from "../components/ApplicationRowActionsMenu";
+import {
+  ApplicationUpdateDialog,
+  type AppUpdateDialogApp,
+} from "../components/ApplicationUpdateDialog";
+import {
+  ApplicationUpdateReleasesDrawer,
+  type AppUpdateReleaseDrawerApp,
+} from "../components/ApplicationUpdateReleasesDrawer";
 import { AppSourceRemixDrawer } from "../components/AppSourceRemixDrawer";
 import { AppStoreCategoryPanel } from "../components/AppStoreCategoryPanel";
 import { useApplicationCatalogMessages, type ApplicationCatalogMessages } from "../i18n";
 import { isApplicationCenterActionAllowed } from "../permissions/application-center-actions";
 import { createApplicationIdentityService } from "../services/application-identity";
+import type { AppUpdateService } from "../services/app-update-target";
 import {
   correctDeployApplicationKind,
   isApplicationKindCorrectionConflict,
@@ -104,7 +114,7 @@ import type {
   ApplicationGroupState,
   ApplicationRecord,
   DeployAppKind,
-  DeployAppKindTabId,
+  DeployAppCategoryId,
   DeployAppListFilter,
   DeployOrganizationOption,
   DeployOwnershipFilterId,
@@ -159,6 +169,12 @@ const KIND_CORRECTION_OPTIONS: readonly KindCorrectionKind[] = [
   "STATIC_WEB",
 ];
 
+/** Placeholder for the closed update dialog; it never mounts its content. */
+const EMPTY_UPDATE_DIALOG_APP: AppUpdateDialogApp = { id: "", name: "" };
+
+/** Placeholder for the closed release drawer; it never loads anything. */
+const EMPTY_RELEASES_DRAWER_APP: AppUpdateReleaseDrawerApp = { id: "", name: "" };
+
 /** Localized label of a stored kind; an unrecognized or legacy value prints as-is. */
 function kindCorrectionLabel(
   messages: ApplicationCatalogMessages,
@@ -209,6 +225,7 @@ function createInitialGroupStates(): Record<ApplicationGroupId, ApplicationGroup
  */
 export function ApplicationManagementPage({
   activeView: controlledView,
+  appUpdateService,
   backTo,
   categoryService,
   correctKind,
@@ -226,6 +243,14 @@ export function ApplicationManagementPage({
 }: {
   /** Controlled view used by the App Center routes (shell sidebar owns navigation). */
   activeView?: ApplicationCatalogView;
+  /**
+   * Test/extension seam for the deploy view's update & distribution workbench.
+   *
+   * Production omits it and the page reads the generated Deploy client through
+   * the service, which is what keeps an inline host render from re-creating a
+   * client on every pass.
+   */
+  appUpdateService?: AppUpdateService;
   backTo: string;
   /** Test/extension seam: override the App Store category transport. */
   categoryService?: AppStoreCategoryService;
@@ -313,6 +338,12 @@ export function ApplicationManagementPage({
     kind: ApplicationIntegrationKind;
   }>();
   const [sourceTarget, setSourceTarget] = useState<ApplicationRecord>();
+  // The deploy row whose update & distribution dialog is open. It is a
+  // per-application command, never a page-level view switch.
+  const [updateTarget, setUpdateTarget] = useState<ApplicationRecord>();
+  // The deploy row whose release ledger drawer is open. It is the same
+  // per-application command family as the update dialog, not a page view.
+  const [releasesTarget, setReleasesTarget] = useState<ApplicationRecord>();
   // Draft endpoint-kind correction: the target row, the chosen kind, its
   // in-flight state, and the last failure. The deploy API guards the change, so
   // a conflict carries a specific explanation instead of a generic error.
@@ -345,6 +376,8 @@ export function ApplicationManagementPage({
   >(null);
   const [identityBusyId, setIdentityBusyId] = useState<string | null>(null);
   const [identityBulkBusy, setIdentityBulkBusy] = useState(false);
+  const appUpdateServiceRef = useRef(appUpdateService);
+  appUpdateServiceRef.current = appUpdateService;
 
   const activeGroup = activeView === "categories"
     ? undefined
@@ -364,11 +397,11 @@ export function ApplicationManagementPage({
   );
   const deployFilter = useMemo<DeployAppListFilter>(() => (
     context?.organizationId
-      ? { kindTab: parsedDeployFilter.kindTab, ownership: "all" }
+      ? { category: parsedDeployFilter.category, ownership: "all" }
       : parsedDeployFilter
   ), [context?.organizationId, parsedDeployFilter]);
   const deployFilterKey = [
-    deployFilter.kindTab,
+    deployFilter.category,
     deployFilter.ownership,
     deployFilter.organizationId ?? "",
   ].join("|");
@@ -512,8 +545,8 @@ export function ApplicationManagementPage({
     );
   };
 
-  const handleKindTabChange = (kindTab: DeployAppKindTabId) => {
-    updateDeployFilter({ kindTab });
+  const handleCategoryChange = (category: DeployAppCategoryId) => {
+    updateDeployFilter({ category });
   };
 
   const handleOwnershipChange = (ownership: DeployOwnershipFilterId) => {
@@ -1005,6 +1038,27 @@ export function ApplicationManagementPage({
     && isDeployAppListQueryInvalid(activeState?.error);
   const listNarrowed = deployFiltersActive || query.trim().length > 0;
   const deployGroupActive = activeGroup?.id === "deploy";
+  const updateDialogApp = useMemo<AppUpdateDialogApp | undefined>(() => {
+    if (!updateTarget) {
+      return undefined;
+    }
+    const kindKey = deployAppKindMessageKey(updateTarget.kind);
+    return {
+      id: updateTarget.id,
+      name: updateTarget.name,
+      ...(kindKey
+        ? { kind: messages.deployFilters.kinds[kindKey] }
+        : updateTarget.kind
+          ? { kind: updateTarget.kind }
+          : {}),
+    };
+  }, [messages, updateTarget]);
+  const releasesDrawerApp = useMemo<AppUpdateReleaseDrawerApp | undefined>(
+    () => (releasesTarget
+      ? { id: releasesTarget.id, name: releasesTarget.name }
+      : undefined),
+    [releasesTarget],
+  );
   const deployPagination = resolveDeployAppPagination({
     itemCount: groupStates.deploy.items.length,
     page: deployPage,
@@ -1124,6 +1178,14 @@ export function ApplicationManagementPage({
         </nav>
         ) : null}
 
+        {deployGroupActive ? (
+          <DeployApplicationCategoryRail
+            filter={deployFilter}
+            messages={messages}
+            onCategoryChange={handleCategoryChange}
+          />
+        ) : null}
+
         {activeView === "categories" ? (
           <AppStoreCategoryPanel
             key={reloadToken}
@@ -1169,14 +1231,6 @@ export function ApplicationManagementPage({
               </>
             )}
           />
-
-          {deployGroupActive ? (
-            <DeployApplicationFilters
-              filter={deployFilter}
-              messages={messages}
-              onKindTabChange={handleKindTabChange}
-            />
-          ) : null}
 
           {context?.organizationId && activeGroup?.id === "app-store" ? (
             <StatusNotice tone="warning">{messages.organizationAppStoreNotice}</StatusNotice>
@@ -1263,6 +1317,19 @@ export function ApplicationManagementPage({
                       {messages.deploymentHistory.action}
                     </Button>
                   ) : null}
+                  {item.groupId === "deploy" ? (
+                    <Button
+                      aria-label={`${messages.appUpdate.actions.updates} ${item.name}`}
+                      data-application-updates-action="open"
+                      onClick={() => setUpdateTarget(item)}
+                      size="sm"
+                      type="button"
+                      variant="outline"
+                    >
+                      <Rocket className="h-3.5 w-3.5" />
+                      {messages.appUpdate.actions.updatesShort}
+                    </Button>
+                  ) : null}
                   <ApplicationRowActionsMenu
                     appKind={item.groupId === "deploy" ? item.kind : deployApplication?.kind}
                     canCorrectKind={item.groupId === "deploy"
@@ -1276,6 +1343,9 @@ export function ApplicationManagementPage({
                     onCorrectKind={() => openKindCorrection(item)}
                     onDetail={detailRouteFor(item)}
                     onIntegration={(kind) => openIntegration(item, kind)}
+                    onReleases={item.groupId === "deploy"
+                      ? () => setReleasesTarget(item)
+                      : undefined}
                     onRetryIdentity={() => void retryIdentity(item)}
                     onSource={() => setSourceTarget(item)}
                   />
@@ -1518,6 +1588,28 @@ export function ApplicationManagementPage({
           {...(sourceServiceRef.current ? { service: sourceServiceRef.current } : {})}
         />
       ) : null}
+
+      {/*
+        Update & distribution is a per-application command: the dialog is
+        mounted for the row the operator acted on, and it reads that
+        application's own update targets.
+      */}
+      <ApplicationUpdateDialog
+        app={updateDialogApp ?? EMPTY_UPDATE_DIALOG_APP}
+        messages={messages.appUpdate}
+        onClose={() => setUpdateTarget(undefined)}
+        onOpenReleases={() => setReleasesTarget(updateTarget)}
+        open={updateDialogApp !== undefined}
+        service={appUpdateServiceRef.current}
+      />
+
+      <ApplicationUpdateReleasesDrawer
+        app={releasesDrawerApp ?? EMPTY_RELEASES_DRAWER_APP}
+        messages={messages.appUpdate}
+        onClose={() => setReleasesTarget(undefined)}
+        open={releasesDrawerApp !== undefined}
+        service={appUpdateServiceRef.current}
+      />
     </div>
   );
 }

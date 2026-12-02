@@ -458,6 +458,19 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
             }
         }
 
+        // 分组支持范围门禁：分组声明了“供应哪些 vendor/模型”时，范围外的
+        // 模型不进入账号解析。放在黑白名单之后：黑名单是硬禁止，优先报
+        // “forbidden”；供应范围只回答“这个分组是否经营该模型”。
+        if let Some(message) = account_group_support_rejection(
+            self.catalog,
+            query.context.group_id,
+            &query.context.group_code,
+            &query.requested_model,
+            Some(&query.catalog_key),
+        ) {
+            return Err(UpstreamRouteSelectionError::model_forbidden(message));
+        }
+
         let model_routes = self.catalog.list_model_upstream_routes(&query.catalog_key);
         let model_routes_loaded = model_routes.len();
         let routes =
@@ -663,6 +676,40 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
         &self,
         query: SelectUpstreamAccountRouteQuery,
     ) -> Result<SelectedUpstreamAccountRoute, UpstreamRouteSelectionError> {
+        // 账号路由（provider-native 媒体等）同样受分组模型黑白名单与供应
+        // 范围约束：在候选解析前快速失败，避免“账号不可用”掩盖“模型不
+        // 在允许/供应范围内”。
+        if let Some(requested_model) = query.requested_model.as_deref() {
+            let catalog_key = query.pricing_catalog_key.as_deref();
+            if let Some(access) = self.catalog.account_group_model_access(query.context.group_id) {
+                let vendor_code = catalog_key
+                    .and_then(|key| self.catalog.find_model(key))
+                    .map(|model| model.vendor_code);
+                let spellings = model_access_spellings(self.catalog, requested_model, catalog_key);
+                if let Some(rule) = model_access_forbidden_reason_for_spellings(
+                    vendor_code.as_deref(),
+                    &spellings,
+                    &access,
+                ) {
+                    return Err(UpstreamRouteSelectionError::model_forbidden(
+                        model_access_forbidden_message(
+                            rule,
+                            requested_model,
+                            &query.context.group_code,
+                        ),
+                    ));
+                }
+            }
+            if let Some(message) = account_group_support_rejection(
+                self.catalog,
+                query.context.group_id,
+                &query.context.group_code,
+                requested_model,
+                catalog_key,
+            ) {
+                return Err(UpstreamRouteSelectionError::model_forbidden(message));
+            }
+        }
         let account_routes = self.catalog.shared_upstream_account_routes();
         let api_scope_keys = [query.api_code.as_str()];
         let account_group_bindings = upstream_account_group_bindings(
@@ -2743,13 +2790,13 @@ pub fn model_access_forbidden_reason_lists(
 ) -> Option<&'static str> {
     let entry_matches = |entry: &crate::ports::VendorModelListEntry| {
         vendor_code
-            .map(|vendor| vendor == entry.vendor_code)
+            .map(|vendor| vendor.trim().eq_ignore_ascii_case(entry.vendor_code.trim()))
             .unwrap_or(false)
             && (entry.models.is_empty()
                 || entry.models.iter().any(|model| {
                     requested_model_spellings
                         .iter()
-                        .any(|requested| model.eq_ignore_ascii_case(requested))
+                        .any(|requested| model.trim().eq_ignore_ascii_case(requested.trim()))
                 }))
     };
     if blacklist.iter().any(entry_matches) {
@@ -2815,6 +2862,60 @@ pub fn model_access_forbidden_message(
             "model {requested_model} is not allowed by account group {group_code} (model whitelist)"
         ),
     }
+}
+
+/// 分组支持范围（`supported_vendors` / `supported_models`）门禁。
+///
+/// 固定分组请求没有“换一个分组再试”的余地：当分组声明了供应范围、而请求
+/// 模型不在其中时，直接返回“该分组不提供此模型”的失败，避免把请求派发到
+/// 一个并不供应此模型的分组账号上。未声明范围（`unconstrained`）继续放行，
+/// 保持历史行为。vendor 无法解析时同样放行：支持范围是供应声明，不是封禁，
+/// 解析失败不应把请求误判为禁止。
+pub fn account_group_support_rejection<C>(
+    catalog: &C,
+    group_id: i64,
+    group_code: &str,
+    requested_model: &str,
+    catalog_key: Option<&str>,
+) -> Option<String>
+where
+    C: UpstreamAccountRouteCatalog + ?Sized,
+{
+    let scope = catalog.account_group_support_scope(group_id)?;
+    if scope.is_unconstrained() {
+        return None;
+    }
+    let key = catalog_key
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned)
+        .or_else(|| {
+            let normalized = normalize_wire_model_id(requested_model);
+            let keys = catalog.model_catalog_keys_by_name(&normalized);
+            (keys.len() == 1).then(|| keys[0].clone())
+        });
+    let model = key.as_deref().and_then(|key| catalog.find_model(key));
+    let Some(vendor_code) = model.as_ref().map(|model| model.vendor_code.clone()) else {
+        return None;
+    };
+    let mut spellings = model_access_spellings(catalog, requested_model, key.as_deref());
+    if let Some(canonical) = model.as_ref().map(|model| model.model.clone()) {
+        if !spellings.iter().any(|spelling| spelling == &canonical) {
+            spellings.push(canonical);
+        }
+    }
+    if spellings.is_empty() {
+        return None;
+    }
+    if spellings
+        .iter()
+        .any(|spelling| scope.allows(&vendor_code, spelling))
+    {
+        return None;
+    }
+    Some(format!(
+        "model {requested_model} is not declared in account group {group_code} supported model list (vendor {vendor_code})"
+    ))
 }
 
 #[cfg(test)]
@@ -2896,10 +2997,10 @@ mod pricing_dimension_tests {
 #[cfg(test)]
 mod model_access_spellings_tests {
     use super::{
-        model_access_forbidden_reason_for_spellings, model_access_spellings,
-        AccountGroupModelAccess,
+        account_group_support_rejection, model_access_forbidden_reason_for_spellings,
+        model_access_spellings, AccountGroupModelAccess,
     };
-    use crate::domain::AiModel;
+    use crate::domain::{AccountGroupSupportScope, AiModel, SupportedModelEntry};
     use crate::infrastructure::InMemoryPricingCatalog;
     use crate::ports::VendorModelListEntry;
 
@@ -2946,6 +3047,79 @@ mod model_access_spellings_tests {
         assert_eq!(
             None,
             model_access_forbidden_reason_for_spellings(Some("anthropic"), &spellings, &access)
+        );
+        // vendor 大小写/空白由同一条名单判定吸收（历史数据可能未归一化）。
+        assert_eq!(
+            Some("blacklist"),
+            model_access_forbidden_reason_for_spellings(
+                Some(" Anthropic "),
+                &model_access_spellings(&catalog, "claude-opus-4-5", None),
+                &access
+            )
+        );
+    }
+
+    #[test]
+    fn support_scope_checks_declared_vendor_and_model() {
+        let mut catalog = InMemoryPricingCatalog::default();
+        catalog.add_model(AiModel::new("gpt-4o", "GPT-4o", "openai", vec!["chat"]));
+        catalog.add_model(AiModel::new("gpt-4o-mini", "GPT-4o mini", "openai", vec!["chat"]));
+        catalog.set_account_group_support_scope(
+            10,
+            AccountGroupSupportScope::new(
+                &[],
+                vec![SupportedModelEntry::new("openai", vec!["gpt-4o".to_owned()])],
+            ),
+        );
+        assert_eq!(
+            None,
+            account_group_support_rejection(
+                &catalog,
+                10,
+                "group-a",
+                "gpt-4o",
+                Some("openai/gpt-4o"),
+            )
+        );
+        let rejection = account_group_support_rejection(
+            &catalog,
+            10,
+            "group-a",
+            "gpt-4o-mini",
+            Some("openai/gpt-4o-mini"),
+        )
+        .expect("unlisted model is outside the declared support scope");
+        assert!(rejection.contains("not declared in account group group-a"));
+
+        // vendor-only entry covers every model of that vendor.
+        catalog.set_account_group_support_scope(
+            10,
+            AccountGroupSupportScope::new(&["openai"], Vec::new()),
+        );
+        assert_eq!(
+            None,
+            account_group_support_rejection(
+                &catalog,
+                10,
+                "group-a",
+                "gpt-4o-mini",
+                Some("openai/gpt-4o-mini"),
+            )
+        );
+        // 未声明任何范围时永远放行。
+        catalog.set_account_group_support_scope(
+            10,
+            AccountGroupSupportScope::unconstrained(),
+        );
+        assert_eq!(
+            None,
+            account_group_support_rejection(
+                &catalog,
+                10,
+                "group-a",
+                "some-unknown-model",
+                Some("openai/some-unknown-model"),
+            )
         );
     }
 

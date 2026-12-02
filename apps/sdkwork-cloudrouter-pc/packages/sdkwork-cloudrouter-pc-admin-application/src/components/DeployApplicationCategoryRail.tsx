@@ -1,12 +1,21 @@
+import {
+  Globe,
+  LayoutGrid,
+  Monitor,
+  Server,
+  Shapes,
+  Smartphone,
+  type LucideIcon,
+} from "lucide-react";
 import { Button, Input, Tabs, TabsList, TabsTrigger } from "@sdkwork/ui-pc-react";
 
 import type { ApplicationCatalogMessages } from "../i18n";
 import {
-  DEPLOY_APP_KIND_TABS,
+  DEPLOY_APP_CATEGORIES,
   DEPLOY_OWNERSHIP_FILTERS,
 } from "../services/deploy-application-filter";
 import type {
-  DeployAppKindTabId,
+  DeployAppCategoryId,
   DeployAppListFilter,
   DeployOrganizationOption,
   DeployOwnershipFilterId,
@@ -26,42 +35,70 @@ const selectClassName = [
 
 const fieldLabelClassName = "text-xs font-medium text-[var(--sdk-color-text-muted)]";
 
+const CATEGORY_ICONS: Record<DeployAppCategoryId, LucideIcon> = {
+  all: LayoutGrid,
+  api: Server,
+  desktop: Monitor,
+  miniProgram: Shapes,
+  mobile: Smartphone,
+  web: Globe,
+};
+
 /**
- * Deploy endpoint-kind tabs.
+ * Deploy application category rail.
  *
- * The tabs stay on their own full-width row because every kind is a peer choice;
- * the ownership filter that narrows within a tab lives in the list header next
- * to the search box (`DeployApplicationHeaderFilters`).
+ * The deploy catalogue groups applications by the surface they ship on — desktop
+ * builds, mobile builds, mini programs, web surfaces and API services — so the
+ * left rail is the primary way an operator narrows the list. The selected
+ * category is a server-side `app_kind` set, never a client-side filter over the
+ * loaded page, and it stays in the URL so a narrowed list is shareable.
  */
-export function DeployApplicationFilters({
+export function DeployApplicationCategoryRail({
   filter,
   messages,
-  onKindTabChange,
+  onCategoryChange,
 }: {
   filter: DeployAppListFilter;
   messages: ApplicationCatalogMessages;
-  onKindTabChange: (tab: DeployAppKindTabId) => void;
+  onCategoryChange: (category: DeployAppCategoryId) => void;
 }) {
   const copy = messages.deployFilters;
   return (
-    <Tabs onValueChange={(value) => onKindTabChange(value as DeployAppKindTabId)} value={filter.kindTab}>
-      <TabsList
-        aria-label={copy.kindLabel}
-        className="h-auto w-full flex-wrap justify-start"
-        data-deploy-kind-tabs
-      >
-        {DEPLOY_APP_KIND_TABS.map((tab) => (
-          <TabsTrigger
-            className="min-w-0 px-3"
-            data-deploy-kind-tab={tab.id}
-            key={tab.id}
-            value={tab.id}
+    <aside
+      className="w-full shrink-0 lg:w-56"
+      data-deploy-category-rail
+    >
+      <div className="rounded-[var(--sdk-radius-panel)] border border-[var(--sdk-color-border-default)] bg-[var(--sdk-color-surface-panel)] p-2">
+        <h2 className="px-2 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--sdk-color-text-muted)]">
+          {copy.kindLabel}
+        </h2>
+        <Tabs
+          onValueChange={(value) => onCategoryChange(value as DeployAppCategoryId)}
+          orientation="vertical"
+          value={filter.category}
+        >
+          <TabsList
+            aria-label={copy.kindLabel}
+            className="flex h-auto w-full flex-col items-stretch gap-1 bg-transparent p-0"
           >
-            {copy.kinds[tab.id]}
-          </TabsTrigger>
-        ))}
-      </TabsList>
-    </Tabs>
+            {DEPLOY_APP_CATEGORIES.map((category) => {
+              const Icon = CATEGORY_ICONS[category.id];
+              return (
+                <TabsTrigger
+                  className="w-full justify-start gap-2 px-3 py-2"
+                  data-deploy-category={category.id}
+                  key={category.id}
+                  value={category.id}
+                >
+                  <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
+                  <span className="min-w-0 truncate">{copy.categories[category.id]}</span>
+                </TabsTrigger>
+              );
+            })}
+          </TabsList>
+        </Tabs>
+      </div>
+    </aside>
   );
 }
 

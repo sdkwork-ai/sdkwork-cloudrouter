@@ -18,7 +18,7 @@ use crate::api::text_normalization::parse_json_body;
 use crate::application::EntityUuidGenerator;
 use crate::ports::{
     AdminAuthInviteCodePolicy, AdminAuthSettings, AdminAuthSettingsStore, AdminAuthSettingsSubject,
-    AdminAuthVerificationPolicy, AdminAuthWechatMini, AdminAuthWechatOfficial,
+    AdminAuthVerificationPolicy, AdminAuthWechatMiniProgram, AdminAuthWechatOfficialAccount,
     AdminAuthWechatSettings, GetAdminAuthSettingsQuery, UpdateAdminAuthSettingsCommand,
     MAX_AUTH_SESSION_TTL_DAYS, MIN_AUTH_SESSION_TTL_DAYS,
 };
@@ -70,37 +70,49 @@ struct AdminAuthVerificationPolicyUpdateRequest {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct AdminAuthWechatUpdateRequest {
-    official: Option<Vec<AdminAuthWechatOfficialRequest>>,
-    mini: Option<Vec<AdminAuthWechatMiniRequest>>,
+    /// Portal origin the auth service composes the QR login URL from.
+    web_login_origin: Option<String>,
+    /// `Some(None)` clears the association, `None` leaves it untouched.
+    #[serde(default, deserialize_with = "deserialize_association_patch")]
+    official_account: Option<Option<AdminAuthWechatOfficialAccountRequest>>,
+    /// `Some(None)` clears the association, `None` leaves it untouched.
+    #[serde(default, deserialize_with = "deserialize_association_patch")]
+    mini_program: Option<Option<AdminAuthWechatMiniProgramRequest>>,
+}
+
+/// Distinguishes an omitted association field from an explicit `null`.
+///
+/// The settings update is a PATCH: an omitted `officialAccount` keeps the stored
+/// association, while `"officialAccount": null` removes it. Serde's plain
+/// `Option<Option<T>>` collapses both cases into `None`, so the outer level is
+/// rebuilt here.
+fn deserialize_association_patch<'de, D, T>(
+    deserializer: D,
+) -> Result<Option<Option<T>>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    Option::<T>::deserialize(deserializer).map(Some)
 }
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct AdminAuthWechatOfficialRequest {
-    key: String,
-    name: String,
-    app_id: String,
+struct AdminAuthWechatOfficialAccountRequest {
+    account_id: String,
+    display_name: Option<String>,
+    app_id: Option<String>,
     original_id: Option<String>,
-    secret_ref: String,
-    token_ref: String,
-    aes_key_ref: Option<String>,
-    url: Option<String>,
-    enabled: Option<bool>,
-    primary: Option<bool>,
     scene: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct AdminAuthWechatMiniRequest {
-    key: String,
-    name: String,
-    app_id: String,
-    secret_ref: String,
-    url: Option<String>,
-    enabled: Option<bool>,
-    primary: Option<bool>,
-    path: String,
+struct AdminAuthWechatMiniProgramRequest {
+    account_id: String,
+    display_name: Option<String>,
+    app_id: Option<String>,
+    path: Option<String>,
     env: Option<String>,
 }
 
@@ -143,36 +155,27 @@ struct AdminAuthVerificationPolicyResponse {
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct AdminAuthWechatResponse {
-    official: Vec<AdminAuthWechatOfficialResponse>,
-    mini: Vec<AdminAuthWechatMiniResponse>,
+    web_login_origin: String,
+    official_account: Option<AdminAuthWechatOfficialAccountResponse>,
+    mini_program: Option<AdminAuthWechatMiniProgramResponse>,
 }
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
-struct AdminAuthWechatOfficialResponse {
-    key: String,
-    name: String,
+struct AdminAuthWechatOfficialAccountResponse {
+    account_id: String,
+    display_name: String,
     app_id: String,
     original_id: String,
-    secret_ref: String,
-    token_ref: String,
-    aes_key_ref: String,
-    url: String,
-    enabled: bool,
-    primary: bool,
     scene: String,
 }
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
-struct AdminAuthWechatMiniResponse {
-    key: String,
-    name: String,
+struct AdminAuthWechatMiniProgramResponse {
+    account_id: String,
+    display_name: String,
     app_id: String,
-    secret_ref: String,
-    url: String,
-    enabled: bool,
-    primary: bool,
     path: String,
     env: String,
 }
@@ -317,9 +320,12 @@ fn merge_update_request(
     if let Some(value) = request.wechat {
         current.wechat = merge_wechat_settings(current.wechat, value)?;
     }
-    let settings = current.normalized();
-    validate_qr_login_channel_url(&settings)?;
-    Ok(settings)
+    // Validate the channel/association pair on the merged state before the
+    // snapshot self-heals: an operator who selects a WeChat channel without
+    // associating an account gets a precise error instead of a silent fallback
+    // to the URL channel.
+    validate_qr_login_channel_association(&current)?;
+    Ok(current.normalized())
 }
 
 fn merge_verification_policy(
@@ -446,157 +452,122 @@ fn normalize_session_ttl_days(value: u32, max_session_ttl_days: u32) -> Result<u
     Ok(value)
 }
 
-fn validate_qr_login_channel_url(settings: &AdminAuthSettings) -> Result<(), String> {
+/// A WeChat QR channel must resolve to an associated OAuth account.
+///
+/// The URL channel always resolves, and a disabled QR surface may keep a
+/// half-configured channel while the operator switches it off first.
+fn validate_qr_login_channel_association(settings: &AdminAuthSettings) -> Result<(), String> {
     if !settings.qr_login_enabled {
         return Ok(());
     }
     match settings.qr_login_type.as_str() {
-        "official" => {
-            if let Some(account) = primary_enabled_official(settings) {
-                if account.url.trim().is_empty() {
-                    return Err(
-                        "wechat.official.url is required when official QR login is enabled"
-                            .to_owned(),
-                    );
-                }
-            }
-        }
-        "mini" => {
-            if let Some(mini) = primary_enabled_mini(settings) {
-                if mini.url.trim().is_empty() {
-                    return Err(
-                        "wechat.mini.url is required when mini QR login is enabled".to_owned()
-                    );
-                }
-            }
-        }
-        _ => {}
+        "official" if settings.wechat.official_account.is_none() => Err(
+            "wechat.officialAccount is required when official QR login is enabled".to_owned(),
+        ),
+        "mini" if settings.wechat.mini_program.is_none() => Err(
+            "wechat.miniProgram is required when mini QR login is enabled".to_owned(),
+        ),
+        _ => Ok(()),
     }
-    Ok(())
-}
-
-fn primary_enabled_official(settings: &AdminAuthSettings) -> Option<&AdminAuthWechatOfficial> {
-    settings
-        .wechat
-        .official
-        .iter()
-        .find(|item| item.enabled && item.primary)
-        .or_else(|| settings.wechat.official.iter().find(|item| item.enabled))
-}
-
-fn primary_enabled_mini(settings: &AdminAuthSettings) -> Option<&AdminAuthWechatMini> {
-    settings
-        .wechat
-        .mini
-        .iter()
-        .find(|item| item.enabled && item.primary)
-        .or_else(|| settings.wechat.mini.iter().find(|item| item.enabled))
 }
 
 fn merge_wechat_settings(
     mut current: AdminAuthWechatSettings,
     request: AdminAuthWechatUpdateRequest,
 ) -> Result<AdminAuthWechatSettings, String> {
-    if let Some(official) = request.official {
-        current.official = normalize_wechat_official_accounts(official)?;
+    if let Some(value) = request.web_login_origin {
+        current.web_login_origin =
+            normalize_optional_http_origin("wechat.webLoginOrigin", Some(&value))?;
     }
-    if let Some(mini) = request.mini {
-        current.mini = normalize_wechat_mini_apps(mini)?;
+    if let Some(account) = request.official_account {
+        current.official_account = account.map(normalize_official_account).transpose()?;
+    }
+    if let Some(mini) = request.mini_program {
+        current.mini_program = mini.map(normalize_mini_program).transpose()?;
     }
     Ok(current)
 }
 
-fn normalize_wechat_official_accounts(
-    values: Vec<AdminAuthWechatOfficialRequest>,
-) -> Result<Vec<AdminAuthWechatOfficial>, String> {
-    if values.len() > 8 {
-        return Err("wechat.official must include at most 8 items".to_owned());
-    }
-    let mut normalized = Vec::new();
-    let mut keys = Vec::new();
-    let mut primary_count = 0usize;
-    for value in values {
-        let enabled = value.enabled.unwrap_or(true);
-        let primary = value.primary.unwrap_or(false);
-        if enabled && primary {
-            primary_count += 1;
-        }
-        let key = normalize_identifier("wechat.official.key", &value.key, 64)?;
-        if keys.contains(&key) {
-            return Err("wechat.official.key must be unique".to_owned());
-        }
-        keys.push(key.clone());
-        normalized.push(AdminAuthWechatOfficial {
-            key,
-            name: normalize_required_text("wechat.official.name", &value.name, 64)?,
-            app_id: normalize_identifier("wechat.official.appId", &value.app_id, 64)?,
-            original_id: normalize_optional_identifier(
-                "wechat.official.originalId",
-                value.original_id.as_deref(),
-                64,
-            )?,
-            secret_ref: normalize_secret_ref("wechat.official.secretRef", &value.secret_ref)?,
-            token_ref: normalize_secret_ref("wechat.official.tokenRef", &value.token_ref)?,
-            aes_key_ref: normalize_optional_secret_ref(
-                "wechat.official.aesKeyRef",
-                value.aes_key_ref.as_deref(),
-            )?,
-            url: normalize_optional_https_url("wechat.official.url", value.url.as_deref())?,
-            enabled,
-            primary,
-            scene: normalize_optional_identifier(
-                "wechat.official.scene",
-                value.scene.as_deref(),
-                64,
-            )?,
-        });
-    }
-    if primary_count > 1 {
-        return Err("wechat.official must include at most one enabled primary item".to_owned());
-    }
-    Ok(normalized)
+fn normalize_official_account(
+    value: AdminAuthWechatOfficialAccountRequest,
+) -> Result<AdminAuthWechatOfficialAccount, String> {
+    let account_id = normalize_account_id("wechat.officialAccount.accountId", &value.account_id)?;
+    let app_id = normalize_optional_identifier(
+        "wechat.officialAccount.appId",
+        value.app_id.as_deref(),
+        64,
+    )?;
+    // The association is a reference: the label is a display snapshot, so a
+    // caller that omits it still stores the AppID (or the account id) rather
+    // than an unbrowsable row.
+    let display_name = match trimmed_optional(value.display_name.as_deref()) {
+        Some(name) => normalize_required_text("wechat.officialAccount.displayName", name, 64)?,
+        None if !app_id.is_empty() => app_id.clone(),
+        None => account_id.clone(),
+    };
+    Ok(AdminAuthWechatOfficialAccount {
+        account_id,
+        display_name,
+        app_id,
+        original_id: normalize_optional_identifier(
+            "wechat.officialAccount.originalId",
+            value.original_id.as_deref(),
+            64,
+        )?,
+        scene: normalize_optional_identifier(
+            "wechat.officialAccount.scene",
+            value.scene.as_deref(),
+            64,
+        )?,
+    })
 }
 
-fn normalize_wechat_mini_apps(
-    values: Vec<AdminAuthWechatMiniRequest>,
-) -> Result<Vec<AdminAuthWechatMini>, String> {
-    if values.len() > 8 {
-        return Err("wechat.mini must include at most 8 items".to_owned());
+fn normalize_mini_program(
+    value: AdminAuthWechatMiniProgramRequest,
+) -> Result<AdminAuthWechatMiniProgram, String> {
+    let account_id = normalize_account_id("wechat.miniProgram.accountId", &value.account_id)?;
+    let app_id = normalize_optional_identifier(
+        "wechat.miniProgram.appId",
+        value.app_id.as_deref(),
+        64,
+    )?;
+    let display_name = match trimmed_optional(value.display_name.as_deref()) {
+        Some(name) => normalize_required_text("wechat.miniProgram.displayName", name, 64)?,
+        None if !app_id.is_empty() => app_id.clone(),
+        None => account_id.clone(),
+    };
+    Ok(AdminAuthWechatMiniProgram {
+        account_id,
+        display_name,
+        app_id,
+        path: normalize_mini_program_path(
+            "wechat.miniProgram.path",
+            trimmed_optional(value.path.as_deref()).unwrap_or("pages/login/index"),
+        )?,
+        env: normalize_enum(
+            value.env.as_deref().unwrap_or("release"),
+            "wechat.miniProgram.env",
+            &["release", "trial", "develop"],
+        )?,
+    })
+}
+
+/// The IAM resource-account id is an int64 rendered as a decimal string.
+fn normalize_account_id(field_name: &str, value: &str) -> Result<String, String> {
+    let value = value.trim();
+    if value.is_empty()
+        || value.len() > 20
+        || !value.bytes().all(|byte| byte.is_ascii_digit())
+    {
+        return Err(format!(
+            "{field_name} must be a decimal OAuth resource account id"
+        ));
     }
-    let mut normalized = Vec::new();
-    let mut keys = Vec::new();
-    let mut primary_count = 0usize;
-    for value in values {
-        let enabled = value.enabled.unwrap_or(true);
-        let primary = value.primary.unwrap_or(false);
-        if enabled && primary {
-            primary_count += 1;
-        }
-        let key = normalize_identifier("wechat.mini.key", &value.key, 64)?;
-        if keys.contains(&key) {
-            return Err("wechat.mini.key must be unique".to_owned());
-        }
-        keys.push(key.clone());
-        normalized.push(AdminAuthWechatMini {
-            key,
-            name: normalize_required_text("wechat.mini.name", &value.name, 64)?,
-            app_id: normalize_identifier("wechat.mini.appId", &value.app_id, 64)?,
-            secret_ref: normalize_secret_ref("wechat.mini.secretRef", &value.secret_ref)?,
-            url: normalize_optional_https_url("wechat.mini.url", value.url.as_deref())?,
-            enabled,
-            primary,
-            path: normalize_mini_program_path(&value.path)?,
-            env: normalize_enum(
-                value.env.as_deref().unwrap_or("release"),
-                "wechat.mini.env",
-                &["release", "trial", "develop"],
-            )?,
-        });
-    }
-    if primary_count > 1 {
-        return Err("wechat.mini must include at most one enabled primary item".to_owned());
-    }
-    Ok(normalized)
+    Ok(value.to_owned())
+}
+
+fn trimmed_optional(value: Option<&str>) -> Option<&str> {
+    value.map(str::trim).filter(|value| !value.is_empty())
 }
 
 fn normalize_required_text(
@@ -638,56 +609,51 @@ fn normalize_optional_identifier(
     normalize_identifier(field_name, value, max_len)
 }
 
-fn normalize_secret_ref(field_name: &str, value: &str) -> Result<String, String> {
-    let value = normalize_required_text(field_name, value, 256)?;
-    if !value.bytes().all(|byte| (0x21..=0x7e).contains(&byte)) {
-        return Err(format!(
-            "{field_name} must contain only visible ASCII characters"
-        ));
-    }
-    if !(value.starts_with("secret://") || value.starts_with("vault://")) {
-        return Err(format!(
-            "{field_name} must start with secret:// or vault://"
-        ));
-    }
-    Ok(value)
-}
-
-fn normalize_optional_secret_ref(field_name: &str, value: Option<&str>) -> Result<String, String> {
+/// An http(s) origin is scheme plus authority only: the login path and query
+/// are composed by the auth service, so a caller that submits a full URL or an
+/// origin with a path is rejected instead of being silently truncated.
+fn normalize_optional_http_origin(
+    field_name: &str,
+    value: Option<&str>,
+) -> Result<String, String> {
     let Some(value) = value.map(str::trim).filter(|value| !value.is_empty()) else {
         return Ok(String::new());
     };
-    normalize_secret_ref(field_name, value)
-}
-
-fn normalize_optional_https_url(field_name: &str, value: Option<&str>) -> Result<String, String> {
-    let Some(value) = value.map(str::trim).filter(|value| !value.is_empty()) else {
-        return Ok(String::new());
-    };
-    if value.chars().count() > 2048 {
-        return Err(format!("{field_name} must be at most 2048 characters"));
+    let value = value.trim_end_matches('/');
+    if value.chars().count() > 255 {
+        return Err(format!("{field_name} must be at most 255 characters"));
     }
     if !value.bytes().all(|byte| (0x21..=0x7e).contains(&byte)) {
         return Err(format!(
             "{field_name} must contain only visible ASCII characters"
         ));
     }
-    if !value.starts_with("https://") {
-        return Err(format!("{field_name} must be an https URL"));
-    }
-    if value.contains('#') {
-        return Err(format!("{field_name} must not include a fragment"));
+    let authority = value
+        .strip_prefix("https://")
+        .or_else(|| value.strip_prefix("http://"));
+    let Some(authority) = authority else {
+        return Err(format!("{field_name} must start with https:// or http://"));
+    };
+    if authority.is_empty()
+        || authority.contains('/')
+        || authority.contains('?')
+        || authority.contains('#')
+        || authority.contains('@')
+    {
+        return Err(format!(
+            "{field_name} must be an http(s) origin without a path, query, or fragment"
+        ));
     }
     Ok(value.to_owned())
 }
 
-fn normalize_mini_program_path(value: &str) -> Result<String, String> {
-    let value = normalize_required_text("wechat.mini.path", value, 128)?;
+fn normalize_mini_program_path(field_name: &str, value: &str) -> Result<String, String> {
+    let value = normalize_required_text(field_name, value, 128)?;
     if value.starts_with('/') {
-        return Err("wechat.mini.path must not start with /".to_owned());
+        return Err(format!("{field_name} must not start with /"));
     }
     if value.contains('?') || value.contains('#') {
-        return Err("wechat.mini.path must not include query or fragment".to_owned());
+        return Err(format!("{field_name} must not include query or fragment"));
     }
     if !value.bytes().all(|byte| {
         byte.is_ascii_alphanumeric()
@@ -696,7 +662,7 @@ fn normalize_mini_program_path(value: &str) -> Result<String, String> {
                 b'_' | b'-' | b'.' | b'/' | b'!' | b'~' | b'*' | b'\'' | b'(' | b')'
             )
     }) {
-        return Err("wechat.mini.path contains unsupported characters".to_owned());
+        return Err(format!("{field_name} contains unsupported characters"));
     }
     Ok(value)
 }
@@ -760,38 +726,25 @@ fn to_response(
 
 fn to_wechat_response(settings: AdminAuthWechatSettings) -> AdminAuthWechatResponse {
     AdminAuthWechatResponse {
-        official: settings
-            .official
-            .into_iter()
-            .map(|item| AdminAuthWechatOfficialResponse {
-                key: item.key,
-                name: item.name,
+        web_login_origin: settings.web_login_origin,
+        official_account: settings.official_account.map(|item| {
+            AdminAuthWechatOfficialAccountResponse {
+                account_id: item.account_id,
+                display_name: item.display_name,
                 app_id: item.app_id,
                 original_id: item.original_id,
-                secret_ref: item.secret_ref,
-                token_ref: item.token_ref,
-                aes_key_ref: item.aes_key_ref,
-                url: item.url,
-                enabled: item.enabled,
-                primary: item.primary,
                 scene: item.scene,
-            })
-            .collect(),
-        mini: settings
-            .mini
-            .into_iter()
-            .map(|item| AdminAuthWechatMiniResponse {
-                key: item.key,
-                name: item.name,
+            }
+        }),
+        mini_program: settings
+            .mini_program
+            .map(|item| AdminAuthWechatMiniProgramResponse {
+                account_id: item.account_id,
+                display_name: item.display_name,
                 app_id: item.app_id,
-                secret_ref: item.secret_ref,
-                url: item.url,
-                enabled: item.enabled,
-                primary: item.primary,
                 path: item.path,
                 env: item.env,
-            })
-            .collect(),
+            }),
     }
 }
 
@@ -913,38 +866,26 @@ mod tests {
     }
 
     #[test]
-    fn merge_update_request_accepts_compact_wechat_qr_settings() {
+    fn merge_update_request_accepts_wechat_account_associations() {
         let request: AdminAuthSettingsUpdateRequest = serde_json::from_value(json!({
             "qrLoginEnabled": true,
             "qrLoginType": "official",
             "wechat": {
-                "official": [
-                    {
-                        "key": "oa-main",
-                        "name": "Main OA",
-                        "appId": "wx1234567890abcdef",
-                        "originalId": "gh_123456",
-                        "secretRef": "secret://wechat/oa-main/secret",
-                        "tokenRef": "secret://wechat/oa-main/token",
-                        "aesKeyRef": "secret://wechat/oa-main/aes",
-                        "url": "https://mp.weixin.qq.com/sdkwork-login",
-                        "enabled": true,
-                        "primary": true,
-                        "scene": "login"
-                    }
-                ],
-                "mini": [
-                    {
-                        "key": "mini-main",
-                        "name": "Main Mini",
-                        "appId": "wxabcdef1234567890",
-                        "secretRef": "secret://wechat/mini-main/secret",
-                        "enabled": true,
-                        "primary": true,
-                        "path": "pages/auth/login",
-                        "env": "release"
-                    }
-                ]
+                "webLoginOrigin": "https://cloudrouter.example.com/",
+                "officialAccount": {
+                    "accountId": "1000000000000000001",
+                    "displayName": "Main OA",
+                    "appId": "wx1234567890abcdef",
+                    "originalId": "gh_123456",
+                    "scene": "login"
+                },
+                "miniProgram": {
+                    "accountId": "1000000000000000002",
+                    "displayName": "Main Mini",
+                    "appId": "wxabcdef1234567890",
+                    "path": "pages/auth/login",
+                    "env": "release"
+                }
             }
         }))
         .unwrap();
@@ -958,10 +899,44 @@ mod tests {
 
         assert_eq!("official", settings.qr_login_type);
         assert!(settings.qr_login_enabled);
-        assert_eq!(1, settings.wechat.official.len());
-        assert_eq!("oa-main", settings.wechat.official[0].key);
-        assert_eq!(1, settings.wechat.mini.len());
-        assert_eq!("pages/auth/login", settings.wechat.mini[0].path);
+        assert_eq!(
+            "https://cloudrouter.example.com",
+            settings.wechat.web_login_origin
+        );
+        let official = settings.wechat.official_account.expect("official association");
+        assert_eq!("1000000000000000001", official.account_id);
+        assert_eq!("Main OA", official.display_name);
+        assert_eq!("gh_123456", official.original_id);
+        let mini = settings.wechat.mini_program.expect("mini association");
+        assert_eq!("1000000000000000002", mini.account_id);
+        assert_eq!("pages/auth/login", mini.path);
+        assert_eq!("release", mini.env);
+    }
+
+    #[test]
+    fn merge_update_request_rejects_wechat_channel_without_association() {
+        for (qr_login_type, expected) in [
+            ("official", "wechat.officialAccount"),
+            ("mini", "wechat.miniProgram"),
+        ] {
+            let request: AdminAuthSettingsUpdateRequest = serde_json::from_value(json!({
+                "qrLoginEnabled": true,
+                "qrLoginType": qr_login_type,
+            }))
+            .unwrap();
+
+            let error = merge_update_request(
+                MAX_AUTH_SESSION_TTL_DAYS,
+                AdminAuthSettings::default(),
+                request,
+            )
+            .unwrap_err();
+
+            assert!(
+                error.contains(expected),
+                "unexpected error for {qr_login_type}: {error}"
+            );
+        }
     }
 
     #[test]
@@ -969,18 +944,13 @@ mod tests {
         for path in ["/pages/auth/login", "pages/auth/login?qrKey=bad"] {
             let request: AdminAuthSettingsUpdateRequest = serde_json::from_value(json!({
                 "wechat": {
-                    "mini": [
-                        {
-                            "key": "mini-main",
-                            "name": "Main Mini",
-                            "appId": "wxabcdef1234567890",
-                            "secretRef": "secret://wechat/mini-main/secret",
-                            "enabled": true,
-                            "primary": true,
-                            "path": path,
-                            "env": "release"
-                        }
-                    ]
+                    "miniProgram": {
+                        "accountId": "1000000000000000002",
+                        "displayName": "Main Mini",
+                        "appId": "wxabcdef1234567890",
+                        "path": path,
+                        "env": "release"
+                    }
                 }
             }))
             .unwrap();
@@ -991,28 +961,59 @@ mod tests {
                 request,
             )
             .unwrap_err();
-            assert!(error.contains("wechat.mini.path"));
+            assert!(error.contains("wechat.miniProgram.path"));
         }
     }
 
     #[test]
-    fn merge_update_request_rejects_enabled_default_wechat_qr_without_url() {
+    fn merge_update_request_clears_association_with_explicit_null() {
+        let mut current = AdminAuthSettings::default();
+        current.wechat.official_account = Some(AdminAuthWechatOfficialAccount {
+            account_id: "1000000000000000001".to_owned(),
+            display_name: "Main OA".to_owned(),
+            app_id: "wx1234567890abcdef".to_owned(),
+            original_id: String::new(),
+            scene: String::new(),
+        });
+
         let request: AdminAuthSettingsUpdateRequest = serde_json::from_value(json!({
-            "qrLoginEnabled": true,
-            "qrLoginType": "mini",
+            "wechat": { "officialAccount": null }
+        }))
+        .unwrap();
+
+        let settings = merge_update_request(MAX_AUTH_SESSION_TTL_DAYS, current, request).unwrap();
+
+        assert!(settings.wechat.official_account.is_none());
+    }
+
+    #[test]
+    fn merge_update_request_keeps_association_when_wechat_field_is_omitted() {
+        let mut current = AdminAuthSettings::default();
+        current.wechat.mini_program = Some(AdminAuthWechatMiniProgram {
+            account_id: "1000000000000000002".to_owned(),
+            display_name: "Main Mini".to_owned(),
+            app_id: "wxabcdef1234567890".to_owned(),
+            path: "pages/auth/login".to_owned(),
+            env: "release".to_owned(),
+        });
+
+        let request: AdminAuthSettingsUpdateRequest =
+            serde_json::from_value(json!({ "sessionTtlDays": 7 })).unwrap();
+
+        let settings = merge_update_request(MAX_AUTH_SESSION_TTL_DAYS, current, request).unwrap();
+
+        assert!(settings.wechat.mini_program.is_some());
+    }
+
+    #[test]
+    fn merge_update_request_rejects_non_decimal_account_id() {
+        let request: AdminAuthSettingsUpdateRequest = serde_json::from_value(json!({
             "wechat": {
-                "mini": [
-                    {
-                        "key": "mini-main",
-                        "name": "Main Mini",
-                        "appId": "wxabcdef1234567890",
-                        "secretRef": "secret://wechat/mini-main/secret",
-                        "enabled": true,
-                        "primary": true,
-                        "path": "pages/auth/login",
-                        "env": "release"
-                    }
-                ]
+                "officialAccount": {
+                    "accountId": "oa-main",
+                    "displayName": "Main OA",
+                    "appId": "wx1234567890abcdef"
+                }
             }
         }))
         .unwrap();
@@ -1023,6 +1024,75 @@ mod tests {
             request,
         )
         .unwrap_err();
-        assert!(error.contains("wechat.mini.url"));
+
+        assert!(error.contains("wechat.officialAccount.accountId"));
+    }
+
+    #[test]
+    fn merge_update_request_rejects_a_path_or_non_http_url_channel_origin() {
+        for origin in [
+            "https://cloudrouter.example.com/auth/login",
+            "ftp://cloudrouter.example.com",
+            "https://user@cloudrouter.example.com",
+            "https://cloudrouter.example.com?x=1",
+        ] {
+            let request: AdminAuthSettingsUpdateRequest =
+                serde_json::from_value(json!({ "wechat": { "webLoginOrigin": origin } }))
+                    .unwrap();
+
+            let error = merge_update_request(
+                MAX_AUTH_SESSION_TTL_DAYS,
+                AdminAuthSettings::default(),
+                request,
+            )
+            .unwrap_err();
+
+            assert!(
+                error.contains("wechat.webLoginOrigin"),
+                "unexpected error for {origin}: {error}"
+            );
+        }
+    }
+
+    #[test]
+    fn url_channel_origin_may_be_empty_or_an_http_origin() {
+        for (origin, expected) in [
+            ("", ""),
+            ("http://127.0.0.1:4734/", "http://127.0.0.1:4734"),
+            ("https://router.sdkwork.com", "https://router.sdkwork.com"),
+        ] {
+            let request: AdminAuthSettingsUpdateRequest =
+                serde_json::from_value(json!({ "wechat": { "webLoginOrigin": origin } }))
+                    .unwrap();
+
+            let settings = merge_update_request(
+                MAX_AUTH_SESSION_TTL_DAYS,
+                AdminAuthSettings::default(),
+                request,
+            )
+            .unwrap();
+
+            assert_eq!(expected, settings.wechat.web_login_origin);
+        }
+    }
+
+    #[test]
+    fn disabling_qr_login_allows_an_unassociated_wechat_channel() {
+        let request: AdminAuthSettingsUpdateRequest = serde_json::from_value(json!({
+            "qrLoginEnabled": false,
+            "qrLoginType": "official"
+        }))
+        .unwrap();
+
+        let settings = merge_update_request(
+            MAX_AUTH_SESSION_TTL_DAYS,
+            AdminAuthSettings::default(),
+            request,
+        )
+        .unwrap();
+
+        assert!(!settings.qr_login_enabled);
+        // The snapshot self-heals to a channel the deployment can serve.
+        assert_eq!("web", settings.qr_login_type);
     }
 }

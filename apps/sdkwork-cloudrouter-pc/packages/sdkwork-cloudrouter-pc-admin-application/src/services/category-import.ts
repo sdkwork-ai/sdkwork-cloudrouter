@@ -1,4 +1,8 @@
 import type { CategoryExportDocument, CategoryExportLocalization } from "./category-export";
+import {
+  APP_STORE_CATEGORY_CODE_PATTERN,
+  APP_STORE_CATEGORY_NAME_MAX_LENGTH,
+} from "./appstore-category-form";
 
 export type CategoryImportKind = "appstore-categories" | "scaffold-categories";
 
@@ -57,13 +61,23 @@ export function planCategoryImport(
       }
       const code = typeof raw.code === "string" ? raw.code.trim() : "";
       const name = typeof raw.name === "string" ? raw.name.trim() : "";
-      if (!code || code.length > 64 || !name || name.length > 128) {
-        errors.push("invalid-category");
-        continue;
-      }
       const normalizedCode = code.toLowerCase();
       if (seen.has(normalizedCode) || existing.has(normalizedCode)) {
         errors.push(seen.has(normalizedCode) ? "duplicate-code" : "existing-code");
+        continue;
+      }
+      // The App Store form enforces a lowercase code pattern and an 80-char
+      // display name; an import is another write path and must not seed rows
+      // the form itself would reject. Duplicate detection runs first so a
+      // colliding code reports the actionable conflict.
+      const codeValid = kind === "appstore-categories"
+        ? APP_STORE_CATEGORY_CODE_PATTERN.test(code)
+        : code.length > 0 && code.length <= 64;
+      const nameLimit = kind === "appstore-categories"
+        ? APP_STORE_CATEGORY_NAME_MAX_LENGTH
+        : 128;
+      if (!code || !codeValid || !name || name.length > nameLimit) {
+        errors.push("invalid-category");
         continue;
       }
       if (depth > 5) {

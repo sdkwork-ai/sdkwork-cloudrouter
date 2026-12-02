@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { CircleDollarSign, Copy, Edit3, Layers, Plus, RefreshCw, Search, ShieldOff, Star, Tags, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { CircleDollarSign, Copy, Edit3, Layers, Plus, RefreshCw, Search, ShieldOff, Star, Tags, Trash2, Calculator } from 'lucide-react';
 import { AdminTableShell, ConfirmDialog } from '@sdkwork/cloudroutes-pc-commons';
 import { formatDecimalDisplay } from '@sdkwork/cloudroutes-pc-commons/runtime';
 import { useTranslation } from 'react-i18next';
@@ -9,10 +9,18 @@ import type {
   UpstreamAccountGroupModelListEntry,
   UpstreamResourceCatalogResponse,
 } from '@sdkwork/cloudrouter-pc-admin-core/sdk';
-import { upstreamService } from './upstreamService';
+import { upstreamService, listOfficialPricingRates, type OfficialPricingRateItem } from './upstreamService';
 import { AccountGroupSupportEditor } from './accountGroupSupportEditor';
+import { GroupPriceTab } from './groupPriceTab';
+import {
+  groupPriceDraftFrom,
+  groupPriceDraftToInput,
+  parseGroupPriceDrafts,
+  type GroupPriceDraft,
+} from './groupPriceDraft';
 import { GroupResourcesModal, GroupRouteExplainModal } from './groupAccessModals';
 import { GroupResourcePricesModal } from './groupResourcePricesModal';
+import { GroupBillingTestPanel } from './groupBillingTestPanel';
 import {
   dangerButtonClass,
   EMPTY_MULTIPLIER_RANGE,
@@ -30,6 +38,7 @@ import {
   ModelAccessListEditor,
   MultiplierRangeFilter,
   type MultiplierRangeValue,
+  MultiplierValueFilter,
   normalizeModelList,
   primaryButtonClass,
   resolveGroupDisplayName,
@@ -44,12 +53,10 @@ import {
   textAreaClass,
   UpstreamPageShell,
 } from './components';
+import { loadAccountGroupSnapshot } from './accountGroupPagination';
+import { buildDecimalFacetOptions, matchesDecimalFacet } from './decimalFacet';
 
 type TranslationFunction = ReturnType<typeof useTranslation>['t'];
-
-/** 分组列表分页拉取：单页上限与最大页数（避免无界循环）。 */
-const GROUP_LIST_PAGE_SIZE = 200;
-const MAX_GROUP_LIST_PAGES = 5;
 
 export function UpstreamAccountGroupAdmin() {
   return (
@@ -67,6 +74,7 @@ export function AccountGroupAdminPanel() {
   const [appliedQuery, setAppliedQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<GroupTypeFilterValue>('all');
   const [multiplierRange, setMultiplierRange] = useState<MultiplierRangeValue>(EMPTY_MULTIPLIER_RANGE);
+  const [multiplierValue, setMultiplierValue] = useState('');
   const [tagFilter, setTagFilter] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -77,6 +85,7 @@ export function AccountGroupAdminPanel() {
   const [blacklistTarget, setBlacklistTarget] = useState<UpstreamAccountGroup | null>(null);
   const [resourceTarget, setResourceTarget] = useState<UpstreamAccountGroup | null>(null);
   const [explainTarget, setExplainTarget] = useState<UpstreamAccountGroup | null>(null);
+  const [billingTestTarget, setBillingTestTarget] = useState<UpstreamAccountGroup | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<UpstreamAccountGroup | null>(null);
   const [defaultTarget, setDefaultTarget] = useState<UpstreamAccountGroup | null>(null);
   const [tagsTarget, setTagsTarget] = useState<UpstreamAccountGroup | null>(null);
@@ -87,20 +96,10 @@ export function AccountGroupAdminPanel() {
     try {
       // 分组列表按页拉全：标签/类型/倍率筛选都在客户端生效，
       // 只取第一页会让筛选结果与总数不一致（历史上被 200 条上限静默截断）。
-      const collected: UpstreamAccountGroup[] = [];
-      let total = 0;
-      for (let page = 1; page <= MAX_GROUP_LIST_PAGES; page += 1) {
-        const groupPage = await upstreamService.accountGroups.list({
-          page,
-          pageSize: GROUP_LIST_PAGE_SIZE,
-          q: appliedQuery || undefined,
-        });
-        collected.push(...groupPage.items);
-        total = Number(groupPage.pageInfo?.totalItems ?? collected.length);
-        if (groupPage.items.length < GROUP_LIST_PAGE_SIZE || collected.length >= total) break;
-      }
-      setItems(collected);
-      setTotalCount(total);
+      const snapshot = await loadAccountGroupSnapshot((page, pageSize) =>
+        upstreamService.accountGroups.list({ page, pageSize, q: appliedQuery || undefined }));
+      setItems(snapshot.items);
+      setTotalCount(snapshot.total);
     } catch (cause) {
       setError(errorMessageI18n(cause, t('admin.upstream.common.errors.operationFailed'), t));
     } finally {
@@ -114,13 +113,39 @@ export function AccountGroupAdminPanel() {
     event.preventDefault();
     setBusy(true);
     setError(null);
+    const form = new FormData(event.currentTarget);
     try {
-      const input = groupInput(new FormData(event.currentTarget), t);
+      const input = groupInput(form, t);
+      const pricesDirty = String(form.get('groupPricesDirty') ?? '') === '1';
+      const priceItems = pricesDirty ? parseGroupPriceDrafts(form.get('groupPrices')) : [];
       if (editing) {
-        await upstreamService.accountGroups.update(editing, input);
+        const updated = await upstreamService.accountGroups.update(editing, input);
+        if (pricesDirty) {
+          try {
+            await upstreamService.accountGroups.replacePrices(updated.id, { items: priceItems }, String(updated.version ?? ''));
+          } catch (cause) {
+            setEditing(updated);
+            await load();
+            throw new Error(t('admin.upstream.accountGroup.prices.tab.saveFailed', {
+              message: errorMessageI18n(cause, t('admin.upstream.common.errors.operationFailed'), t),
+            }));
+          }
+        }
         setEditing(undefined);
       } else {
-        await upstreamService.accountGroups.create(input);
+        const created = await upstreamService.accountGroups.create(input);
+        if (pricesDirty) {
+          try {
+            await upstreamService.accountGroups.replacePrices(created.id, { items: priceItems }, String(created.version ?? ''));
+          } catch (cause) {
+            setCopying(null);
+            setEditing(created);
+            await load();
+            throw new Error(t('admin.upstream.accountGroup.prices.tab.saveFailed', {
+              message: errorMessageI18n(cause, t('admin.upstream.common.errors.operationFailed'), t),
+            }));
+          }
+        }
         setCopying(null);
       }
       await load();
@@ -163,12 +188,26 @@ export function AccountGroupAdminPanel() {
 
   const visibleItems = useMemo(() => {
     let next = typeFilter === 'all' ? items : items.filter((group) => group.groupType === typeFilter);
-    if (hasMultiplierFilter(multiplierRange)) next = next.filter((group) => matchesMultiplierRange(group, multiplierRange));
+    if (multiplierValue !== '') next = next.filter((group) => matchesDecimalFacet(group.saleMultiplier, multiplierValue));
+    else if (hasMultiplierFilter(multiplierRange)) next = next.filter((group) => matchesMultiplierRange(group, multiplierRange));
     if (tagFilter.length > 0) next = next.filter((group) => matchesTagFilter(group, tagFilter));
     return next;
-  }, [items, typeFilter, multiplierRange, tagFilter]);
+  }, [items, typeFilter, multiplierRange, multiplierValue, tagFilter]);
 
-  const listFiltered = typeFilter !== 'all' || hasMultiplierFilter(multiplierRange) || tagFilter.length > 0;
+  const listFiltered = typeFilter !== 'all' || hasMultiplierFilter(multiplierRange) || multiplierValue !== '' || tagFilter.length > 0;
+
+  const multiplierOptions = useMemo(() => buildDecimalFacetOptions(items, (group) => group.saleMultiplier), [items]);
+
+  // 精确倍率与区间过滤互斥：选择倍率时清空区间，输入区间时清空精确倍率。
+  const changeMultiplierValue = (next: string) => {
+    setMultiplierValue(next);
+    if (next !== '') setMultiplierRange(EMPTY_MULTIPLIER_RANGE);
+  };
+
+  const changeMultiplierRange = (next: MultiplierRangeValue) => {
+    setMultiplierRange(next);
+    if (hasMultiplierFilter(next)) setMultiplierValue('');
+  };
 
   /** 标签筛选 chips 的分组计数（按当前加载的全部分组统计）。 */
   const tagCounts = useMemo(() => {
@@ -189,18 +228,20 @@ export function AccountGroupAdminPanel() {
       </div>
       <GroupTypeFilter value={typeFilter} onChange={setTypeFilter} />
       <TagFilter value={tagFilter} onChange={setTagFilter} counts={tagCounts} />
-      <MultiplierRangeFilter value={multiplierRange} onChange={setMultiplierRange} />
-      <InlineError message={error} />
+      <MultiplierValueFilter options={multiplierOptions} value={multiplierValue} onChange={changeMultiplierValue} />
+      <MultiplierRangeFilter value={multiplierRange} onChange={changeMultiplierRange} />
+      <InlineError message={editing === undefined && !copying ? error : null} />
       <AdminTableShell>
-        <table className="w-full min-w-[1180px] text-left text-sm">
-          <thead className="sticky top-0 z-10 bg-slate-50 text-xs uppercase text-slate-500 dark:bg-[#111] dark:text-slate-400"><tr><th className="px-4 py-3">{t('admin.upstream.accountGroup.table.group')}</th><th className="px-4 py-3">{t('admin.upstream.accountGroup.table.tags')}</th><th className="px-4 py-3">{t('admin.upstream.accountGroup.table.routingStrategy')}</th><th className="px-4 py-3">{t('admin.upstream.accountGroup.table.fallback')}</th><th className="px-4 py-3">{t('admin.upstream.accountGroup.table.saleMultiplier')}</th><th className="px-4 py-3">{t('admin.upstream.accountGroup.table.status')}</th><th className="px-4 py-3 text-right">{t('admin.upstream.accountGroup.table.actions')}</th></tr></thead>
+        <table className="w-full min-w-[1320px] text-left text-sm">
+          <thead className="sticky top-0 z-10 bg-slate-50 text-xs uppercase text-slate-500 dark:bg-[#111] dark:text-slate-400"><tr><th className="px-4 py-3">{t('admin.upstream.accountGroup.table.group')}</th><th className="px-4 py-3">{t('admin.upstream.accountGroup.table.tags')}</th><th className="px-4 py-3">{t('admin.upstream.accountGroup.table.modelScope')}</th><th className="px-4 py-3">{t('admin.upstream.accountGroup.table.routingStrategy')}</th><th className="px-4 py-3">{t('admin.upstream.accountGroup.table.fallback')}</th><th className="px-4 py-3">{t('admin.upstream.accountGroup.table.saleMultiplier')}</th><th className="px-4 py-3">{t('admin.upstream.accountGroup.table.status')}</th><th className="px-4 py-3 text-right">{t('admin.upstream.accountGroup.table.actions')}</th></tr></thead>
           <tbody className="divide-y divide-slate-100 dark:divide-white/5">
-            {visibleItems.length === 0 ? <TableState loading={loading} empty={t(listFiltered ? 'admin.upstream.accountGroup.filter.empty' : 'admin.upstream.accountGroup.empty')} colSpan={7} /> : visibleItems.map((group) => (
+            {visibleItems.length === 0 ? <TableState loading={loading} empty={t(listFiltered ? 'admin.upstream.accountGroup.filter.empty' : 'admin.upstream.accountGroup.empty')} colSpan={8} /> : visibleItems.map((group) => (
               <tr key={group.id} className="text-slate-700 hover:bg-slate-50/80 dark:text-slate-200 dark:hover:bg-white/[0.03]">
                 <td className="px-4 py-3"><span className="flex items-center gap-2"><span className="block font-semibold text-slate-900 dark:text-white">{resolveGroupDisplayName(group, i18n.language)}</span>{group.isDefault ? <span className="rounded-full bg-lobster-50 px-2 py-0.5 text-xs font-semibold text-lobster-700 dark:bg-lobster-500/10 dark:text-lobster-300">{t('admin.upstream.accountGroup.table.default')}</span> : null}</span><span className="block font-mono text-xs text-slate-500">{group.groupCode}</span></td>
                 <td className="px-4 py-3"><div className="flex max-w-44 flex-wrap gap-1">{group.tags?.map((tag) => <TagBadge key={tag} tag={tag} small />)}</div></td>
+                <td className="px-4 py-3"><GroupModelScopeCell group={group} /></td>
                 <td className="px-4 py-3">{labelStrategy(group.routingStrategy, t)}</td><td className="px-4 py-3">{labelFallback(group.fallbackMode, t)}</td><td className="px-4 py-3 font-mono">×{formatDecimalDisplay(group.saleMultiplier)}</td><td className="px-4 py-3"><StatusBadge status={group.status} /></td>
-                <td className="px-4 py-3"><div className="flex justify-end gap-1">{!group.isDefault ? <button type="button" className={secondaryButtonClass} onClick={() => setDefaultTarget(group)} title={t('admin.upstream.accountGroup.actions.setDefault')}><Star className="h-4 w-4" /></button> : null}<button type="button" className={secondaryButtonClass} onClick={() => setResourceTarget(group)} title={t('admin.upstream.accountGroup.actions.resources')}><Layers className="h-4 w-4" /></button><button type="button" className={secondaryButtonClass} onClick={() => setPriceTarget(group)} title={t('admin.upstream.accountGroup.actions.prices')}><CircleDollarSign className="h-4 w-4" /></button><button type="button" className={secondaryButtonClass} onClick={() => setExplainTarget(group)} title={t('admin.upstream.accountGroup.actions.explain')}><Search className="h-4 w-4" /></button><button type="button" className={dangerButtonClass} onClick={() => setBlacklistTarget(group)} title={t('admin.upstream.accountGroup.actions.modelBlacklist')}><ShieldOff className="h-4 w-4" /></button><button type="button" className={secondaryButtonClass} onClick={() => setTagsTarget(group)} title={t('admin.upstream.accountGroup.actions.tags')}><Tags className="h-4 w-4" /></button><button type="button" className={secondaryButtonClass} onClick={() => setCopying(group)} title={t('admin.upstream.accountGroup.actions.copy')}><Copy className="h-4 w-4" /></button><button type="button" className={secondaryButtonClass} onClick={() => setEditing(group)} title={t('common.actions.edit')}><Edit3 className="h-4 w-4" /></button><button type="button" className={dangerButtonClass} onClick={() => setDeleteTarget(group)} title={t('common.actions.delete')}><Trash2 className="h-4 w-4" /></button></div></td>
+                <td className="px-4 py-3"><div className="flex justify-end gap-1">{!group.isDefault ? <button type="button" className={secondaryButtonClass} onClick={() => setDefaultTarget(group)} title={t('admin.upstream.accountGroup.actions.setDefault')}><Star className="h-4 w-4" /></button> : null}<button type="button" className={secondaryButtonClass} onClick={() => setResourceTarget(group)} title={t('admin.upstream.accountGroup.actions.resources')}><Layers className="h-4 w-4" /></button><button type="button" className={secondaryButtonClass} onClick={() => setPriceTarget(group)} title={t('admin.upstream.accountGroup.actions.prices')}><CircleDollarSign className="h-4 w-4" /></button><button type="button" className={secondaryButtonClass} onClick={() => setBillingTestTarget(group)} title={t('admin.upstream.accountGroup.actions.billingTest')}><Calculator className="h-4 w-4" /></button><button type="button" className={secondaryButtonClass} onClick={() => setExplainTarget(group)} title={t('admin.upstream.accountGroup.actions.explain')}><Search className="h-4 w-4" /></button><button type="button" className={dangerButtonClass} onClick={() => setBlacklistTarget(group)} title={t('admin.upstream.accountGroup.actions.modelBlacklist')}><ShieldOff className="h-4 w-4" /></button><button type="button" className={secondaryButtonClass} onClick={() => setTagsTarget(group)} title={t('admin.upstream.accountGroup.actions.tags')}><Tags className="h-4 w-4" /></button><button type="button" className={secondaryButtonClass} onClick={() => setCopying(group)} title={t('admin.upstream.accountGroup.actions.copy')}><Copy className="h-4 w-4" /></button><button type="button" className={secondaryButtonClass} onClick={() => setEditing(group)} title={t('common.actions.edit')}><Edit3 className="h-4 w-4" /></button><button type="button" className={dangerButtonClass} onClick={() => setDeleteTarget(group)} title={t('common.actions.delete')}><Trash2 className="h-4 w-4" /></button></div></td>
               </tr>
             ))}
           </tbody>
@@ -211,12 +252,13 @@ export function AccountGroupAdminPanel() {
           </p>
         ) : null}
       </AdminTableShell>
-      {editing !== undefined ? <AccountGroupModal group={editing} busy={busy} onSubmit={submitGroup} onClose={() => setEditing(undefined)} /> : null}
-      {copying ? <AccountGroupModal group={copying} copying busy={busy} onSubmit={submitGroup} onClose={() => setCopying(null)} /> : null}
+      {editing !== undefined ? <AccountGroupModal group={editing} busy={busy} error={error} onSubmit={submitGroup} onClose={() => setEditing(undefined)} /> : null}
+      {copying ? <AccountGroupModal group={copying} copying busy={busy} error={error} onSubmit={submitGroup} onClose={() => setCopying(null)} /> : null}
       {blacklistTarget ? <GroupModelBlacklistModal group={blacklistTarget} onSaved={(group) => setItems((current) => current.map((item) => item.id === group.id ? group : item))} onClose={() => setBlacklistTarget(null)} /> : null}
       {resourceTarget ? <GroupResourcesModal group={resourceTarget} onSaved={(group) => { setItems((current) => current.map((item) => item.id === group.id ? group : item)); setResourceTarget(null); }} onClose={() => setResourceTarget(null)} /> : null}
 {priceTarget ? <GroupResourcePricesModal group={priceTarget} onSaved={(group) => { setItems((current) => current.map((item) => (item.id === group.id ? group : item))); setPriceTarget(null); }} onClose={() => setPriceTarget(null)} /> : null}
       {explainTarget ? <GroupRouteExplainModal group={explainTarget} onClose={() => setExplainTarget(null)} /> : null}
+      {billingTestTarget ? <GroupBillingTestPanel group={billingTestTarget} onClose={() => setBillingTestTarget(null)} /> : null}
       {deleteTarget ? <ConfirmDialog title={t('admin.upstream.accountGroup.delete.title')} description={t('admin.upstream.accountGroup.delete.description', { name: resolveGroupDisplayName(deleteTarget, i18n.language) })} confirmLabel={t('common.actions.delete')} tone="danger" isBusy={busy} onCancel={() => setDeleteTarget(null)} onConfirm={() => void deleteGroup()} /> : null}
       {defaultTarget ? <ConfirmDialog title={t('admin.upstream.accountGroup.setDefault.title')} description={t('admin.upstream.accountGroup.setDefault.description', { name: resolveGroupDisplayName(defaultTarget, i18n.language) })} confirmLabel={t('admin.upstream.accountGroup.actions.setDefault')} isBusy={busy} onCancel={() => setDefaultTarget(null)} onConfirm={() => void setDefaultGroup()} /> : null}
       {tagsTarget ? <GroupTagsModal group={tagsTarget} onSaved={(group) => setItems((current) => current.map((item) => item.id === group.id ? group : item))} onClose={() => setTagsTarget(null)} /> : null}
@@ -224,12 +266,21 @@ export function AccountGroupAdminPanel() {
   );
 }
 
-function AccountGroupModal({ group, copying, busy, onSubmit, onClose }: { group: UpstreamAccountGroup | null; copying?: boolean; busy: boolean; onSubmit: (event: FormEvent<HTMLFormElement>) => void; onClose: () => void }) {
+function AccountGroupModal({ group, copying, busy, error: submitError, onSubmit, onClose }: { group: UpstreamAccountGroup | null; copying?: boolean; busy: boolean; error?: string | null; onSubmit: (event: FormEvent<HTMLFormElement>) => void; onClose: () => void }) {
   const { t, i18n } = useTranslation();
   const [selectedTags, setSelectedTags] = useState<string[]>(group?.tags ?? []);
   // 模型黑白名单：创建/编辑/复制时可直接管理（结构 {vendorCode, models}，随主请求提交）
   const [modelBlacklist, setModelBlacklist] = useState<UpstreamAccountGroupModelListEntry[]>(() => group?.modelBlacklist ?? []);
   const [modelWhitelist, setModelWhitelist] = useState<UpstreamAccountGroupModelListEntry[]>(() => group?.modelWhitelist ?? []);
+  // 右侧模型访问控制分三个 tab：支持模型（供应范围 + 白名单）、禁止模型（黑名单）、价格。
+  const [accessTab, setAccessTab] = useState<'support' | 'forbidden' | 'price'>('support');
+  const [saleMultiplier, setSaleMultiplier] = useState(() => formatDecimalDisplay(group?.saleMultiplier, '1'));
+  const [officialRates, setOfficialRates] = useState<OfficialPricingRateItem[]>([]);
+  const [ratesLoading, setRatesLoading] = useState(true);
+  const [priceDrafts, setPriceDrafts] = useState<GroupPriceDraft[]>([]);
+  const [priceDirty, setPriceDirty] = useState(false);
+  const [priceLoading, setPriceLoading] = useState(false);
+  const [priceError, setPriceError] = useState<string | null>(null);
   // 支持范围：分组声明供应哪些 vendor / 模型（不是禁止，禁止仍由下方黑白名单决定）
   const [supportedVendors, setSupportedVendors] = useState<string[]>(() => group?.supportedVendors ?? []);
   const [supportedModels, setSupportedModels] = useState<UpstreamAccountGroupModelListEntry[]>(() => group?.supportedModels ?? []);
@@ -245,6 +296,50 @@ function AccountGroupModal({ group, copying, busy, onSubmit, onClose }: { group:
     return () => { cancelled = true; };
   }, []);
 
+  // 官方价目是价格 tab 的基准；只在弹窗打开时拉一次。
+  useEffect(() => {
+    let cancelled = false;
+    setRatesLoading(true);
+    void listOfficialPricingRates({ page: 1, pageSize: 200 })
+      .then((catalog) => {
+        if (!cancelled) setOfficialRates(catalog.items);
+      })
+      .catch((cause) => {
+        if (!cancelled) setPriceError(errorMessageI18n(cause, t('admin.upstream.common.errors.operationFailed'), t));
+      })
+      .finally(() => {
+        if (!cancelled) setRatesLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [t]);
+
+  // 已有分组的价格只加载一次：创建分组保存后若价格保存失败，父层会把 modal
+  // 切换成“刚创建的分组”，这里不能重新拉取，否则会把用户填好的草稿覆盖掉。
+  const priceInitialized = useRef(false);
+  useEffect(() => {
+    if (priceInitialized.current) return;
+    priceInitialized.current = true;
+    if (!group?.id || copying) return undefined;
+    let cancelled = false;
+    setPriceLoading(true);
+    void upstreamService.accountGroups.listPrices(group.id)
+      .then((prices) => {
+        if (!cancelled) setPriceDrafts(prices.map(groupPriceDraftFrom));
+      })
+      .catch((cause) => {
+        if (!cancelled) setPriceError(errorMessageI18n(cause, t('admin.upstream.common.errors.operationFailed'), t));
+      })
+      .finally(() => {
+        if (!cancelled) setPriceLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [copying, group?.id, t]);
+
+  const changePriceDrafts = (next: GroupPriceDraft[]) => {
+    setPriceDrafts(next);
+    setPriceDirty(true);
+  };
+
   // 黑白名单可选的 vendor 列表（含已配置但目录中已下线的 vendor）
   const availableVendors = useMemo(() => {
     const labels = new Map<string, string>();
@@ -258,8 +353,8 @@ function AccountGroupModal({ group, copying, busy, onSubmit, onClose }: { group:
   }, [catalog, modelBlacklist, modelWhitelist]);
 
   return (
-    <Modal title={group ? (copying ? t('admin.upstream.accountGroup.form.copyTitle') : t('admin.upstream.accountGroup.form.editTitle')) : t('admin.upstream.accountGroup.form.createTitle')} size="xl" fillHeight maxHeightClass="max-h-[80vh]" busy={busy} submitLabel={group ? (copying ? t('admin.upstream.accountGroup.form.copyAction') : t('common.actions.saveChanges')) : t('admin.upstream.accountGroup.form.createAction')} onSubmit={onSubmit} onClose={onClose}>
-      <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
+    <Modal title={group ? (copying ? t('admin.upstream.accountGroup.form.copyTitle') : t('admin.upstream.accountGroup.form.editTitle')) : t('admin.upstream.accountGroup.form.createTitle')} size="2xl" fillHeight maxHeightClass="max-h-[92vh]" busy={busy} submitLabel={group ? (copying ? t('admin.upstream.accountGroup.form.copyAction') : t('common.actions.saveChanges')) : t('admin.upstream.accountGroup.form.createAction')} onSubmit={onSubmit} onClose={onClose}>
+      <div className="grid min-h-0 flex-1 lg:h-full lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="grid min-w-0 content-start gap-4 overflow-y-auto p-5 sm:grid-cols-2">
           {group && !copying ? <Field label={t('admin.upstream.accountGroup.form.groupCode')} required><input name="groupCode" className={inputClass} defaultValue={group.groupCode} disabled required /></Field> : null}
           <Field label={t('admin.upstream.accountGroup.form.groupName')} required><input name="groupName" className={inputClass} defaultValue={group ? (copying ? `${resolveGroupDisplayName(group, i18n.language)}${t('admin.upstream.accountGroup.form.copyNameSuffix')}` : resolveGroupDisplayName(group, i18n.language)) : ''} required /></Field>
@@ -268,7 +363,7 @@ function AccountGroupModal({ group, copying, busy, onSubmit, onClose }: { group:
           <Field label={t('admin.upstream.accountGroup.form.routingStrategy')}><select name="routingStrategy" className={selectClass} defaultValue={group?.routingStrategy ?? 'least_cost'}><option value="weighted">{t('admin.upstream.accountGroup.strategy.weighted')}</option><option value="round_robin">{t('admin.upstream.accountGroup.strategy.roundRobin')}</option><option value="least_latency">{t('admin.upstream.accountGroup.strategy.leastLatency')}</option><option value="least_cost">{t('admin.upstream.accountGroup.strategy.leastCost')}</option><option value="quality_first">{t('admin.upstream.accountGroup.strategy.qualityFirst')}</option><option value="failover">{t('admin.upstream.accountGroup.strategy.failover')}</option></select></Field>
           <Field label={t('admin.upstream.accountGroup.form.fallbackMode')}><select name="fallbackMode" className={selectClass} defaultValue={group?.fallbackMode ?? 'cross_supplier'}><option value="none">{t('admin.upstream.accountGroup.fallback.none')}</option><option value="sequential">{t('admin.upstream.accountGroup.fallback.sequential')}</option><option value="same_supplier">{t('admin.upstream.accountGroup.fallback.sameSupplier')}</option><option value="cross_supplier">{t('admin.upstream.accountGroup.fallback.crossSupplier')}</option></select></Field>
 
-          <Field label={t('admin.upstream.accountGroup.form.saleMultiplier')} required><input name="saleMultiplier" type="number" min="0" step="0.000001" className={inputClass} defaultValue={formatDecimalDisplay(group?.saleMultiplier, '1')} required /></Field>
+          <Field label={t('admin.upstream.accountGroup.form.saleMultiplier')} required><input name="saleMultiplier" type="number" min="0" step="0.000001" className={inputClass} value={saleMultiplier} onChange={(event) => setSaleMultiplier(event.currentTarget.value)} required /></Field>
           <Field label={t('admin.upstream.common.fields.priority')}><input name="priority" type="number" min="0" className={inputClass} defaultValue={group?.priority ?? 100} /></Field>
           <Field label={t('admin.upstream.common.fields.status')}><select name="status" className={selectClass} defaultValue={group?.status ?? 1}><option value="1">{t('common.status.active')}</option><option value="0">{t('common.status.disabled')}</option></select></Field>
           <div className="sm:col-span-2"><Field label={t('admin.upstream.accountGroup.form.tags')}>
@@ -285,39 +380,88 @@ function AccountGroupModal({ group, copying, busy, onSubmit, onClose }: { group:
           </Field></div>
           <div className="sm:col-span-2"><Field label={t('admin.upstream.common.fields.description')}><textarea name="description" className={textAreaClass} defaultValue={group?.description ?? ''} /></Field></div>
         </div>
-        <div className="min-w-0 overflow-y-auto border-t border-slate-200 p-5 lg:border-l lg:border-t-0 dark:border-white/10">
-          <h3 className="mb-3 text-sm font-bold text-slate-900 dark:text-white">{t('admin.upstream.accountGroup.access.title')}</h3>
-          <div className="grid gap-3">
+        <div className="flex min-h-0 min-w-0 flex-col border-t border-slate-200 lg:border-l lg:border-t-0 dark:border-white/10">
+          <div className="shrink-0 border-b border-slate-200 px-5 pb-3 pt-4 dark:border-white/10">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">{t('admin.upstream.accountGroup.access.title')}</h3>
+            <div role="tablist" aria-label={t('admin.upstream.accountGroup.access.title')} className="mt-3 flex w-full items-center gap-1 rounded-lg bg-slate-100 p-1 dark:bg-white/5">
+              {([
+                { key: 'support' as const, label: t('admin.upstream.accountGroup.access.tabs.support'), count: supportedVendors.length },
+                { key: 'forbidden' as const, label: t('admin.upstream.accountGroup.access.tabs.forbidden'), count: modelBlacklist.length },
+                { key: 'price' as const, label: t('admin.upstream.accountGroup.access.tabs.price'), count: priceDrafts.filter((draft) => draft.resourceType === 'model').length },
+              ]).map((tab) => {
+                const active = accessTab === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    className={`inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md px-2 text-xs font-semibold transition ${active ? 'bg-lobster-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'}`}
+                    onClick={() => setAccessTab(tab.key)}
+                  >
+                    {tab.key === 'support' ? <Layers className="h-3.5 w-3.5" /> : tab.key === 'forbidden' ? <ShieldOff className="h-3.5 w-3.5" /> : <CircleDollarSign className="h-3.5 w-3.5" />}
+                    {tab.label}
+                    {tab.count > 0 ? <span className={`rounded-full px-1.5 py-px text-[10px] tabular-nums ${active ? 'bg-white/25 text-white' : 'bg-white/80 text-slate-500 dark:bg-white/10 dark:text-slate-400'}`}>{tab.count}</span> : null}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto p-5">
             <input type="hidden" name="supportedVendors" value={JSON.stringify(supportedVendors)} />
             <input type="hidden" name="supportedModels" value={JSON.stringify(supportedModels)} />
-            <AccountGroupSupportEditor
-              vendors={supportedVendors}
-              entries={supportedModels}
-              onVendorsChange={setSupportedVendors}
-              onEntriesChange={setSupportedModels}
-            />
             <input type="hidden" name="modelBlacklist" value={JSON.stringify(normalizeModelList(modelBlacklist))} />
             <input type="hidden" name="modelWhitelist" value={JSON.stringify(normalizeModelList(modelWhitelist))} />
-            <ModelAccessListEditor
-              title={t('admin.upstream.accountGroup.access.blacklistTitle')}
-              hint={t('admin.upstream.accountGroup.access.blacklistHint')}
-              entries={modelBlacklist}
-              vendors={availableVendors}
-              danger
-              keyPrefix="admin.upstream.accountGroup.access"
-              onEntriesChange={setModelBlacklist}
-              t={t}
-            />
-            <ModelAccessListEditor
-              title={t('admin.upstream.accountGroup.access.whitelistTitle')}
-              hint={t('admin.upstream.accountGroup.access.whitelistHint')}
-              entries={modelWhitelist}
-              vendors={availableVendors}
-              danger={false}
-              keyPrefix="admin.upstream.accountGroup.access"
-              onEntriesChange={setModelWhitelist}
-              t={t}
-            />
+            <input type="hidden" name="groupPrices" value={JSON.stringify(priceDrafts.map(groupPriceDraftToInput))} />
+            <input type="hidden" name="groupPricesDirty" value={priceDirty ? '1' : '0'} />
+            {submitError ? <InlineError message={submitError} /> : null}
+            {accessTab === 'support' ? (
+              <div role="tabpanel" className="grid gap-3.5">
+                <AccountGroupSupportEditor
+                  vendors={supportedVendors}
+                  entries={supportedModels}
+                  onVendorsChange={setSupportedVendors}
+                  onEntriesChange={setSupportedModels}
+                />
+                <ModelAccessListEditor
+                  title={t('admin.upstream.accountGroup.access.whitelistTitle')}
+                  hint={t('admin.upstream.accountGroup.access.whitelistHint')}
+                  entries={modelWhitelist}
+                  vendors={availableVendors}
+                  danger={false}
+                  keyPrefix="admin.upstream.accountGroup.access"
+                  onEntriesChange={setModelWhitelist}
+                  t={t}
+                />
+              </div>
+            ) : accessTab === 'forbidden' ? (
+              <div role="tabpanel" className="grid gap-3">
+                <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">{t('admin.upstream.accountGroup.access.tabs.forbiddenHint')}</p>
+                <ModelAccessListEditor
+                  title={t('admin.upstream.accountGroup.access.blacklistTitle')}
+                  hint={t('admin.upstream.accountGroup.access.blacklistHint')}
+                  entries={modelBlacklist}
+                  vendors={availableVendors}
+                  danger
+                  keyPrefix="admin.upstream.accountGroup.access"
+                  onEntriesChange={setModelBlacklist}
+                  t={t}
+                />
+              </div>
+            ) : (
+              <div role="tabpanel" className="grid gap-3">
+                <GroupPriceTab
+                  entries={supportedModels}
+                  vendors={supportedVendors}
+                  officialRates={officialRates}
+                  loading={ratesLoading || priceLoading}
+                  loadError={priceError}
+                  saleMultiplier={saleMultiplier}
+                  drafts={priceDrafts}
+                  onDraftsChange={changePriceDrafts}
+                />
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -325,7 +469,37 @@ function AccountGroupModal({ group, copying, busy, onSubmit, onClose }: { group:
   );
 }
 
-/** 行内快捷标签编辑：只提交 tags，避免为了打标签打开整张分组表单。 */
+/** 列表行「模型范围」摘要：运行中（供应范围）与禁止（黑名单）两个口径。 */
+function GroupModelScopeCell({ group }: { group: UpstreamAccountGroup }) {
+  const { t } = useTranslation();
+  const vendors = group.supportedVendors?.length ?? 0;
+  const models = group.supportedModels?.reduce((sum, entry) => sum + entry.models.length, 0) ?? 0;
+  const wholeVendors = group.supportedModels?.filter((entry) => entry.models.length === 0).length ?? 0;
+  const forbidden = group.modelBlacklist?.reduce((sum, entry) => sum + Math.max(entry.models.length, 1), 0) ?? 0;
+  const restricted = vendors > 0 || (group.supportedModels?.length ?? 0) > 0;
+  return (
+    <div
+      className="grid gap-0.5 text-xs"
+      title={restricted
+        ? t('admin.upstream.accountGroup.modelScope.tooltipRestricted', { vendors, models, whole: wholeVendors, forbidden })
+        : t('admin.upstream.accountGroup.modelScope.tooltipUnrestricted')}
+    >
+      <span className="text-slate-700 dark:text-slate-200">
+        {restricted
+          ? (models === 0 && wholeVendors > 0
+            ? t('admin.upstream.accountGroup.modelScope.runningWhole', { vendors })
+            : t('admin.upstream.accountGroup.modelScope.running', { vendors, models }))
+          : t('admin.upstream.accountGroup.modelScope.unrestricted')}
+      </span>
+      <span className={forbidden > 0 ? 'text-rose-600 dark:text-rose-300' : 'text-slate-400'}>
+        {forbidden > 0
+          ? t('admin.upstream.accountGroup.modelScope.forbidden', { count: forbidden })
+          : t('admin.upstream.accountGroup.modelScope.forbiddenNone')}
+      </span>
+    </div>
+  );
+}
+
 function GroupTagsModal({ group, onSaved, onClose }: { group: UpstreamAccountGroup; onSaved: (group: UpstreamAccountGroup) => void; onClose: () => void }) {
   const { t, i18n } = useTranslation();
   const [selectedTags, setSelectedTags] = useState<string[]>(group.tags ?? []);

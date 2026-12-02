@@ -48,13 +48,23 @@ const childCategory: AppStoreCategory = {
 
 function createCategoryService(overrides: Partial<AppStoreCategoryService> = {}): AppStoreCategoryService {
   return {
-    list: vi.fn().mockResolvedValue({ items: [category], hasMore: false }),
-    create: vi.fn().mockResolvedValue({
+    // The cascade pages one level at a time: a parent probe has no children by
+    // default, while the root scope returns the fixture category.
+    list: vi.fn().mockImplementation(async (params?: { parentId?: string }) => ({
+      items: params?.parentId ? [] : [category],
+      hasMore: false,
+    })),
+    create: vi.fn().mockImplementation(async (input: {
+      code?: string;
+      parentId?: string;
+      localizations: readonly { locale: string; displayName: string; description?: string }[];
+    }) => ({
       ...category,
-      id: "cat-games",
-      code: "games",
-      localizations: [{ locale: "zh-CN", displayName: "游戏" }],
-    }),
+      id: `created-${input.code ?? "auto"}`,
+      code: input.code ?? "auto-generated",
+      ...(input.parentId ? { parentId: input.parentId, level: 2 } : {}),
+      localizations: input.localizations,
+    })),
     update: vi.fn().mockResolvedValue(undefined),
     ...overrides,
   } as AppStoreCategoryService;
@@ -129,7 +139,8 @@ describe("app center category management", () => {
     expect(await findCategoryName("AI 编程")).toBeTruthy();
     expect(screen.getByText(/ai-assistants/)).toBeTruthy();
     expect(screen.getByText("一级分类")).toBeTruthy();
-    expect(service.list).toHaveBeenCalledTimes(1);
+    // Root column plus the children page requested when the root is selected.
+    expect(service.list).toHaveBeenCalledTimes(2);
   });
 
   it("creates a category with the simplified-Chinese localization", async () => {
@@ -140,20 +151,19 @@ describe("app center category management", () => {
     await findCategoryName("AI 助手");
     fireEvent.click(screen.getByRole("button", { name: /新建一级分类/ }));
 
-    fireEvent.change(await screen.findByPlaceholderText("例如 ai-assistants"), {
-      target: { value: "games" },
-    });
     const nameInputs = screen.getAllByPlaceholderText("例如 AI 助手与对话");
     fireEvent.change(nameInputs[0] as HTMLElement, { target: { value: "游戏" } });
     fireEvent.click(screen.getByRole("button", { name: "保存" }));
 
     await waitFor(() => expect(service.create).toHaveBeenCalledTimes(1));
     expect(vi.mocked(service.create).mock.calls[0]?.[0]).toMatchObject({
-      code: "games",
       level: 1,
       sortOrder: 110,
       localizations: [{ locale: "zh-CN", displayName: "游戏" }],
     });
+    expect(vi.mocked(service.create).mock.calls[0]?.[0]).not.toHaveProperty("code");
+    // Root load + the full scan required by the parent picker. The created row
+    // is patched into the open column, so saving does not refetch page 1.
     await waitFor(() => expect(service.list).toHaveBeenCalledTimes(2));
   });
 
@@ -166,19 +176,16 @@ describe("app center category management", () => {
     fireEvent.click(screen.getAllByText("AI 助手")[0] as HTMLElement);
     await chooseCategoryAction("AI 助手", "新建下级分类");
 
-    fireEvent.change(await screen.findByPlaceholderText("例如 ai-assistants"), {
-      target: { value: "ai-child" },
-    });
     const nameInputs = screen.getAllByPlaceholderText("例如 AI 助手与对话");
     fireEvent.change(nameInputs[0] as HTMLElement, { target: { value: "子分类" } });
     fireEvent.click(screen.getByRole("button", { name: "保存" }));
 
     await waitFor(() => expect(service.create).toHaveBeenCalledTimes(1));
     expect(vi.mocked(service.create).mock.calls[0]?.[0]).toMatchObject({
-      code: "ai-child",
       parentId: "cat-ai",
       level: 2,
     });
+    expect(vi.mocked(service.create).mock.calls[0]?.[0]).not.toHaveProperty("code");
   });
 
   it("shows a newly created child in the next cascade column", async () => {
@@ -192,9 +199,11 @@ describe("app center category management", () => {
       sortOrder: 120,
     };
     const service = createCategoryService({
-      list: vi.fn()
-        .mockResolvedValueOnce({ items: [category], hasMore: false })
-        .mockResolvedValueOnce({ items: [category, createdChild], hasMore: false }),
+      list: vi.fn().mockImplementation(async (params?: { parentId?: string }) => (
+        params?.parentId === "cat-ai"
+          ? { items: [createdChild], hasMore: false }
+          : { items: [category], hasMore: false }
+      )),
     });
     renderPage(service);
 
@@ -203,18 +212,14 @@ describe("app center category management", () => {
     fireEvent.click(screen.getAllByText("AI 助手")[0] as HTMLElement);
     await chooseCategoryAction("AI 助手", "新建下级分类");
 
-    fireEvent.change(await screen.findByPlaceholderText("例如 ai-assistants"), {
-      target: { value: "ai-child" },
-    });
     const nameInputs = screen.getAllByPlaceholderText("例如 AI 助手与对话");
     fireEvent.change(nameInputs[0] as HTMLElement, { target: { value: "新增子分类" } });
     fireEvent.click(screen.getByRole("button", { name: "保存" }));
 
-    await waitFor(() => expect(service.list).toHaveBeenCalledTimes(2));
     expect(await screen.findByText("新增子分类")).toBeTruthy();
   });
 
-  it("blocks a save when the code or the primary name is missing", async () => {
+  it("blocks a save when the primary name is missing", async () => {
     const service = createCategoryService();
     renderPage(service);
 
@@ -223,8 +228,9 @@ describe("app center category management", () => {
     fireEvent.click(screen.getByRole("button", { name: /新建一级分类/ }));
     fireEvent.click(await screen.findByRole("button", { name: "保存" }));
 
-    await screen.findByText("请填写分类编码。");
-    expect(screen.getByText("请填写简体中文（zh-CN）名称。")).toBeTruthy();
+    await screen.findByText("请填写简体中文（zh-CN）名称。");
+    // The code is generated by the backend, so an empty code is valid.
+    expect(screen.queryByText("请填写分类编码。")).toBeNull();
     expect(service.create).not.toHaveBeenCalled();
   });
 
@@ -269,6 +275,23 @@ describe("app center category management", () => {
     await waitFor(() => expect(service.update).toHaveBeenCalledWith("cat-ai", { status: "deleted" }));
   });
 
+  it("reports a delete conflict with the delete copy instead of a load failure", async () => {
+    const service = createCategoryService({
+      update: vi.fn().mockRejectedValue(
+        Object.assign(new Error("Category still has children"), { status: 409 }),
+      ),
+    });
+    renderPage(service);
+
+    await openCategories();
+    await findCategoryName("AI 助手");
+    await chooseCategoryAction("AI 助手", "删除");
+    fireEvent.click(await screen.findByRole("button", { name: /确认删除/ }));
+
+    expect(await screen.findByText(/仍被引用/)).toBeTruthy();
+    expect(screen.queryByText("分类加载失败，请重试。")).toBeNull();
+  });
+
   it("renders the forbidden state when the operator lacks the catalog scope", async () => {
     const service = createCategoryService({
       list: vi.fn().mockRejectedValue(Object.assign(new Error("Forbidden"), { status: 403 })),
@@ -297,6 +320,95 @@ describe("app center category management", () => {
 
     await openCategories();
     expect(await screen.findByText("AI 编程")).toBeTruthy();
+  });
+
+  it("drains every page and resolves a deep link that uses the category code", async () => {
+    const list = vi.fn().mockImplementation(async (params?: { cursor?: string }) => (
+      params?.cursor === "cursor-1"
+        ? { items: [childCategory], hasMore: false }
+        : { items: [category], hasMore: true, nextCursor: "cursor-1" }
+    ));
+    const service = createCategoryService({ list });
+    renderPage(service, { initialPath: "/?category=ai-coding" });
+
+    await openCategories();
+
+    // The child lives on the second page; the cascade can only restore the
+    // deep link because the panel drains the cursor before rendering the tree.
+    expect(await screen.findByText("AI 编程")).toBeTruthy();
+    await waitFor(() => expect(list.mock.calls.length).toBeGreaterThanOrEqual(3));
+    expect(vi.mocked(list).mock.calls.some((call) => call[0]?.cursor === "cursor-1")).toBe(true);
+  });
+
+  it("loads the next root page when the root column reaches the bottom", async () => {
+    const secondRoot: AppStoreCategory = {
+      ...category,
+      id: "cat-second",
+      code: "second",
+      sortOrder: 120,
+      localizations: [{ locale: "zh-CN", displayName: "第二分类" }],
+    };
+    const list = vi.fn().mockImplementation(async (params?: { cursor?: string; parentId?: string }) => {
+      if (params?.parentId) {
+        return { items: [], hasMore: false };
+      }
+      if (params?.cursor === "roots-2") {
+        return { items: [secondRoot], hasMore: false };
+      }
+      return { items: [category], hasMore: true, nextCursor: "roots-2" };
+    });
+    const service = createCategoryService({ list });
+    renderPage(service);
+
+    await openCategories();
+    await findCategoryName("AI 助手");
+    fireEvent.scroll(screen.getAllByRole("listbox")[0] as HTMLElement);
+
+    expect(await screen.findByText("第二分类")).toBeTruthy();
+    await waitFor(() => expect(vi.mocked(list).mock.calls.some(
+      (call) => call[0]?.cursor === "roots-2",
+    )).toBe(true));
+    expect(vi.mocked(list).mock.calls.some((call) => call[0]?.rootOnly === true)).toBe(true);
+  });
+
+  it("keeps an independent cursor for every child column", async () => {
+    const firstChild: AppStoreCategory = {
+      ...childCategory,
+      id: "child-1",
+      code: "child-1",
+      localizations: [{ locale: "zh-CN", displayName: "子分类一" }],
+      sortOrder: 10,
+    };
+    const secondChild: AppStoreCategory = {
+      ...childCategory,
+      id: "child-2",
+      code: "child-2",
+      localizations: [{ locale: "zh-CN", displayName: "子分类二" }],
+      sortOrder: 20,
+    };
+    const list = vi.fn().mockImplementation(async (params?: { cursor?: string; parentId?: string }) => {
+      if (params?.parentId === "cat-ai") {
+        if (params.cursor === "children-2") {
+          return { items: [secondChild], hasMore: false };
+        }
+        return { items: [firstChild], hasMore: true, nextCursor: "children-2" };
+      }
+      return { items: [category], hasMore: false };
+    });
+    const service = createCategoryService({ list });
+    renderPage(service);
+
+    await openCategories();
+    await findCategoryName("AI 助手");
+    fireEvent.click(screen.getAllByText("AI 助手")[0] as HTMLElement);
+    expect(await screen.findByText("子分类一")).toBeTruthy();
+
+    // Column 2 is the children scope; scrolling it advances only that cursor.
+    fireEvent.scroll(screen.getAllByRole("listbox")[1] as HTMLElement);
+
+    expect(await screen.findByText("子分类二")).toBeTruthy();
+    expect(vi.mocked(list).mock.calls.some((call) => call[0]?.cursor === "children-2")).toBe(true);
+    expect(vi.mocked(list).mock.calls.some((call) => call[0]?.parentId === "cat-ai")).toBe(true);
   });
 
   it("locates a nested category by name", async () => {

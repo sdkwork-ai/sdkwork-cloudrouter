@@ -43,13 +43,23 @@ export type DeployOwnershipScope = (typeof DEPLOY_OWNERSHIP_SCOPES)[number];
 export type DeployOwnershipFilterId = "all" | DeployOwnershipScope;
 
 /**
- * Deploy kind tab identity.
+ * Left-rail application category.
  *
- * The ids double as the `kind` URL query value and as the i18n label key, so a
- * shared link stays stable while the labels remain localized.
+ * A category is one server-side `app_kind` set (desktop builds, mobile builds,
+ * mini programs, web surfaces, API services). The id doubles as the `kind` URL
+ * query value and as the i18n label key, so a shared link stays stable while the
+ * labels remain localized.
  */
-export type DeployAppKindTabId =
+export type DeployAppCategoryId =
   | "all"
+  | "desktop"
+  | "mobile"
+  | "miniProgram"
+  | "web"
+  | "api";
+
+/** Label keys of a single deploy application kind (the row badge). */
+export type DeployKindMessageKey =
   | "h5"
   | "pc"
   | "miniProgram"
@@ -61,15 +71,12 @@ export type DeployAppKindTabId =
   | "api"
   | "legacyWeb";
 
-/** Label keys of a single deploy application kind (excludes the "all" tab). */
-export type DeployKindMessageKey = Exclude<DeployAppKindTabId, "all">;
-
 /** Label keys of one ownership level, including the "all" filter choice. */
 export type DeployOwnershipMessageKey = "all" | "tenant" | "organization" | "user" | "platform";
 
 /** The deploy group's active filter, as parsed from and written to the URL. */
 export interface DeployAppListFilter {
-  kindTab: DeployAppKindTabId;
+  category: DeployAppCategoryId;
   ownership: DeployOwnershipFilterId;
   /**
    * Positive organization id narrowing an `ORGANIZATION` filter.

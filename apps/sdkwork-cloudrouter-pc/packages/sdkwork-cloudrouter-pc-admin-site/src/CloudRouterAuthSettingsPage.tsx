@@ -1,15 +1,34 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Loader2, Plus, QrCode, RefreshCw, Save, Settings2, ShieldCheck, Trash2 } from 'lucide-react';
+import {
+  ExternalLink,
+  Globe,
+  Loader2,
+  MessageCircle,
+  QrCode,
+  RefreshCw,
+  Save,
+  Settings2,
+  ShieldCheck,
+  Smartphone,
+} from 'lucide-react';
 import type {
   AdminAuthSettingsUpdateRequest,
-  AdminAuthWechatMini,
-  AdminAuthWechatOfficial,
+  AdminAuthWechatMiniProgram,
+  AdminAuthWechatOfficialAccount,
+  AdminAuthWechatSettings,
 } from '@sdkwork/cloudrouter-pc-admin-core/sdk';
 import { useTranslation } from 'react-i18next';
-import { getLoadErrorMessage } from '@sdkwork/cloudroutes-pc-commons/runtime';
+import {
+  buildPortalScanLoginUrl,
+  getLoadErrorMessage,
+  PORTAL_SCAN_LOGIN_SUFFIX,
+  resolvePlatformPortalOrigin,
+  type OauthQrResourceAccount,
+} from '@sdkwork/cloudroutes-pc-commons/runtime';
 import { BusinessStatePanel } from '@sdkwork/cloudroutes-pc-commons/components/BusinessState';
 import {
   fetchCloudRouterAuthSettings,
+  loadCloudRouterAuthQrAccounts,
   updateCloudRouterAuthSettings,
 } from './AuthSettingsService';
 
@@ -19,10 +38,12 @@ type RecoveryMethod = NonNullable<AdminAuthSettingsUpdateRequest['recoveryMethod
 type LeftRailMode = NonNullable<AdminAuthSettingsUpdateRequest['leftRailMode']>;
 type OAuthRegion = NonNullable<AdminAuthSettingsUpdateRequest['oauthRegion']>;
 type QrLoginType = NonNullable<AdminAuthSettingsUpdateRequest['qrLoginType']>;
-type WechatEnv = AdminAuthWechatMini['env'];
+type WechatEnv = AdminAuthWechatMiniProgram['env'];
+
 type WechatSettingsForm = {
-  mini: AdminAuthWechatMini[];
-  official: AdminAuthWechatOfficial[];
+  webLoginOrigin: string;
+  officialAccount: AdminAuthWechatOfficialAccount | null;
+  miniProgram: AdminAuthWechatMiniProgram | null;
 };
 
 type InviteCodePolicyForm = {
@@ -50,10 +71,25 @@ type AuthSettingsForm = Required<Pick<
   wechat: WechatSettingsForm;
 };
 
+/** OAuth-managed accounts a QR channel can associate, grouped by channel. */
+type QrAccountCatalogState = {
+  status: 'loading' | 'ready' | 'error';
+  officialAccounts: OauthQrResourceAccount[];
+  miniPrograms: OauthQrResourceAccount[];
+  error?: string;
+};
+
 /** Platform default login-credential lifetime, shared with the backend policy. */
 const DEFAULT_SESSION_TTL_DAYS = 30;
 const MIN_SESSION_TTL_DAYS = 1;
 const MAX_SESSION_TTL_DAYS = 30;
+
+/** Default mini-program landing page used until the operator picks another. */
+const DEFAULT_MINI_PROGRAM_PATH = 'pages/login/index';
+
+/** Where the operator maintains the OAuth accounts a QR channel associates. */
+const OAUTH_OFFICIAL_ACCOUNTS_PATH = '/admin/iam/oauth/official-accounts';
+const OAUTH_MINI_PROGRAMS_PATH = '/admin/iam/oauth/mini-programs';
 
 const LOGIN_METHOD_OPTIONS: Array<{ labelKey: string, value: LoginMethod }> = [
   { labelKey: 'admin.authSettings.options.login.password', value: 'password' },
@@ -74,10 +110,22 @@ const RECOVERY_METHOD_OPTIONS: Array<{ labelKey: string, value: RecoveryMethod }
 ];
 
 const OAUTH_PROVIDER_OPTIONS = ['wechat', 'alipay', 'douyin', 'google', 'github'] as const;
-const QR_LOGIN_TYPE_OPTIONS: Array<{ labelKey: string, value: QrLoginType }> = [
-  { labelKey: 'admin.authSettings.options.qrLoginType.web', value: 'web' },
-  { labelKey: 'admin.authSettings.options.qrLoginType.official', value: 'official' },
-  { labelKey: 'admin.authSettings.options.qrLoginType.mini', value: 'mini' },
+const QR_LOGIN_TYPE_OPTIONS: Array<{ descriptionKey: string, labelKey: string, value: QrLoginType }> = [
+  {
+    descriptionKey: 'admin.authSettings.descriptions.qrLoginType.web',
+    labelKey: 'admin.authSettings.options.qrLoginType.web',
+    value: 'web',
+  },
+  {
+    descriptionKey: 'admin.authSettings.descriptions.qrLoginType.official',
+    labelKey: 'admin.authSettings.options.qrLoginType.official',
+    value: 'official',
+  },
+  {
+    descriptionKey: 'admin.authSettings.descriptions.qrLoginType.mini',
+    labelKey: 'admin.authSettings.options.qrLoginType.mini',
+    value: 'mini',
+  },
 ];
 const WECHAT_ENV_OPTIONS: Array<{ labelKey: string, value: WechatEnv }> = [
   { labelKey: 'admin.authSettings.options.wechatEnv.release', value: 'release' },
@@ -108,13 +156,25 @@ const DEFAULT_AUTH_SETTINGS_FORM: AuthSettingsForm = {
     loginRequired: false,
   },
   wechat: {
-    mini: [],
-    official: [],
+    webLoginOrigin: '',
+    officialAccount: null,
+    miniProgram: null,
   },
+};
+
+const EMPTY_QR_ACCOUNT_CATALOG: QrAccountCatalogState = {
+  status: 'loading',
+  officialAccounts: [],
+  miniPrograms: [],
 };
 
 /**
  * `/admin/iam/auth-settings` → 认证与访问 → 认证设置.
+ *
+ * QR login associates an OAuth-managed official account or mini program with
+ * the deployment instead of re-entering AppID/secret material here: the IAM
+ * OAuth pages own those accounts, so this page only stores the reference plus
+ * the launch parameters (scene, mini-program path/environment).
  *
  * The platform CORS policy is not part of auth policy: it owns its own
  * operations page (`/admin/cors`) so saving an auth form can never change the
@@ -128,6 +188,7 @@ export function CloudRouterAuthSettingsPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
+  const [catalog, setCatalog] = useState<QrAccountCatalogState>(EMPTY_QR_ACCOUNT_CATALOG);
 
   const loadSettings = useCallback(async (isActive: () => boolean = () => true) => {
     setLoading(true);
@@ -148,13 +209,42 @@ export function CloudRouterAuthSettingsPage() {
     }
   }, []);
 
+  const loadCatalog = useCallback(async (isActive: () => boolean = () => true) => {
+    setCatalog((current) => ({ ...current, status: 'loading', error: undefined }));
+    try {
+      const accounts = await loadCloudRouterAuthQrAccounts();
+      if (isActive()) {
+        setCatalog({
+          status: 'ready',
+          officialAccounts: [...accounts.officialAccounts],
+          miniPrograms: [...accounts.miniPrograms],
+        });
+      }
+    } catch (error) {
+      if (isActive()) {
+        setCatalog({
+          status: 'error',
+          officialAccounts: [],
+          miniPrograms: [],
+          error: errorMessage(error, t('admin.authSettings.errors.qrAccountsFallback'), t),
+        });
+      }
+    }
+  }, []);
+
   useEffect(() => {
     let active = true;
     void loadSettings(() => active);
+    void loadCatalog(() => active);
     return () => {
       active = false;
     };
-  }, [loadSettings]);
+  }, [loadCatalog, loadSettings]);
+
+  const reload = () => {
+    void loadSettings();
+    void loadCatalog();
+  };
 
   const saveSettings = async () => {
     setSaveError(null);
@@ -163,6 +253,11 @@ export function CloudRouterAuthSettingsPage() {
       setSaveError(
         t('admin.authSettings.errors.sessionTtlRange', { max: form.sessionTtlDaysMax }),
       );
+      return;
+    }
+    const channelIssueKey = qrChannelIssueKey(form);
+    if (channelIssueKey) {
+      setSaveError(t(channelIssueKey));
       return;
     }
     setSaving(true);
@@ -207,7 +302,7 @@ export function CloudRouterAuthSettingsPage() {
       <div className="flex shrink-0 justify-end gap-3 border-b border-slate-200 pb-3 dark:border-white/10">
           <button
             type="button"
-            onClick={() => void loadSettings()}
+            onClick={reload}
             className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
           >
             <RefreshCw className="h-4 w-4" />
@@ -237,7 +332,7 @@ export function CloudRouterAuthSettingsPage() {
 
       <div
         data-admin-auth-settings-body
-        className="min-h-0 flex-1 overflow-y-auto pr-1 custom-scrollbar xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(360px,0.72fr)] xl:gap-5 xl:overflow-hidden xl:pr-0"
+        className="min-h-0 flex-1 overflow-y-auto pr-1 custom-scrollbar xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(380px,0.78fr)] xl:gap-5 xl:overflow-hidden xl:pr-0"
       >
         <div
           data-admin-auth-settings-main
@@ -366,10 +461,10 @@ export function CloudRouterAuthSettingsPage() {
 
         <div
           data-admin-auth-settings-right
-          className="mt-5 xl:mt-0 xl:min-h-0 xl:overflow-y-auto xl:pr-1 custom-scrollbar"
+          className="mt-5 space-y-5 xl:mt-0 xl:min-h-0 xl:overflow-y-auto xl:pr-1 custom-scrollbar"
         >
           <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#1a1a1a]">
-            <SectionHeader icon={<QrCode className="h-5 w-5 text-lobster-500" />} title={t('admin.authSettings.sections.oauthQr')} />
+            <SectionHeader icon={<QrCode className="h-5 w-5 text-lobster-500" />} title={t('admin.authSettings.sections.qrLogin')} />
             <div className="mt-5 space-y-5">
               <ToggleRow
                 label={t('admin.authSettings.fields.qrLogin')}
@@ -382,28 +477,53 @@ export function CloudRouterAuthSettingsPage() {
                   qrLoginEnabled: !current.qrLoginEnabled,
                 }))}
               />
-              <SegmentedControl
-                label={t('admin.authSettings.fields.qrLoginType')}
-                value={form.qrLoginType}
-                options={QR_LOGIN_TYPE_OPTIONS.map((option) => ({ ...option, label: t(option.labelKey) }))}
-                onChange={(qrLoginType) => setForm((current) => ({ ...current, qrLoginType }))}
-              />
-              <WechatChannelEditor
-                kind="official"
-                values={form.wechat.official}
-                onChange={(official) => setForm((current) => ({
-                  ...current,
-                  wechat: { ...current.wechat, official },
-                }))}
-              />
-              <WechatChannelEditor
-                kind="mini"
-                values={form.wechat.mini}
-                onChange={(mini) => setForm((current) => ({
-                  ...current,
-                  wechat: { ...current.wechat, mini },
-                }))}
-              />
+              <fieldset className="space-y-5 disabled:opacity-60" disabled={!form.qrLoginEnabled}>
+                <QrChannelSelector
+                  value={form.qrLoginType}
+                  onChange={(qrLoginType) => setForm((current) => ({ ...current, qrLoginType }))}
+                />
+                {form.qrLoginType === 'web' ? (
+                  <WebLoginOriginField
+                    value={form.wechat.webLoginOrigin}
+                    onChange={(webLoginOrigin) => setForm((current) => ({
+                      ...current,
+                      wechat: { ...current.wechat, webLoginOrigin },
+                    }))}
+                  />
+                ) : null}
+                {form.qrLoginType === 'official' ? (
+                  <OfficialAccountAssociation
+                    accounts={catalog.officialAccounts}
+                    association={form.wechat.officialAccount}
+                    catalogError={catalog.error}
+                    catalogStatus={catalog.status}
+                    onChange={(officialAccount) => setForm((current) => ({
+                      ...current,
+                      wechat: { ...current.wechat, officialAccount },
+                    }))}
+                    onReloadCatalog={() => void loadCatalog()}
+                  />
+                ) : null}
+                {form.qrLoginType === 'mini' ? (
+                  <MiniProgramAssociation
+                    accounts={catalog.miniPrograms}
+                    association={form.wechat.miniProgram}
+                    catalogError={catalog.error}
+                    catalogStatus={catalog.status}
+                    onChange={(miniProgram) => setForm((current) => ({
+                      ...current,
+                      wechat: { ...current.wechat, miniProgram },
+                    }))}
+                    onReloadCatalog={() => void loadCatalog()}
+                  />
+                ) : null}
+              </fieldset>
+            </div>
+          </section>
+
+          <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#1a1a1a]">
+            <SectionHeader icon={<ShieldCheck className="h-5 w-5 text-lobster-500" />} title={t('admin.authSettings.sections.oauthLogin')} />
+            <div className="mt-5 space-y-5">
               <ToggleRow
                 label={t('admin.authSettings.fields.oauthLogin')}
                 checked={form.oauthLoginEnabled}
@@ -557,7 +677,7 @@ function OAuthProviderEditor({
         value={formatOAuthProviders(values)}
         onChange={(event) => onChange(parseOAuthProviderText(event.target.value))}
         rows={3}
-            placeholder={t('admin.authSettings.placeholders.oauthProviderCodes')}
+        placeholder={t('admin.authSettings.placeholders.oauthProviderCodes')}
         className="w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono text-sm text-slate-700 outline-none transition-colors placeholder:text-slate-400 focus:border-lobster-500 dark:border-white/10 dark:bg-white/5 dark:text-slate-100 dark:placeholder:text-slate-500"
       />
       <div className="mt-3 flex flex-wrap gap-2">
@@ -585,216 +705,686 @@ function OAuthProviderEditor({
   );
 }
 
-type WechatChannelEditorProps =
-  | {
-    kind: 'official';
-    onChange: (values: AdminAuthWechatOfficial[]) => void;
-    values: readonly AdminAuthWechatOfficial[];
-  }
-  | {
-    kind: 'mini';
-    onChange: (values: AdminAuthWechatMini[]) => void;
-    values: readonly AdminAuthWechatMini[];
-  };
-
-function WechatChannelEditor(props: WechatChannelEditorProps) {
+/**
+ * QR channel cards.
+ *
+ * The channel decides which association powers scan login, so it is presented
+ * as a radio group of described choices instead of a bare segmented control:
+ * an operator picking the official-account channel must understand that it
+ * uses an account they already configured under OAuth.
+ */
+function QrChannelSelector({
+  onChange,
+  value,
+}: {
+  onChange: (value: QrLoginType) => void;
+  value: QrLoginType;
+}) {
   const { t } = useTranslation();
-  const title = props.kind === 'official'
-    ? t('admin.authSettings.fields.wechatOfficial')
-    : t('admin.authSettings.fields.wechatMini');
-  const addLabel = props.kind === 'official'
-    ? t('admin.authSettings.actions.addOfficial')
-    : t('admin.authSettings.actions.addMini');
+  return (
+    <fieldset>
+      <legend className="mb-2 text-sm font-medium text-slate-700 dark:text-slate-200">
+        {t('admin.authSettings.fields.qrLoginType')}
+      </legend>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3" role="radiogroup">
+        {QR_LOGIN_TYPE_OPTIONS.map((option) => {
+          const selected = value === option.value;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              onClick={() => onChange(option.value)}
+              className={`flex h-full flex-col items-start gap-2 rounded-lg border px-3 py-3 text-left transition-colors ${selected
+                ? 'border-lobster-500 bg-lobster-50 dark:border-lobster-400/70 dark:bg-lobster-500/10'
+                : 'border-slate-200 bg-white hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10'
+              }`}
+            >
+              <span className={`flex h-8 w-8 items-center justify-center rounded-full ${selected
+                ? 'bg-lobster-500 text-white'
+                : 'bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-300'
+              }`}>
+                {qrChannelIcon(option.value)}
+              </span>
+              <span className={`text-sm font-medium ${selected
+                ? 'text-lobster-700 dark:text-lobster-300'
+                : 'text-slate-700 dark:text-slate-200'
+              }`}>
+                {t(option.labelKey)}
+              </span>
+              <span className="text-xs leading-5 text-slate-500 dark:text-slate-400">
+                {t(option.descriptionKey)}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
 
-  const updateItem = (index: number, patch: Partial<AdminAuthWechatOfficial & AdminAuthWechatMini>) => {
-    if (props.kind === 'official') {
-      props.onChange(props.values.map((item, itemIndex) => (
-        itemIndex === index ? normalizeWechatOfficialDraft({ ...item, ...patch }) : item
-      )));
+function qrChannelIcon(value: QrLoginType): React.ReactNode {
+  if (value === 'official') {
+    return <MessageCircle className="h-4 w-4" />;
+  }
+  if (value === 'mini') {
+    return <Smartphone className="h-4 w-4" />;
+  }
+  return <Globe className="h-4 w-4" />;
+}
+
+/**
+ * URL-channel configuration: the operator chooses the deployment origin only.
+ *
+ * The login path and its `session_key`/`purpose`/`scan_source` query belong to
+ * the auth service, so the full QR URL is composed by the system and shown
+ * read-only with a copy action. An empty origin means "use the site that serves
+ * the console", which is how a single-domain deployment needs no input at all.
+ */
+function WebLoginOriginField({
+  onChange,
+  value,
+}: {
+  onChange: (value: string) => void;
+  value: string;
+}) {
+  const { t } = useTranslation();
+  const parsed = splitOrigin(value);
+  const [protocol, setProtocol] = useState<WebLoginProtocol>(parsed.protocol);
+  const [host, setHost] = useState(parsed.host);
+  const [copied, setCopied] = useState(false);
+
+  // The stored origin is the source of truth after a reload or save; only reset
+  // the local editor when it no longer matches what the editor produced.
+  useEffect(() => {
+    const composed = host.trim() ? composeOrigin(protocol, host.trim()) : '';
+    if (composed === value) {
       return;
     }
-    props.onChange(props.values.map((item, itemIndex) => (
-      itemIndex === index ? normalizeWechatMiniDraft({ ...item, ...patch }) : item
-    )));
+    const next = splitOrigin(value);
+    setProtocol(next.protocol);
+    setHost(next.host);
+  }, [host, protocol, value]);
+
+  const defaultOrigin = defaultWebLoginOrigin();
+  const defaultHost = defaultOrigin.replace(/^https?:\/\//u, '');
+  const effectiveOrigin = value.trim() || defaultOrigin;
+  const scanLoginUrl = buildPortalScanLoginUrl(effectiveOrigin);
+  const suffixBadge = PORTAL_SCAN_LOGIN_SUFFIX.replace('...', '…');
+
+  const changeProtocol = (next: WebLoginProtocol) => {
+    setProtocol(next);
+    if (host.trim()) {
+      onChange(composeOrigin(next, host.trim()));
+    }
   };
 
-  const markPrimary = (index: number) => {
-    if (props.kind === 'official') {
-      props.onChange(props.values.map((item, itemIndex) => ({ ...item, enabled: itemIndex === index ? true : item.enabled, primary: itemIndex === index })));
-      return;
-    }
-    props.onChange(props.values.map((item, itemIndex) => ({ ...item, enabled: itemIndex === index ? true : item.enabled, primary: itemIndex === index })));
+  const changeHost = (next: string) => {
+    setHost(next);
+    onChange(next.trim() ? composeOrigin(protocol, next.trim()) : '');
   };
 
-  const addItem = () => {
-    if (props.kind === 'official') {
-      props.onChange([...props.values, createOfficialWechatDraft(props.values.length)]);
-      return;
-    }
-    props.onChange([...props.values, createMiniWechatDraft(props.values.length)]);
-  };
-
-  const removeItem = (index: number) => {
-    if (props.kind === 'official') {
-      props.onChange(ensurePrimaryWechatItems(props.values.filter((_, itemIndex) => itemIndex !== index)));
-      return;
-    }
-    props.onChange(ensurePrimaryWechatItems(props.values.filter((_, itemIndex) => itemIndex !== index)));
+  const copyScanLoginUrl = () => {
+    void navigator.clipboard?.writeText(scanLoginUrl)
+      .then(() => {
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 1500);
+      })
+      .catch(() => undefined);
   };
 
   return (
-    <div className="rounded-lg border border-slate-200 p-3 dark:border-white/10">
-      <div className="flex items-center justify-between gap-3">
-        <div className="text-sm font-medium text-slate-700 dark:text-slate-200">{title}</div>
-        <button
-          type="button"
-          onClick={addItem}
-          className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          {addLabel}
-        </button>
+    <div>
+      <div className="mb-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
+        {t('admin.authSettings.fields.qrWebLoginOrigin')}
       </div>
-      <div className="mt-3 space-y-3">
-        {props.values.length === 0 ? (
-          <div className="rounded-md border border-dashed border-slate-200 px-3 py-3 text-xs text-slate-500 dark:border-white/10 dark:text-slate-400">
-            {t('admin.authSettings.empty.wechat')}
-          </div>
-        ) : null}
-        {props.values.map((item, index) => (
-          <div key={`${props.kind}-${index}-${item.key}`} className="rounded-md border border-slate-200 p-3 dark:border-white/10">
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              <TextField
-                label={t('admin.authSettings.fields.wechatKey')}
-                value={item.key}
-                onChange={(value) => updateItem(index, { key: value })}
-              />
-              <TextField
-                label={t('admin.authSettings.fields.wechatName')}
-                value={item.name}
-                onChange={(value) => updateItem(index, { name: value })}
-              />
-              <TextField
-                label={t('admin.authSettings.fields.wechatAppId')}
-                value={item.appId}
-                onChange={(value) => updateItem(index, { appId: value })}
-              />
-              <TextField
-                label={t('admin.authSettings.fields.wechatSecretRef')}
-                value={item.secretRef}
-                onChange={(value) => updateItem(index, { secretRef: value })}
-              />
-              {props.kind === 'official' ? (
-                <>
-                  <TextField
-                    label={t('admin.authSettings.fields.wechatTokenRef')}
-                    value={(item as AdminAuthWechatOfficial).tokenRef}
-                    onChange={(value) => updateItem(index, { tokenRef: value } as Partial<AdminAuthWechatOfficial>)}
-                  />
-                  <TextField
-                    label={t('admin.authSettings.fields.wechatAesKeyRef')}
-                    value={(item as AdminAuthWechatOfficial).aesKeyRef ?? ''}
-                    onChange={(value) => updateItem(index, { aesKeyRef: value } as Partial<AdminAuthWechatOfficial>)}
-                  />
-                  <TextField
-                    label={t('admin.authSettings.fields.wechatOriginalId')}
-                    value={(item as AdminAuthWechatOfficial).originalId ?? ''}
-                    onChange={(value) => updateItem(index, { originalId: value } as Partial<AdminAuthWechatOfficial>)}
-                  />
-                  <TextField
-                    label={t('admin.authSettings.fields.wechatScene')}
-                    value={(item as AdminAuthWechatOfficial).scene ?? ''}
-                    onChange={(value) => updateItem(index, { scene: value } as Partial<AdminAuthWechatOfficial>)}
-                  />
-                </>
-              ) : (
-                <>
-                  <TextField
-                    label={t('admin.authSettings.fields.wechatPath')}
-                    value={(item as AdminAuthWechatMini).path}
-                    onChange={(value) => updateItem(index, { path: value } as Partial<AdminAuthWechatMini>)}
-                  />
-                  <div>
-                    <label className="mb-1.5 block text-xs font-medium text-slate-500 dark:text-slate-400">
-                      {t('admin.authSettings.fields.wechatEnv')}
-                    </label>
-                    <select
-                      value={(item as AdminAuthWechatMini).env}
-                      onChange={(event) => updateItem(index, { env: readWechatEnv(event.target.value) } as Partial<AdminAuthWechatMini>)}
-                      className="h-9 w-full rounded-md border border-slate-200 bg-white px-2.5 text-sm text-slate-700 outline-none focus:border-lobster-500 dark:border-white/10 dark:bg-white/5 dark:text-slate-100"
-                    >
-                      {WECHAT_ENV_OPTIONS.map((option) => (
-                        <option key={option.value} value={option.value}>{t(option.labelKey)}</option>
-                      ))}
-                    </select>
-                  </div>
-                </>
-              )}
-              <div className="md:col-span-2">
-                <TextField
-                  label={t('admin.authSettings.fields.wechatUrl')}
-                  value={item.url ?? ''}
-                  onChange={(value) => updateItem(index, { url: value })}
-                />
-              </div>
-            </div>
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <label className="inline-flex min-h-9 items-center gap-2 rounded-md border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 dark:border-white/10 dark:text-slate-300">
-                <input
-                  type="checkbox"
-                  checked={item.enabled}
-                  onChange={() => updateItem(index, { enabled: !item.enabled })}
-                  className="h-4 w-4 rounded border-slate-300 text-lobster-500 focus:ring-lobster-500"
-                />
-                {t('admin.authSettings.fields.wechatEnabled')}
-              </label>
-              <button
-                type="button"
-                onClick={() => markPrimary(index)}
-                className={`inline-flex min-h-9 items-center rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors ${item.primary
-                  ? 'border-lobster-500 bg-lobster-50 text-lobster-700 dark:border-lobster-400/70 dark:bg-lobster-500/10 dark:text-lobster-300'
-                  : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10'
-                }`}
-              >
-                {t('admin.authSettings.fields.wechatPrimary')}
-              </button>
-              <button
-                type="button"
-                onClick={() => removeItem(index)}
-                className="ml-auto inline-flex min-h-9 items-center gap-1.5 rounded-md border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-600 transition-colors hover:bg-red-50 dark:border-red-500/20 dark:text-red-300 dark:hover:bg-red-500/10"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                {t('common.actions.delete')}
-              </button>
-            </div>
-          </div>
-        ))}
+      <div className="flex items-stretch overflow-hidden rounded-md border border-slate-200 focus-within:border-lobster-500 dark:border-white/10">
+        <select
+          aria-label={t('admin.authSettings.fields.qrWebLoginProtocol')}
+          value={protocol}
+          onChange={(event) => changeProtocol(readWebLoginProtocol(event.target.value))}
+          className="shrink-0 border-r border-slate-200 bg-slate-50 px-2 text-xs text-slate-600 outline-none dark:border-white/10 dark:bg-white/5 dark:text-slate-200"
+        >
+          <option value="https">https</option>
+          <option value="http">http</option>
+        </select>
+        <span className="flex items-center pl-1.5 text-sm text-slate-400">://</span>
+        <input
+          id="qr-web-login-host"
+          aria-label={t('admin.authSettings.fields.qrWebLoginDomain')}
+          type="text"
+          inputMode="url"
+          value={host}
+          placeholder={defaultHost || t('admin.authSettings.placeholders.qrWebLoginDomain')}
+          onChange={(event) => changeHost(event.target.value)}
+          className="min-w-0 flex-1 bg-white px-1.5 py-2 text-sm text-slate-700 outline-none placeholder:text-slate-400 dark:bg-white/5 dark:text-slate-100 dark:placeholder:text-slate-500"
+        />
+        <span className="hidden shrink-0 items-center border-l border-slate-200 bg-slate-50 px-2 text-[11px] text-slate-400 sm:flex dark:border-white/10 dark:bg-white/5 dark:text-slate-500">
+          {suffixBadge}
+        </span>
+      </div>
+      <p className="mt-1.5 text-xs text-slate-400 dark:text-slate-500">
+        {t('admin.authSettings.hints.qrWebLoginOrigin')}
+      </p>
+      <div className="mt-2 space-y-1">
+        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+          {t('admin.authSettings.fields.qrWebLoginPreview')}
+        </p>
+        <div className="flex flex-wrap items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 dark:border-white/10 dark:bg-white/[0.03]">
+          <code className="min-w-0 flex-1 break-all text-xs text-slate-700 dark:text-slate-200">
+            {scanLoginUrl}
+          </code>
+          <button
+            type="button"
+            onClick={copyScanLoginUrl}
+            className="shrink-0 rounded border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10"
+          >
+            {copied
+              ? t('admin.authSettings.messages.copied')
+              : t('admin.authSettings.actions.copyUrl')}
+          </button>
+        </div>
+        {value.trim() || !defaultOrigin ? null : (
+          <p className="text-xs text-slate-400 dark:text-slate-500">
+            {t('admin.authSettings.hints.qrWebLoginDefaultOrigin', { origin: defaultOrigin })}
+          </p>
+        )}
       </div>
     </div>
   );
 }
 
-function TextField({
+type WebLoginProtocol = 'https' | 'http';
+
+function readWebLoginProtocol(value: string): WebLoginProtocol {
+  return value === 'http' ? 'http' : 'https';
+}
+
+function splitOrigin(value: string): { protocol: WebLoginProtocol; host: string } {
+  const trimmed = value.trim();
+  if (trimmed.startsWith('http://')) {
+    return { protocol: 'http', host: trimmed.slice('http://'.length).replace(/\/+$/u, '') };
+  }
+  if (trimmed.startsWith('https://')) {
+    return { protocol: 'https', host: trimmed.slice('https://'.length).replace(/\/+$/u, '') };
+  }
+  return { protocol: 'https', host: trimmed };
+}
+
+function composeOrigin(protocol: WebLoginProtocol, host: string): string {
+  return `${protocol}://${host}`;
+}
+
+/**
+ * The platform portal origin the QR defaults to.
+ *
+ * The console host is not the login host, so the default is derived
+ * (`router-admin.birdcoder.com` → `platform.birdcoder.com`) instead of copying
+ * the browsing origin. Local development keeps its own origin.
+ */
+function defaultWebLoginOrigin(): string {
+  if (typeof window === 'undefined') {
+    return '';
+  }
+  return resolvePlatformPortalOrigin(window.location.origin);
+}
+
+type QrAccountCatalogProps = {
+  accounts: readonly OauthQrResourceAccount[];
+  catalogError?: string;
+  catalogStatus: QrAccountCatalogState['status'];
+  onReloadCatalog: () => void;
+};
+
+function OfficialAccountAssociation({
+  accounts,
+  association,
+  catalogError,
+  catalogStatus,
+  onChange,
+  onReloadCatalog,
+}: QrAccountCatalogProps & {
+  association: AdminAuthWechatOfficialAccount | null;
+  onChange: (association: AdminAuthWechatOfficialAccount | null) => void;
+}) {
+  const { t } = useTranslation();
+  const linked = association;
+  const linkedAccount = linked ? accounts.find((account) => account.id === linked.accountId) : undefined;
+  return (
+    <div className="space-y-4 rounded-lg border border-slate-200 p-4 dark:border-white/10">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-200">
+            <MessageCircle className="h-4 w-4 text-slate-400" />
+            {t('admin.authSettings.fields.wechatOfficial')}
+          </div>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            {t('admin.authSettings.hints.officialAssociation')}
+          </p>
+        </div>
+        <a
+          href={OAUTH_OFFICIAL_ACCOUNTS_PATH}
+          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-lobster-600 hover:text-lobster-700 dark:text-lobster-300 dark:hover:text-lobster-200"
+        >
+          <ExternalLink className="h-3.5 w-3.5" />
+          {t('admin.authSettings.actions.manageOfficial')}
+        </a>
+      </div>
+
+      <QrAccountCatalogNotice
+        catalogError={catalogError}
+        catalogStatus={catalogStatus}
+        emptyHint={t('admin.authSettings.qrAccounts.empty.official')}
+        isEmpty={accounts.length === 0}
+        manageHref={OAUTH_OFFICIAL_ACCOUNTS_PATH}
+        manageLabel={t('admin.authSettings.actions.manageOfficial')}
+        onReloadCatalog={onReloadCatalog}
+      />
+
+      {linked ? (
+        <QrAccountSummary
+          account={linkedAccount}
+          appId={linked.appId}
+          displayName={linked.displayName}
+          kindLabel={t('admin.authSettings.options.qrLoginType.official')}
+          metadata={linked.originalId ? `${t('admin.authSettings.fields.wechatOriginalId')} ${linked.originalId}` : undefined}
+        />
+      ) : null}
+
+      {catalogStatus === 'ready' && accounts.length > 0 ? (
+        <QrAccountSelect
+          accounts={accounts}
+          association={linked}
+          itemLabelKey="admin.authSettings.placeholders.officialAccountSelect"
+          id="qr-official-account"
+          label={t('admin.authSettings.fields.qrAccountSelect')}
+          onChange={(accountId) => {
+            if (!accountId) {
+              onChange(null);
+              return;
+            }
+            const account = accounts.find((item) => item.id === accountId);
+            if (!account) {
+              return;
+            }
+            onChange({
+              accountId: account.id,
+              displayName: account.displayName,
+              appId: account.appId,
+              ...(account.originalId ? { originalId: account.originalId } : {}),
+              ...(linked?.scene ? { scene: linked.scene } : {}),
+            });
+          }}
+        />
+      ) : null}
+
+      {linked ? (
+        <div>
+          <label htmlFor="qr-official-scene" className="mb-1.5 block text-xs font-medium text-slate-500 dark:text-slate-400">
+            {t('admin.authSettings.fields.wechatScene')}
+          </label>
+          <input
+            id="qr-official-scene"
+            type="text"
+            value={linked.scene ?? ''}
+            placeholder={t('admin.authSettings.placeholders.wechatScene')}
+            onChange={(event) => onChange({ ...linked, scene: event.target.value })}
+            className="h-9 w-full rounded-md border border-slate-200 bg-white px-2.5 text-sm text-slate-700 outline-none placeholder:text-slate-400 focus:border-lobster-500 dark:border-white/10 dark:bg-white/5 dark:text-slate-100 dark:placeholder:text-slate-500"
+          />
+          <p className="mt-1.5 text-xs text-slate-400 dark:text-slate-500">
+            {t('admin.authSettings.hints.wechatScene')}
+          </p>
+        </div>
+      ) : null}
+
+      {!linked && catalogStatus === 'ready' && accounts.length > 0 ? (
+        <p className="text-xs text-amber-600 dark:text-amber-300">
+          {t('admin.authSettings.hints.associationRequired')}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function MiniProgramAssociation({
+  accounts,
+  association,
+  catalogError,
+  catalogStatus,
+  onChange,
+  onReloadCatalog,
+}: QrAccountCatalogProps & {
+  association: AdminAuthWechatMiniProgram | null;
+  onChange: (association: AdminAuthWechatMiniProgram | null) => void;
+}) {
+  const { t } = useTranslation();
+  const linked = association as AdminAuthWechatMiniProgram | null;
+  const linkedAccount = linked ? accounts.find((account) => account.id === linked.accountId) : undefined;
+  return (
+    <div className="space-y-4 rounded-lg border border-slate-200 p-4 dark:border-white/10">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-200">
+            <Smartphone className="h-4 w-4 text-slate-400" />
+            {t('admin.authSettings.fields.wechatMini')}
+          </div>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            {t('admin.authSettings.hints.miniAssociation')}
+          </p>
+        </div>
+        <a
+          href={OAUTH_MINI_PROGRAMS_PATH}
+          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-lobster-600 hover:text-lobster-700 dark:text-lobster-300 dark:hover:text-lobster-200"
+        >
+          <ExternalLink className="h-3.5 w-3.5" />
+          {t('admin.authSettings.actions.manageMini')}
+        </a>
+      </div>
+
+      <QrAccountCatalogNotice
+        catalogError={catalogError}
+        catalogStatus={catalogStatus}
+        emptyHint={t('admin.authSettings.qrAccounts.empty.mini')}
+        isEmpty={accounts.length === 0}
+        manageHref={OAUTH_MINI_PROGRAMS_PATH}
+        manageLabel={t('admin.authSettings.actions.manageMini')}
+        onReloadCatalog={onReloadCatalog}
+      />
+
+      {linked ? (
+        <QrAccountSummary
+          account={linkedAccount}
+          appId={linked.appId}
+          displayName={linked.displayName}
+          kindLabel={t('admin.authSettings.options.qrLoginType.mini')}
+        />
+      ) : null}
+
+      {catalogStatus === 'ready' && accounts.length > 0 ? (
+        <QrAccountSelect
+          accounts={accounts}
+          association={linked}
+          itemLabelKey="admin.authSettings.placeholders.miniProgramSelect"
+          id="qr-mini-program"
+          label={t('admin.authSettings.fields.qrAccountSelect')}
+          onChange={(accountId) => {
+            if (!accountId) {
+              onChange(null);
+              return;
+            }
+            const account = accounts.find((item) => item.id === accountId);
+            if (!account) {
+              return;
+            }
+            onChange({
+              accountId: account.id,
+              displayName: account.displayName,
+              appId: account.appId,
+              path: linked?.path || DEFAULT_MINI_PROGRAM_PATH,
+              env: linked?.env ?? 'release',
+            });
+          }}
+        />
+      ) : null}
+
+      {linked ? (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,9rem)]">
+          <div>
+            <label htmlFor="qr-mini-path" className="mb-1.5 block text-xs font-medium text-slate-500 dark:text-slate-400">
+              {t('admin.authSettings.fields.wechatPath')}
+            </label>
+            <input
+              id="qr-mini-path"
+              type="text"
+              value={linked.path}
+              placeholder={DEFAULT_MINI_PROGRAM_PATH}
+              onChange={(event) => onChange({ ...linked, path: event.target.value })}
+              className="h-9 w-full rounded-md border border-slate-200 bg-white px-2.5 text-sm text-slate-700 outline-none placeholder:text-slate-400 focus:border-lobster-500 dark:border-white/10 dark:bg-white/5 dark:text-slate-100 dark:placeholder:text-slate-500"
+            />
+          </div>
+          <div>
+            <label htmlFor="qr-mini-env" className="mb-1.5 block text-xs font-medium text-slate-500 dark:text-slate-400">
+              {t('admin.authSettings.fields.wechatEnv')}
+            </label>
+            <select
+              id="qr-mini-env"
+              value={linked.env}
+              onChange={(event) => onChange({ ...linked, env: readWechatEnv(event.target.value) })}
+              className="h-9 w-full rounded-md border border-slate-200 bg-white px-2.5 text-sm text-slate-700 outline-none focus:border-lobster-500 dark:border-white/10 dark:bg-white/5 dark:text-slate-100"
+            >
+              {WECHAT_ENV_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>{t(option.labelKey)}</option>
+              ))}
+            </select>
+          </div>
+          <p className="text-xs text-slate-400 dark:text-slate-500 sm:col-span-2">
+            {t('admin.authSettings.hints.miniLaunch')}
+          </p>
+        </div>
+      ) : null}
+
+      {!linked && catalogStatus === 'ready' && accounts.length > 0 ? (
+        <p className="text-xs text-amber-600 dark:text-amber-300">
+          {t('admin.authSettings.hints.associationRequired')}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Account picker shared by both WeChat channels.
+ *
+ * The selected id can be absent from the catalog (an account deleted or moved
+ * out of scope after it was associated). It stays selectable and is labelled as
+ * unavailable, so the operator can see the broken link and replace it instead of
+ * silently saving a dangling reference.
+ */
+function QrAccountSelect({
+  accounts,
+  association,
+  id,
+  itemLabelKey,
   label,
   onChange,
-  value,
 }: {
+  accounts: readonly OauthQrResourceAccount[];
+  association: { accountId: string } | null;
+  id: string;
+  itemLabelKey: string;
   label: string;
-  onChange: (value: string) => void;
-  value: string;
+  onChange: (accountId: string) => void;
 }) {
+  const { t } = useTranslation();
+  const linkedId = association?.accountId ?? '';
+  const missing = Boolean(linkedId) && !accounts.some((account) => account.id === linkedId);
   return (
     <div>
-      <label className="mb-1.5 block text-xs font-medium text-slate-500 dark:text-slate-400">
+      <label htmlFor={id} className="mb-1.5 block text-xs font-medium text-slate-500 dark:text-slate-400">
         {label}
       </label>
-      <input
-        type="text"
-        value={value}
+      <select
+        id={id}
+        value={linkedId}
         onChange={(event) => onChange(event.target.value)}
         className="h-9 w-full rounded-md border border-slate-200 bg-white px-2.5 text-sm text-slate-700 outline-none focus:border-lobster-500 dark:border-white/10 dark:bg-white/5 dark:text-slate-100"
-      />
+      >
+        <option value="">
+          {t(itemLabelKey)}
+        </option>
+        {accounts.map((account) => (
+          <option key={account.id} value={account.id} disabled={!account.enabled}>
+            {account.displayName}
+            {account.appId ? ` · ${account.appId}` : ''}
+            {!account.enabled
+              ? ` (${t('admin.authSettings.qrAccounts.status.disabled')})`
+              : account.verificationStatus && account.verificationStatus !== 'verified'
+                ? ` (${t('admin.authSettings.qrAccounts.status.unverified')})`
+                : ''}
+          </option>
+        ))}
+        {missing ? (
+          <option value={linkedId} disabled>
+            {t('admin.authSettings.qrAccounts.missingOption', { name: linkedId })}
+          </option>
+        ) : null}
+      </select>
     </div>
+  );
+}
+
+/** Account facts card: identity, live status, and any broken-link warning. */
+function QrAccountSummary({
+  account,
+  appId,
+  displayName,
+  kindLabel,
+  metadata,
+}: {
+  account?: OauthQrResourceAccount;
+  appId: string;
+  displayName: string;
+  kindLabel: string;
+  metadata?: string;
+}) {
+  const { t } = useTranslation();
+  const missing = account === undefined;
+  return (
+    <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3 dark:border-white/10 dark:bg-white/[0.02]">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm font-medium text-slate-800 dark:text-slate-100">{displayName}</span>
+        <StatusPill tone="neutral">{kindLabel}</StatusPill>
+        {missing ? (
+          <StatusPill tone="danger">{t('admin.authSettings.qrAccounts.status.missing')}</StatusPill>
+        ) : (
+          <>
+            <StatusPill tone={account.enabled ? 'success' : 'warning'}>
+              {account.enabled
+                ? t('admin.authSettings.qrAccounts.status.enabled')
+                : t('admin.authSettings.qrAccounts.status.disabled')}
+            </StatusPill>
+            {account.verificationStatus ? (
+              <StatusPill tone={account.verificationStatus === 'verified' ? 'success' : 'neutral'}>
+                {account.verificationStatus === 'verified'
+                  ? t('admin.authSettings.qrAccounts.status.verified')
+                  : t('admin.authSettings.qrAccounts.status.unverified')}
+              </StatusPill>
+            ) : null}
+            {account.webhookVerifyStatus ? (
+              <StatusPill tone={account.webhookVerifyStatus === 'verified' ? 'success' : 'neutral'}>
+                {account.webhookVerifyStatus === 'verified'
+                  ? t('admin.authSettings.qrAccounts.status.webhookReady')
+                  : t('admin.authSettings.qrAccounts.status.webhookMissing')}
+              </StatusPill>
+            ) : null}
+          </>
+        )}
+      </div>
+      <dl className="mt-2 grid grid-cols-1 gap-1 text-xs text-slate-500 dark:text-slate-400 sm:grid-cols-2">
+        <div className="flex gap-1 break-all">
+          <dt className="shrink-0">{t('admin.authSettings.fields.wechatAppId')}</dt>
+          <dd className="font-mono">{appId || '—'}</dd>
+        </div>
+        {metadata ? (
+          <div className="flex gap-1 break-all sm:justify-end">
+            <dd className="font-mono">{metadata}</dd>
+          </div>
+        ) : null}
+      </dl>
+      {missing ? (
+        <p className="mt-2 text-xs text-red-600 dark:text-red-300">
+          {t('admin.authSettings.qrAccounts.warnings.missing')}
+        </p>
+      ) : null}
+      {!missing && account && !account.enabled ? (
+        <p className="mt-2 text-xs text-amber-600 dark:text-amber-300">
+          {t('admin.authSettings.qrAccounts.warnings.disabled')}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Catalog loading/error/empty notice shared by both WeChat channels. */
+function QrAccountCatalogNotice({
+  catalogError,
+  catalogStatus,
+  emptyHint,
+  isEmpty,
+  manageHref,
+  manageLabel,
+  onReloadCatalog,
+}: {
+  catalogError?: string;
+  catalogStatus: QrAccountCatalogState['status'];
+  emptyHint: string;
+  isEmpty: boolean;
+  manageHref: string;
+  manageLabel: string;
+  onReloadCatalog: () => void;
+}) {
+  const { t } = useTranslation();
+  if (catalogStatus === 'error') {
+    return (
+      <div
+        role="alert"
+        className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200"
+      >
+        <span>{catalogError || t('admin.authSettings.errors.qrAccountsFallback')}</span>
+        <button
+          type="button"
+          onClick={onReloadCatalog}
+          className="rounded border border-amber-300 px-2 py-1 font-medium text-amber-900 transition-colors hover:bg-amber-100 dark:border-amber-500/30 dark:text-amber-100 dark:hover:bg-amber-500/20"
+        >
+          {t('admin.authSettings.actions.reloadAccounts')}
+        </button>
+      </div>
+    );
+  }
+  if (catalogStatus === 'loading') {
+    return (
+      <p className="flex items-center gap-2 text-xs text-slate-400 dark:text-slate-500">
+        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+        {t('admin.authSettings.qrAccounts.loading')}
+      </p>
+    );
+  }
+  if (!isEmpty) {
+    return null;
+  }
+  return (
+    <div className="flex flex-col items-center gap-2 rounded-md border border-dashed border-slate-200 px-3 py-4 text-center dark:border-white/10">
+      <p className="text-xs text-slate-500 dark:text-slate-400">{emptyHint}</p>
+      <a
+        href={manageHref}
+        className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10"
+      >
+        <ExternalLink className="h-3.5 w-3.5" />
+        {manageLabel}
+      </a>
+    </div>
+  );
+}
+
+function StatusPill({
+  children,
+  tone,
+}: {
+  children: React.ReactNode;
+  tone: 'success' | 'warning' | 'danger' | 'neutral';
+}) {
+  const toneClass = tone === 'success'
+    ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300'
+    : tone === 'warning'
+      ? 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300'
+      : tone === 'danger'
+        ? 'border-red-200 bg-red-50 text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300'
+        : 'border-slate-200 bg-white text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300';
+  return (
+    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${toneClass}`}>
+      {children}
+    </span>
   );
 }
 
@@ -856,7 +1446,7 @@ export function toAuthSettingsForm(record: Record<string, unknown>): AuthSetting
     registerMethods: registerMethods(record.registerMethods),
     verificationPolicy: readVerificationPolicy(record.verificationPolicy),
     inviteCodePolicy: readInviteCodePolicy(record.inviteCodePolicy),
-    wechat: normalizeWechatSettings(record.wechat),
+    wechat: readWechatSettings(record.wechat),
   };
 }
 
@@ -865,7 +1455,7 @@ export function toAuthSettingsRequest(form: AuthSettingsForm): AdminAuthSettings
   const qrLoginType = readQrLoginType(form.qrLoginType);
   const oauthRegion = readRequiredOAuthRegion(form.oauthRegion);
   const wechat = normalizeWechatSettings(form.wechat);
-  validateQrLoginChannelUrl(qrLoginEnabled, qrLoginType, wechat);
+  validateQrLoginChannelAssociation(qrLoginEnabled, qrLoginType, wechat);
   return {
     leftRailMode: qrLoginEnabled ? form.leftRailMode : form.leftRailMode === 'qr-only' ? 'highlights-only' : form.leftRailMode,
     loginMethods: effectiveLoginMethods(form),
@@ -1050,230 +1640,162 @@ function normalizeOAuthProviders(values: readonly unknown[]): string[] {
   return normalized;
 }
 
-function normalizeWechatSettings(value: unknown): WechatSettingsForm {
+function readWechatSettings(value: unknown): WechatSettingsForm {
   if (!isRecord(value)) {
-    return { mini: [], official: [] };
+    return { ...DEFAULT_AUTH_SETTINGS_FORM.wechat };
   }
   return {
-    official: normalizeWechatOfficialList(value.official),
-    mini: normalizeWechatMiniList(value.mini),
+    webLoginOrigin: readTrimmedString(value.webLoginOrigin),
+    officialAccount: readOfficialAccount(value.officialAccount),
+    miniProgram: readMiniProgram(value.miniProgram),
   };
 }
 
-function normalizeWechatOfficialList(value: unknown): AdminAuthWechatOfficial[] {
-  if (!Array.isArray(value)) {
-    return [];
-  }
-  if (value.length > 8) {
-    throw new Error('wechat official accounts must include at most 8 items');
-  }
-  const items = value
-    .map((item) => normalizeWechatOfficial(item))
-    .filter((item): item is AdminAuthWechatOfficial => item !== null);
-  return ensurePrimaryWechatItems(items) as AdminAuthWechatOfficial[];
-}
-
-function normalizeWechatMiniList(value: unknown): AdminAuthWechatMini[] {
-  if (!Array.isArray(value)) {
-    return [];
-  }
-  if (value.length > 8) {
-    throw new Error('wechat mini programs must include at most 8 items');
-  }
-  const items = value
-    .map((item) => normalizeWechatMini(item))
-    .filter((item): item is AdminAuthWechatMini => item !== null);
-  return ensurePrimaryWechatItems(items) as AdminAuthWechatMini[];
-}
-
-function normalizeWechatOfficial(value: unknown): AdminAuthWechatOfficial | null {
+function readOfficialAccount(value: unknown): AdminAuthWechatOfficialAccount | null {
   if (!isRecord(value)) {
-    throw new Error('wechat official account must be an object');
-  }
-  const item = normalizeWechatOfficialDraft(value);
-  if (isEmptyWechatItem(item, ['key', 'name', 'appId', 'secretRef', 'tokenRef', 'url', 'originalId', 'aesKeyRef', 'scene'])) {
     return null;
   }
-  requireWechatFields(item, ['key', 'name', 'appId', 'secretRef', 'tokenRef']);
-  validateSecretRef(item.secretRef);
-  validateSecretRef(item.tokenRef);
-  validateOptionalSecretRef(item.aesKeyRef);
-  validateOptionalHttpsUrl(item.url);
-  return item;
-}
-
-function normalizeWechatMini(value: unknown): AdminAuthWechatMini | null {
-  if (!isRecord(value)) {
-    throw new Error('wechat mini program must be an object');
-  }
-  const item = normalizeWechatMiniDraft(value);
-  if (isEmptyWechatItem(item, ['key', 'name', 'appId', 'secretRef', 'url', 'path'])) {
+  const accountId = readTrimmedString(value.accountId);
+  if (!accountId) {
     return null;
   }
-  requireWechatFields(item, ['key', 'name', 'appId', 'secretRef', 'path']);
-  validateSecretRef(item.secretRef);
-  validateOptionalHttpsUrl(item.url);
-  validateMiniProgramPath(item.path);
-  return item;
+  const appId = readTrimmedString(value.appId);
+  const displayName = readTrimmedString(value.displayName) || appId || accountId;
+  const originalId = readTrimmedString(value.originalId);
+  const scene = readTrimmedString(value.scene);
+  return {
+    accountId,
+    displayName,
+    appId,
+    ...(originalId ? { originalId } : {}),
+    ...(scene ? { scene } : {}),
+  };
 }
 
-function validateQrLoginChannelUrl(
+function readMiniProgram(value: unknown): AdminAuthWechatMiniProgram | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+  const accountId = readTrimmedString(value.accountId);
+  if (!accountId) {
+    return null;
+  }
+  const appId = readTrimmedString(value.appId);
+  const displayName = readTrimmedString(value.displayName) || appId || accountId;
+  return {
+    accountId,
+    displayName,
+    appId,
+    path: readTrimmedString(value.path) || DEFAULT_MINI_PROGRAM_PATH,
+    env: readWechatEnv(value.env),
+  };
+}
+
+/** Normalizes the form half into the persisted association payload. */
+function normalizeWechatSettings(value: WechatSettingsForm): AdminAuthWechatSettings {
+  const webLoginOrigin = value.webLoginOrigin.trim().replace(/\/+$/u, '');
+  if (webLoginOrigin) {
+    validateHttpOrigin('wechat.webLoginOrigin', webLoginOrigin);
+  }
+  const miniPath = value.miniProgram?.path.trim() || DEFAULT_MINI_PROGRAM_PATH;
+  if (value.miniProgram) {
+    validateMiniProgramPath(miniPath);
+  }
+  return {
+    webLoginOrigin,
+    officialAccount: value.officialAccount
+      ? {
+        accountId: value.officialAccount.accountId.trim(),
+        displayName: value.officialAccount.displayName.trim(),
+        appId: value.officialAccount.appId.trim(),
+        ...(value.officialAccount.originalId?.trim()
+          ? { originalId: value.officialAccount.originalId.trim() }
+          : {}),
+        ...(value.officialAccount.scene?.trim()
+          ? { scene: value.officialAccount.scene.trim() }
+          : {}),
+      }
+      : null,
+    miniProgram: value.miniProgram
+      ? {
+        accountId: value.miniProgram.accountId.trim(),
+        displayName: value.miniProgram.displayName.trim(),
+        appId: value.miniProgram.appId.trim(),
+        path: miniPath,
+        env: value.miniProgram.env,
+      }
+      : null,
+  };
+}
+
+function validateQrLoginChannelAssociation(
   qrLoginEnabled: boolean,
   qrLoginType: QrLoginType,
-  wechat: WechatSettingsForm,
+  wechat: AdminAuthWechatSettings,
 ): void {
   if (!qrLoginEnabled) {
     return;
   }
-  if (qrLoginType === 'official') {
-    const account = primaryEnabledWechatItem(wechat.official);
-    if (account && !account.url) {
-      throw new Error('wechat.official.url is required when official QR login is enabled');
-    }
+  if (qrLoginType === 'official' && !wechat.officialAccount) {
+    throw new Error('wechat.officialAccount is required when official QR login is enabled');
   }
-  if (qrLoginType === 'mini') {
-    const mini = primaryEnabledWechatItem(wechat.mini);
-    if (mini && !mini.url) {
-      throw new Error('wechat.mini.url is required when mini QR login is enabled');
-    }
+  if (qrLoginType === 'mini' && !wechat.miniProgram) {
+    throw new Error('wechat.miniProgram is required when mini QR login is enabled');
   }
 }
 
-function primaryEnabledWechatItem<T extends { enabled: boolean; primary: boolean }>(items: readonly T[]): T | undefined {
-  return items.find((item) => item.enabled && item.primary) ?? items.find((item) => item.enabled);
-}
-
-function normalizeWechatOfficialDraft(value: unknown): AdminAuthWechatOfficial {
-  const record = isRecord(value) ? value : {};
-  return {
-    key: readTrimmedString(record.key),
-    name: readTrimmedString(record.name),
-    appId: readTrimmedString(record.appId),
-    originalId: optionalTrimmedString(record.originalId),
-    secretRef: readTrimmedString(record.secretRef),
-    tokenRef: readTrimmedString(record.tokenRef),
-    aesKeyRef: optionalTrimmedString(record.aesKeyRef),
-    url: optionalTrimmedString(record.url),
-    enabled: record.enabled !== false,
-    primary: record.primary === true,
-    scene: optionalTrimmedString(record.scene),
-  };
-}
-
-function normalizeWechatMiniDraft(value: unknown): AdminAuthWechatMini {
-  const record = isRecord(value) ? value : {};
-  return {
-    key: readTrimmedString(record.key),
-    name: readTrimmedString(record.name),
-    appId: readTrimmedString(record.appId),
-    secretRef: readTrimmedString(record.secretRef),
-    url: optionalTrimmedString(record.url),
-    enabled: record.enabled !== false,
-    primary: record.primary === true,
-    path: readTrimmedString(record.path),
-    env: readWechatEnv(record.env),
-  };
-}
-
-function createOfficialWechatDraft(index: number): AdminAuthWechatOfficial {
-  return {
-    key: `official-${index + 1}`,
-    name: `official-${index + 1}`,
-    appId: '',
-    secretRef: '',
-    tokenRef: '',
-    enabled: true,
-    primary: index === 0,
-  };
-}
-
-function createMiniWechatDraft(index: number): AdminAuthWechatMini {
-  return {
-    key: `mini-${index + 1}`,
-    name: `mini-${index + 1}`,
-    appId: '',
-    secretRef: '',
-    enabled: true,
-    primary: index === 0,
-    path: 'pages/login/index',
-    env: 'release',
-  };
-}
-
-function ensurePrimaryWechatItems<T extends { enabled: boolean; primary: boolean }>(items: readonly T[]): T[] {
-  let primaryAssigned = false;
-  const enabledIndex = items.findIndex((item) => item.enabled);
-  return items.map((item, index) => {
-    const primary = item.enabled && item.primary && !primaryAssigned;
-    if (primary) {
-      primaryAssigned = true;
-      return { ...item, primary };
-    }
-    if (!primaryAssigned && index === enabledIndex) {
-      primaryAssigned = true;
-      return { ...item, primary: true };
-    }
-    return { ...item, primary: false };
-  });
-}
-
-function isEmptyWechatItem(item: object, keys: readonly string[]): boolean {
-  const record = item as Record<string, unknown>;
-  return keys.every((key) => typeof record[key] !== 'string' || !(record[key] as string).trim());
-}
-
-function requireWechatFields(item: object, keys: readonly string[]): void {
-  const record = item as Record<string, unknown>;
-  for (const key of keys) {
-    if (typeof record[key] !== 'string' || !(record[key] as string).trim()) {
-      throw new Error(`wechat ${key} is required`);
-    }
+/**
+ * Pre-save guard so a missing association is reported next to the form
+ * instead of as a raw backend problem detail.
+ *
+ * Returns an i18n key; the caller translates it with its own binder.
+ */
+function qrChannelIssueKey(form: AuthSettingsForm): string | null {
+  if (!form.qrLoginEnabled) {
+    return null;
   }
+  if (form.qrLoginType === 'official' && !form.wechat.officialAccount) {
+    return 'admin.authSettings.errors.qrOfficialAccountRequired';
+  }
+  if (form.qrLoginType === 'mini' && !form.wechat.miniProgram) {
+    return 'admin.authSettings.errors.qrMiniProgramRequired';
+  }
+  const webLoginOrigin = form.wechat.webLoginOrigin.trim();
+  if (form.qrLoginType === 'web' && webLoginOrigin && !isHttpOrigin(webLoginOrigin)) {
+    return 'admin.authSettings.errors.qrWebLoginOriginInvalid';
+  }
+  return null;
 }
 
-function validateSecretRef(value: string): void {
-  if (!value.startsWith('secret://') && !value.startsWith('vault://')) {
-    throw new Error('wechat secret refs must start with secret:// or vault://');
-  }
-}
-
-function validateOptionalSecretRef(value: string | undefined): void {
-  if (value) {
-    validateSecretRef(value);
-  }
-}
-
-function validateOptionalHttpsUrl(value: string | undefined): void {
-  if (!value) {
-    return;
-  }
-  let parsed: URL;
+/** Scheme + authority only: the login path and query are system-owned. */
+function isHttpOrigin(value: string): boolean {
   try {
-    parsed = new URL(value);
+    const parsed = new URL(value);
+    return (parsed.protocol === 'https:' || parsed.protocol === 'http:')
+      && !parsed.username
+      && !parsed.password
+      && parsed.pathname === '/'
+      && !parsed.search
+      && !parsed.hash;
   } catch {
-    throw new Error('wechat urls must be valid HTTPS URLs without fragments');
+    return false;
   }
-  if (parsed.protocol !== 'https:' || parsed.hash) {
-    throw new Error('wechat urls must be valid HTTPS URLs without fragments');
+}
+
+function validateHttpOrigin(field: string, value: string): void {
+  if (!isHttpOrigin(value)) {
+    throw new Error(`${field} must be an http(s) origin without a path, query, or fragment`);
   }
 }
 
 function validateMiniProgramPath(value: string): void {
-  if (value.startsWith('/') || value.includes('?') || value.includes('#')) {
+  if (!value || value.startsWith('/') || value.includes('?') || value.includes('#')) {
     throw new Error('mini program path must not start with slash or contain query or fragment');
-  }
-  if (!/^[A-Za-z0-9._~!$&'()*+,;=:@%/-]+$/.test(value)) {
-    throw new Error('mini program path must use URL path-safe characters');
   }
 }
 
 function readTrimmedString(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
-}
-
-function optionalTrimmedString(value: unknown): string | undefined {
-  const normalized = readTrimmedString(value);
-  return normalized || undefined;
 }
 
 function readLeftRailMode(value: unknown): LeftRailMode {

@@ -23,13 +23,23 @@ import {
  */
 
 interface Recorder {
-  listCalls: Array<{ cursor?: string; pageSize?: number } | undefined>;
+  listCalls: Array<{
+    cursor?: string;
+    pageSize?: number;
+    parentCategoryId?: string;
+    rootOnly?: boolean;
+  } | undefined>;
   createCalls: Record<string, unknown>[];
   updateCalls: Array<{ id: string; body: Record<string, unknown> }>;
 }
 
 function createTransport(handlers: {
-  list?: (params?: { cursor?: string; pageSize?: number }) => Promise<unknown>;
+  list?: (params?: {
+    cursor?: string;
+    pageSize?: number;
+    parentCategoryId?: string;
+    rootOnly?: boolean;
+  }) => Promise<unknown>;
   create?: (body: Record<string, unknown>) => Promise<unknown>;
   update?: (id: string, body: Record<string, unknown>) => Promise<unknown>;
 }): { recorder: Recorder; transport: AppStoreCategoryTransport } {
@@ -143,6 +153,21 @@ describe("app store category service", () => {
     expect(created.id).toBe("cat-1");
   });
 
+  it("scopes a list to one parent or to the roots without sending both", async () => {
+    const { recorder, transport } = createTransport({});
+    const service = createAppStoreCategoryService(transport);
+
+    await service.list({ parentId: "  cat-1  ", pageSize: 20 });
+    await service.list({ rootOnly: true });
+    await service.list({ parentId: "cat-1", rootOnly: true });
+
+    expect(recorder.listCalls).toEqual([
+      { pageSize: 20, parentCategoryId: "cat-1" },
+      { pageSize: 100, rootOnly: true },
+      { pageSize: 100, parentCategoryId: "cat-1" },
+    ]);
+  });
+
   it("sends the lowercase wire status and preserves typed update fields", async () => {
     const { recorder, transport } = createTransport({
       update: async () => wireCategory({ status: "Inactive" }),
@@ -200,6 +225,35 @@ describe("app store category service", () => {
       .rejects.toMatchObject({ kind: "unavailable" });
   });
 
+  it("classifies a transport-level network failure as unavailable", async () => {
+    const network = createTransport({
+      list: async () => {
+        throw new TypeError("Failed to fetch");
+      },
+    });
+
+    // An Error's `message` is not enumerable; spreading the error used to drop
+    // it and downgrade a dead service to an opaque "unknown" failure.
+    await expect(createAppStoreCategoryService(network.transport).list())
+      .rejects.toMatchObject({ kind: "unavailable" });
+  });
+
+  it("separates a missing category from an unmounted service", async () => {
+    const missing = createTransport({
+      update: async () => {
+        throw Object.assign(new Error("Category not found"), {
+          status: 404,
+          problem: { status: 404, code: 40401, detail: "Category not found" },
+          traceId: "trace-1",
+        });
+      },
+    });
+
+    await expect(createAppStoreCategoryService(missing.transport)
+      .update("gone", { sortOrder: 10 }))
+      .rejects.toMatchObject({ kind: "not-found" });
+  });
+
   it("recognizes classified errors through the exported predicates", () => {
     expect(isAppStoreCategoryForbidden(Object.assign(new Error("x"), { status: 403 }))).toBe(true);
     expect(isAppStoreCategoryUnavailable(Object.assign(new Error("x"), { status: 501 }))).toBe(true);
@@ -229,6 +283,21 @@ describe("app store category service", () => {
     expect(page.hasMore).toBe(false);
   });
 
+  it("accepts the backend's flat category page shape", () => {
+    const page = mapCategoryPage({
+      categories: [wireCategory()],
+      nextCursor: "cat-1",
+      hasMore: true,
+    });
+
+    expect(page.items).toHaveLength(1);
+    expect(page).toMatchObject({ hasMore: true, nextCursor: "cat-1" });
+  });
+
+  it("accepts an id-only create response without inventing an id from the code", () => {
+    expect(mapCategory({ categoryId: "cat-9", resourceId: "cat-9" })?.id).toBe("cat-9");
+  });
+
   it("builds request bodies without unknown keys or blank optional values", () => {
     expect(createCategoryRequestBody({
       code: "games",
@@ -250,6 +319,12 @@ describe("app store category service", () => {
       parentCategoryId: "cat-parent",
       categoryLevel: 2,
       status: "inactive",
+    });
+
+    expect(createCategoryRequestBody({
+      localizations: [{ locale: "zh-CN", displayName: "游戏" }],
+    })).toEqual({
+      localizations: [{ locale: "zh-CN", displayName: "游戏" }],
     });
   });
 });

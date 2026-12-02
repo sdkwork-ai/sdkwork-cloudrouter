@@ -282,7 +282,14 @@ const LazyIamOrganizationStructureAdmin = lazy(async () => {
               delete: can('iam.departments.delete'),
               update: can('iam.departments.update'),
             },
-            memberships: { read: can('iam.memberships.read') },
+            // The member picker reads the organization roster, and its
+            // "add a person" action joins a new account to the organization
+            // before the department assignment is written.
+            memberships: {
+              create: can('iam.memberships.create'),
+              read: can('iam.memberships.read'),
+            },
+            users: { create: can('iam.users.create') },
           }}
         />
       );

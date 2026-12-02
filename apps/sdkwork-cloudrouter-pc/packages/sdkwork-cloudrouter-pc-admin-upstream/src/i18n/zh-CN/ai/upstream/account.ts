@@ -20,6 +20,7 @@ export const upstreamAccountZhCnMessages = {
   'admin.upstream.account.groups.empty': '暂无账号分组',
   'admin.upstream.account.groups.groupEmpty': '该分组暂无账号',
   'admin.upstream.account.groups.ungroupedEmpty': '暂无未分组账号',
+  'admin.upstream.account.groups.truncated': '已加载 {{shown}} / {{total}} 个分组，筛选仅覆盖已加载分组',
   'admin.upstream.account.actions.credentials': '凭证管理',
   'admin.upstream.account.actions.enable': '启用',
   'admin.upstream.account.actions.disable': '禁用',

@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use crate::domain::{DomainError, DomainResult};
 use crate::ports::{
     auth_session_ttl_seconds, AdminAuthInviteCodePolicy, AdminAuthSettings,
-    AdminAuthVerificationPolicy, AdminAuthWechatMini, AdminAuthWechatOfficial,
+    AdminAuthVerificationPolicy, AdminAuthWechatMiniProgram, AdminAuthWechatOfficialAccount,
     AdminAuthWechatSettings,
 };
 
@@ -71,8 +71,9 @@ impl Default for StoredAuthVerificationPolicy {
 #[serde(rename_all = "camelCase")]
 #[serde(default)]
 pub(crate) struct StoredAuthWechatSettings {
-    pub official: Vec<StoredAuthWechatOfficial>,
-    pub mini: Vec<StoredAuthWechatMini>,
+    pub web_login_origin: String,
+    pub official_account: Option<StoredAuthWechatOfficialAccount>,
+    pub mini_program: Option<StoredAuthWechatMiniProgram>,
 }
 
 impl Default for StoredAuthWechatSettings {
@@ -84,33 +85,21 @@ impl Default for StoredAuthWechatSettings {
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[serde(default)]
-pub(crate) struct StoredAuthWechatOfficial {
-    pub key: String,
-    pub name: String,
+pub(crate) struct StoredAuthWechatOfficialAccount {
+    pub account_id: String,
+    pub display_name: String,
     pub app_id: String,
     pub original_id: String,
-    pub secret_ref: String,
-    pub token_ref: String,
-    pub aes_key_ref: String,
-    pub url: String,
-    pub enabled: bool,
-    pub primary: bool,
     pub scene: String,
 }
 
-impl Default for StoredAuthWechatOfficial {
+impl Default for StoredAuthWechatOfficialAccount {
     fn default() -> Self {
         Self {
-            key: String::new(),
-            name: String::new(),
+            account_id: String::new(),
+            display_name: String::new(),
             app_id: String::new(),
             original_id: String::new(),
-            secret_ref: String::new(),
-            token_ref: String::new(),
-            aes_key_ref: String::new(),
-            url: String::new(),
-            enabled: true,
-            primary: false,
             scene: String::new(),
         }
     }
@@ -119,28 +108,20 @@ impl Default for StoredAuthWechatOfficial {
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[serde(default)]
-pub(crate) struct StoredAuthWechatMini {
-    pub key: String,
-    pub name: String,
+pub(crate) struct StoredAuthWechatMiniProgram {
+    pub account_id: String,
+    pub display_name: String,
     pub app_id: String,
-    pub secret_ref: String,
-    pub url: String,
-    pub enabled: bool,
-    pub primary: bool,
     pub path: String,
     pub env: String,
 }
 
-impl Default for StoredAuthWechatMini {
+impl Default for StoredAuthWechatMiniProgram {
     fn default() -> Self {
         Self {
-            key: String::new(),
-            name: String::new(),
+            account_id: String::new(),
+            display_name: String::new(),
             app_id: String::new(),
-            secret_ref: String::new(),
-            url: String::new(),
-            enabled: true,
-            primary: false,
             path: String::new(),
             env: "release".to_owned(),
         }
@@ -241,8 +222,9 @@ impl From<StoredAuthVerificationPolicy> for AdminAuthVerificationPolicy {
 impl From<AdminAuthWechatSettings> for StoredAuthWechatSettings {
     fn from(value: AdminAuthWechatSettings) -> Self {
         Self {
-            official: value.official.into_iter().map(Into::into).collect(),
-            mini: value.mini.into_iter().map(Into::into).collect(),
+            web_login_origin: value.web_login_origin,
+            official_account: value.official_account.map(Into::into),
+            mini_program: value.mini_program.map(Into::into),
         }
     }
 }
@@ -250,74 +232,55 @@ impl From<AdminAuthWechatSettings> for StoredAuthWechatSettings {
 impl From<StoredAuthWechatSettings> for AdminAuthWechatSettings {
     fn from(value: StoredAuthWechatSettings) -> Self {
         Self {
-            official: value.official.into_iter().map(Into::into).collect(),
-            mini: value.mini.into_iter().map(Into::into).collect(),
+            web_login_origin: value.web_login_origin,
+            official_account: value.official_account.map(Into::into),
+            mini_program: value.mini_program.map(Into::into),
         }
     }
 }
 
-impl From<AdminAuthWechatOfficial> for StoredAuthWechatOfficial {
-    fn from(value: AdminAuthWechatOfficial) -> Self {
+impl From<AdminAuthWechatOfficialAccount> for StoredAuthWechatOfficialAccount {
+    fn from(value: AdminAuthWechatOfficialAccount) -> Self {
         Self {
-            key: value.key,
-            name: value.name,
+            account_id: value.account_id,
+            display_name: value.display_name,
             app_id: value.app_id,
             original_id: value.original_id,
-            secret_ref: value.secret_ref,
-            token_ref: value.token_ref,
-            aes_key_ref: value.aes_key_ref,
-            url: value.url,
-            enabled: value.enabled,
-            primary: value.primary,
             scene: value.scene,
         }
     }
 }
 
-impl From<StoredAuthWechatOfficial> for AdminAuthWechatOfficial {
-    fn from(value: StoredAuthWechatOfficial) -> Self {
+impl From<StoredAuthWechatOfficialAccount> for AdminAuthWechatOfficialAccount {
+    fn from(value: StoredAuthWechatOfficialAccount) -> Self {
         Self {
-            key: value.key,
-            name: value.name,
+            account_id: value.account_id,
+            display_name: value.display_name,
             app_id: value.app_id,
             original_id: value.original_id,
-            secret_ref: value.secret_ref,
-            token_ref: value.token_ref,
-            aes_key_ref: value.aes_key_ref,
-            url: value.url,
-            enabled: value.enabled,
-            primary: value.primary,
             scene: value.scene,
         }
     }
 }
 
-impl From<AdminAuthWechatMini> for StoredAuthWechatMini {
-    fn from(value: AdminAuthWechatMini) -> Self {
+impl From<AdminAuthWechatMiniProgram> for StoredAuthWechatMiniProgram {
+    fn from(value: AdminAuthWechatMiniProgram) -> Self {
         Self {
-            key: value.key,
-            name: value.name,
+            account_id: value.account_id,
+            display_name: value.display_name,
             app_id: value.app_id,
-            secret_ref: value.secret_ref,
-            url: value.url,
-            enabled: value.enabled,
-            primary: value.primary,
             path: value.path,
             env: value.env,
         }
     }
 }
 
-impl From<StoredAuthWechatMini> for AdminAuthWechatMini {
-    fn from(value: StoredAuthWechatMini) -> Self {
+impl From<StoredAuthWechatMiniProgram> for AdminAuthWechatMiniProgram {
+    fn from(value: StoredAuthWechatMiniProgram) -> Self {
         Self {
-            key: value.key,
-            name: value.name,
+            account_id: value.account_id,
+            display_name: value.display_name,
             app_id: value.app_id,
-            secret_ref: value.secret_ref,
-            url: value.url,
-            enabled: value.enabled,
-            primary: value.primary,
             path: value.path,
             env: value.env,
         }
@@ -433,39 +396,28 @@ mod tests {
     }
 
     #[test]
-    fn settings_from_payload_round_trips_compact_wechat_qr_settings() {
+    fn settings_from_payload_round_trips_wechat_qr_associations() {
         let settings = settings_from_payload(
             r#"{
                 "settings": {
                     "qrLoginEnabled": true,
                     "qrLoginType": "mini",
                     "wechat": {
-                        "official": [
-                            {
-                                "key": "oa-main",
-                                "name": "Main OA",
-                                "appId": "wx1234567890abcdef",
-                                "originalId": "gh_123456",
-                                "secretRef": "secret://wechat/oa-main/secret",
-                                "tokenRef": "secret://wechat/oa-main/token",
-                                "aesKeyRef": "secret://wechat/oa-main/aes",
-                                "enabled": true,
-                                "primary": true,
-                                "scene": "login"
-                            }
-                        ],
-                        "mini": [
-                            {
-                                "key": "mini-main",
-                                "name": "Main Mini",
-                                "appId": "wxabcdef1234567890",
-                                "secretRef": "secret://wechat/mini-main/secret",
-                                "enabled": true,
-                                "primary": true,
-                                "path": "pages/auth/login",
-                                "env": "trial"
-                            }
-                        ]
+                        "webLoginOrigin": "https://cloudrouter.example.com/",
+                        "officialAccount": {
+                            "accountId": "1000000000000000001",
+                            "displayName": "Main OA",
+                            "appId": "wx1234567890abcdef",
+                            "originalId": "gh_123456",
+                            "scene": "login"
+                        },
+                        "miniProgram": {
+                            "accountId": "1000000000000000002",
+                            "displayName": "Main Mini",
+                            "appId": "wxabcdef1234567890",
+                            "path": "pages/auth/login",
+                            "env": "trial"
+                        }
                     }
                 }
             }"#,
@@ -474,12 +426,84 @@ mod tests {
 
         assert!(settings.qr_login_enabled);
         assert_eq!("mini", settings.qr_login_type);
-        assert_eq!(1, settings.wechat.official.len());
-        assert_eq!("oa-main", settings.wechat.official[0].key);
-        assert_eq!("gh_123456", settings.wechat.official[0].original_id);
-        assert_eq!(1, settings.wechat.mini.len());
-        assert_eq!("mini-main", settings.wechat.mini[0].key);
-        assert_eq!("pages/auth/login", settings.wechat.mini[0].path);
-        assert_eq!("trial", settings.wechat.mini[0].env);
+        assert_eq!(
+            "https://cloudrouter.example.com",
+            settings.wechat.web_login_origin
+        );
+        let official = settings.wechat.official_account.expect("official association");
+        assert_eq!("1000000000000000001", official.account_id);
+        assert_eq!("gh_123456", official.original_id);
+        let mini = settings.wechat.mini_program.expect("mini association");
+        assert_eq!("1000000000000000002", mini.account_id);
+        assert_eq!("pages/auth/login", mini.path);
+        assert_eq!("trial", mini.env);
+    }
+
+    #[test]
+    fn legacy_standalone_wechat_entries_are_retired_without_a_channel() {
+        // Pre-association snapshots carried standalone AppID/secret entries.
+        // They are dropped, and the QR channel self-heals to `web` because the
+        // retired entries never referenced an OAuth account.
+        let settings = settings_from_payload(
+            r#"{
+                "settings": {
+                    "qrLoginEnabled": true,
+                    "qrLoginType": "official",
+                    "wechat": {
+                        "official": [
+                            {
+                                "key": "oa-main",
+                                "name": "Main OA",
+                                "appId": "wx1234567890abcdef",
+                                "secretRef": "secret://wechat/oa-main/secret",
+                                "tokenRef": "secret://wechat/oa-main/token",
+                                "enabled": true,
+                                "primary": true
+                            }
+                        ]
+                    }
+                }
+            }"#,
+        )
+        .unwrap();
+
+        assert_eq!("web", settings.qr_login_type);
+        assert!(settings.wechat.official_account.is_none());
+        assert!(settings.wechat.mini_program.is_none());
+        assert!(settings.wechat.web_login_origin.is_empty());
+    }
+
+    #[test]
+    fn unusable_url_channel_origin_falls_back_to_the_serving_site() {
+        for payload in [
+            r#"{"settings":{"wechat":{"webLoginOrigin":"ftp://example.com"}}}"#,
+            r#"{"settings":{"wechat":{"webLoginOrigin":"https://example.com/auth/login"}}}"#,
+            r#"{"settings":{"wechat":{"webLoginOrigin":"https://example.com?x=1"}}}"#,
+            r#"{"settings":{"wechat":{"webLoginOrigin":"https://user@example.com"}}}"#,
+        ] {
+            let settings = settings_from_payload(payload).unwrap();
+            assert!(
+                settings.wechat.web_login_origin.is_empty(),
+                "unexpected origin for {payload}"
+            );
+        }
+    }
+
+    #[test]
+    fn snapshot_round_trip_serializes_only_account_associations() {
+        let mut settings = crate::ports::AdminAuthSettings::default();
+        settings.wechat.official_account = Some(crate::ports::AdminAuthWechatOfficialAccount {
+            account_id: "1000000000000000001".to_owned(),
+            display_name: "Main OA".to_owned(),
+            app_id: "wx1234567890abcdef".to_owned(),
+            original_id: "gh_123456".to_owned(),
+            scene: String::new(),
+        });
+
+        let payload = super::settings_payload(&settings).unwrap();
+        assert!(payload.contains("\"officialAccount\""));
+        assert!(payload.contains("\"accountId\":\"1000000000000000001\""));
+        assert!(!payload.contains("secretRef"));
+        assert!(!payload.contains("\"official\":["));
     }
 }

@@ -175,6 +175,9 @@ where
     // 分组模型黑白名单：禁止的模型不进入可见列表（与路由执行一致，
     // 避免向调用方暴露其分组无权使用的模型）。
     let model_access = catalog.account_group_model_access(account_group_id);
+    // 分组支持范围（供应声明）：未声明的模型不进入可见列表，和路由执行
+    // 的“固定分组不派发范围外模型”保持同一口径。
+    let support_scope = catalog.account_group_support_scope(account_group_id);
     let scope = catalog
         .list_upstream_account_groups()
         .into_iter()
@@ -191,6 +194,11 @@ where
             if model_access_forbidden_reason(Some(&model.vendor_code), &model.model, access)
                 .is_some()
             {
+                return true;
+            }
+        }
+        if let Some(scope) = support_scope.as_ref() {
+            if !scope.allows(&model.vendor_code, &model.model) {
                 return true;
             }
         }
@@ -361,5 +369,28 @@ mod list_group_scoped_vendors_tests {
         let vendors = list_group_scoped_vendors(&catalog(), 10);
         assert_eq!(1, vendors.len());
         assert_eq!(2, vendors[0].models.len());
+    }
+
+    #[test]
+    fn vendors_exclude_models_outside_support_scope() {
+        use crate::domain::{AccountGroupSupportScope, SupportedModelEntry};
+        let mut catalog = catalog();
+        catalog.set_account_group_support_scope(
+            10,
+            AccountGroupSupportScope::new(
+                &[],
+                vec![SupportedModelEntry::new("openai", vec!["gpt-4o".to_owned()])],
+            ),
+        );
+        let vendors = list_group_scoped_vendors(&catalog, 10);
+        assert_eq!(1, vendors.len());
+        assert_eq!(
+            vec!["gpt-4o"],
+            vendors[0]
+                .models
+                .iter()
+                .map(|model| model.id.as_str())
+                .collect::<Vec<_>>()
+        );
     }
 }

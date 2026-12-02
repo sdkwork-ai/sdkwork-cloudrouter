@@ -298,6 +298,22 @@ function authRuntimeSettingsFixture(overrides: Record<string, unknown> = {}): Re
     oauthRegion: "overseas",
     qrLoginEnabled: true,
     qrLoginType: "official",
+    wechat: {
+      webLoginOrigin: "",
+      officialAccount: {
+        accountId: "1000000000000000001",
+        displayName: "Service OA",
+        appId: "wx-official",
+        originalId: "gh_123",
+      },
+      miniProgram: {
+        accountId: "1000000000000000002",
+        displayName: "Service Mini",
+        appId: "wx-mini",
+        path: "pages/login/index",
+        env: "release",
+      },
+    },
     sessionTtlDays: 30,
     sessionTtlDaysMax: 30,
     recoveryMethods: ["email"],
@@ -1074,8 +1090,8 @@ test("cloud router app auth composes the appbase IAM OAuth dependency SDK withou
   assert.match(adminCoreSdkSource, /phoneRegistrationVerificationRequired:\s*boolean/);
   assert.match(backendSdkAuthSettingsUpdateSource, /qrLoginType/);
   assert.match(backendSdkAuthSettingsUpdateSource, /wechat\?:/);
-  assert.match(adminCoreSdkSource, /AdminAuthWechatOfficial/);
-  assert.match(adminCoreSdkSource, /AdminAuthWechatMini/);
+  assert.match(adminCoreSdkSource, /AdminAuthWechatOfficialAccount/);
+  assert.match(adminCoreSdkSource, /AdminAuthWechatMiniProgram/);
   assert.match(appbaseAppOpenApiSource, /"\/app\/v3\/api\/auth\/password_reset_requests"/);
   assert.match(appbaseAppOpenApiSource, /"\/app\/v3\/api\/iam\/users\/current"/);
   assert.doesNotMatch(contractSource, /api_path:\s*\/app\/v3\/api\/auth\/login/);
@@ -1221,8 +1237,8 @@ test("cloud router app auth composes the appbase IAM OAuth dependency SDK withou
   assert.match(backendSdkAuthSettingsUpdateSource, /qrLoginType\?: 'web' \| 'official' \| 'mini'/);
   assert.match(backendSdkAuthSettingsUpdateSource, /wechat\?: Record<string, JsonValue>/);
   assert.match(adminCoreSdkSource, /AdminAuthVerificationPolicy/);
-  assert.match(adminCoreSdkSource, /mini: AdminAuthWechatMini\[\]/);
-  assert.match(adminCoreSdkSource, /official: AdminAuthWechatOfficial\[\]/);
+  assert.match(adminCoreSdkSource, /officialAccount: AdminAuthWechatOfficialAccount \| null/);
+  assert.match(adminCoreSdkSource, /miniProgram: AdminAuthWechatMiniProgram \| null/);
   assert.doesNotMatch(appSdkTypesSource, /admin-auth-settings-response/);
   assert.doesNotMatch(appSdkTypesSource, /admin-auth-verification-policy/);
   assert.match(backendSdkTypesSource, /from '\.\/admin-auth-settings-response'/);
@@ -1256,7 +1272,7 @@ test("portal exposes backend-backed admin auth settings configuration", () => {
   const routeClassificationSource = readPortalFile("../../docs/schema-registry/frontend-route-classification.yaml");
 
   assert.match(adminHostSource, /lazyAdminRoute\(\(\) => import\('@sdkwork\/cloudrouter-pc-admin-site'\), 'CloudRouterAuthSettingsPage'\)/);
-  assert.match(adminHostSource, /route\('iam\/auth-settings', 'sdkwork-cloudrouter', '@sdkwork\/cloudrouter-pc-admin-site', \['cloudrouter-backend-sdk'\]/);
+  assert.match(adminHostSource, /route\('iam\/auth-settings', 'sdkwork-cloudrouter', '@sdkwork\/cloudrouter-pc-admin-site', \['cloudrouter-backend-sdk', 'sdkwork-iam-backend-sdk'\]/);
   assert.match(adminHostSource, /route\('settings', 'sdkwork-cloudrouter', '@sdkwork\/cloudrouter-pc-admin-site', \['cloudrouter-backend-sdk'\], 'cloudrouter\.admin\.access', <Navigate to="\/admin\/iam\/auth-settings" replace \/>\)/);
   assert.match(iamContributionSource, /groupKey:\s*'admin\.menu\.iam\.authentication'/);
   assert.match(iamContributionSource, /path:\s*'\/admin\/iam\/auth-settings',\s*labelKey:\s*'admin\.menu\.iam\.authSettings'/);
@@ -1268,11 +1284,18 @@ test("portal exposes backend-backed admin auth settings configuration", () => {
   assert.match(settingsPageSource, /qrLoginEnabled/);
   assert.match(settingsPageSource, /qrLoginType/);
   assert.match(settingsPageSource, /sessionTtlDays/);
-  assert.match(settingsPageSource, /WechatChannelEditor/);
+  assert.match(settingsPageSource, /QrChannelSelector/);
+  assert.match(settingsPageSource, /OfficialAccountAssociation/);
+  assert.match(settingsPageSource, /MiniProgramAssociation/);
+  assert.match(settingsPageSource, /loadCloudRouterAuthQrAccounts/);
+  assert.match(settingsPageSource, /officialAccount/);
+  assert.match(settingsPageSource, /miniProgram/);
   assert.match(settingsPageSource, /admin\.authSettings\.fields\.oauthProviderCodes/);
   assert.match(settingsPageSource, /parseOAuthProviderText/);
   assert.match(settingsServiceSource, /getCloudRouterBackendSdkClient\(\)\.system\.auth\.settings\.retrieve\(\)/);
   assert.match(settingsServiceSource, /getCloudRouterBackendSdkClient\(\)\.system\.auth\.settings\.update\(input/);
+  assert.match(settingsServiceSource, /loadOauthQrResourceAccountCatalog/);
+  assert.doesNotMatch(settingsServiceSource, /secretRef|tokenRef|aesKeyRef/);
   assert.doesNotMatch(settingsServiceSource, /\bfetch\s*\(/);
   assert.doesNotMatch(settingsServiceSource, /\baxios\b/);
   assert.doesNotMatch(settingsServiceSource, /\/backend\/v3\/api\/system\/auth\/settings/);
@@ -1288,7 +1311,8 @@ test("admin auth settings page localizes visible copy and uses the available con
   for (const key of [
     "admin.authSettings.title",
     "admin.authSettings.sections.runtime",
-    "admin.authSettings.sections.oauthQr",
+    "admin.authSettings.sections.qrLogin",
+    "admin.authSettings.sections.oauthLogin",
     "admin.authSettings.sections.verificationPolicy",
     "admin.authSettings.fields.loginMethods",
     "admin.authSettings.fields.registrationMethods",
@@ -1296,25 +1320,56 @@ test("admin auth settings page localizes visible copy and uses the available con
     "admin.authSettings.fields.sessionTtlDays",
     "admin.authSettings.hints.sessionTtlDays",
     "admin.authSettings.fields.qrLoginType",
+    "admin.authSettings.fields.qrWebLoginOrigin",
+    "admin.authSettings.fields.qrWebLoginProtocol",
+    "admin.authSettings.fields.qrWebLoginDomain",
+    "admin.authSettings.fields.qrWebLoginPreview",
+    "admin.authSettings.fields.qrAccountSelect",
     "admin.authSettings.fields.wechatOfficial",
     "admin.authSettings.fields.wechatMini",
-    "admin.authSettings.fields.wechatKey",
-    "admin.authSettings.fields.wechatName",
     "admin.authSettings.fields.wechatAppId",
-    "admin.authSettings.fields.wechatSecretRef",
-    "admin.authSettings.fields.wechatTokenRef",
-    "admin.authSettings.fields.wechatAesKeyRef",
-    "admin.authSettings.fields.wechatUrl",
     "admin.authSettings.fields.wechatOriginalId",
     "admin.authSettings.fields.wechatScene",
     "admin.authSettings.fields.wechatPath",
     "admin.authSettings.fields.wechatEnv",
+    "admin.authSettings.hints.qrWebLoginOrigin",
+    "admin.authSettings.hints.qrWebLoginDefaultOrigin",
+    "admin.authSettings.hints.officialAssociation",
+    "admin.authSettings.hints.miniAssociation",
+    "admin.authSettings.hints.associationRequired",
+    "admin.authSettings.hints.miniLaunch",
+    "admin.authSettings.descriptions.qrLoginType.web",
+    "admin.authSettings.descriptions.qrLoginType.official",
+    "admin.authSettings.descriptions.qrLoginType.mini",
+    "admin.authSettings.actions.manageOfficial",
+    "admin.authSettings.actions.manageMini",
+    "admin.authSettings.actions.reloadAccounts",
+    "admin.authSettings.actions.copyUrl",
+    "admin.authSettings.qrAccounts.loading",
+    "admin.authSettings.qrAccounts.empty.official",
+    "admin.authSettings.qrAccounts.empty.mini",
+    "admin.authSettings.qrAccounts.status.enabled",
+    "admin.authSettings.qrAccounts.status.disabled",
+    "admin.authSettings.qrAccounts.status.verified",
+    "admin.authSettings.qrAccounts.status.unverified",
+    "admin.authSettings.qrAccounts.status.webhookReady",
+    "admin.authSettings.qrAccounts.status.webhookMissing",
+    "admin.authSettings.qrAccounts.status.missing",
+    "admin.authSettings.qrAccounts.warnings.missing",
+    "admin.authSettings.qrAccounts.warnings.disabled",
+    "admin.authSettings.placeholders.officialAccountSelect",
+    "admin.authSettings.placeholders.miniProgramSelect",
     "admin.authSettings.fields.oauthProviderCodes",
     "admin.authSettings.placeholders.oauthProviderCodes",
     "admin.authSettings.messages.saved",
+    "admin.authSettings.messages.copied",
     "admin.authSettings.errors.loadFallback",
     "admin.authSettings.errors.saveFallback",
     "admin.authSettings.errors.sessionTtlRange",
+    "admin.authSettings.errors.qrAccountsFallback",
+    "admin.authSettings.errors.qrOfficialAccountRequired",
+    "admin.authSettings.errors.qrMiniProgramRequired",
+    "admin.authSettings.errors.qrWebLoginOriginInvalid",
   ]) {
     assert.match(settingsPageSource, new RegExp(key.replaceAll(".", "\\.")), `${key} must be consumed by the settings page`);
     assert.match(i18nSource, new RegExp(`"${key.replaceAll(".", "\\.")}"`), `${key} must be present in i18n resources`);
@@ -1350,7 +1405,7 @@ test("admin auth settings page localizes visible copy and uses the available con
     "data-admin-auth-settings-body",
     "data-admin-auth-settings-main",
     "data-admin-auth-settings-right",
-    "xl:grid-cols-[minmax(0,1fr)_minmax(360px,0.72fr)]",
+    "xl:grid-cols-[minmax(0,1fr)_minmax(380px,0.78fr)]",
     "xl:overflow-hidden",
     "xl:overflow-y-auto",
     "custom-scrollbar",
@@ -1359,82 +1414,150 @@ test("admin auth settings page localizes visible copy and uses the available con
   }
 });
 
-test("admin auth settings form preserves compact WeChat QR settings and validates mini program URLs", async () => {
+test("admin auth settings associates OAuth-managed WeChat accounts with the QR channel", async () => {
   const { toAuthSettingsForm, toAuthSettingsRequest } = await loadAuthSettingsPageModule();
   const form = toAuthSettingsForm(authRuntimeSettingsFixture({
     qrLoginType: "mini",
     wechat: {
-      official: [{
-        key: " oa-main ",
-        name: " Service OA ",
-        appId: "wx-official",
-        originalId: "gh_123",
-        secretRef: "secret://wechat/oa/secret",
-        tokenRef: "vault://wechat/oa/token",
-        aesKeyRef: "secret://wechat/oa/aes",
-        url: "https://wechat.example.com/oa/login",
-        enabled: true,
-        primary: true,
-        scene: "login",
-      }],
-      mini: [{
-        key: " mini-main ",
-        name: " Service Mini ",
+      webLoginOrigin: " https://cloudrouter.example.com/ ",
+      officialAccount: {
+        accountId: " 1000000000000000001 ",
+        displayName: " Service OA ",
+        appId: " wx-official ",
+        originalId: " gh_123 ",
+        scene: " login ",
+      },
+      miniProgram: {
+        accountId: "1000000000000000002",
+        displayName: "Service Mini",
         appId: "wx-mini",
-        secretRef: "secret://wechat/mini/secret",
-        url: "https://wxaurl.cn/login",
-        enabled: true,
-        primary: true,
         path: "pages/login/index",
         env: "trial",
-      }],
+      },
     },
   }));
 
   assert.equal(form.qrLoginType, "mini");
-  assert.equal(form.wechat.official[0]?.key, "oa-main");
-  assert.equal(form.wechat.mini[0]?.path, "pages/login/index");
-  assert.equal(form.wechat.mini[0]?.env, "trial");
+  assert.equal(form.wechat.webLoginOrigin, "https://cloudrouter.example.com/");
+  assert.equal(form.wechat.officialAccount?.accountId, "1000000000000000001");
+  assert.equal(form.wechat.officialAccount?.originalId, "gh_123");
+  assert.equal(form.wechat.officialAccount?.scene, "login");
+  assert.equal(form.wechat.miniProgram?.path, "pages/login/index");
+  assert.equal(form.wechat.miniProgram?.env, "trial");
 
   const request = toAuthSettingsRequest(form);
   assert.equal(request.qrLoginType, "mini");
-  assert.deepEqual(request.wechat?.official?.map((item) => item.key), ["oa-main"]);
-  assert.deepEqual(request.wechat?.mini?.map((item) => item.key), ["mini-main"]);
-  assert.equal(request.wechat?.official?.[0]?.secretRef, "secret://wechat/oa/secret");
-  assert.equal(request.wechat?.mini?.[0]?.url, "https://wxaurl.cn/login");
+  assert.deepEqual(request.wechat?.officialAccount, {
+    accountId: "1000000000000000001",
+    displayName: "Service OA",
+    appId: "wx-official",
+    originalId: "gh_123",
+    scene: "login",
+  });
+  assert.equal(request.wechat?.miniProgram?.accountId, "1000000000000000002");
+  assert.equal(request.wechat?.miniProgram?.appId, "wx-mini");
+  assert.equal(request.wechat?.miniProgram?.env, "trial");
+  assert.equal(request.wechat?.webLoginOrigin, "https://cloudrouter.example.com");
+  // The standalone credential model is retired: only the account reference and
+  // its display snapshot travel on the wire.
+  assert.equal(Object.hasOwn(request.wechat?.officialAccount ?? {}, "secretRef"), false);
+  assert.equal(Object.hasOwn(request.wechat?.officialAccount ?? {}, "tokenRef"), false);
 
+  assert.throws(
+    () => toAuthSettingsRequest({
+      ...form,
+      qrLoginType: "official",
+      wechat: { ...form.wechat, officialAccount: null },
+    }),
+    /wechat.officialAccount is required when official QR login is enabled/,
+  );
+  assert.throws(
+    () => toAuthSettingsRequest({
+      ...form,
+      qrLoginType: "mini",
+      wechat: { ...form.wechat, miniProgram: null },
+    }),
+    /wechat.miniProgram is required when mini QR login is enabled/,
+  );
+  assert.throws(
+    () => toAuthSettingsRequest({
+      ...form,
+      wechat: { ...form.wechat, webLoginOrigin: "https://cloudrouter.example.com/auth/login" },
+    }),
+    /wechat.webLoginOrigin must be an http\(s\) origin without a path, query, or fragment/,
+  );
   assert.throws(
     () => toAuthSettingsRequest({
       ...form,
       wechat: {
         ...form.wechat,
-        mini: [{ ...form.wechat.mini[0]!, path: "/pages/login/index" }],
+        miniProgram: { ...form.wechat.miniProgram!, path: "/pages/login/index" },
       },
     }),
     /mini program path must not start with slash or contain query or fragment/,
   );
-  assert.throws(
-    () => toAuthSettingsRequest({
-      ...form,
-      wechat: {
-        ...form.wechat,
-        official: [{ ...form.wechat.official[0]!, secretRef: "plain-secret" }],
-      },
-    }),
-    /wechat secret refs must start with secret:\/\/ or vault:\/\//,
+});
+
+test("admin auth settings clears a WeChat association and falls back to the URL channel", async () => {
+  const { toAuthSettingsForm, toAuthSettingsRequest } = await loadAuthSettingsPageModule();
+  const form = toAuthSettingsForm(authRuntimeSettingsFixture({
+    qrLoginEnabled: false,
+    qrLoginType: "official",
+    wechat: { officialAccount: null, miniProgram: null, webLoginOrigin: "" },
+  }));
+
+  const request = toAuthSettingsRequest(form);
+  assert.equal(request.qrLoginEnabled, false);
+  assert.equal(request.wechat?.officialAccount, null);
+  assert.equal(request.wechat?.miniProgram, null);
+});
+
+test("scan-login URL is composed by the system from the configured domain", async () => {
+  const { buildPortalScanLoginUrl, PORTAL_SCAN_LOGIN_SUFFIX } = await import(
+    "./packages/sdkwork-cloudroutes-pc-commons/src/portal-auth.ts"
   );
-  assert.throws(
-    () => toAuthSettingsRequest({
-      ...form,
-      qrLoginEnabled: true,
-      qrLoginType: "mini",
-      wechat: {
-        ...form.wechat,
-        mini: [{ ...form.wechat.mini[0]!, url: undefined }],
-      },
-    }),
-    /wechat.mini.url is required when mini QR login is enabled/,
+
+  assert.equal(
+    PORTAL_SCAN_LOGIN_SUFFIX,
+    "/auth/login?session_key=...&purpose=login&scan_source=qr",
   );
+  assert.equal(
+    buildPortalScanLoginUrl("https://router.sdkwork.com"),
+    "https://router.sdkwork.com/auth/login?session_key=...&purpose=login&scan_source=qr",
+  );
+  // A trailing slash never doubles up, and an empty origin stays site-relative
+  // so a single-domain deployment configures nothing at all.
+  assert.equal(
+    buildPortalScanLoginUrl(" https://router.sdkwork.com/ "),
+    "https://router.sdkwork.com/auth/login?session_key=...&purpose=login&scan_source=qr",
+  );
+  assert.equal(buildPortalScanLoginUrl(""), PORTAL_SCAN_LOGIN_SUFFIX);
+});
+
+test("scan-login defaults to the platform portal rather than the console host", async () => {
+  const { resolvePlatformPortalOrigin } = await import(
+    "./packages/sdkwork-cloudroutes-pc-commons/src/portal-auth.ts"
+  );
+
+  // The console host is not the login host: every console prefix maps onto the
+  // platform portal of the same base domain.
+  for (const [consoleOrigin, expected] of [
+    ["https://router-admin.birdcoder.com", "https://platform.birdcoder.com"],
+    ["https://router.birdcoder.com", "https://platform.birdcoder.com"],
+    // Environment-suffixed hosts keep their environment on the portal side.
+    ["https://router-admin-test.birdcoder.com", "https://platform-test.birdcoder.com"],
+    ["https://router-staging.birdcoder.com", "https://platform-staging.birdcoder.com"],
+    ["https://router-dev.sdkwork.com", "https://platform-dev.sdkwork.com"],
+    ["https://cloudrouter.sdkwork.com", "https://platform.sdkwork.com"],
+    ["https://console.sdkwork.com", "https://platform.sdkwork.com"],
+    // The portal itself and a local stack keep their own origin.
+    ["https://platform.birdcoder.com", "https://platform.birdcoder.com"],
+    ["https://platform-dev.birdcoder.com", "https://platform-dev.birdcoder.com"],
+    ["http://127.0.0.1:4734", "http://127.0.0.1:4734"],
+    ["http://localhost:4736", "http://localhost:4736"],
+  ] as const) {
+    assert.equal(resolvePlatformPortalOrigin(consoleOrigin), expected);
+  }
 });
 
 test("admin auth settings form preserves flexible OAuth providers and validates provider codes", async () => {

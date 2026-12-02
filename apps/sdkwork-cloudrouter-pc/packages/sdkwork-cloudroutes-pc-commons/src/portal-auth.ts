@@ -39,6 +39,105 @@ const OAUTH_BASE_PATH = '/oauth';
 export const PORTAL_AUTH_BASE_PATH = AUTH_BASE_PATH;
 export const PORTAL_AUTH_SIGN_OUT_PATH = `${AUTH_BASE_PATH}/sign-out`;
 /**
+ * Login page path the hosted IAM routes are mounted at.
+ *
+ * Published so URL builders (scan-login QR codes, desktop hand-offs) target the
+ * same login page this portal serves without re-declaring the path.
+ */
+export const PORTAL_AUTH_LOGIN_PATH = AUTH_LOGIN_PATH;
+/**
+ * Path and query a scan-login QR encodes.
+ *
+ * The `session_key` value is minted per scan by the auth service, so the QR URL
+ * is system-composed: an operator chooses the deployment origin, never the
+ * login path or its parameters.
+ */
+export const PORTAL_SCAN_LOGIN_SUFFIX = `${AUTH_LOGIN_PATH}?session_key=...&purpose=login&scan_source=qr`;
+
+/**
+ * Composes the absolute scan-login URL a QR code encodes.
+ * @param origin - portal origin, e.g. `https://router.sdkwork.com`; empty means
+ * the current site origin, so a relative suffix is returned.
+ * @returns the absolute URL, or the site-relative suffix when no origin is set.
+ */
+export function buildPortalScanLoginUrl(origin: string): string {
+  const normalized = origin.trim().replace(/\/+$/u, '');
+  return normalized ? `${normalized}${PORTAL_SCAN_LOGIN_SUFFIX}` : PORTAL_SCAN_LOGIN_SUFFIX;
+}
+
+/**
+ * Console host prefixes that are not the platform portal itself, ordered from
+ * the most specific to the least specific so `router-admin-test` matches
+ * `router-admin` (environment suffix `-test`) instead of `router`.
+ */
+const CONSOLE_HOST_PREFIXES = [
+  'router-admin',
+  'cloudrouter',
+  'router',
+  'console',
+  'admin',
+  'www',
+] as const;
+
+const IPV4_LITERAL = /^\d{1,3}(?:\.\d{1,3}){3}$/;
+
+/**
+ * Resolves the platform portal origin a scan-login QR must open.
+ *
+ * The IAM login page lives on the platform portal (`platform.<base-domain>`),
+ * not on the console host an operator happens to browse
+ * (`router-admin.birdcoder.com`, `console.sdkwork.com`, ...). The origin is
+ * derived instead of hard-coded so every base domain and environment keeps its
+ * own portal. Localhost and IP hosts keep their own origin, so a development
+ * stack scans into itself.
+ * @param origin - the console origin the admin page is served from.
+ * @returns the platform portal origin, or the given origin when it cannot be
+ * derived.
+ */
+export function resolvePlatformPortalOrigin(origin: string): string {
+  const trimmed = origin.trim().replace(/\/+$/u, '');
+  if (!trimmed) {
+    return '';
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return '';
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (host === 'localhost' || host.includes(':') || IPV4_LITERAL.test(host)) {
+    return parsed.origin;
+  }
+  const labels = host.split('.');
+  if (labels.length < 3) {
+    return parsed.origin;
+  }
+  const label = labels[0];
+  // The portal host itself (`platform`, `platform-dev`, ...) is already right.
+  if (label === 'platform' || label.startsWith('platform-')) {
+    return parsed.origin;
+  }
+  let consolePrefix: string | undefined;
+  let environmentSuffix = '';
+  for (const candidate of CONSOLE_HOST_PREFIXES) {
+    if (label === candidate) {
+      consolePrefix = candidate;
+      break;
+    }
+    if (label.startsWith(`${candidate}-`)) {
+      consolePrefix = candidate;
+      environmentSuffix = label.slice(candidate.length);
+      break;
+    }
+  }
+  if (!consolePrefix) {
+    return parsed.origin;
+  }
+  const port = parsed.port ? `:${parsed.port}` : '';
+  return `${parsed.protocol}//platform${environmentSuffix}.${labels.slice(1).join('.')}${port}`;
+}
+/**
  * Landing path for a fresh authenticated session whose URL carries no
  * `redirect` target. It is the public portal home, never the operator
  * `/admin` console: `/admin` is permission-gated, so a newly registered

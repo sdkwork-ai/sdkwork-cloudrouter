@@ -66,4 +66,14 @@ describe("category import planning", () => {
     expect(planCategoryImport(deep, "appstore-categories").errors).toContain("depth-exceeded");
     expect(planCategoryImport(document, "scaffold-categories").errors).toContain("invalid-document");
   });
+
+  it("rejects App Store codes the create form itself would refuse", () => {
+    const plan = planCategoryImport({
+      ...document,
+      categories: [{ code: "AI Tools", name: "AI Tools", children: [] }],
+    }, "appstore-categories");
+
+    expect(plan.errors).toContain("invalid-category");
+    expect(plan.items).toHaveLength(0);
+  });
 });

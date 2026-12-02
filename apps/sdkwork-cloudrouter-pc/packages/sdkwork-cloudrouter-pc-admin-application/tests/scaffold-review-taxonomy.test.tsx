@@ -57,7 +57,15 @@ function createScaffoldService(): ApplicationScaffoldService {
   } as unknown as ApplicationScaffoldService;
 }
 
-function createAdminService(categories: readonly { id: string; categoryKey: string; displayName: string; sortOrder: number; status: "ACTIVE" | "DISABLED" }[] = []): ApplicationScaffoldAdminService {
+function createAdminService(categories: readonly {
+  id: string;
+  categoryKey: string;
+  displayName: string;
+  sortOrder: number;
+  status: "ACTIVE" | "DISABLED";
+  parentId?: string;
+  description?: string;
+}[] = []): ApplicationScaffoldAdminService {
   return {
     updateScaffold: vi.fn().mockResolvedValue(undefined),
     listCategories: vi.fn().mockResolvedValue(categories),
@@ -82,13 +90,14 @@ function ScaffoldHarness({ adminService, service }: { adminService: ApplicationS
   );
 }
 
-function CategoryHarness({ fallbackService, service }: {
+function CategoryHarness({ fallbackService, initialEntries, service }: {
   service: ApplicationScaffoldAdminService;
   fallbackService?: { listCategories(): Promise<readonly { id: string; categoryKey: string; displayName: string; sortOrder?: number; status?: string }[]> };
+  initialEntries?: string[];
 }) {
   const messages = useApplicationCatalogMessages();
   return (
-    <MemoryRouter>
+    <MemoryRouter {...(initialEntries ? { initialEntries } : {})}>
       <ApplicationScaffoldCategoryPanel
         canWrite
         {...(fallbackService ? { fallbackService: fallbackService as never } : {})}
@@ -137,6 +146,9 @@ describe("App Center scaffold review and taxonomy", () => {
     );
 
     expect(await screen.findByText("暂无分类，先新建一级分类。")).toBeTruthy();
+    const panel = document.querySelector('[data-app-center-panel="scaffold-categories"]');
+    expect(panel?.className).toContain("flex-1");
+    expect(panel?.className).toContain("min-h-0");
     fireEvent.click(screen.getByRole("button", { name: "新建一级分类" }));
     // Required fields carry the visual `*`, so the label text is matched loosely.
     fireEvent.change(screen.getByLabelText("分类标识", { exact: false }), {
@@ -145,6 +157,9 @@ describe("App Center scaffold review and taxonomy", () => {
     fireEvent.change(screen.getByLabelText("显示名称", { exact: false }), {
       target: { value: "效率工具" },
     });
+    // Create mode matches the application-category form: status is applied as
+    // ACTIVE implicitly and only editable once the category exists.
+    expect(screen.queryByLabelText("状态", { exact: false })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "保存分类" }));
 
     await waitFor(() => expect(adminService.createCategory).toHaveBeenCalledTimes(1));
@@ -154,6 +169,72 @@ describe("App Center scaffold review and taxonomy", () => {
         displayName: "效率工具",
       }),
     );
+  });
+
+  it("blocks deleting a category that still has children", async () => {
+    const adminService = createAdminService([
+      { id: "root", categoryKey: "root", displayName: "根分类", sortOrder: 10, status: "ACTIVE" },
+      { id: "child", categoryKey: "child", displayName: "子分类", parentId: "root", sortOrder: 10, status: "ACTIVE" },
+    ]);
+    render(
+      <SdkworkI18nProvider locale="zh-CN">
+        <CategoryHarness service={adminService} />
+      </SdkworkI18nProvider>,
+    );
+
+    expect(await screen.findByText("根分类")).toBeTruthy();
+    fireEvent.click(screen.getByText("根分类"));
+    expect(await screen.findByText("子分类")).toBeTruthy();
+    fireEvent.pointerDown(screen.getByRole("button", { name: /更多操作 根分类/u }), { button: 0 });
+    fireEvent.click(screen.getByRole("button", { name: /更多操作 根分类/u }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "删除" }));
+
+    expect(await screen.findByText("该分类包含子分类或仍被脚手架使用，无法删除。")).toBeTruthy();
+    expect(adminService.deleteCategory).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "删除" })).toBeNull();
+  });
+
+  it("deep-links a category by its stable key", async () => {
+    const adminService = createAdminService([
+      { id: "cat-productivity", categoryKey: "productivity", displayName: "效率工具", sortOrder: 10, status: "ACTIVE" },
+      { id: "cat-productivity-child", categoryKey: "productivity-tools", displayName: "效率子类", parentId: "cat-productivity", sortOrder: 10, status: "ACTIVE" },
+    ]);
+    render(
+      <SdkworkI18nProvider locale="zh-CN">
+        <CategoryHarness
+          initialEntries={["/admin/applications/scaffold-categories?category=productivity"]}
+          service={adminService}
+        />
+      </SdkworkI18nProvider>,
+    );
+
+    expect((await screen.findAllByText("效率工具")).length).toBeGreaterThan(0);
+    expect(await screen.findByText("效率子类")).toBeTruthy();
+  });
+
+  it("removes a leaf category locally without reloading the tree", async () => {
+    const adminService = createAdminService([
+      { id: "root", categoryKey: "root", displayName: "根分类", sortOrder: 10, status: "ACTIVE" },
+      { id: "child", categoryKey: "child", displayName: "子分类", parentId: "root", sortOrder: 10, status: "ACTIVE" },
+    ]);
+    render(
+      <SdkworkI18nProvider locale="zh-CN">
+        <CategoryHarness service={adminService} />
+      </SdkworkI18nProvider>,
+    );
+
+    expect(await screen.findByText("根分类")).toBeTruthy();
+    fireEvent.click(screen.getByText("根分类"));
+    expect(await screen.findByText("子分类")).toBeTruthy();
+    fireEvent.pointerDown(screen.getByRole("button", { name: /更多操作 子分类/u }), { button: 0 });
+    fireEvent.click(screen.getByRole("button", { name: /更多操作 子分类/u }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "删除" }));
+    fireEvent.click(await screen.findByRole("button", { name: "删除" }));
+
+    await waitFor(() => expect(screen.queryByText("子分类")).toBeNull());
+    expect(screen.getAllByText("根分类").length).toBeGreaterThan(0);
+    expect(adminService.deleteCategory).toHaveBeenCalledWith("child");
+    expect(adminService.listCategories).toHaveBeenCalledTimes(1);
   });
 
   it("falls back to the read-only app catalog when the backend is unavailable", async () => {

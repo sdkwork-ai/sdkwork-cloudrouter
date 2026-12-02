@@ -1,4 +1,4 @@
-import { CreditCard, ExternalLink, GitBranch, KeyRound, MessageCircle, RefreshCw, Settings2, Smartphone, Wrench } from "lucide-react";
+import { CreditCard, ExternalLink, GitBranch, History, KeyRound, MessageCircle, RefreshCw, Settings2, Smartphone, Wrench } from "lucide-react";
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@sdkwork/ui-pc-react";
 
 import type { ApplicationCatalogMessages } from "../i18n";
@@ -30,6 +30,7 @@ export function ApplicationRowActionsMenu({
   onCorrectKind,
   onDetail,
   onIntegration,
+  onReleases,
   onRetryIdentity,
   onSource,
 }: {
@@ -44,6 +45,8 @@ export function ApplicationRowActionsMenu({
   /** Open the deployment application's detail page; absent for non-deploy rows. */
   onDetail?: () => void;
   onIntegration: (kind: ApplicationIntegrationKind) => void;
+  /** Open this deploy application's release ledger drawer. */
+  onReleases?: (() => void) | undefined;
   onRetryIdentity: () => void;
   onSource: () => void;
 }) {
@@ -97,6 +100,15 @@ export function ApplicationRowActionsMenu({
             </DropdownMenuItem>
             <DropdownMenuSeparator />
           </>
+        ) : null}
+        {onReleases ? (
+          <DropdownMenuItem
+            data-deploy-app-releases="open"
+            onSelect={onReleases}
+          >
+            <History className="h-4 w-4" />
+            {messages.appUpdate.actions.releases}
+          </DropdownMenuItem>
         ) : null}
         {miniProgramFirst ? miniProgramItem : officialAccountItem}
         {miniProgramFirst ? officialAccountItem : miniProgramItem}

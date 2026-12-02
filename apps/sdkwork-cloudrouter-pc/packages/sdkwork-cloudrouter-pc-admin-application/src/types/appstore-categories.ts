@@ -50,10 +50,18 @@ export interface AppStoreCategoryPage {
 export interface AppStoreCategoryListInput {
   cursor?: string;
   pageSize?: number;
+  /** Operator cascade: load only the direct children of this category. */
+  parentId?: string;
+  /** Operator cascade: load only root categories. Ignored when `parentId` is set. */
+  rootOnly?: boolean;
 }
 
 export interface AppStoreCategoryCreateInput {
-  code: string;
+  /**
+   * Omit to let the backend derive a unique code from the display name; an
+   * explicitly supplied code is still honored (imports and advanced callers).
+   */
+  code?: string;
   parentId?: string;
   /** Derived from the parent when omitted. */
   level?: number;

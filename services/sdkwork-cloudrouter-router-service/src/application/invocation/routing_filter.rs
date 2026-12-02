@@ -28,6 +28,8 @@ pub struct RoutingFilterContext<'a> {
     pub requested_model: Option<&'a str>,
     /// 请求模型对应的 vendor code（一次提取；catalog key 已在规划阶段解析）
     pub requested_model_vendor_code: Option<String>,
+    /// 请求模型对应的 catalog key（规划阶段解析；provider-native 可能后补）
+    pub requested_model_catalog_key: Option<&'a str>,
     /// account_id -> 是否健康（请求级一次提取自共享路由）
     pub account_health: HashMap<i64, bool>,
 }
@@ -68,9 +70,13 @@ pub trait CandidateFilter: Send + Sync {
     ) -> FilterDecision;
 }
 
-/// 模型黑白名单门禁：候选所属分组或供应商禁止该模型（黑名单命中或白名单
-/// 未覆盖）时硬拒绝（ModelForbidden）。所有路由路径统一执行，黑名单优先
-/// 于白名单；供应商级与分组级任一命中即拒绝。
+/// 模型访问门禁：分组/供应商/账号三级黑白名单，以及分组支持范围。
+///
+/// - 分组级黑白名单与分组支持范围（`supported_vendors`/`supported_models`）是
+///   本次请求的固定作用域：命中禁止、或模型不在供应范围内，整单拒绝；
+/// - 供应商级/账号级黑白名单针对单个候选：命中只淘汰该候选，保留其余账号
+///   参与故障转移；全部候选都被淘汰时才返回禁止错误；
+/// - 黑名单优先于白名单；模型名按全部 wire 拼写匹配，避免别名绕过。
 pub struct ModelAccessFilter;
 
 impl CandidateFilter for ModelAccessFilter {
@@ -89,38 +95,51 @@ impl CandidateFilter for ModelAccessFilter {
         let vendor_code = ctx.requested_model_vendor_code.as_deref();
         // 黑白名单按全部拼写匹配：管理端按规范名配置，客户端却可能以
         // 冒号/OpenRouter wire 格式传同一模型——只按原始名匹配会让别名
-        // 拼写绕过黑名单（访问控制失效）或被白名单误拒。目录键未随上下文
-        // 传递，按归一化名唯一解析补全。
+        // 拼写绕过黑名单（访问控制失效）或被白名单误拒。catalog key 已在
+        // 规划阶段解析，直接复用，避免按请求名二次猜测。
         let spellings = crate::application::upstream_route_selector::model_access_spellings(
             ctx.catalog,
             requested_model,
-            None,
+            ctx.requested_model_catalog_key,
         );
-        for candidate in &candidates {
-            // 分组级黑白名单
+        let candidate_count = candidates.len();
+        let mut allowed: Vec<InvocationRouteCandidate> = Vec::with_capacity(candidate_count);
+        let mut dropped_rejection: Option<FilterRejection> = None;
+        for candidate in candidates {
+            // 分组级：分组是本次请求的固定作用域，命中即整单拒绝。
             if let Some(group_id) = candidate.account_group_id {
+                let group_code = candidate
+                    .account_group_code
+                    .clone()
+                    .unwrap_or_else(|| group_id.to_string());
                 if let Some(access) = ctx.catalog.account_group_model_access(group_id) {
                     if let Some(rule) = crate::application::upstream_route_selector::model_access_forbidden_reason_for_spellings(
                         vendor_code,
                         &spellings,
                         &access,
                     ) {
-                        let group_code = match candidate.account_group_code.as_deref() {
-                            Some(code) => code.to_owned(),
-                            None => group_id.to_string(),
-                        };
                         return FilterDecision::Reject(FilterRejection {
                             kind: FilterRejectionKind::ModelForbidden,
-                            message: model_access_forbidden_message(
-                                rule,
-                                requested_model,
-                                &group_code,
-                            ),
+                            message: model_access_forbidden_message(rule, requested_model, &group_code),
                         });
                     }
                 }
+                // 分组支持范围（供应声明）属于同一固定作用域：声明外的模型
+                // 不派发。放在黑白名单之后，禁止语义优先于“不经营”。
+                if let Some(message) = crate::application::upstream_route_selector::account_group_support_rejection(
+                    ctx.catalog,
+                    group_id,
+                    &group_code,
+                    requested_model,
+                    ctx.requested_model_catalog_key,
+                ) {
+                    return FilterDecision::Reject(FilterRejection {
+                        kind: FilterRejectionKind::ModelForbidden,
+                        message,
+                    });
+                }
             }
-            // 供应商级黑白名单（管理端配置与路由执行一致）
+            // 供应商级黑白名单：只淘汰该候选，保留其它供应商账号参与故障转移。
             if let Some(access) = ctx
                 .catalog
                 .supplier_model_access(candidate.supplier_code.trim())
@@ -141,14 +160,14 @@ impl CandidateFilter for ModelAccessFilter {
                             candidate.supplier_code
                         ),
                     };
-                    return FilterDecision::Reject(FilterRejection {
+                    dropped_rejection.get_or_insert(FilterRejection {
                         kind: FilterRejectionKind::ModelForbidden,
                         message,
                     });
+                    continue;
                 }
             }
-            // 账号级黑白名单（supplier 与 account 各自配置，任一命中即拒绝；
-            // 粒度：account > supplier > group）
+            // 账号级黑白名单：同样只淘汰该账号（粒度：account > supplier > group）。
             if let Some(access) = ctx.catalog.account_model_access(candidate.account_id) {
                 if let Some(rule) = model_access_forbidden_reason_lists(
                     vendor_code,
@@ -166,14 +185,22 @@ impl CandidateFilter for ModelAccessFilter {
                             candidate.account_id
                         ),
                     };
-                    return FilterDecision::Reject(FilterRejection {
+                    dropped_rejection.get_or_insert(FilterRejection {
                         kind: FilterRejectionKind::ModelForbidden,
                         message,
                     });
+                    continue;
                 }
             }
+            allowed.push(candidate);
         }
-        FilterDecision::Continue(candidates)
+        if allowed.is_empty() && candidate_count > 0 {
+            return FilterDecision::Reject(dropped_rejection.unwrap_or_else(|| FilterRejection {
+                kind: FilterRejectionKind::RouteUnavailable,
+                message: format!("no upstream account can serve model {requested_model}"),
+            }));
+        }
+        FilterDecision::Continue(allowed)
     }
 }
 
@@ -441,9 +468,23 @@ pub fn routing_filter_context<'a>(
     requested_model: Option<&'a str>,
     requested_model_catalog_key: Option<&'a str>,
 ) -> RoutingFilterContext<'a> {
-    let requested_model_vendor_code = requested_model_catalog_key
+    let mut requested_model_vendor_code = requested_model_catalog_key
         .and_then(|key| catalog.find_model(key))
         .map(|model| model.vendor_code);
+    // provider-native / API-resource 路径可能只在规划之后才补 catalog key；
+    // 这里再按请求名唯一解析一次，避免 vendor 缺失让黑白名单条目无法命中
+    // （黑名单被别名绕过，或白名单误拒全部）。
+    if requested_model_vendor_code.is_none() {
+        if let Some(requested) = requested_model {
+            let normalized = crate::domain::normalize_wire_model_id(requested);
+            let keys = catalog.model_catalog_keys_by_name(&normalized);
+            if keys.len() == 1 {
+                requested_model_vendor_code = catalog
+                    .find_model(&keys[0])
+                    .map(|model| model.vendor_code);
+            }
+        }
+    }
     let mut account_health = HashMap::new();
     for route in catalog.shared_upstream_account_routes().iter() {
         account_health.insert(route.account_id, route.is_account_healthy());
@@ -453,6 +494,7 @@ pub fn routing_filter_context<'a>(
         tenant_id,
         requested_model,
         requested_model_vendor_code,
+        requested_model_catalog_key,
         account_health,
     }
 }
@@ -503,6 +545,7 @@ mod tests {
             tenant_id: 10,
             requested_model: Some("gpt-4"),
             requested_model_vendor_code: None,
+            requested_model_catalog_key: None,
             account_health: HashMap::new(),
         }
     }
@@ -579,6 +622,136 @@ mod tests {
             .expect_err("model not in whitelist rejected");
         assert_eq!(rejection.kind, FilterRejectionKind::ModelForbidden);
         assert!(rejection.message.contains("model whitelist"));
+    }
+
+    #[test]
+    fn group_support_scope_rejects_undeclared_model() {
+        use crate::domain::{AccountGroupSupportScope, AiModel, SupportedModelEntry};
+        let mut catalog = test_catalog();
+        catalog.add_model(AiModel::new("gpt-4o", "GPT-4o", "openai", vec!["chat"]));
+        catalog.set_account_group_support_scope(
+            7,
+            AccountGroupSupportScope::new(
+                &[],
+                vec![SupportedModelEntry::new("openai", vec!["gpt-4".to_owned()])],
+            ),
+        );
+        let chain = RoutingFilterChain::new();
+        let mut context = ctx(&catalog);
+        context.requested_model = Some("gpt-4o");
+        context.requested_model_catalog_key = Some("openai/gpt-4o");
+        context.requested_model_vendor_code = Some("openai".to_owned());
+        let rejection = chain
+            .select_account(
+                &context,
+                vec![candidate(1, Some(7), InvocationRouteCandidateKind::Model)],
+            )
+            .expect_err("model outside the group support scope rejected");
+        assert_eq!(rejection.kind, FilterRejectionKind::ModelForbidden);
+        assert!(rejection.message.contains("not declared in account group"));
+    }
+
+    #[test]
+    fn group_support_scope_allows_declared_model() {
+        use crate::domain::{AccountGroupSupportScope, AiModel, SupportedModelEntry};
+        let mut catalog = test_catalog();
+        catalog.add_model(AiModel::new("gpt-4o", "GPT-4o", "openai", vec!["chat"]));
+        catalog.set_account_group_support_scope(
+            7,
+            AccountGroupSupportScope::new(
+                &[],
+                vec![SupportedModelEntry::new("openai", vec!["gpt-4o".to_owned()])],
+            ),
+        );
+        let chain = RoutingFilterChain::new();
+        let mut context = ctx(&catalog);
+        context.requested_model = Some("gpt-4o");
+        context.requested_model_catalog_key = Some("openai/gpt-4o");
+        context.requested_model_vendor_code = Some("openai".to_owned());
+        let selected = chain
+            .select_account(
+                &context,
+                vec![candidate(1, Some(7), InvocationRouteCandidateKind::Model)],
+            )
+            .expect("declared model routed");
+        assert_eq!(selected.account.account_id, 1);
+    }
+
+    #[test]
+    fn supplier_blacklist_drops_only_that_supplier_candidate() {
+        use crate::ports::{SupplierModelAccess, VendorModelListEntry};
+        let mut catalog = test_catalog();
+        catalog.set_supplier_model_access(SupplierModelAccess {
+            supplier_code: "openai".to_owned(),
+            blacklist: vec![VendorModelListEntry {
+                vendor_code: "openai".to_owned(),
+                models: vec!["gpt-4".to_owned()],
+            }],
+            whitelist: Vec::new(),
+        });
+        let mut blocked = candidate(1, None, InvocationRouteCandidateKind::Model);
+        let mut allowed = candidate(2, None, InvocationRouteCandidateKind::Model);
+        allowed.supplier_code = "anthropic".to_owned();
+        let chain = RoutingFilterChain::new();
+        let mut context = ctx(&catalog);
+        context.requested_model_vendor_code = Some("openai".to_owned());
+        let selected = chain
+            .select_account(&context, vec![blocked, allowed])
+            .expect("the supplier restriction only drops the forbidden candidate");
+        assert_eq!(selected.account.account_id, 2);
+        assert!(selected.failover_candidates.is_empty());
+    }
+
+    #[test]
+    fn account_whitelist_drops_only_that_account_candidate() {
+        use crate::ports::{AccountModelAccess, VendorModelListEntry};
+        let mut catalog = test_catalog();
+        catalog.set_account_model_access(AccountModelAccess {
+            account_id: 1,
+            blacklist: Vec::new(),
+            whitelist: vec![VendorModelListEntry {
+                vendor_code: "openai".to_owned(),
+                models: vec!["gpt-4o".to_owned()],
+            }],
+        });
+        let chain = RoutingFilterChain::new();
+        let mut context = ctx(&catalog);
+        context.requested_model_vendor_code = Some("openai".to_owned());
+        let selected = chain
+            .select_account(
+                &context,
+                vec![
+                    candidate(1, None, InvocationRouteCandidateKind::Model),
+                    candidate(2, None, InvocationRouteCandidateKind::Model),
+                ],
+            )
+            .expect("the account whitelist only drops the restricted account");
+        assert_eq!(selected.account.account_id, 2);
+    }
+
+    #[test]
+    fn supplier_blacklist_rejects_when_every_candidate_is_blocked() {
+        use crate::ports::{SupplierModelAccess, VendorModelListEntry};
+        let mut catalog = test_catalog();
+        catalog.set_supplier_model_access(SupplierModelAccess {
+            supplier_code: "openai".to_owned(),
+            blacklist: vec![VendorModelListEntry {
+                vendor_code: "openai".to_owned(),
+                models: Vec::new(),
+            }],
+            whitelist: Vec::new(),
+        });
+        let chain = RoutingFilterChain::new();
+        let mut context = ctx(&catalog);
+        context.requested_model_vendor_code = Some("openai".to_owned());
+        let rejection = chain
+            .select_account(
+                &context,
+                vec![candidate(1, None, InvocationRouteCandidateKind::Model)],
+            )
+            .expect_err("every candidate blocked");
+        assert_eq!(rejection.kind, FilterRejectionKind::ModelForbidden);
+        assert!(rejection.message.contains("model blacklist"));
     }
 
     #[test]

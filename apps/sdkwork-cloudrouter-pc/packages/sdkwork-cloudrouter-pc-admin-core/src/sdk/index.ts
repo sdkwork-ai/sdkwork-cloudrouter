@@ -171,30 +171,42 @@ export type {
 
 export type MediaResource = CloudRouterMediaResource;
 
-export type AdminAuthWechatOfficial = Record<string, unknown> & {
-  key: string;
+/**
+ * Scan-login association with one OAuth-managed WeChat official account.
+ *
+ * `accountId` references `iam_oauth_resource_account.id`; the label and AppID
+ * are display snapshots captured when the operator picked the account, so the
+ * console still renders a meaningful row if the catalog is not loaded.
+ */
+export type AdminAuthWechatOfficialAccount = Record<string, unknown> & {
+  accountId: string;
+  displayName: string;
   appId: string;
-  name: string;
   originalId?: string;
-  secretRef: string;
-  tokenRef: string;
-  aesKeyRef?: string;
-  url?: string;
-  enabled: boolean;
-  primary: boolean;
   scene?: string;
 };
 
-export type AdminAuthWechatMini = Record<string, unknown> & {
-  key: string;
+/** Scan-login association with one OAuth-managed WeChat mini program. */
+export type AdminAuthWechatMiniProgram = Record<string, unknown> & {
+  accountId: string;
+  displayName: string;
   appId: string;
-  name: string;
-  secretRef: string;
-  url?: string;
   path: string;
   env: 'release' | 'trial' | 'develop';
-  enabled: boolean;
-  primary: boolean;
+};
+
+/**
+ * Per-deployment QR login channel configuration.
+ *
+ * Each WeChat channel holds at most one association; `qrLoginType` on the
+ * settings selects which one is live. `webLoginOrigin` is the deployment origin
+ * the auth service composes the QR login URL from when the URL channel is
+ * active; the login path and its query are system-owned.
+ */
+export type AdminAuthWechatSettings = Record<string, unknown> & {
+  webLoginOrigin: string;
+  officialAccount: AdminAuthWechatOfficialAccount | null;
+  miniProgram: AdminAuthWechatMiniProgram | null;
 };
 
 export type AdminAuthVerificationPolicy = Record<string, unknown> & {
@@ -209,8 +221,5 @@ export type AdminAuthSettingsUpdateRequest = Omit<
   'verificationPolicy' | 'wechat'
 > & {
   verificationPolicy?: AdminAuthVerificationPolicy;
-  wechat?: Record<string, unknown> & {
-    mini: AdminAuthWechatMini[];
-    official: AdminAuthWechatOfficial[];
-  };
+  wechat?: AdminAuthWechatSettings;
 };

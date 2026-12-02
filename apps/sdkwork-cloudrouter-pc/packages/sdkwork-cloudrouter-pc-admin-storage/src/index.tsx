@@ -230,6 +230,34 @@ function DriveLanguageBridge({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * One-line heading for every storage-center section.
+ *
+ * The pages used to spend two stacked blocks on orientation — a title line,
+ * then a wrapped description — and several embedded pages added a third strip
+ * carrying a single refresh button. Operators come here to read a table, so
+ * the title and its explanation share one line and the explanation truncates
+ * (full text stays in `title`) instead of pushing the data down the viewport.
+ */
+function StorageSectionHeading({ title, description }: { title: string; description?: string }) {
+  return (
+    <header className="flex shrink-0 items-center gap-2 px-1">
+      <h1 className="shrink-0 text-sm font-semibold text-slate-900 dark:text-white">{title}</h1>
+      {description ? (
+        <>
+          <span aria-hidden="true" className="h-3.5 w-px shrink-0 bg-slate-200 dark:bg-white/15" />
+          <p
+            className="min-w-0 flex-1 truncate text-xs text-slate-500 dark:text-slate-400"
+            title={description}
+          >
+            {description}
+          </p>
+        </>
+      ) : null}
+    </header>
+  );
+}
+
 function StorageAdminSections({ sectionId, onSectionChange }: StorageAdminProps = {}) {
   const { t } = useTranslation();
   const activeSectionId = resolveStorageSectionId(sectionId);
@@ -667,11 +695,15 @@ function StorageAdminSections({ sectionId, onSectionChange }: StorageAdminProps 
           'Which provider and bucket serve each business. Resolution order is space, then space type (personal, team, knowledge base, AI, git, deployment, app upload, IM, RTC, notary, website), then the tenant default.',
         );
     return (
-      <div className="flex h-full min-h-0 flex-col gap-3">
-        <header className="shrink-0 px-1">
-          <h1 className="text-lg font-semibold text-slate-900 dark:text-white">{title}</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{description}</p>
-        </header>
+      <div className="flex h-full min-h-0 flex-col gap-2">
+        {/*
+          The overview page is also a standalone drive page and renders its own
+          one-line title row; printing the host heading above it duplicated the
+          same words and cost an extra row.
+        */}
+        {activeSectionId === 'overview' ? null : (
+          <StorageSectionHeading description={description} title={title} />
+        )}
         <div className="min-h-0 flex-1 overflow-hidden">
           {activeSectionId === 'overview' ? (
             <StorageOverviewAdminPage
@@ -704,18 +736,27 @@ function StorageAdminSections({ sectionId, onSectionChange }: StorageAdminProps 
    */
   if (activeSectionId === 'buckets') {
     /**
-     * No page-level header: the storage providers section renders its whole
-     * surface as one card inside the admin content viewport, and bucket
-     * management must share that same page background. The section title is
-     * already carried by the storage navigation, exactly as it is for
-     * providers.
+     * The card owns the whole surface, so the host only contributes the same
+     * single heading line every other section shows — bucket management used to
+     * be the one storage page with no title at all.
      */
     return (
-      <BucketManagerSection
-        service={getStorageProviderAdminService()}
-        initialProviderId={bucketProviderId}
-        onManageProviders={onSectionChange ? () => onSectionChange('providers') : undefined}
-      />
+      <div className="flex h-full min-h-0 flex-col gap-2">
+        <StorageSectionHeading
+          description={t(
+            'admin.storage.bucketsAdmin.desc',
+            'Buckets visible to the selected provider account. The tenant default provider is selected first; one-click initialization creates the configured bucket and the business routing plane.',
+          )}
+          title={t('admin.storage.bucketsAdmin.title', 'Bucket Management')}
+        />
+        <div className="min-h-0 flex-1 overflow-hidden">
+          <BucketManagerSection
+            service={getStorageProviderAdminService()}
+            initialProviderId={bucketProviderId}
+            onManageProviders={onSectionChange ? () => onSectionChange('providers') : undefined}
+          />
+        </div>
+      </div>
     );
   }
 
@@ -729,19 +770,15 @@ function StorageAdminSections({ sectionId, onSectionChange }: StorageAdminProps 
      */
     const isSpaces = activeSectionId === 'spaces';
     return (
-      <div className="flex h-full min-h-0 flex-col gap-3">
-        <header className="shrink-0 px-1">
-          <h1 className="text-lg font-semibold text-slate-900 dark:text-white">
-            {isSpaces
-              ? t('admin.storage.spaces.title', 'Space Management')
-              : t('admin.storage.files.title', 'File Management')}
-          </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            {isSpaces
-              ? t('admin.storage.spaces.desc', 'Tenant-scoped Drive spaces, ownership, and lifecycle state. Open a space to inspect its files.')
-              : t('admin.storage.files.desc', 'Tenant-scoped Drive files with server-side filters, metadata, ownership, and lifecycle state.')}
-          </p>
-        </header>
+      <div className="flex h-full min-h-0 flex-col gap-2">
+        <StorageSectionHeading
+          description={isSpaces
+            ? t('admin.storage.spaces.desc', 'Tenant-scoped Drive spaces, ownership, and lifecycle state. Open a space to inspect its files.')
+            : t('admin.storage.files.desc', 'Tenant-scoped Drive files with server-side filters, metadata, ownership, and lifecycle state.')}
+          title={isSpaces
+            ? t('admin.storage.spaces.title', 'Space Management')
+            : t('admin.storage.files.title', 'File Management')}
+        />
         <div className="min-h-0 flex-1 overflow-hidden">
           {isSpaces ? (
             <SpacesAdminPage
@@ -768,7 +805,18 @@ function StorageAdminSections({ sectionId, onSectionChange }: StorageAdminProps 
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3">
+    <div className="flex h-full min-h-0 flex-col gap-2">
+      {/*
+        The generic sections (providers, logical scope defaults, quotas, usage,
+        reconciliation, garbage collection) are rendered by `AdminResourceCenter`
+        with `showSectionNavigation={false}`, which means it prints no title at
+        all. The one-line heading is what tells the operator which of the six
+        surfaces they are looking at.
+      */}
+      <StorageSectionHeading
+        description={sections.find((section) => section.id === activeSectionId)?.description}
+        title={sections.find((section) => section.id === activeSectionId)?.title ?? ''}
+      />
       <div className="min-h-0 flex-1">
         <AdminResourceCenter
           activeSectionId={activeSectionId}

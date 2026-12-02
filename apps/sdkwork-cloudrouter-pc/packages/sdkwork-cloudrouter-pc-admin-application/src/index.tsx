@@ -69,6 +69,101 @@ export {
   DownloadManagementPage,
   DOWNLOAD_MANAGEMENT_ROUTE,
 } from "./pages/DownloadManagementPage";
+export { ApplicationUpdateDialog } from "./components/ApplicationUpdateDialog";
+export type { AppUpdateDialogApp } from "./components/ApplicationUpdateDialog";
+export { ApplicationUpdateReleasesDrawer } from "./components/ApplicationUpdateReleasesDrawer";
+export type { AppUpdateReleaseDrawerApp } from "./components/ApplicationUpdateReleasesDrawer";
+export {
+  AppUpdateDeleteTargetDialog,
+  AppUpdatePublishDialog,
+  AppUpdateRollbackDialog,
+  AppUpdateRolloutDialog,
+  AppUpdateTargetDialog,
+} from "./components/ApplicationUpdateDialogs";
+export {
+  appUpdateErrorText,
+  buildPublishBody,
+  buildRolloutBody,
+  buildTargetBody,
+  classifyAppUpdateError,
+  createAppUpdateService,
+  emptyPublishDraft,
+  emptyTargetDraft,
+  getAppUpdateService,
+  isAppUpdateForbidden,
+  isAppUpdateUnavailable,
+  isSafeUpdateHref,
+  listTargetArchitectures,
+  listUpdatePlatformsIncludingMandatory,
+  mapReleasePage as mapAppUpdateReleasePage,
+  mapSummary as mapAppUpdateSummary,
+  mapTarget as mapAppUpdateTarget,
+  mapTargetPage as mapAppUpdateTargetPage,
+  mergeReleasePages,
+  normalizeUpdateHref,
+  resetAppUpdateService,
+  rolloutDraftFrom,
+  targetDraftFrom,
+  validatePublishDraft,
+  validateRolloutDraft,
+  validateTargetDraft,
+  AppUpdateServiceError,
+} from "./services/app-update-target";
+export type {
+  AppUpdateErrorKind,
+  AppUpdateService,
+  AppUpdateTransport,
+} from "./services/app-update-target";
+export {
+  APP_UPDATE_ARCHITECTURES,
+  APP_UPDATE_CHANNELS,
+  APP_UPDATE_DELIVERY_KINDS,
+  APP_UPDATE_MANDATORY_PLATFORMS,
+  APP_UPDATE_PLATFORM_DEFINITIONS,
+  APP_UPDATE_PLATFORMS,
+  APP_UPDATE_PROVIDERS,
+  APP_UPDATE_RELEASE_STATUSES,
+  APP_UPDATE_ROLLOUT_STATES,
+  APP_UPDATE_STANDARDS,
+  APP_UPDATE_SURFACE_DEFINITIONS,
+  APP_UPDATE_SURFACES,
+  appUpdateArchitecturesFor,
+  appUpdateDefaultArchitecture,
+  appUpdateDefaultDeliveryKind,
+  appUpdateDeliveryKindsFor,
+  appUpdateStandardsFor,
+  appUpdateTargetKey,
+  isAppUpdateMandatoryPlatform,
+  isAppUpdateStandardCompatible,
+  isAppUpdateTargetUnpublished,
+  resolveAppUpdateSurface,
+} from "./types/app-update-target";
+export type {
+  AppUpdateAppSummary,
+  AppUpdateArchitecture,
+  AppUpdateChannel,
+  AppUpdateDeliveryKind,
+  AppUpdateIssue,
+  AppUpdateIssueCode,
+  AppUpdatePageInfo,
+  AppUpdatePlatform,
+  AppUpdatePlatformDefinition,
+  AppUpdatePlatformSummary,
+  AppUpdateProvider,
+  AppUpdatePublishDraft,
+  AppUpdateReleasePage,
+  AppUpdateReleaseRecord,
+  AppUpdateReleaseStatus,
+  AppUpdateRolloutDraft,
+  AppUpdateRolloutState,
+  AppUpdateStandard,
+  AppUpdateSurface,
+  AppUpdateSurfaceDefinition,
+  AppUpdateTargetDraft,
+  AppUpdateTargetPage,
+  AppUpdateTargetRecord,
+} from "./types/app-update-target";
+export type { AppUpdateMessages } from "./types/app-update-target-messages";
 export {
   buildCatalogBody,
   buildCardBody,
@@ -222,8 +317,8 @@ export type {
   ApplicationGroupLoader,
   ApplicationGroupState,
   ApplicationRecord,
+  DeployAppCategoryId,
   DeployAppKind,
-  DeployAppKindTabId,
   DeployAppListFilter,
   DeployAppListQuery,
   DeployKindMessageKey,
@@ -235,13 +330,13 @@ export type {
 export {
   DEFAULT_DEPLOY_APP_LIST_FILTER,
   DEFAULT_DEPLOY_APP_PAGE_SIZE,
+  DEPLOY_APP_CATEGORIES,
   DEPLOY_APP_KIND_MESSAGE_KEYS,
-  DEPLOY_APP_KIND_TABS,
   DEPLOY_APP_PAGE_SIZE_OPTIONS,
   DEPLOY_FILTER_PARAMS,
   DEPLOY_OWNERSHIP_FILTERS,
+  deployAppKindCategory,
   deployAppKindMessageKey,
-  deployAppKindTab,
   deployOwnershipMessageKey,
   hasActiveDeployAppListFilter,
   isDeployAppListQueryInvalid,
@@ -249,16 +344,17 @@ export {
   normalizeDeployOrganizationId,
   normalizeDeployOwnershipScope,
   parseDeployAppListFilter,
+  resolveDeployAppCategory,
   resolveDeployAppPagination,
   toDeployAppListQuery,
   writeDeployAppListFilter,
 } from "./services/deploy-application-filter";
 export type { DeployAppPagination } from "./services/deploy-application-filter";
 export {
-  DeployApplicationFilters,
+  DeployApplicationCategoryRail,
   DeployApplicationHeaderFilters,
-} from "./components/DeployApplicationFilters";
-export type { DeployOrganizationLookup } from "./components/DeployApplicationFilters";
+} from "./components/DeployApplicationCategoryRail";
+export type { DeployOrganizationLookup } from "./components/DeployApplicationCategoryRail";
 export { DEPLOY_APP_KINDS, DEPLOY_OWNERSHIP_SCOPES } from "./types/application-catalog";
 export { AppModerationPanel } from "./components/AppModerationPanel";
 export { AppModerationDecisionDrawer } from "./components/AppModerationDecisionDrawer";
@@ -370,6 +466,7 @@ export {
   getAppStoreCategoryService,
   isAppStoreCategoryConflict,
   isAppStoreCategoryForbidden,
+  isAppStoreCategoryNotFound,
   isAppStoreCategoryUnavailable,
   mapCategory,
   mapCategoryPage,

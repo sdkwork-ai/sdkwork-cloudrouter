@@ -20,6 +20,7 @@ export const upstreamAccountEnUsMessages = {
   'admin.upstream.account.groups.empty': 'No account groups',
   'admin.upstream.account.groups.groupEmpty': 'This group has no accounts',
   'admin.upstream.account.groups.ungroupedEmpty': 'No ungrouped accounts',
+  'admin.upstream.account.groups.truncated': 'Showing {{shown}} of {{total}} groups; filters cover loaded groups only',
   'admin.upstream.account.actions.credentials': 'Credentials',
   'admin.upstream.account.actions.enable': 'Enable',
   'admin.upstream.account.actions.disable': 'Disable',

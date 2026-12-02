@@ -136,7 +136,7 @@ describe("application management page", () => {
     expect(loaders.deploy).toHaveBeenCalledWith(
       expect.objectContaining({ tenantId: "tenant-1" }),
       expect.objectContaining({
-        deploy: expect.objectContaining({ kindTab: "all", ownership: "all" }),
+        deploy: expect.objectContaining({ category: "all", ownership: "all" }),
       }),
     );
     // The IAM view is retired: an installation is reviewed through the
@@ -277,12 +277,14 @@ describe("application management page", () => {
     await screen.findAllByText("Storefront");
     const actions = document.querySelector("[data-application-row-actions]");
     expect(actions).not.toBeNull();
-    // The deploy ledger is a first-class row command next to the configuration
-    // trigger; both stay on the same line so the name column keeps its width.
+    // The deploy ledger and the update & distribution workbench are first-class
+    // row commands next to the configuration trigger; all of them stay on one
+    // line so the name column keeps its width.
     const buttons = within(actions as HTMLElement).getAllByRole("button");
-    expect(buttons).toHaveLength(2);
+    expect(buttons).toHaveLength(3);
     expect(buttons[0]?.textContent?.trim()).toBe("部署历史");
-    expect(buttons[1]?.textContent?.trim()).toBe("应用配置");
+    expect(buttons[1]?.textContent?.trim()).toBe("更新");
+    expect(buttons[2]?.textContent?.trim()).toBe("应用配置");
     expect((actions as HTMLElement).className).toContain("flex");
     expect((actions as HTMLElement).className).not.toContain("flex-wrap");
   });

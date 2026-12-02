@@ -105,14 +105,14 @@ function locationSearch(): string {
 }
 
 describe("deploy application filters", () => {
-  it("queries the deploy group with the all filter and shows every kind tab", async () => {
+  it("queries the deploy group with the all category and shows the left category rail", async () => {
     const loaders = createLoaders();
     renderPage({ loaders });
 
     await screen.findByText("WeChat Storefront");
-    expect(lastDeployFilter(loaders)).toEqual({ kindTab: "all", ownership: "all" });
+    expect(lastDeployFilter(loaders)).toEqual({ category: "all", ownership: "all" });
     expect(locationSearch()).toBe("");
-    for (const label of ["全部", "H5", "PC 应用", "小程序", "Flutter", "iOS", "安卓", "HarmonyOS", "桌面应用", "API 服务", "传统 Web"]) {
+    for (const label of ["全部", "桌面应用", "移动端应用", "小程序", "Web 应用", "API 服务"]) {
       expect(screen.getAllByRole("tab", { name: label }).length).toBeGreaterThan(0);
     }
   });
@@ -124,18 +124,19 @@ describe("deploy application filters", () => {
     await screen.findByText("WeChat Storefront");
     fireEvent.mouseDown(screen.getByRole("tab", { name: "小程序" }));
 
-    await waitFor(() => expect(lastDeployFilter(loaders)).toMatchObject({ kindTab: "miniProgram" }));
+    await waitFor(() => expect(lastDeployFilter(loaders)).toMatchObject({ category: "miniProgram" }));
     expect(screen.getByRole("tab", { name: "小程序" }).getAttribute("aria-selected")).toBe("true");
     expect(locationSearch()).toContain("kind=miniProgram");
   });
 
-  it("restores a shared link's kind and ownership filter and re-queries", async () => {
+  it("restores a shared link's category and ownership filter and re-queries", async () => {
     const loaders = createLoaders();
     renderPage({ initialEntries: ["/admin/applications/deploy?kind=ios&scope=USER"], loaders });
 
     await screen.findByText("WeChat Storefront");
-    expect(lastDeployFilter(loaders)).toEqual({ kindTab: "ios", ownership: "USER" });
-    expect(screen.getByRole("tab", { name: "iOS" }).getAttribute("aria-selected")).toBe("true");
+    // A retired single-kind link opens its category.
+    expect(lastDeployFilter(loaders)).toEqual({ category: "mobile", ownership: "USER" });
+    expect(screen.getByRole("tab", { name: "移动端应用" }).getAttribute("aria-selected")).toBe("true");
     expect((screen.getByLabelText("归属") as HTMLSelectElement).value).toBe("USER");
   });
 
@@ -155,7 +156,7 @@ describe("deploy application filters", () => {
     fireEvent.change(organizationSelect, { target: { value: "42" } });
 
     await waitFor(() => expect(lastDeployFilter(loaders)).toMatchObject({
-      kindTab: "all",
+      category: "all",
       organizationId: "42",
       ownership: "ORGANIZATION",
     }));
@@ -198,7 +199,7 @@ describe("deploy application filters", () => {
     await screen.findByText("WeChat Storefront");
     fireEvent.change(screen.getByLabelText("归属"), { target: { value: "USER" } });
 
-    await waitFor(() => expect(lastDeployFilter(loaders)).toEqual({ kindTab: "all", ownership: "USER" }));
+    await waitFor(() => expect(lastDeployFilter(loaders)).toEqual({ category: "all", ownership: "USER" }));
     expect(locationSearch()).toContain("scope=USER");
     expect(locationSearch()).not.toContain("org=");
   });
@@ -210,7 +211,7 @@ describe("deploy application filters", () => {
     await screen.findByText("WeChat Storefront");
     fireEvent.click(screen.getByRole("button", { name: "清除筛选" }));
 
-    await waitFor(() => expect(lastDeployFilter(loaders)).toEqual({ kindTab: "all", ownership: "all" }));
+    await waitFor(() => expect(lastDeployFilter(loaders)).toEqual({ category: "all", ownership: "all" }));
     expect(locationSearch()).toBe("");
     expect(screen.getByRole("tab", { name: "全部" }).getAttribute("aria-selected")).toBe("true");
   });
@@ -221,7 +222,7 @@ describe("deploy application filters", () => {
     renderPage({ loaders });
 
     await screen.findByText("暂无应用");
-    fireEvent.mouseDown(screen.getByRole("tab", { name: "iOS" }));
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "移动端应用" }));
 
     await screen.findByText("没有匹配的应用");
     expect(screen.getByText(/当前筛选条件下没有匹配的应用/)).toBeTruthy();
@@ -249,7 +250,7 @@ describe("deploy application filters", () => {
     // The drill-down already fixes the organization, so only kind tabs remain.
     expect(screen.queryByLabelText("归属")).toBeNull();
     expect(screen.getAllByRole("tab").length).toBeGreaterThan(0);
-    expect(lastDeployFilter(loaders)).toEqual({ kindTab: "all", ownership: "all" });
+    expect(lastDeployFilter(loaders)).toEqual({ category: "all", ownership: "all" });
   });
 
   it("renders the row's endpoint kind and ownership badges with the organization id", async () => {

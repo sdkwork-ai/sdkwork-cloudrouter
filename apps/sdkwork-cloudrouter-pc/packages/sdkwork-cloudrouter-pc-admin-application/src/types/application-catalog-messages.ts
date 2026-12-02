@@ -1,10 +1,12 @@
 import type {
+  DeployAppCategoryId,
   DeployAppKind,
-  DeployAppKindTabId,
+  DeployKindMessageKey,
   DeployOwnershipMessageKey,
 } from "./application-catalog";
 import type { DeploymentHistoryMessages } from "./deployment-history-messages";
 import type { DownloadCatalogMessages } from "./download-catalog-messages";
+import type { AppUpdateMessages } from "./app-update-target-messages";
 import type {
   DeployAppSourceIssueCode,
   DeployAppSourceReadinessReason,
@@ -45,6 +47,7 @@ export interface ApplicationCatalogMessages {
       deactivate: string;
       delete: string;
       edit: string;
+      error: string;
     };
     columns: {
       actions: string;
@@ -97,6 +100,7 @@ export interface ApplicationCatalogMessages {
       blockedChildren: string;
       cancel: string;
       confirm: string;
+      conflict: string;
       deleting: string;
       description: string;
       error: string;
@@ -113,6 +117,7 @@ export interface ApplicationCatalogMessages {
       cancel: string;
       close: string;
       code: string;
+      codeAutoHint: string;
       codeHint: string;
       codeImmutable: string;
       codePlaceholder: string;
@@ -162,6 +167,7 @@ export interface ApplicationCatalogMessages {
     loadingMore: string;
     navDescription: string;
     navLabel: string;
+    notFound: string;
     refresh: string;
     retry: string;
     rootParent: string;
@@ -195,12 +201,14 @@ export interface ApplicationCatalogMessages {
   /** Deploy list filters: endpoint kind tabs, ownership, and their states. */
   deployFilters: {
     allOrganizations: string;
+    /** Left-rail category labels (all / desktop / mobile / mini program / web / API). */
+    categories: Record<DeployAppCategoryId, string>;
     clear: string;
     emptyDescription: string;
     emptyTitle: string;
     invalidQuery: string;
     kindLabel: string;
-    kinds: Record<DeployAppKindTabId, string>;
+    kinds: Record<DeployKindMessageKey, string>;
     organizationHint: string;
     organizationIdTemplate: string;
     organizationInvalid: string;
@@ -226,6 +234,13 @@ export interface ApplicationCatalogMessages {
   deploymentHistory: DeploymentHistoryMessages;
   /** Update & download management copy. */
   downloadCatalog: DownloadCatalogMessages;
+  /**
+   * Application update & distribution workbench copy.
+   *
+   * Owns the per-application update dialog opened from a deploy row's update
+   * command: its platform matrix, release ledger and coverage copy.
+   */
+  appUpdate: AppUpdateMessages;
   emptyDescription: string;
   emptyTitle: string;
   groups: {

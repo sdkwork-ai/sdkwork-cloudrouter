@@ -34,6 +34,54 @@ export async function fetchUpstreamResourceCatalog(): Promise<UpstreamResourceCa
   return getCloudRouterBackendSdkClient().ai.upstreamResourceCatalog.retrieve();
 }
 
+type BackendPricingService = ReturnType<typeof getCloudRouterBackendSdkClient>['pricing'];
+export type OfficialPricingRateItem = Awaited<ReturnType<BackendPricingService['officialRates']['list']>>['items'][number];
+export type PriceSettingResolution = Awaited<ReturnType<BackendPricingService['priceSettings']['retrieve']>>;
+
+/**
+ * 官方价目（模型/计量/峰谷变体）分页读取。
+ *
+ * 分组计费测试与「运行中的模型」价格展示都需要官方基准价；这里只暴露只读查询，
+ * 不绕过生成 SDK 的定价服务。
+ */
+export async function listOfficialPricingRates(params?: Parameters<BackendPricingService['officialRates']['list']>[0]) {
+  return getCloudRouterBackendSdkClient().pricing.officialRates.list(params);
+}
+
+/** 按官方费率锚点 + 时间解析生效客户单价（与运行时同一套规则选择器）。 */
+export async function resolvePricingPriceSetting(
+  params: Parameters<BackendPricingService['priceSettings']['retrieve']>[0],
+): Promise<PriceSettingResolution> {
+  return getCloudRouterBackendSdkClient().pricing.priceSettings.retrieve(params);
+}
+
+/**
+ * Token Bank 算力积分换算配置。
+ *
+ * 后端只暴露基准币种积分单价与各币种汇率；这里做防御性归一化，
+ * 配置缺失（未初始化、字段为空）返回 null，由计费测试显示“未配置”，
+ * 而不是把积分伪装成 0。
+ */
+export async function fetchTokenBankPointsSettings() {
+  const raw = await getCloudRouterBackendSdkClient().recharges.settings.retrieve();
+  const record = raw as unknown as Record<string, unknown>;
+  const basePointsPerCny = typeof record.basePointsPerCny === 'string' ? record.basePointsPerCny.trim() : '';
+  if (!basePointsPerCny) return null;
+  const baseCurrencyCode = typeof record.baseCurrencyCode === 'string' && record.baseCurrencyCode.trim()
+    ? record.baseCurrencyCode.trim().toUpperCase()
+    : 'CNY';
+  const currencyToCnyRates: Record<string, string> = {};
+  const rawRates = record.currencyToCnyRates;
+  if (rawRates && typeof rawRates === 'object') {
+    for (const [currency, rate] of Object.entries(rawRates as Record<string, unknown>)) {
+      if (typeof rate === 'string' && rate.trim()) {
+        currencyToCnyRates[currency.trim().toUpperCase()] = rate.trim();
+      }
+    }
+  }
+  return { baseCurrencyCode, basePointsPerCny, currencyToCnyRates };
+}
+
 export async function listUpstreamSuppliers(query: AiUpstreamSuppliersListParams = {}) {
   return getCloudRouterBackendSdkClient().ai.upstreamSuppliers.list(query);
 }
