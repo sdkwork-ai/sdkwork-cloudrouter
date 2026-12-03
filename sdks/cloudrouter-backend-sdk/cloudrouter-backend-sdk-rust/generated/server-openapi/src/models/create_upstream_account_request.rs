@@ -47,6 +47,11 @@ pub struct CreateUpstreamAccountRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub external_account_id: Option<String>,
 
+    /// Mock enabled field on create upstream account request.
+    #[serde(rename = "mockEnabled")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mock_enabled: Option<bool>,
+
     /// Preferred endpoint id field on create upstream account request.
     #[serde(rename = "preferredEndpointId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]

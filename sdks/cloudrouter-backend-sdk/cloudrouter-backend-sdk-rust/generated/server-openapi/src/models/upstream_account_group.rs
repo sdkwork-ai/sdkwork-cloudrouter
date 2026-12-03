@@ -5,10 +5,6 @@ use crate::models::{UpstreamAccountGroupModelListEntry};
 /// Upstream account group schema exposed by Cloud Router.
 #[derive(Serialize, Deserialize, Debug, Clone, Default)]
 pub struct UpstreamAccountGroup {
-    /// Cost multiplier field on upstream account group.
-    #[serde(rename = "costMultiplier")]
-    pub cost_multiplier: String,
-
     /// Description field on upstream account group.
     pub description: String,
 
@@ -71,21 +67,16 @@ pub struct UpstreamAccountGroup {
     /// Status field on upstream account group.
     pub status: i64,
 
+    /// Per-vendor model lists this group declares it serves. An entry with an empty models array means every model of that vendor.
+    #[serde(rename = "supportedModels")]
+    pub supported_models: Vec<UpstreamAccountGroupModelListEntry>,
+
+    /// Vendor codes this group declares it serves, lowercase and deduplicated. Empty means the group is not vendor-constrained.
+    #[serde(rename = "supportedVendors")]
+    pub supported_vendors: Vec<String>,
+
     /// Tags field on upstream account group.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub tags: Option<Vec<String>>,
-
-    /// Updated at field on upstream account group.
-    #[serde(rename = "updatedAt")]
-    pub updated_at: String,
-
-    /// Uuid field on upstream account group.
-    pub uuid: String,
-
-    /// Vendor code field on upstream account group.
-    #[serde(rename = "vendorCode")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub vendor_code: Option<String>,
+    pub tags: Vec<String>,
 
     /// Version field on upstream account group.
     pub version: String,

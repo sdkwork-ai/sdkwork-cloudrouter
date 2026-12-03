@@ -7,11 +7,6 @@ pub struct UpstreamAccountGroupMemberInput {
     #[serde(rename = "accountId")]
     pub account_id: String,
 
-    /// Cost multiplier override field on upstream account group member input.
-    #[serde(rename = "costMultiplierOverride")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub cost_multiplier_override: Option<String>,
-
     /// Enabled field on upstream account group member input.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enabled: Option<bool>,

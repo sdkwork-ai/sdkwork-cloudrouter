@@ -3,11 +3,6 @@ use serde::{Deserialize, Serialize};
 /// Update upstream account group request schema exposed by Cloud Router.
 #[derive(Serialize, Deserialize, Debug, Clone, Default)]
 pub struct UpdateUpstreamAccountGroupRequest {
-    /// Cost multiplier field on update upstream account group request.
-    #[serde(rename = "costMultiplier")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub cost_multiplier: Option<String>,
-
     /// Description field on update upstream account group request.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
@@ -68,12 +63,17 @@ pub struct UpdateUpstreamAccountGroupRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub status: Option<i64>,
 
+    /// Per-vendor model lists this group declares it serves. An entry with an empty models array means every model of that vendor.
+    #[serde(rename = "supportedModels")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub supported_models: Option<Vec<serde_json::Value>>,
+
+    /// Vendor codes this group declares it serves, lowercase and deduplicated. Empty means the group is not vendor-constrained.
+    #[serde(rename = "supportedVendors")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub supported_vendors: Option<Vec<String>>,
+
     /// Tags field on update upstream account group request.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tags: Option<Vec<String>>,
-
-    /// Vendor code field on update upstream account group request.
-    #[serde(rename = "vendorCode")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub vendor_code: Option<String>,
 }

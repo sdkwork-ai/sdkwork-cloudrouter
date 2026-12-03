@@ -3,7 +3,7 @@ use std::sync::Arc;
 use crate::api::paths::backend_path;
 use crate::api::paths::append_query_string;
 use crate::http::{SdkworkError, SdkworkHttpClient};
-use crate::models::{AdminAnalyticsOverview, AdminAuthSettingsResponse, AdminAuthSettingsUpdateRequest, AdminCorsSettingsResponse, AdminCorsSettingsUpdateRequest, AdminDashboardOverview, AdminFirewallRuleCreateRequest, AdminIpLimitCreateRequest, AdminModelLimitCreateRequest, AdminRecordPage, AdminRecordSummary, AdminRuntimeRegionSettingsResponse, AdminRuntimeRegionSettingsUpdateRequest, AdminServiceNodeCreateRequest, AdminServiceNodeItem, AdminServiceNodePage, AdminServiceNodeStatusUpdateRequest, AdminServiceNodeUpdateRequest, AdminSiteSettingsResponse, AdminSiteSettingsUpdateRequest, AdminTokenLimitCreateRequest, CacheNamespaceKeyPage, CacheOperationOutcome, CacheOverview, ChainPolicyInput, FirewallRuleItem, FirewallRulePage, InstallationStatusResponse, IpLimitRuleItem, IpLimitRulePage, ModelLimitRuleItem, ModelLimitRulePage, MonitorAlertPage, MonitorNodePage, MonitorPerformancePage, TokenLimitRuleItem, TokenLimitRulePage};
+use crate::models::{AdminAnalyticsOverview, AdminAuthSettingsResponse, AdminAuthSettingsUpdateRequest, AdminDashboardOverview, AdminFirewallRuleCreateRequest, AdminIpLimitCreateRequest, AdminModelLimitCreateRequest, AdminRecordPage, AdminRecordSummary, AdminRuntimeRegionSettingsResponse, AdminRuntimeRegionSettingsUpdateRequest, AdminServiceNodeCreateRequest, AdminServiceNodeItem, AdminServiceNodePage, AdminServiceNodeStatusUpdateRequest, AdminServiceNodeUpdateRequest, AdminSiteSettingsResponse, AdminSiteSettingsUpdateRequest, AdminTokenLimitCreateRequest, CacheNamespaceKeyPage, CacheOperationOutcome, CacheOverview, ChainPolicyInput, FirewallRuleItem, FirewallRulePage, InstallationStatusResponse, IpLimitRuleItem, IpLimitRulePage, ModelLimitRuleItem, ModelLimitRulePage, MonitorAlertPage, MonitorNodePage, MonitorPerformancePage, TokenLimitRuleItem, TokenLimitRulePage};
 
 #[derive(Clone)]
 pub struct SystemApi {
@@ -107,21 +107,6 @@ impl SystemApi {
     pub async fn chains_policy_api_key_retrieve(&self, api_key_id: &str) -> Result<serde_json::Value, SdkworkError> {
         let path = backend_path(&format!("/system/chains/policy/keys/{}", serialize_path_parameter(api_key_id, PathParameterSpec::new("apiKeyId", "simple", false))));
         self.client.get(&path, None, None).await
-    }
-
-    /// List cors settings
-    pub async fn cors_settings_retrieve(&self, environment: Option<&str>) -> Result<AdminCorsSettingsResponse, SdkworkError> {
-        let query = build_query_string(&[
-            QueryParameterSpec::new("environment", environment, "form", true, false, None),
-        ]);
-        let path = append_query_string(backend_path(&"/system/cors/settings".to_string()), &query);
-        self.client.get(&path, None, None).await
-    }
-
-    /// Update cors settings
-    pub async fn cors_settings_update(&self, body: &AdminCorsSettingsUpdateRequest) -> Result<AdminCorsSettingsResponse, SdkworkError> {
-        let path = backend_path(&"/system/cors/settings".to_string());
-        self.client.patch(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// List dashboard data

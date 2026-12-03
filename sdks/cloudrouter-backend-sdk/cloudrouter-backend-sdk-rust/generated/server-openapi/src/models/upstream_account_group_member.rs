@@ -15,10 +15,6 @@ pub struct UpstreamAccountGroupMember {
     #[serde(rename = "accountName")]
     pub account_name: String,
 
-    /// Cost multiplier override field on upstream account group member.
-    #[serde(rename = "costMultiplierOverride")]
-    pub cost_multiplier_override: String,
-
     /// Enabled field on upstream account group member.
     pub enabled: bool,
 

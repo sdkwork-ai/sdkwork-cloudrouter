@@ -44,7 +44,7 @@
     },
     {
       "path": "src/api/ai.rs",
-      "sha256": "3caa38f9a50e11809d89b47fadedfe8a4bd76df1f4f86ba9ad70d3f5b19616ef"
+      "sha256": "37dd292dd2d5f69d853f49338176886a99ac28e4f85791367796207e13c11e2a"
     },
     {
       "path": "src/api/base.rs",
@@ -84,7 +84,7 @@
     },
     {
       "path": "src/api/system.rs",
-      "sha256": "9db1c1c7a7ebaa09e890c1123bcddca8ec60d007c9e09315c5c8bad46a6a2aee"
+      "sha256": "7c859a214d67e062b29606fecb5051a2e95c1ab1de0f730b21c3742dc4e8950c"
     },
     {
       "path": "src/client.rs",
@@ -153,14 +153,6 @@
     {
       "path": "src/models/admin_auth_settings_update_request.rs",
       "sha256": "a939afbb576cefd858d599ce36020b628e827ad2ca9c550e7a1f77da101cb5a3"
-    },
-    {
-      "path": "src/models/admin_cors_settings_response.rs",
-      "sha256": "74e81044fbe37409cd583bc706291b6c97e92ae3eaf552a447680c70a587c571"
-    },
-    {
-      "path": "src/models/admin_cors_settings_update_request.rs",
-      "sha256": "ee6a228e5e872c18f31aa408308247f29495c47c048d84d73fa6c1aaefebdf3c"
     },
     {
       "path": "src/models/admin_dashboard_overview.rs",
@@ -571,24 +563,16 @@
       "sha256": "fce0239d85066b1c42435ab8c96676ea2d5300e5dcb87c52fd3e33d29a603a5e"
     },
     {
-      "path": "src/models/cors_settings_retrieve_result.rs",
-      "sha256": "1268e373ddca9e99656e3daf3dfc973e89ae1d0a67930c9d072213dd43288942"
-    },
-    {
-      "path": "src/models/cors_settings_update_result.rs",
-      "sha256": "1519a41cf4ad907e13b4d540dae87c0b91a16159b676281bc2eb2186f7ac89eb"
-    },
-    {
       "path": "src/models/create_upstream_account_credential_request.rs",
       "sha256": "0b43ff390620e1d0b07b2d53e5e2d0b777e226100641f2b636b2cb3d1a5d38b5"
     },
     {
       "path": "src/models/create_upstream_account_group_request.rs",
-      "sha256": "15276703c654dc54d4b340d244dac19fed1a822947c9265a4494394a6db12bcb"
+      "sha256": "c8b708392d511da4c666f07808dcb3f1cc87a21d504ba242a3ababb73e4e0045"
     },
     {
       "path": "src/models/create_upstream_account_request.rs",
-      "sha256": "0dde77a8d1148ff17677e1959b977e83f8d90506da986365917ac5ec85dc0a85"
+      "sha256": "152514689c4e76cdbb5fcab71620b7170cb416fe5ba2003d75bf3c8f4c632918"
     },
     {
       "path": "src/models/create_upstream_supplier_recharge_order_request.rs",
@@ -756,7 +740,7 @@
     },
     {
       "path": "src/models/mod.rs",
-      "sha256": "fbc2dab036441717bce1bf3ddc22a33b06d8939b51db46801587ebd07eefca13"
+      "sha256": "066e7f2606c7a0c5a3c5527ed6b66dde6cd308035a6d5b39926d48eac687a597"
     },
     {
       "path": "src/models/model_limit_rule_item.rs",
@@ -1204,11 +1188,11 @@
     },
     {
       "path": "src/models/update_upstream_account_group_request.rs",
-      "sha256": "8a0e39514483a75ef63c5b24a3f858a6bc073cf8af664c3af95edebc6ce8983a"
+      "sha256": "94ac3506980d2f4aa452c9e5c5c897ca6af30dc8d982b73de3c3d784505946e1"
     },
     {
       "path": "src/models/update_upstream_account_request.rs",
-      "sha256": "7cbecca899ef2575d8cacc3549549752ab38333c8bfe2795e449abb8233e5fc2"
+      "sha256": "c502f580f6f087f61d0ae379efd3ee133ee69d868285f705fb659ba9466436f0"
     },
     {
       "path": "src/models/update_upstream_supplier_request.rs",
@@ -1235,6 +1219,14 @@
       "sha256": "ac49bac2899fc187089300c6a2a1376b2fc23ba04777b18df7e35b0d6fa9cce8"
     },
     {
+      "path": "src/models/upstream_account_group_initialization_preview_request.rs",
+      "sha256": "6cf9e6d569dca05a263060660c74975177a8d22a652578c54649a084ae86f6f7"
+    },
+    {
+      "path": "src/models/upstream_account_group_initialization_preview_response.rs",
+      "sha256": "5b511c908246e0bc06e5cbbde966b4e44e37b31e6d556496a48ddd2886ece807"
+    },
+    {
       "path": "src/models/upstream_account_group_item_response.rs",
       "sha256": "40f74fc8051b7f07d520699780e147949bd1a028e233341beaca4cc9936ffdd6"
     },
@@ -1252,7 +1244,7 @@
     },
     {
       "path": "src/models/upstream_account_group_member_input.rs",
-      "sha256": "c864c7e0f351c3ee8671f942cc9c29032101a65612b284320598e69609c090a3"
+      "sha256": "969f10adcf37681aeb451ab633bde237f82c87a036b3e6475cba0956cbca8ded"
     },
     {
       "path": "src/models/upstream_account_group_member_list_response.rs",
@@ -1260,7 +1252,7 @@
     },
     {
       "path": "src/models/upstream_account_group_member.rs",
-      "sha256": "7e50acebd72fbe42f7aa7ed5655c332fe38741e3fbf9b1151a049c4908a881aa"
+      "sha256": "fece32bfc4e23e8f158af6698e737dda948aa0e55efe5d0e553fb15d53757f25"
     },
     {
       "path": "src/models/upstream_account_group_model_list_entry.rs",
@@ -1308,7 +1300,7 @@
     },
     {
       "path": "src/models/upstream_account_group.rs",
-      "sha256": "5d0c6690062617e6e6e50a47441f0109adf18d4621ca9641a5bff7e00dc8df61"
+      "sha256": "c4b7e0b3839e8c0c6ff063b5fd402eb2cb170e17cdcaa48adf70d36d1b224662"
     },
     {
       "path": "src/models/upstream_account_groups_create_result.rs",
@@ -1317,6 +1309,10 @@
     {
       "path": "src/models/upstream_account_groups_explain_result.rs",
       "sha256": "f808c1f86ed645f972aa86cd4852bd19fdd0bc1b349864a91fe2c6e9731526f0"
+    },
+    {
+      "path": "src/models/upstream_account_groups_initialization_preview_result.rs",
+      "sha256": "c3a2c6617c806177a7ccd16ffe00e8a4dc428463f616a1e6e5026769b89c1aa2"
     },
     {
       "path": "src/models/upstream_account_groups_list_result.rs",
@@ -1384,7 +1380,7 @@
     },
     {
       "path": "src/models/upstream_account.rs",
-      "sha256": "5f47305d16096ffbacd2f8056e848a31f39f85e7824874b47fbb41bf97e6e418"
+      "sha256": "5da9d475fe5502f48cb464e3a085c883b85e9c900e3f3a7c82537d302ad41621"
     },
     {
       "path": "src/models/upstream_accounts_create_result.rs",

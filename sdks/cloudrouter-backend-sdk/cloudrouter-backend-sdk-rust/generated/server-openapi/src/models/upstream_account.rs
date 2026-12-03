@@ -43,6 +43,10 @@ pub struct UpstreamAccount {
     /// Id field on upstream account.
     pub id: String,
 
+    /// Mock enabled field on upstream account.
+    #[serde(rename = "mockEnabled")]
+    pub mock_enabled: bool,
+
     /// Preferred endpoint id field on upstream account.
     #[serde(rename = "preferredEndpointId")]
     pub preferred_endpoint_id: String,
