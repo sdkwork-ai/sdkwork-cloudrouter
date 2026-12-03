@@ -436,6 +436,13 @@ frontend_operations:
     api_method: GET
     api_path: /app/v3/api/ai/agents
     sdk_domain: agents
+    # The route is owned by `sdkwork-agents`, not by Cloud Router: the hardware
+    # console reads the agent picker through the Agents app client, so this is a
+    # consumer-facing record only and must not reach Cloud Router's app OpenAPI.
+    # Declaring it here produced a host manifest that re-declared the mounted
+    # `sdkwork-agents` route, and manifest composition panics at boot on that
+    # collision (`GET /app/v3/api/ai/agents`), taking the whole gateway down.
+    openapi_exposed: false
     read_sources:
       - ai_agent
     response_schema:

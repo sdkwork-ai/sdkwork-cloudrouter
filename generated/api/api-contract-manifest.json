@@ -30008,7 +30008,7 @@
       "key": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-console-hardware/src/cloudRouterHardwareService.ts#resolveConsoleHardwareAgents@/console/hardware",
       "kind": "read",
       "module": "pc-console-hardware",
-      "openapi_exposed": true,
+      "openapi_exposed": false,
       "operation": "resolveConsoleHardwareAgents",
       "operation_id": "agents.list",
       "path_params": [],
