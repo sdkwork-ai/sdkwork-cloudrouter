@@ -91,19 +91,17 @@ export function CorsSettingsPanel() {
     () => parseOriginLines(defaultsOriginsText),
     [defaultsOriginsText],
   );
-  /** The legacy platform edge answers a flat document without layer metadata. */
-  const flatMode = settings?.mode === 'flat';
   const overrideOrigins = useMemo(
     () => parseOriginLines(overrideOriginsText),
     [overrideOriginsText],
   );
   const invalidEntries = useMemo(() => {
-    const values = [...defaultsOrigins, ...(flatMode || !overrideEnabled ? [] : overrideOrigins)];
+    const values = [...defaultsOrigins, ...(overrideEnabled ? overrideOrigins : [])];
     return values.flatMap((origin) => {
       const reason = validateCorsOrigin(origin);
       return reason ? [{ origin, reason }] : [];
     });
-  }, [defaultsOrigins, flatMode, overrideEnabled, overrideOrigins]);
+  }, [defaultsOrigins, overrideEnabled, overrideOrigins]);
 
   const defaultsLayer: CorsLayerSettings = useMemo(
     () => ({
@@ -114,7 +112,7 @@ export function CorsSettingsPanel() {
     [defaultsAllowAll, defaultsAllowCredentials, defaultsOrigins],
   );
   const overrideLayer: CorsLayerSettings | undefined = useMemo(() => {
-    if (flatMode || !overrideEnabled) {
+    if (!overrideEnabled) {
       return undefined;
     }
     const layer: CorsLayerSettings = { allowedOrigins: overrideOrigins };
@@ -127,7 +125,7 @@ export function CorsSettingsPanel() {
       layer.allowCredentials = allowCredentials;
     }
     return layer;
-  }, [flatMode, overrideEnabled, overrideOrigins, overrideAllowAll, overrideAllowCredentials]);
+  }, [overrideEnabled, overrideOrigins, overrideAllowAll, overrideAllowCredentials]);
 
   const preview = useMemo(
     () =>
@@ -161,25 +159,18 @@ export function CorsSettingsPanel() {
     setSaving(true);
     try {
       const next = await updateCorsSettings({
-        mode: settings.mode,
         expectedVersion: settings.version,
         defaults: toLayerPayload(defaultsOrigins, defaultsAllowAll, defaultsAllowCredentials),
-        ...(flatMode
-          ? {}
-          : overrideEnabled
-            ? { environmentOverride: toLayerPayload(
-                overrideOrigins,
-                toggleToFlag(overrideAllowAll),
-                toggleToFlag(overrideAllowCredentials),
-              ) }
-            : { clearEnvironmentOverride: true }),
+        ...(overrideEnabled
+          ? { environmentOverride: toLayerPayload(
+              overrideOrigins,
+              toggleToFlag(overrideAllowAll),
+              toggleToFlag(overrideAllowCredentials),
+            ) }
+          : { clearEnvironmentOverride: true }),
       });
       applySettings(next);
-      setSuccess(
-        next.cacheTtlSeconds > 0
-          ? t('admin.corsPolicy.messages.saved', { seconds: next.cacheTtlSeconds })
-          : t('admin.corsPolicy.messages.savedFlat'),
-      );
+      setSuccess(t('admin.corsPolicy.messages.saved', { seconds: next.cacheTtlSeconds }));
     } catch (saveError) {
       setError(
         saveError instanceof Error ? saveError.message : t('admin.corsPolicy.errors.save'),
@@ -191,7 +182,6 @@ export function CorsSettingsPanel() {
     defaultsAllowAll,
     defaultsAllowCredentials,
     defaultsOrigins,
-    flatMode,
     invalidEntries.length,
     overrideAllowAll,
     overrideAllowCredentials,
@@ -221,11 +211,7 @@ export function CorsSettingsPanel() {
                 <span className="text-sm font-semibold text-slate-800 dark:text-slate-100">
                   {t('admin.corsPolicy.title')}
                 </span>
-                {flatMode ? (
-                  <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] text-sky-700 dark:bg-sky-500/15 dark:text-sky-300">
-                    {t('admin.corsPolicy.flat.badge')}
-                  </span>
-                ) : settings ? (
+                {settings ? (
                   <span className="rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-600 dark:bg-white/10 dark:text-slate-300">
                     {settings.environment}
                   </span>
@@ -244,11 +230,9 @@ export function CorsSettingsPanel() {
           <div className="flex items-center gap-2">
             <span className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-500 dark:border-white/10 dark:text-slate-400">
               {t('admin.corsPolicy.environmentLabel')}:{' '}
-              {flatMode
-                ? t('admin.corsPolicy.flat.environment')
-                : settings
-                  ? t(`admin.corsPolicy.environments.${settings.environment}`, settings.environment)
-                  : '—'}
+              {settings
+                ? t(`admin.corsPolicy.environments.${settings.environment}`, settings.environment)
+                : '—'}
             </span>
             <button
               type="button"
@@ -271,7 +255,7 @@ export function CorsSettingsPanel() {
           </div>
         </div>
 
-        <dl className={`mt-4 grid grid-cols-2 gap-3 text-[11px] text-slate-500 dark:text-slate-400 ${flatMode ? 'sm:grid-cols-2' : 'sm:grid-cols-4'}`}>
+        <dl className="mt-4 grid grid-cols-2 gap-3 text-[11px] text-slate-500 dark:text-slate-400 sm:grid-cols-4">
           <div>
             <dt>{t('admin.corsPolicy.fields.version')}</dt>
             <dd className="font-mono text-slate-700 dark:text-slate-200">{settings?.version ?? '0'}</dd>
@@ -280,32 +264,19 @@ export function CorsSettingsPanel() {
             <dt>{t('admin.corsPolicy.fields.effectiveCount')}</dt>
             <dd className="font-mono text-slate-700 dark:text-slate-200">{preview.origins.length}</dd>
           </div>
-          {flatMode ? null : (
-            <>
-              <div>
-                <dt>{t('admin.corsPolicy.fields.cacheTtl')}</dt>
-                <dd className="font-mono text-slate-700 dark:text-slate-200">
-                  {t('admin.corsPolicy.fields.cacheTtlValue', { seconds: settings?.cacheTtlSeconds ?? 15 })}
-                </dd>
-              </div>
-              <div>
-                <dt>{t('admin.corsPolicy.fields.appliedAt')}</dt>
-                <dd className="truncate font-mono text-slate-700 dark:text-slate-200">
-                  {settings?.appliedAt ?? '—'}
-                </dd>
-              </div>
-            </>
-          )}
-        </dl>
-
-        {flatMode ? (
-          <div
-            role="status"
-            className="mt-4 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs leading-relaxed text-sky-800 dark:border-sky-500/20 dark:bg-sky-500/10 dark:text-sky-300"
-          >
-            {t('admin.corsPolicy.flat.notice')}
+          <div>
+            <dt>{t('admin.corsPolicy.fields.cacheTtl')}</dt>
+            <dd className="font-mono text-slate-700 dark:text-slate-200">
+              {t('admin.corsPolicy.fields.cacheTtlValue', { seconds: settings?.cacheTtlSeconds ?? 15 })}
+            </dd>
           </div>
-        ) : null}
+          <div>
+            <dt>{t('admin.corsPolicy.fields.appliedAt')}</dt>
+            <dd className="truncate font-mono text-slate-700 dark:text-slate-200">
+              {settings?.appliedAt ?? '—'}
+            </dd>
+          </div>
+        </dl>
 
         {error ? (
           <div role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300">
@@ -369,8 +340,7 @@ export function CorsSettingsPanel() {
         ) : null}
       </section>
 
-      {flatMode ? null : (
-        <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#1a1a1a]">
+      <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#1a1a1a]">
           <div className="flex items-start gap-3">
             <Layers className="mt-0.5 h-5 w-5 text-lobster-500" />
             <div>
@@ -398,18 +368,13 @@ export function CorsSettingsPanel() {
             ) : null}
           </div>
         </section>
-      )}
 
       <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#1a1a1a]">
         <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-          {flatMode
-            ? t('admin.corsPolicy.flat.policyTitle')
-            : t('admin.corsPolicy.defaults.title')}
+          {t('admin.corsPolicy.defaults.title')}
         </div>
         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-          {flatMode
-            ? t('admin.corsPolicy.flat.policyDescription')
-            : t('admin.corsPolicy.defaults.description')}
+          {t('admin.corsPolicy.defaults.description')}
         </p>
         <label htmlFor="cors-default-origins" className="mt-4 block text-xs font-medium text-slate-600 dark:text-slate-300">
           {t('admin.corsPolicy.fields.allowedOrigins')}
@@ -449,8 +414,7 @@ export function CorsSettingsPanel() {
         </div>
       </section>
 
-      {flatMode ? null : (
-        <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#1a1a1a]">
+      <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#1a1a1a]">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">
@@ -547,7 +511,6 @@ export function CorsSettingsPanel() {
           </div>
         ) : null}
       </section>
-      )}
     </div>
   );
 }
