@@ -729,6 +729,79 @@ fn fallback_only_secret_resolver() -> Arc<dyn ProviderSecretResolver + Send + Sy
 }
 
 #[tokio::test]
+async fn invocation_router_answers_a_credentialless_mock_account() {
+    let hasher = hasher();
+    let key_hash = hasher.hash_secret("sk-live-secret").unwrap();
+    let mut catalog = catalog_with_hashed_api_key(&key_hash);
+    // A mock-only account carries neither a vendor host nor a credential.
+    catalog.add_model_upstream_route(
+        ModelUpstreamRoute::new_for_catalog_key(
+            "openai/gpt-4o-mini",
+            "gpt-4o-mini",
+            "openrouter",
+            3001,
+            "gpt-4o-mini-provider",
+        )
+        .with_upstream_endpoint(None::<String>, None::<String>),
+    );
+    catalog.add_upstream_account_route(
+        UpstreamAccountRoute::new("openrouter", 3001).with_account_group_binding(10, 10, 100),
+    );
+    catalog.add_mock_account(3001);
+    let real = Arc::new(CapturingDispatcher::default());
+    let engine = Arc::new(
+        sdkwork_cloudrouter_mock_vendor::MockVendorEngine::from_embedded()
+            .expect("embedded mock catalog"),
+    );
+    let dispatcher = Arc::new(
+        sdkwork_cloudrouter_edge_runtime::MockAwareInvocationDispatcher::new(real.clone(), engine),
+    );
+    let router =
+        sdkwork_cloudrouter_edge_runtime::invocation_router_with_catalog_api_key_hasher_dispatcher_and_secret_resolver(
+            Arc::new(catalog),
+            hasher,
+            dispatcher,
+            secret_resolver(),
+        );
+
+    let response = router
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/v1/chat/completions")
+                .header("authorization", "Bearer sk-live-secret")
+                .header("content-type", "application/json")
+                .header("x-request-id", "req-invocation-router-mock-credentialless")
+                .body(Body::from(
+                    r#"{"model":"gpt-4o-mini","messages":[{"role":"user","content":"ping"}]}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    let status = response.status();
+    let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
+    assert_eq!(
+        StatusCode::OK,
+        status,
+        "a credential-less mock account must route: {}",
+        String::from_utf8_lossy(&body)
+    );
+    let payload: serde_json::Value = serde_json::from_slice(&body).unwrap();
+    assert!(
+        payload
+            .get("id")
+            .and_then(|value| value.as_str())
+            .is_some_and(|id| id.starts_with("mock_")),
+        "the response must be produced by the mock engine: {payload}"
+    );
+    assert!(real.calls().is_empty());
+}
+
+#[tokio::test]
 async fn invocation_router_answers_a_mock_account_without_reaching_the_dispatcher() {
     let hasher = hasher();
     let key_hash = hasher.hash_secret("sk-live-secret").unwrap();
