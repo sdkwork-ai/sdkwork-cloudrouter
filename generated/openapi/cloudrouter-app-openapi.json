@@ -7606,12 +7606,7 @@
             "description": "Error response."
           }
         },
-        "security": [
-          {
-            "AccessToken": [],
-            "AuthToken": []
-          }
-        ],
+        "security": [],
         "summary": "List official pricing rates",
         "tags": [
           "ai"
@@ -7627,7 +7622,7 @@
         "x-sdk-domain": "intelligence",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter-app-api",
         "x-sdkwork-api-surface": "app-api",
-        "x-sdkwork-auth-mode": "dual-token",
+        "x-sdkwork-auth-mode": "anonymous",
         "x-sdkwork-domain": "intelligence",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "pricing.rates",
@@ -7728,12 +7723,7 @@
             "description": "Error response."
           }
         },
-        "security": [
-          {
-            "AccessToken": [],
-            "AuthToken": []
-          }
-        ],
+        "security": [],
         "summary": "List routing account groups",
         "tags": [
           "ai"
@@ -7751,7 +7741,7 @@
         "x-sdk-domain": "intelligence",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter-app-api",
         "x-sdkwork-api-surface": "app-api",
-        "x-sdkwork-auth-mode": "dual-token",
+        "x-sdkwork-auth-mode": "anonymous",
         "x-sdkwork-domain": "intelligence",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "routing.accountGroups",

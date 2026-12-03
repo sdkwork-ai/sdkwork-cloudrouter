@@ -2068,7 +2068,14 @@ mod tests {
         assert!(allow_in_memory_runtime_stream_bus_fallback(
             DeploymentMode::Desktop
         ));
-        assert!(allow_in_memory_runtime_stream_bus_fallback(
+        // A `Server` deployment is not necessarily a single process: the same
+        // build serves multi-replica container and Kubernetes fleets. An
+        // in-process bus there makes `claim_execution` process-local, so two
+        // replicas can execute and bill the same invocation while cancellation
+        // never crosses processes. Only the single-process desktop runtime may
+        // degrade, which is what the implementation enforces and what the test
+        // name already states.
+        assert!(!allow_in_memory_runtime_stream_bus_fallback(
             DeploymentMode::Server
         ));
         assert!(!allow_in_memory_runtime_stream_bus_fallback(

@@ -109,6 +109,15 @@ class CloudRouterOpenApiGenerator:
         "memberships.packageGroups.retrieve",
         "memberships.packageGroups.packages.list",
         "site.runtime.retrieve",
+        # Public pricing and routing catalog reads. Both are browser-visible
+        # catalog data (the price list and the account-group catalog an
+        # anonymous visitor can browse before signing in), which is why the
+        # route manifest asserts `DualTokenOrAnonymous` for them. They were
+        # missing from this set, so the generated OpenAPI stamped
+        # `x-sdkwork-auth-mode: dual-token` and the manifest guard test failed
+        # with a contract/assertion mismatch.
+        "pricing.rates.list",
+        "routing.accountGroups.list",
     }
     PUBLIC_PROJECT_LEGACY_RECORD_COMPONENTS = {
         "PlusAgentSkillPackageRecord",
