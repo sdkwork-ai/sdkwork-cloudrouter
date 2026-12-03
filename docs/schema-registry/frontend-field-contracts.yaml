@@ -463,6 +463,11 @@ frontend_operations:
     api_method: GET
     api_path: /app/v3/api/iot/devices
     sdk_domain: aiot
+    # Owned by `sdkwork-aiot`, not by Cloud Router: the hardware console binds
+    # its device list to the AIoT app client. Declaring it as a Cloud Router API
+    # re-declared the mounted `sdkwork-aiot-app-api` route and the exact gateway
+    # route registry rejected the collision at boot. See resolveConsoleHardwareAgents.
+    openapi_exposed: false
     read_sources:
       - aiot_device
     response_schema:
@@ -483,6 +488,9 @@ frontend_operations:
     api_method: GET
     api_path: /app/v3/api/iot/firmware
     sdk_domain: aiot
+    # Owned by `sdkwork-aiot`, not by Cloud Router: the hardware console binds
+    # its firmware list to the AIoT app client. See resolveConsoleHardwareAgents.
+    openapi_exposed: false
     read_sources:
       - aiot_firmware
     response_schema:
