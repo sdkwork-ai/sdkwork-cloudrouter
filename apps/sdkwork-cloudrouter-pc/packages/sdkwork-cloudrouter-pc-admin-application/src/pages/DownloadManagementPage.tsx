@@ -1551,11 +1551,22 @@ function HistoryPanel({
     },
     {
       cell: (row) => (
-        <StatusBadge
-          label={row.item.disabled ? copy.fields.disabled : copy.updates.enabled}
-          status={row.item.disabled ? "disabled" : "active"}
-          variant={row.item.disabled ? "secondary" : "success"}
-        />
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <StatusBadge
+            className="whitespace-nowrap"
+            label={row.item.disabled ? copy.fields.disabled : copy.updates.enabled}
+            status={row.item.disabled ? "disabled" : "active"}
+            variant={row.item.disabled ? "secondary" : "success"}
+          />
+          {row.item.disabled && row.item.unavailableLabel ? (
+            <span
+              className="truncate text-[11px] text-[var(--sdk-color-text-muted)]"
+              title={row.item.unavailableLabel}
+            >
+              {row.item.unavailableLabel}
+            </span>
+          ) : null}
+        </div>
       ),
       header: copy.columns.status,
       id: "status",

@@ -308,6 +308,7 @@ function ApplicationUpdatePanel({
   };
 
   const published = targets.filter((target) => target.publishedAt !== undefined).length;
+  const comingSoonCount = targets.filter((target) => target.comingSoon).length;
   const coveredPlatforms = APP_UPDATE_MANDATORY_PLATFORMS.length - missingPlatforms.length;
   const targetError = targetState.status === "error" ? targetState.error : undefined;
 
@@ -321,6 +322,11 @@ function ApplicationUpdatePanel({
           <Badge variant="secondary">
             {copy.overview.published} {published}
           </Badge>
+          {comingSoonCount > 0 ? (
+            <Badge variant="warning">
+              {copy.status.comingSoon} {comingSoonCount}
+            </Badge>
+          ) : null}
           <Badge variant={missingPlatforms.length > 0 ? "warning" : "success"}>
             {copy.overview.coverage} {coveredPlatforms}/{APP_UPDATE_MANDATORY_PLATFORMS.length}
           </Badge>
@@ -623,7 +629,7 @@ function SurfaceSection({
         const storeUrl = target.storeUrl;
         return (
           <div className="flex items-center justify-end gap-1">
-            {storeUrl ? (
+            {storeUrl && !target.comingSoon ? (
               <Button
                 aria-label={`${copy.actions.openStore} ${target.platform}/${target.architecture}`}
                 disabled={busy}
@@ -636,7 +642,7 @@ function SurfaceSection({
                 <ExternalLink className="h-3.5 w-3.5" />
               </Button>
             ) : null}
-            {url ? (
+            {url && !target.comingSoon ? (
               <Button
                 aria-label={`${copy.actions.download} ${target.platform}/${target.architecture}`}
                 disabled={busy}
@@ -651,7 +657,7 @@ function SurfaceSection({
             ) : null}
             <Button
               aria-label={`${copy.actions.publish} ${target.platform}/${target.architecture}`}
-              disabled={busy}
+              disabled={busy || target.comingSoon}
               onClick={() => onPublish(target)}
               size="sm"
               title={copy.actions.publish}
@@ -662,7 +668,7 @@ function SurfaceSection({
             </Button>
             <Button
               aria-label={`${copy.actions.rollout} ${target.platform}/${target.architecture}`}
-              disabled={busy}
+              disabled={busy || target.comingSoon}
               onClick={() => onRollout(target)}
               size="sm"
               title={copy.actions.rollout}
@@ -797,12 +803,28 @@ function TargetStatusCell({
 }) {
   const [label, variant] = targetStatus(copy, target);
   return (
-    <StatusBadge
-      className="whitespace-nowrap"
-      label={label}
-      status={target.supported ? (target.enabled ? "active" : "disabled") : "unsupported"}
-      variant={variant}
-    />
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <StatusBadge
+        className="whitespace-nowrap"
+        label={label}
+        status={
+          target.comingSoon
+            ? "coming_soon"
+            : target.supported
+              ? (target.enabled ? "active" : "disabled")
+              : "unsupported"
+        }
+        variant={variant}
+      />
+      {target.comingSoon && target.comingSoonNote ? (
+        <span
+          className="line-clamp-2 text-[11px] leading-4 text-[var(--sdk-color-text-muted)]"
+          title={target.comingSoonNote}
+        >
+          {target.comingSoonNote}
+        </span>
+      ) : null}
+    </div>
   );
 }
 
@@ -812,6 +834,9 @@ function targetStatus(
 ): [string, StatusBadgeVariant] {
   if (!target.supported) {
     return [copy.status.unsupported, "secondary"];
+  }
+  if (target.comingSoon) {
+    return [copy.status.comingSoon, "warning"];
   }
   if (!target.enabled) {
     return [copy.status.disabled, "secondary"];

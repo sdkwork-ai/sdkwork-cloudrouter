@@ -139,6 +139,47 @@ describe("application update target mapping", () => {
     expect(target?.version).toBe("7");
   });
 
+  it("maps and enforces the coming-soon announcement", async () => {
+    const source = {
+      ...targetPayload,
+      comingSoon: true,
+      comingSoonNote: "预计 2027 Q1 上线",
+    };
+    const target = mapAppUpdateTarget(source);
+    expect(target?.comingSoon).toBe(true);
+    expect(target?.comingSoonNote).toBe("预计 2027 Q1 上线");
+
+    const draft = targetDraftFrom(target!);
+    const body = buildTargetBody(draft);
+    // The console never sends an inconsistent pair: a coming-soon target is
+    // disabled and provider-less, exactly like the service enforces.
+    expect(body).toMatchObject({
+      comingSoon: true,
+      comingSoonNote: "预计 2027 Q1 上线",
+      enabled: false,
+      provider: "none",
+    });
+
+    expect(validateTargetDraft({ ...draft, comingSoonNote: "x".repeat(161) }, "windows"))
+      .toContainEqual({
+        code: "target-coming-soon-note-too-long",
+        field: "comingSoonNote",
+      });
+  });
+
+  it("does not demand a store page for a coming-soon platform", () => {
+    const issues = validateTargetDraft(
+      {
+        ...emptyTargetDraft("android"),
+        comingSoon: true,
+        storeUrl: "",
+        updateStandard: "play-store",
+      },
+      "android",
+    );
+    expect(issues.map((issue) => issue.code)).not.toContain("target-store-url-required");
+  });
+
   it("normalizes unknown vocabulary instead of failing a row", () => {
     const target = mapAppUpdateTarget({
       ...targetPayload,

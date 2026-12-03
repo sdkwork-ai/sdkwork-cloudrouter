@@ -256,6 +256,12 @@ export function ApplicationUpdateReleasesDrawer({
 
           {notice ? <StatusNotice tone="success">{notice}</StatusNotice> : null}
           {error ? <StatusNotice tone="danger">{error}</StatusNotice> : null}
+          {target?.comingSoon ? (
+            <StatusNotice tone="warning">
+              {copy.hints.comingSoon}
+              {target.comingSoonNote ? ` ${target.comingSoonNote}` : ""}
+            </StatusNotice>
+          ) : null}
 
           {targetState.status === "error" ? (
             <StatusNotice tone="danger">
@@ -282,6 +288,7 @@ export function ApplicationUpdateReleasesDrawer({
                   {releases.map((release) => (
                     <ReleaseCard
                       busy={busy}
+                      comingSoon={target?.comingSoon ?? false}
                       copy={copy}
                       key={release.id}
                       onDownload={openUpdateExternal}
@@ -335,12 +342,14 @@ export function ApplicationUpdateReleasesDrawer({
  */
 function ReleaseCard({
   busy,
+  comingSoon,
   copy,
   onDownload,
   onRollback,
   release,
 }: {
   busy: boolean;
+  comingSoon: boolean;
   copy: AppUpdateMessages;
   onDownload: (url: string | undefined) => void;
   onRollback: () => void;
@@ -417,7 +426,7 @@ function ReleaseCard({
         </div>
         <Button
           aria-label={`${copy.actions.rollback} ${release.version}`}
-          disabled={busy || !rollbackAllowed}
+          disabled={busy || !rollbackAllowed || comingSoon}
           onClick={onRollback}
           size="sm"
           type="button"

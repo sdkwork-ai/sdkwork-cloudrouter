@@ -133,6 +133,7 @@ export {
   appUpdateDeliveryKindsFor,
   appUpdateStandardsFor,
   appUpdateTargetKey,
+  isAppUpdateTargetAvailable,
   isAppUpdateMandatoryPlatform,
   isAppUpdateStandardCompatible,
   isAppUpdateTargetUnpublished,

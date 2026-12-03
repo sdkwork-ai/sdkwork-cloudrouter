@@ -106,6 +106,7 @@ export const APP_UPDATE_MANDATORY_PLATFORMS: readonly AppUpdatePlatform[] = [
 /** One closed issue code shared by the service, the dialogs, and the tests. */
 export type AppUpdateIssueCode =
   | "target-label-too-long"
+  | "target-coming-soon-note-too-long"
   | "target-delivery-invalid"
   | "target-standard-incompatible"
   | "target-provider-invalid"
@@ -154,6 +155,16 @@ export interface AppUpdateTargetRecord {
   /** `false` records that the application does not ship this platform. */
   supported: boolean;
   enabled: boolean;
+  /**
+   * `true` announces the platform without offering a package.
+   *
+   * A coming-soon target is always disabled and provider-less, so clients show
+   * `comingSoonNote` instead of a download action. Publishing is refused until
+   * the flag is cleared.
+   */
+  comingSoon: boolean;
+  /** Operator-authored public note beside the coming-soon platform. */
+  comingSoonNote?: string;
   deliveryKind: AppUpdateDeliveryKind;
   updateStandard: AppUpdateStandard;
   provider: AppUpdateProvider;
@@ -249,6 +260,8 @@ export interface AppUpdateTargetDraft {
   label: string;
   supported: boolean;
   enabled: boolean;
+  comingSoon: boolean;
+  comingSoonNote: string;
   deliveryKind: AppUpdateDeliveryKind;
   updateStandard: AppUpdateStandard | "";
   provider: AppUpdateProvider;
@@ -484,4 +497,9 @@ export function appUpdateTargetKey(
 /** `true` when a target still needs an operator decision (no published release). */
 export function isAppUpdateTargetUnpublished(target: AppUpdateTargetRecord): boolean {
   return !target.publishedAt;
+}
+
+/** `true` when the platform can actually deliver a package today. */
+export function isAppUpdateTargetAvailable(target: AppUpdateTargetRecord): boolean {
+  return target.supported && target.enabled && !target.comingSoon;
 }

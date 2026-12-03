@@ -79,6 +79,23 @@ const miniProgramTarget = {
   version: "2",
 };
 
+const comingSoonTarget = {
+  ...windowsTarget,
+  architecture: "arm64",
+  comingSoon: true,
+  comingSoonNote: "预计 2027 Q1 上线",
+  currentVersion: "",
+  downloadUrl: "",
+  enabled: false,
+  id: "target-harmonyos-arm64",
+  label: "HarmonyOS 手机",
+  platform: "harmonyos",
+  provider: "none",
+  publishedAt: undefined,
+  updateStandard: "appgallery",
+  version: "1",
+};
+
 const releasePayload = {
   channel: "stable",
   downloadUrl: "https://cdn.example.com/app/App-1.4.0.exe",
@@ -101,7 +118,7 @@ function transport(overrides: Partial<AppUpdateTransport> = {}): AppUpdateTransp
     summary: {
       retrieve: vi.fn(async () => ({
         appId: "deploy-1",
-        missingPlatforms: ["ios", "harmonyos"],
+        missingPlatforms: ["ios"],
         platforms: [{
           currentVersion: "1.4.0",
           platform: "windows",
@@ -112,14 +129,14 @@ function transport(overrides: Partial<AppUpdateTransport> = {}): AppUpdateTransp
           targetCount: 1,
         }],
         publishedCount: 1,
-        targetCount: 3,
+        targetCount: 4,
       })),
     },
     targets: {
       delete: vi.fn(async () => undefined),
       list: vi.fn(async () => ({
-        items: [windowsTarget, androidTarget, miniProgramTarget],
-        pageInfo: { page: 1, pageSize: 100, totalItems: "3" },
+        items: [windowsTarget, androidTarget, miniProgramTarget, comingSoonTarget],
+        pageInfo: { page: 1, pageSize: 100, totalItems: "4" },
       })),
       releases: {
         list: vi.fn(async () => ({
@@ -175,6 +192,15 @@ describe("application update workbench", () => {
     expect(screen.getAllByText(/HarmonyOS/).length).toBeGreaterThan(0);
     expect(screen.getAllByText("25%").length).toBeGreaterThan(0);
     expect(screen.getAllByText("已发布").length).toBeGreaterThan(0);
+    // A platform that is not built yet stays visible as "coming soon" with its
+    // operator note, offers no download, and cannot publish.
+    expect(screen.getByText("HarmonyOS · ARM64")).toBeTruthy();
+    expect(screen.getAllByText("敬请期待").length).toBeGreaterThan(0);
+    expect(screen.getByText("预计 2027 Q1 上线")).toBeTruthy();
+    expect(
+      (screen.getByRole("button", { name: "发布版本 harmonyos/arm64" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect(screen.queryByRole("button", { name: "下载 harmonyos/arm64" })).toBeNull();
     // No page-level or dialog tabs: the matrix is the dialog's content, and the
     // release ledger is a drawer of its own.
     expect(screen.queryAllByRole("tab")).toHaveLength(0);

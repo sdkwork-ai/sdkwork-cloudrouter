@@ -500,8 +500,8 @@ export const en: ApplicationCatalogMessages = {
       sizeBytes: "File size (bytes)",
       checksum: "SHA-256 checksum",
       primaryAction: "Primary download button",
-      disabled: "Disabled",
-      unavailableLabel: "Unavailable label",
+      disabled: "Coming soon",
+      unavailableLabel: "Coming-soon label",
       updateEnabled: "Enable auto-update",
       provider: "Update provider",
       feedUrl: "External feed URL",
@@ -756,6 +756,8 @@ export const en: ApplicationCatalogMessages = {
       label: "Label",
       supported: "Supported",
       enabled: "Enabled",
+      comingSoon: "Coming soon",
+      comingSoonNote: "Coming-soon note",
       deliveryKind: "Delivery",
       updateStandard: "Update protocol",
       provider: "Manifest provider",
@@ -842,6 +844,9 @@ export const en: ApplicationCatalogMessages = {
         "Halted: also tells already-offered clients to stop adopting the release.",
       forceUpdate:
         "A client below the minimum supported version must update before it can continue.",
+      comingSoon:
+        "The platform stays visible on the download page with this note, offers no package, and cannot publish or roll out a release.",
+      comingSoonNote: "For example: expected in Q1 2027.",
       releaseFloor:
         "Recorded on the release, so raising the floor later never retroactively forces older releases.",
       download:
@@ -860,6 +865,7 @@ export const en: ApplicationCatalogMessages = {
       draft: "Not published",
       disabled: "Disabled",
       unsupported: "Unsupported",
+      comingSoon: "Coming soon",
     },
     surfaces: {
       desktop: "Desktop",
@@ -937,6 +943,8 @@ export const en: ApplicationCatalogMessages = {
     },
     validation: {
       "target-label-too-long": "The label must be at most 120 characters.",
+      "target-coming-soon-note-too-long":
+        "The coming-soon note must be at most 160 characters.",
       "target-delivery-invalid": "Choose a delivery kind.",
       "target-standard-incompatible":
         "The update protocol is not publishable for this platform and delivery kind.",

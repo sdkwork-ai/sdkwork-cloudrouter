@@ -324,6 +324,9 @@ export function validateTargetDraft(
   if (draft.label.trim().length > 120) {
     issues.push(issue("target-label-too-long", "label"));
   }
+  if (draft.comingSoonNote.trim().length > 160) {
+    issues.push(issue("target-coming-soon-note-too-long", "comingSoonNote"));
+  }
   if (!APP_UPDATE_DELIVERY_KINDS.includes(draft.deliveryKind)) {
     issues.push(issue("target-delivery-invalid", "deliveryKind"));
   }
@@ -346,7 +349,7 @@ export function validateTargetDraft(
   } else if (!draft.allowedChannels.includes(draft.channel)) {
     issues.push(issue("target-channel-not-allowed", "allowedChannels"));
   }
-  if (draft.provider === "external") {
+  if (draft.provider === "external" && !draft.comingSoon) {
     if (!draft.manifestUrl.trim()) {
       issues.push(issue("target-manifest-required", "manifestUrl"));
     } else if (!isSafeUpdateHref(draft.manifestUrl)) {
@@ -365,7 +368,7 @@ export function validateTargetDraft(
   if (draft.downloadUrl.trim() !== "" && !isSafeUpdateHref(draft.downloadUrl)) {
     issues.push(issue("target-download-invalid", "downloadUrl"));
   }
-  if (draft.deliveryKind === "store") {
+  if (draft.deliveryKind === "store" && !draft.comingSoon) {
     if (!draft.storeUrl.trim()) {
       issues.push(issue("target-store-url-required", "storeUrl"));
     } else if (!isSafeUpdateHref(draft.storeUrl)) {
@@ -519,6 +522,8 @@ export function emptyTargetDraft(platform: AppUpdatePlatform): AppUpdateTargetDr
     channel: "stable",
     checkIntervalMinutes: "240",
     currentVersion: "",
+    comingSoon: false,
+    comingSoonNote: "",
     deliveryKind,
     downloadUrl: "",
     enabled: true,
@@ -552,6 +557,8 @@ export function targetDraftFrom(target: AppUpdateTargetRecord): AppUpdateTargetD
     channel: target.channel,
     checkIntervalMinutes: String(target.checkIntervalMinutes),
     currentVersion: target.currentVersion ?? "",
+    comingSoon: target.comingSoon,
+    comingSoonNote: target.comingSoonNote ?? "",
     deliveryKind: target.deliveryKind,
     downloadUrl: target.downloadUrl ?? "",
     enabled: target.enabled,
@@ -610,16 +617,20 @@ export function buildTargetBody(draft: AppUpdateTargetDraft): Record<string, unk
     allowedChannels: [...draft.allowedChannels],
     channel: draft.channel,
     checkIntervalMinutes: toInteger(draft.checkIntervalMinutes, 240),
+    comingSoon: draft.comingSoon,
+    comingSoonNote: draft.comingSoonNote.trim(),
     currentVersion: draft.currentVersion.trim(),
     deliveryKind: draft.deliveryKind,
     downloadUrl: normalizeUpdateHref(draft.downloadUrl),
-    enabled: draft.enabled,
+    // A coming-soon platform never delivers: keep the stored facts consistent
+    // with the service, which applies the same coercion.
+    enabled: draft.comingSoon ? false : draft.enabled,
     forceUpdate: draft.forceUpdate,
     label: draft.label.trim(),
     manifestUrl: normalizeUpdateHref(draft.manifestUrl),
     minimumSupportedVersion: draft.minimumSupportedVersion.trim(),
     minOsVersion: draft.minOsVersion.trim(),
-    provider: draft.provider,
+    provider: draft.comingSoon ? "none" : draft.provider,
     releaseNotesUrl: normalizeUpdateHref(draft.releaseNotesUrl),
     requireSignature: draft.requireSignature,
     rolloutPercentage: toInteger(draft.rolloutPercentage, 100),
@@ -698,6 +709,10 @@ export function mapTarget(value: unknown): AppUpdateTargetRecord | undefined {
       : {}),
     deliveryKind: normalizeDeliveryKind(readString(record, "deliveryKind")),
     enabled: readBoolean(record, "enabled") ?? true,
+    comingSoon: readBoolean(record, "comingSoon") ?? false,
+    ...(readString(record, "comingSoonNote")
+      ? { comingSoonNote: readString(record, "comingSoonNote") }
+      : {}),
     forceUpdate: readBoolean(record, "forceUpdate") ?? false,
     id: readString(record, "id") || `${platform}/${architecture}`,
     label: readString(record, "label"),

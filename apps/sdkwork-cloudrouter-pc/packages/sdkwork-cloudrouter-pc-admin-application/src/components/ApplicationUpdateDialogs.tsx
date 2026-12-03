@@ -286,6 +286,25 @@ export function AppUpdateTargetDialog({
                 />
               </div>
             </div>
+            <div className="space-y-2 rounded-[var(--sdk-radius-control)] bg-[var(--sdk-color-surface-panel-muted)] p-3">
+              <CheckField
+                checked={draft.comingSoon}
+                hint={copy.hints.comingSoon}
+                label={copy.fields.comingSoon}
+                onChange={(comingSoon) => patch({ comingSoon })}
+              />
+              {draft.comingSoon ? (
+                <DialogField hint={copy.hints.comingSoonNote} label={copy.fields.comingSoonNote}>
+                  <Input
+                    disabled={busy}
+                    maxLength={160}
+                    onChange={(event) => patch({ comingSoonNote: event.target.value })}
+                    placeholder={copy.hints.comingSoonNote}
+                    value={draft.comingSoonNote}
+                  />
+                </DialogField>
+              ) : null}
+            </div>
           </DialogSection>
 
           <DialogSection title={copy.overview.distributionTitle}>

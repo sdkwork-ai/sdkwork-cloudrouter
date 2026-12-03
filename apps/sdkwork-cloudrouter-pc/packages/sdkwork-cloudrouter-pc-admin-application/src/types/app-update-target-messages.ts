@@ -91,6 +91,8 @@ export interface AppUpdateMessages {
     label: string;
     supported: string;
     enabled: string;
+    comingSoon: string;
+    comingSoonNote: string;
     deliveryKind: string;
     updateStandard: string;
     provider: string;
@@ -169,6 +171,8 @@ export interface AppUpdateMessages {
     download: string;
     downloadUnavailable: string;
     miniProgram: string;
+    comingSoon: string;
+    comingSoonNote: string;
   };
   /** Release-history drawer opened for one application. */
   releaseDrawer: {
@@ -180,6 +184,7 @@ export interface AppUpdateMessages {
     draft: string;
     disabled: string;
     unsupported: string;
+    comingSoon: string;
   };
   surfaces: Record<AppUpdateSurface, string>;
   platforms: Record<AppUpdatePlatform, string>;
