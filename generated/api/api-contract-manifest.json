@@ -26253,7 +26253,8 @@
                 "type": "string"
               },
               "maxItems": 5,
-              "nullable": true
+              "nullable": true,
+              "type": "array"
             }
           },
           "required": [],

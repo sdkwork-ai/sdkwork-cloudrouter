@@ -6874,6 +6874,12 @@ frontend_operations:
             items: { enum: [stable, hot, recommended, promotion, new, premium, high_value, official, beta, limited], maxLength: 16, type: string }
             maxItems: 5
             nullable: true
+            # A nullable array must still declare its type: OpenAPI 3.1 turns
+            # `nullable: true` into `type: [array, 'null']` at composition, and
+            # that step bails out with "nullable schema must declare a type
+            # before composition" when there is no `type` to extend — which
+            # aborts the whole embedded router build at gateway start.
+            type: array
           supportedModels:
             description: Per-vendor model lists this group declares it serves. An entry with an empty models array means every model of that vendor.
             items:
