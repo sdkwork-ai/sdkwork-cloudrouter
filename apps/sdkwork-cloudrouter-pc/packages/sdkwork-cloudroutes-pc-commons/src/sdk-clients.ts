@@ -849,11 +849,15 @@ let cloudRouterSessionAuthRedirectTarget: string | null = null;
 
 
 export function createCloudRouterAppSdkClient(options: CloudRouterAppSdkClientOptions = {}): CloudRouterAppSdkClient {
-  return attachCloudRouterSdkSessionAuthBoundary(new SdkworkAppClient(buildAppConfig(options)));
+  return attachCloudRouterSdkSessionAuthBoundary(new SdkworkAppClient(buildAppConfig(options)), {
+    redirectOnUnauthorized: true,
+  });
 }
 
 export function createCloudRouterBackendSdkClient(options: CloudRouterBackendSdkClientOptions = {}): CloudRouterBackendSdkClient {
-  return attachCloudRouterSdkSessionAuthBoundary(new SdkworkBackendClient(buildBackendConfig(options)));
+  return attachCloudRouterSdkSessionAuthBoundary(new SdkworkBackendClient(buildBackendConfig(options)), {
+    redirectOnUnauthorized: true,
+  });
 }
 
 export function createSdkworkAppbaseAppSdkClient(
@@ -2464,11 +2468,37 @@ export function attachCloudRouterSdkSessionAuthRetryBoundary<
   return client;
 }
 
-function attachCloudRouterSdkSessionAuthBoundary<TClient extends CloudRouterSdkClientWithHttp>(client: TClient): TClient {
+interface CloudRouterSdkSessionAuthBoundaryOptions {
+  /**
+   * Whether a `401` from this client may end the portal session.
+   *
+   * Only the portal's **own** platform clients opt in: their 401 means the
+   * session pair the browser holds is invalid. A dependency client (Deploy,
+   * Drive, IAM-app APIs on other deployments, …) can answer 401 because it does
+   * not recognise this deployment's audience, even though the operator is still
+   * signed in; escalating that to `clearSession()` + `location.replace(login)`
+   * logs the operator out of a working session. Dependency failures therefore
+   * propagate to the caller, which degrades the one feature that failed.
+   */
+  redirectOnUnauthorized?: boolean;
+}
+
+function attachCloudRouterSdkSessionAuthBoundary<TClient extends CloudRouterSdkClientWithHttp>(
+  client: TClient,
+  options: CloudRouterSdkSessionAuthBoundaryOptions = {},
+): TClient {
   // The retry layer sits inside the session-auth boundary: a transient
   // rejection is retried first, and only an unrecovered one reaches the shared
   // clear-and-redirect handler.
   const withRetry = attachCloudRouterSdkSessionAuthRetryBoundary(client);
+  if (options.redirectOnUnauthorized !== true) {
+    // Dependency surface: keep locale propagation and identity projection
+    // sanitization, but never let its 401 clear the platform session.
+    const withLocale = attachSdkworkSdkLocaleBoundary(
+      withRetry as unknown as SdkworkSdkLocaleBoundaryClient,
+    ) as unknown as TClient;
+    return attachCloudRouterSdkProjectionSanitizationBoundary(withLocale) as unknown as TClient;
+  }
   const withAuth = attachSdkworkSdkSessionAuthBoundary(
     withRetry as unknown as SdkworkSdkClientWithHttp,
     resolveCloudRouterSessionAuthHandlerOptions(),

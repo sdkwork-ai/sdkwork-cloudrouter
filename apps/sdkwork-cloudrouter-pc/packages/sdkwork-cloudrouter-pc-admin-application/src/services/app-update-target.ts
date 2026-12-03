@@ -293,7 +293,16 @@ export function createAppUpdateService(transport: AppUpdateTransport): AppUpdate
 
 let defaultService: AppUpdateService | null = null;
 
-/** Shared workbench service backed by the portal's generated Deploy client. */
+/**
+ * Shared workbench service backed by the portal's generated Deploy **backend**
+ * client.
+ *
+ * The admin console is an operator surface: it uses `/backend/v3/api/...` for
+ * Deploy management exactly like every other admin module. The backend route
+ * enforces Deploy permissions (`deploy.apps.read|write`, …), so a missing
+ * permission in the IAM catalog is a backend authorization gap — never a
+ * reason to fall back to the tenant app plane.
+ */
 export function getAppUpdateService(): AppUpdateService {
   if (!defaultService) {
     const backend = getSdkworkDeploymentsBackendSdkClient();

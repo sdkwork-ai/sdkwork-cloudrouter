@@ -35,6 +35,37 @@ const selectClassName = [
 
 const fieldLabelClassName = "text-xs font-medium text-[var(--sdk-color-text-muted)]";
 
+/**
+ * Rail trigger styling.
+ *
+ * The library default paints the selected tab with `surface-panel`, which is
+ * the same fill as the surrounding card — in dark mode the selection becomes
+ * invisible. The selected tab is therefore restated here with a brand tint,
+ * brand text, a solid leading indicator and a weight change, so the active
+ * category reads at a glance in both color modes.
+ */
+const categoryTriggerClassName = [
+  "group relative w-full justify-start gap-2.5 px-3 py-2 text-sm font-medium",
+  "text-[var(--sdk-color-text-secondary)] transition-colors",
+  "hover:bg-[var(--sdk-color-surface-panel-muted)] hover:text-[var(--sdk-color-text-primary)]",
+  "data-[state=active]:bg-[var(--sdk-color-brand-primary-soft)]",
+  "data-[state=active]:font-semibold",
+  "data-[state=active]:text-[var(--sdk-color-brand-primary)]",
+  "data-[state=active]:shadow-none",
+].join(" ");
+
+const categoryIndicatorClassName = [
+  "pointer-events-none absolute inset-y-1.5 left-0 w-[3px] rounded-r-full",
+  "bg-[var(--sdk-color-brand-primary)] opacity-0 transition-opacity",
+  "group-data-[state=active]:opacity-100",
+].join(" ");
+
+const categoryIconClassName = [
+  "h-4 w-4 shrink-0 text-[var(--sdk-color-text-muted)] transition-colors",
+  "group-hover:text-[var(--sdk-color-text-secondary)]",
+  "group-data-[state=active]:text-[var(--sdk-color-brand-primary)]",
+].join(" ");
+
 const CATEGORY_ICONS: Record<DeployAppCategoryId, LucideIcon> = {
   all: LayoutGrid,
   api: Server,
@@ -65,10 +96,12 @@ export function DeployApplicationCategoryRail({
   const copy = messages.deployFilters;
   return (
     <aside
-      className="w-full shrink-0 lg:w-56"
+      className="flex w-full shrink-0 flex-col lg:h-full lg:w-56"
       data-deploy-category-rail
     >
-      <div className="rounded-[var(--sdk-radius-panel)] border border-[var(--sdk-color-border-default)] bg-[var(--sdk-color-surface-panel)] p-2">
+      {/* The panel fills the list column's height so the two left cards line up
+          with the application list instead of stopping after the last category. */}
+      <div className="flex min-h-0 flex-1 flex-col rounded-[var(--sdk-radius-panel)] border border-[var(--sdk-color-border-default)] bg-[var(--sdk-color-surface-panel)] p-2">
         <h2 className="px-2 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--sdk-color-text-muted)]">
           {copy.kindLabel}
         </h2>
@@ -85,12 +118,13 @@ export function DeployApplicationCategoryRail({
               const Icon = CATEGORY_ICONS[category.id];
               return (
                 <TabsTrigger
-                  className="w-full justify-start gap-2 px-3 py-2"
+                  className={categoryTriggerClassName}
                   data-deploy-category={category.id}
                   key={category.id}
                   value={category.id}
                 >
-                  <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
+                  <span aria-hidden="true" className={categoryIndicatorClassName} />
+                  <Icon aria-hidden="true" className={categoryIconClassName} />
                   <span className="min-w-0 truncate">{copy.categories[category.id]}</span>
                 </TabsTrigger>
               );

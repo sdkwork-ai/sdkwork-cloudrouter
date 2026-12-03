@@ -71,8 +71,8 @@ SELECT
         'unknown'
     ) AS owner_name_snapshot,
     COALESCE(
-        NULLIF(d.pricing_snapshot #>> '{resource,requestedModel}', ''),
-        NULLIF(d.pricing_snapshot #>> '{model,model}', ''),
+        NULLIF(d.pricing_snapshot -> 'resource' ->> 'requestedModel', ''),
+        NULLIF(d.pricing_snapshot -> 'model' ->> 'model', ''),
         NULLIF(m.catalog_key, ''),
         'unknown'
     ) AS model,
@@ -152,6 +152,82 @@ fn billable_usage_query(body: &str) -> sqlx::AssertSqlSafe<String> {
     ))
 }
 
+/// Expands one named `{SLOT}` in a template that is not itself a `format!`
+/// literal.
+///
+/// The fragment templates below are rendered by hand so that no literal brace
+/// ever reaches `format!`: a fragment that contained `{...}` would otherwise be
+/// captured as an extra format argument and the statement would be truncated.
+fn render(template: &str, source: &str) -> String {
+    let rendered = render_slots(template, source, &[]);
+    debug_assert!(
+        !rendered.contains('{') && !rendered.contains('}'),
+        "{source} left an unexpanded format brace"
+    );
+    rendered
+}
+
+fn render_slots(template: &str, source: &str, extra: &[(&str, &str)]) -> String {
+    let mut rendered = template.to_owned();
+    let limits = [
+        ("USER_MODEL_LIMIT", USER_MODEL_LIMIT),
+        ("PI_LIMIT", PI_LIMIT),
+    ]
+    .map(|(name, value)| (name, value.to_string()));
+    let slots: Vec<(&str, &str)> =
+        std::iter::once(("BILLABLE_USAGE_SELECT", BILLABLE_USAGE_SELECT))
+            .chain(extra.iter().copied())
+            .chain([
+                ("USER_GROUP_KEY", USER_GROUP_KEY),
+                ("USER_NAME", USER_NAME),
+                ("MODEL_NAME", MODEL_NAME),
+                ("MODEL_CATALOG_KEY", MODEL_CATALOG_KEY),
+                ("RANKING_AGGREGATES", RANKING_AGGREGATES),
+                ("FAILED_REQUEST_SCOPE", FAILED_REQUEST_SCOPE),
+                ("USAGE_SCOPE", USAGE_SCOPE),
+                ("USER_POINTS_ORDER", USER_POINTS_ORDER),
+                ("USER_TOKENS_ORDER", USER_TOKENS_ORDER),
+                ("USER_REQUESTS_ORDER", USER_REQUESTS_ORDER),
+                ("MODEL_POINTS_ORDER", MODEL_POINTS_ORDER),
+                ("MODEL_TOKENS_ORDER", MODEL_TOKENS_ORDER),
+                ("MODEL_REQUESTS_ORDER", MODEL_REQUESTS_ORDER),
+            ])
+            .chain(limits.iter().map(|(name, value)| (*name, value.as_str())))
+            .collect();
+    for (name, value) in slots {
+        rendered = rendered.replace(&format!("{{{name}}}"), value);
+    }
+    let _ = source;
+    rendered
+}
+
+fn render_user_aggregate() -> String {
+    render_slots(
+        USER_AGGREGATE,
+        "user aggregate",
+        &[
+            ("{USER_GROUP_KEY}", USER_GROUP_KEY),
+            ("{USER_NAME}", USER_NAME),
+            ("{RANKING_AGGREGATES}", RANKING_AGGREGATES),
+        ],
+    )
+}
+
+fn render_model_aggregate() -> String {
+    render_slots(
+        MODEL_AGGREGATE,
+        "model aggregate",
+        &[
+            ("{MODEL_NAME}", MODEL_NAME),
+            ("{MODEL_CATALOG_KEY}", MODEL_CATALOG_KEY),
+            ("{USER_GROUP_KEY}", USER_GROUP_KEY),
+            ("{RANKING_AGGREGATES}", RANKING_AGGREGATES),
+            ("{FAILED_REQUEST_SCOPE}", FAILED_REQUEST_SCOPE),
+            ("{USAGE_SCOPE}", USAGE_SCOPE),
+        ],
+    )
+}
+
 /// Ranks one dimension in a single grouped pass, then reads it three times.
 ///
 /// `billable_usage` is a plain CTE, so PostgreSQL inlines it into every branch
@@ -159,12 +235,17 @@ fn billable_usage_query(body: &str) -> sqlx::AssertSqlSafe<String> {
 /// pay for the charge/legacy union - and its per-row request-trace lookups -
 /// three times. The aggregate is the expensive stage, so it is grouped once and
 /// materialised; the orderings only re-read those rows.
-fn ranking_query(aggregate_body: &str, rankings: &str) -> String {
+/// The fragment sources are interpolated by [`render_slots`], never through an
+/// implicit positional capture, so their own braces can never be misread as
+/// format syntax.
+fn ranking_query(aggregate_source: &str, rankings_source: &str) -> String {
     format!(
         r#"WITH billable_usage AS ({BILLABLE_USAGE_SELECT})
-, agg AS MATERIALIZED ({aggregate_body})
-, ranked AS ({rankings})
-"#
+, agg AS MATERIALIZED ({agg})
+, ranked AS ({ranked})
+"#,
+        agg = aggregate_source,
+        ranked = rankings_source,
     )
 }
 
@@ -181,8 +262,7 @@ const MODEL_REQUESTS_ORDER: &str =
 const USER_GROUP_KEY: &str = "COALESCE(CAST(NULLIF(owner_id, 0) AS TEXT), CAST(NULLIF(user_id, 0) AS TEXT), NULLIF(owner_name_snapshot, ''), 'unknown')";
 const USER_NAME: &str = "COALESCE(NULLIF(owner_name_snapshot, ''), CAST(NULLIF(owner_id, 0) AS TEXT), CAST(NULLIF(user_id, 0) AS TEXT), 'unknown')";
 const MODEL_NAME: &str = "COALESCE(NULLIF(model, ''), NULLIF(catalog_key, ''), 'unknown')";
-const MODEL_CATALOG_KEY: &str =
-    "COALESCE(NULLIF(catalog_key, ''), NULLIF(model, ''), 'unknown')";
+const MODEL_CATALOG_KEY: &str = "COALESCE(NULLIF(catalog_key, ''), NULLIF(model, ''), 'unknown')";
 const USAGE_SCOPE: &str = "usage.tenant_id = $1
   AND (usage.organization_id = $2 OR usage.organization_id = 0 OR usage.organization_id = '0')
   AND usage.occurred_at >= $3::timestamptz
@@ -253,8 +333,7 @@ FROM agg
 
 /// The three user rankings are orderings over one per-user aggregate.
 fn user_rankings_sql() -> sqlx::AssertSqlSafe<String> {
-    sqlx::AssertSqlSafe(format!(
-        r#"{ranking}
+    let body = r#"
 SELECT 'points' AS ordering, user_id, user_name, request_count, total_tokens, points,
        points_rank, points_rank AS ordinal
 FROM ranked
@@ -270,15 +349,18 @@ SELECT 'requests', user_id, user_name, request_count, total_tokens, points,
 FROM ranked
 WHERE requests_rank <= $5
 ORDER BY ordering ASC, ordinal ASC
-"#,
-        ranking = ranking_query(USER_AGGREGATE, USER_RANKINGS),
-    ))
+"#;
+    let ranking = ranking_query(
+        &render_user_aggregate(),
+        &render(USER_RANKINGS, "user rankings"),
+    );
+    let sql = format!("{ranking}{body}");
+    sqlx::AssertSqlSafe(sql)
 }
 
 /// The three model rankings are orderings over one per-model aggregate.
 fn model_rankings_sql() -> sqlx::AssertSqlSafe<String> {
-    sqlx::AssertSqlSafe(format!(
-        r#"{ranking}
+    let body = r#"
 SELECT 'points' AS ordering, model, catalog_key, modality, request_count, total_tokens,
        points, upstream_cost, user_count, failed_requests, points_rank AS ordinal
 FROM ranked
@@ -294,9 +376,12 @@ SELECT 'requests', model, catalog_key, modality, request_count, total_tokens,
 FROM ranked
 WHERE requests_rank <= $5
 ORDER BY ordering ASC, ordinal ASC
-"#,
-        ranking = ranking_query(MODEL_AGGREGATE, MODEL_RANKINGS),
-    ))
+"#;
+    let ranking = ranking_query(
+        &render_model_aggregate(),
+        &render(MODEL_RANKINGS, "model rankings"),
+    );
+    sqlx::AssertSqlSafe(format!("{ranking}{body}"))
 }
 
 fn user_model_distribution_sql() -> sqlx::AssertSqlSafe<String> {
@@ -629,8 +714,7 @@ async fn load_trend(
     end_time: &str,
 ) -> RepositoryResult<Vec<AnalyticsTrendRow>> {
     let period_expr = postgres_period_expression(time_range);
-    let sql = format!(
-        r#"
+    let template = r#"
         SELECT time_bucket, requests, tokens, points, users
         FROM (
             SELECT
@@ -650,9 +734,8 @@ async fn load_trend(
             LIMIT 30
         ) recent_buckets
         ORDER BY time_bucket ASC
-        "#,
-        period_expr = period_expr,
-    );
+        "#;
+    let sql = render_slots(template, "trend", &[("{period_expr}", period_expr)]);
     let rows = sqlx::query(billable_usage_query(&sql))
         .bind(tenant_id)
         .bind(organization_id)
@@ -953,4 +1036,67 @@ fn decimal_cell(row: &sqlx::postgres::PgRow, column: &str) -> RepositoryResult<D
         )));
     }
     Ok(decimal)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every generated statement goes through `format!`, so the SQL sources
+    /// must never contain a literal `{` or `}`.
+    ///
+    /// The `billable_usage` projection used to read
+    /// `pricing_snapshot #>> '{resource,requestedModel}'`. Because that constant
+    /// is interpolated into `format!` templates, the JSON path braces were parsed
+    /// as format arguments and the statement sent to PostgreSQL was truncated at
+    /// `COALESCE(`, producing `syntax error at or near "{"` and an unactionable
+    /// `500` on the admin analytics overview.
+    fn assert_no_format_braces(sql: &str, source: &str) {
+        let offending: Vec<usize> = sql
+            .char_indices()
+            .filter(|(_, c)| *c == '{' || *c == '}')
+            .map(|(index, _)| index)
+            .collect();
+        let first = offending.first().copied().unwrap_or_default();
+        let context = &sql[first.saturating_sub(80)..(first + 80).min(sql.len())];
+        assert!(
+            offending.is_empty(),
+            "{source} must not contain literal format braces; first at byte {first}. Context: [{context}]"
+        );
+    }
+
+    #[test]
+    fn billable_usage_projection_is_format_safe() {
+        assert_no_format_braces(BILLABLE_USAGE_SELECT, "BILLABLE_USAGE_SELECT");
+    }
+
+    #[test]
+    fn generated_analytics_statements_are_format_safe() {
+        let statements = [
+            ("summary", load_summary_sql()),
+            ("user rankings", user_rankings_sql()),
+            ("model rankings", model_rankings_sql()),
+            ("user model distribution", user_model_distribution_sql()),
+            ("model distribution", model_distribution_sql()),
+            ("modality distribution", modality_distribution_sql()),
+        ];
+        for (name, statement) in statements {
+            let sql = statement.0.as_str();
+            assert_no_format_braces(sql, name);
+            assert!(
+                sql.starts_with("WITH billable_usage AS ("),
+                "{name} must open with the billable_usage CTE"
+            );
+            assert!(
+                !sql.contains("#>>"),
+                "{name} must not use a JSON path literal"
+            );
+        }
+    }
+
+    #[test]
+    fn billable_usage_projection_resolves_nested_pricing_snapshot() {
+        assert!(BILLABLE_USAGE_SELECT.contains("-> 'resource' ->> 'requestedModel'"));
+        assert!(BILLABLE_USAGE_SELECT.contains("-> 'model' ->> 'model'"));
+    }
 }

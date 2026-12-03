@@ -16,6 +16,8 @@ import {
 } from '../components/MarketingPageControls';
 import { CopyablePromotionCodeCell } from '../components/CopyablePromotionCodeCell';
 import { CopyablePromotionCode } from '../components/CopyablePromotionCode';
+import { MarketingIdentityCell } from '../components/MarketingIdentityCell';
+import { UserIdentityCell } from '../components/UserIdentityCell';
 import {
   backendExtendPromotionUserCoupon,
   backendPromotionUserCouponsList,
@@ -329,7 +331,18 @@ export function UserCouponsPage() {
   };
 
   const columns: MarketingColumn<ApiRecord>[] = [
-    { key: 'couponNo', label: t('admin.col.coupon', 'Coupon') },
+    {
+      // 优惠券列：第一行是券名称（offer.displayName，与「优惠券」页同源），
+      // 第二行是券编号。名称未解析到时退回只显示编号，不重复渲染同一个值。
+      key: 'couponNo',
+      label: t('admin.col.coupon', 'Coupon'),
+      render: (_value, record) => (
+        <MarketingIdentityCell
+          primary={offerNames[String(record['offerId'] ?? '').trim()] ?? ''}
+          secondary={String(record['couponNo'] ?? '')}
+        />
+      ),
+    },
     {
       // 券码列只展示后端脱敏值；点击单元格 = 一次受审计的揭示 + 写入剪贴板，
       // 与券码查询完全一致。完整券码不进入列表 DOM。
@@ -357,7 +370,12 @@ export function UserCouponsPage() {
         );
       },
     },
-    { key: 'ownerUserId', label: t('admin.col.user', 'User') },
+    {
+      // 用户列：用户名称在上、用户 ID 在下（名称来自 IAM 用户目录）。
+      key: 'ownerUserId',
+      label: t('admin.col.user', 'User'),
+      render: (value) => <UserIdentityCell userId={String(value ?? '')} />,
+    },
     { key: 'stockId', label: t('admin.col.stock', 'Stock'), render: (value) => stockNames[String(value)] || String(value) },
     { key: 'offerId', label: t('admin.col.offer', 'Offer'), render: (value) => offerNames[String(value)] || String(value) },
     {

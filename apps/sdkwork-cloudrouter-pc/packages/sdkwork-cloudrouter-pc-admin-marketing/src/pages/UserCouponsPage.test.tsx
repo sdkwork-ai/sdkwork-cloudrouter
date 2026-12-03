@@ -8,7 +8,7 @@
 // @vitest-environment jsdom
 
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   backendExtendPromotionUserCoupon,
@@ -32,7 +32,16 @@ vi.mock('react-i18next', () => {
 });
 
 vi.mock('../usePromotionReferences', () => ({
-  usePromotionReferences: () => ({ offerNames: {}, stockNames: {}, stockByOffer: {} }),
+  usePromotionReferences: () => ({
+    offerNames: { o1: 'Welcome Coupon' },
+    stockNames: {},
+    stockByOffer: {},
+  }),
+}));
+
+// 用户目录解析在列表里是异步尽力而为的；测试固定 `u1` 的名称，其余 id 回退显示 ID。
+vi.mock('../useUserDirectory', () => ({
+  useUserDisplayName: (userId: string) => (userId === 'u1' ? 'Alice Doe' : null),
 }));
 
 vi.mock('../marketingService', async (importOriginal) => {
@@ -53,6 +62,7 @@ const CLAIMED_EXPIRY = '2026-12-01T00:00:00.000Z';
 const claimedCoupon = {
   id: 'uc1',
   couponNo: 'CP-1',
+  offerId: 'o1',
   couponCode: 'WELC****0001',
   ownerUserId: 'u1',
   status: 'claimed',
@@ -91,6 +101,21 @@ afterEach(() => {
 
 const voidRowButton = 'Void coupon CP-1';
 const extendRowButton = 'Extend coupon CP-1 expiry';
+
+describe('UserCouponsPage identity cells', () => {
+  it('shows the coupon name above the coupon number and the user name above the user id', async () => {
+    render(<UserCouponsPage />);
+
+    // 优惠券列：名称在上、券编号在下。
+    const couponCell = (await screen.findByText('CP-1')).closest('td');
+    expect(couponCell).not.toBeNull();
+    expect(within(couponCell as HTMLElement).getByText('Welcome Coupon')).toBeInTheDocument();
+    // 用户列：用户名称在上、用户 ID 在下。
+    const userCell = screen.getByText('u1').closest('td');
+    expect(userCell).not.toBeNull();
+    expect(within(userCell as HTMLElement).getByText('Alice Doe')).toBeInTheDocument();
+  });
+});
 
 describe('UserCouponsPage void', () => {
   it('requires a non-blank reason and calls the void service with the trimmed reason', async () => {

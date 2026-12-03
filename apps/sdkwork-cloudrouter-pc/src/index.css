@@ -6689,6 +6689,18 @@ html.dark,
   gap: 0.5rem;
 }
 
+/* One-line page toolbar: the view switch on the left, the active view's
+   primary action on the right. Hosts whose page is already named by a tab
+   strip and a breadcrumb use this instead of a title + description header. */
+.admin-page-toolbar {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
 /* Table card ------------------------------------------------------------- */
 .data-surface {
   display: flex;
