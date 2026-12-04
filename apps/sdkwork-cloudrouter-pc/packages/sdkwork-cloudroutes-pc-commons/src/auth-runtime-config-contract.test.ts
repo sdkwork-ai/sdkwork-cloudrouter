@@ -24,6 +24,9 @@ function read(relativePath: string): string {
 
 const ROUTE_MANIFEST = 'crates/sdkwork-routes-cloudrouter-app-api/src/http_route_manifest.rs';
 const APP_SDK_IAM = 'sdks/cloudrouter-app-sdk/cloudrouter-app-sdk-typescript/generated/server-openapi/src/api/iam.ts';
+const APP_SDK_AI = 'sdks/cloudrouter-app-sdk/cloudrouter-app-sdk-typescript/generated/server-openapi/src/api/ai.ts';
+const APP_SDK_SYSTEM = 'sdks/cloudrouter-app-sdk/cloudrouter-app-sdk-typescript/generated/server-openapi/src/api/system.ts';
+const APP_SDK_OPENAPI = 'sdks/cloudrouter-app-sdk/openapi/cloudrouter-app-sdk.openapi.json';
 const RUNTIME_RESPONSE = 'sdks/cloudrouter-app-sdk/cloudrouter-app-sdk-rust/generated/server-openapi/src/models/app_auth_runtime_settings_response.rs';
 const AUTH_CONFIG = 'apps/sdkwork-cloudrouter-pc/src/auth/cloudRouterAuthConfig.ts';
 
@@ -60,6 +63,60 @@ test('generated app SDK requests auth runtime without credentials', () => {
     /skipAuth:\s*true/u,
     'an anonymous route must never send Access-Token; the gateway rejects that combination '
       + 'with 40001 "anonymous routes must not receive credential header access-token"',
+  );
+});
+
+/**
+ * Regression anchor for the production 40001 on `GET /app/v3/api/ai/pricing/rates`
+ * (trace `970bc30b-f05f-4f61-aa46-585380178c40`): the price list and the
+ * account-group catalog serve signed-out visitors *and* signed-in callers, so
+ * they are `dual-token-or-anonymous`. The generated client must therefore keep
+ * sending the session pair — stamping either operation `anonymous` would both
+ * drop credentials (the client cannot send them) and make the server reject a
+ * credential-bearing caller from an older bundle with
+ * `credential-profile-contamination`.
+ */
+test('optional-credential catalog reads keep sending the dual-token pair', () => {
+  const openapi = JSON.parse(read(APP_SDK_OPENAPI)) as {
+    paths: Record<string, Record<string, Record<string, unknown>>>;
+  };
+  for (const routePath of ['/app/v3/api/ai/pricing/rates', '/app/v3/api/ai/routing/account_groups']) {
+    const operation = openapi.paths[routePath]?.get;
+    assert.ok(operation, `${routePath} must stay in the generated app SDK`);
+    assert.equal(
+      operation['x-sdkwork-auth-mode'],
+      'dual-token-or-anonymous',
+      `${routePath} must declare the optional-credential profile, not anonymous`,
+    );
+    assert.notEqual(
+      operation.security === undefined ? undefined : JSON.stringify(operation.security),
+      '[]',
+      `${routePath} must keep the dual-token security scheme pair`,
+    );
+  }
+
+  const source = read(APP_SDK_AI);
+  for (const needled of ['/ai/pricing/rates', '/ai/routing/account_groups']) {
+    const call = source.split('\n').find((line) => line.includes(needled));
+    assert.ok(call, `the generated app SDK must expose ${needled}`);
+    assert.doesNotMatch(
+      call,
+      /skipAuth:\s*true/u,
+      `${needled} resolves a signed-in principal; suppressing credentials would silently `
+        + 'serve the anonymous scope to a signed-in caller',
+    );
+  }
+
+  // ...while the genuinely anonymous reads keep suppressing every credential.
+  const systemSource = read(APP_SDK_SYSTEM);
+  const siteRuntimeCall = systemSource
+    .split('\n')
+    .find((line) => line.includes('/system/site/runtime'));
+  assert.ok(siteRuntimeCall, 'the generated app SDK must expose site.runtime.retrieve');
+  assert.match(
+    siteRuntimeCall,
+    /skipAuth:\s*true/u,
+    'site.runtime.retrieve is anonymous and must not send stored credentials',
   );
 });
 
