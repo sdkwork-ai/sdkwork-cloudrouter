@@ -160,13 +160,27 @@ fn billable_usage_query(body: &str) -> sqlx::AssertSqlSafe<String> {
 /// captured as an extra format argument and the statement would be truncated.
 fn render(template: &str, source: &str) -> String {
     let rendered = render_slots(template, source, &[]);
-    debug_assert!(
-        !rendered.contains('{') && !rendered.contains('}'),
-        "{source} left an unexpanded format brace"
-    );
+    debug_assert_no_format_braces(&rendered, source);
     rendered
 }
 
+/// Fails loud in tests when a template still carries an unexpanded `{SLOT}`.
+///
+/// PostgreSQL rejects such a statement with `syntax error at or near "{"`, so a
+/// silently surviving placeholder turns into an unactionable `500` at runtime.
+fn debug_assert_no_format_braces(sql: &str, source: &str) {
+    debug_assert!(
+        !sql.contains('{') && !sql.contains('}'),
+        "{source} left an unexpanded format brace"
+    );
+}
+
+/// Expands every slot of `template`, including the caller-supplied `extra` ones.
+///
+/// `extra` keys may name a slot bare (`period_expr`) or exactly as the template
+/// writes it (`{period_expr}`); the surrounding braces are stripped before
+/// matching. Accepting both spellings keeps a caller from silently leaving a
+/// placeholder behind just because it copied the slot name out of the template.
 fn render_slots(template: &str, source: &str, extra: &[(&str, &str)]) -> String {
     let mut rendered = template.to_owned();
     let limits = [
@@ -195,7 +209,8 @@ fn render_slots(template: &str, source: &str, extra: &[(&str, &str)]) -> String 
             .chain(limits.iter().map(|(name, value)| (*name, value.as_str())))
             .collect();
     for (name, value) in slots {
-        rendered = rendered.replace(&format!("{{{name}}}"), value);
+        let slot = format!("{{{}}}", name.trim_matches(|c| c == '{' || c == '}'));
+        rendered = rendered.replace(&slot, value);
     }
     let _ = source;
     rendered
@@ -206,9 +221,9 @@ fn render_user_aggregate() -> String {
         USER_AGGREGATE,
         "user aggregate",
         &[
-            ("{USER_GROUP_KEY}", USER_GROUP_KEY),
-            ("{USER_NAME}", USER_NAME),
-            ("{RANKING_AGGREGATES}", RANKING_AGGREGATES),
+            ("USER_GROUP_KEY", USER_GROUP_KEY),
+            ("USER_NAME", USER_NAME),
+            ("RANKING_AGGREGATES", RANKING_AGGREGATES),
         ],
     )
 }
@@ -218,12 +233,12 @@ fn render_model_aggregate() -> String {
         MODEL_AGGREGATE,
         "model aggregate",
         &[
-            ("{MODEL_NAME}", MODEL_NAME),
-            ("{MODEL_CATALOG_KEY}", MODEL_CATALOG_KEY),
-            ("{USER_GROUP_KEY}", USER_GROUP_KEY),
-            ("{RANKING_AGGREGATES}", RANKING_AGGREGATES),
-            ("{FAILED_REQUEST_SCOPE}", FAILED_REQUEST_SCOPE),
-            ("{USAGE_SCOPE}", USAGE_SCOPE),
+            ("MODEL_NAME", MODEL_NAME),
+            ("MODEL_CATALOG_KEY", MODEL_CATALOG_KEY),
+            ("USER_GROUP_KEY", USER_GROUP_KEY),
+            ("RANKING_AGGREGATES", RANKING_AGGREGATES),
+            ("FAILED_REQUEST_SCOPE", FAILED_REQUEST_SCOPE),
+            ("USAGE_SCOPE", USAGE_SCOPE),
         ],
     )
 }
@@ -713,6 +728,36 @@ async fn load_trend(
     start_time: &str,
     end_time: &str,
 ) -> RepositoryResult<Vec<AnalyticsTrendRow>> {
+    let rows = sqlx::query(trend_sql(time_range))
+        .bind(tenant_id)
+        .bind(organization_id)
+        .bind(start_time)
+        .bind(end_time)
+        .fetch_all(&mut *connection)
+        .await
+        .map_err(|error| store_error("admin analytics query", error))?;
+
+    rows.into_iter()
+        .map(|row| {
+            Ok(AnalyticsTrendRow {
+                time: string_cell(&row, "time_bucket")?,
+                requests: decimal_cell(&row, "requests")?,
+                tokens: decimal_cell(&row, "tokens")?,
+                points: decimal_cell(&row, "points")?,
+                users: integer_cell(&row, "users")?,
+            })
+        })
+        .collect()
+}
+
+/// Builds the trend statement for one bucket granularity.
+///
+/// The period expression is injected as the `period_expr` slot; the rest of the
+/// template is static. Every slot must be expanded before the statement reaches
+/// PostgreSQL, which is asserted here because a surviving `{period_expr}` is
+/// exactly the class of defect that produced `syntax error at or near "{"` on
+/// the admin analytics overview.
+fn trend_sql(time_range: AdminAnalyticsTimeRange) -> sqlx::AssertSqlSafe<String> {
     let period_expr = postgres_period_expression(time_range);
     let template = r#"
         SELECT time_bucket, requests, tokens, points, users
@@ -735,27 +780,9 @@ async fn load_trend(
         ) recent_buckets
         ORDER BY time_bucket ASC
         "#;
-    let sql = render_slots(template, "trend", &[("{period_expr}", period_expr)]);
-    let rows = sqlx::query(billable_usage_query(&sql))
-        .bind(tenant_id)
-        .bind(organization_id)
-        .bind(start_time)
-        .bind(end_time)
-        .fetch_all(&mut *connection)
-        .await
-        .map_err(|error| store_error("admin analytics query", error))?;
-
-    rows.into_iter()
-        .map(|row| {
-            Ok(AnalyticsTrendRow {
-                time: string_cell(&row, "time_bucket")?,
-                requests: decimal_cell(&row, "requests")?,
-                tokens: decimal_cell(&row, "tokens")?,
-                points: decimal_cell(&row, "points")?,
-                users: integer_cell(&row, "users")?,
-            })
-        })
-        .collect()
+    let sql = render_slots(template, "trend", &[("period_expr", period_expr)]);
+    debug_assert_no_format_braces(&sql, "trend");
+    billable_usage_query(&sql)
 }
 
 fn postgres_period_expression(time_range: AdminAnalyticsTimeRange) -> &'static str {
@@ -1092,6 +1119,48 @@ mod tests {
                 "{name} must not use a JSON path literal"
             );
         }
+    }
+
+    /// The trend statement is built from a bucket-expression slot, so every
+    /// granularity must expand it. A surviving `{period_expr}` is what made the
+    /// overview answer `syntax error at or near "{"` after the ranking fix.
+    #[test]
+    fn every_trend_granularity_expands_its_period_slot() {
+        for time_range in [
+            AdminAnalyticsTimeRange::Hourly,
+            AdminAnalyticsTimeRange::Daily,
+            AdminAnalyticsTimeRange::Weekly,
+            AdminAnalyticsTimeRange::Monthly,
+            AdminAnalyticsTimeRange::Yearly,
+        ] {
+            let statement = trend_sql(time_range);
+            let sql = statement.0.as_str();
+            let label = format!("trend {time_range:?}");
+            assert_no_format_braces(sql, &label);
+            assert!(sql.starts_with("WITH billable_usage AS ("), "{label} CTE");
+            assert!(
+                sql.contains(postgres_period_expression(time_range)),
+                "{label} must carry its bucket expression"
+            );
+        }
+    }
+
+    /// Slot names are accepted bare or wrapped in braces, so copying a name out
+    /// of a template cannot leave the placeholder unexpanded.
+    #[test]
+    fn render_slots_accepts_braced_and_bare_slot_names() {
+        let braced = render_slots(
+            "SELECT {period_expr} AS bucket",
+            "probe",
+            &[("{period_expr}", "now()")],
+        );
+        let bare = render_slots(
+            "SELECT {period_expr} AS bucket",
+            "probe",
+            &[("period_expr", "now()")],
+        );
+        assert_eq!("SELECT now() AS bucket", braced);
+        assert_eq!("SELECT now() AS bucket", bare);
     }
 
     #[test]
