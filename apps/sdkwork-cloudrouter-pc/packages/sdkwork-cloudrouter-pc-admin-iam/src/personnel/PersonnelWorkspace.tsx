@@ -12,6 +12,13 @@ import {
   ADMIN_MUTED_TEXT_CLASS,
 } from '../components/adminSurface';
 import { AdminModalShell } from '../components/AdminModalShell';
+import {
+  isValidDepartmentCode,
+  SdkworkIamDepartmentForm,
+  type SdkworkIamDepartment,
+  type SdkworkIamDepartmentDraft,
+  type SdkworkIamDepartmentFormErrorKey,
+} from '@sdkwork/iam-pc-admin-organization';
 
 /**
  * 人员管理 (personnel management) workspace.
@@ -89,6 +96,11 @@ interface FlatDepartment {
   hasChildren: boolean;
 }
 
+/** SDKWork list contract caps `pageSize` at 200 (`SDKWORK_MAX_LIST_PAGE_SIZE`). */
+const DEPARTMENT_PAGE_SIZE = 200;
+/** Safety stop for the department pager: 200 x 25 = 5000 departments. */
+const DEPARTMENT_PAGE_LIMIT = 25;
+
 function asRecord(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
 }
@@ -125,11 +137,16 @@ function toOrganization(row: Record<string, unknown>): Organization {
 function toDepartment(row: Record<string, unknown>): Department {
   return {
     code: asText(row.code),
-    departmentId: asText(row.departmentId),
+    departmentId: asText(row.departmentId ?? row.id),
     name: asText(row.name),
-    organizationId: asText(row.organizationId),
-    parentDepartmentId: asOptionalId(row.parentDepartmentId),
-    sortOrder: asNumber(row.sortOrder ?? row.order),
+    organizationId: asText(row.organizationId ?? row.organization_id),
+    // backend-api emits `parentDepartmentId`, app-api additionally emits
+    // `parentId`; accept both plus the snake_case column name so a transport
+    // change cannot silently detach every child from its parent.
+    parentDepartmentId: asOptionalId(
+      row.parentDepartmentId ?? row.parentId ?? row.parent_department_id,
+    ),
+    sortOrder: asNumber(row.sortOrder ?? row.sort_order ?? row.order),
     version: asNumber(row.version),
   };
 }
@@ -174,6 +191,8 @@ function toMember(row: Record<string, unknown>): RosterMember {
 
 function flattenDepartments(departments: Department[]): FlatDepartment[] {
   const byParent = new Map<string, Department[]>();
+  const known = new Set<string>();
+  for (const department of departments) known.add(department.departmentId);
   for (const department of departments) {
     const key = department.parentDepartmentId ?? '';
     const siblings = byParent.get(key) ?? [];
@@ -184,8 +203,11 @@ function flattenDepartments(departments: Department[]): FlatDepartment[] {
     siblings.sort((left, right) => left.sortOrder - right.sortOrder || left.name.localeCompare(right.name));
   }
   const flattened: FlatDepartment[] = [];
+  const visited = new Set<string>();
   const visit = (parent: string, depth: number) => {
     for (const department of byParent.get(parent) ?? []) {
+      if (visited.has(department.departmentId)) continue;
+      visited.add(department.departmentId);
       flattened.push({
         department,
         depth,
@@ -195,6 +217,22 @@ function flattenDepartments(departments: Department[]): FlatDepartment[] {
     }
   };
   visit('', 0);
+  // A department whose parent is absent (filtered out by scope, or a stale
+  // reference) would otherwise disappear from the tree entirely: `visit('')`
+  // only walks the root bucket. Surface the leftovers at the root so an
+  // orphaned node stays selectable and fixable instead of vanishing silently.
+  for (const department of departments) {
+    if (visited.has(department.departmentId)) continue;
+    if (department.parentDepartmentId && !known.has(department.parentDepartmentId)) {
+      visited.add(department.departmentId);
+      flattened.push({
+        department,
+        depth: 0,
+        hasChildren: (byParent.get(department.departmentId) ?? []).length > 0,
+      });
+      visit(department.departmentId, 1);
+    }
+  }
   return flattened;
 }
 
@@ -262,6 +300,10 @@ export function CloudRouterIamPersonnelWorkspace({
   const [formError, setFormError] = useState('');
   const [codeTouched, setCodeTouched] = useState(false);
   const [creating, setCreating] = useState(false);
+  // The shared department form validates against the backend rules; this flag
+  // mirrors its verdict so submit can refuse an invalid form before dispatch.
+  const [departmentFormInvalid, setDepartmentFormInvalid] = useState(false);
+  const [departmentSubmitAttempted, setDepartmentSubmitAttempted] = useState(false);
   const [editingMember, setEditingMember] = useState<RosterMember | null>(null);
   const [draftDepartmentIds, setDraftDepartmentIds] = useState<Record<string, boolean>>({});
   const [draftPrimaryId, setDraftPrimaryId] = useState('');
@@ -298,8 +340,29 @@ export function CloudRouterIamPersonnelWorkspace({
   const loadDepartments = useCallback(
     async (organizationId: string) => {
       try {
-        const payload = await service.iam.departments.list({ organizationId, pageSize: 200 });
-        setDepartments(asItems(payload).map(toDepartment).filter((item) => item.departmentId.length > 0));
+        // The tree is assembled client-side from `parentDepartmentId`, so a
+        // partial page silently orphans whole subtrees: a child whose parent
+        // fell outside the page renders as a top-level node. Page through the
+        // whole organization instead of trusting a single 200-row response.
+        const collected: Department[] = [];
+        const seen = new Set<string>();
+        for (let pageIndex = 1; pageIndex <= DEPARTMENT_PAGE_LIMIT; pageIndex += 1) {
+          const payload = await service.iam.departments.list({
+            organizationId,
+            page: pageIndex,
+            pageSize: DEPARTMENT_PAGE_SIZE,
+          });
+          const pageItems = asItems(payload)
+            .map(toDepartment)
+            .filter((item) => item.departmentId.length > 0);
+          for (const item of pageItems) {
+            if (seen.has(item.departmentId)) continue;
+            seen.add(item.departmentId);
+            collected.push(item);
+          }
+          if (pageItems.length < DEPARTMENT_PAGE_SIZE) break;
+        }
+        setDepartments(collected);
       } catch (reason) {
         setError(reasonMessage(reason));
       }
@@ -478,14 +541,18 @@ export function CloudRouterIamPersonnelWorkspace({
   const openCreateDepartment = useCallback(() => {
     setFormMode('create');
     setEditingDepartment(null);
-    setFormParentId(selectedDepartmentId);
+    // "New department" starts at the organization root. Silently inheriting
+    // the current tree selection made the new node appear under whichever
+    // department happened to be selected (or as a root when nothing was), so
+    // the parent is now an explicit choice in the dialog.
+    setFormParentId('');
     setFormName('');
     setFormCode('');
     setFormSortOrder('');
     setFormError('');
     setCodeTouched(false);
     setCreateOpen(true);
-  }, [selectedDepartmentId]);
+  }, []);
 
   const openCreateChild = useCallback((department: Department) => {
     setFormMode('create');
@@ -527,14 +594,102 @@ export function CloudRouterIamPersonnelWorkspace({
     return slug.length >= 2 ? slug.slice(0, 64) : `dept-${Date.now().toString(36)}`;
   }, []);
 
+  /**
+   * The organization's departments in the shape the shared form resolves paths
+   * from.
+   *
+   * This page keeps its own `Department` projection (it needs `sortOrder` and
+   * `version` for drag ordering), so the list is adapted here rather than
+   * duplicating that projection inside the shared component.
+   */
+  const departmentsForForm = useMemo<SdkworkIamDepartment[]>(
+    () =>
+      departments.map((department) => ({
+        ...(department.code ? { code: department.code } : {}),
+        departmentId: department.departmentId,
+        id: department.departmentId,
+        name: department.name || department.code,
+        organizationId: department.organizationId,
+        ...(department.parentDepartmentId
+          ? { parentDepartmentId: department.parentDepartmentId }
+          : {}),
+      })),
+    [departments],
+  );
+
+  /** Projects this page's form state onto the shared form's draft shape. */
+  const departmentDraft = useMemo<SdkworkIamDepartmentDraft>(
+    () => ({
+      code: formCode,
+      name: formName,
+      organizationId: selectedOrganizationId,
+      parentDepartmentId: formParentId,
+    }),
+    [formCode, formName, formParentId, selectedOrganizationId],
+  );
+
+  /**
+   * Writes the shared form's edits back into this page's own state.
+   *
+   * The name field seeds the code slug until the operator edits the code
+   * directly, which is this page's behaviour and therefore stays here rather
+   * than moving into the shared component.
+   */
+  const handleDepartmentDraftChange = useCallback(
+    (next: SdkworkIamDepartmentDraft) => {
+      const nextName = next.name ?? '';
+      const nextCode = next.code ?? '';
+      if (nextCode !== formCode) {
+        setCodeTouched(true);
+        setFormCode(nextCode);
+      }
+      if (nextName !== formName) {
+        setFormName(nextName);
+        if (!codeTouched) setFormCode(slugCode(nextName));
+      }
+    },
+    [codeTouched, formCode, formName, slugCode],
+  );
+
+  /** The department being edited, projected onto the shared form's shape. */
+  const editingDepartmentForForm = useMemo<SdkworkIamDepartment | undefined>(
+    () =>
+      editingDepartment
+        ? {
+            ...(editingDepartment.code ? { code: editingDepartment.code } : {}),
+            departmentId: editingDepartment.departmentId,
+            id: editingDepartment.departmentId,
+            name: editingDepartment.name || editingDepartment.code,
+            organizationId: editingDepartment.organizationId,
+            ...(editingDepartment.parentDepartmentId
+              ? { parentDepartmentId: editingDepartment.parentDepartmentId }
+              : {}),
+          }
+        : undefined,
+    [editingDepartment],
+  );
+
+  const handleDepartmentFormValidationChange = useCallback(
+    (error: SdkworkIamDepartmentFormErrorKey | undefined) => {
+      setDepartmentFormInvalid(Boolean(error));
+    },
+    [],
+  );
+
   const submitCreateDepartment = useCallback(async () => {
     const name = formName.trim();
     const code = formCode.trim() || slugCode(name);
+    // The shared form already reports the missing/invalid field inline; this
+    // gate only stops the request from being dispatched.
+    setDepartmentSubmitAttempted(true);
+    if (departmentFormInvalid) {
+      return;
+    }
     if (!name) {
       setFormError(t('admin.iam.personnel.fieldRequired'));
       return;
     }
-    if (!/^[a-z0-9][a-z0-9_-]{1,63}$/.test(code)) {
+    if (!isValidDepartmentCode(code)) {
       setFormError(t('admin.iam.personnel.invalidDepartmentCode'));
       return;
     }
@@ -559,6 +714,8 @@ export function CloudRouterIamPersonnelWorkspace({
         setCreateOpen(false);
         await loadDepartments(selectedOrganizationId);
       } else {
+        // The parent is explicit (dialog selector or right-click "create
+        // child"); an empty value means a top-level department.
         if (formParentId) payload.parentDepartmentId = formParentId;
         const created = await service.iam.departments.create(payload);
         const createdId = asText(asRecord(created).departmentId);
@@ -573,13 +730,13 @@ export function CloudRouterIamPersonnelWorkspace({
     }
   }, [
     editingDepartment,
+    departmentFormInvalid,
     formCode,
     formMode,
     formName,
     formParentId,
     formSortOrder,
     loadDepartments,
-    selectedDepartmentId,
     selectedOrganizationId,
     service,
     slugCode,
@@ -1201,15 +1358,6 @@ export function CloudRouterIamPersonnelWorkspace({
               ? t('admin.iam.personnel.editDepartment')
               : t('admin.iam.personnel.newDepartment')}
           </h2>
-          <p className={`mt-1 text-xs ${ADMIN_MUTED_TEXT_CLASS}`}>
-            {t('admin.iam.personnel.parentDepartment')}
-            {'：'}
-            {formParentId
-              ? flatDepartments.find(
-                  (entry) => entry.department.departmentId === formParentId,
-                )?.department.name ?? formParentId
-              : t('admin.iam.personnel.rootDepartment')}
-          </p>
           <form
             className="mt-4 space-y-4"
             onSubmit={(event) => {
@@ -1217,52 +1365,76 @@ export function CloudRouterIamPersonnelWorkspace({
               void submitCreateDepartment();
             }}
           >
-            <label className="admin-field">
-              <span className={ADMIN_FIELD_LABEL_CLASS}>
-                {t('admin.iam.personnel.departmentName')} *
-              </span>
-              <input
-                autoFocus
-                className={ADMIN_CONTROL_CLASS}
-                maxLength={64}
-                onChange={(event) => {
-                  const value = event.target.value;
-                  setFormName(value);
-                  if (!codeTouched) setFormCode(slugCode(value));
-                }}
-                placeholder={t('admin.iam.personnel.departmentName')}
-                value={formName}
-              />
-            </label>
-            <label className="admin-field">
-              <span className={ADMIN_FIELD_LABEL_CLASS}>
-                {t('admin.iam.personnel.departmentCode')} *
-              </span>
-              <input
-                className={ADMIN_CONTROL_CLASS}
-                maxLength={64}
-                onChange={(event) => {
-                  setCodeTouched(true);
-                  setFormCode(event.target.value.toLowerCase());
-                }}
-                value={formCode}
-              />
-              <span className={`text-[11px] leading-4 ${ADMIN_MUTED_TEXT_CLASS}`}>
-                {t('admin.iam.personnel.departmentCodeHint')}
-              </span>
-            </label>
-            <label className="admin-field">
-              <span className={ADMIN_FIELD_LABEL_CLASS}>
-                {t('admin.iam.personnel.sortOrderLabel')}
-              </span>
-              <input
-                className={ADMIN_CONTROL_CLASS}
-                inputMode="numeric"
-                onChange={(event) => setFormSortOrder(event.target.value.replace(/[^0-9]/g, ''))}
-                placeholder={t('admin.iam.personnel.sortOrderHint')}
-                value={formSortOrder}
-              />
-            </label>
+            {/*
+             * Field rendering, the code/name rules the backend enforces, and the
+             * ancestor breadcrumb all come from the shared department form. Only
+             * the parent picker and the optional sort order are this surface's
+             * own fields, so they are passed as children.
+             */}
+            <SdkworkIamDepartmentForm
+              copy={{
+                codeHint: t('admin.iam.personnel.departmentCodeHint'),
+                codeInvalid: t('admin.iam.personnel.invalidDepartmentCode'),
+                codeLabel: t('admin.iam.personnel.departmentCode'),
+                codeRequired: t('admin.iam.personnel.departmentCodeRequired'),
+                nameLabel: t('admin.iam.personnel.departmentName'),
+                namePlaceholder: t('admin.iam.personnel.departmentName'),
+                nameRequired: t('admin.iam.personnel.fieldRequired'),
+                pathAriaLabel: t('admin.iam.personnel.departmentPath'),
+                pathPlaceholder: t('admin.iam.personnel.newDepartment'),
+                pathRootLabel: t('admin.iam.personnel.rootDepartment'),
+              }}
+              departments={departmentsForForm}
+              draft={departmentDraft}
+              editingDepartment={editingDepartmentForForm}
+              mode={formMode}
+              onDraftChange={handleDepartmentDraftChange}
+              onValidationChange={handleDepartmentFormValidationChange}
+              submitAttempted={departmentSubmitAttempted}
+            >
+              {formMode === 'create' ? (
+                <label className="admin-field" htmlFor="personnel-parent-department">
+                  <span className={ADMIN_FIELD_LABEL_CLASS}>
+                    {t('admin.iam.personnel.parentDepartment')}
+                  </span>
+                  <select
+                    className={ADMIN_CONTROL_CLASS}
+                    id="personnel-parent-department"
+                    onChange={(event) => setFormParentId(event.target.value)}
+                    value={formParentId}
+                  >
+                    <option value="">{t('admin.iam.personnel.rootDepartment')}</option>
+                    {flatDepartments.map((entry) => (
+                      <option
+                        key={entry.department.departmentId}
+                        value={entry.department.departmentId}
+                      >
+                        {`${'\u00a0\u00a0\u00a0\u00a0'.repeat(entry.depth)}${
+                          entry.department.name || entry.department.code
+                        }`}
+                      </option>
+                    ))}
+                  </select>
+                  <span className={`text-[11px] leading-4 ${ADMIN_MUTED_TEXT_CLASS}`}>
+                    {formParentId
+                      ? t('admin.iam.personnel.parentDepartmentHint')
+                      : t('admin.iam.personnel.rootDepartmentHint')}
+                  </span>
+                </label>
+              ) : null}
+              <label className="admin-field">
+                <span className={ADMIN_FIELD_LABEL_CLASS}>
+                  {t('admin.iam.personnel.sortOrderLabel')}
+                </span>
+                <input
+                  className={ADMIN_CONTROL_CLASS}
+                  inputMode="numeric"
+                  onChange={(event) => setFormSortOrder(event.target.value.replace(/[^0-9]/g, ''))}
+                  placeholder={t('admin.iam.personnel.sortOrderHint')}
+                  value={formSortOrder}
+                />
+              </label>
+            </SdkworkIamDepartmentForm>
             {formError ? (
               <p className="text-xs text-red-600 dark:text-red-400" role="alert">
                 {formError}
