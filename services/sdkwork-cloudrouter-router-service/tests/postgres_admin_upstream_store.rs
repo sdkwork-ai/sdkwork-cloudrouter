@@ -300,6 +300,30 @@ async fn postgres_upstream_store_enforces_scope_concurrency_and_secret_safety() 
         )
         .await
         .expect("replace account group members");
+    // 侧栏计数由列表自带的聚合值提供（而不是逐组查询成员接口）：
+    // 成员绑定后，列表与单条读取都返回 1。
+    let listed = store
+        .list_account_groups(list_query(subject.clone()))
+        .await
+        .expect("list account groups");
+    let listed_group = listed
+        .items
+        .iter()
+        .find(|item| item.id == group.id)
+        .expect("created group must be listed");
+    assert_eq!(
+        1, listed_group.member_count,
+        "the list must aggregate the bound account instead of requiring a member request per group"
+    );
+    let fetched = store
+        .get_account_group(subject.clone(), group.id)
+        .await
+        .expect("get account group")
+        .expect("account group exists");
+    assert_eq!(
+        1, fetched.member_count,
+        "the single read must report the same count as the list"
+    );
     store
         .replace_account_group_resources(
             subject.clone(),

@@ -12817,6 +12817,10 @@
             "description": "Whether this is the group the model routes through when the caller sends no account-group override.",
             "type": "boolean"
           },
+          "saleMultiplier": {
+            "description": "The group's sale multiplier (what a caller on this group pays relative to the catalog price; 1 is list price). Omitted when the catalog carries no group rows.",
+            "type": "string"
+          },
           "id": {
             "description": "Numeric account group id as a string (wire int64 contract).",
             "type": "string"

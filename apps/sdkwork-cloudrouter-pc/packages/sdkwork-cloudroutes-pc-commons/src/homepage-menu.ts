@@ -38,28 +38,39 @@ export const HOMEPAGE_MENU_CATALOG = [
     descriptionKey: 'admin.siteSettings.homeMenu.items.home.description',
   },
   {
-    id: 'models',
-    href: '/models',
-    labelKey: 'nav.models',
-    descriptionKey: 'admin.siteSettings.homeMenu.items.models.description',
-  },
-  {
-    id: 'hardwareMarket',
-    href: '/hardware-market',
-    labelKey: 'nav.hardwareMarket',
-    descriptionKey: 'admin.siteSettings.homeMenu.items.hardwareMarket.description',
-  },
-  {
-    id: 'community',
-    href: '/community',
-    labelKey: 'nav.community',
-    descriptionKey: 'admin.siteSettings.homeMenu.items.community.description',
-  },
-  {
     id: 'pricing',
     href: '/pricing',
     labelKey: 'nav.pricing',
     descriptionKey: 'admin.siteSettings.homeMenu.items.pricing.description',
+  },
+  {
+    // Ships hidden like the model library: the landing header leads with the
+    // priced catalog. The route and its deep links stay live, and `/admin/site`
+    // can turn the link back on.
+    id: 'hardwareMarket',
+    href: '/hardware-market',
+    labelKey: 'nav.hardwareMarket',
+    descriptionKey: 'admin.siteSettings.homeMenu.items.hardwareMarket.description',
+    defaultVisible: false as const,
+  },
+  {
+    // Ships hidden: the public header keeps only the catalog and developer
+    // entry points. The route and its deep links stay live.
+    id: 'community',
+    href: '/community',
+    labelKey: 'nav.community',
+    descriptionKey: 'admin.siteSettings.homeMenu.items.community.description',
+    defaultVisible: false as const,
+  },
+  {
+    // The model library ships switched off: the landing header leads with the
+    // priced catalog instead. The route stays live so deep links and the model
+    // detail pages keep working, and `/admin/site` can turn the link back on.
+    id: 'models',
+    href: '/models',
+    labelKey: 'nav.models',
+    descriptionKey: 'admin.siteSettings.homeMenu.items.models.description',
+    defaultVisible: false as const,
   },
   {
     id: 'rankings',
@@ -151,11 +162,28 @@ export function homepageMenuEntryShowFrom(entry: HomepageMenuCatalogEntry): '2xl
   return 'showFrom' in entry ? entry.showFrom : undefined;
 }
 
-/** A fresh document with every link visible, in catalog order. */
+/**
+ * Whether a link is drawn when nothing was decided about it.
+ *
+ * A link an operator switched off stays off, but one that was never configured
+ * follows the catalog: ordinary links are visible, and a link the product ships
+ * hidden (`models`) stays hidden until someone turns it on.
+ */
+export function homepageMenuEntryDefaultVisible(entry: HomepageMenuCatalogEntry): boolean {
+  return 'defaultVisible' in entry ? entry.defaultVisible : true;
+}
+
+/** The shipped visibility of a link, by id. */
+function homepageMenuDefaultVisible(id: HomepageMenuId): boolean {
+  const entry = HOMEPAGE_MENU_CATALOG.find((candidate) => candidate.id === id);
+  return entry ? homepageMenuEntryDefaultVisible(entry) : true;
+}
+
+/** A fresh document in catalog order, with each link at its shipped visibility. */
 export function createDefaultHomepageMenuSettings(): HomepageMenuSettings {
   return {
     version: HOMEPAGE_MENU_SETTINGS_VERSION,
-    items: HOMEPAGE_MENU_IDS.map((id) => ({ id, visible: true })),
+    items: HOMEPAGE_MENU_IDS.map((id) => ({ id, visible: homepageMenuDefaultVisible(id) })),
   };
 }
 
@@ -194,11 +222,13 @@ export function normalizeHomepageMenuSettings(value: unknown): HomepageMenuSetti
     return createDefaultHomepageMenuSettings();
   }
 
-  // A link the payload does not mention is new to this build; showing it keeps an upgrade from
-  // silently removing navigation the deployment has always had.
+  // A link the payload does not mention is new to this build. It takes the shipped visibility
+  // rather than always `true`: an operator who already stored a menu must not gain a link the
+  // product deliberately ships hidden (`models`). Ordinary links still arrive visible, so an
+  // upgrade never silently removes navigation the deployment has always had.
   for (const id of HOMEPAGE_MENU_IDS) {
     if (!seen.has(id)) {
-      items.push({ id, visible: true });
+      items.push({ id, visible: homepageMenuDefaultVisible(id) });
     }
   }
 
@@ -207,7 +237,7 @@ export function normalizeHomepageMenuSettings(value: unknown): HomepageMenuSetti
   const byId = new Map(items.map((entry) => [entry.id, entry]));
   return {
     version: HOMEPAGE_MENU_SETTINGS_VERSION,
-    items: HOMEPAGE_MENU_IDS.map((id) => byId.get(id) ?? { id, visible: true }),
+    items: HOMEPAGE_MENU_IDS.map((id) => byId.get(id) ?? { id, visible: homepageMenuDefaultVisible(id) }),
   };
 }
 

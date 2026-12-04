@@ -8,4 +8,6 @@ export interface OpenAiModelGroup {
   id: string;
   /** Display name of the account group. */
   name: string;
+  /** The group's sale multiplier (what a caller on this group pays relative to the catalog price; 1 is list price). Omitted when the catalog carries no group rows. */
+  saleMultiplier?: string;
 }

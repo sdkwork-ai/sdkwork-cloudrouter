@@ -23950,6 +23950,14 @@
                     "description": "Whether this group is the single default group of the tenant and organization scope.",
                     "type": "boolean"
                   },
+                  "memberCount": {
+                    "description": "Accounts currently bound to this group, so a group list renders counts without one member request per group.",
+                    "format": "int64",
+                    "pattern": "^[0-9]+$",
+                    "type": "string",
+                    "x-sdkwork-int64-string": true,
+                    "x-sdkwork-rust-type": "i64"
+                  },
                   "modalities": {
                     "items": {
                       "enum": [
@@ -24121,6 +24129,7 @@
                   "tags",
                   "environment",
                   "isDefault",
+                  "memberCount",
                   "status",
                   "version",
                   "updatedAt"

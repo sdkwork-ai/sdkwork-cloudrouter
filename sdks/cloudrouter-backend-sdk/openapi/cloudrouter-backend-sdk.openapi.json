@@ -15160,6 +15160,14 @@
             "description": "Whether this group is the single default group of the tenant and organization scope.",
             "type": "boolean"
           },
+          "memberCount": {
+            "description": "Accounts currently bound to this group, so a group list renders counts without one member request per group.",
+            "format": "int64",
+            "pattern": "^[0-9]+$",
+            "type": "string",
+            "x-sdkwork-int64-string": true,
+            "x-sdkwork-rust-type": "i64"
+          },
           "modalities": {
             "description": "Modalities field on upstream account group.",
             "items": {
@@ -15281,6 +15289,7 @@
           "tags",
           "environment",
           "isDefault",
+          "memberCount",
           "status",
           "version",
           "updatedAt"
@@ -15323,6 +15332,21 @@
             "maxItems": 100,
             "nullable": true,
             "type": "array"
+          },
+          "groupType": {
+            "description": "Group type field on upstream account group initialization preview request.",
+            "enum": [
+              "mixed",
+              "llm",
+              "image",
+              "video",
+              "audio",
+              "music",
+              "other"
+            ],
+            "maxLength": 32,
+            "nullable": true,
+            "type": "string"
           },
           "vendorCodes": {
             "description": "Vendors the operator selected. Their active catalog models are what the preview initializes.",

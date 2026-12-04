@@ -140,6 +140,11 @@ impl ModelGroupRoutingIndex {
                 group_name: group.group.name.clone(),
                 is_default: group.group.is_default,
                 selected: default_group_ids.contains(&group.group.id),
+                // The console and the open-api both surface the 倍率 the group
+                // sells at; the picker shows it next to each group name. Two
+                // decimals is what the console prints and what `group_rate`
+                // already uses for the same number.
+                sale_multiplier: Some(group.group.sale_multiplier.to_fixed_string(2)),
             })
             .collect()
     }

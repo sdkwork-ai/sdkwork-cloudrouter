@@ -387,11 +387,11 @@ function normalizeConfiguredModelCatalogGroupOptions(
 ): ModelCatalogGroupOption[] {
   const normalizedGroups = new Map<string, ModelCatalogGroupOption>();
   for (const group of groups) {
-    const key = group.key.trim();
-    if (key.length === 0 || normalizedGroups.has(key)) {
+    const key = resolveModelCatalogGroupToken(group.key);
+    if (key === null || normalizedGroups.has(key)) {
       continue;
     }
-    const label = group.label.trim() || modelCatalogGroupFallbackLabel(key);
+    const label = resolveModelCatalogGroupToken(group.label) ?? modelCatalogGroupFallbackLabel(key);
     const option: ModelCatalogGroupOption = { key, label };
     if (group.modelCount !== undefined && Number.isFinite(group.modelCount)) {
       option.modelCount = Math.max(0, Math.trunc(group.modelCount));
@@ -403,6 +403,28 @@ function normalizeConfiguredModelCatalogGroupOptions(
     normalizedGroups.set(key, option);
   }
   return Array.from(normalizedGroups.values());
+}
+
+/**
+ * The scalar identity a configured group token carries.
+ *
+ * A group code can still reach the browser wrapped in a JSON array
+ * (`["deepseek"]`) from a deployment that predates the catalog-side unwrap. The
+ * sidebar renders the group name, so the raw array text must never surface:
+ * this returns the scalar an array wraps, the token itself when it is already
+ * scalar, and `null` when the token is an array that wraps nothing.
+ */
+export function resolveModelCatalogGroupToken(value: string): string | null {
+  const trimmed = value.trim();
+  if (!(trimmed.startsWith('[') && trimmed.endsWith(']'))) {
+    return trimmed.length > 0 ? trimmed : null;
+  }
+  const scalars = trimmed
+    .slice(1, -1)
+    .split(',')
+    .map((scalar) => scalar.trim().replace(/^"|"$/gu, '').trim())
+    .filter((scalar) => scalar.length > 0);
+  return scalars.length > 0 ? scalars.join(',') : null;
 }
 
 export function deriveModelCatalogCardView(model: Model): ModelCatalogCardView {

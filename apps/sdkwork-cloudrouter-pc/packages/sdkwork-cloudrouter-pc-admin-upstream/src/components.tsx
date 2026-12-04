@@ -1,4 +1,4 @@
-import type { ChangeEvent, FormEvent, ReactNode } from 'react';
+import { useEffect, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { AlertCircle, Loader2, Plus, Search, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { resolveProblemMessage } from '@sdkwork/cloudroutes-pc-commons';
@@ -503,7 +503,11 @@ function removeAt<T>(items: T[], index: number): T[] {
 /**
  * 模型黑白名单编辑器（账号分组与供应商抽屉共用）。
  * danger=true 渲染为黑名单红色分区，否则为白名单绿色分区；
- * keyPrefix 提供 i18n key 命名空间（accountGroup.access / supplier.modelList）。
+ * keyPrefix 提供 i18n key 命名空间（accountGroup.access / supplier.modelList / accountGroup.whitelist）。
+ *
+ * `suggest` 是可选能力：传入后选择一个 vendor 会自动填入该 vendor 在当前分组
+ * 类型下的全部候选模型，而不是留下一个空输入框。账号分组白名单用它把「选
+ * vendor = 全选该 vendor 的模型」变成默认行为；供应商抽屉不传，保持自由输入。
  */
 export function ModelAccessListEditor({
   title,
@@ -514,6 +518,7 @@ export function ModelAccessListEditor({
   keyPrefix,
   onEntriesChange,
   t,
+  suggest,
 }: {
   title: string;
   hint: string;
@@ -523,6 +528,11 @@ export function ModelAccessListEditor({
   keyPrefix: string;
   onEntriesChange: (entries: UpstreamAccountGroupModelListEntry[]) => void;
   t: TranslationFunction;
+  /**
+   * 按 vendor 返回该 vendor 在当前分组类型下的全部候选模型；
+   * 返回 null 表示候选尚不可用（目录不可用，或首次选择正在拉取）。
+   */
+  suggest?: ((vendorCode: string) => string[] | null) | undefined;
 }) {
   const tone = danger
     ? 'border-red-200 bg-red-50/40 dark:border-red-500/20 dark:bg-red-500/5'
@@ -534,7 +544,29 @@ export function ModelAccessListEditor({
   const addButtonClass = danger
     ? 'inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-red-300 px-2 text-xs font-semibold text-red-700 transition hover:bg-red-100 dark:border-red-500/30 dark:text-red-300 dark:hover:bg-red-500/10'
     : 'inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-emerald-300 px-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-500/30 dark:text-emerald-300 dark:hover:bg-emerald-500/10';
-  const rowClass = 'grid gap-2 rounded-md border border-white/70 bg-white/70 p-2 dark:border-white/10 dark:bg-black/20 sm:grid-cols-[minmax(0,7fr)_minmax(0,10fr)_36px]';
+  const rowClass = 'grid gap-2 rounded-md border border-white/70 bg-white/70 p-2 dark:border-white/10 dark:bg-black/20 sm:grid-cols-[minmax(0,7fr)_minmax(0,15fr)_minmax(0,3fr)_36px]';
+  // 首次选择 vendor 时候选还在异步拉取，条目会先处于「已选 vendor、模型为空」。
+  // 候选到达后补填一次；只在模型仍为空时补，避免覆盖运营已经手工填写的名字。
+  // 依赖用「待补填条目的 (下标, vendor) 指纹」，而不是数量——同一行的候选
+  // 从无到有时数量仍是 1，用数量会漏掉补填。
+  const pendingFillKey = suggest === undefined
+    ? ''
+    : entries
+      .map((entry, index) => (entry.vendorCode !== '' && entry.models.length === 0
+        && (suggest(entry.vendorCode)?.length ?? 0) > 0 ? `${index}:${entry.vendorCode}` : ''))
+      .filter(Boolean)
+      .join('|');
+  useEffect(() => {
+    if (suggest === undefined || pendingFillKey === '') return;
+    const pending = new Set(pendingFillKey.split('|'));
+    onEntriesChange(entries.map((entry, index) => {
+      if (!pending.has(`${index}:${entry.vendorCode}`)) return entry;
+      const filled = suggest(entry.vendorCode);
+      return filled && filled.length > 0 ? { ...entry, models: filled } : entry;
+    }));
+    // 仅由待补填集合变化触发；entries/suggest 的其它变化不应重复填充。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingFillKey]);
   return (
     <div className={`grid gap-2.5 rounded-lg border p-3 ${tone}`}>
       <div className="flex items-center justify-between gap-2">
@@ -548,16 +580,80 @@ export function ModelAccessListEditor({
       {entries.length === 0 ? (
         <p className="rounded-md border border-dashed border-slate-300 py-3 text-center text-xs text-slate-500 dark:border-white/15 dark:text-slate-400">{t(label('empty'))}</p>
       ) : null}
-      {entries.map((entry, index) => (
+      {entries.map((entry, index) => {
+        const supportsSuggest = suggest !== undefined;
+        const candidates = supportsSuggest && entry.vendorCode ? suggest(entry.vendorCode) : null;
+        // 选择 vendor 即填充该 vendor 在当前分组类型下的全部模型；同一 vendor
+        // 若已在别处选过，取并集并合并为一条，避免两条相互覆盖。
+        //
+        // 候选可能尚未返回（首次选择会异步拉取）。此时先只记下 vendor，等候选
+        // 到达后由下面的 effect 补填，避免「选了但模型是空的」这种半成品状态。
+        const applyVendorModels = (vendorCode: string, filled: string[]) => {
+          const merged = [...new Set([
+            ...filled,
+            ...entries
+              .filter((item, itemIndex) => itemIndex !== index && item.vendorCode === vendorCode)
+              .flatMap((item) => item.models),
+          ])];
+          const deduped = entries
+            .map((item, itemIndex) => (itemIndex === index || item.vendorCode === vendorCode
+              ? { vendorCode, models: merged }
+              : item))
+            .filter((item, itemIndex, list) => item.vendorCode !== vendorCode
+              || list.findIndex((other) => other.vendorCode === item.vendorCode) === itemIndex);
+          onEntriesChange(deduped);
+        };
+        const selectVendor = (vendorCode: string) => {
+          if (!vendorCode) {
+            onEntriesChange(updateAt(entries, index, { vendorCode: '', models: [] }));
+            return;
+          }
+          const filled = supportsSuggest ? suggest(vendorCode) : null;
+          if (filled === null) {
+            onEntriesChange(updateAt(entries, index, { vendorCode }));
+            return;
+          }
+          applyVendorModels(vendorCode, filled);
+        };
+        return (
         <div key={`${entry.vendorCode}-${index}`} className={rowClass}>
-          <select aria-label={t(label('vendor'))} className={selectClass} value={entry.vendorCode} onChange={(event) => onEntriesChange(updateAt(entries, index, { vendorCode: event.currentTarget.value }))}>
+          <select aria-label={t(label('vendor'))} className={selectClass} value={entry.vendorCode} onChange={(event) => selectVendor(event.currentTarget.value)}>
             <option value="">{t(label('selectVendor'))}</option>
             {vendors.map((vendor) => <option key={vendor.vendorCode} value={vendor.vendorCode}>{vendor.label}</option>)}
           </select>
-          <input aria-label={t(label('models'))} placeholder={t(label('modelsPlaceholder'))} className={inputClass} value={entry.models.join(', ')} onChange={(event) => onEntriesChange(updateAt(entries, index, { models: parseModelNames(event.currentTarget.value) }))} />
+          <input
+            aria-label={t(label('models'))}
+            placeholder={t(label('modelsPlaceholder'))}
+            className={inputClass}
+            list={candidates && candidates.length > 0 ? `${keyPrefix}-models-${entry.vendorCode}` : undefined}
+            value={entry.models.join(', ')}
+            onChange={(event) => onEntriesChange(updateAt(entries, index, { models: parseModelNames(event.currentTarget.value) }))}
+          />
+          {/* 候选项仅用于输入框补全，不渲染为可见控件 */}
+          {candidates && candidates.length > 0 ? (
+            <datalist id={`${keyPrefix}-models-${entry.vendorCode}`}>
+              {candidates.map((model) => <option key={model} value={model} />)}
+            </datalist>
+          ) : null}
+          {supportsSuggest ? (
+            <button
+              type="button"
+              title={t(label('selectAllModels'))}
+              disabled={!entry.vendorCode || !candidates || candidates.length === 0}
+              className="inline-flex h-9 items-center justify-center rounded-md border border-slate-300 px-2 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10"
+              onClick={() => {
+                if (candidates && candidates.length > 0) {
+                  onEntriesChange(updateAt(entries, index, { models: candidates }));
+                }
+              }}
+            >
+              {t(label('selectAllModels'))}
+            </button>
+          ) : null}
           <button type="button" title={t('common.actions.delete')} className={dangerButtonClass} onClick={() => onEntriesChange(removeAt(entries, index))}><Trash2 className="h-4 w-4" /></button>
         </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

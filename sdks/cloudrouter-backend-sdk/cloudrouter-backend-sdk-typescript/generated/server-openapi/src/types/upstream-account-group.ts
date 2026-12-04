@@ -20,6 +20,8 @@ export interface UpstreamAccountGroup {
   id: string;
   /** Whether this group is the single default group of the tenant and organization scope. */
   isDefault: boolean;
+  /** Accounts currently bound to this group, so a group list renders counts without one member request per group. */
+  memberCount: string;
   /** Modalities field on upstream account group. */
   modalities?: ('text' | 'audio' | 'image' | 'video' | 'music')[];
   /** Model blacklist of this group. Vendor + model entries the whole group is forbidden to serve. An entry with an empty models array forbids every model of the vendor. The blacklist wins over the whitelist. */

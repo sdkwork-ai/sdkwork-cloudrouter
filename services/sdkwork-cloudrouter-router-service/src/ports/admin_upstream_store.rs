@@ -433,6 +433,9 @@ pub struct AdminUpstreamAccountGroupItem {
     pub model_whitelist: Vec<AdminUpstreamModelListEntry>,
     /// Peak/off-peak billing policy stored in group metadata (`metadata.billingPolicy`).
     pub billing_policy: Option<serde_json::Value>,
+    /// Accounts currently bound to this group, counted the same way the member
+    /// list counts them. Zero for a freshly created group.
+    pub member_count: i64,
     pub is_default: bool,
     pub status: i32,
     pub version: i64,

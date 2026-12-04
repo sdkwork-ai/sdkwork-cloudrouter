@@ -83,8 +83,8 @@ pub(super) async fn list(
         .into_iter()
         .map(map_row)
         .collect::<DomainResult<Vec<_>>>()?;
-    // One batched query for every page row instead of a per-row round trip.
     let scope_ids: Vec<i64> = items.iter().map(|group| group.id).collect();
+    // One batched query for every page row instead of a per-row round trip.
     let access_map = super::model_access::load_scope_model_access_batch(
         pool,
         &query.subject,
@@ -92,11 +92,17 @@ pub(super) async fn list(
         &scope_ids,
     )
     .await?;
+    // Member counts for the whole page in one grouped query instead of a per-group
+    // member round trip, so every sidebar count is available as soon as the page
+    // loads. The predicate mirrors `account_group_member::list`, so a count never
+    // disagrees with the member list the user then opens.
+    let member_counts = load_member_counts(pool, &query.subject, &scope_ids).await?;
     for group in &mut items {
         if let Some((blacklist, whitelist)) = access_map.get(&group.id) {
             group.model_blacklist = blacklist.clone();
             group.model_whitelist = whitelist.clone();
         }
+        group.member_count = member_counts.get(&group.id).copied().unwrap_or(0);
     }
     Ok(AdminUpstreamPage {
         items,
@@ -129,6 +135,7 @@ pub(super) async fn get(
         .map(map_row)
         .transpose()?;
     if let Some(group) = item.as_mut() {
+        group.member_count = load_member_count(pool, &subject, account_group_id).await?;
         if let Some((blacklist, whitelist)) = super::model_access::load_scope_model_access(
             pool,
             &subject,
@@ -142,6 +149,79 @@ pub(super) async fn get(
         }
     }
     Ok(item)
+}
+
+/// Counts the page's group members in one grouped query.
+///
+/// Joins the live account rows exactly like `account_group_member::list`, so a
+/// group whose member row points at a deleted account reports the same number the
+/// member list shows. Groups without members are absent from the result and map
+/// to zero at the call site.
+async fn load_member_counts(
+    pool: &PgPool,
+    subject: &AdminUpstreamSubject,
+    account_group_ids: &[i64],
+) -> DomainResult<std::collections::HashMap<i64, i64>> {
+    if account_group_ids.is_empty() {
+        return Ok(std::collections::HashMap::new());
+    }
+    let rows = sqlx::query(
+        r#"
+        SELECT member.account_group_id, COUNT(*) AS member_count
+        FROM ai_upstream_account_group_member member
+        JOIN ai_upstream_account account
+          ON account.tenant_id = member.tenant_id
+         AND account.organization_id = member.organization_id
+         AND account.id = member.account_id
+         AND account.deleted_at IS NULL
+        WHERE member.tenant_id = $1 AND member.organization_id = $2
+          AND member.account_group_id = ANY($3)
+          AND member.deleted_at IS NULL
+        GROUP BY member.account_group_id
+        "#,
+    )
+    .bind(subject.tenant_id)
+    .bind(subject.organization_id)
+    .bind(account_group_ids)
+    .fetch_all(pool)
+    .await
+    .map_err(|error| store_error("failed to count upstream account group members", error))?;
+    let mut counts = std::collections::HashMap::with_capacity(rows.len());
+    for row in rows {
+        counts.insert(
+            column(&row, "account_group_id", "failed to map account group id")?,
+            column(&row, "member_count", "failed to map account group member count")?,
+        );
+    }
+    Ok(counts)
+}
+
+/// Counts one group's members for the single-item read path.
+async fn load_member_count(
+    pool: &PgPool,
+    subject: &AdminUpstreamSubject,
+    account_group_id: i64,
+) -> DomainResult<i64> {
+    sqlx::query_scalar(
+        r#"
+        SELECT COUNT(*)
+        FROM ai_upstream_account_group_member member
+        JOIN ai_upstream_account account
+          ON account.tenant_id = member.tenant_id
+         AND account.organization_id = member.organization_id
+         AND account.id = member.account_id
+         AND account.deleted_at IS NULL
+        WHERE member.tenant_id = $1 AND member.organization_id = $2
+          AND member.account_group_id = $3
+          AND member.deleted_at IS NULL
+        "#,
+    )
+    .bind(subject.tenant_id)
+    .bind(subject.organization_id)
+    .bind(account_group_id)
+    .fetch_one(pool)
+    .await
+    .map_err(|error| store_error("failed to count upstream account group members", error))
 }
 
 pub(super) async fn save(
@@ -770,6 +850,9 @@ fn map_row(row: PgRow) -> DomainResult<AdminUpstreamAccountGroupItem> {
             "billing_policy",
             "failed to map upstream account group billing policy",
         )?)?,
+        // Overwritten by the caller after the batched member aggregation; a group
+        // saved or created through this module starts with no members.
+        member_count: 0,
         status: column(
             &row,
             "status",

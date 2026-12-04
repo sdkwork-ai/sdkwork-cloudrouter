@@ -58,6 +58,8 @@ pub struct GatewayModelGroup {
     pub name: String,
     pub is_default: bool,
     pub selected: bool,
+    /// The group's sale multiplier ("倍率") as the catalog spells it.
+    pub sale_multiplier: Option<String>,
 }
 
 struct OpenAiVendorsState<C> {
@@ -141,6 +143,7 @@ where
                             code: group.code,
                             name: group.name,
                             default_for_model: group.selected,
+                            sale_multiplier: group.sale_multiplier,
                         })
                         .collect(),
                 })
@@ -232,6 +235,7 @@ where
             name: group.group_name,
             is_default: group.is_default,
             selected: group.selected,
+            sale_multiplier: group.sale_multiplier,
         })
         .collect();
         entry.1.push(GatewayVendorModel {

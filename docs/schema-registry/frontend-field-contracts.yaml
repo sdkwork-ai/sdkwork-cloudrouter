@@ -6515,6 +6515,11 @@ frontend_operations:
                 isDefault:
                   description: Whether this group is the single default group of the tenant and organization scope.
                   type: boolean
+                memberCount:
+                  description: Accounts currently bound to this group, so a group list renders counts without one member request per group.
+                  format: int64
+                  minimum: 0
+                  type: integer
                 modalities:
                   items: { enum: [text, audio, image, video, music], maxLength: 16, type: string }
                   type: array
@@ -6576,7 +6581,7 @@ frontend_operations:
                   maxItems: 50
                   type: array
                 version: { maxLength: 32, type: string }
-              required: [id, uuid, groupCode, groupName, description, groupType, routingStrategy, fallbackMode, priority, saleMultiplier, supportedVendors, supportedModels, tags, environment, isDefault, status, version, updatedAt]
+              required: [id, uuid, groupCode, groupName, description, groupType, routingStrategy, fallbackMode, priority, saleMultiplier, supportedVendors, supportedModels, tags, environment, isDefault, memberCount, status, version, updatedAt]
             type: array
           pageInfo:
             $ref: '#/components/schemas/PageInfo'
@@ -6748,6 +6753,12 @@ frontend_operations:
             maxItems: 100
             nullable: true
             type: array
+          groupType:
+            description: Group type the whitelist is being filled for. It narrows the candidate models to that modality; defaults to llm.
+            enum: [mixed, llm, image, video, audio, music, other]
+            maxLength: 32
+            nullable: true
+            type: string
           vendorCodes:
             description: Vendors the operator selected. Their active catalog models are what the preview initializes.
             items: { maxLength: 64, type: string }

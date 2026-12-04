@@ -888,7 +888,7 @@
     },
     {
       "path": "src/types/upstream-account-group-initialization-preview-request.ts",
-      "sha256": "f208e010fc705cf3f53c21055aaf3f35f90c27cd59605c55ad9e6db828571b1a"
+      "sha256": "88bd8dd87b4bfd982cf2f75d12dd772384939d94faf3e505a787bbaed7a83696"
     },
     {
       "path": "src/types/upstream-account-group-initialization-preview-response.ts",
@@ -968,7 +968,7 @@
     },
     {
       "path": "src/types/upstream-account-group.ts",
-      "sha256": "50e6e62ae2e3a17fb2650288cd148bf05e0c768117c3edecc27f3891c1a833c2"
+      "sha256": "639759e0d9fdb977d22e66b9f5e0faaeb86bdefd938be9d2c9e42ad69192a2f1"
     },
     {
       "path": "src/types/upstream-account-item-response.ts",

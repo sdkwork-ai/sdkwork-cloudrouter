@@ -17,6 +17,10 @@ pub struct ModelGroupOption {
     pub is_default: bool,
     /// Set when this group is the caller's effective default for the model.
     pub selected: bool,
+    /// The group's sale multiplier ("倍率") as the catalog spells it, `1` being
+    /// list price. `None` when the catalog row carries no usable decimal.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sale_multiplier: Option<String>,
 }
 
 /// One model row of the console catalog.

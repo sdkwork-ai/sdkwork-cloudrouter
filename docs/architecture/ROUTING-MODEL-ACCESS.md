@@ -53,20 +53,27 @@
  │    （峰谷倍率接入见 PEAK-VALLEY-BILLING.md，Phase 2）
 ```
 
-## 2. 四种「模型列表」的语义
+## 2. 模型列表的语义
+
+> **2026-12-04 起**：分组表单只提供 **白名单（允许模型）** 与 **黑名单（禁止模型）**
+> 两个清单。「支持范围」不再单独编辑，而是**由白名单派生**后随分组保存（
+> `supportedVendors = 白名单里的 vendor 集合`，`supportedModels = 白名单条目`）。
+> 因此对运营而言「这个分组卖什么」只有一个入口；`supported_*` 列保留为路由
+> 索引与价格页签输入，不作为第二个人工配置面。
 
 | 配置 | 存储 | 语义 | 命中效果 |
 | --- | --- | --- | --- |
-| `supportedVendors` | `ai_upstream_account_group.supported_vendors` | 分组声明供应的厂商；空 = 不限制 | 声明之外厂商的模型不派发 |
-| `supportedModels` | `ai_upstream_account_group.supported_models` | 按厂商的模型清单；条目 `models` 为空 = 该厂商全部模型 | 清单外模型不派发 |
+| `modelWhitelist` | `ai_model_access_policy`（scope=account_group, allow） | 分组唯一的「允许清单」，非空时只服务清单内模型；**保存时派生 `supported_*`** | 未覆盖 → 403 |
 | `modelBlacklist` | `ai_model_access_policy`（scope=account_group, deny） | 禁止整个分组访问；空 `models` = 禁该厂商全部模型 | 403，黑名单优先 |
-| `modelWhitelist` | `ai_model_access_policy`（scope=account_group, allow） | 非空时分组只服务清单内模型 | 未覆盖 → 403 |
+| `supportedVendors` / `supportedModels` | `ai_upstream_account_group.supported_*` | 由白名单派生的供应声明，驱动「模型→候选分组」索引；空 = 不限制 | 声明外模型不派发到该分组 |
 
 供应商级、账号级各有独立黑白名单（scope=supplier / account），粒度：
 `account > supplier > group`；供应商/账号命中只淘汰该候选，故障转移仍可落到其它账号。
 
 **支持范围 vs 禁止**：支持范围是“供应声明”，未配置时不影响历史行为；一旦配置，
 固定分组不再派发范围外模型。禁止是安全边界，黑名单永远优先于白名单与支持范围。
+自 2026-12-04 起两者在 UI 上合一（白名单派生支持范围），但**路由语义并未合并**：
+支持范围仍参与选组索引（`narrow_candidates_to_declared_support`）与价格页签。
 
 ## 3. 匹配规则细节
 
@@ -84,8 +91,8 @@
 - `/v1/vendors`（分组作用域模型列表）：先过滤分组黑名单/白名单，再过滤支持范围；
   只展示“可达 + 允许 + 在供应范围内”的模型。
 - Auth Token 模型列表：`narrow_candidates_to_declared_support` 使用同一份支持范围判定。
-- 管理端分组列表新增「模型范围」列：运行中（厂商/模型数）与禁止条数，配置入口仍在
-  分组编辑弹窗「支持模型 / 禁止模型」两个页签。
+- 管理端分组列表新增「模型范围」列：运行中（厂商/模型数）与禁止条数，配置入口为
+  分组编辑弹窗「允许模型（白名单）/ 禁止模型（黑名单）」两个页签。
 
 ## 5. 错误语义
 

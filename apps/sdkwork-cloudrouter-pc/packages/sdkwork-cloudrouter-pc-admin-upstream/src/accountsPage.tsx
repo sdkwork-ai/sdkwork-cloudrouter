@@ -53,6 +53,7 @@ import {
   UpstreamPageShell,
 } from './components';
 import { loadAccountGroupSnapshot } from './accountGroupPagination';
+import { groupMemberCounts, type AccountGroupMembershipCache } from './accountGroupCounts';
 import { buildDecimalFacetOptions, matchesDecimalFacet } from './decimalFacet';
 
 type TranslationFunction = ReturnType<typeof useTranslation>['t'];
@@ -138,7 +139,7 @@ export function AccountAdminPanel() {
   const [groups, setGroups] = useState<UpstreamAccountGroup[]>([]);
   const [groupTotal, setGroupTotal] = useState(0);
   const [groupsTruncated, setGroupsTruncated] = useState(false);
-  const [memberships, setMemberships] = useState<Record<string, string[]>>({});
+  const [memberships, setMemberships] = useState<AccountGroupMembershipCache>({});
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [typeFilter, setTypeFilter] = useState<GroupTypeFilterValue>('all');
   const [multiplierRange, setMultiplierRange] = useState<MultiplierRangeValue>(EMPTY_MULTIPLIER_RANGE);
@@ -185,12 +186,12 @@ export function AccountAdminPanel() {
       setSuppliers(supplierPage.items);
       setSelectedKey((current) => current === null || current === UNGROUPED_KEY || groupSnapshot.items.some((group) => group.id === current) ? current : null);
       setSelected((current) => current ? accountPage.items.find((item) => item.id === current.id) ?? null : null);
-      // 只保留仍存在的分组成员缓存；当前选中分组的成员由下方懒加载 effect 在 load 后重新拉取，保证数据新鲜。
-      // 不在此处批量查询所有分组成员，避免一次进入页面发出上百个成员请求。
+      // 只保留仍存在的分组成员缓存；当前选中分组的成员由下方的成员明细 effect 在 load 后重新拉取，保证数据新鲜。
+      // 侧栏计数来自分组列表自带的 memberCount，不依赖这份缓存，因此无需为显示计数批量查询成员。
       setMemberships((current) => {
         const known = new Set(groupSnapshot.items.map((group) => group.id));
         const selected = selectedKeyRef.current;
-        const next: Record<string, string[]> = {};
+        const next: AccountGroupMembershipCache = {};
         for (const [groupId, memberIds] of Object.entries(current)) {
           if (known.has(groupId) && groupId !== selected) next[groupId] = memberIds;
         }
@@ -205,7 +206,9 @@ export function AccountAdminPanel() {
 
   useEffect(() => { void load(); }, [load]);
 
-  // 成员关系只按需加载：选中某个分组时才查询该分组成员；「未分组」视图首次选中时一次性补全缺失分组并缓存。
+  // 侧栏计数直接取分组列表自带的服务端聚合值（memberCount），一个请求即可显示全部分组：
+  // 不再为计数逐组查询成员接口。成员关系只在真正需要成员明细时加载——点选某个分组后
+  // 用成员接口取当前页账号在该分组内的明细，或「未分组」视图需要判定账号是否属于任一分组。
   useEffect(() => {
     let cancelled = false;
     if (selectedKey === null) {
@@ -449,8 +452,10 @@ export function AccountAdminPanel() {
     : selectedKey !== null
       ? t('admin.upstream.account.groups.groupEmpty')
       : t('admin.upstream.account.empty');
-  // 分组徽标只在对应成员已按需加载后显示，避免为显示计数而批量查询所有分组
+  // 「未分组」计数需要知道所有分组的成员关系（它不在任何分组内）
   const allMembershipsLoaded = groups.every((group) => group.id in memberships);
+  // 每个分组自带的账号个数：不再依赖成员接口，打开页面即可显示
+  const memberCounts = groupMemberCounts(groups);
 
   /** 复制账号的默认目标分组：当前分组视图 > 已缓存的成员关系；都没有时由弹窗要求手动选择。 */
   const resolveCopyGroupId = (accountId: string): string | null => {
@@ -516,7 +521,7 @@ export function AccountAdminPanel() {
                 {group.tags && group.tags.length > 0 ? <span className="mt-0.5 flex flex-wrap gap-1">{group.tags.map((tag) => <TagBadge key={tag} tag={tag} small />)}</span> : null}
                 <span className="block truncate font-mono text-xs text-slate-400">{t('admin.upstream.accountGroup.table.saleMultiplier')} ×{formatDecimalDisplay(group.saleMultiplier)}</span>
               </span>
-              <span className="shrink-0 text-xs text-slate-400">{memberships[group.id] ? t('admin.upstream.account.groups.accountCount', { count: memberships[group.id].length }) : null}</span>
+              <span className="shrink-0 text-xs text-slate-400">{t('admin.upstream.account.groups.accountCount', { count: memberCounts[group.id] ?? 0 })}</span>
             </button>
           ))}
         </div>

@@ -1127,6 +1127,11 @@ pub struct OpenAiModelGroupResponse {
     pub name: String,
     #[serde(rename = "defaultForModel")]
     pub default_for_model: bool,
+    /// The group's sale multiplier ("倍率"): what a caller on this group pays
+    /// relative to the catalog price. `1` is list price. Omitted when the
+    /// catalog carries no group rows, so older clients see the previous shape.
+    #[serde(rename = "saleMultiplier", default, skip_serializing_if = "Option::is_none")]
+    pub sale_multiplier: Option<String>,
 }
 
 /// Response of `GET /v1/models/{model}/groups`: the groups the authenticated

@@ -6,6 +6,7 @@ import {
   countHomepageMenuItems,
   createDefaultHomepageMenuSettings,
   homepageMenuEntryShowFrom,
+  homepageMenuEntryDefaultVisible,
   normalizeHomepageMenuSettings,
   updateHomepageMenuItem,
   type HomepageMenuId,
@@ -78,7 +79,9 @@ export function HomepageMenuEditor({
       >
         {HOMEPAGE_MENU_CATALOG.map((entry) => {
           const item = settings.items.find((candidate) => candidate.id === entry.id);
-          const visible = item?.visible ?? true;
+          // The switch reports the shipped visibility for a link the document does not
+          // mention, so a link the product ships hidden does not read as "on" here.
+          const visible = item?.visible ?? homepageMenuEntryDefaultVisible(entry);
           const label = t(entry.labelKey);
           return (
             <li

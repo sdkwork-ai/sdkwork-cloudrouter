@@ -30,7 +30,9 @@ import {
   validateAdminModuleSettings,
 } from '@sdkwork/cloudroutes-pc-commons/admin-modules';
 import {
+  HOMEPAGE_MENU_CATALOG,
   HOMEPAGE_MENU_IDS,
+  countHomepageMenuItems,
   createDefaultHomepageMenuSettings,
   getVisibleHomepageMenuItemIds,
   isHomepageMenuItemVisible,
@@ -348,10 +350,16 @@ describe('site settings documents', () => {
       modalities: true,
     });
     expect(DEFAULT_SITE_SETTINGS.downloads).toBe('');
-    // The header menu also starts fully populated: every bundled link is drawn until an operator
-    // hides one, which is exactly what a deployment that never opened this page renders.
+    // The header menu starts at the shipped composition: every bundled link is drawn except the
+    // ones the product ships hidden, which is exactly what a deployment that never opened this
+    // page renders. The model library, smart hardware and community ship switched off; their
+    // routes stay live.
     expect(DEFAULT_SITE_SETTINGS.homepageMenu).toEqual(createDefaultHomepageMenuSettings());
     expect(DEFAULT_SITE_SETTINGS.homepageMenu.items.map((entry) => entry.id)).toEqual(HOMEPAGE_MENU_IDS);
+    expect(isHomepageMenuItemVisible(DEFAULT_SITE_SETTINGS.homepageMenu, 'models')).toBe(false);
+    expect(isHomepageMenuItemVisible(DEFAULT_SITE_SETTINGS.homepageMenu, 'hardwareMarket')).toBe(false);
+    expect(isHomepageMenuItemVisible(DEFAULT_SITE_SETTINGS.homepageMenu, 'community')).toBe(false);
+    expect(isHomepageMenuItemVisible(DEFAULT_SITE_SETTINGS.homepageMenu, 'pricing')).toBe(true);
     // Unlike the content documents, the module manager starts in the same fully-populated
     // state an untouched deployment renders: every module on, in catalog order.
     expect(DEFAULT_SITE_SETTINGS.adminModules).toEqual(createDefaultAdminModuleSettings());
@@ -374,9 +382,11 @@ describe('site settings documents', () => {
 
     expect(isHomepageMenuItemVisible(settings.homepageMenu, 'tokenPlan')).toBe(false);
     expect(isHomepageMenuItemVisible(settings.homepageMenu, 'rankings')).toBe(false);
-    // A link the payload did not mention stays visible, so upgrading the portal never silently
-    // removes navigation the deployment already had.
-    expect(isHomepageMenuItemVisible(settings.homepageMenu, 'models')).toBe(true);
+    // A link the payload did not mention takes its shipped visibility: ordinary links stay
+    // visible, so upgrading the portal never silently removes navigation the deployment already
+    // had, while a link the product ships hidden does not appear just because a menu was stored.
+    expect(isHomepageMenuItemVisible(settings.homepageMenu, 'docs')).toBe(true);
+    expect(isHomepageMenuItemVisible(settings.homepageMenu, 'models')).toBe(false);
     expect(getVisibleHomepageMenuItemIds(settings.homepageMenu)).not.toContain('tokenPlan');
     expect(settings.homepageMenu.items.map((entry) => entry.id)).toEqual(HOMEPAGE_MENU_IDS);
   });
@@ -408,8 +418,9 @@ describe('site settings documents', () => {
   });
 
   it('upgrades an unknown or future homepage menu document instead of rendering a partial header', () => {
-    // An id this build cannot draw is dropped; a link it does know is appended visible, so an
-    // older or newer console can never remove navigation the deployment already has.
+    // An id this build cannot draw is dropped. A link it does know is appended at its shipped
+    // visibility, so an older or newer console can never remove navigation the deployment already
+    // has — and never adds one the product deliberately hides.
     const upgraded = normalizeHomepageMenuSettings({
       version: 1,
       items: [
@@ -419,10 +430,33 @@ describe('site settings documents', () => {
     });
     expect(upgraded.items.map((entry) => entry.id)).toEqual(HOMEPAGE_MENU_IDS);
     expect(isHomepageMenuItemVisible(upgraded, 'docs')).toBe(false);
-    expect(isHomepageMenuItemVisible(upgraded, 'models')).toBe(true);
+    expect(isHomepageMenuItemVisible(upgraded, 'models')).toBe(false);
 
     // A document from a future schema is not reinterpreted field by field.
     expect(normalizeHomepageMenuSettings({ version: 99, items: [] })).toEqual(createDefaultHomepageMenuSettings());
+  });
+
+  it('draws the model library, smart hardware and community hidden, with prices in its place', () => {
+    const settings = createDefaultHomepageMenuSettings();
+    const visibleIds = getVisibleHomepageMenuItemIds(settings);
+
+    // The landing header leads with the priced catalog: pricing occupies the slot the model
+    // library used to hold, immediately after the home link.
+    expect(HOMEPAGE_MENU_IDS.slice(0, 2)).toEqual(['home', 'pricing']);
+    expect(visibleIds.slice(0, 2)).toEqual(['home', 'pricing']);
+    // The three hidden links keep their routes, so deep links still resolve.
+    for (const hiddenId of ['models', 'hardwareMarket', 'community'] as const) {
+      expect(visibleIds).not.toContain(hiddenId);
+      expect(isHomepageMenuItemVisible(settings, hiddenId)).toBe(false);
+    }
+    expect(HOMEPAGE_MENU_CATALOG.map((entry) => entry.href)).toEqual(
+      expect.arrayContaining(['/models', '/hardware-market', '/community']),
+    );
+    expect(countHomepageMenuItems(settings)).toEqual({
+      total: HOMEPAGE_MENU_IDS.length,
+      visible: HOMEPAGE_MENU_IDS.length - 3,
+      hidden: 3,
+    });
   });
 
   it('lets an operator hide every header link', () => {

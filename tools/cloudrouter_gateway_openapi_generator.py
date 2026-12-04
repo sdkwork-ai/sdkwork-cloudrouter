@@ -4814,6 +4814,7 @@ class CloudRouterGatewayOpenApiGenerator:
                         "code": {"type": "string", "description": "Stable account group code."},
                         "name": {"type": "string", "description": "Display name of the account group."},
                         "defaultForModel": {"type": "boolean", "description": "Whether this is the group the model routes through when the caller sends no account-group override."},
+                        "saleMultiplier": {"type": "string", "description": "The group's sale multiplier (what a caller on this group pays relative to the catalog price; 1 is list price). Omitted when the catalog carries no group rows."},
                     },
                 },
                 "OpenAiChatCompletionRequest": {

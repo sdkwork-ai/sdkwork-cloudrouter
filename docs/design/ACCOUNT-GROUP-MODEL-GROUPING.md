@@ -57,12 +57,18 @@ provider 精确匹配优先于通配；同优先级歧义 fail-closed。
 
 ## 2. 支持范围语义
 
+> **2026-12-04 变更：支持范围已并入白名单。** UI 上分组只有「白名单（允许模型）」
+> 与「黑名单（禁止模型）」两个清单，分组表单不再单独编辑 `supportedVendors` /
+> `supportedModels`。保存时 `supportedVendors` / `supportedModels` 由白名单派生，
+> 因此两者永远一致。下面的判定语义保持不变（向量仍由 `AccountGroupSupportScope`
+> 表达），只是它的**输入来源**从独立表单改成了白名单。
+
 ```
 未声明（vendors 与 models 皆空）  → 不限制
 supported_vendors 有值            → 只在该 vendor 集合内
 supported_models 有值             → 只在该 (vendor, model) 集合内
 model_blacklist（deny）           → 最终硬约束，命中断言 ModelForbidden，不尝试其他分组
-model_whitelist（allow）非空      → 最终硬约束
+model_whitelist（allow）非空      → 最终硬约束（UI 已并入「支持范围」页签的替代者）
 ```
 
 判定分两个阶段，**不可合并**：
@@ -155,12 +161,25 @@ trait 方法：`supported_group_ids_for_model()` / `account_group_support_scope(
 
 ## 5. 管理端
 
-### 5.1 分组表单「支持范围」
+### 5.1 分组表单「支持范围」→ 已并入「允许模型」页签
 
-- Vendor 多选（数据源：`upstream_resource_catalog` 的 `resourceType==='vendor'`）；
-- **选中 Vendor 即初始化该 vendor 的模型全量列表**（默认全选），追加不清空；
-- 取消 Vendor 提示「将移除该 vendor 及其模型」；
-- 每 vendor 支持全选/全不选与搜索；`models: []` 语义在 UI 显式标注为「该 vendor 全部模型」。
+> **2026-12-04 起**：分组表单右侧只剩两个清单 —— **「允许模型」（白名单）** 与
+> **「禁止模型」（黑名单）**。原「支持范围」编辑器（`AccountGroupSupportEditor`）
+> 已删除，支持范围改由白名单派生。
+
+白名单编辑器的行为：
+
+- **选择供应商 → 自动填入该供应商在当前分组类型下的全部模型**。候选来自
+  `initialization_preview`（`groupType` 参数），前端不重复实现模态词表；
+- **模型候选按分组类型过滤**：`llm` 只列 `text`/`llm`/`chat`/`embedding`/`rerank`，
+  `image`/`video`/`audio`/`music` 各列本模态，`mixed` 列全部，`other` 不收窄；
+  目录缺 `modalityCode` 且无 `capabilities` 的模型**保留**（无法判定不隐藏）；
+- **分组类型默认 `llm`**：新建分组未选择类型时后端也按 `llm` 创建（`DEFAULT_GROUP_TYPE`）；
+- 切换分组类型会作废候选缓存并重新拉取，已选模型不会自动删除（只影响候选列表）；
+- 输入框带 `datalist` 补全，另有「全选」按钮把该供应商的候选一次填满。
+
+历史说明（仍有效）：Vendor 多选（数据源：`upstream_resource_catalog` 的 `resourceType==='vendor'`）；
+`models: []` 语义在 UI 显式标注为「该 vendor 全部模型」。
 
 ### 5.2 分组「模型定价」
 
@@ -241,6 +260,16 @@ response: { vendors: string[], models: UpstreamAccountGroupModelListEntry[] }
 | 契约重生成（manifest / OpenAPI） | 完成 | 两项 `--check` 均 current |
 | SDK 重生成 + dist 重建 | 完成 | 286 files；`initializationPreview` 可用 |
 | PC 管理端界面 | 完成 | typecheck 0 错、lint 通过、admin-upstream 29 cases |
+
+### 10.4 2026-12-04：白名单成为唯一允许清单
+
+| 层 | 变更 | 验证 |
+| --- | --- | --- |
+| 后端 | 新建分组默认 `groupType=llm`（`DEFAULT_GROUP_TYPE`）；`initialization_preview` 接受 `groupType` 并按其模态过滤候选模型 | `cargo test -p sdkwork-routes-cloudrouter-backend-api --lib` = **49 passed**（含 5 个新增模态用例） |
+| 契约 | `UpstreamAccountGroupInitializationPreviewRequest.groupType` 新增（optional，enum 七值） | `api_contract_manifest --check` / `cloudrouter_openapi_generator --check` = current |
+| SDK | 后端 TypeScript SDK 重生成（284 files）；`groupType` 为强类型 | `build-runtime.mjs` 成功产出 `dist` |
+| 前端 | 删除 `AccountGroupSupportEditor`；「允许模型」页签只留白名单；选 vendor 自动填充该类型下全部模型；`datalist` 补全 + 「全选」；分组类型默认 `llm` 且可切换重过滤；`supportedVendors/supportedModels` 由白名单派生 | `typecheck` admin-upstream **0 diagnostics**；`check-i18n-standard` passed |
+| 校验 | — | `check-api-operation-patterns` / `check-api-response-envelope` 均 passed |
 
 已删除的技术债（不留兼容）：
 

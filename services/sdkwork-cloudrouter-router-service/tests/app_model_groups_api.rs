@@ -45,6 +45,7 @@ fn group(code: &str, selected: bool) -> ModelGroupOption {
         .to_owned(),
         is_default: code == "cheap",
         selected,
+        sale_multiplier: Some(if code == "cheap" { "1.00" } else { "1.50" }.to_owned()),
     }
 }
 
@@ -183,8 +184,12 @@ async fn lists_the_groups_that_serve_one_model() {
     assert_eq!(groups.len(), 2);
     assert_eq!(groups[0]["groupCode"], "cheap");
     assert_eq!(groups[0]["selected"], true);
+    // The picker prints the 倍率 beside each group name, so the row has to
+    // carry it. The default group sells at list price.
+    assert_eq!(groups[0]["saleMultiplier"], "1.00");
     assert_eq!(groups[1]["groupCode"], "premium");
     assert_eq!(groups[1]["selected"], false);
+    assert_eq!(groups[1]["saleMultiplier"], "1.50");
 }
 
 #[tokio::test]

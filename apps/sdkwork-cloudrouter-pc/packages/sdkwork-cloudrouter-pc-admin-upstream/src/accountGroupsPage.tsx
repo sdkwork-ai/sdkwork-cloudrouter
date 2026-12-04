@@ -10,8 +10,7 @@ import type {
   UpstreamAccountGroupModelListEntry,
   UpstreamResourceCatalogResponse,
 } from '@sdkwork/cloudrouter-pc-admin-core/sdk';
-import { upstreamService, listOfficialPricingRates, type OfficialPricingRateItem } from './upstreamService';
-import { AccountGroupSupportEditor } from './accountGroupSupportEditor';
+import { upstreamService, listOfficialPricingRates, previewUpstreamAccountGroupInitialization, type OfficialPricingRateItem } from './upstreamService';
 import { GroupPriceTab } from './groupPriceTab';
 import {
   groupPriceDraftFrom,
@@ -267,14 +266,21 @@ export function AccountGroupAdminPanel() {
   );
 }
 
-function AccountGroupModal({ group, copying, busy, error: submitError, onSubmit, onClose }: { group: UpstreamAccountGroup | null; copying?: boolean; busy: boolean; error?: string | null; onSubmit: (event: FormEvent<HTMLFormElement>) => void; onClose: () => void }) {
+export function AccountGroupModal({ group, copying, busy, error: submitError, onSubmit, onClose }: { group: UpstreamAccountGroup | null; copying?: boolean; busy: boolean; error?: string | null; onSubmit: (event: FormEvent<HTMLFormElement>) => void; onClose: () => void }) {
   const { t, i18n } = useTranslation();
   const [selectedTags, setSelectedTags] = useState<string[]>(group?.tags ?? []);
   // 模型黑白名单：创建/编辑/复制时可直接管理（结构 {vendorCode, models}，随主请求提交）
   const [modelBlacklist, setModelBlacklist] = useState<UpstreamAccountGroupModelListEntry[]>(() => group?.modelBlacklist ?? []);
+  // 白名单是分组唯一的「允许清单」：原「支持范围」页签已并入这里。选择
+  // vendor 时会自动填入该 vendor 在**当前分组类型**下的全部模型。
   const [modelWhitelist, setModelWhitelist] = useState<UpstreamAccountGroupModelListEntry[]>(() => group?.modelWhitelist ?? []);
-  // 右侧模型访问控制分三个 tab：支持模型（供应范围 + 白名单）、禁止模型（黑名单）、价格。
-  const [accessTab, setAccessTab] = useState<'support' | 'forbidden' | 'price'>('support');
+  // 右侧模型访问控制分两个 tab：允许模型（白名单）、禁止模型（黑名单）。
+  const [accessTab, setAccessTab] = useState<'allowed' | 'forbidden' | 'price'>('allowed');
+  // 分组类型决定白名单里能列出哪些模型（LLM 分组只列文本模型）；新建默认 LLM。
+  const [groupType, setGroupType] = useState<string>(() => group?.groupType ?? 'llm');
+  /** 按 vendor + 分组类型缓存候选模型；null = 目录不可用（回退自由输入）。 */
+  const [, setModelSuggestions] = useState<Record<string, string[] | null>>({});
+  const suggestionsRef = useRef<Record<string, string[] | null>>({});
   const [saleMultiplier, setSaleMultiplier] = useState(() => formatDecimalDisplay(group?.saleMultiplier, '1'));
   const [billingPolicy, setBillingPolicy] = useState<BillingPolicy>(() =>
     normalizeBillingPolicy((group as (UpstreamAccountGroup & { billingPolicy?: BillingPolicy | null }) | null)?.billingPolicy));
@@ -284,9 +290,10 @@ function AccountGroupModal({ group, copying, busy, error: submitError, onSubmit,
   const [priceDirty, setPriceDirty] = useState(false);
   const [priceLoading, setPriceLoading] = useState(false);
   const [priceError, setPriceError] = useState<string | null>(null);
-  // 支持范围：分组声明供应哪些 vendor / 模型（不是禁止，禁止仍由下方黑白名单决定）
-  const [supportedVendors, setSupportedVendors] = useState<string[]>(() => group?.supportedVendors ?? []);
-  const [supportedModels, setSupportedModels] = useState<UpstreamAccountGroupModelListEntry[]>(() => group?.supportedModels ?? []);
+  // 支持范围已并入白名单：这两个值只用于「价格」页签按模型定价（只读），
+  // 不再单独编辑；保存时由白名单派生（见 groupInput）。
+  const [supportedVendors] = useState<string[]>(() => group?.supportedVendors ?? []);
+  const [supportedModels] = useState<UpstreamAccountGroupModelListEntry[]>(() => group?.supportedModels ?? []);
   const [catalog, setCatalog] = useState<UpstreamResourceCatalogResponse | null>(null);
 
   useEffect(() => {
@@ -298,6 +305,59 @@ function AccountGroupModal({ group, copying, busy, error: submitError, onSubmit,
       .catch(() => undefined);
     return () => { cancelled = true; };
   }, []);
+
+  // 白名单里每个已选 vendor 在该分组类型下的候选模型：服务端按 modalityCode /
+  // capabilities 过滤，前端不重复实现这套词表映射。缓存键含分组类型，切换
+  // 类型时自然失效；已选 vendor 在切换后也会按新类型重新拉取。
+  const whitelistVendors = useMemo(
+    () => [...new Set(modelWhitelist.map((entry) => entry.vendorCode.trim()).filter(Boolean))],
+    [modelWhitelist],
+  );
+  useEffect(() => {
+    if (whitelistVendors.length === 0) return undefined;
+    let cancelled = false;
+    void Promise.all(whitelistVendors.map(async (vendorCode) => {
+      const cacheKey = `${groupType}:${vendorCode}`;
+      if (cacheKey in suggestionsRef.current) return;
+      try {
+        const preview = await previewUpstreamAccountGroupInitialization({
+          vendorCodes: [vendorCode],
+          groupType: groupType as 'mixed' | 'llm' | 'image' | 'video' | 'audio' | 'music' | 'other',
+        });
+        const models = preview.models.find((entry) => entry.vendorCode === vendorCode)?.models ?? [];
+        suggestionsRef.current[cacheKey] = models;
+      } catch {
+        // 目录不可用时回退为自由输入，不把白名单卡死。
+        suggestionsRef.current[cacheKey] = null;
+      }
+    })).then(() => {
+      if (!cancelled) setModelSuggestions({ ...suggestionsRef.current });
+    });
+    return () => { cancelled = true; };
+  }, [groupType, whitelistVendors]);
+
+  // 选中 vendor 即按当前分组类型取该 vendor 的全部模型。选择动作发生在 effect
+  // 之前（此时该 vendor 还不在白名单里），所以这里单独提供同步取候选的入口。
+  const suggestModels = useCallback((vendorCode: string): string[] | null => {
+    const cacheKey = `${groupType}:${vendorCode}`;
+    if (cacheKey in suggestionsRef.current) return suggestionsRef.current[cacheKey];
+    // 首次选择：先发起请求，拿到后写入缓存并触发重渲染；期间返回 null 让
+    // 编辑器回退为自由输入，不影响主流程。
+    void previewUpstreamAccountGroupInitialization({
+      vendorCodes: [vendorCode],
+      groupType: groupType as 'mixed' | 'llm' | 'image' | 'video' | 'audio' | 'music' | 'other',
+    })
+      .then((preview) => {
+        const models = preview.models.find((entry) => entry.vendorCode === vendorCode)?.models ?? [];
+        suggestionsRef.current[cacheKey] = models;
+        setModelSuggestions({ ...suggestionsRef.current });
+      })
+      .catch(() => {
+        suggestionsRef.current[cacheKey] = null;
+        setModelSuggestions({ ...suggestionsRef.current });
+      });
+    return null;
+  }, [groupType]);
 
   // 官方价目是价格 tab 的基准；只在弹窗打开时拉一次。
   useEffect(() => {
@@ -361,7 +421,7 @@ function AccountGroupModal({ group, copying, busy, error: submitError, onSubmit,
         <div className="grid min-w-0 content-start gap-4 overflow-y-auto p-5 sm:grid-cols-2">
           {group && !copying ? <Field label={t('admin.upstream.accountGroup.form.groupCode')} required><input name="groupCode" className={inputClass} defaultValue={group.groupCode} disabled required /></Field> : null}
           <Field label={t('admin.upstream.accountGroup.form.groupName')} required><input name="groupName" className={inputClass} defaultValue={group ? (copying ? `${resolveGroupDisplayName(group, i18n.language)}${t('admin.upstream.accountGroup.form.copyNameSuffix')}` : resolveGroupDisplayName(group, i18n.language)) : ''} required /></Field>
-          <Field label={t('admin.upstream.accountGroup.form.groupType')}><select name="groupType" className={selectClass} defaultValue={group?.groupType ?? 'mixed'}><option value="mixed">{t('admin.upstream.accountGroup.groupType.mixed')}</option><option value="llm">{t('admin.upstream.accountGroup.groupType.llm')}</option><option value="image">{t('admin.upstream.accountGroup.groupType.image')}</option><option value="video">{t('admin.upstream.accountGroup.groupType.video')}</option><option value="audio">{t('admin.upstream.accountGroup.groupType.audio')}</option><option value="music">{t('admin.upstream.accountGroup.groupType.music')}</option><option value="other">{t('admin.upstream.accountGroup.groupType.other')}</option></select></Field>
+          <Field label={t('admin.upstream.accountGroup.form.groupType')}><select name="groupType" className={selectClass} value={groupType} onChange={(event) => setGroupType(event.currentTarget.value)}><option value="mixed">{t('admin.upstream.accountGroup.groupType.mixed')}</option><option value="llm">{t('admin.upstream.accountGroup.groupType.llm')}</option><option value="image">{t('admin.upstream.accountGroup.groupType.image')}</option><option value="video">{t('admin.upstream.accountGroup.groupType.video')}</option><option value="audio">{t('admin.upstream.accountGroup.groupType.audio')}</option><option value="music">{t('admin.upstream.accountGroup.groupType.music')}</option><option value="other">{t('admin.upstream.accountGroup.groupType.other')}</option></select></Field>
           <Field label={t('admin.upstream.common.fields.environment')}><select name="environment" className={selectClass} defaultValue={group?.environment ?? 1}><option value="1">{t('admin.upstream.common.environment.production')}</option><option value="2">{t('admin.upstream.common.environment.sandbox')}</option></select></Field>
           <Field label={t('admin.upstream.accountGroup.form.routingStrategy')}><select name="routingStrategy" className={selectClass} defaultValue={group?.routingStrategy ?? 'least_cost'}><option value="weighted">{t('admin.upstream.accountGroup.strategy.weighted')}</option><option value="round_robin">{t('admin.upstream.accountGroup.strategy.roundRobin')}</option><option value="least_latency">{t('admin.upstream.accountGroup.strategy.leastLatency')}</option><option value="least_cost">{t('admin.upstream.accountGroup.strategy.leastCost')}</option><option value="quality_first">{t('admin.upstream.accountGroup.strategy.qualityFirst')}</option><option value="failover">{t('admin.upstream.accountGroup.strategy.failover')}</option></select></Field>
           <Field label={t('admin.upstream.accountGroup.form.fallbackMode')}><select name="fallbackMode" className={selectClass} defaultValue={group?.fallbackMode ?? 'cross_supplier'}><option value="none">{t('admin.upstream.accountGroup.fallback.none')}</option><option value="sequential">{t('admin.upstream.accountGroup.fallback.sequential')}</option><option value="same_supplier">{t('admin.upstream.accountGroup.fallback.sameSupplier')}</option><option value="cross_supplier">{t('admin.upstream.accountGroup.fallback.crossSupplier')}</option></select></Field>
@@ -388,8 +448,8 @@ function AccountGroupModal({ group, copying, busy, error: submitError, onSubmit,
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">{t('admin.upstream.accountGroup.access.title')}</h3>
             <div role="tablist" aria-label={t('admin.upstream.accountGroup.access.title')} className="mt-3 flex w-full items-center gap-1 rounded-lg bg-slate-100 p-1 dark:bg-white/5">
               {([
-                { key: 'support' as const, label: t('admin.upstream.accountGroup.access.tabs.support'), count: supportedVendors.length },
-                { key: 'forbidden' as const, label: t('admin.upstream.accountGroup.access.tabs.forbidden'), count: modelBlacklist.length },
+                { key: 'allowed' as const, label: t('admin.upstream.accountGroup.access.tabs.allowed'), count: modelWhitelist.reduce((sum, entry) => sum + entry.models.length, 0) },
+                { key: 'forbidden' as const, label: t('admin.upstream.accountGroup.access.tabs.forbidden'), count: modelBlacklist.reduce((sum, entry) => sum + Math.max(entry.models.length, 1), 0) },
                 { key: 'price' as const, label: t('admin.upstream.accountGroup.access.tabs.price'), count: priceDrafts.filter((draft) => draft.resourceType === 'model').length },
               ]).map((tab) => {
                 const active = accessTab === tab.key;
@@ -402,7 +462,7 @@ function AccountGroupModal({ group, copying, busy, error: submitError, onSubmit,
                     className={`inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md px-2 text-xs font-semibold transition ${active ? 'bg-lobster-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'}`}
                     onClick={() => setAccessTab(tab.key)}
                   >
-                    {tab.key === 'support' ? <Layers className="h-3.5 w-3.5" /> : tab.key === 'forbidden' ? <ShieldOff className="h-3.5 w-3.5" /> : <CircleDollarSign className="h-3.5 w-3.5" />}
+                    {tab.key === 'allowed' ? <Layers className="h-3.5 w-3.5" /> : tab.key === 'forbidden' ? <ShieldOff className="h-3.5 w-3.5" /> : <CircleDollarSign className="h-3.5 w-3.5" />}
                     {tab.label}
                     {tab.count > 0 ? <span className={`rounded-full px-1.5 py-px text-[10px] tabular-nums ${active ? 'bg-white/25 text-white' : 'bg-white/80 text-slate-500 dark:bg-white/10 dark:text-slate-400'}`}>{tab.count}</span> : null}
                   </button>
@@ -411,31 +471,25 @@ function AccountGroupModal({ group, copying, busy, error: submitError, onSubmit,
             </div>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto p-5">
-            <input type="hidden" name="supportedVendors" value={JSON.stringify(supportedVendors)} />
-            <input type="hidden" name="supportedModels" value={JSON.stringify(supportedModels)} />
+            {/* 支持范围不再单独提交：它由白名单派生（见 groupInput）。 */}
             <input type="hidden" name="modelBlacklist" value={JSON.stringify(normalizeModelList(modelBlacklist))} />
             <input type="hidden" name="modelWhitelist" value={JSON.stringify(normalizeModelList(modelWhitelist))} />
             <input type="hidden" name="groupPrices" value={JSON.stringify(priceDrafts.map(groupPriceDraftToInput))} />
             <input type="hidden" name="groupPricesDirty" value={priceDirty ? '1' : '0'} />
             <input type="hidden" name="billingPolicy" value={JSON.stringify(billingPolicy)} />
             {submitError ? <InlineError message={submitError} /> : null}
-            {accessTab === 'support' ? (
+            {accessTab === 'allowed' ? (
               <div role="tabpanel" className="grid gap-3.5">
-                <AccountGroupSupportEditor
-                  vendors={supportedVendors}
-                  entries={supportedModels}
-                  onVendorsChange={setSupportedVendors}
-                  onEntriesChange={setSupportedModels}
-                />
                 <ModelAccessListEditor
-                  title={t('admin.upstream.accountGroup.access.whitelistTitle')}
-                  hint={t('admin.upstream.accountGroup.access.whitelistHint')}
+                  title={t('admin.upstream.accountGroup.whitelist.title')}
+                  hint={t('admin.upstream.accountGroup.whitelist.hint')}
                   entries={modelWhitelist}
                   vendors={availableVendors}
                   danger={false}
-                  keyPrefix="admin.upstream.accountGroup.access"
+                  keyPrefix="admin.upstream.accountGroup.whitelist"
                   onEntriesChange={setModelWhitelist}
                   t={t}
+                  suggest={suggestModels}
                 />
               </div>
             ) : accessTab === 'forbidden' ? (
@@ -654,12 +708,20 @@ function groupInput(form: FormData, t: TranslationFunction): AccountGroupInput {
     status: numeric(form, 'status', 1),
     description: optional(form, 'description'),
     tags: parseTags(form),
-    supportedVendors: parseStringArray(form, 'supportedVendors'),
-    supportedModels: parseModelEntries(form, 'supportedModels'),
+    // 白名单是唯一的「允许清单」来源：支持范围由它派生，保证两个字段永远一致。
+    // 没有白名单条目 = 不限制（空数组），不把「未配置」错误地表达成「一个都不允许」。
+    supportedVendors: deriveSupportedVendors(form),
+    supportedModels: parseModelEntries(form, 'modelWhitelist'),
     modelBlacklist: parseModelEntries(form, 'modelBlacklist'),
     modelWhitelist: parseModelEntries(form, 'modelWhitelist'),
     billingPolicy: parseBillingPolicy(form),
   };
+}
+
+/** 从白名单派生支持范围的 vendor 集合（去重、保序）。 */
+function deriveSupportedVendors(form: FormData): string[] {
+  const whitelist = parseModelEntries(form, 'modelWhitelist') ?? [];
+  return [...new Set(whitelist.map((entry) => entry.vendorCode.trim()).filter(Boolean))];
 }
 
 /** 峰谷策略来自隐藏字段；解析失败按未配置处理，由后端拒绝非法结构。 */
@@ -672,16 +734,6 @@ function parseBillingPolicy(form: FormData): BillingPolicy | null {
     return normalizeBillingPolicy(parsed as BillingPolicy);
   } catch {
     return null;
-  }
-}
-
-function parseStringArray(form: FormData, key: string): string[] {
-  const raw = String(form.get(key) ?? '[]').trim();
-  try {
-    const parsed = JSON.parse(raw) as unknown;
-    return Array.isArray(parsed) ? parsed.filter((value): value is string => typeof value === 'string') : [];
-  } catch {
-    return [];
   }
 }
 

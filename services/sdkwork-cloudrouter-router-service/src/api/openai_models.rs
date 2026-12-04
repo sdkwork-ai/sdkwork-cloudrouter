@@ -238,6 +238,7 @@ where
         code: group.group_code,
         name: group.group_name,
         default_for_model: group.selected,
+        sale_multiplier: group.sale_multiplier,
     })
     .collect();
     Json(OpenAiModelGroupListResponse {

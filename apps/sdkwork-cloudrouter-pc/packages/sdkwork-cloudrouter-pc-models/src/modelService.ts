@@ -11,6 +11,7 @@ import {
   type ApiRecord,
 } from '@sdkwork/cloudroutes-pc-commons/runtime';
 import type { Model, ModelCategoryKey, ModelGroupKey } from './data/models';
+import { resolveModelCatalogGroupToken } from './modelCatalog';
 import {
   decodeModelRouteId,
   findModelByCatalogRouteId,
@@ -211,11 +212,11 @@ function buildModelCatalogListParams(
 function resolveRuntimeModelCatalogGroups(records: readonly Record<string, unknown>[]): ModelCatalogGroup[] {
   const groups = new Map<string, ModelCatalogGroup>();
   for (const record of records) {
-    const key = readString(record, 'key').trim();
-    if (key.length === 0 || groups.has(key)) {
+    const key = resolveModelCatalogGroupToken(readString(record, 'key'));
+    if (key === null || groups.has(key)) {
       continue;
     }
-    const label = readString(record, 'label').trim() || key;
+    const label = resolveModelCatalogGroupToken(readString(record, 'label')) ?? key;
     const modelCount = Math.max(0, Math.trunc(readNumber(record, 'modelCount', 0)));
     groups.set(key, { key: key as ModelGroupKey, label, modelCount });
   }

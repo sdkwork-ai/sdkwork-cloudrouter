@@ -33,6 +33,10 @@ const MAX_SUPPORTED_VENDORS: usize = 50;
 const SUPPORTED_MODALITIES: [&str; 5] = ["text", "audio", "image", "video", "music"];
 const SUPPORTED_GROUP_TYPES: [&str; 7] =
     ["mixed", "llm", "image", "video", "audio", "music", "other"];
+/// 新建分组的默认类型：LLM（文本）分组。
+const DEFAULT_GROUP_TYPE: &str = "llm";
+/// 分组类型 `mixed`：不限模态，按目录全部模型列举。
+const MIXED_GROUP_TYPE: &str = "mixed";
 const SUPPORTED_TAGS: [&str; 10] = [
     "stable",
     "hot",
@@ -221,6 +225,9 @@ struct AccountGroupResponse {
     model_blacklist: Vec<ModelListEntryResponse>,
     model_whitelist: Vec<ModelListEntryResponse>,
     billing_policy: Option<serde_json::Value>,
+    /// Accounts currently bound to this group, so a group list renders counts
+    /// without one member request per group.
+    member_count: i64,
     is_default: bool,
     status: i32,
     version: String,
@@ -273,6 +280,8 @@ pub(super) fn routes() -> Router<UpstreamState> {
 struct InitializationPreviewRequest {
     vendor_codes: Vec<String>,
     existing_models: Option<Vec<ModelListEntryInput>>,
+    /// 分组类型；缺省按 `llm` 处理，与新建分组的默认类型一致。
+    group_type: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -282,6 +291,76 @@ struct InitializationPreviewResponse {
     models: Vec<ModelListEntryResponse>,
 }
 
+/// 目录「模态」词表 → 该模态下的模型（`capabilities` / `modalityCode`）。
+///
+/// 分组类型是 `ai_upstream_account_group.group_type` 的词表（`llm` / `image`
+/// / `video` / `audio` / `music` / `mixed`），目录资源用的是模态词表，其中
+/// LLM 流量记作 `text`。两套词表必须在同一处换算，否则「LLM 分组只列 LLM
+/// 模型」会在 `llm` vs `text` 上失配。
+fn group_type_modalities(group_type: &str) -> Option<&'static [&'static str]> {
+    match group_type.trim().to_ascii_lowercase().as_str() {
+        MIXED_GROUP_TYPE => None,
+        // LLM 分组覆盖文本推理与文本类检索能力。
+        "llm" => Some(&["text", "llm", "chat", "embedding", "rerank"]),
+        "image" => Some(&["image", "image_generation"]),
+        "video" => Some(&["video", "video_generation", "avatar", "motion_control"]),
+        "audio" => Some(&["audio", "audio_generation", "speech", "tts", "asr"]),
+        "music" => Some(&["music", "music_generation"]),
+        // 其余类型（含 `other`）不做模态收窄：未知词表不应把模型列表清空。
+        _ => None,
+    }
+}
+
+/// 该目录模型是否属于分组类型声明的模态。
+///
+/// 判定优先级：`modalityCode` 精确命中 → `capabilities` 任一命中 → 二者皆空
+/// 时按「无法判定」处理，**保留**该模型。模态是收窄条件而不是准入条件：
+/// 目录缺元数据时把模型藏掉，会让运营在表单里看不到本该有的模型，比多列
+/// 一个更糟。
+fn model_matches_group_type(
+    modality_code: Option<&str>,
+    capabilities: &[String],
+    group_type: &str,
+) -> bool {
+    let Some(allowed) = group_type_modalities(group_type) else {
+        return true;
+    };
+    let modality_hit = modality_code
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .is_some_and(|value| {
+            allowed
+                .iter()
+                .any(|allowed| allowed.eq_ignore_ascii_case(value))
+        });
+    if modality_hit {
+        return true;
+    }
+    let capability_hit = capabilities.iter().any(|capability| {
+        let capability = capability.trim();
+        allowed
+            .iter()
+            .any(|allowed| allowed.eq_ignore_ascii_case(capability))
+            // 目录里同一模态有多种写法（`image_generation` / `image`），
+            // 按前缀归一后再比较一次。
+            || allowed
+                .iter()
+                .any(|allowed| {
+                    capability
+                        .to_ascii_lowercase()
+                        .starts_with(&format!("{}_", allowed.to_ascii_lowercase()))
+                })
+    });
+    if capability_hit {
+        return true;
+    }
+    modality_code
+        .map(str::trim)
+        .unwrap_or_default()
+        .is_empty()
+        && capabilities.iter().all(|value| value.trim().is_empty())
+}
+
 /// Preview the support range a Vendor selection initializes.
 ///
 /// Read-only by construction: it reports what the catalog publishes for the
@@ -289,6 +368,10 @@ struct InitializationPreviewResponse {
 /// anything. The console keeps the operator's edits (models they removed stay
 /// removed) by passing them back in `existingModels`, which is merged in rather
 /// than overwritten.
+///
+/// The `groupType` narrows the candidate models to the modality the group
+/// declares (`llm` lists only text models, `mixed` lists everything), so the
+/// whitelist editor never offers a model the group could not plausibly serve.
 async fn preview_initialization(
     State(state): State<UpstreamState>,
     RequiredAdminSqlScopedSubject(scoped): RequiredAdminSqlScopedSubject,
@@ -311,6 +394,13 @@ async fn preview_initialization(
         )
         .into_response();
     }
+    let group_type = match payload.group_type {
+        Some(value) => match group_type(value) {
+            Ok(value) => value,
+            Err(problem) => return problem.into_response(),
+        },
+        None => DEFAULT_GROUP_TYPE.to_owned(),
+    };
     let Some(store) = &state.resource_store else {
         return problem_keyed(
             SdkWorkResultCode::UnprocessableEntity,
@@ -351,6 +441,13 @@ async fn preview_initialization(
                     .as_deref()
                     .is_some_and(|code| code.eq_ignore_ascii_case(vendor))
             })
+            .filter(|item| {
+                model_matches_group_type(
+                    item.modality_code.as_deref(),
+                    &item.capabilities,
+                    &group_type,
+                )
+            })
             .filter_map(|item| {
                 item.model
                     .map(|model| model.trim().to_owned())
@@ -368,7 +465,10 @@ async fn preview_initialization(
         match merged.iter_mut().find(|(code, _)| code == vendor) {
             Some((_, models)) => {
                 for model in catalog_models {
-                    if !models.iter().any(|existing| existing.eq_ignore_ascii_case(&model)) {
+                    if !models
+                        .iter()
+                        .any(|existing| existing.eq_ignore_ascii_case(&model))
+                    {
                         models.push(model);
                     }
                 }
@@ -1016,7 +1116,13 @@ fn create_command(
         },
         group_name: required_text(request.group_name, "groupName", MAX_NAME_LENGTH)?,
         description: optional_text(request.description, "description", MAX_DESCRIPTION_LENGTH)?,
-        group_type: group_type(request.group_type.unwrap_or_else(|| "mixed".to_owned()))?,
+        // 新建分组默认按 LLM 分组创建：绝大多数分组是文本模型池，运营要
+        // 「混合」必须显式选择。显式传入的 groupType 仍然优先。
+        group_type: group_type(
+            request
+                .group_type
+                .unwrap_or_else(|| DEFAULT_GROUP_TYPE.to_owned()),
+        )?,
         routing_strategy: routing_strategy(
             request
                 .routing_strategy
@@ -1413,6 +1519,7 @@ impl From<AdminUpstreamAccountGroupItem> for AccountGroupResponse {
                 })
                 .collect(),
             billing_policy: item.billing_policy,
+            member_count: item.member_count,
             is_default: item.is_default,
             status: item.status,
             version: item.version.to_string(),
@@ -1532,5 +1639,71 @@ mod support_preview_tests {
     #[test]
     fn a_missing_existing_payload_seeds_nothing() {
         assert!(seeded_from_existing(None, &["openai".to_owned()]).is_empty());
+    }
+
+    #[test]
+    fn an_llm_group_lists_only_text_models() {
+        // The vendor publishes a chat model and an image model; an `llm` group
+        // must only prefill the chat one, or the whitelist editor offers a model
+        // the group could never serve.
+        assert!(model_matches_group_type(Some("text"), &[], "llm"));
+        assert!(!model_matches_group_type(Some("image"), &[], "llm"));
+        // Capability-only entries (no modalityCode) still decide by capability.
+        assert!(model_matches_group_type(
+            None,
+            &["chat".to_owned()],
+            "llm"
+        ));
+        assert!(!model_matches_group_type(
+            None,
+            &["image_generation".to_owned()],
+            "llm"
+        ));
+    }
+
+    #[test]
+    fn a_mixed_group_lists_every_modality() {
+        for modality in ["text", "image", "video", "audio", "music"] {
+            assert!(
+                model_matches_group_type(Some(modality), &[], "mixed"),
+                "{modality} must survive a mixed group"
+            );
+        }
+    }
+
+    #[test]
+    fn modality_prefixed_capabilities_match_their_group_type() {
+        // Catalog capability spellings vary (`image_generation` vs `image`).
+        assert!(model_matches_group_type(
+            None,
+            &["image_generation".to_owned()],
+            "image"
+        ));
+        assert!(model_matches_group_type(
+            None,
+            &["video_generation".to_owned()],
+            "video"
+        ));
+        assert!(model_matches_group_type(
+            None,
+            &["text".to_owned()],
+            "llm"
+        ));
+    }
+
+    #[test]
+    fn an_unclassifiable_model_is_kept_rather_than_hidden() {
+        // No modality and no capability: hiding it would make the operator
+        // unable to configure a model the catalog cannot describe.
+        assert!(model_matches_group_type(None, &[], "llm"));
+        assert!(model_matches_group_type(Some("  "), &[], "image"));
+    }
+
+    #[test]
+    fn unknown_group_types_do_not_narrow_the_catalog() {
+        // `other` (and any future type) has no modality vocabulary; an empty
+        // model list would be worse than a slightly wider one.
+        assert!(group_type_modalities("other").is_none());
+        assert!(model_matches_group_type(Some("image"), &[], "other"));
     }
 }
