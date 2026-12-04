@@ -44,7 +44,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "1fecdf8a044ce4f9a8edc1a8d7c3943c970910372e604812ada874705b1a5c98"
+      "sha256": "1e8a95e67c71fe1f2d7313ff8c92c8a4540592120f8b288d9e06b300870027c0"
     },
     {
       "path": "sdkwork-sdk.json",
@@ -52,7 +52,7 @@
     },
     {
       "path": "src/api/ai.ts",
-      "sha256": "49cd842aa02bce9cec93a30b4892de72ca77494bdc05c04e89cae0ee57287fc3"
+      "sha256": "10ea6597f70c347f304b55198eb35a680340c359aa060331ee743a12499e6254"
     },
     {
       "path": "src/api/base.ts",
@@ -64,7 +64,7 @@
     },
     {
       "path": "src/api/index.ts",
-      "sha256": "813979ce6290f48a0b75c9247ec19cf4ee56c374cf699dc83506bbb375b79695"
+      "sha256": "d83a128040f1e9db5e6429343798b70aad5d61772668c555bbde1e53f1153125"
     },
     {
       "path": "src/api/notification.ts",
@@ -80,7 +80,7 @@
     },
     {
       "path": "src/api/system.ts",
-      "sha256": "52b30db6f44719351f87e772e4dc369d32526a6431fe2406c69c283d21b55ed6"
+      "sha256": "1d72168ee3908a5bf8d06eaca7572d5d490e0333cc3141bf2e42c2483c5315e8"
     },
     {
       "path": "src/auth/index.ts",
@@ -100,7 +100,7 @@
     },
     {
       "path": "src/sdk.ts",
-      "sha256": "f1c7b04c455569dfdd8c71d4ca8333d0aeb9a2e962ac1a1c978618f09e97366d"
+      "sha256": "b95350add77cdb992ed8de1dee329bf40733a853943d1a0e899cb4fb9b6b9af5"
     },
     {
       "path": "src/types/acknowledge-notification-response.ts",

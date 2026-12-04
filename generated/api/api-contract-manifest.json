@@ -25226,6 +25226,21 @@
               "nullable": true,
               "type": "array"
             },
+            "groupType": {
+              "description": "Group type the whitelist is being filled for. It narrows the candidate models to that modality; defaults to llm.",
+              "enum": [
+                "mixed",
+                "llm",
+                "image",
+                "video",
+                "audio",
+                "music",
+                "other"
+              ],
+              "maxLength": 32,
+              "nullable": true,
+              "type": "string"
+            },
             "vendorCodes": {
               "description": "Vendors the operator selected. Their active catalog models are what the preview initializes.",
               "items": {

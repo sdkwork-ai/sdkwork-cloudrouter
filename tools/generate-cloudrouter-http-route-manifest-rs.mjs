@@ -183,11 +183,17 @@ mod tests {
     #[test]
     fn public_catalog_routes_allow_anonymous_access() {
         assert_public_route("GET", "/app/v3/api/system/site/runtime");
-        assert_public_route("GET", "/app/v3/api/ai/pricing/rates");
     }
 
     #[test]
-    fn routing_account_groups_allow_anonymous_catalog_browsing() {
+    fn optional_credential_catalog_routes_resolve_a_signed_in_principal() {
+        // The price list and the account-group catalog are browser-visible
+        // catalog data, so a signed-out visitor must be served. They are
+        // dual-token-or-anonymous, not public: every shipped app SDK client
+        // calls them through the shared dual-token transport, and a public
+        // profile rejects those credentials in the framework
+        // credential-contamination guard (40001).
+        assert_dual_token_or_anonymous_route("GET", "/app/v3/api/ai/pricing/rates");
         assert_dual_token_or_anonymous_route("GET", "/app/v3/api/ai/routing/account_groups");
     }
 }

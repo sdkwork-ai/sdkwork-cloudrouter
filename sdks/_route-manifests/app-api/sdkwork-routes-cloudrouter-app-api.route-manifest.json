@@ -75,7 +75,7 @@
         "ai"
       ],
       "auth": {
-        "mode": "public",
+        "mode": "dual-token-or-anonymous",
         "required": false
       },
       "handler": {

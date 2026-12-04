@@ -1,6 +1,9 @@
 import { appApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
+
 import type { AppRoutingAccountGroupListResponse, AppRoutingApiKeyListResponse, AppRoutingModelGroupCatalog, AppRoutingModelGroupDefaultRequest, AppRoutingModelGroupDefaults, AppRoutingModelGroupDefaultSetResponse, AppRoutingModelGroups, AppRoutingRequestTraceListResponse, AppRoutingUsageSnapshot, DashboardOverviewResponse, GatewayTracesPage, OfficialPricingCatalogResponse, SettlementsDashboardSnapshot, UsageLogsResponse } from '../types';
+
+
 export interface AiUsageLogsListParams {
   cursor?: string;
   pageSize?: number;
@@ -356,22 +359,7 @@ export class AiDashboardApi {
 
 }
 
-export class AiAgentsApi {
-  private client: HttpClient;
-
-  constructor(client: HttpClient) {
-    this.client = client;
-  }
-
-
-/** Resolve console hardware agents */
-  async list(requestOptions?: ApiRequestOptions): Promise<Record<string, never>> {
-    return this.client.request<Record<string, never>>(appApiPath(`/ai/agents`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'data' });
-  }
-}
-
 export class AiApi {
-  public readonly agents: AiAgentsApi;
   public readonly dashboard: AiDashboardApi;
   public readonly gateway: AiGatewayApi;
   public readonly pricing: AiPricingApi;
@@ -380,7 +368,6 @@ export class AiApi {
   public readonly usage: AiUsageApi;
 
   constructor(client: HttpClient) {
-    this.agents = new AiAgentsApi(client);
     this.dashboard = new AiDashboardApi(client);
     this.gateway = new AiGatewayApi(client);
     this.pricing = new AiPricingApi(client);

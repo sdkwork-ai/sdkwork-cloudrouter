@@ -109,13 +109,16 @@ class CloudRouterOpenApiGenerator:
         "memberships.packageGroups.retrieve",
         "memberships.packageGroups.packages.list",
         "site.runtime.retrieve",
-        # Public pricing and routing catalog reads. Both are browser-visible
-        # catalog data (the price list and the account-group catalog an
-        # anonymous visitor can browse before signing in), which is why the
-        # route manifest asserts `DualTokenOrAnonymous` for them. They were
-        # missing from this set, so the generated OpenAPI stamped
-        # `x-sdkwork-auth-mode: dual-token` and the manifest guard test failed
-        # with a contract/assertion mismatch.
+    }
+    # Catalog reads that serve signed-out visitors *and* keep resolving a
+    # signed-in principal. Their runtime profile is
+    # `sdkwork_web_contract::RouteAuth::DualTokenOrAnonymous`, so their OpenAPI
+    # metadata must not claim `anonymous`: an anonymous operation makes every
+    # generated SDK suppress the session credentials (`skipAuth: true`), which
+    # silently downgrades authenticated catalog reads to the anonymous scope and
+    # makes a credential-bearing client fail the framework
+    # credential-contamination guard (40001).
+    OPTIONAL_CREDENTIAL_APP_OPERATION_IDS = {
         "pricing.rates.list",
         "routing.accountGroups.list",
     }
@@ -1158,6 +1161,10 @@ class CloudRouterOpenApiGenerator:
             "refresh-token",
         }:
             return []
+        # `dual-token-or-anonymous` keeps the dual-token pair on purpose: the
+        # credentials are optional for the caller, but when they are present the
+        # route resolves and validates the principal, so the generated SDK and
+        # the route manifest must agree on the same scheme pair.
         return [{"AuthToken": [], "AccessToken": []}]
 
     def _operation_auth_mode(
@@ -1165,6 +1172,15 @@ class CloudRouterOpenApiGenerator:
     ) -> str:
         if operation_id in self.PUBLIC_IAM_OPERATION_IDS:
             return "anonymous"
+        if (
+            surface == "app"
+            and operation_id in self.OPTIONAL_CREDENTIAL_APP_OPERATION_IDS
+        ):
+            # Credentials are optional, never forbidden: the emitted security
+            # pair is identical to `dual-token` (see _operation_security), and
+            # this extension is the only signal that keeps the generated SDK
+            # injecting the caller's session when one exists.
+            return "dual-token-or-anonymous"
         if (
             surface == "app"
             and operation_id in self.PUBLIC_APP_CATALOG_OPERATION_IDS
