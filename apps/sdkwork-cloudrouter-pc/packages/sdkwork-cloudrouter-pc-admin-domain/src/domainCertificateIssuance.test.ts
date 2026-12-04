@@ -7,6 +7,8 @@ import {
   certificateArchiveTone,
   certificatePollStop,
   challengeNeedsOperatorAction,
+  certificateDomainSuggestions,
+  domainAuthorizationState,
   driveSpaceHref,
   formatCountdown,
   isCertificateServing,
@@ -22,9 +24,10 @@ import {
   presentationSecondsRemaining,
   reconcileCertificateMode,
   relativeRecordName,
+  resolveCertificateDomainEntry,
   shouldAwaitManualChallenge,
 } from './domainCertificateIssuance';
-import type { DomainCertificateChallengePresentation } from './domainTypes';
+import type { DomainCertificateChallengePresentation, DomainHostname } from './domainTypes';
 
 function presentation(
   overrides: Partial<DomainCertificateChallengePresentation> = {},
@@ -265,6 +268,95 @@ describe('manual DNS-01 presentation', () => {
     expect(formatCountdown(90)).toBe('01:30');
     expect(formatCountdown(3671)).toBe('1:01:11');
     expect(formatCountdown(-5)).toBe('00:00');
+  });
+});
+
+describe('one-domain application', () => {
+  it('reads a single hostname and derives its certificate name from the apex', () => {
+    expect(resolveCertificateDomainEntry(' App.Example.COM. ')).toEqual({
+      identifier: 'app.example.com',
+      wildcard: false,
+      valid: true,
+      apexHostname: 'app.example.com',
+      certName: 'app.example.com',
+    });
+  });
+
+  it('keeps the wildcard SAN and moves the apex into the apex hint', () => {
+    // The SAN the CA issues is `*.example.com`; the record an operator publishes
+    // belongs to `example.com`. One field therefore carries both readings.
+    const entry = resolveCertificateDomainEntry('*.example.com');
+    expect(entry.identifier).toBe('*.example.com');
+    expect(entry.wildcard).toBe(true);
+    expect(entry.apexHostname).toBe('example.com');
+    expect(entry.certName).toBe('example.com-wildcard');
+  });
+
+  it('marks an unusable domain invalid instead of repairing it', () => {
+    for (const value of ['', 'example', 'https://example.com', '192.0.2.10']) {
+      expect(resolveCertificateDomainEntry(value).valid).toBe(false);
+    }
+  });
+
+  it('offers registered hostnames with verified ones first and bounded', () => {
+    const hostnames = [
+      { hostname: 'b.example.com', verificationStatus: 'PENDING' },
+      { hostname: 'a.example.com', verificationStatus: 'VERIFIED' },
+      { hostname: 'C.example.com', verificationStatus: 'VERIFIED' },
+    ] as unknown as DomainHostname[];
+    const suggestions = certificateDomainSuggestions(hostnames, { limit: 2 });
+    expect(suggestions.map((suggestion) => suggestion.hostname)).toEqual([
+      'a.example.com',
+      'c.example.com',
+    ]);
+    expect(suggestions.every((suggestion) => suggestion.verified)).toBe(true);
+  });
+});
+
+describe('authorization panel state', () => {
+  const ready = presentation({
+    items: [
+      {
+        identifier: 'example.com',
+        recordName: '_acme-challenge.example.com',
+        recordType: 'TXT',
+        recordValue: 'proof',
+        status: 'PENDING',
+        expiresAt: '2026-12-05T00:00:00Z',
+      },
+    ],
+  });
+  const now = Date.parse('2026-12-04T00:00:00Z');
+
+  it('separates "order not prepared yet" from "no record to show"', () => {
+    expect(domainAuthorizationState({ presentation: undefined, rows: [], now })).toBe('preparing');
+    expect(
+      domainAuthorizationState({
+        presentation: undefined,
+        rows: [],
+        now,
+        error: new Error('boom'),
+      }),
+    ).toBe('unavailable');
+  });
+
+  it('reports ready, released, and expired once the deadline passed', () => {
+    const rows = buildManualTxtRows(ready);
+    expect(domainAuthorizationState({ presentation: ready, rows, now })).toBe('ready');
+    expect(
+      domainAuthorizationState({
+        presentation: { ...ready, presentationReleased: true },
+        rows,
+        now,
+      }),
+    ).toBe('released');
+    expect(
+      domainAuthorizationState({
+        presentation: ready,
+        rows,
+        now: Date.parse('2026-12-06T00:00:00Z'),
+      }),
+    ).toBe('expired');
   });
 });
 

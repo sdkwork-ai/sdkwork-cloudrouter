@@ -462,6 +462,11 @@ certificateDownloadUrl(certificateId, file): Promise<{ url: string; expiresAt: s
 
 ### 6.2 三步向导（单弹窗，不跳页）
 
+> **实施改用单域名单页（2026-12-04）**：三步"范围 → 验证方式 → 确认"的向导被一对一的
+> "域名 → TXT 授权信息 → 生成证书 → 下载"单页流程取代，见 §6.7。手动方式一次只申请**一个**
+> 域名（通配符由单个 `*.example.com` 标识符隐含 apex），不再有主机名列表、Zone 选择与验证方式
+> 选择器；自动（云账号）方式作为后续高级路径保留在契约里，管理端暂不暴露。
+
 **步骤 1 · 范围与域名**
 
 - 证书名称：按区自动预填（`example.com` / `example.com-wildcard`），实时校验长度与同租户重名。
@@ -530,6 +535,37 @@ certificateDownloadUrl(certificateId, file): Promise<{ url: string; expiresAt: s
 - 统一 `useCertificateOrderPolling(certificateId)`：指数退避、`AbortSignal` 取消、页面隐藏暂停、
   终态停止；关闭抽屉只停浏览器轮询，**不取消服务端订单**。
 - 列表与抽屉共用同一读模型，避免“列表显示成功、抽屉显示进行中”。
+
+### 6.7 已实现的单域名签发流程（2026-12-04）
+
+`DomainCertificatesPage` 的“添加签发证书的域名”打开 `DomainCertificateIssueDialog`，单页三段：
+
+| 段 | 交互 | 契约调用 |
+| --- | --- | --- |
+| ① 域名 | 一个输入框（`*.` 开头即通配符）；实时回显“证书覆盖 / 证书名称 / 验证方式”；可点已注册主机名快速填入；高级设置折叠（CA、密钥算法、续期天数、自动续期） | `POST /app/v3/api/certificates`（`challengePresentation=MANUAL`、`validationMethod=DNS_01`、恰好一个 `requestedIdentifiers`） |
+| ② TXT 授权信息 | 输入框下方“获取 TXT 授权信息”建单后，逐条展示**域名解析名称**、**主机记录**（apex 相对）、**域名解析值**，三者各自可一键复制；倒计时与刷新 | `GET .../challenges` |
+| ③ 生成证书 | 对应域名下方“生成证书”，先由平台自检记录再放行 CA 校验，随即轮询到 `ACTIVE` | `POST .../challenge/verify` + `GET .../{id}` |
+| ④ 下载 | 签发成功卡片内“下载证书 ZIP”，并给出云盘归档位置入口 | `GET .../artifact` |
+
+约束与理由：
+
+- **一次一个**：手动 DNS-01 的每一步都是人工 DNS 维护，把多个名字（尤其通配符隐式追加的 apex）
+  折叠进一次提交，正是旧对话框丢失操作者的地方。通配符仍按契约计划 apex，但只作为一个 SAN 集合。
+- **顺序即状态**：建单前没有挑战可取，所以“准备中”与“读不到”是两个状态
+  （`domainAuthorizationState`），而不是同一个空表；记录为空时不渲染任何可复制框。
+- **失败可解释**：放行失败沿用 `CERTIFICATE_DNS_RECORD_NOT_VISIBLE` 的语义，提示“记录尚未生效”，
+  不把一次自检失败说成签发失败；终态失败提供“为该域名重新发起订单”，并说明新订单会换新 TXT。
+- **ZIP 与云盘目录**：`DomainCertificateArtifact` 在生成契约之上读取可选的 `downloadUrl` /
+  `archivePath`。控制面把云盘归档目录（`证书库/<cert>/v<n>-<notAfter>/`）在**服务端**压缩后，
+  只返回短期下载地址，前端直接跟随链接下载；字段缺席时回退到已有的 base64 内联形态，
+  两种形态都校验媒体类型，内联形态额外校验大小与 SHA-256。
+
+> 待办（控制面）：`deploy_certificate_archive` 行目前只保存 `drive_manifest_node_id`，没有版本目录
+> 节点 id，因此服务端还不能把该目录作为 `nodeIds` 交给 drive 的 download package 服务
+> （`POST /app/v3/api/drive/download_packages`，按目录树打包并保留文件名）。补齐路径 = 归档行新增
+> `drive_version_folder_node_id` + artifact 接口在该节点存在时改为返回 `downloadUrl`。
+> 另：`@sdkwork/drive-app-sdk` 尚未声明为本仓依赖，若改为由本仓直接调用云盘打包接口，
+> 需按 `PNPM_WORKSPACE_DEPENDENCY_SPEC` 先加入 workspace 依赖。
 
 ---
 
@@ -622,7 +658,7 @@ CREATE TABLE deploy_certificate_archive ( … );  -- 见 §4.6.3
 | claim 谓词、挑战展示持久化、放行命令、自检端口 | ⬜ 未开始 | 见 §4.4 / §4.5 |
 | 归档端口 crate 与 in-process/HTTP 适配器、outbox 重试、worker 排空 | ⬜ 未开始 | 见 §4.6 |
 | app-api（challenges / verify / download / archive retry）与证书读模型扩展 | ⬜ 未开始 | 见 §5.2 |
-| Admin 三步向导 / 订单抽屉 / 归档列 / i18n | ⬜ 未开始 | 见 §6 |
+| Admin 单域名签发页（域名 → TXT 授权信息 → 生成证书 → 下载）/ 归档列 / i18n | ✅ 已完成并验证 | `DomainCertificateIssueDialog`；`pnpm --filter @sdkwork/cloudrouter-pc-admin-domain test` 140 passed（含单域名解析、授权面板状态、`downloadUrl` 分支、页面三步流程）；`typecheck` 通过；`check-i18n-standard` 通过 |
 
 > 交叉仓库实施注意：`@sdkwork/deployments-app-sdk` 必须先于 Cloud Router UI 变更重新生成；本机 Windows 的 MSVC
 > 编译器在 cargo 构建脚本内会触发 `cl.exe D8050`，Rust 验证请用 WSL（`--target x86_64-unknown-linux-gnu`）或 CI。

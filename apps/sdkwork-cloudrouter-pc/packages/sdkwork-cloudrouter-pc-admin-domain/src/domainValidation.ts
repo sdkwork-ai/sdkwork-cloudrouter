@@ -24,6 +24,7 @@ import type {
 import {
   isValidCertificateIdentifier,
   normalizeCertificateIdentifier,
+  resolveCertificateDomainEntry,
 } from './domainCertificateIssuance';
 import {
   DOMAIN_VERIFICATION_PLATFORMS,
@@ -549,6 +550,87 @@ export function toCreateCertificateInput(form: DomainCertificateForm): CreateDom
       ? { renewBeforeDays: Number(form.renewBeforeDays.trim()) }
       : {}),
     ...(isBlank(form.providerAccountId) ? {} : { providerAccountId: form.providerAccountId.trim() }),
+  };
+}
+
+// ---- One-domain manual application ---------------------------------------
+
+/**
+ * What the manual dialog collects: one domain, and the advanced settings that
+ * never change per issuance.
+ *
+ * Modelled separately from `DomainCertificateForm` on purpose. The old form's
+ * multi-identifier list, zone selector and verification-method selector were the
+ * reason an operator had to reason about the contract instead of their domain;
+ * the manual flow fixes all three (one identifier, DNS-01, no zone required) and
+ * so has nothing to ask for.
+ */
+export interface DomainSingleCertificateForm {
+  /** The domain as typed, including an optional leading `*.`. */
+  domain: string;
+  caProfile: 'LETS_ENCRYPT_STAGING' | 'LETS_ENCRYPT_PRODUCTION';
+  preferredKeyAlgorithm: 'RSA' | 'ECDSA';
+  autoRenew: boolean;
+  renewBeforeDays: string;
+}
+
+/** Field keys of the single-domain form, in focus order. */
+export const SINGLE_CERTIFICATE_FORM_FIELD_ORDER: readonly (keyof DomainSingleCertificateForm)[] = [
+  'domain',
+  'caProfile',
+  'preferredKeyAlgorithm',
+  'renewBeforeDays',
+];
+
+/**
+ * Validates the one domain and the advanced settings.
+ *
+ * The domain rule is the same canonicalization the issuance model applies, so
+ * the message and the request can never disagree about what "invalid" means.
+ */
+export function validateSingleCertificateForm(form: DomainSingleCertificateForm): DomainFieldErrors {
+  const errors: DomainFieldErrors = {};
+  const domain = form.domain.trim();
+  if (domain.length === 0) {
+    errors.domain = validationKey('required');
+  } else if (!isValidCertificateIdentifier(domain)) {
+    errors.domain = validationKey('invalidCertificateIdentifier');
+  }
+  const renewBefore = form.renewBeforeDays.trim();
+  if (renewBefore.length > 0) {
+    const parsed = Number(renewBefore);
+    if (!Number.isInteger(parsed) || parsed < 7 || parsed > 90) {
+      errors.renewBeforeDays = validationKey('invalidRenewBeforeDays');
+    }
+  }
+  return errors;
+}
+
+/**
+ * Builds the create request of one manual DNS-01 certificate.
+ *
+ * Exactly one identifier is sent, the scope follows the wildcard marker, and the
+ * presentation is `MANUAL` with `DNS_01` — the pair the contract requires for an
+ * operator-published record. Nothing the operator did not choose is inferred:
+ * the certificate name defaults to the apex but is passed in, not regenerated.
+ */
+export function toCreateSingleCertificateInput(
+  form: DomainSingleCertificateForm,
+  options: { certName: string },
+): CreateDomainCertificateInput {
+  const entry = resolveCertificateDomainEntry(form.domain);
+  return {
+    certName: options.certName.trim() || entry.certName,
+    requestedIdentifiers: [entry.identifier],
+    certificateScope: entry.wildcard ? 'WILDCARD' : 'SINGLE_DOMAIN',
+    validationMethod: 'DNS_01',
+    challengePresentation: 'MANUAL',
+    caProfile: form.caProfile,
+    preferredKeyAlgorithm: form.preferredKeyAlgorithm,
+    autoRenew: form.autoRenew,
+    ...(form.renewBeforeDays.trim().length > 0
+      ? { renewBeforeDays: Number(form.renewBeforeDays.trim()) }
+      : {}),
   };
 }
 

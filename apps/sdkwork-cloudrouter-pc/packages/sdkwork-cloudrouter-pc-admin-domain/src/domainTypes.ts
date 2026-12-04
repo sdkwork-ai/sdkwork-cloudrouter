@@ -128,8 +128,22 @@ export type DomainCertificateChallengeReleaseResult = CertificateChallengeReleas
  */
 export type DomainCertificateArchiveRetryResult = CertificateArchiveRetryResult;
 
-/** `GET .../artifact` result: public PEM bundle encoded as a ZIP. */
-export type DomainCertificateArtifact = CertificateArtifactResponse;
+/**
+ * `GET .../artifact` result: the public PEM bundle as a ZIP.
+ *
+ * The generated contract carries the archive inline (`contentBase64`). A control
+ * plane that packages it from the drive archive directory on the server can
+ * answer with a short-lived `downloadUrl` instead, and then reports where the
+ * files were packed from (`archivePath`). Both members are optional additions
+ * this surface reads when present, so a newer control plane never breaks an
+ * older console and an older control plane never breaks this one.
+ */
+export type DomainCertificateArtifact = CertificateArtifactResponse & {
+  /** Short-lived URL of a ZIP the server built from the drive archive folder. */
+  downloadUrl?: string;
+  /** Folder path inside the certificate library the ZIP was packed from. */
+  archivePath?: string;
+};
 
 export type DomainRenewalStatus = 'NONE' | 'PLANNED' | 'PROCESSING' | 'FAILED';
 export type DomainValidityPhase = 'NOT_YET_VALID' | 'VALID' | 'EXPIRING_SOON' | 'EXPIRED';

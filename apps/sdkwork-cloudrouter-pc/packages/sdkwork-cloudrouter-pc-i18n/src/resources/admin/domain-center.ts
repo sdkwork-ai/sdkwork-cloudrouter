@@ -402,7 +402,7 @@ export const adminDomainCenterMessages: I18nMessageBundle = {
     // Certificates
     'admin.domainCenter.certificates.title': 'Certificates',
     'admin.domainCenter.certificates.description':
-      'Managed certificates are issued and renewed automatically over ACME. A wildcard scope always validates through DNS-01; single-domain certificates may use HTTP-01. Imported certificates are read-only here because their private material lives in the secret manager.',
+      'Issue one certificate per domain: enter the domain, publish the TXT record the platform generates at your DNS provider, then issue and download. Certificates are archived in the drive library and renewed automatically.',
     'admin.domainCenter.certificates.search': 'Filter this page',
     'admin.domainCenter.certificates.searchHint':
       'The API filters certificates per page; this box searches the rows on the current page.',
@@ -411,11 +411,12 @@ export const adminDomainCenterMessages: I18nMessageBundle = {
     'admin.domainCenter.certificates.loadError': 'Certificates could not be loaded',
     'admin.domainCenter.certificates.empty': 'No certificate issued yet',
     'admin.domainCenter.certificates.emptyDesc':
-      'Enter any domain you control and publish the DNS-01 TXT records, or import a certificate from your CA.',
+      'Add a domain you control, publish the TXT record the platform generates at your DNS provider, then issue and download the certificate.',
     'admin.domainCenter.certificates.emptyFiltered': 'No certificate on this page matches',
     'admin.domainCenter.certificates.emptyFilteredDesc':
       'The filter only covers the current page. Clear it, or move to another page.',
     'admin.domainCenter.certificates.actions.issue': 'Issue certificate',
+    'admin.domainCenter.certificates.actions.addDomain': 'Add a domain to certify',
     'admin.domainCenter.certificates.actions.generateRecords': 'Generate DNS verification records',
     'admin.domainCenter.certificates.actions.renew': 'Renew now',
     'admin.domainCenter.certificates.actions.history': 'Renewal history',
@@ -564,6 +565,60 @@ export const adminDomainCenterMessages: I18nMessageBundle = {
       'The downloaded archive failed its checksum check and was not saved.',
     'admin.domainCenter.certificates.artifact.errors.downloadUnsupported':
       'This browser cannot save the certificate archive.',
+    'admin.domainCenter.certificates.artifact.errors.invalidDownloadUrl':
+      'The control plane sent an archive address this console refuses to open.',
+    'admin.domainCenter.certificates.artifact.errors.unavailable':
+      'This API version cannot package the certificate archive.',
+    'admin.domainCenter.certificates.artifact.downloadedPacked':
+      'Certificate ZIP downloaded — packed on the server from the certificate library folder.',
+    'admin.domainCenter.certificates.issue.title': 'Issue a certificate',
+    'admin.domainCenter.certificates.issue.description':
+      'One domain at a time. Add the TXT record we generate at your DNS provider, then issue the certificate — no DNS cloud account is needed.',
+    'admin.domainCenter.certificates.issue.domainStep': 'Enter the domain to certify',
+    'admin.domainCenter.certificates.issue.domainStepHint':
+      'One hostname per certificate. A leading *. issues a wildcard, which always covers its apex through DNS-01.',
+    'admin.domainCenter.certificates.issue.domainLabel': 'Domain',
+    'admin.domainCenter.certificates.issue.wildcardHint':
+      'Wildcard: the certificate covers {{apex}} and every one-level subdomain.',
+    'admin.domainCenter.certificates.issue.registered': 'Registered:',
+    'admin.domainCenter.certificates.issue.planIdentifier': 'Certificate covers',
+    'admin.domainCenter.certificates.issue.planName': 'Certificate name',
+    'admin.domainCenter.certificates.issue.planMethod': 'Validation',
+    'admin.domainCenter.certificates.issue.planMethodValue':
+      'DNS-01 — you publish the TXT record at your DNS provider',
+    'admin.domainCenter.certificates.issue.advanced': 'Advanced settings',
+    'admin.domainCenter.certificates.issue.startOver': 'Certify a different domain instead',
+    'admin.domainCenter.certificates.authorize.action': 'Get the TXT authorization',
+    'admin.domainCenter.certificates.authorize.created':
+      'Order created for {{domain}}. The TXT record below is the proof the CA will check.',
+    'admin.domainCenter.certificates.authorize.title': 'TXT authorization',
+    'admin.domainCenter.certificates.authorize.hint':
+      'Add this record at your DNS provider exactly as shown, then press “Issue the certificate”. The platform never guesses why a check fails.',
+    'admin.domainCenter.certificates.authorize.refresh': 'Refresh',
+    'admin.domainCenter.certificates.authorize.preparing':
+      'Preparing the challenge… the record appears here as soon as the order is placed (usually a few seconds).',
+    'admin.domainCenter.certificates.authorize.unavailable':
+      'The TXT instructions could not be read from this API version.',
+    'admin.domainCenter.certificates.authorize.pendingHint':
+      'Published? Press “Issue the certificate”. If the record is not visible yet, the platform tells you before asking the CA.',
+    'admin.domainCenter.certificates.authorize.issue': 'Issue the certificate',
+    'admin.domainCenter.certificates.authorize.releasing': 'Releasing validation…',
+    'admin.domainCenter.certificates.authorize.released':
+      'Validation released. The certificate authority is checking your TXT record now.',
+    'admin.domainCenter.certificates.authorize.releaseFailed':
+      'The records are not visible yet. DNS may need a few more minutes.',
+    'admin.domainCenter.certificates.authorize.copyName': 'Copy record name',
+    'admin.domainCenter.certificates.authorize.copyRelativeName': 'Copy host name',
+    'admin.domainCenter.certificates.authorize.copyValue': 'Copy record value',
+    'admin.domainCenter.certificates.manual.expiredAction': 'Start a new order',
+    'admin.domainCenter.certificates.manual.expiredBadge': 'Expired',
+    'admin.domainCenter.certificates.result.failedTitle': 'Issuance failed for {{name}}',
+    'admin.domainCenter.certificates.result.failedDescription':
+      'The order stopped before the CA accepted it. A new order generates a new TXT record, so publish the new one instead of reusing the old value.',
+    'admin.domainCenter.certificates.result.retryWithSameDomain': 'Start a new order for this domain',
+    'admin.domainCenter.certificates.result.issueAnother': 'Issue another domain',
+    'admin.domainCenter.certificates.result.downloadHint':
+      'The ZIP is packed on the server from the certificate library folder and keeps its folder structure.',
     'admin.domainCenter.certificates.archive.title': 'Archive',
     'admin.domainCenter.certificates.archive.archived': 'Archived to the drive',
     'admin.domainCenter.certificates.archive.archivedNoLocation':
@@ -1097,17 +1152,19 @@ export const adminDomainCenterMessages: I18nMessageBundle = {
     // Certificates
     'admin.domainCenter.certificates.title': '证书管理',
     'admin.domainCenter.certificates.description':
-      '托管证书通过 ACME 自动签发与续期。通配符范围始终使用 DNS-01 验证；单域名证书可使用 HTTP-01。导入证书的私钥材料位于密钥管理服务中，此处只读。',
+      '一次为一个域名签发证书：输入域名 → 获取并复制 TXT 授权信息 → 到 DNS 服务商添加记录 → 生成证书并下载。证书同时归档到云盘证书库并自动续期。',
     'admin.domainCenter.certificates.search': '筛选本页',
     'admin.domainCenter.certificates.searchHint': '该接口按页过滤证书；此输入框只搜索当前页的行。',
     'admin.domainCenter.certificates.count': '{{count}} 张证书',
     'admin.domainCenter.certificates.loading': '正在加载证书...',
     'admin.domainCenter.certificates.loadError': '证书加载失败',
     'admin.domainCenter.certificates.empty': '尚未签发证书',
-    'admin.domainCenter.certificates.emptyDesc': '输入你控制的任意域名并发布 DNS-01 TXT 记录，或从 CA 导入证书。',
+    'admin.domainCenter.certificates.emptyDesc':
+      '添加一个你控制的域名，在 DNS 服务商处发布系统生成的 TXT 记录，然后生成并下载证书。',
     'admin.domainCenter.certificates.emptyFiltered': '本页没有符合条件的证书',
     'admin.domainCenter.certificates.emptyFilteredDesc': '筛选只作用于当前页。请清除筛选，或切换到其他页。',
     'admin.domainCenter.certificates.actions.issue': '签发证书',
+    'admin.domainCenter.certificates.actions.addDomain': '添加签发证书的域名',
     'admin.domainCenter.certificates.actions.generateRecords': '生成 DNS 验证记录',
     'admin.domainCenter.certificates.actions.renew': '立即续期',
     'admin.domainCenter.certificates.actions.history': '续期历史',
@@ -1232,6 +1289,51 @@ export const adminDomainCenterMessages: I18nMessageBundle = {
     'admin.domainCenter.certificates.artifact.errors.checksumUnavailable': '当前浏览器不在安全上下文中，无法校验归档完整性。',
     'admin.domainCenter.certificates.artifact.errors.checksumMismatch': '下载的归档校验失败，已阻止保存。',
     'admin.domainCenter.certificates.artifact.errors.downloadUnsupported': '当前浏览器无法保存证书归档。',
+    'admin.domainCenter.certificates.artifact.errors.invalidDownloadUrl': '控制面返回了本控制台拒绝打开的归档地址。',
+    'admin.domainCenter.certificates.artifact.errors.unavailable': '当前 API 版本无法打包证书归档。',
+    'admin.domainCenter.certificates.artifact.downloadedPacked': '证书 ZIP 已下载 — 由服务端从云盘证书库目录打包。',
+    'admin.domainCenter.certificates.issue.title': '签发证书',
+    'admin.domainCenter.certificates.issue.description':
+      '一次只为一个域名签发。把系统生成的 TXT 记录添加到你的 DNS 服务商，然后生成证书 —— 无需配置 DNS 云账号。',
+    'admin.domainCenter.certificates.issue.domainStep': '输入要签发的域名',
+    'admin.domainCenter.certificates.issue.domainStepHint':
+      '一张证书对应一个主机名。以 *. 开头表示通配符证书，始终通过 DNS-01 同时覆盖其顶点域名。',
+    'admin.domainCenter.certificates.issue.domainLabel': '域名',
+    'admin.domainCenter.certificates.issue.wildcardHint': '通配符：证书覆盖 {{apex}} 及其所有一级子域名。',
+    'admin.domainCenter.certificates.issue.registered': '已注册：',
+    'admin.domainCenter.certificates.issue.planIdentifier': '证书覆盖',
+    'admin.domainCenter.certificates.issue.planName': '证书名称',
+    'admin.domainCenter.certificates.issue.planMethod': '验证方式',
+    'admin.domainCenter.certificates.issue.planMethodValue': 'DNS-01 —— 由你在 DNS 服务商处发布 TXT 记录',
+    'admin.domainCenter.certificates.issue.advanced': '高级设置',
+    'admin.domainCenter.certificates.issue.startOver': '改为签发其他域名',
+    'admin.domainCenter.certificates.authorize.action': '获取 TXT 授权信息',
+    'admin.domainCenter.certificates.authorize.created':
+      '已为 {{domain}} 创建订单。下方 TXT 记录就是 CA 将要校验的授权凭据。',
+    'admin.domainCenter.certificates.authorize.title': 'TXT 授权信息',
+    'admin.domainCenter.certificates.authorize.hint':
+      '请按原样在 DNS 服务商处添加该记录，然后点击“生成证书”。校验不通过时平台会说明原因，而不是直接浪费 CA 验证次数。',
+    'admin.domainCenter.certificates.authorize.refresh': '刷新',
+    'admin.domainCenter.certificates.authorize.preparing': '正在准备挑战… 订单建好后记录会出现在这里（通常只需几秒）。',
+    'admin.domainCenter.certificates.authorize.unavailable': '当前 API 版本无法读取 TXT 授权信息。',
+    'admin.domainCenter.certificates.authorize.pendingHint':
+      '已发布？点击“生成证书”。若记录尚未生效，平台会在请求 CA 之前提示你。',
+    'admin.domainCenter.certificates.authorize.issue': '生成证书',
+    'admin.domainCenter.certificates.authorize.releasing': '正在放行校验…',
+    'admin.domainCenter.certificates.authorize.released': '已放行校验，证书颁发机构正在校验你的 TXT 记录。',
+    'admin.domainCenter.certificates.authorize.releaseFailed': '解析服务器仍看不到该记录，可能需要再等几分钟。',
+    'admin.domainCenter.certificates.authorize.copyName': '复制域名解析名称',
+    'admin.domainCenter.certificates.authorize.copyRelativeName': '复制主机记录',
+    'admin.domainCenter.certificates.authorize.copyValue': '复制域名解析值',
+    'admin.domainCenter.certificates.manual.expiredAction': '重新发起订单',
+    'admin.domainCenter.certificates.manual.expiredBadge': '已过期',
+    'admin.domainCenter.certificates.result.failedTitle': '{{name}} 签发失败',
+    'admin.domainCenter.certificates.result.failedDescription':
+      '订单在 CA 接受之前中止。新订单会生成新的 TXT 记录，请发布新值，不要沿用旧值。',
+    'admin.domainCenter.certificates.result.retryWithSameDomain': '为该域名重新发起订单',
+    'admin.domainCenter.certificates.result.issueAnother': '继续签发其他域名',
+    'admin.domainCenter.certificates.result.downloadHint':
+      'ZIP 由服务端从云盘证书库目录压缩生成，保留原始目录结构。',
     'admin.domainCenter.certificates.archive.title': '归档',
     'admin.domainCenter.certificates.archive.archived': '已归档到云盘',
     'admin.domainCenter.certificates.archive.archivedNoLocation':

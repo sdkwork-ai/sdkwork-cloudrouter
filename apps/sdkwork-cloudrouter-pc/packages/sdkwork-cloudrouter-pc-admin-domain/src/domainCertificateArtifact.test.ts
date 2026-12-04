@@ -90,4 +90,42 @@ describe('certificate artifact download', () => {
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:certificate');
     vi.useRealTimers();
   });
+
+  it('follows the server-packaged archive URL instead of decoding inline bytes', async () => {
+    // A control plane that zips the drive archive directory itself answers with a
+    // short-lived URL and no inline bytes; the anchor must point at it.
+    const createObjectURL = vi.fn();
+    vi.stubGlobal('URL', class extends URL {
+      static createObjectURL = createObjectURL;
+    });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+
+    await downloadCertificateArtifact({
+      ...artifact,
+      contentBase64: '',
+      sizeBytes: '0',
+      downloadUrl: 'https://drive.example.com/certificates/archive.zip?sig=abc',
+    });
+
+    expect(createObjectURL).not.toHaveBeenCalled();
+    expect(click).toHaveBeenCalledOnce();
+    expect(click.mock.instances[0]).toHaveAttribute(
+      'href',
+      'https://drive.example.com/certificates/archive.zip?sig=abc',
+    );
+  });
+
+  it('refuses a non-http archive URL', async () => {
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    await expect(
+      downloadCertificateArtifact({ ...artifact, downloadUrl: 'javascript:alert(1)' }),
+    ).rejects.toThrow('not an http(s) address');
+    expect(click).not.toHaveBeenCalled();
+  });
+
+  it('refuses an artifact that carries neither a URL nor content', async () => {
+    await expect(
+      downloadCertificateArtifact({ ...artifact, contentBase64: '   ' }),
+    ).rejects.toThrow('neither an archive URL nor archive content');
+  });
 });

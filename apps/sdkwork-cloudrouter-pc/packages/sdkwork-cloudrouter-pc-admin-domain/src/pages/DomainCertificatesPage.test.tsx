@@ -51,10 +51,13 @@ vi.mock('../hooks/useDomainResources', () => ({
   usableDnsAccounts: () => [],
 }));
 
-vi.mock('../domainCertificateArtifact', () => ({
-  certificateArtifactErrorKey: () => undefined,
-  downloadCertificateArtifact: vi.fn().mockResolvedValue(undefined),
-}));
+vi.mock('../domainCertificateArtifact', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../domainCertificateArtifact')>();
+  return {
+    ...actual,
+    downloadCertificateArtifact: vi.fn().mockResolvedValue(undefined),
+  };
+});
 
 vi.mock('../domainService', () => ({
   DomainSdkCapabilityError: class extends Error {},
@@ -67,28 +70,39 @@ vi.mock('../domainService', () => ({
     verifyCertificateChallenges: vi.fn(),
     retrieveCertificate: vi.fn(),
     retrieveCertificateArtifact: vi.fn(),
+    retryCertificateArchive: vi.fn(),
+    listCertificateRenewals: vi.fn(),
   },
 }));
 
+/** One pending manual order for `*.birdcoder.cn`: the screenshot's scenario. */
 const pendingPresentation = {
   presentationMode: 'MANUAL',
   presentationReleased: false,
   items: [
     {
-      identifier: '*.example.com',
-      recordName: '_acme-challenge.example.com',
+      identifier: '*.birdcoder.cn',
+      recordName: '_acme-challenge.birdcoder.cn',
       recordType: 'TXT',
       recordValue: 'wildcard-proof',
       status: 'PENDING',
     },
-    {
-      identifier: 'example.com',
-      recordName: '_acme-challenge.example.com',
-      recordType: 'TXT',
-      recordValue: 'apex-proof',
-      status: 'PENDING',
-    },
   ],
+};
+
+const issuedCertificate = {
+  id: 'certificate-1',
+  currentVersionId: 'version-1',
+  certName: 'birdcoder.cn-wildcard',
+  identifiers: ['*.birdcoder.cn', 'birdcoder.cn'],
+  issuer: 'R11',
+  notBefore: '2026-12-04T00:00:00Z',
+  notAfter: '2027-03-04T00:00:00Z',
+  status: 'ACTIVE',
+  presentationMode: 'MANUAL',
+  certificateSource: 'MANAGED',
+  archiveStatus: 'ARCHIVED',
+  archiveSpaceId: 'space-1',
 };
 
 beforeEach(() => {
@@ -98,35 +112,25 @@ beforeEach(() => {
     pageInfo: { mode: 'offset', page: 1, pageSize: 20, totalItems: '0', totalPages: 0, hasMore: false },
   } as never);
   vi.mocked(domainCenterService.listAllCertificates).mockResolvedValue([]);
-  vi.mocked(domainCenterService.listAllHostnames).mockResolvedValue([
-    { hostname: '*.example.com', verificationStatus: 'VERIFIED' },
-    { hostname: 'example.com', verificationStatus: 'PENDING' },
-  ] as never);
+  vi.mocked(domainCenterService.listAllHostnames).mockResolvedValue([] as never);
   vi.mocked(domainCenterService.createCertificate).mockResolvedValue({
     id: 'certificate-1',
-    currentVersionId: 'version-1',
-    certName: '*.example.com',
-    identifiers: ['*.example.com', 'example.com'],
-    status: 'ISSUING',
+    certName: 'birdcoder.cn-wildcard',
+    identifiers: ['*.birdcoder.cn'],
+    status: 'PENDING',
     presentationMode: 'MANUAL',
     certificateSource: 'MANAGED',
   } as never);
   vi.mocked(domainCenterService.retrieveCertificateChallenges).mockResolvedValue(pendingPresentation as never);
   vi.mocked(domainCenterService.verifyCertificateChallenges).mockResolvedValue({ accepted: true } as never);
-  vi.mocked(domainCenterService.retrieveCertificate).mockResolvedValue({
-    id: 'certificate-1',
-    currentVersionId: 'version-1',
-    certName: '*.example.com',
-    identifiers: ['*.example.com', 'example.com'],
-    status: 'ACTIVE',
-    presentationMode: 'MANUAL',
-  } as never);
+  vi.mocked(domainCenterService.retrieveCertificate).mockResolvedValue(issuedCertificate as never);
   vi.mocked(domainCenterService.retrieveCertificateArtifact).mockResolvedValue({
-    fileName: 'example.zip',
+    fileName: 'certificate-1.zip',
     mediaType: 'application/zip',
-    sizeBytes: '4',
+    sizeBytes: '0',
     sha256: '0'.repeat(64),
-    contentBase64: 'UEsDBA==',
+    contentBase64: '',
+    downloadUrl: 'https://drive.example.com/certificate-1.zip',
   });
   Object.defineProperty(navigator, 'clipboard', {
     configurable: true,
@@ -136,80 +140,81 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-describe('manual certificate issuance', () => {
-  it('generates wildcard and apex TXT records, copies them, verifies, and follows issuance to active', async () => {
+describe('single-domain certificate issuance', () => {
+  it('turns one domain into its TXT authorization and issues the certificate', async () => {
     render(<DomainCertificatesPage onNavigate={() => undefined} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Issue certificate' }));
-    expect(screen.getByRole('radio', { name: /Manual \(I add the TXT record/u })).toBeChecked();
-    expect(screen.getByLabelText('DNS zone')).toHaveValue('');
-    fireEvent.change(screen.getByLabelText('Certificate hostname'), { target: { value: '*.example.com' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Add a domain to certify' }));
 
-    const input = screen.getByLabelText('Certificate hostname');
-    expect(input.parentElement).toHaveClass('min-w-0');
-    expect(input).toHaveClass('min-w-0', 'flex-1');
-    expect(screen.getByRole('button', { name: 'Add' })).toHaveClass('shrink-0', 'whitespace-nowrap');
-    expect(screen.getByLabelText(/Certificate name/u)).toHaveValue('*.example.com');
-    expect(screen.getByLabelText('Certificate scope')).toHaveValue('WILDCARD');
+    // One input, one name: no zone selector, no verification-method selector.
+    const domainInput = await screen.findByLabelText(/Domain/u);
+    expect(screen.queryByLabelText('DNS zone')).not.toBeInTheDocument();
+    fireEvent.change(domainInput, { target: { value: '*.BirdCoder.cn.' } });
+    expect(screen.getAllByText(/birdcoder\.cn/).length).toBeGreaterThan(0);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Generate DNS verification records' }));
+    // Step 1 asks for the record; nothing is issued yet.
+    fireEvent.click(screen.getByRole('button', { name: 'Get the TXT authorization' }));
+    expect(await screen.findByText('TXT authorization')).toBeInTheDocument();
+    expect(domainCenterService.createCertificate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        certName: 'birdcoder.cn-wildcard',
+        requestedIdentifiers: ['*.birdcoder.cn'],
+        certificateScope: 'WILDCARD',
+        validationMethod: 'DNS_01',
+        challengePresentation: 'MANUAL',
+      }),
+    );
+    expect(domainCenterService.verifyCertificateChallenges).not.toHaveBeenCalled();
+
+    // The record the operator must publish, with both names a provider asks for.
     expect(await screen.findByText('wildcard-proof')).toBeInTheDocument();
-    expect(screen.getByText('apex-proof')).toBeInTheDocument();
-    expect(domainCenterService.createCertificate).toHaveBeenCalledWith(expect.objectContaining({
-      requestedIdentifiers: ['*.example.com'],
-      challengePresentation: 'MANUAL',
-      validationMethod: 'DNS_01',
-    }));
+    expect(screen.getByText('_acme-challenge.birdcoder.cn')).toBeInTheDocument();
+    expect(screen.getByText('_acme-challenge')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Copy all' }));
-    await waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
-      'TXT _acme-challenge "wildcard-proof"\nTXT _acme-challenge "apex-proof"',
-    ));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy record name' }));
+    await waitFor(() =>
+      expect(navigator.clipboard.writeText).toHaveBeenCalledWith('_acme-challenge.birdcoder.cn'),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Copy record value' }));
+    await waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalledWith('wildcard-proof'));
 
-    vi.mocked(domainCenterService.retrieveCertificateChallenges).mockResolvedValue({
-      ...pendingPresentation,
-      presentationReleased: true,
-      items: pendingPresentation.items.map((item) => ({ ...item, status: 'VALID' })),
-    } as never);
-    fireEvent.click(screen.getByRole('button', { name: 'I published the records — verify' }));
+    // Step 2: the operator says the record is published.
+    fireEvent.click(screen.getByRole('button', { name: 'Issue the certificate' }));
+    await waitFor(() =>
+      expect(domainCenterService.verifyCertificateChallenges).toHaveBeenCalledWith('certificate-1'),
+    );
 
+    // Step 3: the issued certificate and its server-packed archive.
     expect(await screen.findByText('Certificate issued')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Download certificate ZIP' }));
-    await waitFor(() => expect(domainCenterService.retrieveCertificateArtifact).toHaveBeenCalledWith('certificate-1'));
-    expect(downloadCertificateArtifact).toHaveBeenCalledWith(expect.objectContaining({ fileName: 'example.zip' }));
-    expect(domainCenterService.verifyCertificateChallenges).toHaveBeenCalledWith('certificate-1');
-    expect(domainCenterService.retrieveCertificateChallenges).toHaveBeenCalledTimes(2);
-    await waitFor(() => expect(vi.mocked(domainCenterService.listCertificates).mock.calls.length).toBeGreaterThanOrEqual(2));
+    await waitFor(() =>
+      expect(domainCenterService.retrieveCertificateArtifact).toHaveBeenCalledWith('certificate-1'),
+    );
+    expect(downloadCertificateArtifact).toHaveBeenCalledWith(
+      expect.objectContaining({ downloadUrl: 'https://drive.example.com/certificate-1.zip' }),
+    );
+    await waitFor(() =>
+      expect(vi.mocked(domainCenterService.listCertificates).mock.calls.length).toBeGreaterThanOrEqual(2),
+    );
   });
 
-  it('allows an unverified hostname suggestion in manual DNS-01 mode', async () => {
+  it('refuses to request an order for an unusable domain', async () => {
     render(<DomainCertificatesPage onNavigate={() => undefined} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Issue certificate' }));
-    fireEvent.change(screen.getByLabelText('DNS zone'), {
-      target: { value: 'zone-1' },
-    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Add a domain to certify' }));
+    fireEvent.change(await screen.findByLabelText(/Domain/u), { target: { value: 'https://birdcoder.cn' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Get the TXT authorization' }));
 
-    const suggestion = await screen.findByRole('checkbox', {
-      name: /example\.com.*Not pre-verified/u,
-    });
-    expect(suggestion).toBeEnabled();
-    fireEvent.click(suggestion);
-    expect(screen.getByLabelText(/Certificate name/u)).toHaveValue('example.com');
+    expect(
+      await screen.findByText('Enter a domain you control, for example app.example.com or *.example.com'),
+    ).toBeInTheDocument();
+    expect(domainCenterService.createCertificate).not.toHaveBeenCalled();
   });
 
   it('downloads an issued certificate from the list and reports failures', async () => {
     vi.mocked(domainCenterService.listCertificates).mockResolvedValue({
       items: [{
-        id: 'certificate-1',
-        currentVersionId: 'version-1',
-        certName: 'example.com',
-        identifiers: ['example.com'],
-        issuer: "Let's Encrypt",
-        status: 'ACTIVE',
-        presentationMode: 'MANUAL',
-        certificateSource: 'MANAGED',
+        ...issuedCertificate,
         caProfile: 'LETS_ENCRYPT_PRODUCTION',
-        certificateScope: 'SINGLE_DOMAIN',
+        certificateScope: 'WILDCARD',
         validationMethod: 'DNS_01',
         preferredKeyAlgorithm: 'RSA',
         renewalStatus: 'NONE',
@@ -221,7 +226,9 @@ describe('manual certificate issuance', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Download certificate ZIP' }));
     await waitFor(() => expect(downloadCertificateArtifact).toHaveBeenCalledOnce());
-    expect(await screen.findByText('Certificate ZIP downloaded.')).toBeInTheDocument();
+    expect(
+      await screen.findByText(/packed on the server from the certificate library folder/u),
+    ).toBeInTheDocument();
 
     vi.mocked(downloadCertificateArtifact).mockRejectedValueOnce(new Error('download failed'));
     fireEvent.click(screen.getByRole('button', { name: 'Download certificate ZIP' }));

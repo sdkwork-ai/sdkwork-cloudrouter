@@ -2,7 +2,6 @@ import React, { useState, useLayoutEffect, useMemo, Suspense, lazy } from 'react
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AppShellLayout, RouteFallback, ScrollToTop } from '@sdkwork/cloudrouter-pc-shell';
-import { ConsoleLayout } from '@sdkwork/cloudrouter-pc-console-shell';
 import { AdminLayout } from '@sdkwork/cloudrouter-pc-admin-shell';
 import {
   applyThemeColorPreference,
@@ -349,7 +348,7 @@ export default function App() {
             />
 
             {/* Console Routes - standalone structure with global Navbar */}
-            <Route path="/console" element={<PortalErrorBoundary><RequirePortalSession><ConsoleLayout isDark={isDark} toggleTheme={toggleTheme} theme={theme} setTheme={setTheme} themeColor={themeColor} setThemeColor={setThemeColor} navbarAuthenticatedMenuSlot={navbarAuthenticatedMenuSlot} /></RequirePortalSession></PortalErrorBoundary>}>
+            <Route path="/console" element={<PortalErrorBoundary><RequirePortalSession><MainLayout isDark={isDark} toggleTheme={toggleTheme} /></RequirePortalSession></PortalErrorBoundary>}>
               <Route index element={<Navigate to="/console/dashboard" replace />} />
               <Route path="dashboard" element={<DashboardView />} />
               <Route path="usage" element={<UsageView />} />

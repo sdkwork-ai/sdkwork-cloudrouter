@@ -255,6 +255,56 @@ export function removeCertificateIdentifier(current: readonly string[], value: s
   return current.filter((entry) => normalizeCertificateIdentifier(entry) !== target);
 }
 
+// ---- One-domain application -----------------------------------------------
+
+/**
+ * The single domain one manual application is about.
+ *
+ * The manual flow is deliberately narrower than the contract allows: an operator
+ * who publishes records by hand is doing one DNS housekeeping task, and asking
+ * them to repeat it for a list of names — with a wildcard's apex folded in
+ * behind their back — is where the old dialog lost them. One input, one name.
+ */
+export interface CertificateDomainEntry {
+  /** The canonical identifier derived from the raw input. */
+  identifier: string;
+  /** `true` when the operator typed `*.`, which plans the wildcard scope. */
+  wildcard: boolean;
+  /** Whether the canonical identifier is a usable certificate SAN. */
+  valid: boolean;
+  /**
+   * The hostname a TLS listener would answer for: the apex when the identifier
+   * is `*.example.com`, otherwise the identifier itself.
+   *
+   * This doubles as the apex hint the order resolves its TXT owner against,
+   * which is why a wildcard's record renders apex-relative (`_acme-challenge`).
+   */
+  apexHostname: string;
+  /** The default certificate name: the apex, with `-wildcard` for a wildcard. */
+  certName: string;
+}
+
+/**
+ * Reads the operator's one domain into the shape the request needs.
+ *
+ * A wildcard keeps its `*.` in `identifier` because that is the SAN the CA
+ * issues, and folds the apex into `apexHostname`: a wildcard SAN never covers its
+ * own apex, so the row an operator pastes belongs to the apex, not to the wildcard
+ * label.
+ */
+export function resolveCertificateDomainEntry(raw: string): CertificateDomainEntry {
+  const identifier = normalizeCertificateIdentifier(raw);
+  const wildcard = identifier.startsWith('*.');
+  const apexHostname = wildcard ? identifier.slice(2) : identifier;
+  return {
+    identifier,
+    wildcard,
+    valid: isValidCertificateIdentifier(identifier),
+    apexHostname,
+    certName: wildcard ? `${apexHostname}-wildcard` : identifier,
+  };
+}
+
 /**
  * Verified hostnames of the loaded zones that match a keyword, as picker
  * suggestions. Unverified names are returned with `verified: false` so the
@@ -265,6 +315,34 @@ export interface CertificateHostnameSuggestion {
   zoneId: string;
   verified: boolean;
   hostnameType: DomainHostname['hostnameType'];
+}
+
+/**
+ * Hostnames already registered for a zone, shaped as domain-field suggestions.
+ *
+ * The picker exists so an operator who registered a zone does not retype a name.
+ * In manual mode an unverified name is still offered and labelled with the
+ * reason: DNS-01 is itself the proof of ownership, so "not pre-verified" is
+ * information, not a block.
+ */
+export function certificateDomainSuggestions(
+  hostnames: readonly DomainHostname[],
+  options: { limit?: number } = {},
+): CertificateHostnameSuggestion[] {
+  const suggestions = hostnames.map<CertificateHostnameSuggestion>((hostname) => ({
+    hostname: normalizeCertificateIdentifier(hostname.hostname),
+    zoneId: '',
+    verified: hostname.verificationStatus === 'VERIFIED',
+    hostnameType: hostname.hostnameType,
+  }));
+  return suggestions
+    .sort((left, right) => {
+      if (left.verified !== right.verified) {
+        return left.verified ? -1 : 1;
+      }
+      return left.hostname.localeCompare(right.hostname);
+    })
+    .slice(0, options.limit ?? 4);
 }
 
 export function certificateHostnameSuggestions(
@@ -513,6 +591,47 @@ export function manualTxtCopyAllPayload(rows: readonly ManualTxtRecordRow[]): st
 /** A single record's value as it must appear in a TXT record: verbatim. */
 export function manualTxtValuePayload(row: ManualTxtRecordRow): string {
   return row.recordValue;
+}
+
+/**
+ * How the authorization panel should read right now.
+ *
+ * A distinct vocabulary from the release button's, because the panel is visible
+ * before the order exists: `preparing` is "the worker has not created the order
+ * yet", which is not the same as "no record to show" and must not render as an
+ * error.
+ */
+export type DomainAuthorizationState =
+  | 'idle'
+  | 'preparing'
+  | 'ready'
+  | 'released'
+  | 'expired'
+  | 'unavailable';
+
+/**
+ * Reads the authorization panel's state from the challenge list.
+ *
+ * The panel is on screen before the order exists, so "the worker has not created
+ * the order yet" (`preparing`) is its own state: rendering it as an empty table
+ * would read as "there is no record", which is a different and wrong claim.
+ */
+export function domainAuthorizationState(input: {
+  presentation: DomainCertificateChallengePresentation | undefined;
+  rows: readonly ManualTxtRecordRow[];
+  now: number;
+  error?: unknown;
+}): DomainAuthorizationState {
+  if (input.presentation === undefined && input.error !== undefined && input.error !== null) {
+    return 'unavailable';
+  }
+  if (input.rows.length === 0) {
+    return input.presentation?.presentationReleased === true ? 'released' : 'preparing';
+  }
+  if (input.rows.some((row) => presentationSecondsRemaining(row.expiresAt, input.now) === 0)) {
+    return 'expired';
+  }
+  return input.presentation?.presentationReleased === true ? 'released' : 'ready';
 }
 
 /**

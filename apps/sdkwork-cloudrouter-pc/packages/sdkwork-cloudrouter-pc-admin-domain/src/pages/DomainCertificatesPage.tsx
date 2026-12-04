@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Archive,
   CalendarClock,
   Download,
   ExternalLink,
-  FileCheck2,
   History,
   Plus,
   RefreshCw,
@@ -12,8 +10,6 @@ import {
   Search,
   ShieldCheck,
   Trash2,
-  TriangleAlert,
-  X,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
@@ -24,61 +20,35 @@ import {
   type ProblemMessageTranslate,
 } from '@sdkwork/cloudroutes-pc-commons';
 
+import { DomainCertificateIssueDialog } from '../components/DomainCertificateIssueDialog';
 import {
-  DomainCheckbox,
-  DomainChipList,
-  DomainField,
-  DomainFormDialog,
   DomainIconButton,
   DomainInlineNotice,
   DomainPageFilterNotice,
-  DomainPrimaryButton,
-  DomainRadioGroup,
   DomainSecondaryButton,
+  DomainPrimaryButton,
   DomainSectionIntro,
   DomainSelect,
   DomainStateRows,
   DomainStatusPill,
   DomainTableHead,
   DomainTableRefreshingBar,
-  DomainTextInput,
-  focusDomainField,
+  DomainFormDialog,
 } from '../components/domainUi';
 import { DomainPaginationFooter } from '../components/DomainPaginationFooter';
-import { copyToClipboard } from '../components/domainClipboard';
-import { certificateArtifactErrorKey, downloadCertificateArtifact } from '../domainCertificateArtifact';
-import { DomainCopyButton } from '../components/DomainCopyButton';
+import {
+  certificateArtifactDownloadUrl,
+  certificateArtifactErrorKey,
+  downloadCertificateArtifact,
+} from '../domainCertificateArtifact';
 import { domainCenterService, DomainSdkCapabilityError } from '../domainService';
 import {
-  addCertificateIdentifiers,
-  buildManualTxtRows,
   certificateArchiveState,
   certificateArchiveTone,
-  certificateHostnameSuggestions,
-  certificatePollStop,
-  certificateValidationMethodOptions,
-  manualChallengeActionState,
-  challengeStatusByIdentifier,
-  formatCountdown,
-  isCertificateIssuanceFailure,
-  isCertificateServing,
-  isValidCertificateIdentifier,
-  manualTxtCopyAllPayload,
-  manualTxtValuePayload,
-  normalizeCertificateIdentifier,
   driveSpaceHref,
   parsePresentationMode,
-  presentationSecondsRemaining,
-  reconcileCertificateMode,
-  removeCertificateIdentifier,
-  shouldAwaitManualChallenge,
-  type CertificateHostnameSuggestion,
-  type CertificatePollStopDecision,
-  type CertificatePollStopInput,
-  type ManualTxtRecordRow,
 } from '../domainCertificateIssuance';
 import {
-  CERTIFICATE_EXPIRING_SOON_DAYS,
   certificateDaysUntilExpiry,
   certificateIdentifierSummary,
   certificateIsExpiringSoon,
@@ -104,100 +74,16 @@ import {
 import type {
   DomainCertificate,
   DomainCertificateArchiveStatus,
-  DomainCertificateChallengePresentation,
-  DomainCertificatePresentationMode,
   DomainCertificateRenewal,
   DomainCertificateStatus,
   DomainCenterSectionId,
-  DomainCloudAccount,
   DomainHostname,
-  DomainZone,
 } from '../domainTypes';
-import { useDomainCloudAccounts, useDomainZones, usableDnsAccounts } from '../hooks/useDomainResources';
+import { useDomainZones } from '../hooks/useDomainResources';
 import { useDomainPagedList } from '../hooks/useDomainPagedList';
 import { useDomainTableScrollReset } from '../hooks/useDomainTableScrollReset';
-import {
-  CERTIFICATE_FORM_FIELD_ORDER,
-  firstDomainFieldError,
-  toCreateCertificateInput,
-  validateCertificateForm,
-  type DomainCertificateForm,
-  type DomainFieldErrors,
-} from '../domainValidation';
-
-const EMPTY_CERTIFICATE_FORM: DomainCertificateForm = {
-  certName: '',
-  domainIds: [],
-  requestedIdentifiers: [],
-  certificateScope: 'SINGLE_DOMAIN',
-  validationMethod: 'DNS_01',
-  presentationMode: 'MANUAL',
-  caProfile: 'LETS_ENCRYPT_PRODUCTION',
-  preferredKeyAlgorithm: 'RSA',
-  autoRenew: true,
-  renewBeforeDays: '30',
-  providerAccountId: '',
-};
-
-/** Bounded poll budget: ~5 minutes at the slowest interval below. */
-const CERTIFICATE_POLL_MAX_ATTEMPTS = 40;
-const CERTIFICATE_POLL_BASE_DELAY_MS = 2_000;
-const CERTIFICATE_POLL_MAX_DELAY_MS = 15_000;
-const COUNTDOWN_TICK_MS = 1_000;
-
-/** Bounded backoff for the issuance poll; capped so a slow order still reports. */
-function certificatePollDelay(attempt: number): number {
-  return Math.min(CERTIFICATE_POLL_MAX_DELAY_MS, CERTIFICATE_POLL_BASE_DELAY_MS * 2 ** Math.max(0, attempt - 1));
-}
-
-function isAbortError(cause: unknown): boolean {
-  return cause instanceof Error && cause.name === 'AbortError';
-}
-
-/**
- * Resolves after `delayMs`, rejecting with an `AbortError` on abort.
- *
- * Owned here rather than in a `setTimeout` inside the effect so the cancellation
- * path is identical to the fetch path: one signal stops both, and unmount cannot
- * leave a live timer that resolves into a gone component.
- */
-function abortableDelay(delayMs: number, signal: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (signal.aborted) {
-      reject(new DOMException('Aborted', 'AbortError'));
-      return;
-    }
-    const timer = setTimeout(() => {
-      signal.removeEventListener('abort', onAbort);
-      resolve();
-    }, delayMs);
-    function onAbort(): void {
-      clearTimeout(timer);
-      reject(new DOMException('Aborted', 'AbortError'));
-    }
-    signal.addEventListener('abort', onAbort, { once: true });
-  });
-}
 
 type StatusFilter = DomainCertificateStatus | 'ALL';
-
-type IssuePhase = 'form' | 'submitting' | 'progress';
-
-interface IssuanceState {
-  phase: IssuePhase;
-  /** What the operator asked for, fixed at submit time. */
-  mode: DomainCertificatePresentationMode;
-  certName: string;
-  /** Ids of the zone apexes the typed hostnames belong to, for the relative host label. */
-  apexHostnames: readonly string[];
-  certificateId?: string;
-  certificateStatus?: DomainCertificateStatus;
-  presentation?: DomainCertificateChallengePresentation;
-  baseCertificate?: DomainCertificate;
-  polling: 'idle' | 'running' | 'paused' | 'stopped' | 'failed';
-  pollAttempt: number;
-  pollStopReason?: CertificatePollStopDecision['reason'];
-}
 
 /** Archive status as the list sees it, including "the read is still in flight". */
 interface ArchiveRead {
@@ -314,17 +200,18 @@ function useCertificateArchiveReads(targets: readonly ArchiveTarget[]) {
 }
 
 export function DomainCertificatesPage({
-  onNavigate,
+  // The section prop stays part of the page contract: the shell passes it to
+  // every Domain Center page, and the issuance flow no longer needs to leave
+  // this page (a domain is typed, not picked from a registered zone).
+  onNavigate: _onNavigate,
 }: {
   onNavigate: (section: DomainCenterSectionId, zoneId?: string) => void;
 }) {
   const { t, i18n } = useTranslation();
   const zones = useDomainZones();
-  const accounts = useDomainCloudAccounts();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [issueOpen, setIssueOpen] = useState(false);
-  const [progressTarget, setProgressTarget] = useState<DomainCertificate | null>(null);
   const [historyTarget, setHistoryTarget] = useState<DomainCertificate | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<DomainCertificate | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -332,6 +219,45 @@ export function DomainCertificatesPage({
   const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const locale = i18n.resolvedLanguage ?? 'en-US';
+
+  // Hostnames already registered for any zone, offered as shortcuts in the
+  // domain field. Loaded once per page visit; the dialog itself needs no zone
+  // selection, so a failure here only costs the shortcuts, never the flow.
+  const zoneIdsKey = zones.data.map((zone) => zone.id).join('|');
+  const [issueHostnameHints, setIssueHostnameHints] = useState<DomainHostname[]>([]);
+  const [hostnamesLoading, setHostnamesLoading] = useState(false);
+  useEffect(() => {
+    const zoneIds = zoneIdsKey.length === 0 ? [] : zoneIdsKey.split('|');
+    if (zoneIds.length === 0) {
+      setIssueHostnameHints([]);
+      return;
+    }
+    let cancelled = false;
+    setHostnamesLoading(true);
+    void Promise.allSettled(zoneIds.map((zoneId) => domainCenterService.listAllHostnames(zoneId)))
+      .then((results) => {
+        if (cancelled) {
+          return;
+        }
+        const hostnames: DomainHostname[] = [];
+        for (const result of results) {
+          if (result.status === 'fulfilled') {
+            hostnames.push(...result.value);
+          }
+        }
+        setIssueHostnameHints(hostnames);
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setHostnamesLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+    // The key stands in for the zone set: it changes exactly when that set does,
+    // so a resource hook that re-renders with a new array cannot loop the load.
+  }, [zoneIdsKey]);
 
   const certificates = useDomainPagedList<DomainCertificate>({
     queryKey: 'certificates',
@@ -415,7 +341,17 @@ export function DomainCertificatesPage({
     try {
       const artifact = await domainCenterService.retrieveCertificateArtifact(certificateId);
       await downloadCertificateArtifact(artifact);
-      setNotice(t('admin.domainCenter.certificates.artifact.downloaded', 'Certificate ZIP downloaded.'));
+      // The control plane either packages the drive archive directory on the
+      // server (short-lived URL) or inlines the bytes; the notice names which,
+      // because only one of the two keeps the archive's own folder structure.
+      setNotice(
+        certificateArtifactDownloadUrl(artifact) !== undefined
+          ? t(
+              'admin.domainCenter.certificates.artifact.downloadedPacked',
+              'Certificate ZIP downloaded — packed on the server from the certificate library folder.',
+            )
+          : t('admin.domainCenter.certificates.artifact.downloaded', 'Certificate ZIP downloaded.'),
+      );
     } catch (cause) {
       setActionError(resolveCertificateArtifactMessage(cause, t));
     } finally {
@@ -468,13 +404,28 @@ export function DomainCertificatesPage({
     }
   };
 
+  // The dialog reports its terminal state through a ref, not through a
+  // dependency: the reload callbacks are not memoized by the paged-list hook,
+  // and subscribing to them would turn every render into a re-registration of
+  // the same handler.
+  const issuanceSettledRef = useRef({ goToPage: certificates.goToPage, reload: certificates.reload });
+  issuanceSettledRef.current = { goToPage: certificates.goToPage, reload: certificates.reload };
+  /**
+   * Every terminal issuance outcome refreshes the page, so the row an operator
+   * just created (or failed) is visible the moment they close the dialog.
+   */
+  const issuanceSettled = useCallback(() => {
+    issuanceSettledRef.current.goToPage(1);
+    issuanceSettledRef.current.reload();
+  }, []);
+
   return (
     <div className="flex h-full min-h-0 w-full flex-col gap-4 overflow-hidden">
       <DomainSectionIntro
         title={t('admin.domainCenter.certificates.title', 'Certificates')}
         description={t(
           'admin.domainCenter.certificates.description',
-          'Managed certificates are issued and renewed automatically over ACME. A wildcard scope always validates through DNS-01; single-domain certificates may use HTTP-01. Imported certificates are read-only here because their private material lives in the secret manager.',
+          'Issue one certificate per domain: enter the domain, publish the TXT record the platform generates at your DNS provider, then issue and download. Certificates are archived in the drive library and renewed automatically.',
         )}
         actions={
           <>
@@ -482,9 +433,9 @@ export function DomainCertificatesPage({
               <RefreshCw className={`h-4 w-4 ${certificates.status === 'loading' ? 'animate-spin' : ''}`} />
               {t('admin.domainCenter.actions.refresh', 'Refresh')}
             </DomainSecondaryButton>
-            <DomainPrimaryButton onClick={() => setIssueOpen(true)} disabled={zones.data.length === 0}>
+            <DomainPrimaryButton onClick={() => setIssueOpen(true)}>
               <Plus className="h-4 w-4" />
-              {t('admin.domainCenter.certificates.actions.issue', 'Issue certificate')}
+              {t('admin.domainCenter.certificates.actions.addDomain', 'Add a domain to certify')}
             </DomainPrimaryButton>
           </>
         }
@@ -617,22 +568,17 @@ export function DomainCertificatesPage({
                     )
                   : t(
                       'admin.domainCenter.certificates.emptyDesc',
-                      'Enter any domain you control and publish the DNS-01 TXT records, or import a certificate from your CA.',
+                      'Add a domain you control, publish the TXT record the platform generates at your DNS provider, then issue and download the certificate.',
                     )}
                 action={filtersActive
                   ? {
                       label: t('admin.domainCenter.pagination.clearFilters', 'Clear filters'),
                       onClick: clearFilters,
                     }
-                  : zones.data.length === 0
-                    ? {
-                        label: t('admin.domainCenter.actions.addZone', 'Register root domain'),
-                        onClick: () => onNavigate('zones'),
-                      }
-                    : {
-                        label: t('admin.domainCenter.certificates.actions.issue', 'Issue certificate'),
-                        onClick: () => setIssueOpen(true),
-                      }}
+                  : {
+                      label: t('admin.domainCenter.certificates.actions.addDomain', 'Add a domain to certify'),
+                      onClick: () => setIssueOpen(true),
+                    }}
               />
             ) : (
               rows.map((certificate) => {
@@ -821,25 +767,11 @@ export function DomainCertificatesPage({
       </AdminTableShell>
 
       {issueOpen ? (
-        <IssueCertificateDialog
-          zones={zones.data}
-          accounts={usableDnsAccounts(accounts.data)}
+        <DomainCertificateIssueDialog
+          hostnameHints={issueHostnameHints}
+          hostnameHintsLoading={hostnamesLoading}
           onClose={() => setIssueOpen(false)}
-          onIssued={(certificate) => {
-            setIssueOpen(false);
-            // A fresh order is the newest row (`updated_at DESC`): show page 1.
-            certificates.goToPage(1);
-            certificates.reload();
-            setProgressTarget(certificate);
-          }}
-        />
-      ) : null}
-
-      {progressTarget ? (
-        <CertificateProgressDialog
-          certificate={progressTarget}
-          onClose={() => setProgressTarget(null)}
-          onSettled={certificates.reload}
+          onSettled={issuanceSettled}
         />
       ) : null}
 
@@ -865,967 +797,6 @@ export function DomainCertificatesPage({
         />
       ) : null}
     </div>
-  );
-}
-
-function IssueCertificateDialog({
-  zones,
-  accounts,
-  onClose,
-  onIssued,
-}: {
-  zones: readonly DomainZone[];
-  accounts: readonly DomainCloudAccount[];
-  onClose: () => void;
-  onIssued: (certificate: DomainCertificate) => void;
-}) {
-  const { t } = useTranslation();
-  const [form, setForm] = useState<DomainCertificateForm>(EMPTY_CERTIFICATE_FORM);
-  const [zoneId, setZoneId] = useState(
-    EMPTY_CERTIFICATE_FORM.presentationMode === 'MANUAL' ? '' : zones[0]?.id ?? '',
-  );
-  const [hostnames, setHostnames] = useState<DomainHostname[]>([]);
-  const [hostnamesLoading, setHostnamesLoading] = useState(false);
-  const [hostnamesError, setHostnamesError] = useState<unknown>(null);
-  const [identifierDraft, setIdentifierDraft] = useState('');
-  const [identifierRejection, setIdentifierRejection] = useState<string | null>(null);
-  const [errors, setErrors] = useState<DomainFieldErrors>({});
-  const [submitError, setSubmitError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const dialogRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (!zoneId) {
-      setHostnames([]);
-      return;
-    }
-    let active = true;
-    setHostnamesLoading(true);
-    setHostnamesError(null);
-    domainCenterService
-      .listAllHostnames(zoneId)
-      .then((items) => {
-        if (active) {
-          setHostnames(items);
-        }
-      })
-      .catch((cause: unknown) => {
-        if (active) {
-          setHostnamesError(cause);
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setHostnamesLoading(false);
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [zoneId]);
-
-  const suggestions = useMemo(
-    () => certificateHostnameSuggestions([{ zoneId, hostnames }]),
-    [zoneId, hostnames],
-  );
-  const selectedSuggestions = useMemo(
-    () => suggestions.filter((suggestion) => form.requestedIdentifiers.includes(suggestion.hostname)),
-    [suggestions, form.requestedIdentifiers],
-  );
-
-  const reconcile = (next: DomainCertificateForm): DomainCertificateForm => {
-    const mode = reconcileCertificateMode({
-      presentationMode: next.presentationMode,
-      validationMethod: next.validationMethod,
-      certificateScope: next.certificateScope,
-    });
-    return { ...next, validationMethod: mode.validationMethod };
-  };
-
-  const commitDraftIdentifiers = () => {
-    if (identifierDraft.trim().length === 0) {
-      return;
-    }
-    const result = addCertificateIdentifiers(form.requestedIdentifiers, identifierDraft);
-    setForm((current) => ({
-      ...current,
-      certName: current.certName.trim() || result.added || current.certName,
-      requestedIdentifiers: result.identifiers,
-      certificateScope: result.identifiers.some((identifier) => identifier.startsWith('*.'))
-        ? 'WILDCARD'
-        : current.certificateScope,
-      domainIds: [],
-    }));
-    if (result.rejection === 'invalid') {
-      setIdentifierRejection(t('admin.domainCenter.certificates.fields.hostnameInvalid', 'That is not a usable certificate hostname.'));
-    } else if (result.rejection === 'duplicate') {
-      setIdentifierRejection(t('admin.domainCenter.certificates.fields.hostnameDuplicate', 'That hostname is already in the list.'));
-    } else {
-      setIdentifierRejection(null);
-    }
-    setIdentifierDraft('');
-  };
-
-  const toggleSuggestion = (hostname: string) => {
-    setForm((current) => {
-      const requestedIdentifiers = current.requestedIdentifiers.includes(hostname)
-        ? removeCertificateIdentifier(current.requestedIdentifiers, hostname)
-        : addCertificateIdentifiers(current.requestedIdentifiers, hostname).identifiers;
-      return {
-        ...current,
-        certName: current.certName.trim() || hostname,
-        domainIds: [],
-        requestedIdentifiers,
-        certificateScope: requestedIdentifiers.some((identifier) => identifier.startsWith('*.'))
-          ? 'WILDCARD'
-          : current.certificateScope,
-      };
-    });
-  };
-
-  const submit = async () => {
-    const nextErrors = validateCertificateForm(form);
-    setErrors(nextErrors);
-    const firstError = firstDomainFieldError(nextErrors, CERTIFICATE_FORM_FIELD_ORDER);
-    if (firstError !== undefined) {
-      focusDomainField(dialogRef.current, firstError);
-      return;
-    }
-    setBusy(true);
-    setSubmitError(null);
-    try {
-      const created = await domainCenterService.createCertificate(toCreateCertificateInput(form));
-      // Hand the created certificate back so the page can follow it to ACTIVE
-      // (and, for a manual order, surface the TXT records) instead of closing the
-      // dialog on a request the operator cannot observe.
-      onIssued(created);
-    } catch (cause) {
-      setSubmitError(
-        resolveProblemMessage(cause, t, t('admin.domainCenter.certificates.errors.issue', 'Certificate could not be requested')),
-      );
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const manual = form.presentationMode === 'MANUAL';
-  const wildcard = form.certificateScope === 'WILDCARD';
-
-  return (
-    <DomainFormDialog
-      wide
-      busy={busy}
-      onClose={onClose}
-      title={t('admin.domainCenter.certificates.dialog.issueTitle', 'Issue certificate')}
-      description={manual
-        ? t(
-            'admin.domainCenter.certificates.dialog.issueManualDesc',
-            'Enter any domain you control. We generate the DNS-01 TXT records; no hostname pre-verification or DNS cloud account is required.',
-          )
-        : t(
-            'admin.domainCenter.certificates.dialog.issueDesc',
-            'Select verified hostnames as identifiers. A wildcard scope also plans the apex of each wildcard and always validates through DNS-01.',
-          )}
-      footer={
-        <>
-          <DomainSecondaryButton onClick={onClose} disabled={busy}>
-            {t('common.actions.cancel', 'Cancel')}
-          </DomainSecondaryButton>
-          <DomainPrimaryButton onClick={() => void submit()} disabled={busy}>
-            {busy
-              ? t('admin.domainCenter.certificates.submitting', 'Requesting...')
-              : manual
-                ? t('admin.domainCenter.certificates.actions.generateRecords', 'Generate DNS verification records')
-                : t('admin.domainCenter.certificates.actions.issue', 'Issue certificate')}
-          </DomainPrimaryButton>
-        </>
-      }
-    >
-      {submitError ? <DomainInlineNotice tone="danger" title={submitError} /> : null}
-      <div className="grid gap-4 md:grid-cols-2">
-        <DomainField
-          required
-          label={t('admin.domainCenter.certificates.fields.certName', 'Certificate name')}
-          error={errors.certName ? t(errors.certName, 'Invalid certificate name') : undefined}
-        >
-          <DomainTextInput
-            autoFocus
-            disabled={busy}
-            value={form.certName}
-            onChange={(value) => setForm((current) => ({ ...current, certName: value }))}
-            placeholder="example.com SAN"
-          />
-        </DomainField>
-        <DomainField label={t('admin.domainCenter.certificates.fields.caProfile', 'Certificate authority')}>
-          <DomainSelect
-            value={form.caProfile}
-            onChange={(value) => setForm((current) => ({ ...current, caProfile: value }))}
-            options={[
-              { value: 'LETS_ENCRYPT_PRODUCTION', label: t('admin.domainCenter.status.caProduction', "Let's Encrypt") },
-              { value: 'LETS_ENCRYPT_STAGING', label: t('admin.domainCenter.status.caStaging', "Let's Encrypt staging") },
-            ]}
-          />
-        </DomainField>
-        <DomainField label={t('admin.domainCenter.certificates.fields.scope', 'Certificate scope')}>
-          <DomainSelect
-            value={form.certificateScope}
-            onChange={(value) =>
-              setForm((current) => reconcile({ ...current, certificateScope: value }))
-            }
-            options={[
-              { value: 'SINGLE_DOMAIN', label: t('admin.domainCenter.status.singleDomainScope', 'Single domain') },
-              { value: 'WILDCARD', label: t('admin.domainCenter.status.wildcardScope', 'Wildcard') },
-            ]}
-          />
-        </DomainField>
-      </div>
-
-      <DomainRadioGroup
-        name="certificate-presentation-mode"
-        fieldName="presentationMode"
-        legend={t('admin.domainCenter.certificates.fields.presentationMode', 'Verification mode')}
-        value={form.presentationMode}
-        disabled={busy}
-        onChange={(value) => {
-          setForm((current) => reconcile({ ...current, presentationMode: value }));
-          if (value === 'MANAGED' && !zoneId) {
-            setZoneId(zones[0]?.id ?? '');
-          }
-        }}
-        options={[
-          {
-            value: 'MANAGED',
-            label: t('admin.domainCenter.certificates.fields.presentationManaged', 'Automatic (cloud account)'),
-            description: t(
-              'admin.domainCenter.certificates.fields.presentationManagedDesc',
-              'The platform writes and removes the _acme-challenge TXT record through the DNS cloud account.',
-            ),
-          },
-          {
-            value: 'MANUAL',
-            label: t('admin.domainCenter.certificates.fields.presentationManual', 'Manual (I add the TXT record)'),
-            description: t(
-              'admin.domainCenter.certificates.fields.presentationManualDesc',
-              'You get the exact TXT records to paste into your DNS provider, then verify here. Works without any DNS cloud account.',
-            ),
-          },
-        ]}
-      />
-
-      <div className="grid gap-4 md:grid-cols-2">
-        <DomainField
-          label={t('admin.domainCenter.certificates.fields.validationMethod', 'Validation method')}
-          hint={
-            manual || wildcard
-              ? t(
-                  'admin.domainCenter.certificates.fields.validationModeForced',
-                  'Fixed at DNS-01 for this mode.',
-                )
-              : undefined
-          }
-          error={errors.validationMethod ? t(errors.validationMethod, 'HTTP-01 cannot validate a wildcard') : undefined}
-        >
-          <DomainSelect
-            value={form.validationMethod}
-            disabled={manual || wildcard || busy}
-            onChange={(value) => setForm((current) => ({ ...current, validationMethod: value }))}
-            options={[
-              { value: 'AUTO', label: t('admin.domainCenter.status.auto', 'Automatic') },
-              {
-                value: 'HTTP_01',
-                label: t('admin.domainCenter.status.http01', 'HTTP-01'),
-                disabled: manual || wildcard,
-              },
-              { value: 'DNS_01', label: t('admin.domainCenter.status.dns01', 'DNS-01') },
-            ]}
-          />
-        </DomainField>
-        <DomainField label={t('admin.domainCenter.certificates.fields.keyAlgorithm', 'Key algorithm')}>
-          <DomainSelect
-            value={form.preferredKeyAlgorithm}
-            onChange={(value) => setForm((current) => ({ ...current, preferredKeyAlgorithm: value }))}
-            options={[
-              { value: 'RSA', label: 'RSA 2048' },
-              { value: 'ECDSA', label: 'ECDSA P-256' },
-            ]}
-          />
-        </DomainField>
-        <DomainField
-          label={t('admin.domainCenter.certificates.fields.renewBeforeDays', 'Renew before expiry (days)')}
-          hint={t('admin.domainCenter.certificates.fields.renewBeforeHint', '7–90; floored at one third of the lifetime')}
-          error={errors.renewBeforeDays ? t(errors.renewBeforeDays, 'Invalid renewal window') : undefined}
-        >
-          <DomainTextInput
-            mono
-            inputMode="numeric"
-            disabled={busy}
-            value={form.renewBeforeDays}
-            onChange={(value) => setForm((current) => ({ ...current, renewBeforeDays: value }))}
-            placeholder="30"
-          />
-        </DomainField>
-        {!manual ? (
-          <DomainField
-            label={t('admin.domainCenter.zones.fields.providerAccount', 'DNS cloud account')}
-            hint={t('admin.domainCenter.certificates.fields.providerAccountHint', 'Optional override for DNS-01 presentation')}
-          >
-            <DomainSelect
-              value={form.providerAccountId}
-              onChange={(value) => setForm((current) => ({ ...current, providerAccountId: value }))}
-              options={[
-                { value: '', label: t('admin.domainCenter.zones.autoAccount', 'Resolved per issuance') },
-                ...accounts.map((account) => ({
-                  value: account.id,
-                  label: `${account.displayName}${account.dnsProvider ? ` · ${account.dnsProvider}` : ''}`,
-                })),
-              ]}
-            />
-          </DomainField>
-        ) : null}
-      </div>
-
-      <DomainCheckbox
-        checked={form.autoRenew}
-        onChange={(checked) => setForm((current) => ({ ...current, autoRenew: checked }))}
-        label={t(
-          'admin.domainCenter.certificates.fields.autoRenew',
-          'Keep this certificate renewed automatically (recommended)',
-        )}
-      />
-
-      <div className="rounded-lg border border-slate-200 p-3 dark:border-white/10">
-        <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-          <div>
-            <div className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-              {t('admin.domainCenter.certificates.fields.identifiers', 'Hostname identifiers')}
-            </div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400">
-              {t(
-                manual
-                  ? 'admin.domainCenter.certificates.fields.identifiersManualHint'
-                  : 'admin.domainCenter.certificates.fields.identifiersHint',
-                manual
-                  ? 'Enter any domain you control. Manual DNS-01 proves ownership when you publish the generated TXT record.'
-                  : 'Type the certificate hostnames. Each one must already be a verified hostname of this tenant.',
-              )}
-            </div>
-          </div>
-          <div className="w-full shrink-0 md:w-64">
-            <DomainSelect
-              value={zoneId}
-              ariaLabel={t('admin.domainCenter.certificates.fields.dnsZone', 'DNS zone')}
-              onChange={(value) => {
-                setZoneId(value);
-                setForm((current) => ({ ...current, domainIds: [] }));
-              }}
-              options={[
-                ...(manual
-                  ? [{
-                      value: '',
-                      label: t('admin.domainCenter.certificates.fields.noZone', 'No zone — enter any domain'),
-                    }]
-                  : []),
-                ...zones.map((zone) => ({ value: zone.id, label: zone.apexHostname })),
-              ]}
-            />
-          </div>
-        </div>
-
-        <div className="mt-3 flex flex-col gap-1.5">
-          <label
-            htmlFor="domain-certificate-identifier-input"
-            className="text-xs font-medium text-slate-600 dark:text-slate-300"
-          >
-            {t('admin.domainCenter.certificates.fields.hostnameInputLabel', 'Certificate hostname')}
-          </label>
-          <div className="flex min-w-0 gap-2">
-            <input
-              id="domain-certificate-identifier-input"
-              type="text"
-              disabled={busy}
-              value={identifierDraft}
-              placeholder={t(
-                'admin.domainCenter.certificates.fields.hostnameInputPlaceholder',
-                'api.example.com or *.example.com',
-              )}
-              onChange={(event) => {
-                setIdentifierDraft(event.target.value);
-                setIdentifierRejection(null);
-              }}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ',' || event.key === ';') {
-                  event.preventDefault();
-                  commitDraftIdentifiers();
-                } else if (event.key === 'Backspace' && identifierDraft.length === 0) {
-                  setForm((current) => ({
-                    ...current,
-                    requestedIdentifiers: current.requestedIdentifiers.slice(0, -1),
-                  }));
-                }
-              }}
-              onBlur={commitDraftIdentifiers}
-              className="h-9 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 font-mono text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-lobster-500 focus:ring-2 focus:ring-lobster-500/15 disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/10 dark:bg-[#121212] dark:text-white"
-            />
-            <DomainSecondaryButton onClick={commitDraftIdentifiers} disabled={busy || identifierDraft.trim().length === 0}>
-              {t('admin.domainCenter.certificates.fields.hostnameAdd', 'Add')}
-            </DomainSecondaryButton>
-          </div>
-          <span className="text-[11px] text-slate-400 dark:text-slate-500">
-            {t(
-              'admin.domainCenter.certificates.fields.hostnameInputHint',
-              'Press Enter to add. Paste a comma-separated list to add several at once.',
-            )}
-          </span>
-        </div>
-
-        <div className="mt-3">
-          <DomainChipList
-            chips={form.requestedIdentifiers.map((identifier) => ({
-              value: identifier,
-              label: identifier,
-              invalid: !isValidCertificateIdentifier(identifier),
-            }))}
-            disabled={busy}
-            removeLabel={(chip) =>
-              t('admin.domainCenter.certificates.fields.hostnameRemove', 'Remove {{hostname}}', {
-                hostname: chip.value,
-              })
-            }
-            onRemove={(value) =>
-              setForm((current) => ({
-                ...current,
-                requestedIdentifiers: removeCertificateIdentifier(current.requestedIdentifiers, value),
-              }))
-            }
-            emptyLabel={t(
-              'admin.domainCenter.certificates.fields.identifiersEmpty',
-              'No hostname added yet',
-            )}
-          />
-        </div>
-
-        {identifierRejection ? (
-          <div role="alert" className="mt-2 text-[11px] text-red-600 dark:text-red-400">
-            {identifierRejection}
-          </div>
-        ) : null}
-        {errors.requestedIdentifiers || errors.domainIds ? (
-          <div role="alert" className="mt-2 text-[11px] text-red-600 dark:text-red-400">
-            {t(
-              errors.requestedIdentifiers ?? errors.domainIds ?? '',
-              'Add at least one certificate hostname',
-            )}
-          </div>
-        ) : null}
-
-        <div className="mt-3 border-t border-slate-100 pt-3 dark:border-white/5">
-          <div className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
-            {t(
-              manual
-                ? 'admin.domainCenter.certificates.fields.suggestionsManual'
-                : 'admin.domainCenter.certificates.fields.suggestions',
-              manual ? 'Optional hostname suggestions' : 'Verified hostnames in this zone',
-            )}
-          </div>
-          {hostnamesLoading ? (
-            <div className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-              {t('admin.domainCenter.certificates.loadingHostnames', 'Loading hostnames...')}
-            </div>
-          ) : hostnamesError ? (
-            <div role="alert" className="mt-2 text-[11px] text-red-600 dark:text-red-400">
-              {resolveProblemMessage(hostnamesError, t, t('admin.domainCenter.certificates.hostnamesError', 'Hostnames could not be loaded'))}
-            </div>
-          ) : suggestions.length === 0 ? (
-            <div className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-              {manual && !zoneId
-                ? t(
-                    'admin.domainCenter.certificates.fields.enterDomainAbove',
-                    'Enter any domain above to generate its DNS-01 records.',
-                  )
-                : t('admin.domainCenter.certificates.noHostnames', 'This zone has no hostname yet.')}
-            </div>
-          ) : (
-            <ul className="mt-2 grid gap-2 md:grid-cols-2">
-              {suggestions.map((suggestion) => {
-                const selected = form.requestedIdentifiers.includes(suggestion.hostname);
-                return (
-                  <li key={suggestion.hostname}>
-                    <label className="flex items-start gap-2 rounded-lg border border-slate-100 px-3 py-2 text-xs dark:border-white/5">
-                      <input
-                        type="checkbox"
-                        checked={selected}
-                        disabled={busy || (!manual && !suggestion.verified)}
-                        onChange={() => toggleSuggestion(suggestion.hostname)}
-                        className="mt-0.5 h-4 w-4 rounded border-slate-300 text-lobster-500 focus:ring-lobster-500"
-                      />
-                      <span className="min-w-0">
-                        <span className="block truncate font-mono text-[12px] text-slate-800 dark:text-slate-100">
-                          {suggestion.hostname}
-                        </span>
-                        <span className="block text-[11px] text-slate-500 dark:text-slate-400">
-                          {suggestion.verified
-                            ? t('admin.domainCenter.status.verified', 'Verified')
-                            : manual
-                              ? t(
-                                  'admin.domainCenter.certificates.fields.suggestionManualUnverified',
-                                  'Not pre-verified — DNS-01 will confirm ownership',
-                                )
-                              : t(
-                                  'admin.domainCenter.certificates.fields.suggestionUnverified',
-                                  'Not verified yet — the request will be refused',
-                                )}
-                        </span>
-                      </span>
-                    </label>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          {selectedSuggestions.length > 0 ? (
-            <div className="mt-2 text-[11px] text-slate-400 dark:text-slate-500">
-              {t('admin.domainCenter.certificates.fields.suggestionsHint', 'Selected hostnames are part of the list above.')}
-            </div>
-          ) : null}
-        </div>
-      </div>
-    </DomainFormDialog>
-  );
-}
-
-function hostnameVerificationLabel(hostname: DomainHostname): DomainLabel {
-  return hostname.verificationStatus === 'VERIFIED'
-    ? { key: 'admin.domainCenter.status.verified', fallback: 'Verified' }
-    : { key: 'admin.domainCenter.status.pending', fallback: 'Pending' };
-}
-
-/**
- * What happens after the request is accepted.
- *
- * The operator just asked for a certificate; the request itself is only the
- * beginning. This dialog is the difference between "the button did something"
- * and "you can see whether your certificate was issued": it follows the
- * certificate to a terminal state, and on a manual order it is where the TXT
- * records actually appear, get copied, and get released for CA validation.
- *
- * Polling is bounded, pauses while the tab is hidden, stops on every terminal
- * status (including "waiting for the operator", which nobody can advance by
- * polling), and is cancelled on close.
- */
-function CertificateProgressDialog({
-  certificate,
-  onClose,
-  onSettled,
-}: {
-  certificate: DomainCertificate;
-  onClose: () => void;
-  onSettled: () => void;
-}) {
-  const { t, i18n } = useTranslation();
-  const locale = i18n.resolvedLanguage ?? 'en-US';
-  const [current, setCurrent] = useState<DomainCertificate>(certificate);
-  const [attempt, setAttempt] = useState(0);
-  const [haltReason, setHaltReason] = useState<CertificatePollStopDecision['reason']>(undefined);
-  const [presentation, setPresentation] = useState<DomainCertificateChallengePresentation | null>(null);
-  const [presentationError, setPresentationError] = useState<unknown>(null);
-  const [verifying, setVerifying] = useState(false);
-  const [downloading, setDownloading] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [now, setNow] = useState(() => Date.now());
-  const [documentHidden, setDocumentHidden] = useState(
-    () => typeof document !== 'undefined' && document.hidden,
-  );
-  const [presentationRevision, setPresentationRevision] = useState(0);
-
-  const manual = parsePresentationMode(current.presentationMode ?? certificate.presentationMode) === 'MANUAL';
-  const awaitingOperator =
-    manual && shouldAwaitManualChallenge(presentation ?? undefined, current.status);
-  const pollStop = certificatePollStop({
-    attempt,
-    maxAttempts: CERTIFICATE_POLL_MAX_ATTEMPTS,
-    status: current.status,
-    awaitingOperator,
-    documentHidden,
-    aborted: false,
-  });
-
-  useEffect(() => {
-    const updateVisibility = () => setDocumentHidden(document.hidden);
-    document.addEventListener('visibilitychange', updateVisibility);
-    return () => document.removeEventListener('visibilitychange', updateVisibility);
-  }, []);
-
-  // Poll until the certificate cannot change on its own any more.
-  useEffect(() => {
-    if (pollStop.stop) {
-      return;
-    }
-    const controller = new AbortController();
-    let cancelled = false;
-    const tick = async (): Promise<void> => {
-      try {
-        await abortableDelay(certificatePollDelay(attempt), controller.signal);
-        if (cancelled || document.hidden) {
-          return;
-        }
-        const next = await domainCenterService.retrieveCertificate(current.id, {
-          signal: controller.signal,
-        });
-        if (!cancelled) {
-          setCurrent(next);
-          setAttempt((value) => value + 1);
-        }
-      } catch (cause) {
-        if (!cancelled && !isAbortError(cause)) {
-          setAttempt((value) => value + 1);
-        }
-      }
-    };
-    void tick();
-    return () => {
-      cancelled = true;
-      controller.abort();
-    };
-  }, [attempt, current.id, current.status, documentHidden, pollStop.stop]);
-
-  // Read the TXT instructions while the order is manual; they appear once the
-  // worker has prepared the order, so they are re-read as the order advances.
-  useEffect(() => {
-    if (!manual) {
-      return;
-    }
-    const controller = new AbortController();
-    let cancelled = false;
-    domainCenterService
-      .retrieveCertificateChallenges(current.id, { signal: controller.signal })
-      .then((next) => {
-        if (!cancelled) {
-          setPresentation(next);
-          setPresentationError(null);
-        }
-      })
-      .catch((cause: unknown) => {
-        if (!cancelled && !isAbortError(cause)) {
-          setPresentationError(cause);
-        }
-      });
-    return () => {
-      cancelled = true;
-      controller.abort();
-    };
-  }, [current.id, current.status, manual, presentationRevision]);
-
-  // One clock for every countdown on the panel.
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), COUNTDOWN_TICK_MS);
-    return () => window.clearInterval(timer);
-  }, []);
-
-  useEffect(() => {
-    setHaltReason(pollStop.reason);
-  }, [pollStop.reason]);
-
-  useEffect(() => {
-    if (isCertificateServing(current.status)) {
-      onSettled();
-    }
-    // The parent only needs to know that the list should be re-read.
-  }, [current.status, onSettled]);
-
-  const apexHostname = current.identifiers.find((identifier) => identifier.startsWith('*.'));
-  const rows = useMemo(
-    () => buildManualTxtRows(presentation ?? undefined, { apexHostname }),
-    [presentation, apexHostname],
-  );
-  const rowsExpired = rows.some((row) => presentationSecondsRemaining(row.expiresAt, now) === 0);
-  const challengesReleased = presentation?.presentationReleased === true;
-  const challengeActionState = manualChallengeActionState(rows);
-  const challengesNeedAction = challengeActionState === 'pending';
-
-  const downloadArtifact = async () => {
-    setDownloading(true);
-    setActionError(null);
-    setNotice(null);
-    try {
-      const artifact = await domainCenterService.retrieveCertificateArtifact(current.id);
-      await downloadCertificateArtifact(artifact);
-      setNotice(t('admin.domainCenter.certificates.artifact.downloaded', 'Certificate ZIP downloaded.'));
-    } catch (cause) {
-      setActionError(resolveCertificateArtifactMessage(cause, t));
-    } finally {
-      setDownloading(false);
-    }
-  };
-
-  const verify = async () => {
-    setVerifying(true);
-    setActionError(null);
-    setNotice(null);
-    try {
-      const result = await domainCenterService.verifyCertificateChallenges(current.id);
-      setNotice(
-        result.accepted
-          ? t(
-              'admin.domainCenter.certificates.manual.accepted',
-              'Records accepted. The certificate authority is being asked to validate them now.',
-            )
-          : t(
-              'admin.domainCenter.certificates.manual.nothingToDo',
-              'This order has already been released for validation.',
-            ),
-      );
-      setAttempt(0);
-      setPresentationRevision((revision) => revision + 1);
-      const next = await domainCenterService.retrieveCertificate(current.id);
-      setCurrent(next);
-    } catch (cause) {
-      setActionError(
-        resolveProblemMessage(
-          cause,
-          t,
-          t('admin.domainCenter.certificates.manual.notVisible', 'The TXT record is not visible yet.'),
-        ),
-      );
-    } finally {
-      setVerifying(false);
-    }
-  };
-
-  const copyAll = async () => {
-    const payload = manualTxtCopyAllPayload(rows);
-    const copied = await copyToClipboard(payload);
-    if (copied) {
-      setNotice(t('admin.domainCenter.certificates.manual.copied', 'Copied to the clipboard.'));
-    } else {
-      setActionError(t('admin.domainCenter.certificates.manual.copyFailed', 'The clipboard is not available.'));
-    }
-  };
-
-  const serving = isCertificateServing(current.status);
-  const failed = isCertificateIssuanceFailure(current.status);
-  const phaseLabel = serving
-    ? t('admin.domainCenter.certificates.progress.phaseActive', 'Issued')
-    : failed
-      ? t('admin.domainCenter.certificates.progress.phaseFailed', 'Failed')
-      : awaitingOperator
-        ? t('admin.domainCenter.certificates.progress.phaseAwaitingRecords', 'Waiting for your TXT records')
-        : current.status === 'ISSUING'
-          ? t('admin.domainCenter.certificates.progress.phaseWaiting', 'Issuing')
-          : t('admin.domainCenter.certificates.progress.phaseRequested', 'Requested');
-
-  return (
-    <DomainFormDialog
-      wide
-      onClose={onClose}
-      title={t('admin.domainCenter.certificates.progress.title', 'Issuing certificate')}
-      description={t(
-        'admin.domainCenter.certificates.progress.description',
-        'Follow the order of {{name}} until the certificate is served.',
-        { name: current.certName },
-      )}
-      footer={
-        <DomainSecondaryButton onClick={onClose}>
-          {serving ? t('admin.domainCenter.certificates.dialog.actions.done', 'Done') : t('common.actions.close', 'Close')}
-        </DomainSecondaryButton>
-      }
-    >
-      <div
-        role="status"
-        aria-live="polite"
-        className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 dark:border-white/10"
-      >
-        <DomainStatusPill
-          label={phaseLabel}
-          tone={serving ? 'success' : failed ? 'danger' : 'info'}
-        />
-        <span className="text-[11px] text-slate-500 dark:text-slate-400">
-          {t('admin.domainCenter.certificates.progress.phase', 'Current state: {{status}}', {
-            status: current.status,
-          })}
-        </span>
-        {!serving && !failed && !awaitingOperator ? (
-          <span className="text-[11px] text-slate-400 dark:text-slate-500">
-            {t('admin.domainCenter.certificates.progress.attempt', 'Checking again… ({{attempt}} of {{max}})', {
-              attempt,
-              max: CERTIFICATE_POLL_MAX_ATTEMPTS,
-            })}
-          </span>
-        ) : null}
-        {haltReason === 'hidden' ? (
-          <span className="text-[11px] text-amber-600 dark:text-amber-300">
-            {t('admin.domainCenter.certificates.progress.paused', 'Paused while this tab is in the background.')}
-          </span>
-        ) : null}
-        {haltReason === 'exhausted' ? (
-          <span className="text-[11px] text-amber-600 dark:text-amber-300">
-            {t(
-              'admin.domainCenter.certificates.progress.exhausted',
-              'Still running after {{max}} checks. Close this and refresh the list later.',
-              { max: CERTIFICATE_POLL_MAX_ATTEMPTS },
-            )}
-          </span>
-        ) : null}
-      </div>
-
-      {actionError ? <DomainInlineNotice tone="danger" title={actionError} /> : null}
-      {notice ? <DomainInlineNotice tone="success" title={notice} /> : null}
-      {presentationError ? (
-        <DomainInlineNotice
-          tone="danger"
-          title={resolveProblemMessage(
-            presentationError,
-            t,
-            t('admin.domainCenter.certificates.manual.notVisible', 'The TXT records could not be read.'),
-          )}
-        />
-      ) : null}
-
-      {manual ? (
-        <div className="rounded-lg border border-slate-200 p-3 dark:border-white/10">
-          <div className="flex flex-col gap-1 md:flex-row md:items-start md:justify-between">
-            <div>
-              <div className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                {t('admin.domainCenter.certificates.manual.title', 'Publish these DNS records')}
-              </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                {t(
-                  'admin.domainCenter.certificates.manual.description',
-                  'Add the records at your DNS provider, then verify. Validation is released only after the records are visible.',
-                )}
-              </div>
-            </div>
-            {rows.length > 0 ? (
-              <DomainSecondaryButton onClick={() => void copyAll()}>
-                {t('admin.domainCenter.certificates.manual.copyAll', 'Copy all')}
-              </DomainSecondaryButton>
-            ) : null}
-          </div>
-
-          {rows.length === 0 ? (
-            <div className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-                {challengesReleased
-                  ? t(
-                      'admin.domainCenter.certificates.manual.releasedWaiting',
-                      'The records are published. Waiting for the certificate authority to validate them.',
-                    )
-                  : t(
-                      'admin.domainCenter.certificates.manual.waiting',
-                      'The challenge records appear as soon as the order is prepared.',
-                    )}
-            </div>
-          ) : (
-            <div className="mt-3 overflow-hidden rounded-lg border border-slate-200 dark:border-white/10">
-              <table className="w-full text-left text-xs">
-                <DomainTableHead
-                  columns={[
-                    t('admin.domainCenter.certificates.manual.identifier', 'Hostname'),
-                    t('admin.domainCenter.certificates.manual.recordName', 'Record name'),
-                    t('admin.domainCenter.certificates.manual.recordType', 'Type'),
-                    t('admin.domainCenter.certificates.manual.recordValue', 'Value'),
-                    '',
-                  ]}
-                />
-                <tbody className="divide-y divide-slate-100 dark:divide-white/5">
-                  {rows.map((row) => {
-                    const remaining = presentationSecondsRemaining(row.expiresAt, now);
-                    return (
-                      <tr key={row.key}>
-                        <td className="px-3 py-2 font-mono text-[11px]">{row.identifier}</td>
-                        <td className="px-3 py-2 font-mono text-[11px]">{row.recordName}</td>
-                        <td className="px-3 py-2 font-mono text-[11px]">{row.recordType}</td>
-                        <td className="px-3 py-2">
-                          <div className="break-all font-mono text-[11px]">{row.recordValue}</div>
-                          {remaining === undefined ? null : (
-                            <div className="mt-0.5 text-[10px] text-slate-400 dark:text-slate-500">
-                              {remaining === 0
-                                ? t('admin.domainCenter.certificates.manual.expired', 'Expired')
-                                : t('admin.domainCenter.certificates.manual.expiresIn', 'Expires in {{countdown}}', {
-                                    countdown: formatCountdown(remaining),
-                                  })}
-                            </div>
-                          )}
-                        </td>
-                        <td className="px-3 py-2 text-right">
-                          <DomainCopyButton
-                            value={manualTxtValuePayload(row)}
-                            label={t('admin.domainCenter.certificates.manual.copyValue', 'Copy the record value')}
-                            copiedLabel={t('admin.domainCenter.certificates.manual.copied', 'Copied')}
-                            failedLabel={t('admin.domainCenter.certificates.manual.copyFailed', 'Copy failed')}
-                          />
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <DomainPrimaryButton
-              onClick={() => void verify()}
-              disabled={verifying || rows.length === 0 || !challengesNeedAction || challengesReleased || rowsExpired || serving || failed}
-            >
-              {verifying
-                ? t('admin.domainCenter.certificates.manual.verifying', 'Verifying…')
-                : t('admin.domainCenter.certificates.manual.verify', 'I published the records — verify')}
-            </DomainPrimaryButton>
-            <span className="text-[11px] text-slate-500 dark:text-slate-400">
-              {challengeActionState === 'pending'
-                ? t(
-                    'admin.domainCenter.certificates.manual.statusPending',
-                    'The platform checks the TXT records before asking the CA, so a missing record does not spend a validation attempt.',
-                  )
-                : challengeActionState === 'invalid'
-                  ? t('admin.domainCenter.certificates.manual.statusInvalid', 'The challenge is invalid.')
-                  : t(
-                    'admin.domainCenter.certificates.manual.statusValid',
-                    'The challenge is validated.',
-                  )}
-            </span>
-          </div>
-        </div>
-      ) : null}
-
-      {serving ? (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50/40 p-3 dark:border-emerald-500/20 dark:bg-emerald-500/5">
-          <div className="text-xs font-semibold text-emerald-800 dark:text-emerald-200">
-            {t('admin.domainCenter.certificates.result.title', 'Certificate issued')}
-          </div>
-          <dl className="mt-2 grid gap-x-4 gap-y-1 text-[11px] md:grid-cols-[8rem_1fr]">
-            <dt className="text-slate-500 dark:text-slate-400">
-              {t('admin.domainCenter.certificates.result.issuer', 'Issued by')}
-            </dt>
-            <dd className="text-slate-800 dark:text-slate-100">{current.issuer ?? '—'}</dd>
-            <dt className="text-slate-500 dark:text-slate-400">
-              {t('admin.domainCenter.certificates.result.validity', 'Valid until')}
-            </dt>
-            <dd className="text-slate-800 dark:text-slate-100">{formatDomainDate(current.notAfter, locale)}</dd>
-            <dt className="text-slate-500 dark:text-slate-400">
-              {t('admin.domainCenter.certificates.result.san', 'Covers')}
-            </dt>
-            <dd className="break-all font-mono text-slate-800 dark:text-slate-100">
-              {current.identifiers.join(', ')}
-            </dd>
-          </dl>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <DomainSecondaryButton onClick={() => void downloadArtifact()} disabled={downloading}>
-              <Download className={`h-4 w-4 ${downloading ? 'animate-pulse' : ''}`} />
-              {downloading
-                ? t('admin.domainCenter.certificates.artifact.downloading', 'Preparing ZIP…')
-                : t('admin.domainCenter.certificates.artifact.download', 'Download certificate ZIP')}
-            </DomainSecondaryButton>
-            <span className="text-[11px] text-slate-500 dark:text-slate-400">
-              {t(
-                'admin.domainCenter.certificates.artifact.hint',
-                'The ZIP contains the public certificate files. The private key stays in the secret manager and is never downloaded.',
-              )}
-            </span>
-          </div>
-        </div>
-      ) : null}
-    </DomainFormDialog>
   );
 }
 
