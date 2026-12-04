@@ -31,5 +31,5 @@ export interface UpdateUpstreamAccountGroupRequest {
   /** Vendor codes this group declares it serves, lowercase and deduplicated. Empty means the group is not vendor-constrained. */
   supportedVendors?: string[] | null;
   /** Tags field on update upstream account group request. */
-  tags?: unknown;
+  tags?: ('stable' | 'hot' | 'recommended' | 'promotion' | 'new' | 'premium' | 'high_value' | 'official' | 'beta' | 'limited')[] | null;
 }

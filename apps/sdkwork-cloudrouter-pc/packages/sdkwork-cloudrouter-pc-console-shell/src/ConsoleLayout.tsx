@@ -143,6 +143,11 @@ export interface ConsoleContextProps {
 interface ConsoleLayoutProps {
   isDark: boolean;
   navbarAuthenticatedActionsStart?: ReactNode;
+  /**
+   * Content rendered inside the navbar account dropdown, under the signed-in
+   * identity (for example the Token Bank credit balance).
+   */
+  navbarAuthenticatedMenuSlot?: () => ReactNode;
   toggleTheme: () => void;
   theme: ConsoleThemePreference;
   setTheme: (theme: ConsoleThemePreference) => void;
@@ -237,6 +242,7 @@ function ConsoleSidebarGroup({
 export function ConsoleLayout({
   isDark,
   navbarAuthenticatedActionsStart,
+  navbarAuthenticatedMenuSlot,
   toggleTheme,
   theme,
   setTheme,
@@ -315,6 +321,7 @@ export function ConsoleLayout({
     <div className="sdkwork-console-shell flex h-[100dvh] min-h-0 w-full max-w-none flex-col overflow-hidden bg-slate-50 selection:bg-lobster-500/30 dark:bg-[#121212]">
       <Navbar
         authenticatedActionsStart={navbarAuthenticatedActionsStart}
+        authenticatedMenuSlot={navbarAuthenticatedMenuSlot}
         isDark={isDark}
         toggleTheme={toggleTheme}
       />

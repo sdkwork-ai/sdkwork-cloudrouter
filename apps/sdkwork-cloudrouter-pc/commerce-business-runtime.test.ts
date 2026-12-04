@@ -237,7 +237,8 @@ test("console business host mounts T1 domain wallet, membership, coupon, checkou
   const packageJson = JSON.parse(readPortalFile("./package.json")) as { dependencies: Record<string, string> };
 
   assert.match(appSource, /CloudRouterConsoleBusinessHostRoutes/);
-  assert.match(appSource, /CloudRouterConsoleBusinessNavbarActions/);
+  assert.match(appSource, /createCloudRouterConsoleBusinessAccountMenuSlot/);
+  assert.match(appSource, /navbarAuthenticatedMenuSlot=\{navbarAuthenticatedMenuSlot\}/);
   assert.match(appSource, /CloudRouterTokenPlanPage/);
   assert.match(tokenPlanPageSource, /CloudRouterTokenPlanSurface/);
   assert.match(tokenPlanSurfaceSource, /@sdkwork\/membership-pc-subscription\/catalog/);
@@ -258,7 +259,13 @@ test("console business host mounts T1 domain wallet, membership, coupon, checkou
   assert.match(shellSource, /path="\/token-plan"/);
   assert.match(publicMenuSource, /\/token-plan/);
   assert.match(publicMenuSource, /nav\.tokenPlan/);
+  // The Token Bank balance is an account fact, so it renders inside the
+  // account dropdown instead of a standalone navbar chip that competed with
+  // the notification bell, language switcher, and theme toggle.
   assert.match(navbarSource, /CloudRouterNavbarWalletEntry/);
+  assert.match(navbarSource, /createCloudRouterConsoleBusinessAccountMenuSlot/);
+  assert.match(navbarSource, /navbarAuthenticatedActionsStart/);
+  assert.doesNotMatch(appSource, /navbarAuthenticatedActionsStart=/);
   assert.doesNotMatch(navbarSource, /console\.navbar\.coupons/);
   assert.doesNotMatch(navbarSource, /TicketPercent/);
   assert.doesNotMatch(navbarSource, /CloudRouterNavbarTokenPlanEntry/);
@@ -589,7 +596,6 @@ test("console wallet derives authentication from the shared IAM session", () => 
   assert.match(guardSource, /usePortalIamSession/);
   assert.match(tokenPlanSummarySource, /usePortalIamSession/);
   assert.match(accountSource, /usePortalIamSession/);
-  assert.match(walletEntrySource, /usePortalIamSession/);
   assert.doesNotMatch(walletSource, /const isAuthenticated = state\.overview\.isAuthenticated/);
   assert.doesNotMatch(walletSource, /effectivePoints <= 0 \|\| !state\.overview\.isAuthenticated/);
   assert.doesNotMatch(withdrawSource, /state\.overview\.isAuthenticated/);
@@ -599,7 +605,11 @@ test("console wallet derives authentication from the shared IAM session", () => 
   assert.doesNotMatch(accountSource, /SdkworkWalletRechargeDialog|SdkworkWalletWithdrawDialog/);
   assert.doesNotMatch(walletEntrySource, /SdkworkWalletHeaderEntry/);
   assert.match(accountSource, /overview=\{\{ \.\.\.state\.overview, isAuthenticated \}\}/);
-  assert.match(walletEntrySource, /overview=\{\{ \.\.\.state\.overview, isAuthenticated \}\}/);
+  // The navbar balance renders in the account dropdown next to the identity,
+  // so it is already session-gated by `PortalAccountMenu` and no longer needs
+  // its own IAM-session probe.
+  assert.doesNotMatch(walletEntrySource, /usePortalIamSession/);
+  assert.match(walletEntrySource, /onNavigate\(walletPath\)/);
 });
 
 test("console commerce pages guard bootstrap against failure loops", () => {

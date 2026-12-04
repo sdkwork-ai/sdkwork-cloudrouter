@@ -5084,6 +5084,22 @@ importers:
         specifier: ^8.3.4
         version: 8.3.5(@types/node@25.9.9)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.12)
 
+  ../sdkwork-settings/sdks/sdkwork-settings-backend-sdk/sdkwork-settings-backend-sdk-typescript:
+    dependencies:
+      '@sdkwork/sdk-common':
+        specifier: workspace:*
+        version: link:../../../../sdkwork-sdk-commons/sdkwork-sdk-common-typescript
+      '@sdkwork/utils':
+        specifier: workspace:*
+        version: link:../../../../sdkwork-utils/packages/sdkwork-utils-typescript
+    devDependencies:
+      '@types/node':
+        specifier: ^25.9.2
+        version: 25.9.9
+      typescript:
+        specifier: ^6.0.2
+        version: 6.0.3
+
   ../sdkwork-shop/sdks/sdkwork-shop-backend-sdk/sdkwork-shop-backend-sdk-typescript:
     dependencies:
       '@sdkwork/sdk-common':
@@ -7666,6 +7682,9 @@ importers:
       '@sdkwork/drive-app-sdk':
         specifier: workspace:*
         version: link:../../../../../sdkwork-drive/sdks/sdkwork-drive-app-sdk/sdkwork-drive-app-sdk-typescript
+      '@sdkwork/settings-backend-sdk':
+        specifier: workspace:*
+        version: link:../../../../../sdkwork-settings/sdks/sdkwork-settings-backend-sdk/sdkwork-settings-backend-sdk-typescript
       '@sdkwork/ui-pc-react':
         specifier: workspace:*
         version: link:../../../../../sdkwork-ui/sdkwork-ui-pc-react

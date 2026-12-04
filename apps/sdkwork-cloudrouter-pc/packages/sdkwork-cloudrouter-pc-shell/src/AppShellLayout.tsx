@@ -23,6 +23,11 @@ export type AppShellLayoutProps = AppShellRouteProps & {
   TokenPlan: ComponentType;
   navbarAuthenticatedActionsStart?: ReactNode;
   /**
+   * Content the host renders inside the navbar account dropdown, under the
+   * signed-in identity (for example the Token Bank credit balance).
+   */
+  navbarAuthenticatedMenuSlot?: () => ReactNode;
+  /**
    * Host-owned extra portal routes rendered inside the shell layout.
    *
    * These land inside the shell's `<Routes>`, which only accepts `<Route>` and
@@ -88,6 +93,7 @@ export function AppShellLayout({
   Playground,
   TokenPlan,
   navbarAuthenticatedActionsStart,
+  navbarAuthenticatedMenuSlot,
   extraRoutes,
 }: AppShellLayoutProps) {
   const location = useLocation();
@@ -105,6 +111,7 @@ export function AppShellLayout({
       </a>
       <Navbar
         authenticatedActionsStart={navbarAuthenticatedActionsStart}
+        authenticatedMenuSlot={navbarAuthenticatedMenuSlot}
         isDark={isDark}
         toggleTheme={toggleTheme}
       />

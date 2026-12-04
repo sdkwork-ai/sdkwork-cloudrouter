@@ -24,7 +24,7 @@ import { PublicDocumentsRuntimeProvider } from '@sdkwork/documents-pc-public-doc
 import { CloudRouterConsoleBusinessHostRoutes } from './console-business/consoleBusinessHostMount';
 import { CloudRouterConsoleIamOauthMenuRoute } from './console-business/consoleIamOauthMenuHost';
 import { CloudRouterConsoleIamOfficialAccountsRoute } from './console-business/consoleIamOfficialAccountsHost';
-import { CloudRouterConsoleBusinessNavbarActions } from './console-business/consoleBusinessNavbar';
+import { createCloudRouterConsoleBusinessAccountMenuSlot } from './console-business/consoleBusinessNavbar';
 import { applySdkCommerceThemeVariables } from './console-business/consoleCommerceTheme';
 import { CloudRouterAdminHostRoutes, CloudRouterAdminFullscreenHostRoutes } from './admin/cloudRouterAdminHostMount';
 import { CommunityPortalRoutes } from '@sdkwork/cloudrouter-pc-community';
@@ -180,11 +180,19 @@ function PublicDocumentReaderRoute() {
 }
 
 function MainLayout({ isDark, toggleTheme }: { isDark: boolean, toggleTheme: () => void }) {
+  // The Token Bank balance is rendered inside the account dropdown instead of
+  // a standalone navbar chip, so the header keeps only icons beside the
+  // account menu. The factory only runs while the menu is open.
+  const navbarAuthenticatedMenuSlot = useMemo(
+    () => createCloudRouterConsoleBusinessAccountMenuSlot({ isDark, routePrefix: '/console' }),
+    [isDark],
+  );
+
   return (
     <AppShellLayout
       isDark={isDark}
       toggleTheme={toggleTheme}
-      navbarAuthenticatedActionsStart={<CloudRouterConsoleBusinessNavbarActions isDark={isDark} routePrefix="/console" />}
+      navbarAuthenticatedMenuSlot={navbarAuthenticatedMenuSlot}
       Home={Home}
       Models={Models}
       ModelDetails={ModelDetails}
@@ -341,7 +349,7 @@ export default function App() {
             />
 
             {/* Console Routes - standalone structure with global Navbar */}
-            <Route path="/console" element={<PortalErrorBoundary><RequirePortalSession><ConsoleLayout isDark={isDark} toggleTheme={toggleTheme} theme={theme} setTheme={setTheme} themeColor={themeColor} setThemeColor={setThemeColor} navbarAuthenticatedActionsStart={<CloudRouterConsoleBusinessNavbarActions isDark={isDark} routePrefix="/console" />} /></RequirePortalSession></PortalErrorBoundary>}>
+            <Route path="/console" element={<PortalErrorBoundary><RequirePortalSession><ConsoleLayout isDark={isDark} toggleTheme={toggleTheme} theme={theme} setTheme={setTheme} themeColor={themeColor} setThemeColor={setThemeColor} navbarAuthenticatedMenuSlot={navbarAuthenticatedMenuSlot} /></RequirePortalSession></PortalErrorBoundary>}>
               <Route index element={<Navigate to="/console/dashboard" replace />} />
               <Route path="dashboard" element={<DashboardView />} />
               <Route path="usage" element={<UsageView />} />

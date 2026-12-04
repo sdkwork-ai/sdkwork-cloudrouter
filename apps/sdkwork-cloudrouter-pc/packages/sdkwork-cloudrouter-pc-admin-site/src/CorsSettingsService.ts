@@ -1,4 +1,4 @@
-import { getCloudRouterBackendSdkClient } from '@sdkwork/cloudrouter-pc-admin-core/sdk';
+import { createClient as createSettingsBackendClient } from '@sdkwork/settings-backend-sdk';
 import {
   ensureSdkworkApiSuccess,
   readApiRecord,
@@ -12,9 +12,11 @@ import type {
 /**
  * Platform CORS policy (`CORS_SPEC.md` §2 layer 3).
  *
- * The server resolves the layered policy: the deployment floor (configuration),
- * the platform defaults, and the current environment's override. This service
- * only transports the document; merge and validation stay server-side.
+ * `sdkwork-settings` owns this policy: it stores the document and exposes the
+ * single management API. Edge hosts (the platform cloud gateway, the web
+ * server, any standalone assembly host) enforce the stored row through the
+ * framework `DynamicCorsPolicySource` SPI. This service only transports the
+ * document; validation and persistence stay server-side.
  */
 export type CorsResolvedOrigin = {
   origin: string;
@@ -22,15 +24,13 @@ export type CorsResolvedOrigin = {
 };
 
 /**
- * The single CORS settings contract.
+ * The stored-policy contract.
  *
- * There is exactly one shape: the layered document (deployment floor, platform
- * defaults, and the current environment's override). The former `flat` variant
- * described a second backend implementation of the same endpoint and is gone;
- * a response that is not layered now fails loudly instead of being silently
- * coerced into a different editing model.
+ * There is exactly one shape, because there is exactly one storage authority.
+ * The former layered/flat split described two backends implementing the same
+ * endpoint and is gone.
  */
-export type CorsSettingsMode = 'layered';
+export type CorsSettingsMode = 'stored';
 
 export type CorsSettings = {
   mode: CorsSettingsMode;
@@ -53,10 +53,7 @@ export type CorsSettings = {
 
 export type CorsSettingsUpdate = {
   environment?: string;
-  expectedVersion?: string;
   defaults: CorsLayerSettings;
-  environmentOverride?: CorsLayerSettings;
-  clearEnvironmentOverride?: boolean;
 };
 
 const ORIGIN_SOURCES: readonly CorsOriginSource[] = [
@@ -65,12 +62,38 @@ const ORIGIN_SOURCES: readonly CorsOriginSource[] = [
   'environment',
 ];
 
+/**
+ * Settings backend client.
+ *
+ * The policy belongs to `sdkwork-settings`, so this console calls that
+ * application's backend SDK. Cloud Router neither implements the endpoint nor
+ * declares it.
+ */
+let settingsClient: ReturnType<typeof createSettingsBackendClient> | undefined;
+
 function backendClient() {
-  const client = getCloudRouterBackendSdkClient();
-  if (!client?.http) {
-    throw new Error('Cloud Router backend client is not configured');
+  if (!settingsClient) {
+    settingsClient = createSettingsBackendClient({
+      baseUrl: settingsBackendBaseUrl(),
+    });
   }
-  return client;
+  return settingsClient;
+}
+
+function settingsBackendBaseUrl(): string {
+  const configured = readRuntimeEnv('VITE_SDKWORK_SETTINGS_BACKEND_API_BASE_URL');
+  if (configured) {
+    return configured.replace(/\/+$/, '');
+  }
+  // Same-origin default: the console reaches every backend-api surface through
+  // the module gateway that fronts them.
+  return '/backend/v3/api';
+}
+
+function readRuntimeEnv(key: string): string | undefined {
+  const bag = (import.meta as { env?: Record<string, string | undefined> }).env;
+  const value = bag?.[key];
+  return typeof value === 'string' && value.length > 0 ? value : undefined;
 }
 
 function asRecord(value: unknown): ApiRecord {
@@ -123,64 +146,61 @@ function parseOrigins(value: unknown): CorsResolvedOrigin[] {
   });
 }
 
-function parseSettings(value: unknown): CorsSettings {
-  return parseLayeredSettings(asRecord(value));
-}
-
-function parseLayeredSettings(record: ApiRecord): CorsSettings {
-  const effective = asRecord(record.effective);
-  const environmentOptions = stringArray(record.environmentOptions);
+/**
+ * Presents the stored policy as the console's editing model.
+ *
+ * The stored document is one allowlist for the deployment, so it becomes the
+ * defaults layer with no environment override and no floor breakdown; the edge
+ * unions it with the static configuration floor at request time.
+ */
+function parseStoredPolicy(value: unknown, environment: string): CorsSettings {
+  const policy = asRecord(value);
+  const allowedOrigins = stringArray(policy.allowedOrigins);
+  const stored: CorsLayerSettings = {
+    allowAllOrigins: policy.allowAllOrigins === true,
+    allowCredentials: policy.allowCredentials !== false,
+    allowedOrigins,
+  };
   return {
-    mode: 'layered',
-    environment: typeof record.environment === 'string' ? record.environment : 'production',
-    productionLike: record.productionLike === true,
-    version: typeof record.version === 'string' ? record.version : String(record.version ?? '0'),
-    cacheTtlSeconds:
-      typeof record.cacheTtlSeconds === 'number' ? record.cacheTtlSeconds : 15,
+    mode: 'stored',
+    environment,
+    productionLike: false,
+    version: typeof policy.version === 'string' ? policy.version : String(policy.version ?? '0'),
+    cacheTtlSeconds: 0,
     effective: {
-      allowAllOrigins: effective.allowAllOrigins === true,
-      allowCredentials: effective.allowCredentials !== false,
-      allowedOrigins: stringArray(effective.allowedOrigins),
+      allowAllOrigins: stored.allowAllOrigins === true,
+      allowCredentials: stored.allowCredentials !== false,
+      allowedOrigins,
     },
-    origins: parseOrigins(record.origins),
-    deployment: parseLayer(record.deployment),
-    defaults: parseLayer(record.defaults),
-    environmentOverride:
-      record.environmentOverride === undefined || record.environmentOverride === null
-        ? undefined
-        : parseLayer(record.environmentOverride),
-    environmentOptions,
+    origins: allowedOrigins.map((origin) => ({ origin, source: 'policyDefault' })),
+    deployment: { allowedOrigins: [] },
+    defaults: stored,
+    environmentOptions: [],
     appliedAt:
-      typeof record.appliedAt === 'string' && record.appliedAt.length > 0
-        ? record.appliedAt
+      typeof policy.updatedAt === 'string' && policy.updatedAt.length > 0
+        ? policy.updatedAt
         : undefined,
   };
 }
 
 export async function fetchCorsSettings(environment?: string): Promise<CorsSettings> {
-  const result = await backendClient().system.cors.settings.retrieve(
+  const result = await backendClient().settings.system.cors.settings.retrieve(
     environment ? { environment } : undefined,
   );
   ensureSdkworkApiSuccess(result, 'Unable to load the platform CORS policy');
-  return parseSettings(readApiRecord(result));
+  return parseStoredPolicy(readApiRecord(result), environment ?? 'production');
 }
 
 export async function updateCorsSettings(input: CorsSettingsUpdate): Promise<CorsSettings> {
-  const body: CorsSettingsUpdate = {
-    defaults: input.defaults,
+  const body = {
+    allowAllOrigins: input.defaults.allowAllOrigins === true,
+    allowedOrigins: input.defaults.allowedOrigins,
+    allowCredentials: input.defaults.allowCredentials !== false,
   };
-  if (input.environment) {
-    body.environment = input.environment;
-  }
-  if (input.expectedVersion !== undefined) {
-    body.expectedVersion = input.expectedVersion;
-  }
-  if (input.clearEnvironmentOverride) {
-    body.clearEnvironmentOverride = true;
-  } else if (input.environmentOverride) {
-    body.environmentOverride = input.environmentOverride;
-  }
-  const result = await backendClient().system.cors.settings.update(body);
+  const result = await backendClient().settings.system.cors.settings.update(
+    body,
+    input.environment ? { environment: input.environment } : undefined,
+  );
   ensureSdkworkApiSuccess(result, 'Unable to save the platform CORS policy');
-  return parseSettings(readApiRecord(result));
+  return parseStoredPolicy(readApiRecord(result), input.environment ?? 'production');
 }

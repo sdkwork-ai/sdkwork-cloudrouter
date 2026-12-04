@@ -34,6 +34,11 @@ import {
 
 interface NavbarProps {
   authenticatedActionsStart?: ReactNode;
+  /**
+   * Content the host renders inside the account dropdown (under the signed-in
+   * identity), for account facts that should not occupy navbar width.
+   */
+  authenticatedMenuSlot?: () => ReactNode;
   isDark: boolean;
   toggleTheme: () => void;
 }
@@ -53,7 +58,12 @@ function resolveNavbarLanguageCode(raw: string | undefined): string {
   return 'en-US';
 }
 
-export function Navbar({ authenticatedActionsStart, isDark, toggleTheme }: NavbarProps) {
+export function Navbar({
+  authenticatedActionsStart,
+  authenticatedMenuSlot,
+  isDark,
+  toggleTheme,
+}: NavbarProps) {
   const { t, i18n } = useTranslation();
   const siteBranding = useSiteBranding();
   const [isScrolled, setIsScrolled] = useState(false);
@@ -415,13 +425,17 @@ export function Navbar({ authenticatedActionsStart, isDark, toggleTheme }: Navba
           ) : (
             <div className="flex min-w-0 items-center gap-1.5 xl:gap-2">
               {authenticatedActionsStart}
-              {isPortalSessionStored ? <PortalAccountMenu variant="portal" /> : null}
+              {isPortalSessionStored ? (
+                <PortalAccountMenu menuHeaderSlot={authenticatedMenuSlot} variant="portal" />
+              ) : null}
             </div>
           )}
         </div>
 
         <div className={`${shouldShowAuthenticatedActions ? '' : 'ml-auto'} flex shrink-0 items-center gap-2 lg:hidden`}>
-          {isPortalSessionStored ? <PortalAccountMenu variant="portal" /> : null}
+          {isPortalSessionStored ? (
+            <PortalAccountMenu menuHeaderSlot={authenticatedMenuSlot} variant="portal" />
+          ) : null}
           <button
             onClick={toggleTheme}
             className={`rounded-md ${NAVBAR_HEADER_ACTION_CLASS}`}
@@ -505,6 +519,7 @@ export function Navbar({ authenticatedActionsStart, isDark, toggleTheme }: Navba
               {isPortalSessionStored ? (
                 <PortalAccountMenu
                   className="flex"
+                  menuHeaderSlot={authenticatedMenuSlot}
                   onNavigate={() => setMobileMenuOpen(false)}
                   variant="portal"
                 />

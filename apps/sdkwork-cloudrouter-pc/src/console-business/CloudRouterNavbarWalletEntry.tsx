@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
 import { Coins } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -8,8 +8,6 @@ import {
   useSdkworkWalletIntl,
 } from '@sdkwork/account-pc-wallet';
 
-import { usePortalIamSession } from '../auth/usePortalIamSession.ts';
-import { CloudRouterNavbarWalletQuickPanel } from './CloudRouterNavbarWalletQuickPanel.tsx';
 import { CloudRouterTokenBankIntlProvider } from './CloudRouterTokenBankIntlProvider.tsx';
 import type { CloudRouterConsoleBusinessHostConfig } from './consoleBusinessConfig.ts';
 import { useConsoleBusinessNavigation } from './consoleBusinessNavigation.ts';
@@ -18,34 +16,9 @@ export interface CloudRouterNavbarWalletEntryProps extends CloudRouterConsoleBus
   isDark: boolean;
 }
 
-export function CloudRouterNavbarWalletEntry({
-  routePrefix,
-}: CloudRouterNavbarWalletEntryProps) {
-  const { i18n } = useTranslation();
-  const { walletPath, onNavigate } = useConsoleBusinessNavigation({ routePrefix });
-  const walletLocale = normalizeSdkworkWalletLocale(i18n.resolvedLanguage ?? i18n.language);
-
-  return (
-    <div className="cloud-router-navbar-wallet-entry flex items-center gap-2">
-      <CloudRouterTokenBankIntlProvider locale={walletLocale}>
-        <CloudRouterNavbarWalletEntryContent
-          onOpenWallet={() => onNavigate(walletPath)}
-        />
-      </CloudRouterTokenBankIntlProvider>
-    </div>
-  );
-}
-
-function CloudRouterNavbarWalletEntryContent({
-  onOpenWallet,
-}: {
-  onOpenWallet: () => void;
-}) {
+function CloudRouterNavbarWalletEntryContent({ onOpenWallet }: { onOpenWallet: () => void }) {
   const controller = useSdkworkWalletController();
   const state = useSdkworkWalletControllerState(controller);
-  const isAuthenticated = usePortalIamSession();
-  const [isPanelOpen, setIsPanelOpen] = useState(false);
-  const entryRef = useRef<HTMLDivElement>(null);
   const { copy, formatTokenBank } = useSdkworkWalletIntl();
 
   useEffect(() => {
@@ -54,63 +27,48 @@ function CloudRouterNavbarWalletEntryContent({
     }
   }, [controller, state.isBootstrapped, state.isLoading, state.lastError]);
 
-  useEffect(() => {
-    if (!isPanelOpen) {
-      return undefined;
-    }
+  return (
+    <button
+      aria-label={copy.headerEntry.balanceAriaLabel}
+      className="mt-2 flex w-full items-center justify-between gap-2 rounded-md bg-slate-50 px-2 py-1.5 text-left transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-lobster-500 dark:bg-white/5 dark:hover:bg-white/10"
+      onClick={onOpenWallet}
+      type="button"
+    >
+      <span className="flex min-w-0 items-center gap-2">
+        <Coins aria-hidden="true" className="h-4 w-4 shrink-0 text-lobster-500" />
+        <span className="truncate text-xs text-slate-500 dark:text-slate-400">
+          {copy.headerEntry.pointsSuffix}
+        </span>
+      </span>
+      <span className="shrink-0 text-sm font-semibold tabular-nums text-slate-900 dark:text-slate-100">
+        {formatTokenBank(state.overview.account.tokenBankAvailable)}
+      </span>
+    </button>
+  );
+}
 
-    function handlePointerDown(event: PointerEvent) {
-      if (!entryRef.current?.contains(event.target as Node)) {
-        setIsPanelOpen(false);
-      }
-    }
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        setIsPanelOpen(false);
-      }
-    }
-
-    document.addEventListener('pointerdown', handlePointerDown, true);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown, true);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isPanelOpen]);
-
-  function openWallet() {
-    setIsPanelOpen(false);
-    onOpenWallet();
-  }
+/**
+ * Token Bank credit balance for the navbar account dropdown.
+ *
+ * The balance used to be a standalone navbar chip, which competed with the
+ * notification bell, language switcher, and account chip for header width.
+ * It now renders inside the account dropdown (`PortalAccountMenu`
+ * `menuHeaderSlot`), so the header keeps only icons while the balance stays
+ * one hover away. Selecting the row opens the wallet page where the balance
+ * can be recharged or exchanged.
+ */
+export function CloudRouterNavbarWalletEntry({
+  routePrefix,
+}: CloudRouterNavbarWalletEntryProps) {
+  const { i18n } = useTranslation();
+  const { onNavigate, walletPath } = useConsoleBusinessNavigation({ routePrefix });
+  const walletLocale = normalizeSdkworkWalletLocale(i18n.resolvedLanguage ?? i18n.language);
 
   return (
-    <div className="relative flex items-center gap-2" ref={entryRef}>
-      <button
-        aria-expanded={isPanelOpen}
-        aria-haspopup="dialog"
-        aria-label={copy.headerEntry.balanceAriaLabel}
-        className="flex h-9 items-center gap-2 rounded-[1rem] border border-[var(--sdk-color-border-subtle)] bg-[var(--sdk-color-surface-panel-muted)] px-3 text-sm font-medium text-[var(--sdk-color-text-primary)]"
-        onClick={() => setIsPanelOpen((current) => !current)}
-        type="button"
-      >
-        <Coins className="h-4 w-4" aria-hidden="true" />
-        {formatTokenBank(state.overview.account.tokenBankAvailable)} {copy.headerEntry.pointsSuffix}
-      </button>
-      {isPanelOpen ? (
-        <div
-          aria-label={copy.headerEntry.balanceAriaLabel}
-          className="absolute right-0 top-[calc(100%+0.625rem)] z-50"
-          role="dialog"
-        >
-          <CloudRouterNavbarWalletQuickPanel
-            onOpenPage={openWallet}
-            onRecharge={openWallet}
-            onWithdraw={openWallet}
-            overview={{ ...state.overview, isAuthenticated }}
-          />
-        </div>
-      ) : null}
-    </div>
+    <CloudRouterTokenBankIntlProvider locale={walletLocale}>
+      <CloudRouterNavbarWalletEntryContent
+        onOpenWallet={() => onNavigate(walletPath)}
+      />
+    </CloudRouterTokenBankIntlProvider>
   );
 }

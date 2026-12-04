@@ -1597,7 +1597,9 @@ test("console business routes compose T1 domain PC packages through Cloud Router
   const walletSource = readPortalSource("./src/console-business/CloudRouterWalletPage.tsx");
 
   assert.match(appSource, /CloudRouterConsoleBusinessHostRoutes/);
-  assert.match(appSource, /CloudRouterConsoleBusinessNavbarActions/);
+  // The console business navbar contribution is the Token Bank balance, which
+  // the account dropdown renders instead of a standalone header chip.
+  assert.match(appSource, /createCloudRouterConsoleBusinessAccountMenuSlot/);
   assert.match(mountSource, /CloudRouterWalletPage/);
   assert.match(walletSource, /@sdkwork\/account-pc-wallet/);
   assert.match(mountSource, /@sdkwork\/payment-pc-payment/);
@@ -1833,6 +1835,29 @@ test("authenticated page shells render the shared account menu", () => {
   assert.match(menuSource, /addEventListener\('pointerdown'/u);
   assert.match(menuSource, /signOutPortalAccount/u);
   assert.match(menuSource, /commons\.account\.signedInAs/u);
+});
+
+test("account menu renders the host slot inside the dropdown, lazily", () => {
+  const menuSource = readFileSync(
+    new URL("./packages/sdkwork-cloudroutes-pc-commons/src/components/PortalAccountMenu.tsx", import.meta.url),
+    "utf8",
+  );
+  const navbarSource = readFileSync(
+    new URL("./packages/sdkwork-cloudroutes-pc-commons/src/components/Navbar.tsx", import.meta.url),
+    "utf8",
+  );
+  const shellSource = readFileSync(
+    new URL("./packages/sdkwork-cloudrouter-pc-shell/src/AppShellLayout.tsx", import.meta.url),
+    "utf8",
+  );
+
+  // The slot is a factory rendered only while the dropdown is open, so a host
+  // can keep its data hooks inside the menu content without booting them on
+  // every page load.
+  assert.match(menuSource, /menuHeaderSlot\?: \(\) => ReactNode/u);
+  assert.match(menuSource, /\{menuHeaderSlot\?\.\(\)\}/u);
+  assert.match(navbarSource, /menuHeaderSlot=\{authenticatedMenuSlot\}/u);
+  assert.match(shellSource, /authenticatedMenuSlot=\{navbarAuthenticatedMenuSlot\}/u);
 });
 
 test("portal auth login redirect never re-wraps an auth-route URL", () => {  assert.equal(

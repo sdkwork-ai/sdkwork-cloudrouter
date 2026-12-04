@@ -6,6 +6,7 @@ import {
   useState,
   type FocusEvent,
   type KeyboardEvent,
+  type ReactNode,
 } from 'react';
 import { ChevronDown, LayoutDashboard, LogOut, Settings, UserRound } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -32,6 +33,18 @@ export interface PortalAccountMenuProps {
   className?: string;
   /** Called after an account entry navigates or the session ends, so a host drawer can close. */
   onNavigate?: () => void;
+  /**
+   * Host-provided content rendered inside the dropdown, under the signed-in
+   * identity block and above the account entries.
+   *
+   * A host uses this to move header-level account facts (for example the
+   * Token Bank credit balance) into the account menu instead of spending
+   * navbar width on a separate chip. The slot is rendered lazily: its factory
+   * only runs while the menu is open, so hosts can keep data hooks inside the
+   * content component. Non-interactive markup belongs here, not a menu item —
+   * menu items are what the arrow-key contract walks.
+   */
+  menuHeaderSlot?: () => ReactNode;
 }
 
 const TRIGGER_TONE: Record<PortalAccountMenuVariant, string> = {
@@ -78,7 +91,12 @@ const MUTED_TONE: Record<PortalAccountMenuVariant, string> = {
  * @param props - header variant and extra positioning classes.
  * @returns the account chip while signed in; null while signed out.
  */
-export function PortalAccountMenu({ variant = 'portal', className, onNavigate }: PortalAccountMenuProps) {
+export function PortalAccountMenu({
+  variant = 'portal',
+  className,
+  menuHeaderSlot,
+  onNavigate,
+}: PortalAccountMenuProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const menuId = `portal-account-menu-${useId().replace(/[^a-zA-Z0-9_-]/gu, '')}`;
@@ -288,6 +306,7 @@ export function PortalAccountMenu({ variant = 'portal', className, onNavigate }:
             {profile.email ? (
               <div className={`mt-0.5 truncate text-xs ${MUTED_TONE[variant]}`}>{profile.email}</div>
             ) : null}
+            {menuHeaderSlot?.()}
           </div>
 
           <div className="py-1">

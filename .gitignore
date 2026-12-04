@@ -264,3 +264,7 @@ apps/sdkwork-cloudrouter-pc/shots-storage-center/
 
 # Temporary collision-resolution backups of generated contracts (never commit)
 *.bak-collision
+
+# Local WorkBuddy scratch dir and temp collision backups (never commit)
+.workbuddy-ai/
+*.bak-*
