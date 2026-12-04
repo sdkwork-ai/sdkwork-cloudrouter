@@ -407,14 +407,18 @@ export function certificatePollStop(input: CertificatePollStopInput): Certificat
   if (input.aborted) {
     return { stop: true, reason: 'aborted' };
   }
-  if (input.documentHidden) {
-    return { stop: true, reason: 'hidden' };
-  }
   if (input.status !== undefined && TERMINAL_CERTIFICATE_STATUSES.includes(input.status)) {
     return { stop: true, reason: 'terminal' };
   }
   if (input.awaitingOperator) {
     return { stop: true, reason: 'awaitingOperator' };
+  }
+  // Checked after the states that end polling for good, and only here: a hidden
+  // tab pauses the loop, it does not end it. Deciding "hidden" first would both
+  // report a terminal certificate as merely paused and hand the caller a
+  // decision that flips on every visibility change, which re-arms the poll.
+  if (input.documentHidden) {
+    return { stop: true, reason: 'hidden' };
   }
   if (input.attempt >= input.maxAttempts) {
     return { stop: true, reason: 'exhausted' };
@@ -632,6 +636,75 @@ export function domainAuthorizationState(input: {
     return 'expired';
   }
   return input.presentation?.presentationReleased === true ? 'released' : 'ready';
+}
+
+/**
+ * Why a certificate's "renew now" button is, or is not, available.
+ *
+ * The list used to disable the button on a status the operator was never told
+ * about, so a certificate waiting on a DNS record — the one case where renewing
+ * needs the operator — read as "broken" instead of "yours to finish". Each
+ * reason here is a sentence the console can show next to the button, and only
+ * `ready` enables it.
+ */
+export type CertificateRenewAvailability =
+  | 'ready'
+  /** A renewal is already running; pressing again would plan a second one. */
+  | 'inProgress'
+  /** The tenant has no CA account yet, so no order can be opened. */
+  | 'noAccount'
+  /** Never issued: renew is the retry path for a first order that never ran. */
+  | 'neverIssued'
+  /** A manual order is parked; the operator has to publish the TXT first. */
+  | 'awaitingPresentation'
+  /** Custom certificates carry material the platform did not issue. */
+  | 'unmanaged'
+  /** Revoked certificates cannot be renewed; issue a new one. */
+  | 'revoked';
+
+/**
+ * Resolves the renew affordance for one row.
+ *
+ * Order matters: a parked manual order (`awaitingPresentation`) is the case the
+ * operator can actually act on, so it is answered before the status-based
+ * reasons that only describe the server's state.
+ */
+export function certificateRenewAvailability(input: {
+  certificate: DomainCertificate;
+  /** `true` when a manual order is waiting for its TXT record to be published. */
+  awaitingPresentation: boolean;
+}): CertificateRenewAvailability {
+  const { certificate } = input;
+  if (certificate.certificateSource === 'CUSTOM') {
+    return 'unmanaged';
+  }
+  if (certificate.status === 'REVOKED') {
+    return 'revoked';
+  }
+  // A parked manual order is answered before the renewal ledger: a renewal that
+  // is "in progress" because its order is parked on a record is exactly the
+  // state the operator can unblock, and reporting `inProgress` there would hide
+  // the one thing they have to do.
+  if (input.awaitingPresentation) {
+    return 'awaitingPresentation';
+  }
+  if (certificate.renewalStatus === 'PLANNED' || certificate.renewalStatus === 'PROCESSING') {
+    return 'inProgress';
+  }
+  return 'ready';
+}
+
+/**
+ * Whether a certificate row could have a manual order parked right now.
+ *
+ * Reading the TXT instructions for every row would cost one request per row for
+ * a state only a manual certificate can be in, so the list asks for the ones
+ * that can: manual presentation, and a status that has not settled.
+ */
+export function certificateMayAwaitPresentation(certificate: DomainCertificate): boolean {
+  return parsePresentationMode(certificate.presentationMode) === 'MANUAL'
+    && !isCertificateServing(certificate.status)
+    && !isCertificateIssuanceFailure(certificate.status);
 }
 
 /**

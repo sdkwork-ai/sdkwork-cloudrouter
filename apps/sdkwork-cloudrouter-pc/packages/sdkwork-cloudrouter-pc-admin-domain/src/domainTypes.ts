@@ -18,6 +18,7 @@ import type {
   CertificateChallengeReleaseResult,
   CertificateResponse,
   CreateCloudAccountRequest,
+  UpdateCertificateRequest,
 } from '@sdkwork/deployments-app-sdk';
 
 export type {
@@ -102,6 +103,15 @@ export type DomainCertificateResponse = CertificateResponse;
 
 /** The certificate row this admin surface reads and renders. */
 export type DomainCertificate = DomainCertificateResponse;
+
+/**
+ * The four settings an operator may edit after issuance.
+ *
+ * An alias of the generated request rather than a local copy: the editable set
+ * is a contract decision (`PATCH certificates/{id}`), and a second declaration
+ * here would let the console offer a field the service refuses.
+ */
+export type UpdateDomainCertificateInput = UpdateCertificateRequest;
 
 /**
  * `GET /app/v3/api/certificates/{certificateId}/challenges` item: one manual

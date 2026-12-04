@@ -18,7 +18,8 @@
     "@sdkwork/iam-pc-admin-permission": "workspace:*",
     "@sdkwork/iam-pc-admin-tenant": "workspace:*",
     "@sdkwork/iam-pc-admin-user": "workspace:*",
-    "@sdkwork/iam-service": "workspace:*"
+    "@sdkwork/iam-service": "workspace:*",
+    "@sdkwork/ui-pc-react": "workspace:*"
   },
   "devDependencies": {
     "typescript": "catalog:"

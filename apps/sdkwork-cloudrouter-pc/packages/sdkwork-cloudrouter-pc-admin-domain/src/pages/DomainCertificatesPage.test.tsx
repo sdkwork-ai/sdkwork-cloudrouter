@@ -72,6 +72,8 @@ vi.mock('../domainService', () => ({
     retrieveCertificateArtifact: vi.fn(),
     retryCertificateArchive: vi.fn(),
     listCertificateRenewals: vi.fn(),
+    renewCertificate: vi.fn(),
+    updateCertificate: vi.fn(),
   },
 }));
 
@@ -233,5 +235,64 @@ describe('single-domain certificate issuance', () => {
     vi.mocked(downloadCertificateArtifact).mockRejectedValueOnce(new Error('download failed'));
     fireEvent.click(screen.getByRole('button', { name: 'Download certificate ZIP' }));
     expect(await screen.findByText('Certificate ZIP could not be downloaded')).toBeInTheDocument();
+  });
+});
+
+describe('manual certificate renewal', () => {
+  /** A manual certificate whose renewal order is parked on a new TXT record. */
+  const parkedRenewal = {
+    ...issuedCertificate,
+    // The renewal order has not produced a version yet: the certificate is
+    // still serving its old one while the new order waits on the operator.
+    status: 'PENDING',
+    currentVersionId: 'version-1',
+    caProfile: 'LETS_ENCRYPT_PRODUCTION',
+    certificateScope: 'WILDCARD',
+    validationMethod: 'DNS_01',
+    preferredKeyAlgorithm: 'RSA',
+    renewalStatus: 'PROCESSING',
+    autoRenew: true,
+  };
+
+  beforeEach(() => {
+    vi.mocked(domainCenterService.listCertificates).mockResolvedValue({
+      items: [parkedRenewal],
+      pageInfo: { mode: 'offset', page: 1, pageSize: 20, totalItems: '1', totalPages: 1, hasMore: false },
+    } as never);
+    vi.mocked(domainCenterService.retrieveCertificate).mockResolvedValue(parkedRenewal as never);
+    vi.mocked(domainCenterService.renewCertificate).mockResolvedValue(parkedRenewal as never);
+  });
+
+  it('opens the renewal relay instead of planning a second order', async () => {
+    render(<DomainCertificatesPage onNavigate={() => undefined} />);
+
+    await screen.findByText('birdcoder.cn-wildcard');
+    // The control names the state it is in, so the record waiting on the
+    // operator is discoverable without opening anything.
+    const renew = await screen.findByRole('button', {
+      name: 'Renewal waiting for you: publish the new TXT record, then verify',
+    });
+    fireEvent.click(renew);
+
+    // The relay shows the record the new order waits for, with copy controls.
+    expect(await screen.findByText('TXT record for the renewal')).toBeInTheDocument();
+    expect(await screen.findByText('wildcard-proof')).toBeInTheDocument();
+    // Opening the relay must not plan another renewal: this certificate already
+    // has an order waiting on the operator.
+    expect(domainCenterService.renewCertificate).not.toHaveBeenCalled();
+  });
+
+  it('releases validation from the relay once the record is published', async () => {
+    render(<DomainCertificatesPage onNavigate={() => undefined} />);
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'Renewal waiting for you: publish the new TXT record, then verify',
+      }),
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Verify now' }));
+    await waitFor(() =>
+      expect(domainCenterService.verifyCertificateChallenges).toHaveBeenCalledWith('certificate-1'),
+    );
   });
 });

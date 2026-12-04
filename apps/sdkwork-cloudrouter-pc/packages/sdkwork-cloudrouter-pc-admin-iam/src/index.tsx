@@ -274,6 +274,9 @@ const LazyIamOrganizationStructureAdmin = lazy(async () => {
           permissions={{
             assignments: {
               create: can('iam.assignments.create'),
+              // Removing a member from a department rewrites that member's
+              // department set, which is a membership change on the server.
+              delete: can('iam.memberships.update'),
               read: can('iam.assignments.read'),
               update: can('iam.assignments.update'),
             },

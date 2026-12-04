@@ -37,6 +37,7 @@ import type {
   DomainVerificationFileCheck,
   DomainVerifyResult,
   DomainZone,
+  UpdateDomainCertificateInput,
   UpdateDomainCloudAccountInput,
   UpdateDomainDnsRecordInput,
   UpdateDomainHostnameInput,
@@ -378,6 +379,24 @@ export const domainCenterService = {
     );
   },
 
+  /**
+   * Changes the four settings an operator may edit after issuance.
+   *
+   * The operation is a PATCH on the control plane, so every member is optional
+   * and an omitted one keeps its stored value — which is why the input type here
+   * is the generated `UpdateCertificateRequest` rather than a full form.
+   */
+  async updateCertificate(
+    certificateId: string,
+    input: UpdateDomainCertificateInput,
+  ): Promise<DomainCertificate> {
+    const certificate = client().certificate;
+    if (typeof certificate.update !== 'function') {
+      throw new DomainSdkCapabilityError('certificate.update');
+    }
+    return certificate.update(certificateId, input);
+  },
+
   async renewCertificate(certificateId: string): Promise<DomainCertificate> {
     return client().certificate.renew(
       certificateId,
@@ -483,3 +502,4 @@ export const domainCenterService = {
     );
   },
 } as const;
+

@@ -5,7 +5,9 @@ import {
   buildManualTxtRows,
   certificateArchiveState,
   certificateArchiveTone,
+  certificateMayAwaitPresentation,
   certificatePollStop,
+  certificateRenewAvailability,
   challengeNeedsOperatorAction,
   certificateDomainSuggestions,
   domainAuthorizationState,
@@ -27,7 +29,11 @@ import {
   resolveCertificateDomainEntry,
   shouldAwaitManualChallenge,
 } from './domainCertificateIssuance';
-import type { DomainCertificateChallengePresentation, DomainHostname } from './domainTypes';
+import type {
+  DomainCertificate,
+  DomainCertificateChallengePresentation,
+  DomainHostname,
+} from './domainTypes';
 
 function presentation(
   overrides: Partial<DomainCertificateChallengePresentation> = {},
@@ -394,5 +400,84 @@ describe('archive state projection', () => {
   it('deep-links the drive space by encoded id', () => {
     expect(driveSpaceHref('space-1')).toBe('/admin/drive/spaces/space-1');
     expect(driveSpaceHref('a/b')).toBe('/admin/drive/spaces/a%2Fb');
+  });
+});
+
+describe('certificateRenewAvailability', () => {
+  function certificate(overrides: Partial<DomainCertificate> = {}): DomainCertificate {
+    return {
+      id: 'cert-1',
+      certName: 'api.example.com',
+      identifiers: ['api.example.com'],
+      status: 'ACTIVE',
+      certificateSource: 'MANAGED',
+      presentationMode: 'MANUAL',
+      renewalStatus: 'NONE',
+      ...overrides,
+    } as DomainCertificate;
+  }
+
+  it('enables renew only for a settled certificate with nothing outstanding', () => {
+    expect(
+      certificateRenewAvailability({ certificate: certificate(), awaitingPresentation: false }),
+    ).toBe('ready');
+  });
+
+  it('names the parked record as the reason instead of silently disabling renew', () => {
+    // This is the case the console used to hide: the operator has a record to
+    // publish, which is the one state where renewing is actionable by them.
+    expect(
+      certificateRenewAvailability({ certificate: certificate(), awaitingPresentation: true }),
+    ).toBe('awaitingPresentation');
+  });
+
+  it('answers a parked record before a status-only reason', () => {
+    // A renewal in flight whose order is also parked still has to tell the
+    // operator about the record, because that is what unblocks it.
+    expect(
+      certificateRenewAvailability({
+        certificate: certificate({ renewalStatus: 'PROCESSING' }),
+        awaitingPresentation: true,
+      }),
+    ).toBe('awaitingPresentation');
+  });
+
+  it('reports a running renewal, an unmanaged certificate, and a revoked one', () => {
+    expect(
+      certificateRenewAvailability({
+        certificate: certificate({ renewalStatus: 'PLANNED' }),
+        awaitingPresentation: false,
+      }),
+    ).toBe('inProgress');
+    expect(
+      certificateRenewAvailability({
+        certificate: certificate({ certificateSource: 'CUSTOM' }),
+        awaitingPresentation: false,
+      }),
+    ).toBe('unmanaged');
+    expect(
+      certificateRenewAvailability({
+        certificate: certificate({ status: 'REVOKED' }),
+        awaitingPresentation: false,
+      }),
+    ).toBe('revoked');
+  });
+});
+
+describe('certificateMayAwaitPresentation', () => {
+  it('narrows the read set to manual certificates that have not settled', () => {
+    const manualPending = {
+      id: 'a',
+      status: 'PENDING',
+      presentationMode: 'MANUAL',
+    } as DomainCertificate;
+    expect(certificateMayAwaitPresentation(manualPending)).toBe(true);
+    // A managed certificate is presented by the platform, so no record is
+    // waiting on the operator and reading its presentation would cost a request
+    // for a state it can never be in.
+    expect(certificateMayAwaitPresentation({ ...manualPending, presentationMode: 'MANAGED' } as DomainCertificate)).toBe(false);
+    // Settled statuses have no order left to release.
+    expect(certificateMayAwaitPresentation({ ...manualPending, status: 'ACTIVE' } as DomainCertificate)).toBe(false);
+    expect(certificateMayAwaitPresentation({ ...manualPending, status: 'FAILED' } as DomainCertificate)).toBe(false);
   });
 });

@@ -425,6 +425,46 @@ export const adminDomainCenterMessages: I18nMessageBundle = {
     'admin.domainCenter.certificates.autoRenew': 'Auto renew',
     'admin.domainCenter.certificates.manualRenew': 'Manual renew',
     'admin.domainCenter.certificates.renewRequested': 'Renewal planned for {{name}}.',
+    'admin.domainCenter.certificates.renewalUnavailable.awaitingPresentation':
+      'Renewal waiting for you: publish the new TXT record, then verify',
+    'admin.domainCenter.certificates.renewalUnavailable.inProgress':
+      'A renewal is already in progress',
+    'admin.domainCenter.certificates.renewalUnavailable.noAccount':
+      'Add a certificate authority account before renewing',
+    'admin.domainCenter.certificates.renewalUnavailable.neverIssued':
+      'This certificate has never been issued',
+    'admin.domainCenter.certificates.renewalUnavailable.unmanaged':
+      'A custom certificate is uploaded, not renewed',
+    'admin.domainCenter.certificates.renewalUnavailable.revoked':
+      'A revoked certificate cannot be renewed; issue a new one',
+    'admin.domainCenter.certificates.renewalDialog.title': 'Renew {{name}}',
+    'admin.domainCenter.certificates.renewalDialog.description':
+      'A DNS-01 certificate is renewed through a new TXT record. Publish the record the new order publishes, then release validation here.',
+    'admin.domainCenter.certificates.renewalDialog.verify': 'Verify now',
+    'admin.domainCenter.certificates.renewalDialog.relayTitle': 'TXT record for the renewal',
+    'admin.domainCenter.certificates.renewalDialog.relayHint':
+      'This is the record the NEW order waits for. It differs from the record you published for the original certificate — replace the old value, do not add a second one.',
+    'admin.domainCenter.certificates.renewalDialog.planned':
+      'Renewal planned. The TXT record below appears as soon as the new order is placed.',
+    'admin.domainCenter.certificates.renewalDialog.plannedManaged':
+      'Renewal planned. The platform presents this certificate’s challenge, so it finishes without you.',
+    'admin.domainCenter.certificates.renewalDialog.managed':
+      'The platform presents this certificate’s challenge, so the renewal completes without you. You can close this dialog.',
+    'admin.domainCenter.certificates.renewalDialog.active':
+      'The renewal finished: the certificate now serves the new version.',
+    'admin.domainCenter.certificates.renewalDialog.failed':
+      'The renewal failed. Check the renewal history for the reason before trying again.',
+    'admin.domainCenter.certificates.actions.edit': 'Edit renewal settings',
+    'admin.domainCenter.certificates.edit.title': 'Edit {{name}}',
+    'admin.domainCenter.certificates.edit.description':
+      'These settings change how the certificate is renewed. They take effect from the next renewal; the current version stays valid until then.',
+    'admin.domainCenter.certificates.edit.immutable':
+      'The domain and its verification mode cannot be changed: listeners and the drive archive refer to them. Issue a new certificate for a different set of names.',
+    'admin.domainCenter.certificates.edit.saving': 'Saving…',
+    'admin.domainCenter.certificates.edit.renewBeforeRange': 'Enter a whole number between 7 and 90.',
+    'admin.domainCenter.certificates.edit.errors.save': 'Certificate settings could not be saved',
+    'admin.domainCenter.certificates.edit.errors.unsupported':
+      'This API version cannot change certificate settings. Update the control plane first.',
     'admin.domainCenter.certificates.submitting': 'Requesting...',
     'admin.domainCenter.certificates.loadingHostnames': 'Loading hostnames...',
     'admin.domainCenter.certificates.hostnamesError': 'Hostnames could not be loaded',
@@ -1173,6 +1213,41 @@ export const adminDomainCenterMessages: I18nMessageBundle = {
     'admin.domainCenter.certificates.autoRenew': '自动续期',
     'admin.domainCenter.certificates.manualRenew': '手动续期',
     'admin.domainCenter.certificates.renewRequested': '已为 {{name}} 安排续期。',
+    'admin.domainCenter.certificates.renewalUnavailable.awaitingPresentation':
+      '续期正在等你：发布新的 TXT 记录后执行验证',
+    'admin.domainCenter.certificates.renewalUnavailable.inProgress': '续期正在进行中',
+    'admin.domainCenter.certificates.renewalUnavailable.noAccount': '请先添加证书颁发机构账号，再续期',
+    'admin.domainCenter.certificates.renewalUnavailable.neverIssued': '该证书尚未签发',
+    'admin.domainCenter.certificates.renewalUnavailable.unmanaged':
+      '自定义证书通过上传维护，不支持续期',
+    'admin.domainCenter.certificates.renewalUnavailable.revoked': '已吊销的证书无法续期，请重新签发',
+    'admin.domainCenter.certificates.renewalDialog.title': '续期 {{name}}',
+    'admin.domainCenter.certificates.renewalDialog.description':
+      'DNS-01 证书通过一条新的 TXT 记录完成续期。请发布新订单生成的记录，然后在此释放验证。',
+    'admin.domainCenter.certificates.renewalDialog.verify': '立即验证',
+    'admin.domainCenter.certificates.renewalDialog.relayTitle': '续期使用的 TXT 记录',
+    'admin.domainCenter.certificates.renewalDialog.relayHint':
+      '这是新订单等待的记录。它与原证书发布时的那条不同——请替换旧值，不要新增第二条。',
+    'admin.domainCenter.certificates.renewalDialog.planned':
+      '已安排续期。新订单提交后，下方会出现对应的 TXT 记录。',
+    'admin.domainCenter.certificates.renewalDialog.plannedManaged':
+      '已安排续期。该证书的验证由平台自动完成，无需你操作。',
+    'admin.domainCenter.certificates.renewalDialog.managed':
+      '该证书的验证由平台自动完成，续期会自动结束，可以关闭此对话框。',
+    'admin.domainCenter.certificates.renewalDialog.active': '续期已完成：证书已切换到新版本。',
+    'admin.domainCenter.certificates.renewalDialog.failed':
+      '续期失败。请先查看续期历史了解原因，再重试。',
+    'admin.domainCenter.certificates.actions.edit': '编辑续期设置',
+    'admin.domainCenter.certificates.edit.title': '编辑 {{name}}',
+    'admin.domainCenter.certificates.edit.description':
+      '这些设置决定证书如何续期，从下一次续期开始生效；当前版本在此之前一直有效。',
+    'admin.domainCenter.certificates.edit.immutable':
+      '域名与验证方式不可修改：监听器和网盘归档都引用了它们。如需覆盖其他域名，请重新签发一张证书。',
+    'admin.domainCenter.certificates.edit.saving': '正在保存…',
+    'admin.domainCenter.certificates.edit.renewBeforeRange': '请输入 7 到 90 之间的整数。',
+    'admin.domainCenter.certificates.edit.errors.save': '证书设置保存失败',
+    'admin.domainCenter.certificates.edit.errors.unsupported':
+      '当前 API 版本不支持修改证书设置，请先升级控制面。',
     'admin.domainCenter.certificates.submitting': '正在申请...',
     'admin.domainCenter.certificates.loadingHostnames': '正在加载主机名...',
     'admin.domainCenter.certificates.hostnamesError': '主机名加载失败',
