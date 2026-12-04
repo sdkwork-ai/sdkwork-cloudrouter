@@ -53,17 +53,23 @@ FROM (
   SELECT id,
          tenant_id,
          organization_id,
-         policy ->> 'timeZone' AS time_zone,
+         src.policy ->> 'timeZone' AS time_zone,
          CASE
-           WHEN JSONB_TYPEOF(policy -> 'peakWindows') = 'array' THEN policy -> 'peakWindows'
+           WHEN JSONB_TYPEOF(src.policy -> 'peakWindows') = 'array' THEN src.policy -> 'peakWindows'
            ELSE '[]'::jsonb
          END AS peak_windows,
          CASE
-           WHEN JSONB_TYPEOF(policy -> 'holidayDates') = 'array' THEN policy -> 'holidayDates'
+           WHEN JSONB_TYPEOF(src.policy -> 'holidayDates') = 'array' THEN src.policy -> 'holidayDates'
            ELSE '[]'::jsonb
          END AS holiday_dates
-  FROM ai_upstream_account_group
-  WHERE JSONB_TYPEOF(metadata -> 'billingPolicy') = 'object'
+  FROM (
+    SELECT id,
+           tenant_id,
+           organization_id,
+           metadata -> 'billingPolicy' AS policy
+    FROM ai_upstream_account_group
+    WHERE JSONB_TYPEOF(metadata -> 'billingPolicy') = 'object'
+  ) AS src
 ) AS legacy
 WHERE ai_upstream_account_group.id = legacy.id
   AND ai_upstream_account_group.tenant_id = legacy.tenant_id

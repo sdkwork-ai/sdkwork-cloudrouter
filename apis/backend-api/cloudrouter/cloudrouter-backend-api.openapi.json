@@ -15195,7 +15195,8 @@
               }
             ],
             "description": "Structured peak/off-peak schedule of the group: IANA time zone, weekly peak windows and holiday dates. Null when the group has no schedule configured.",
-            "nullable": true
+            "nullable": true,
+            "type": "object"
           },
           "description": {
             "description": "Description field on upstream account group.",
@@ -15900,7 +15901,8 @@
               }
             ],
             "description": "Peak/off-peak override of this price row; null when the row inherits the account group default.",
-            "nullable": true
+            "nullable": true,
+            "type": "object"
           },
           "catalogKey": {
             "description": "Catalog key field on upstream account group resource price.",
