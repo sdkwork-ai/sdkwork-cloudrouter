@@ -32,6 +32,8 @@ export interface BillingPeakWindow {
   endTime: string;
   /** 1 表示窗口跨过午夜，结束时间落在次日。 */
   endDayOffset: 0 | 1;
+  /** 仅法定节假日生效的窗口；缺省 = 每个匹配星期都生效。 */
+  holidayOnly?: boolean;
 }
 
 export interface BillingPolicy {
@@ -101,6 +103,9 @@ export function normalizeBillingPolicy(value: BillingPolicy | null | undefined):
         startTime: window.startTime,
         endTime: window.endTime,
         endDayOffset: window.endDayOffset === 1 ? 1 : 0,
+        // 保留「仅节假日生效」标记：丢弃它会把一个只在节假日触发的窗口
+        // 悄悄变成每周都触发，等于改了运营的计费口径。
+        ...(window.holidayOnly ? { holidayOnly: true } : {}),
       }))
       : base.peakWindows,
     holidayDates: Array.isArray(value.holidayDates) ? [...value.holidayDates] : [],

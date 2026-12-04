@@ -25,6 +25,8 @@ import type {
   UpstreamAccountGroupInitializationPreviewRequest,
   UpstreamAccountGroupInitializationPreviewResponse,
   UpstreamAccountGroupModelListEntry,
+  CreateUpstreamAccountGroupTagRequest,
+  UpdateUpstreamAccountGroupTagRequest,
   UpstreamResourceCatalogResponse,
   UpstreamSupplier,
   VerifyUpstreamAccountRequest,
@@ -419,4 +421,121 @@ export const upstreamService = {
     previewInitialization: previewUpstreamAccountGroupInitialization,
     explain: explainUpstreamAccountGroupRoute,
   },
+  /** Tag dictionary: the tenant-owned set of account-group labels. */
+  accountGroupTags: {
+    list: listUpstreamAccountGroupTags,
+    create: createUpstreamAccountGroupTag,
+    update: updateUpstreamAccountGroupTag,
+    delete: deleteUpstreamAccountGroupTag,
+  },
 };
+
+/**
+ * One tag dictionary row as the UI consumes it.
+ *
+ * The generated SDK types this field as `unknown` on the list response and wraps
+ * create/update results in an envelope, so the shape is declared here instead of
+ * casting at every call site. `labelI18n` stays the serialized JSON string the
+ * backend stores.
+ */
+export interface AccountGroupTagRecord {
+  id: string;
+  uuid: string;
+  tagCode: string;
+  labelI18n: string;
+  colorToken: string;
+  sortOrder: number;
+  system: boolean;
+  status: number;
+  version: string;
+  updatedAt: string;
+}
+
+function readTagRecord(value: unknown): AccountGroupTagRecord {
+  const record = (value ?? {}) as Partial<AccountGroupTagRecord>;
+  return {
+    id: String(record.id ?? ''),
+    uuid: String(record.uuid ?? ''),
+    tagCode: String(record.tagCode ?? ''),
+    labelI18n: typeof record.labelI18n === 'string' ? record.labelI18n : '{}',
+    colorToken: String(record.colorToken ?? 'slate'),
+    sortOrder: Number(record.sortOrder ?? 100),
+    system: Boolean(record.system),
+    status: Number(record.status ?? 1),
+    version: String(record.version ?? '0'),
+    updatedAt: String(record.updatedAt ?? ''),
+  };
+}
+
+/**
+ * In-flight/short-lived cache for the tag dictionary.
+ *
+ * The dictionary is read by the group list, the accounts page and each open
+ * dialog; without sharing, opening one screen issued three identical requests.
+ * The promise is cached (not the result) so concurrent mounts join one call, and
+ * the entry is dropped once it settles: a later mount re-reads instead of showing
+ * a stale dictionary after an operator renames a tag.
+ */
+let accountGroupTagsInFlight: Promise<AccountGroupTagRecord[]> | null = null;
+
+/** Drops the shared dictionary promise so the next read hits the server. */
+export function invalidateUpstreamAccountGroupTags(): void {
+  accountGroupTagsInFlight = null;
+}
+
+/**
+ * Lists the account-group tag dictionary.
+ *
+ * The endpoint is unpaged. `includeDisabled` is passed through rather than
+ * always-on: the console always wants retired entries so a group still carrying
+ * one renders its label instead of a raw code.
+ */
+export async function listUpstreamAccountGroupTags(
+  includeDisabled = true,
+): Promise<AccountGroupTagRecord[]> {
+  if (accountGroupTagsInFlight) return accountGroupTagsInFlight;
+  const request = (async () => {
+    const response = await getCloudRouterBackendSdkClient().ai.upstreamAccountGroupTags.list({
+      includeDisabled,
+    });
+    const items = (response as { items?: unknown }).items;
+    return Array.isArray(items) ? items.map(readTagRecord) : [];
+  })();
+  accountGroupTagsInFlight = request;
+  try {
+    return await request;
+  } finally {
+    // Always release, success or failure: a failed read must be retryable.
+    if (accountGroupTagsInFlight === request) accountGroupTagsInFlight = null;
+  }
+}
+
+export async function createUpstreamAccountGroupTag(
+  input: CreateUpstreamAccountGroupTagRequest,
+): Promise<AccountGroupTagRecord> {
+  const response = await getCloudRouterBackendSdkClient().ai.upstreamAccountGroupTags.create(input);
+  invalidateUpstreamAccountGroupTags();
+  return readTagRecord((response as { data?: unknown }).data);
+}
+
+export async function updateUpstreamAccountGroupTag(
+  tag: AccountGroupTagRecord,
+  input: UpdateUpstreamAccountGroupTagRequest,
+): Promise<AccountGroupTagRecord> {
+  const response = await getCloudRouterBackendSdkClient().ai.upstreamAccountGroupTags.update(
+    tag.id,
+    input,
+    { ifMatch: tag.version },
+  );
+  invalidateUpstreamAccountGroupTags();
+  return readTagRecord((response as { data?: unknown }).data);
+}
+
+export async function deleteUpstreamAccountGroupTag(tag: AccountGroupTagRecord): Promise<void> {
+  await getCloudRouterBackendSdkClient().ai.upstreamAccountGroupTags.delete(
+    tag.id,
+    { ifMatch: tag.version },
+  );
+  invalidateUpstreamAccountGroupTags();
+}
+

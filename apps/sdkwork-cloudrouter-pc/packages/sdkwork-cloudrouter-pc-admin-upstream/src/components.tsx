@@ -115,7 +115,26 @@ export function InlineError({ message }: { message: string | null }) {
   );
 }
 
-export function TableState({ loading, empty, colSpan }: { loading: boolean; empty: string; colSpan: number }) {
+/**
+ * Loading / empty placeholder row for an admin table.
+ *
+ * Renders `null` once data is present so callers can render the state row
+ * unconditionally above their data rows without stacking an empty placeholder
+ * underneath loaded content. Pass `hasData` for that; omitting it preserves the
+ * original always-render behaviour for callers that gate it themselves.
+ */
+export function TableState({
+  loading,
+  empty,
+  colSpan,
+  hasData = false,
+}: {
+  loading: boolean;
+  empty: string;
+  colSpan: number;
+  hasData?: boolean;
+}) {
+  if (!loading && hasData) return null;
   return (
     <tr>
       <td colSpan={colSpan} className="h-48 text-center text-sm text-slate-500 dark:text-slate-400">
@@ -410,48 +429,158 @@ export function MultiplierValueFilter({ options, value, onChange, className }: {
   );
 }
 
-/** 账号分组预定义标签集（营销/运营维度，与后端 SUPPORTED_TAGS 一致） */
-export const SUPPORTED_GROUP_TAGS = ['stable', 'hot', 'recommended', 'promotion', 'new', 'premium', 'high_value', 'official', 'beta', 'limited'] as const;
-export type AccountGroupTag = (typeof SUPPORTED_GROUP_TAGS)[number];
+/**
+ * Colour tokens the tag dictionary may use. Kept in the frontend only as a
+ * style map: the backend validates the token name, this maps it to classes.
+ */
+export type AccountGroupTagColor =
+  | 'emerald' | 'orange' | 'indigo' | 'red' | 'sky'
+  | 'amber' | 'teal' | 'blue' | 'slate' | 'purple';
 
-const TAG_STYLES: Record<AccountGroupTag, string> = {
-  stable: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
-  hot: 'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
-  recommended: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300',
-  promotion: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300',
-  new: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
-  premium: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
-  high_value: 'bg-teal-50 text-teal-700 dark:bg-teal-500/10 dark:text-teal-300',
-  official: 'bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300',
-  beta: 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300',
-  limited: 'bg-purple-50 text-purple-700 dark:bg-purple-500/10 dark:text-purple-300',
+/** Badge classes per colour token. Unknown tokens fall back to `slate`. */
+const TAG_STYLES: Record<AccountGroupTagColor, string> = {
+  emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
+  orange: 'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
+  indigo: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300',
+  red: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300',
+  sky: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
+  amber: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
+  teal: 'bg-teal-50 text-teal-700 dark:bg-teal-500/10 dark:text-teal-300',
+  blue: 'bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300',
+  slate: 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300',
+  purple: 'bg-purple-50 text-purple-700 dark:bg-purple-500/10 dark:text-purple-300',
 };
 
-export function TagBadge({ tag, small, className }: { tag: string; small?: boolean; className?: string }) {
-  const { t } = useTranslation();
-  const style = TAG_STYLES[tag as AccountGroupTag] ?? TAG_STYLES.beta;
+/** Dot colour (hex) per token, for the filter chips. */
+const TAG_DOT_COLORS: Record<AccountGroupTagColor, string> = {
+  emerald: '#10b981',
+  orange: '#f97316',
+  indigo: '#6366f1',
+  red: '#ef4444',
+  sky: '#0ea5e9',
+  amber: '#f59e0b',
+  teal: '#14b8a6',
+  blue: '#3b82f6',
+  slate: '#94a3b8',
+  purple: '#a855f7',
+};
+
+/**
+ * A dictionary entry reduced to what the UI needs.
+ *
+ * `labelI18n` is the serialized JSON object the API returns; it is parsed once
+ * at the call site (`tagOptionFromApi`) rather than on every render.
+ */
+export interface AccountGroupTagOption {
+  code: string;
+  labels: Record<string, string>;
+  color: AccountGroupTagColor;
+  status: number;
+  system: boolean;
+}
+
+/**
+ * Resolves the label of a tag in one language.
+ *
+ * The dictionary is the source of truth, so a custom tag renders its translated
+ * label. The built-in i18n catalogue stays as a fallback for a code that is not
+ * in the dictionary (history before the dictionary existed) so those rows do not
+ * degrade into raw codes.
+ */
+/**
+ * Resolves a tag label, preferring the dictionary and falling back to the
+ * built-in catalogue.
+ *
+ * Lookup order: exact locale → same base language (any region) → zh-CN → en-US
+ * → the code itself. The `t()` fallback exists for a code that predates the
+ * dictionary; when the key is missing i18next returns the key string, so a
+ * value equal to the key (or blank) is treated as "no translation".
+ */
+export function resolveTagLabel(
+  tag: AccountGroupTagOption | undefined,
+  code: string,
+  language: string | undefined,
+  t: (key: string) => string,
+): string {
+  if (tag) {
+    const exact = language ? tag.labels[language] : undefined;
+    if (exact && exact.trim()) return exact;
+    // Region-agnostic match, ordered so the result never depends on object key
+    // order (`zh` prefers `zh-CN` deterministically).
+    const base = (language ?? 'zh-CN').split('-')[0];
+    const byBase = Object.keys(tag.labels)
+      .filter((key) => key.split('-')[0] === base && tag.labels[key]?.trim())
+      .sort((left, right) => left.localeCompare(right))[0];
+    if (byBase) return tag.labels[byBase];
+    for (const fallbackLocale of ['zh-CN', 'en-US']) {
+      const value = tag.labels[fallbackLocale];
+      if (value && value.trim()) return value;
+    }
+    const coded = tag.labels[code];
+    if (coded && coded.trim()) return coded;
+  }
+  const key = `admin.upstream.accountGroup.tag.${code}`;
+  const translated = t(key);
+  // i18next returns the key unchanged when the message is missing; a dotted
+  // admin key is never a label, so show the raw code instead.
+  return translated && translated !== key && !translated.startsWith('admin.') ? translated : code;
+}
+
+export function TagBadge({
+  tag,
+  code,
+  small,
+  className,
+}: {
+  /** Resolved dictionary entry; omit for a code with no dictionary row. */
+  tag?: AccountGroupTagOption | undefined;
+  /** Raw code. Defaults to `tag.code` when a dictionary entry is supplied. */
+  code?: string;
+  small?: boolean;
+  className?: string;
+}) {
+  const { t, i18n } = useTranslation();
+  const resolvedCode = code ?? tag?.code ?? '';
+  const color = tag?.color ?? 'slate';
+  const style = TAG_STYLES[color] ?? TAG_STYLES.slate;
   return (
     <span className={`inline-flex shrink-0 items-center rounded-full font-medium ${small ? 'px-1.5 py-px text-[10px]' : 'px-2 py-0.5 text-xs'} ${style} ${className ?? ''}`}>
-      {t(`admin.upstream.accountGroup.tag.${tag}`)}
+      {resolveTagLabel(tag, resolvedCode, i18n.language, t)}
     </span>
   );
 }
 
-export function TagFilter({ value, onChange, counts, className }: { value: string[]; onChange: (value: string[]) => void; counts?: Readonly<Record<string, number>>; className?: string }) {
-  const { t } = useTranslation();
+export function TagFilter({
+  value,
+  onChange,
+  counts,
+  tags,
+  className,
+}: {
+  value: string[];
+  onChange: (value: string[]) => void;
+  counts?: Readonly<Record<string, number>>;
+  /** Selectable dictionary entries. */
+  tags: AccountGroupTagOption[];
+  className?: string;
+}) {
+  const { t, i18n } = useTranslation();
   const toggle = (tag: string) => {
     onChange(value.includes(tag) ? value.filter((item) => item !== tag) : [...value, tag]);
   };
   return (
     <div className={`flex flex-wrap items-center gap-1 ${className ?? ''}`}>
       <span className="mr-1 shrink-0 text-xs font-medium text-slate-600 dark:text-slate-300">{t('admin.upstream.accountGroup.tag.title')}</span>
-      {SUPPORTED_GROUP_TAGS.map((tag) => (
-        <button key={tag} type="button" aria-pressed={value.includes(tag)} className={typeTabClass(value.includes(tag))} onClick={() => toggle(tag)}>
-          <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full" style={{ backgroundColor: TAG_DOT_COLORS[tag as AccountGroupTag] }} />
-          {t(`admin.upstream.accountGroup.tag.${tag}`)}
-          {counts?.[tag] ? <span className={`ml-1 tabular-nums ${value.includes(tag) ? 'text-white/80' : 'text-slate-400'}`}>{counts[tag]}</span> : null}
-        </button>
-      ))}
+      {tags.map((tag) => {
+        const pressed = value.includes(tag.code);
+        return (
+          <button key={tag.code} type="button" aria-pressed={pressed} className={typeTabClass(pressed)} onClick={() => toggle(tag.code)}>
+            <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full" style={{ backgroundColor: TAG_DOT_COLORS[tag.color] ?? TAG_DOT_COLORS.slate }} />
+            {resolveTagLabel(tag, tag.code, i18n.language, t)}
+            {counts?.[tag.code] ? <span className={`ml-1 tabular-nums ${pressed ? 'text-white/80' : 'text-slate-400'}`}>{counts[tag.code]}</span> : null}
+          </button>
+        );
+      })}
       {value.length > 0 ? (
         <button type="button" className="ml-1 shrink-0 text-xs font-medium text-lobster-600 hover:underline dark:text-lobster-400" onClick={() => onChange([])}>{t('common.actions.clear')}</button>
       ) : null}
@@ -459,24 +588,120 @@ export function TagFilter({ value, onChange, counts, className }: { value: strin
   );
 }
 
-/** 标签筛选胶囊圆点色（与 TAG_STYLES 色系一致的 hex 值） */
-const TAG_DOT_COLORS: Record<AccountGroupTag, string> = {
-  stable: '#10b981',
-  hot: '#f97316',
-  recommended: '#6366f1',
-  promotion: '#ef4444',
-  new: '#0ea5e9',
-  premium: '#f59e0b',
-  high_value: '#14b8a6',
-  official: '#3b82f6',
-  beta: '#94a3b8',
-  limited: '#a855f7',
-};
-
 /** AND 语义：分组必须包含全部所选标签（selected 为空时不限制） */
 export function matchesTagFilter(group: { tags?: string[] | null }, selected: string[]): boolean {
   if (selected.length === 0) return true;
   return selected.every((tag) => group.tags?.includes(tag));
+}
+
+/**
+ * Multi-select of dictionary tags, used by the create and edit dialogs.
+ *
+ * Both dialogs previously hand-rolled their own chip list over the frozen
+ * `SUPPORTED_GROUP_TAGS` constant, and the create dialog forgot `aria-pressed`,
+ * so screen readers could not tell which tags were selected. Routing both
+ * through one component keeps the behaviour and accessibility identical.
+ */
+export function TagMultiSelect({
+  tags,
+  value,
+  onChange,
+  max,
+  className,
+}: {
+  /**
+   * Every dictionary entry, **including disabled ones**. The component decides
+   * what is clickable: a retired tag that is still selected must stay visible so
+   * the operator can deselect it — filtering it out here would leave a tag on the
+   * group that the form silently re-submits and the operator cannot remove.
+   */
+  tags: AccountGroupTagOption[];
+  value: string[];
+  onChange: (next: string[]) => void;
+  /** Maximum selectable tags; shows the count and blocks the overflow. */
+  max: number;
+  className?: string;
+}) {
+  const { t, i18n } = useTranslation();
+  const toggle = (code: string) => {
+    if (value.includes(code)) {
+      onChange(value.filter((item) => item !== code));
+      return;
+    }
+    // Selecting past the limit is a no-op rather than a silent partial apply.
+    if (value.length >= max) return;
+    onChange([...value, code]);
+  };
+  // Show active entries plus any selected entry that is disabled, so a retired
+  // tag on an existing group is visible and removable.
+  const visible = tags.filter((tag) => tag.status === 1 || value.includes(tag.code));
+  return (
+    <div className={className ?? ''}>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {visible.map((tag) => {
+          const selected = value.includes(tag.code);
+          const retired = tag.status !== 1;
+          // A retired tag can only be deselected; it cannot be re-added.
+          const blocked = retired ? !selected : !selected && value.length >= max;
+          return (
+            <button
+              key={tag.code}
+              type="button"
+              aria-pressed={selected}
+              aria-label={resolveTagLabel(tag, tag.code, i18n.language, t)}
+              title={retired ? t('admin.upstream.accountGroup.tag.retired') : undefined}
+              disabled={blocked}
+              className={`rounded-full transition disabled:cursor-not-allowed disabled:opacity-40 ${selected ? 'ring-2 ring-lobster-500/60' : 'opacity-55 hover:opacity-100'} ${retired ? 'grayscale' : ''}`}
+              onClick={() => toggle(tag.code)}
+            >
+              <TagBadge tag={tag} small />
+            </button>
+          );
+        })}
+        {value.length > 0 ? (
+          <button type="button" className="ml-1 text-xs font-medium text-lobster-600 hover:underline dark:text-lobster-400" onClick={() => onChange([])}>{t('common.actions.clear')}</button>
+        ) : null}
+      </div>
+      <p className="mt-1 text-[11px] text-slate-400">{t('admin.upstream.accountGroup.form.tagsCount', { count: value.length, max })}</p>
+    </div>
+  );
+}
+
+/**
+ * Reduces an API tag row to the option the UI renders.
+ *
+ * `labelI18n` arrives as a JSON string; a malformed payload degrades to an
+ * empty label map (the badge then falls back to the code) instead of throwing
+ * inside render.
+ */
+export function tagOptionFromApi(row: {
+  tagCode: string;
+  labelI18n: string;
+  colorToken: string;
+  status: number;
+  system: boolean;
+}): AccountGroupTagOption {
+  let labels: Record<string, string> = {};
+  if (row.labelI18n) {
+    try {
+      const parsed = JSON.parse(row.labelI18n) as unknown;
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        labels = Object.fromEntries(
+          Object.entries(parsed as Record<string, unknown>)
+            .filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
+        );
+      }
+    } catch {
+      // keep the empty map; the badge shows the code.
+    }
+  }
+  return {
+    code: row.tagCode,
+    labels,
+    color: (row.colorToken as AccountGroupTagColor) ?? 'slate',
+    status: row.status,
+    system: row.system,
+  };
 }
 
 type TranslationFunction = ReturnType<typeof useTranslation>['t'];

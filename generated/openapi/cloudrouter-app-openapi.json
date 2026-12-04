@@ -700,19 +700,7 @@
             "description": "Tags field on app routing account group.",
             "items": {
               "description": "Tags field on app routing account group.",
-              "enum": [
-                "stable",
-                "hot",
-                "recommended",
-                "promotion",
-                "new",
-                "premium",
-                "high_value",
-                "official",
-                "beta",
-                "limited"
-              ],
-              "maxLength": 16,
+              "maxLength": 64,
               "type": "string"
             },
             "type": "array"

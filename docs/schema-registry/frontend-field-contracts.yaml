@@ -2058,7 +2058,7 @@ frontend_operations:
                 saleMultiplier: { maxLength: 64, type: string }
                 status: { enum: [enabled, disabled], type: string }
                 tags:
-                  items: { enum: [stable, hot, recommended, promotion, new, premium, high_value, official, beta, limited], maxLength: 16, type: string }
+                  items: { maxLength: 64, type: string }
                   type: array
                 vendorCode:
                   description: Model vendor code this group is bound to; null means the group is not vendor-bound.
@@ -6558,7 +6558,7 @@ frontend_operations:
                 saleMultiplier: { maxLength: 64, type: string }
                 status: { format: int32, type: integer }
                 tags:
-                  items: { enum: [stable, hot, recommended, promotion, new, premium, high_value, official, beta, limited], maxLength: 16, type: string }
+                  items: { maxLength: 64, type: string }
                   type: array
                 supportedModels:
                   description: Per-vendor model lists this group declares it serves. An entry with an empty models array means every model of that vendor.
@@ -6666,8 +6666,8 @@ frontend_operations:
           saleMultiplier: { maxLength: 64, nullable: true, type: string }
           status: { format: int32, nullable: true, type: integer }
           tags:
-            items: { enum: [stable, hot, recommended, promotion, new, premium, high_value, official, beta, limited], maxLength: 16, type: string }
-            maxItems: 5
+            items: { maxLength: 64, type: string }
+            maxItems: 20
             nullable: true
             type: array
           supportedModels:
@@ -6795,6 +6795,227 @@ frontend_operations:
     idempotency_required: false
   - route: /admin/upstream
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts
+    operation: listUpstreamAccountGroupTags
+    operation_id: upstreamAccountGroupTags.list
+    query_parameters_declared: true
+    query_parameters:
+    - name: include_disabled
+      description: When true, disabled dictionary entries are returned too so a group still referencing a retired tag can render its label.
+      schema: { format: boolean, type: boolean }
+    kind: read
+    api_surface: backend
+    api_method: GET
+    api_path: /backend/v3/api/ai/upstream_account_group_tags
+    sdk_domain: ai
+    read_sources:
+      - ai_account_group_tag
+    response_schema:
+      name: UpstreamAccountGroupTagListResponse
+      schema:
+        additionalProperties: false
+        name: UpstreamAccountGroupTagListResponse
+        properties:
+          items:
+            items:
+              additionalProperties: false
+              required: [id, uuid, tagCode, labelI18n, colorToken, sortOrder, system, status, version, updatedAt]
+              properties:
+                id: { maxLength: 32, type: string }
+                uuid: { maxLength: 64, type: string }
+                tagCode: { description: Stable code stored on the group rows., maxLength: 64, type: string }
+                labelI18n: { description: JSON object of locale to label., maxLength: 2048, type: string }
+                colorToken: { enum: [emerald, orange, indigo, red, sky, amber, teal, blue, slate, purple], maxLength: 32, type: string }
+                sortOrder: { format: int32, minimum: 0, type: integer }
+                system: { description: Built-in entries cannot be deleted, only disabled., type: boolean }
+                status: { format: int32, type: integer }
+                version:
+                  format: int64
+                  minimum: 0
+                  pattern: ^-?[0-9]+$
+                  type: string
+                  x-sdkwork-int64-string: true
+                updatedAt: { maxLength: 64, type: string }
+              type: object
+          pageInfo:
+            $ref: '#/components/schemas/PageInfo'
+        required: [items, pageInfo]
+        type: object
+    write_tables: []
+    idempotency_required: false
+  - route: /admin/upstream
+    source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts
+    operation: createUpstreamAccountGroupTag
+    operation_id: upstreamAccountGroupTags.create
+    kind: create
+    api_surface: backend
+    read_sources:
+      - ai_account_group_tag
+    api_method: POST
+    api_path: /backend/v3/api/ai/upstream_account_group_tags
+    sdk_domain: ai
+    request_schema:
+      name: CreateUpstreamAccountGroupTagRequest
+      schema:
+        additionalProperties: false
+        name: CreateUpstreamAccountGroupTagRequest
+        properties:
+          tagCode:
+            description: Stable code stored on the group (lowercase, `[a-z][a-z0-9_]{0,63}`).
+            maxLength: 64
+            minLength: 1
+            type: string
+          labelI18n:
+            description: JSON object of locale to label, e.g. `{"zh-CN":"限时秒杀","en-US":"Flash sale"}`.
+            type: object
+          colorToken:
+            enum: [emerald, orange, indigo, red, sky, amber, teal, blue, slate, purple]
+            maxLength: 32
+            nullable: true
+            type: string
+          sortOrder:
+            format: int32
+            minimum: 0
+            nullable: true
+            type: integer
+          status:
+            format: int32
+            nullable: true
+            type: integer
+        required: [tagCode, labelI18n]
+        type: object
+    response_schema:
+      name: UpstreamAccountGroupTagResult
+      schema:
+        additionalProperties: false
+        name: UpstreamAccountGroupTagResult
+        properties:
+          item:
+            additionalProperties: false
+            required: [id, uuid, tagCode, labelI18n, colorToken, sortOrder, system, status, version, updatedAt]
+            properties:
+              id: { maxLength: 32, type: string }
+              uuid: { maxLength: 64, type: string }
+              tagCode: { description: Stable code stored on the group rows., maxLength: 64, type: string }
+              labelI18n: { description: JSON object of locale to label., maxLength: 2048, type: string }
+              colorToken: { enum: [emerald, orange, indigo, red, sky, amber, teal, blue, slate, purple], maxLength: 32, type: string }
+              sortOrder: { format: int32, minimum: 0, type: integer }
+              system: { description: Built-in entries cannot be deleted, only disabled., type: boolean }
+              status: { format: int32, type: integer }
+              version:
+                format: int64
+                minimum: 0
+                pattern: ^-?[0-9]+$
+                type: string
+                x-sdkwork-int64-string: true
+              updatedAt: { maxLength: 64, type: string }
+            type: object
+        required: [item]
+        type: object
+    write_tables:
+      - ai_account_group_tag
+    idempotency_required: false
+  - route: /admin/upstream
+    source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts
+    operation: updateUpstreamAccountGroupTag
+    operation_id: upstreamAccountGroupTags.update
+    kind: update
+    if_match_required: true
+    api_surface: backend
+    read_sources:
+      - ai_account_group_tag
+    api_method: PATCH
+    api_path: /backend/v3/api/ai/upstream_account_group_tags/{accountGroupTagId}
+    sdk_domain: ai
+    request_schema:
+      name: UpdateUpstreamAccountGroupTagRequest
+      schema:
+        additionalProperties: false
+        name: UpdateUpstreamAccountGroupTagRequest
+        properties:
+          tagCode:
+            description: Only editable on custom entries; a built-in code is immutable.
+            maxLength: 64
+            nullable: true
+            type: string
+          labelI18n:
+            description: JSON object of locale to label.
+            nullable: true
+            type: object
+          colorToken:
+            enum: [emerald, orange, indigo, red, sky, amber, teal, blue, slate, purple]
+            maxLength: 32
+            nullable: true
+            type: string
+          sortOrder:
+            format: int32
+            minimum: 0
+            nullable: true
+            type: integer
+          status:
+            format: int32
+            nullable: true
+            type: integer
+        type: object
+    response_schema:
+      name: UpstreamAccountGroupTagResult
+      schema:
+        additionalProperties: false
+        name: UpstreamAccountGroupTagResult
+        properties:
+          item:
+            additionalProperties: false
+            required: [id, uuid, tagCode, labelI18n, colorToken, sortOrder, system, status, version, updatedAt]
+            properties:
+              id: { maxLength: 32, type: string }
+              uuid: { maxLength: 64, type: string }
+              tagCode: { description: Stable code stored on the group rows., maxLength: 64, type: string }
+              labelI18n: { description: JSON object of locale to label., maxLength: 2048, type: string }
+              colorToken: { enum: [emerald, orange, indigo, red, sky, amber, teal, blue, slate, purple], maxLength: 32, type: string }
+              sortOrder: { format: int32, minimum: 0, type: integer }
+              system: { description: Built-in entries cannot be deleted, only disabled., type: boolean }
+              status: { format: int32, type: integer }
+              version:
+                format: int64
+                minimum: 0
+                pattern: ^-?[0-9]+$
+                type: string
+                x-sdkwork-int64-string: true
+              updatedAt: { maxLength: 64, type: string }
+            type: object
+        required: [item]
+        type: object
+    write_tables:
+      - ai_account_group_tag
+    idempotency_required: false
+  - route: /admin/upstream
+    source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts
+    operation: deleteUpstreamAccountGroupTag
+    operation_id: upstreamAccountGroupTags.delete
+    kind: delete
+    if_match_required: true
+    api_surface: backend
+    api_method: DELETE
+    api_path: /backend/v3/api/ai/upstream_account_group_tags/{accountGroupTagId}
+    sdk_domain: ai
+    read_sources:
+      - ai_account_group_tag
+    response_schema:
+      name: UpstreamAccountGroupTagDeleteResponse
+      schema:
+        additionalProperties: false
+        description: A delete returns no body; the envelope carries the trace id only.
+        name: UpstreamAccountGroupTagDeleteResponse
+        properties:
+          deleted:
+            description: Always true when the row was removed.
+            type: boolean
+        required: [deleted]
+        type: object
+    write_tables:
+      - ai_account_group_tag
+    idempotency_required: false
+  - route: /admin/upstream
+    source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts
     operation: getUpstreamAccountGroup
     operation_id: upstreamAccountGroups.retrieve
     kind: read
@@ -6890,8 +7111,8 @@ frontend_operations:
           saleMultiplier: { maxLength: 64, nullable: true, type: string }
           status: { format: int32, nullable: true, type: integer }
           tags:
-            items: { enum: [stable, hot, recommended, promotion, new, premium, high_value, official, beta, limited], maxLength: 16, type: string }
-            maxItems: 5
+            items: { maxLength: 64, type: string }
+            maxItems: 20
             nullable: true
             # A nullable array must still declare its type: OpenAPI 3.1 turns
             # `nullable: true` into `type: [array, 'null']` at composition, and

@@ -1,5 +1,4 @@
 import { readApiRecord } from './api-result.ts';
-import { parseJwtPayload } from './session-jwt-claims.ts';
 import { dispatchPortalSessionChange } from './portal-session-events.ts';
 import type { PortalIamBridgeSession, PortalSessionAppContext } from './portal-session-types.ts';
 import { resolveCloudRouterDeployApplicationId } from './deploy-application-id.ts';
@@ -150,23 +149,24 @@ export function toPortalIamBridgeSession(
   };
 }
 
+/**
+ * Tenant scope the signed-in session operates in, as projected by the server.
+ *
+ * `API_SPEC.md` §10 makes the verified `access_token` the only tenant
+ * authority and forbids the client from choosing tenant scope; `FRONTEND_SPEC.md`
+ * forbids a client from parsing JWTs for authorization. This therefore reads
+ * only the context the app-session response carried back, and never derives a
+ * tenant by decoding the token: a locally decoded claim would be a second,
+ * unverified authority and would disagree across hosts whose storage partitions
+ * differ (desktop WebView vs. browser tab).
+ *
+ * Callers reach this value for display and for routes whose shape is
+ * `/iam/tenants/{tenantId}/...`; the server still verifies it against the token
+ * claims and answers `40304` on a mismatch, per `API_SPEC.md` §10.4.
+ */
 export function resolveStoredPortalTenantId(token: StoredAppSessionToken | null = loadStoredAppSessionToken()): string | undefined {
-  if (!token) {
-    return undefined;
-  }
-
-  const tenantId = token.context?.tenantId?.trim();
-  if (tenantId) {
-    return tenantId;
-  }
-
-  const claims = parseJwtPayload(token.accessToken);
-  if (!claims) {
-    return undefined;
-  }
-
-  const claimTenantId = readJwtClaimString(claims, 'tenant_id', 'tenantId');
-  return claimTenantId ?? undefined;
+  const tenantId = token?.context?.tenantId?.trim();
+  return tenantId ? tenantId : undefined;
 }
 
 function readAppSessionPayload(result: unknown): Record<string, unknown> {
@@ -320,16 +320,6 @@ function readStringArray(value: unknown): string[] | undefined {
     .map((item) => (typeof item === 'string' ? item.trim() : ''))
     .filter((item) => item.length > 0);
   return items.length > 0 ? items : undefined;
-}
-
-function readJwtClaimString(claims: Record<string, unknown>, ...keys: string[]): string | undefined {
-  for (const key of keys) {
-    const value = String(claims[key] ?? '').trim();
-    if (value) {
-      return value;
-    }
-  }
-  return undefined;
 }
 
 function readString(record: Record<string, unknown>, key: string): string {

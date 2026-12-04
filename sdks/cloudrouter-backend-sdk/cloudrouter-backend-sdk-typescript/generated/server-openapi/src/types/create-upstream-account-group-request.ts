@@ -1,5 +1,9 @@
+import type { UpstreamAccountGroupBillingSchedule } from './upstream-account-group-billing-schedule';
+
 /** Create upstream account group request schema exposed by Cloud Router. */
 export interface CreateUpstreamAccountGroupRequest {
+  /** Peak/off-peak schedule of the new group: the IANA time zone, the weekly peak windows and the holiday dates that decide when the peak multiplier applies. */
+  billingSchedule?: UpstreamAccountGroupBillingSchedule;
   /** Description field on create upstream account group request. */
   description?: string | null;
   /** Environment field on create upstream account group request. */
@@ -31,5 +35,5 @@ export interface CreateUpstreamAccountGroupRequest {
   /** Vendor codes this group declares it serves, lowercase and deduplicated. Empty means the group is not vendor-constrained. */
   supportedVendors?: string[] | null;
   /** Tags field on create upstream account group request. */
-  tags?: ('stable' | 'hot' | 'recommended' | 'promotion' | 'new' | 'premium' | 'high_value' | 'official' | 'beta' | 'limited')[] | null;
+  tags?: string[] | null;
 }

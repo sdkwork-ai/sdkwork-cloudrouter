@@ -6,6 +6,30 @@ import type {
 /** 分组价格配置的编辑态；与后端 `UpstreamAccountGroupResourcePriceInput` 对齐。 */
 export type GroupPriceMode = 'multiplier' | 'markup' | 'unit_price' | 'free';
 
+/**
+ * One peak window as the wire shape carries it.
+ *
+ * Mirrors `UpstreamAccountGroupBillingPeakWindow`: ISO weekdays, `HH:mm:ss`
+ * wall-clock strings and an explicit cross-midnight flag. Keeping the wire shape
+ * here (instead of a UI-only shape) means a row's schedule round-trips through
+ * the input payload without a translation step that could drop a field.
+ */
+export interface GroupPriceScheduleWindow {
+  windowCode: string;
+  daysOfWeek: number[];
+  startTime: string;
+  endTime: string;
+  endDayOffset: 0 | 1;
+  holidayOnly?: boolean;
+}
+
+/** The optional per-row peak/off-peak override of one price row. */
+export interface GroupPriceSchedule {
+  timeZone: string;
+  peakWindows: GroupPriceScheduleWindow[];
+  holidayDates: string[];
+}
+
 export interface GroupPriceDraft {
   /** 已有行 id；新建行为 undefined。 */
   id?: string;
@@ -23,6 +47,12 @@ export interface GroupPriceDraft {
   currencyCode: string;
   effectiveFrom: string;
   effectiveTo: string;
+  /**
+   * Per-row schedule override; `undefined` inherits the account group default.
+   * A row-level override exists so one model can follow its vendor's regional
+   * peak hours without re-pricing the whole group.
+   */
+  billingSchedule?: GroupPriceSchedule;
 }
 
 export const GROUP_PRICE_MODES: GroupPriceMode[] = ['multiplier', 'markup', 'unit_price', 'free'];
@@ -64,6 +94,9 @@ export function groupPriceDraftFrom(price: UpstreamAccountGroupResourcePrice): G
     currencyCode: price.currencyCode,
     effectiveFrom: price.effectiveFrom,
     effectiveTo: price.effectiveTo ?? '',
+    ...(price.billingSchedule
+      ? { billingSchedule: normalizeSchedule(price.billingSchedule) }
+      : {}),
   };
 }
 
@@ -83,6 +116,31 @@ export function groupPriceDraftToInput(draft: GroupPriceDraft): UpstreamAccountG
     currencyCode: draft.currencyCode.trim() || 'CNY',
     effectiveFrom: draft.effectiveFrom.trim() || new Date().toISOString(),
     ...(draft.effectiveTo.trim() ? { effectiveTo: draft.effectiveTo.trim() } : {}),
+    ...(draft.billingSchedule ? { billingSchedule: draft.billingSchedule } : {}),
+  };
+}
+
+/**
+ * Copies a schedule into the editable shape, dropping values the API rejects.
+ *
+ * A stored row normally round-trips unchanged; this guard only matters for data
+ * written before the columns existed or by another client, and it keeps the
+ * editor from re-submitting an object the backend would 40001 on.
+ */
+export function normalizeSchedule(
+  schedule: NonNullable<UpstreamAccountGroupResourcePrice['billingSchedule']>,
+): GroupPriceSchedule {
+  return {
+    timeZone: typeof schedule.timeZone === 'string' ? schedule.timeZone : '',
+    peakWindows: (Array.isArray(schedule.peakWindows) ? schedule.peakWindows : []).map((window) => ({
+      windowCode: window.windowCode,
+      daysOfWeek: [...window.daysOfWeek].sort((left, right) => left - right),
+      startTime: window.startTime,
+      endTime: window.endTime,
+      endDayOffset: window.endDayOffset === 1 ? 1 : 0,
+      ...(window.holidayOnly ? { holidayOnly: true } : {}),
+    })),
+    holidayDates: Array.isArray(schedule.holidayDates) ? [...schedule.holidayDates] : [],
   };
 }
 

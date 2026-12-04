@@ -1,5 +1,9 @@
+import type { UpstreamAccountGroupBillingSchedule } from './upstream-account-group-billing-schedule';
+
 /** Upstream account group resource price input schema exposed by Cloud Router. */
 export interface UpstreamAccountGroupResourcePriceInput {
+  /** Optional peak/off-peak override for this price row. Omit to inherit the account group default schedule. */
+  billingSchedule?: UpstreamAccountGroupBillingSchedule;
   /** Catalog key field on upstream account group resource price input. */
   catalogKey?: string | null;
   /** Currency code field on upstream account group resource price input. */

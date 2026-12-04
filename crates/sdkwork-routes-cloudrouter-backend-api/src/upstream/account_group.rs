@@ -2,24 +2,25 @@ use axum::extract::rejection::{JsonRejection, QueryRejection};
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
+use axum::routing::{get, patch, post};
 use axum::{Json, Router};
 use sdkwork_cloudrouter_router_service::api::admin_sql_subject::RequiredAdminSqlScopedSubject;
 use sdkwork_cloudrouter_router_service::ports::{
     AdminGroupResourcePriceInput, AdminGroupResourcePriceItem, AdminUpstreamAccountGroupItem,
     AdminUpstreamAccountGroupMemberInput, AdminUpstreamAccountGroupMemberItem,
-    AdminUpstreamResourceInput, SaveAdminUpstreamAccountGroupCommand,
+    AdminUpstreamAccountGroupTagItem, AdminUpstreamResourceInput, GroupBillingScheduleColumns,
+    SaveAdminUpstreamAccountGroupCommand, SaveAdminUpstreamAccountGroupTagCommand,
 };
 use sdkwork_utils_rust::SdkWorkResultCode;
 use serde::{Deserialize, Serialize};
 
+use super::account_group_billing_schedule::parse_schedule_columns;
 use super::shared::{
-    success_response,
     bounded_list_response, collection_item_response, decode_json, decode_query, domain_error,
     idempotency_uuid, item_response, list_query, list_response, no_content_response, not_found,
     optional_text, parse_id, parse_if_match, positive_decimal, problem, problem_keyed,
-    requested_at, required_text, subject, ListQuery, RequestResult, UpstreamState,
-    MAX_NESTED_ITEMS,
+    requested_at, required_text, subject, success_response, ListQuery, RequestResult,
+    UpstreamState, MAX_NESTED_ITEMS,
 };
 use super::supplier::ResourceResponse;
 use super::{model_list, ModelListEntryInput, ModelListEntryResponse};
@@ -37,21 +38,18 @@ const SUPPORTED_GROUP_TYPES: [&str; 7] =
 const DEFAULT_GROUP_TYPE: &str = "llm";
 /// 分组类型 `mixed`：不限模态，按目录全部模型列举。
 const MIXED_GROUP_TYPE: &str = "mixed";
-const SUPPORTED_TAGS: [&str; 10] = [
-    "stable",
-    "hot",
-    "recommended",
-    "promotion",
-    "new",
-    "premium",
-    "high_value",
-    "official",
-    "beta",
-    "limited",
-];
-/// 一个分组可携带的标签上限。取值与标签字典容量一致：分组可以打满全部
-/// 运营标签（多标签是常态），同时仍受字典约束、不会写入任意字符串。
-const MAX_GROUP_TAGS: usize = SUPPORTED_TAGS.len();
+/// 一个分组可携带的标签数量上限。
+///
+/// 与字典容量**解耦**：过去它等于内置标签数组长度，导致运营新增字典条目后
+/// 分组仍然只能挂 10 个标签。单个分组挂 20 个已经远超实际用法，超出说明配置
+/// 本身有问题，而不是字典不够大。
+const MAX_GROUP_TAGS: usize = 20;
+
+/// Upper bound on locales one tag label may carry, and on the serialized
+/// `label_i18n` size. The console ships ~10 locales; 32 leaves room for growth
+/// while keeping a single row from bloating the dictionary read.
+const MAX_TAG_LOCALES: usize = 32;
+const MAX_TAG_LABEL_BYTES: usize = 4_096;
 const ACCOUNT_GROUP_CREATE_IDEMPOTENCY_SCOPE: i64 = 1_000_003;
 
 #[derive(Debug, Deserialize)]
@@ -74,6 +72,9 @@ struct AccountGroupCreateRequest {
     model_whitelist: Option<Vec<ModelListEntryInput>>,
     status: Option<i32>,
     billing_policy: Option<serde_json::Value>,
+    /// Peak/off-peak schedule of the group. Absent keeps the default (no
+    /// windows, no zone); see `account_group_billing_schedule`.
+    billing_schedule: Option<serde_json::Value>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -96,6 +97,8 @@ struct AccountGroupUpdateRequest {
     is_default: Option<bool>,
     status: Option<i32>,
     billing_policy: Option<serde_json::Value>,
+    /// Absent keeps the stored schedule; `null` clears it.
+    billing_schedule: Option<serde_json::Value>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -137,6 +140,8 @@ struct PriceRequestItem {
     currency_code: Option<String>,
     effective_from: Option<String>,
     effective_to: Option<String>,
+    /// Optional per-row peak/off-peak override; absent inherits the group.
+    billing_schedule: Option<serde_json::Value>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -175,6 +180,8 @@ struct PriceResponse {
     currency_code: String,
     effective_from: String,
     effective_to: Option<String>,
+    /// Per-row peak/off-peak override; `null` means "inherit the group default".
+    billing_schedule: Option<serde_json::Value>,
     status: i32,
 }
 
@@ -198,9 +205,32 @@ impl From<AdminGroupResourcePriceItem> for PriceResponse {
             currency_code: item.currency_code,
             effective_from: item.effective_from,
             effective_to: item.effective_to,
+            billing_schedule: billing_schedule_response(&item.billing_schedule),
             status: item.status,
         }
     }
+}
+
+/// Renders the stored schedule columns back into the wire object the console
+/// edits. A blank zone with no windows and no holidays is `None` ("inherit" /
+/// "nothing configured") instead of an empty object, so a reader can tell an
+/// unset schedule from a configured one.
+fn billing_schedule_response(schedule: &GroupBillingScheduleColumns) -> Option<serde_json::Value> {
+    let peak_windows: serde_json::Value =
+        serde_json::from_str(&schedule.peak_windows).unwrap_or_else(|_| serde_json::json!([]));
+    let holiday_dates: serde_json::Value =
+        serde_json::from_str(&schedule.holiday_dates).unwrap_or_else(|_| serde_json::json!([]));
+    let is_empty = schedule.time_zone.trim().is_empty()
+        && peak_windows.as_array().is_none_or(Vec::is_empty)
+        && holiday_dates.as_array().is_none_or(Vec::is_empty);
+    if is_empty {
+        return None;
+    }
+    Some(serde_json::json!({
+        "timeZone": schedule.time_zone,
+        "peakWindows": peak_windows,
+        "holidayDates": holiday_dates,
+    }))
 }
 
 #[derive(Debug, Serialize)]
@@ -225,6 +255,9 @@ struct AccountGroupResponse {
     model_blacklist: Vec<ModelListEntryResponse>,
     model_whitelist: Vec<ModelListEntryResponse>,
     billing_policy: Option<serde_json::Value>,
+    /// Structured peak/off-peak schedule; authoritative over
+    /// `billingPolicy.timeZone`/`peakWindows`/`holidayDates`.
+    billing_schedule: Option<serde_json::Value>,
     /// Accounts currently bound to this group, so a group list renders counts
     /// without one member request per group.
     member_count: i64,
@@ -246,6 +279,77 @@ struct MemberResponse {
     enabled: bool,
     status: i32,
 }
+
+/// One tag dictionary entry. `labelI18n` is a JSON object of locale → label,
+/// the same shape account groups use for `groupNameI18n`.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct AccountGroupTagListQuery {
+    /// `true` also returns disabled dictionary entries.
+    #[serde(default)]
+    include_disabled: bool,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct AccountGroupTagCreateRequest {
+    tag_code: String,
+    /// Either a JSON object or a JSON string holding one; both are accepted so a
+    /// client holding a raw column value can post it back unchanged.
+    label_i18n: serde_json::Value,
+    color_token: Option<String>,
+    sort_order: Option<i32>,
+    status: Option<i32>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct AccountGroupTagUpdateRequest {
+    tag_code: Option<String>,
+    label_i18n: Option<serde_json::Value>,
+    color_token: Option<String>,
+    sort_order: Option<i32>,
+    status: Option<i32>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AccountGroupTagResponse {
+    id: String,
+    uuid: String,
+    tag_code: String,
+    label_i18n: String,
+    color_token: String,
+    sort_order: i32,
+    system: bool,
+    status: i32,
+    version: String,
+    updated_at: String,
+}
+
+impl From<AdminUpstreamAccountGroupTagItem> for AccountGroupTagResponse {
+    fn from(item: AdminUpstreamAccountGroupTagItem) -> Self {
+        Self {
+            id: item.id.to_string(),
+            uuid: item.uuid,
+            tag_code: item.tag_code,
+            label_i18n: item.label_i18n,
+            color_token: item.color_token,
+            sort_order: item.sort_order,
+            system: item.system,
+            status: item.status,
+            version: item.version.to_string(),
+            updated_at: item.updated_at,
+        }
+    }
+}
+
+/// Colour tokens the console knows how to render. Keeping the set closed means
+/// a typo cannot produce an invisible badge; unknown values are rejected at the
+/// boundary instead.
+const SUPPORTED_TAG_COLORS: [&str; 10] = [
+    "emerald", "orange", "indigo", "red", "sky", "amber", "teal", "blue", "slate", "purple",
+];
 
 pub(super) fn routes() -> Router<UpstreamState> {
     Router::new()
@@ -272,6 +376,14 @@ pub(super) fn routes() -> Router<UpstreamState> {
         .route(
             "/backend/v3/api/ai/upstream_account_groups/{accountGroupId}/prices",
             get(list_prices).put(replace_prices),
+        )
+        .route(
+            "/backend/v3/api/ai/upstream_account_group_tags",
+            get(list_tags).post(create_tag),
+        )
+        .route(
+            "/backend/v3/api/ai/upstream_account_group_tags/{accountGroupTagId}",
+            patch(update_tag).delete(delete_tag),
         )
 }
 
@@ -354,10 +466,7 @@ fn model_matches_group_type(
     if capability_hit {
         return true;
     }
-    modality_code
-        .map(str::trim)
-        .unwrap_or_default()
-        .is_empty()
+    modality_code.map(str::trim).unwrap_or_default().is_empty()
         && capabilities.iter().all(|value| value.trim().is_empty())
 }
 
@@ -536,6 +645,24 @@ async fn get_group(
     }
 }
 
+/// Reads the tenant's tag dictionary codes for save-time validation.
+///
+/// Returns `Err` when the lookup fails, and the caller fails the request. An
+/// earlier version degraded to "no entries", which made `normalize_tags` skip
+/// membership entirely and accept **any** code — a failed query silently turned
+/// the dictionary constraint off. The right trade is the opposite: a group that
+/// cannot be validated is not saved, and the operator retries.
+async fn tag_dictionary_codes(
+    state: &UpstreamState,
+    subject: &sdkwork_cloudrouter_router_service::ports::AdminUpstreamSubject,
+) -> Result<Vec<String>, sdkwork_cloudrouter_router_service::domain::DomainError> {
+    let tags = state
+        .store
+        .list_account_group_tags(subject.clone(), true)
+        .await?;
+    Ok(tags.into_iter().map(|tag| tag.tag_code).collect())
+}
+
 async fn create_group(
     State(state): State<UpstreamState>,
     RequiredAdminSqlScopedSubject(scoped): RequiredAdminSqlScopedSubject,
@@ -551,7 +678,11 @@ async fn create_group(
         Ok(value) => value,
         Err(response) => return response.into_response(),
     };
-    let command = match create_command(scoped, uuid, payload) {
+    let allowed_tags = match tag_dictionary_codes(&state, &scoped).await {
+        Ok(codes) => codes,
+        Err(error) => return domain_error(error),
+    };
+    let command = match create_command(scoped, uuid, payload, &allowed_tags) {
         Ok(value) => value,
         Err(response) => return response.into_response(),
     };
@@ -590,7 +721,11 @@ async fn update_group(
         Ok(None) => return not_found("upstream account group"),
         Err(error) => return domain_error(error),
     };
-    let command = match update_command(scoped, existing, expected_version, payload) {
+    let allowed_tags = match tag_dictionary_codes(&state, &scoped).await {
+        Ok(codes) => codes,
+        Err(error) => return domain_error(error),
+    };
+    let command = match update_command(scoped, existing, expected_version, payload, &allowed_tags) {
         Ok(value) => value,
         Err(response) => return response.into_response(),
     };
@@ -623,6 +758,258 @@ async fn delete_group(
         Ok(false) => not_found("upstream account group"),
         Err(error) => domain_error(error),
     }
+}
+
+/// Lists the tenant's tag dictionary.
+///
+/// `includeDisabled` (default `false`) additionally returns retired entries so a
+/// group still referencing one can render its label instead of a raw code.
+///
+/// The flag is its own query parameter rather than a magic `q=all`: `q` is the
+/// shared free-text filter, so overloading it meant a caller could not express
+/// "search the dictionary **and** include disabled entries".
+async fn list_tags(
+    State(state): State<UpstreamState>,
+    RequiredAdminSqlScopedSubject(scoped): RequiredAdminSqlScopedSubject,
+    query: Result<Query<AccountGroupTagListQuery>, QueryRejection>,
+) -> Response {
+    let query = match query {
+        Ok(Query(value)) => value,
+        Err(rejection) => {
+            return problem(
+                SdkWorkResultCode::InvalidParameter,
+                format!("invalid account group tag list query: {rejection}"),
+            )
+            .into_response()
+        }
+    };
+    let subject = subject(scoped);
+    let items = match state
+        .store
+        .list_account_group_tags(subject, query.include_disabled)
+        .await
+    {
+        Ok(items) => items,
+        Err(error) => return domain_error(error),
+    };
+    let items = items
+        .into_iter()
+        .map(AccountGroupTagResponse::from)
+        .collect::<Vec<_>>();
+    bounded_list_response(items)
+}
+
+async fn create_tag(
+    State(state): State<UpstreamState>,
+    RequiredAdminSqlScopedSubject(scoped): RequiredAdminSqlScopedSubject,
+    payload: Result<Json<AccountGroupTagCreateRequest>, JsonRejection>,
+) -> Response {
+    let scoped = subject(scoped);
+    let payload = match decode_json(payload) {
+        Ok(value) => value,
+        Err(response) => return response.into_response(),
+    };
+    let command = match tag_command(scoped, None, None, payload, true) {
+        Ok(value) => value,
+        Err(response) => return response.into_response(),
+    };
+    match state.store.save_account_group_tag(command).await {
+        Ok(item) => item_response(StatusCode::CREATED, AccountGroupTagResponse::from(item)),
+        Err(error) => domain_error(error),
+    }
+}
+
+async fn update_tag(
+    State(state): State<UpstreamState>,
+    RequiredAdminSqlScopedSubject(scoped): RequiredAdminSqlScopedSubject,
+    Path(tag_id): Path<String>,
+    headers: HeaderMap,
+    payload: Result<Json<AccountGroupTagUpdateRequest>, JsonRejection>,
+) -> Response {
+    let tag_id = match parse_id(tag_id, "accountGroupTagId") {
+        Ok(value) => value,
+        Err(response) => return response.into_response(),
+    };
+    let expected_version = match parse_if_match(&headers) {
+        Ok(value) => value,
+        Err(response) => return response.into_response(),
+    };
+    let scoped = subject(scoped);
+    // One row by id, not "list the dictionary and filter": the edit path runs on
+    // every label change and must not scan the whole tenant dictionary.
+    let existing = match state
+        .store
+        .get_account_group_tag(scoped.clone(), tag_id)
+        .await
+    {
+        Ok(Some(item)) => item,
+        Ok(None) => return not_found("account group tag"),
+        Err(error) => return domain_error(error),
+    };
+    let payload = match decode_json(payload) {
+        Ok(value) => value,
+        Err(response) => return response.into_response(),
+    };
+    // A partial update is normalised into the full command shape so the store
+    // only has to handle one write path.
+    let merged = AccountGroupTagCreateRequest {
+        tag_code: payload.tag_code.unwrap_or(existing.tag_code),
+        label_i18n: match payload.label_i18n {
+            Some(value) => value,
+            None => serde_json::from_str(&existing.label_i18n)
+                .unwrap_or(serde_json::Value::Object(Default::default())),
+        },
+        color_token: Some(payload.color_token.unwrap_or(existing.color_token)),
+        sort_order: Some(payload.sort_order.unwrap_or(existing.sort_order)),
+        status: Some(payload.status.unwrap_or(existing.status)),
+    };
+    let command = match tag_command(scoped, Some(tag_id), Some(expected_version), merged, false) {
+        Ok(value) => value,
+        Err(response) => return response.into_response(),
+    };
+    match state.store.save_account_group_tag(command).await {
+        Ok(item) => item_response(StatusCode::OK, AccountGroupTagResponse::from(item)),
+        Err(error) => domain_error(error),
+    }
+}
+
+async fn delete_tag(
+    State(state): State<UpstreamState>,
+    RequiredAdminSqlScopedSubject(scoped): RequiredAdminSqlScopedSubject,
+    Path(tag_id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let tag_id = match parse_id(tag_id, "accountGroupTagId") {
+        Ok(value) => value,
+        Err(response) => return response.into_response(),
+    };
+    let expected_version = match parse_if_match(&headers) {
+        Ok(value) => value,
+        Err(response) => return response.into_response(),
+    };
+    match state
+        .store
+        .delete_account_group_tag(subject(scoped), tag_id, expected_version, requested_at())
+        .await
+    {
+        Ok(true) => no_content_response(),
+        Ok(false) => not_found("account group tag"),
+        Err(error) => domain_error(error),
+    }
+}
+
+/// Normalises a tag create/update payload into a store command.
+fn tag_command(
+    subject: sdkwork_cloudrouter_router_service::ports::AdminUpstreamSubject,
+    tag_id: Option<i64>,
+    expected_version: Option<i64>,
+    request: AccountGroupTagCreateRequest,
+    creating: bool,
+) -> RequestResult<SaveAdminUpstreamAccountGroupTagCommand> {
+    let tag_code = required_text(request.tag_code, "tagCode", 64)?.to_lowercase();
+    if !is_valid_tag_code(&tag_code) {
+        return Err(problem_keyed(
+            SdkWorkResultCode::InvalidParameter,
+            "validation.admin.upstream.accountGroup.tags.code",
+            serde_json::json!({ "code": tag_code }),
+            "tagCode must match ^[a-z][a-z0-9_]{0,63}$",
+        ));
+    }
+    // Accept either a JSON object or a JSON string containing one, so a client
+    // holding the raw column value can round-trip it unchanged.
+    let label_i18n = match request.label_i18n {
+        serde_json::Value::Object(_) => request.label_i18n,
+        serde_json::Value::String(raw) => match serde_json::from_str::<serde_json::Value>(&raw) {
+            Ok(serde_json::Value::Object(_)) => {
+                serde_json::from_str(&raw).unwrap_or(serde_json::Value::Null)
+            }
+            _ => {
+                return Err(problem_keyed(
+                    SdkWorkResultCode::InvalidParameter,
+                    "validation.admin.upstream.accountGroup.tags.labelI18n",
+                    serde_json::Value::Null,
+                    "labelI18n must be a JSON object of locale to label",
+                ))
+            }
+        },
+        _ => {
+            return Err(problem_keyed(
+                SdkWorkResultCode::InvalidParameter,
+                "validation.admin.upstream.accountGroup.tags.labelI18n",
+                serde_json::Value::Null,
+                "labelI18n must be a JSON object of locale to label",
+            ))
+        }
+    };
+    if label_i18n.as_object().is_some_and(|map| map.is_empty()) {
+        return Err(problem_keyed(
+            SdkWorkResultCode::InvalidParameter,
+            "validation.admin.upstream.accountGroup.tags.labelI18n",
+            serde_json::Value::Null,
+            "labelI18n must carry at least one locale label",
+        ));
+    }
+    // Bound both the locale count and the serialized size: `label_i18n` is a
+    // jsonb column read on every group list, so an unbounded payload would let
+    // one tag bloat rows that are scanned constantly.
+    let locale_count = label_i18n.as_object().map_or(0, serde_json::Map::len);
+    let serialized_labels = label_i18n.to_string();
+    if locale_count > MAX_TAG_LOCALES || serialized_labels.len() > MAX_TAG_LABEL_BYTES {
+        return Err(problem_keyed(
+            SdkWorkResultCode::InvalidParameter,
+            "validation.admin.upstream.accountGroup.tags.labelI18n",
+            serde_json::json!({ "maxLocales": MAX_TAG_LOCALES, "maxBytes": MAX_TAG_LABEL_BYTES }),
+            format!(
+                "labelI18n must hold at most {MAX_TAG_LOCALES} locales and {MAX_TAG_LABEL_BYTES} bytes"
+            ),
+        ));
+    }
+    let color_token = request
+        .color_token
+        .map(|value| required_text(value, "colorToken", 32))
+        .transpose()?
+        .unwrap_or_else(|| "slate".to_owned())
+        .to_lowercase();
+    if !SUPPORTED_TAG_COLORS.contains(&color_token.as_str()) {
+        return Err(problem_keyed(
+            SdkWorkResultCode::InvalidParameter,
+            "validation.admin.upstream.accountGroup.tags.colorToken",
+            serde_json::json!({ "allowed": SUPPORTED_TAG_COLORS }),
+            format!(
+                "colorToken must be one of {}",
+                SUPPORTED_TAG_COLORS.join(", ")
+            ),
+        ));
+    }
+    Ok(SaveAdminUpstreamAccountGroupTagCommand {
+        subject,
+        account_group_tag_id: tag_id,
+        expected_version,
+        uuid: if creating {
+            generate_tag_uuid()?
+        } else {
+            String::new()
+        },
+        tag_code,
+        label_i18n: label_i18n.to_string(),
+        color_token,
+        sort_order: non_negative(request.sort_order.unwrap_or(100), "sortOrder")?,
+        status: status(request.status.unwrap_or(1))?,
+        requested_at: requested_at(),
+    })
+}
+
+fn generate_tag_uuid() -> RequestResult<String> {
+    // Same generator as `generate_group_code`: one random source for the module,
+    // no extra crate.
+    let mut bytes = [0u8; 16];
+    getrandom::fill(&mut bytes).map_err(|error| {
+        problem(
+            SdkWorkResultCode::InternalError,
+            format!("failed to generate account group tag uuid: {error}"),
+        )
+    })?;
+    Ok(format!("tag-{:032x}", u128::from_be_bytes(bytes)))
 }
 
 async fn list_members(
@@ -753,9 +1140,7 @@ async fn list_prices(
         .list_account_group_resource_prices(subject(scoped), group_id)
         .await
     {
-        Ok(items) => bounded_list_response(
-            items.into_iter().map(PriceResponse::from).collect(),
-        ),
+        Ok(items) => bounded_list_response(items.into_iter().map(PriceResponse::from).collect()),
         Err(error) => domain_error(error),
     }
 }
@@ -855,6 +1240,13 @@ fn price_inputs(request: PriceReplaceRequest) -> RequestResult<Vec<AdminGroupRes
                     .effective_to
                     .map(|value| value.trim().to_owned())
                     .filter(|value| !value.is_empty()),
+                // A row without its own schedule inherits the group default,
+                // which is what the blank-zone/empty-list columns mean.
+                billing_schedule: parse_schedule_columns(
+                    "billingSchedule",
+                    item.billing_schedule.as_ref(),
+                )?
+                .unwrap_or_default(),
             })
         })
         .collect()
@@ -959,7 +1351,9 @@ fn normalize_billing_policy(
                     "billingPolicy.peakWindows entries must be objects".to_owned(),
                 ));
             };
-            let Some(days) = window.get("daysOfWeek").and_then(serde_json::Value::as_array)
+            let Some(days) = window
+                .get("daysOfWeek")
+                .and_then(serde_json::Value::as_array)
             else {
                 return Err(problem(
                     SdkWorkResultCode::InvalidParameter,
@@ -976,13 +1370,15 @@ fn normalize_billing_policy(
                 let Some(day) = day.as_u64() else {
                     return Err(problem(
                         SdkWorkResultCode::InvalidParameter,
-                        "billingPolicy.peakWindows[].daysOfWeek must contain ISO weekdays".to_owned(),
+                        "billingPolicy.peakWindows[].daysOfWeek must contain ISO weekdays"
+                            .to_owned(),
                     ));
                 };
                 if !(1..=7).contains(&day) {
                     return Err(problem(
                         SdkWorkResultCode::InvalidParameter,
-                        "billingPolicy.peakWindows[].daysOfWeek must contain ISO weekdays".to_owned(),
+                        "billingPolicy.peakWindows[].daysOfWeek must contain ISO weekdays"
+                            .to_owned(),
                     ));
                 }
             }
@@ -1075,8 +1471,12 @@ fn valid_clock(value: &str) -> bool {
         && bytes[2] == b':'
         && bytes[5] == b':'
         && value[0..2].parse::<u32>().map_or(false, |hour| hour < 24)
-        && value[3..5].parse::<u32>().map_or(false, |minute| minute < 60)
-        && value[6..8].parse::<u32>().map_or(false, |second| second < 60)
+        && value[3..5]
+            .parse::<u32>()
+            .map_or(false, |minute| minute < 60)
+        && value[6..8]
+            .parse::<u32>()
+            .map_or(false, |second| second < 60)
 }
 
 fn valid_date(value: &str) -> bool {
@@ -1085,8 +1485,12 @@ fn valid_date(value: &str) -> bool {
         && bytes[4] == b'-'
         && bytes[7] == b'-'
         && value[0..4].parse::<u32>().is_ok()
-        && value[5..7].parse::<u32>().map_or(false, |month| (1..=12).contains(&month))
-        && value[8..10].parse::<u32>().map_or(false, |day| (1..=31).contains(&day))
+        && value[5..7]
+            .parse::<u32>()
+            .map_or(false, |month| (1..=12).contains(&month))
+        && value[8..10]
+            .parse::<u32>()
+            .map_or(false, |day| (1..=31).contains(&day))
 }
 
 fn generate_group_code() -> RequestResult<String> {
@@ -1104,6 +1508,7 @@ fn create_command(
     subject: sdkwork_cloudrouter_router_service::ports::AdminUpstreamSubject,
     uuid: String,
     request: AccountGroupCreateRequest,
+    allowed_tags: &[String],
 ) -> RequestResult<SaveAdminUpstreamAccountGroupCommand> {
     Ok(SaveAdminUpstreamAccountGroupCommand {
         subject,
@@ -1142,10 +1547,15 @@ fn create_command(
         supported_vendors: supported_vendors(request.supported_vendors)?,
         supported_models: model_list("accountGroup", request.supported_models)?,
         modalities: modalities(request.modalities)?,
-        tags: tags(request.tags)?,
+        tags: normalize_tags(request.tags, allowed_tags)?,
         model_blacklist: model_list("accountGroup", request.model_blacklist)?,
         model_whitelist: model_list("accountGroup", request.model_whitelist)?,
         billing_policy: normalize_billing_policy(request.billing_policy)?,
+        billing_schedule: parse_schedule_columns(
+            "billingSchedule",
+            request.billing_schedule.as_ref(),
+        )?
+        .unwrap_or_default(),
         is_default: false,
         status: status(request.status.unwrap_or(1))?,
         requested_at: requested_at(),
@@ -1157,6 +1567,7 @@ fn update_command(
     existing: AdminUpstreamAccountGroupItem,
     expected_version: i64,
     request: AccountGroupUpdateRequest,
+    allowed_tags: &[String],
 ) -> RequestResult<SaveAdminUpstreamAccountGroupCommand> {
     Ok(SaveAdminUpstreamAccountGroupCommand {
         subject,
@@ -1208,7 +1619,7 @@ fn update_command(
             None => existing.modalities,
         },
         tags: match request.tags {
-            Some(values) => tags(Some(values))?,
+            Some(values) => normalize_tags(Some(values), allowed_tags)?,
             None => existing.tags,
         },
         model_blacklist: match request.model_blacklist {
@@ -1222,6 +1633,16 @@ fn update_command(
         billing_policy: match request.billing_policy {
             Some(value) => normalize_billing_policy(Some(value))?,
             None => existing.billing_policy,
+        },
+        billing_schedule: match request.billing_schedule {
+            // An explicit `null` clears the stored schedule; a missing field
+            // keeps it. Both differ from the create path, where absent and
+            // null both mean "start with no schedule".
+            Some(serde_json::Value::Null) => GroupBillingScheduleColumns::default(),
+            Some(value) => {
+                parse_schedule_columns("billingSchedule", Some(&value))?.unwrap_or_default()
+            }
+            None => existing.billing_schedule,
         },
         is_default: match request.is_default {
             Some(true) => true,
@@ -1410,7 +1831,28 @@ fn modalities(values: Option<Vec<String>>) -> RequestResult<Vec<String>> {
     Ok(seen)
 }
 
-fn tags(values: Option<Vec<String>>) -> RequestResult<Vec<String>> {
+/// Normalizes the tag codes of a group.
+///
+/// Validation is split in two on purpose:
+///
+/// * shape (code syntax, count, duplicates) is checked here, against the
+///   tenant-independent rule; a malformed code is a client bug;
+/// * membership is checked against the tenant's tag dictionary, whose codes the
+///   caller passes in. Callers **must** fail the request when the dictionary
+///   cannot be read (see `tag_dictionary_codes`) — never pass an empty list to
+///   paper over an error.
+///
+/// `allowed_codes` empty means the tenant genuinely has no dictionary rows
+/// (a tenant created before the seed ran): only the shape is enforced then, so
+/// it can still label a group while the dictionary catches up.
+///
+/// `allowed_codes` carries every code, including disabled ones: a group that
+/// already references a retired tag must stay saveable without the operator
+/// having to strip that tag first.
+fn normalize_tags(
+    values: Option<Vec<String>>,
+    allowed_codes: &[String],
+) -> RequestResult<Vec<String>> {
     let Some(values) = values else {
         return Ok(Vec::new());
     };
@@ -1425,12 +1867,27 @@ fn tags(values: Option<Vec<String>>) -> RequestResult<Vec<String>> {
     let mut seen: Vec<String> = Vec::new();
     for value in values {
         let normalized = value.trim().to_lowercase();
-        if !SUPPORTED_TAGS.iter().any(|tag| *tag == normalized) {
+        if !is_valid_tag_code(&normalized) {
+            return Err(problem_keyed(
+                SdkWorkResultCode::InvalidParameter,
+                "validation.admin.upstream.accountGroup.tags.code",
+                serde_json::json!({ "code": normalized }),
+                format!("{normalized} is not a valid tag code"),
+            ));
+        }
+        if !allowed_codes.is_empty()
+            && !allowed_codes
+                .iter()
+                .any(|allowed| allowed.eq_ignore_ascii_case(&normalized))
+        {
             return Err(problem_keyed(
                 SdkWorkResultCode::InvalidParameter,
                 "validation.admin.upstream.accountGroup.tags.subset",
-                serde_json::json!({ "allowed": SUPPORTED_TAGS }),
-                format!("tags must be a subset of {}", SUPPORTED_TAGS.join(", ")),
+                serde_json::json!({ "allowed": allowed_codes }),
+                format!(
+                    "tags must reference a dictionary entry: {}",
+                    allowed_codes.join(", ")
+                ),
             ));
         }
         if !seen.contains(&normalized) {
@@ -1438,6 +1895,19 @@ fn tags(values: Option<Vec<String>>) -> RequestResult<Vec<String>> {
         }
     }
     Ok(seen)
+}
+
+/// Same grammar as `ck_ai_account_group_tag_code`, so a value the service
+/// accepts is never rejected by the database.
+fn is_valid_tag_code(value: &str) -> bool {
+    let mut chars = value.chars();
+    let Some(first) = chars.next() else {
+        return false;
+    };
+    if !first.is_ascii_lowercase() || value.len() > 64 {
+        return false;
+    }
+    chars.all(|ch| ch.is_ascii_lowercase() || ch.is_ascii_digit() || ch == '_')
 }
 
 fn status(value: i32) -> RequestResult<i32> {
@@ -1519,6 +1989,7 @@ impl From<AdminUpstreamAccountGroupItem> for AccountGroupResponse {
                 })
                 .collect(),
             billing_policy: item.billing_policy,
+            billing_schedule: billing_schedule_response(&item.billing_schedule),
             member_count: item.member_count,
             is_default: item.is_default,
             status: item.status,
@@ -1594,6 +2065,137 @@ impl From<AdminUpstreamAccountGroupMemberItem> for MemberResponse {
 }
 
 #[cfg(test)]
+mod tag_normalization_tests {
+    use super::{is_valid_tag_code, normalize_tags, MAX_GROUP_TAGS};
+
+    fn codes(values: &[&str]) -> Vec<String> {
+        values.iter().map(|value| (*value).to_owned()).collect()
+    }
+
+    #[test]
+    fn tags_reference_dictionary_entries() {
+        // A custom code the tenant added to its dictionary is accepted just like
+        // a built-in one; membership is the dictionary's job, not a fixed list.
+        let allowed = codes(&["stable", "flash_sale"]);
+        assert_eq!(
+            codes(&["stable", "flash_sale"]),
+            normalize_tags(Some(codes(&[" Stable ", "FLASH_SALE"])), &allowed).expect("accepted")
+        );
+    }
+
+    #[test]
+    fn a_code_outside_the_dictionary_is_rejected() {
+        let allowed = codes(&["stable"]);
+        assert!(normalize_tags(Some(codes(&["airdrop_2027"])), &allowed).is_err());
+    }
+
+    #[test]
+    fn an_unseeded_dictionary_enforces_shape_only() {
+        // An empty dictionary means the tenant has no rows yet (created before
+        // the seed ran), not "the lookup failed" — a lookup failure now fails the
+        // request upstream instead of reaching this function.
+        assert_eq!(
+            codes(&["anything_new"]),
+            normalize_tags(Some(codes(&["anything_new"])), &[]).expect("shape-only")
+        );
+        assert!(normalize_tags(Some(codes(&["Bad Code!"])), &[]).is_err());
+    }
+
+    #[test]
+    fn duplicates_are_collapsed_preserving_order() {
+        let allowed = codes(&["a", "b"]);
+        assert_eq!(
+            codes(&["b", "a"]),
+            normalize_tags(Some(codes(&["b", "a", "b"])), &allowed).expect("accepted")
+        );
+    }
+
+    #[test]
+    fn the_per_group_limit_is_independent_of_the_dictionary() {
+        // The limit used to equal the enum length, so a bigger dictionary could
+        // never be used by one group. It is now its own constant.
+        let allowed = codes(&[
+            "t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8", "t9", "t10",
+        ]);
+        assert!(MAX_GROUP_TAGS > 10, "limit must not be the old enum size");
+        let too_many: Vec<String> = (0..=MAX_GROUP_TAGS)
+            .map(|index| format!("t{index}"))
+            .collect();
+        assert!(normalize_tags(Some(too_many), &allowed).is_err());
+    }
+
+    #[test]
+    fn a_label_payload_is_bounded() {
+        // `label_i18n` is jsonb read on every group list; an unbounded payload
+        // would let one tag bloat rows that are scanned constantly.
+        let mut too_many = serde_json::Map::new();
+        for index in 0..(super::MAX_TAG_LOCALES + 1) {
+            too_many.insert(format!("l{index}"), serde_json::json!("x"));
+        }
+        assert!(
+            super::tag_command(
+                sdkwork_cloudrouter_router_service::ports::AdminUpstreamSubject {
+                    tenant_id: 1,
+                    organization_id: 0,
+                    operator_id: 1,
+                    operator_type: 1,
+                },
+                None,
+                None,
+                super::AccountGroupTagCreateRequest {
+                    tag_code: "bounded".to_owned(),
+                    label_i18n: serde_json::Value::Object(too_many),
+                    color_token: None,
+                    sort_order: None,
+                    status: None,
+                },
+                true,
+            )
+            .is_err(),
+            "more locales than the cap must be rejected"
+        );
+    }
+
+    #[test]
+    fn a_tag_without_any_label_is_rejected() {
+        // An entry with no translation at all would render as a raw code, which
+        // is exactly what the dictionary exists to avoid.
+        assert!(super::tag_command(
+            sdkwork_cloudrouter_router_service::ports::AdminUpstreamSubject {
+                tenant_id: 1,
+                organization_id: 0,
+                operator_id: 1,
+                operator_type: 1,
+            },
+            None,
+            None,
+            super::AccountGroupTagCreateRequest {
+                tag_code: "no_label".to_owned(),
+                label_i18n: serde_json::json!({}),
+                color_token: None,
+                sort_order: None,
+                status: None,
+            },
+            true,
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn the_code_grammar_matches_the_database_check() {
+        // Same grammar as `ck_ai_account_group_tag_code`; a value the service
+        // accepts must never be rejected by the database.
+        assert!(is_valid_tag_code("stable"));
+        assert!(is_valid_tag_code("flash_sale_2027"));
+        assert!(!is_valid_tag_code("Stable"));
+        assert!(!is_valid_tag_code("1abc"));
+        assert!(!is_valid_tag_code("has-dash"));
+        assert!(!is_valid_tag_code(""));
+        assert!(!is_valid_tag_code(&"a".repeat(65)));
+    }
+}
+
+#[cfg(test)]
 mod support_preview_tests {
     use super::*;
 
@@ -1612,7 +2214,10 @@ mod support_preview_tests {
             Some(vec![entry("openai", &["gpt-4o"])]),
             &["openai".to_owned()],
         );
-        assert_eq!(vec![("openai".to_owned(), vec!["gpt-4o".to_owned()])], seeded);
+        assert_eq!(
+            vec![("openai".to_owned(), vec!["gpt-4o".to_owned()])],
+            seeded
+        );
     }
 
     #[test]
@@ -1620,7 +2225,10 @@ mod support_preview_tests {
         // Deselecting a vendor has to actually remove it, otherwise the
         // checkbox appears to do nothing.
         let seeded = seeded_from_existing(
-            Some(vec![entry("openai", &["gpt-4o"]), entry("anthropic", &["claude-3"])]),
+            Some(vec![
+                entry("openai", &["gpt-4o"]),
+                entry("anthropic", &["claude-3"]),
+            ]),
             &["openai".to_owned()],
         );
         assert_eq!(1, seeded.len());
@@ -1630,10 +2238,16 @@ mod support_preview_tests {
     #[test]
     fn vendors_are_normalized_and_blank_entries_ignored() {
         let seeded = seeded_from_existing(
-            Some(vec![entry(" OpenAI ", &[" gpt-4o ", " "]), entry("  ", &["x"])]),
+            Some(vec![
+                entry(" OpenAI ", &[" gpt-4o ", " "]),
+                entry("  ", &["x"]),
+            ]),
             &["openai".to_owned()],
         );
-        assert_eq!(vec![("openai".to_owned(), vec!["gpt-4o".to_owned()])], seeded);
+        assert_eq!(
+            vec![("openai".to_owned(), vec!["gpt-4o".to_owned()])],
+            seeded
+        );
     }
 
     #[test]
@@ -1649,11 +2263,7 @@ mod support_preview_tests {
         assert!(model_matches_group_type(Some("text"), &[], "llm"));
         assert!(!model_matches_group_type(Some("image"), &[], "llm"));
         // Capability-only entries (no modalityCode) still decide by capability.
-        assert!(model_matches_group_type(
-            None,
-            &["chat".to_owned()],
-            "llm"
-        ));
+        assert!(model_matches_group_type(None, &["chat".to_owned()], "llm"));
         assert!(!model_matches_group_type(
             None,
             &["image_generation".to_owned()],
@@ -1684,11 +2294,7 @@ mod support_preview_tests {
             &["video_generation".to_owned()],
             "video"
         ));
-        assert!(model_matches_group_type(
-            None,
-            &["text".to_owned()],
-            "llm"
-        ));
+        assert!(model_matches_group_type(None, &["text".to_owned()], "llm"));
     }
 
     #[test]

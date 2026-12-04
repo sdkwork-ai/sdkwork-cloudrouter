@@ -11,8 +11,9 @@ use crate::infrastructure::sql::account_rate_card::{
 };
 use crate::infrastructure::sql::runtime_id::next_cloud_runtime_id;
 use crate::ports::{
-    AdminUpstreamAccountGroupItem, AdminUpstreamListQuery, AdminUpstreamPage, AdminUpstreamSubject,
-    AdminUpstreamModelListEntry, SaveAdminUpstreamAccountGroupCommand,
+    AdminUpstreamAccountGroupItem, AdminUpstreamListQuery, AdminUpstreamModelListEntry,
+    AdminUpstreamPage, AdminUpstreamSubject, GroupBillingScheduleColumns,
+    SaveAdminUpstreamAccountGroupCommand,
 };
 
 const GROUP_COLUMNS: &str = r#"
@@ -25,6 +26,9 @@ const GROUP_COLUMNS: &str = r#"
     supported_models::text AS supported_models,
     modalities::text AS modalities, tags::text AS tags,
     COALESCE(metadata->'billingPolicy', 'null'::jsonb)::text AS billing_policy,
+    billing_time_zone,
+    billing_peak_windows::text AS billing_peak_windows,
+    billing_holiday_dates::text AS billing_holiday_dates,
     status, is_default, version,
     TO_CHAR(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS updated_at
 "#;
@@ -190,7 +194,11 @@ async fn load_member_counts(
     for row in rows {
         counts.insert(
             column(&row, "account_group_id", "failed to map account group id")?,
-            column(&row, "member_count", "failed to map account group member count")?,
+            column(
+                &row,
+                "member_count",
+                "failed to map account group member count",
+            )?,
         );
     }
     Ok(counts)
@@ -506,6 +514,7 @@ async fn insert(
             routing_strategy, fallback_mode, priority,
             sale_multiplier, environment,
             supported_vendors, supported_models, modalities, tags, is_default
+            , billing_time_zone, billing_peak_windows, billing_holiday_dates
         ) VALUES (
             $1, $2, $3, $4, $5, $6,
             $7::timestamptz, $7::timestamptz, 0,
@@ -515,6 +524,7 @@ async fn insert(
             $12, $13, $14,
             $15::numeric, $16,
             $17::jsonb, $18::jsonb, $19::jsonb, $20::jsonb, $21
+            , $23, $24::jsonb, $25::jsonb
         )
         "#,
     )
@@ -539,7 +549,15 @@ async fn insert(
     .bind(modalities_json(&command.modalities))
     .bind(tags_json(&command.tags))
     .bind(command.is_default)
-    .bind(command.billing_policy.as_ref().map(serde_json::Value::to_string))
+    .bind(
+        command
+            .billing_policy
+            .as_ref()
+            .map(serde_json::Value::to_string),
+    )
+    .bind(&command.billing_schedule.time_zone)
+    .bind(&command.billing_schedule.peak_windows)
+    .bind(&command.billing_schedule.holiday_dates)
     .execute(&mut **tx)
     .await
     .map_err(|error| store_error("failed to create upstream account group", error))?;
@@ -611,6 +629,9 @@ async fn update(
                             THEN metadata - 'billingPolicy'
                             ELSE jsonb_set(COALESCE(metadata, '{}'::jsonb), '{billingPolicy}', $15::jsonb, true)
                        END,
+            billing_time_zone = $21,
+            billing_peak_windows = $22::jsonb,
+            billing_holiday_dates = $23::jsonb,
             version = version + 1,
             updated_at = $16::timestamptz
         WHERE tenant_id = $17 AND organization_id = $18
@@ -632,6 +653,9 @@ async fn update(
     .bind(command.status)
     .bind(command.is_default)
     .bind(command.billing_policy.as_ref().map(serde_json::Value::to_string))
+    .bind(&command.billing_schedule.time_zone)
+    .bind(&command.billing_schedule.peak_windows)
+    .bind(&command.billing_schedule.holiday_dates)
     .bind(&command.requested_at)
     .bind(command.subject.tenant_id)
     .bind(command.subject.organization_id)
@@ -749,9 +773,7 @@ fn validate_command(command: &SaveAdminUpstreamAccountGroupCommand) -> DomainRes
     if command.priority < 0 {
         return Err(DomainError::new("group priority must be non-negative"));
     }
-    for (field, value) in [
-        ("saleMultiplier", command.sale_multiplier.as_str()),
-    ] {
+    for (field, value) in [("saleMultiplier", command.sale_multiplier.as_str())] {
         if value
             .trim()
             .parse::<f64>()
@@ -850,6 +872,23 @@ fn map_row(row: PgRow) -> DomainResult<AdminUpstreamAccountGroupItem> {
             "billing_policy",
             "failed to map upstream account group billing policy",
         )?)?,
+        billing_schedule: GroupBillingScheduleColumns {
+            time_zone: column(
+                &row,
+                "billing_time_zone",
+                "failed to map upstream account group billing time zone",
+            )?,
+            peak_windows: column(
+                &row,
+                "billing_peak_windows",
+                "failed to map upstream account group billing peak windows",
+            )?,
+            holiday_dates: column(
+                &row,
+                "billing_holiday_dates",
+                "failed to map upstream account group billing holiday dates",
+            )?,
+        },
         // Overwritten by the caller after the batched member aggregation; a group
         // saved or created through this module starts with no members.
         member_count: 0,

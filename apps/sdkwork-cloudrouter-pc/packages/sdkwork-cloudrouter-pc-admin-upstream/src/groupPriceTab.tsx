@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { CircleDollarSign, Search, Sparkles } from 'lucide-react';
+import { CircleDollarSign, Globe2, Search, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { UpstreamAccountGroupModelListEntry } from '@sdkwork/cloudrouter-pc-admin-core/sdk';
 import type { OfficialPricingRateItem } from './upstreamService';
@@ -143,6 +143,33 @@ export function GroupPriceTab({
       priceMode: mode,
       ...(mode === 'multiplier' && !existing ? { multiplier: saleMultiplier || '1' } : {}),
       ...(mode === 'unit_price' && !existing ? { unitPriceOverride: row.standard || '' } : {}),
+    });
+  };
+
+  /**
+   * 切换该行的时段归属：命中分组默认 → 赋一份与分组一致的行级副本（运营再微调
+   * 时区/窗口），再次点击则恢复继承。
+   *
+   * 只复制分组时区与窗口而不复制倍率：倍率由分组策略统一决定，行级只改变
+   * 「什么时刻算高峰」，这样两处口径不会互相打架。
+   */
+  const toggleRowSchedule = (row: ModelRateRow, current: GroupPriceDraft['billingSchedule']) => {
+    upsertDraft(row, {
+      billingSchedule: current
+        ? undefined
+        : {
+          timeZone: policy.timeZone,
+          peakWindows: policy.peakWindows.length > 0
+            ? policy.peakWindows.map((window) => ({ ...window, daysOfWeek: [...window.daysOfWeek] }))
+            : [{
+              windowCode: `row_peak_1_${Date.now().toString(36)}`,
+              daysOfWeek: [1, 2, 3, 4, 5],
+              startTime: '09:00:00',
+              endTime: '12:00:00',
+              endDayOffset: 0 as const,
+            }],
+          holidayDates: [...policy.holidayDates],
+        },
     });
   };
 
@@ -359,6 +386,23 @@ export function GroupPriceTab({
                                 <span className="text-[10px] text-slate-400">
                                   {t('admin.upstream.accountGroup.prices.tab.inheritHint', { multiplier: formatBillingAmount(saleMultiplier || '1') })}
                                 </span>
+                              ) : null}
+                              {draft ? (
+                                <button
+                                  type="button"
+                                  aria-pressed={Boolean(draft.billingSchedule)}
+                                  title={t('admin.upstream.accountGroup.prices.rowSchedule.title')}
+                                  aria-label={t('admin.upstream.accountGroup.prices.rowSchedule.title')}
+                                  className={`inline-flex h-6 items-center gap-0.5 rounded px-1.5 text-[10px] font-medium transition ${draft.billingSchedule
+                                    ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-200'
+                                    : 'text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-white/10'}`}
+                                  onClick={() => toggleRowSchedule(row, draft.billingSchedule)}
+                                >
+                                  <Globe2 className="h-3 w-3" />
+                                  {draft.billingSchedule
+                                    ? t('admin.upstream.accountGroup.prices.rowSchedule.badgeOwn')
+                                    : t('admin.upstream.accountGroup.prices.rowSchedule.badgeGroup')}
+                                </button>
                               ) : null}
                             </div>
                           </td>

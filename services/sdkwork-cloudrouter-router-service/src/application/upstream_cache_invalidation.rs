@@ -5,13 +5,15 @@ use crate::ports::{
     AdminGroupResourcePriceInput, AdminGroupResourcePriceItem, AdminUpstreamAccountCredentialItem,
     AdminUpstreamAccountCredentialSecretItem, AdminUpstreamAccountGroupItem,
     AdminUpstreamAccountGroupMemberInput, AdminUpstreamAccountGroupMemberItem,
-    AdminUpstreamAccountItem, AdminUpstreamFuture, AdminUpstreamListQuery, AdminUpstreamPage,
+    AdminUpstreamAccountGroupTagItem, AdminUpstreamAccountItem, AdminUpstreamFuture,
+    AdminUpstreamListQuery, AdminUpstreamPage,
     AdminUpstreamRechargeBinding, AdminUpstreamResourceInput, AdminUpstreamResourceItem,
     AdminUpstreamStore, AdminUpstreamSubject, AdminUpstreamSupplierAuthMethodInput,
     AdminUpstreamSupplierAuthMethodItem, AdminUpstreamSupplierEndpointInput,
     AdminUpstreamSupplierEndpointItem, AdminUpstreamSupplierItem,
     CreateAdminUpstreamAccountCredentialCommand, SaveAdminUpstreamAccountCommand,
-    SaveAdminUpstreamAccountGroupCommand, SaveAdminUpstreamSupplierCommand,
+    SaveAdminUpstreamAccountGroupCommand, SaveAdminUpstreamAccountGroupTagCommand,
+    SaveAdminUpstreamSupplierCommand,
 };
 
 use super::ai_routing_cache_invalidation::AiRoutingCacheInvalidator;
@@ -278,6 +280,48 @@ impl AdminUpstreamStore for AiRoutingCacheInvalidatingAdminUpstreamStore {
         query: AdminUpstreamListQuery,
     ) -> AdminUpstreamFuture<'a, AdminUpstreamPage<AdminUpstreamAccountGroupItem>> {
         self.inner.list_account_groups(query)
+    }
+
+    // The tag dictionary never takes part in routing decisions: a tag is a
+    // display/filter label on the group row, not one of the snapshot inputs. So
+    // these delegate without invalidating the pricing catalog — renaming a label
+    // must not force a full snapshot reload.
+    fn list_account_group_tags<'a>(
+        &'a self,
+        subject: AdminUpstreamSubject,
+        include_disabled: bool,
+    ) -> AdminUpstreamFuture<'a, Vec<AdminUpstreamAccountGroupTagItem>> {
+        self.inner.list_account_group_tags(subject, include_disabled)
+    }
+
+    fn save_account_group_tag<'a>(
+        &'a self,
+        command: SaveAdminUpstreamAccountGroupTagCommand,
+    ) -> AdminUpstreamFuture<'a, AdminUpstreamAccountGroupTagItem> {
+        self.inner.save_account_group_tag(command)
+    }
+
+    fn get_account_group_tag<'a>(
+        &'a self,
+        subject: AdminUpstreamSubject,
+        account_group_tag_id: i64,
+    ) -> AdminUpstreamFuture<'a, Option<AdminUpstreamAccountGroupTagItem>> {
+        self.inner.get_account_group_tag(subject, account_group_tag_id)
+    }
+
+    fn delete_account_group_tag<'a>(
+        &'a self,
+        subject: AdminUpstreamSubject,
+        account_group_tag_id: i64,
+        expected_version: i64,
+        requested_at: String,
+    ) -> AdminUpstreamFuture<'a, bool> {
+        self.inner.delete_account_group_tag(
+            subject,
+            account_group_tag_id,
+            expected_version,
+            requested_at,
+        )
     }
 
     fn get_account_group<'a>(

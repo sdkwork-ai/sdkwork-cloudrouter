@@ -68,13 +68,20 @@ export function resolveSessionAccessTokenClaim(
   return readJwtClaimString(claims, ...keys);
 }
 
-export function resolveSessionTenantId(): string {
-  const tenantId = resolveStoredPortalTenantId();
-  if (!tenantId) {
-    throw new Error(
-      'Authenticated IAM access token with tenant_id claim is required. Log in through the SaaS dual-token flow instead of configuring tenant env variables.',
-    );
-  }
-
-  return tenantId;
+/**
+ * Optional tenant scope projected by the signed-in session.
+ *
+ * Returns `undefined` when the session carries no server-projected tenant. It
+ * never throws: tenant scope is not a precondition the client may enforce.
+ *
+ * `API_SPEC.md` §10 makes the verified `access_token` the only tenant
+ * authority, and a dual-token request is authenticated by `Authorization` and
+ * `Access-Token` alone. Throwing here aborted the request before it was sent —
+ * the symptom was a Playground generation that never reached the gateway, so
+ * neither the account group nor the mock account could take effect. A missing
+ * projection must degrade to "send the credential and let the server resolve
+ * scope", never to a client-side failure.
+ */
+export function resolveSessionTenantId(): string | undefined {
+  return resolveStoredPortalTenantId();
 }

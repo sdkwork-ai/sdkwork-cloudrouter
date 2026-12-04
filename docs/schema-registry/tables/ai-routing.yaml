@@ -372,6 +372,15 @@ tables:
     is_default:
       type: bool
       constraints: NOT NULL DEFAULT FALSE
+    billing_time_zone:
+      type: string(64)
+      constraints: NOT NULL DEFAULT ''
+    billing_peak_windows:
+      type: json
+      constraints: NOT NULL DEFAULT '[]'::jsonb
+    billing_holiday_dates:
+      type: json
+      constraints: NOT NULL DEFAULT '[]'::jsonb
   unique_constraints:
   - name: uk_ai_upstream_account_group_uuid
     columns:
@@ -392,6 +401,10 @@ tables:
     expression: sale_multiplier > 0
       AND priority >= 0
       AND (capacity_limit IS NULL OR capacity_limit >= 0)
+  - name: ck_ai_upstream_account_group_billing_time_zone
+    expression: billing_time_zone = '' OR (billing_time_zone ~ '^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)*$' AND CHAR_LENGTH(billing_time_zone) <= 64)
+  - name: ck_ai_upstream_account_group_billing_schedule_shape
+    expression: JSONB_TYPEOF(billing_peak_windows) = 'array' AND JSONB_TYPEOF(billing_holiday_dates) = 'array'
   indexes:
   - name: idx_ai_upstream_account_group_tags
     columns:
@@ -1753,5 +1766,53 @@ tables:
   - name: ix_ai_user_account_group_route_group
     columns:
     - account_group_id
+    - id
+    where: deleted_at IS NULL
+- table: ai_account_group_tag
+  domain: ai
+  profile: tenant_entity
+  soft_delete_policy: active_unique
+  compliance_level: L2
+  system_of_record: true
+  write_owner: ai-routing-service
+  common_columns: tenant_entity
+  api_surfaces:
+  - backend
+  frontend_routes:
+  - /admin/upstream
+  columns:
+    tag_code:
+      type: string(64)
+      constraints: NOT NULL
+    label_i18n:
+      type: json
+      constraints: NOT NULL DEFAULT '{}'::jsonb
+    color_token:
+      type: string(32)
+      constraints: NOT NULL DEFAULT 'slate'
+    sort_order:
+      type: int32
+      constraints: NOT NULL DEFAULT 100
+    system:
+      type: bool
+      constraints: NOT NULL DEFAULT FALSE
+  unique_constraints:
+  - name: uk_ai_account_group_tag_code
+    columns:
+    - tenant_id
+    - organization_id
+    - tag_code
+    where: deleted_at IS NULL
+  check_constraints:
+  - name: ck_ai_account_group_tag_code
+    expression: tag_code ~ '^[a-z][a-z0-9_]{0,63}$'
+      AND sort_order >= 0
+  indexes:
+  - name: idx_ai_account_group_tag_status
+    columns:
+    - tenant_id
+    - organization_id
+    - status
+    - sort_order
     - id
     where: deleted_at IS NULL

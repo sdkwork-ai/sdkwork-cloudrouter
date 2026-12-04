@@ -4,6 +4,7 @@ import {
   emptyGroupPriceDraft,
   groupPriceDraftFrom,
   groupPriceDraftToInput,
+  normalizeSchedule,
   parseGroupPriceDrafts,
 } from './groupPriceDraft';
 
@@ -65,5 +66,50 @@ describe('groupPriceDraft', () => {
     expect(parseGroupPriceDrafts(JSON.stringify([{ catalogKey: 'gpt-5', meterCode: 'llm_input_token', priceMode: 'nope' }]))).toEqual([]);
     const valid = [{ catalogKey: 'gpt-5', meterCode: 'llm_input_token', regionCode: 'cn', priceMode: 'multiplier', multiplier: '1' }];
     expect(parseGroupPriceDrafts(JSON.stringify(valid))).toEqual(valid);
+  });
+
+  it('keeps a row that inherits the group schedule free of a billingSchedule field', () => {
+    const draft = groupPriceDraftFrom(price);
+    expect(draft.billingSchedule).toBeUndefined();
+    // 继承状态下不得写出空对象：后端把「缺省」表达为继承，写成空对象等于
+    // 覆盖成一份没有时区、没有窗口的排程。
+    expect(groupPriceDraftToInput(draft)).not.toHaveProperty('billingSchedule');
+  });
+
+  it('round-trips a per-row schedule override unchanged', () => {
+    const schedule = {
+      timeZone: 'America/Los_Angeles',
+      peakWindows: [{
+        windowCode: 'peak_pacific',
+        daysOfWeek: [1, 2, 3, 4, 5],
+        startTime: '09:00:00',
+        endTime: '17:00:00',
+        endDayOffset: 0 as const,
+      }],
+      holidayDates: ['2026-11-26'],
+    };
+    const draft = groupPriceDraftFrom({ ...price, billingSchedule: schedule });
+    expect(groupPriceDraftToInput(draft).billingSchedule).toEqual(schedule);
+  });
+
+  it('normalizes a stored schedule into the editable shape', () => {
+    const normalized = normalizeSchedule({
+      timeZone: 'Asia/Shanghai',
+      peakWindows: [{
+        windowCode: 'overnight',
+        daysOfWeek: [5, 1, 3],
+        startTime: '22:00:00',
+        endTime: '02:00:00',
+        endDayOffset: 1,
+        holidayOnly: true,
+      }],
+      holidayDates: ['2026-10-01'],
+    });
+    // 星期按 ISO 排序，跨零点与「仅节假日」标记都必须保留：丢掉任何一个都会
+    // 静默改变计费口径。
+    expect(normalized.peakWindows[0].daysOfWeek).toEqual([1, 3, 5]);
+    expect(normalized.peakWindows[0].endDayOffset).toBe(1);
+    expect(normalized.peakWindows[0].holidayOnly).toBe(true);
+    expect(normalized.timeZone).toBe('Asia/Shanghai');
   });
 });

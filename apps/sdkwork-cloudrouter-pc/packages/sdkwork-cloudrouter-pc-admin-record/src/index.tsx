@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { AlertTriangle, CheckCircle2, ChevronRight, ChevronDown, Zap, Search, Cpu, Info, User, Coins } from 'lucide-react';
 import { AdminTableShell, BusinessStateTableRow, resolveProblemMessage } from '@sdkwork/cloudroutes-pc-commons';
-import { formatTokenBankPoints, pointsForConvertedCashAmount, pointsPerUnitRate } from '@sdkwork/cloudroutes-pc-commons/runtime';
+import { formatTokenBankPointsFixed, pointsForConvertedCashAmount, pointsPerUnitRate } from '@sdkwork/cloudroutes-pc-commons/runtime';
 import { formatMoney } from '@sdkwork/cloudroutes-pc-commons/sdkwork-utils';
 import {
   formatDecimalAmount,
@@ -51,9 +51,12 @@ export function RecordAdmin() {
     return code ? `${formatted} ${code}` : formatted;
   };
   // Token Bank points ride the wire as integer micro-points (1 point = 1e6
-  // micro); format for display through the shared Token Bank helper so admin
-  // and console render identical fractional decimals.
-  const formatPoints = (value: string) => formatTokenBankPoints(value || '0', displayLocale);
+  // micro) and must be divided by 1e6 before display. The usage-record figure
+  // is a per-request compute cost, so the column uses the shared fixed-width
+  // formatter: four fractional digits always (`6140` -> `0.0061`,
+  // `433403` -> `0.4334`). The trailing-zero-trimmed KPI formatter would print
+  // a whole-point amount as `433`, dropping the fractional position entirely.
+  const formatPoints = (value: string) => formatTokenBankPointsFixed(value || '0', displayLocale);
   const formatPointsRateLabel = (logItem: LogRecord) =>
     formatDecimalAmount(String(recordPointsRate(logItem)), RECORD_COST_DECIMAL_DIGITS);
   const [expandedIds, setExpandedIds] = useState<string[]>([]);
@@ -69,11 +72,17 @@ export function RecordAdmin() {
   const [tokenFilter, setTokenFilter] = useState('');
   const [modelFilter, setModelFilter] = useState('');
 
+  // Monotonic sequence for page loads. Only the newest in-flight load may commit
+  // its result, so a slow earlier response cannot overwrite the results of a
+  // later 查询/重置 click (the requests are not cancelled, only ignored).
+  const loadSequenceRef = useRef(0);
+
   const loadRecords = async (
     filters: { user?: string; token?: string; model?: string } = {},
     cursor?: string,
   ) => {
     const appending = Boolean(cursor);
+    const sequence = ++loadSequenceRef.current;
     if (appending) {
       setLoadingMore(true);
     } else {
@@ -82,16 +91,26 @@ export function RecordAdmin() {
     }
     try {
       const res = await RecordService.fetchLogs({ ...filters, pageSize, cursor });
+      if (sequence !== loadSequenceRef.current) {
+        return;
+      }
       setLogs((current) => (appending ? [...current, ...res.logs] : res.logs));
       setHasMore(res.hasMore);
       setNextCursor(res.nextCursor);
     } catch (error) {
+      if (sequence !== loadSequenceRef.current) {
+        return;
+      }
       setLoadError(resolveProblemMessage(error, t, t('admin.record.list.loadError', 'Failed to load request records')));
     } finally {
-      if (appending) {
-        setLoadingMore(false);
-      } else {
-        setLoading(false);
+      // The spinner belongs to the newest load only; a superseded load must not
+      // clear the loading state of the request that replaced it.
+      if (sequence === loadSequenceRef.current) {
+        if (appending) {
+          setLoadingMore(false);
+        } else {
+          setLoading(false);
+        }
       }
     }
   };
@@ -125,15 +144,24 @@ export function RecordAdmin() {
     );
   };
 
-  const pageCost = sumDecimalStrings(logs.map(log => log.cost), 6);
+  const pageCost = useMemo(
+    () => sumDecimalStrings(logs.map(log => log.cost), 6),
+    [logs],
+  );
   // Aggregate points follow the billing formula "汇总现金之后，再乘以积分汇率":
   // each record's cost is converted to integer micro-points (amount × rate,
   // ceiled at the micro scale) and summed in integer units so the header stays
   // arithmetically consistent with the per-row formula and never rounds early.
-  const pagePoints = logs.reduce((accMicro, log) => {
-    return accMicro + BigInt(pointsForConvertedCashAmount(log.cost, recordPointsRate(log)));
-  }, 0n);
-  const streamCount = logs.filter((log) => log.isStream).length;
+  // Memoised on `logs` so typing in a filter input does not re-run the BigInt
+  // reduction over the page on every keystroke.
+  const pagePoints = useMemo(
+    () =>
+      logs.reduce((accMicro, log) => {
+        return accMicro + BigInt(pointsForConvertedCashAmount(log.cost, recordPointsRate(log)));
+      }, 0n),
+    [logs],
+  );
+  const streamCount = useMemo(() => logs.filter((log) => log.isStream).length, [logs]);
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col gap-4 overflow-hidden">

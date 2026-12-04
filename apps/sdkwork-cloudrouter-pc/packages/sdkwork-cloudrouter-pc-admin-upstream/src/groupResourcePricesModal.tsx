@@ -9,8 +9,17 @@ import type {
 import { formatDecimalDisplay } from '@sdkwork/cloudroutes-pc-commons/runtime';
 import { upstreamService, listOfficialPricingRates, type OfficialPricingRateItem } from './upstreamService';
 import { errorMessageI18n, InlineError, inputClass, Modal } from './components';
-import { calculateBillingQuote, defaultBillingPolicy, formatBillingAmount, type BillingOverrideMode } from './billingPolicy';
+import {
+  calculateBillingQuote,
+  defaultBillingPolicy,
+  formatBillingAmount,
+  normalizeBillingPolicy,
+  type BillingOverrideMode,
+  type BillingPolicy,
+} from './billingPolicy';
 import { classifyOfficialRateVariant } from './officialPricing';
+import { normalizeSchedule, type GroupPriceSchedule } from './groupPriceDraft';
+import { RowBillingScheduleEditor } from './rowBillingScheduleEditor';
 
 /** Closed pricing mode set, mirroring the database payload constraint. */
 const PRICE_MODES = ['multiplier', 'markup', 'unit_price', 'free'] as const;
@@ -37,6 +46,8 @@ interface PriceDraft {
   currencyCode: string;
   effectiveFrom: string;
   effectiveTo: string;
+  /** Per-row peak/off-peak override; undefined inherits the group default. */
+  billingSchedule?: GroupPriceSchedule;
 }
 
 /** A resource the group is entitled to, offered as a quick add. */
@@ -83,6 +94,7 @@ function toDraft(price: UpstreamAccountGroupResourcePrice): PriceDraft {
     currencyCode: price.currencyCode,
     effectiveFrom: price.effectiveFrom,
     effectiveTo: price.effectiveTo ?? '',
+    ...(price.billingSchedule ? { billingSchedule: normalizeSchedule(price.billingSchedule) } : {}),
   };
 }
 
@@ -104,6 +116,7 @@ function toInput(draft: PriceDraft): UpstreamAccountGroupResourcePriceInput {
     currencyCode: draft.currencyCode.trim(),
     effectiveFrom: draft.effectiveFrom.trim(),
     ...(draft.effectiveTo.trim() ? { effectiveTo: draft.effectiveTo.trim() } : {}),
+    ...(draft.billingSchedule ? { billingSchedule: draft.billingSchedule } : {}),
   };
 }
 
@@ -172,6 +185,32 @@ export function GroupResourcePricesModal({
     [entitled, pricedKeys],
   );
   const modelPriceRows = useMemo(() => buildModelPriceRows(officialRates, entitled), [entitled, officialRates]);
+
+  // 分组默认时段：优先读结构化 billingSchedule，旧数据回退到 billingPolicy；
+  // 行级覆盖以它为初值，因此这里只做展示与初始化，不参与行内计价。
+  const groupSchedule: GroupPriceSchedule = useMemo(() => {
+    if (group.billingSchedule) {
+      return normalizeSchedule(group.billingSchedule);
+    }
+    const legacy = normalizeBillingPolicy(
+      (group as UpstreamAccountGroup & { billingPolicy?: BillingPolicy | null }).billingPolicy,
+    );
+    return {
+      timeZone: legacy.timeZone,
+      peakWindows: legacy.peakWindows.map((window) => ({
+        windowCode: window.windowCode,
+        daysOfWeek: [...window.daysOfWeek],
+        startTime: window.startTime,
+        endTime: window.endTime,
+        endDayOffset: window.endDayOffset,
+        holidayOnly: window.holidayOnly ?? false,
+      })),
+      holidayDates: [...legacy.holidayDates],
+    };
+  }, [group]);
+  const legacyPolicy = (group as UpstreamAccountGroup & { billingPolicy?: BillingPolicy | null }).billingPolicy;
+  const groupPeakMultiplier = legacyPolicy?.peakMultiplier ?? '1';
+  const groupOffPeakMultiplier = legacyPolicy?.offPeakMultiplier ?? '0.5';
 
   const updateDraft = (index: number, patch: Partial<PriceDraft>) => {
     setDrafts((current) =>
@@ -465,6 +504,13 @@ export function GroupResourcePricesModal({
                         </button>
                       </div>
                     </div>
+                    <RowBillingScheduleEditor
+                      schedule={draft.billingSchedule}
+                      groupSchedule={groupSchedule}
+                      groupPeakMultiplier={groupPeakMultiplier}
+                      groupOffPeakMultiplier={groupOffPeakMultiplier}
+                      onChange={(schedule) => updateDraft(index, { billingSchedule: schedule })}
+                    />
                   </div>
                 ))
               )}

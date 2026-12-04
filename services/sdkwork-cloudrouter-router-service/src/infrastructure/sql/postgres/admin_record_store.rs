@@ -16,39 +16,315 @@ use crate::ports::{
 };
 
 const LIST_ADMIN_RECORD_LOGS: &str = r#"
+, page_trace AS (
+    -- The keyset page is resolved FIRST, against the trace table only, so the
+    -- planner can walk an ordered index and stop after `page_size + 1` rows.
+    -- Previously every downstream join and aggregate ran over the tenant's whole
+    -- history before LIMIT could apply, which made page cost grow with history
+    -- length instead of page size.
+    --
+    -- The three visibility branches are separate `UNION ALL` arms, each with a
+    -- single indexable equality predicate, so every arm is an ordered index seek:
+    --   1. authorized to this organization,
+    --   2. authorized org unresolved (falls back to the owning organization),
+    --   3. billed to this organization.
+    -- Expressed as one `OR` these arms force a sequential scan plus a full sort,
+    -- because a disjunction over different leading index columns cannot drive a
+    -- single ordered index walk. `DISTINCT` collapses a row that is both
+    -- authorized and billed to the organization, preserving the original
+    -- single-row-per-trace semantics of the `OR` predicate.
+    --
+    -- The exact-match attribution filters ($6 seat, $7 enterprise order) are
+    -- applied here, INSIDE the page, so they restrict which rows are eligible
+    -- before LIMIT rather than discarding rows of an already-truncated page.
+    -- The free-text filters are pushed down as well whenever their matching
+    -- columns live on the trace row itself (`owner_name_snapshot`,
+    -- `request_id`, API key name, account group, requested/provider model,
+    -- numeric user id). Only the branches of a filter that must be evaluated
+    -- against the joined ledger (`billable_usage` owner/api-key/group/model)
+    -- or `iam_user` remain above the LIMIT, and the store re-scans successive
+    -- pages for those so a filtered page is never silently truncated.
+    SELECT DISTINCT ON (candidate.id)
+        candidate.id,
+        candidate.tenant_id,
+        candidate.organization_id,
+        candidate.authorization_organization_id,
+        candidate.request_id,
+        candidate.started_at
+    FROM (
+        SELECT * FROM (
+            SELECT
+                t.id, t.tenant_id, t.organization_id,
+                t.authorization_organization_id, t.request_id, t.started_at
+            FROM ai_metering_request_trace t
+            WHERE t.status = 1
+              AND t.tenant_id = $1
+              AND t.authorization_organization_id = $2
+              AND ($6::text IS NULL OR t.seat_id = $6)
+              AND ($7::text IS NULL OR t.enterprise_order_id = $7)
+              AND (
+                  $3::text IS NULL
+                  OR lower(COALESCE(t.owner_name_snapshot, '')) LIKE $3
+                  OR lower(COALESCE(CAST(t.user_id AS TEXT), '')) LIKE $3
+                  OR EXISTS (
+                      SELECT 1 FROM iam_user fi
+                      WHERE fi.tenant_id = CAST(t.tenant_id AS TEXT)
+                        AND fi.id = CAST(t.user_id AS TEXT)
+                        AND (
+                            lower(COALESCE(fi.display_name, '')) LIKE $3
+                            OR lower(COALESCE(fi.email, '')) LIKE $3
+                            OR lower(COALESCE(fi.username, '')) LIKE $3
+                        )
+                  )
+              )
+              AND (
+                  $4::text IS NULL
+                  OR lower(COALESCE(t.request_id, '')) LIKE $4
+                  OR lower(COALESCE(t.api_key_name_snapshot, '')) LIKE $4
+                  OR lower(COALESCE(t.account_group_snapshot, '')) LIKE $4
+              )
+              AND (
+                  $5::text IS NULL
+                  OR lower(COALESCE(t.requested_model, '')) LIKE $5
+                  OR lower(COALESCE(t.provider_model, '')) LIKE $5
+              )
+              AND (
+                  $8::bigint IS NULL
+                  OR t.started_at < TIMESTAMPTZ 'epoch' + ($8::bigint * INTERVAL '1 microsecond')
+                  OR (
+                      t.started_at = TIMESTAMPTZ 'epoch' + ($8::bigint * INTERVAL '1 microsecond')
+                      AND t.id < $9::bigint
+                  )
+              )
+            ORDER BY t.started_at DESC, t.id DESC
+            LIMIT $10
+        ) authorized_to_organization
+
+        UNION ALL
+
+        SELECT * FROM (
+            SELECT
+                t.id, t.tenant_id, t.organization_id,
+                t.authorization_organization_id, t.request_id, t.started_at
+            FROM ai_metering_request_trace t
+            WHERE t.status = 1
+              AND t.tenant_id = $1
+              AND t.authorization_organization_id IS NULL
+              AND t.organization_id = $2
+              AND ($6::text IS NULL OR t.seat_id = $6)
+              AND ($7::text IS NULL OR t.enterprise_order_id = $7)
+              AND (
+                  $3::text IS NULL
+                  OR lower(COALESCE(t.owner_name_snapshot, '')) LIKE $3
+                  OR lower(COALESCE(CAST(t.user_id AS TEXT), '')) LIKE $3
+                  OR EXISTS (
+                      SELECT 1 FROM iam_user fi
+                      WHERE fi.tenant_id = CAST(t.tenant_id AS TEXT)
+                        AND fi.id = CAST(t.user_id AS TEXT)
+                        AND (
+                            lower(COALESCE(fi.display_name, '')) LIKE $3
+                            OR lower(COALESCE(fi.email, '')) LIKE $3
+                            OR lower(COALESCE(fi.username, '')) LIKE $3
+                        )
+                  )
+              )
+              AND (
+                  $4::text IS NULL
+                  OR lower(COALESCE(t.request_id, '')) LIKE $4
+                  OR lower(COALESCE(t.api_key_name_snapshot, '')) LIKE $4
+                  OR lower(COALESCE(t.account_group_snapshot, '')) LIKE $4
+              )
+              AND (
+                  $5::text IS NULL
+                  OR lower(COALESCE(t.requested_model, '')) LIKE $5
+                  OR lower(COALESCE(t.provider_model, '')) LIKE $5
+              )
+              AND (
+                  $8::bigint IS NULL
+                  OR t.started_at < TIMESTAMPTZ 'epoch' + ($8::bigint * INTERVAL '1 microsecond')
+                  OR (
+                      t.started_at = TIMESTAMPTZ 'epoch' + ($8::bigint * INTERVAL '1 microsecond')
+                      AND t.id < $9::bigint
+                  )
+              )
+            ORDER BY t.started_at DESC, t.id DESC
+            LIMIT $10
+        ) authorized_to_owning_organization
+
+        UNION ALL
+
+        SELECT * FROM (
+            SELECT
+                t.id, t.tenant_id, t.organization_id,
+                t.authorization_organization_id, t.request_id, t.started_at
+            FROM ai_metering_request_trace t
+            WHERE t.status = 1
+              AND t.tenant_id = $1
+              AND t.billing_organization_id = $2
+              AND ($6::text IS NULL OR t.seat_id = $6)
+              AND ($7::text IS NULL OR t.enterprise_order_id = $7)
+              AND (
+                  $3::text IS NULL
+                  OR lower(COALESCE(t.owner_name_snapshot, '')) LIKE $3
+                  OR lower(COALESCE(CAST(t.user_id AS TEXT), '')) LIKE $3
+                  OR EXISTS (
+                      SELECT 1 FROM iam_user fi
+                      WHERE fi.tenant_id = CAST(t.tenant_id AS TEXT)
+                        AND fi.id = CAST(t.user_id AS TEXT)
+                        AND (
+                            lower(COALESCE(fi.display_name, '')) LIKE $3
+                            OR lower(COALESCE(fi.email, '')) LIKE $3
+                            OR lower(COALESCE(fi.username, '')) LIKE $3
+                        )
+                  )
+              )
+              AND (
+                  $4::text IS NULL
+                  OR lower(COALESCE(t.request_id, '')) LIKE $4
+                  OR lower(COALESCE(t.api_key_name_snapshot, '')) LIKE $4
+                  OR lower(COALESCE(t.account_group_snapshot, '')) LIKE $4
+              )
+              AND (
+                  $5::text IS NULL
+                  OR lower(COALESCE(t.requested_model, '')) LIKE $5
+                  OR lower(COALESCE(t.provider_model, '')) LIKE $5
+              )
+              AND (
+                  $8::bigint IS NULL
+                  OR t.started_at < TIMESTAMPTZ 'epoch' + ($8::bigint * INTERVAL '1 microsecond')
+                  OR (
+                      t.started_at = TIMESTAMPTZ 'epoch' + ($8::bigint * INTERVAL '1 microsecond')
+                      AND t.id < $9::bigint
+                  )
+              )
+            ORDER BY t.started_at DESC, t.id DESC
+            LIMIT $10
+        ) billed_to_organization
+    ) candidate
+    ORDER BY candidate.id, candidate.started_at DESC, candidate.id DESC
+)
+, page_order AS MATERIALIZED (
+    -- Re-establish the page order after the per-arm keyset merge and take the
+    -- bounded page. `MATERIALIZED` is required: it pins the page CTE to at most
+    -- `page_size + 1` rows before the billable-usage lateral runs. Without it
+    -- PostgreSQL inlines the CTE and, because the ledger join cannot see the
+    -- LIMIT, falls back to a tenant-wide bitmap scan of `cloudrouter_charge_line`
+    -- for every candidate row.
+    SELECT id, tenant_id, organization_id, authorization_organization_id,
+           request_id, started_at
+    FROM page_trace
+    ORDER BY started_at DESC, id DESC
+    LIMIT $10
+)
+, page_usage_rows AS (
+    -- Billable usage for the page's request ids ONLY.
+    --
+    -- `billable_usage` projects `request_id` as
+    -- `COALESCE(NULLIF(c.request_id, ''), c.invocation_id)`, which is not
+    -- sargable: a predicate on that expression cannot use a plain-column index,
+    -- so scanning `billable_usage` makes the planner bitmap-scan the tenant's
+    -- entire ledger. Migration 0065 adds a matching expression index
+    -- (`idx_cloudrouter_charge_line_effective_request`), and the page ids are
+    -- matched with `= ANY(...)` so every union arm is an index probe instead of
+    -- a tenant scan.
+    -- Only the columns the aggregation below consumes are projected. `SELECT
+    -- b.*` also pulled the wide trace snapshot text columns and any JSONB the
+    -- projection carries, which the page never reads but which still costs
+    -- work per row of the ledger union.
+    SELECT
+        b.request_id,
+        b.organization_id,
+        b.authorization_organization_id,
+        b.owner_name_snapshot,
+        b.api_key_name_snapshot,
+        b.upstream_account_group_snapshot,
+        b.catalog_key,
+        b.requested_model_catalog_key,
+        b.model,
+        b.provider_native_model,
+        b.region_code,
+        b.modality,
+        b.prompt_tokens,
+        b.cached_tokens,
+        b.completion_tokens,
+        b.customer_charge_amount,
+        b.currency,
+        b.debit_points,
+        b.original_currency_amount,
+        b.original_currency_code,
+        b.rate_multiplier,
+        b.base_input_unit_price,
+        b.base_output_unit_price,
+        b.cache_read_unit_price,
+        b.unit_size
+    FROM billable_usage b
+    WHERE b.tenant_id = $1
+      AND NULLIF(b.request_id, '') IS NOT NULL
+      AND b.request_id = ANY (
+          ARRAY(
+              SELECT DISTINCT COALESCE(NULLIF(t.request_id, ''), CAST(t.id AS TEXT))
+              FROM page_order p
+              JOIN ai_metering_request_trace t ON t.id = p.id
+          )
+      )
+)
 , usage_by_request AS (
     SELECT
-        tenant_id,
-        organization_id,
-        authorization_organization_id,
-        request_id,
-        MAX(owner_name_snapshot) AS owner_name_snapshot,
-        MAX(api_key_name_snapshot) AS api_key_name_snapshot,
-        MAX(upstream_account_group_snapshot) AS upstream_account_group_snapshot,
-        MAX(catalog_key) AS catalog_key,
-        MAX(requested_model_catalog_key) AS requested_model_catalog_key,
-        MAX(model) AS model,
-        MAX(provider_native_model) AS provider_native_model,
-        MAX(region_code) AS region_code,
-        MAX(modality) AS modality,
-        CAST(COALESCE(SUM(COALESCE(prompt_tokens, 0)), 0) AS TEXT) AS prompt_tokens,
-        CAST(COALESCE(SUM(COALESCE(cached_tokens, 0)), 0) AS TEXT) AS cached_tokens,
-        CAST(COALESCE(SUM(COALESCE(completion_tokens, 0)), 0) AS TEXT) AS completion_tokens,
-        CAST(COALESCE(SUM(COALESCE(customer_charge_amount, 0)), 0) AS TEXT) AS customer_charge_amount,
-        MAX(currency) AS currency,
-        CAST(COALESCE(SUM(COALESCE(debit_points, 0)), 0) AS TEXT) AS debit_points,
-        CAST(COALESCE(SUM(COALESCE(original_currency_amount, 0)), 0) AS TEXT) AS original_currency_amount,
-        MAX(original_currency_code) AS original_currency_code,
-        CAST(COALESCE(MAX(COALESCE(rate_multiplier, 1)), 1) AS TEXT) AS rate_multiplier,
-        CAST(COALESCE(MAX(COALESCE(base_input_unit_price, 0)), 0) AS TEXT) AS base_input_unit_price,
-        CAST(COALESCE(MAX(COALESCE(base_output_unit_price, 0)), 0) AS TEXT) AS base_output_unit_price,
-        CAST(COALESCE(MAX(COALESCE(cache_read_unit_price, 0)), 0) AS TEXT) AS cache_read_unit_price,
-        CAST(COALESCE(MAX(COALESCE(unit_size, 1000000)), 1000000) AS TEXT) AS unit_size
-    FROM billable_usage
-    WHERE tenant_id = $1
-      AND (COALESCE(authorization_organization_id, organization_id) = $2)
-      AND NULLIF(request_id, '') IS NOT NULL
-    GROUP BY tenant_id, organization_id, authorization_organization_id, request_id
+        a.request_id,
+        a.organization_id,
+        a.authorization_organization_id,
+        a.owner_name_snapshot,
+        a.api_key_name_snapshot,
+        a.upstream_account_group_snapshot,
+        a.catalog_key,
+        a.requested_model_catalog_key,
+        a.model,
+        a.provider_native_model,
+        a.region_code,
+        a.modality,
+        a.prompt_tokens,
+        a.cached_tokens,
+        a.completion_tokens,
+        a.customer_charge_amount,
+        a.currency,
+        a.debit_points,
+        a.original_currency_amount,
+        a.original_currency_code,
+        a.rate_multiplier,
+        a.base_input_unit_price,
+        a.base_output_unit_price,
+        a.cache_read_unit_price,
+        a.unit_size
+    FROM (
+        SELECT
+            r.request_id,
+            r.organization_id,
+            r.authorization_organization_id,
+            MAX(r.owner_name_snapshot) AS owner_name_snapshot,
+            MAX(r.api_key_name_snapshot) AS api_key_name_snapshot,
+            MAX(r.upstream_account_group_snapshot) AS upstream_account_group_snapshot,
+            MAX(r.catalog_key) AS catalog_key,
+            MAX(r.requested_model_catalog_key) AS requested_model_catalog_key,
+            MAX(r.model) AS model,
+            MAX(r.provider_native_model) AS provider_native_model,
+            MAX(r.region_code) AS region_code,
+            MAX(r.modality) AS modality,
+            CAST(COALESCE(SUM(COALESCE(r.prompt_tokens, 0)), 0) AS TEXT) AS prompt_tokens,
+            CAST(COALESCE(SUM(COALESCE(r.cached_tokens, 0)), 0) AS TEXT) AS cached_tokens,
+            CAST(COALESCE(SUM(COALESCE(r.completion_tokens, 0)), 0) AS TEXT) AS completion_tokens,
+            CAST(COALESCE(SUM(COALESCE(r.customer_charge_amount, 0)), 0) AS TEXT) AS customer_charge_amount,
+            MAX(r.currency) AS currency,
+            CAST(COALESCE(SUM(COALESCE(r.debit_points, 0)), 0) AS TEXT) AS debit_points,
+            CAST(COALESCE(SUM(COALESCE(r.original_currency_amount, 0)), 0) AS TEXT) AS original_currency_amount,
+            MAX(r.original_currency_code) AS original_currency_code,
+            CAST(COALESCE(MAX(COALESCE(r.rate_multiplier, 1)), 1) AS TEXT) AS rate_multiplier,
+            CAST(COALESCE(MAX(COALESCE(r.base_input_unit_price, 0)), 0) AS TEXT) AS base_input_unit_price,
+            CAST(COALESCE(MAX(COALESCE(r.base_output_unit_price, 0)), 0) AS TEXT) AS base_output_unit_price,
+            CAST(COALESCE(MAX(COALESCE(r.cache_read_unit_price, 0)), 0) AS TEXT) AS cache_read_unit_price,
+            CAST(COALESCE(MAX(COALESCE(r.unit_size, 1000000)), 1000000) AS TEXT) AS unit_size
+        FROM page_usage_rows r
+        GROUP BY r.request_id, r.organization_id, r.authorization_organization_id
+    ) a
 )
 SELECT
     COALESCE(NULLIF(t.uuid, ''), 'trace-' || CAST(t.id AS TEXT)) AS id,
@@ -119,12 +395,14 @@ SELECT
     __ATTRIBUTION_PROJECTION__,
     CAST(TRUNC(EXTRACT(EPOCH FROM t.started_at) * 1000000) AS BIGINT) AS cursor_started_at_micros,
     t.id AS cursor_id
-FROM ai_metering_request_trace t
+FROM page_order p
+JOIN ai_metering_request_trace t
+  ON t.id = p.id
 LEFT JOIN usage_by_request u
-  ON u.tenant_id = t.tenant_id
+  ON u.request_id = t.request_id
  AND u.organization_id = t.organization_id
- AND COALESCE(u.authorization_organization_id, u.organization_id) = COALESCE(t.authorization_organization_id, t.organization_id)
- AND u.request_id = t.request_id
+ AND COALESCE(u.authorization_organization_id, u.organization_id)
+     = COALESCE(t.authorization_organization_id, t.organization_id)
 LEFT JOIN iam_user iu
   ON iu.tenant_id = CAST(t.tenant_id AS TEXT)
  AND iu.id = CAST(t.user_id AS TEXT)
@@ -133,12 +411,9 @@ LEFT JOIN ai_routing_decision_log d
  AND d.tenant_id = t.tenant_id
  AND d.organization_id = t.organization_id
  AND d.request_id = t.request_id
-WHERE t.status = 1
-  AND t.tenant_id = $1
-  AND (COALESCE(t.authorization_organization_id, t.organization_id) = $2
-       OR t.billing_organization_id = $2)
-  AND t.started_at IS NOT NULL
-AND (
+-- The user/token/model free-text filters stay on the main query: they decide
+-- which records are pageable at all, so they must run before LIMIT.
+WHERE (
     $3::text IS NULL
     OR lower(COALESCE(t.owner_name_snapshot, '')) LIKE $3
     OR lower(COALESCE(u.owner_name_snapshot, '')) LIKE $3
@@ -170,16 +445,7 @@ AND (
 AND (
     $7::text IS NULL OR t.enterprise_order_id = $7
 )
-AND (
-    $8::bigint IS NULL
-    OR t.started_at < TIMESTAMPTZ 'epoch' + ($8::bigint * INTERVAL '1 microsecond')
-    OR (
-        t.started_at = TIMESTAMPTZ 'epoch' + ($8::bigint * INTERVAL '1 microsecond')
-        AND t.id < $9::bigint
-    )
-)
-ORDER BY t.started_at DESC NULLS LAST, t.id DESC
-LIMIT $10
+ORDER BY t.started_at DESC, t.id DESC
 "#;
 
 const SUMMARIZE_ADMIN_RECORD_LOGS: &str = r#"
@@ -320,26 +586,72 @@ impl AdminRecordStore for PostgresAdminRecordStore {
         query: ListAdminRecordLogsQuery,
     ) -> AdminRecordReadFuture<'a, AdminRecordListPage> {
         Box::pin(async move {
-            let fetch_limit = query.page_size.saturating_add(1);
             let sql = LIST_ADMIN_RECORD_LOGS
                 .replace("__ATTRIBUTION_PROJECTION__", &attribution_projection("t"));
-            let rows = sqlx::query(with_billable_usage(&sql))
-                .bind(query.subject.tenant_id)
-                .bind(query.subject.organization_id)
-                .bind(like_filter(query.user.as_deref()))
-                .bind(like_filter(query.token.as_deref()))
-                .bind(like_filter(query.model.as_deref()))
-                .bind(query.seat_id)
-                .bind(query.enterprise_order_id)
-                .bind(query.cursor.as_ref().map(|cursor| cursor.started_at_micros))
-                .bind(query.cursor.as_ref().map(|cursor| cursor.id))
-                .bind(fetch_limit)
-                .fetch_all(&self.pool)
-                .await
-                .map_err(sql_error)?;
+            let rendered_sql = sql.clone();
 
-            let has_more = i64::try_from(rows.len()).unwrap_or(i64::MAX) > query.page_size;
-            let rows = rows
+            // The page CTE resolves `page_size + 1` ordered trace rows before the
+            // free-text filters run. When a free-text filter is present the page
+            // may therefore contain fewer matches than it has rows, so successive
+            // pages are walked with a moving keyset cursor until the caller's page
+            // is full or the tenant's history is exhausted. Each step stays a
+            // bounded index seek, and the walk is capped so a highly selective
+            // filter on a huge tenant cannot hold the request open indefinitely.
+            let free_text_active =
+                query.user.is_some() || query.token.is_some() || query.model.is_some();
+            let mut collected: Vec<sqlx::postgres::PgRow> = Vec::new();
+            let mut cursor = query.cursor;
+            let mut has_more = false;
+            // A full unfiltered page costs one round trip; a filtered page may need
+            // several. The cap keeps worst-case latency predictable.
+            let max_steps: usize = if free_text_active { 20 } else { 1 };
+
+            for step in 0..max_steps {
+                let remaining = usize::try_from(query.page_size)
+                    .unwrap_or(usize::MAX)
+                    .saturating_add(1)
+                    .saturating_sub(collected.len());
+                if remaining == 0 {
+                    has_more = true;
+                    break;
+                }
+                let fetch_limit = i64::try_from(remaining).unwrap_or(i64::MAX);
+                let rows = sqlx::query(with_billable_usage(&rendered_sql))
+                    .bind(query.subject.tenant_id)
+                    .bind(query.subject.organization_id)
+                    .bind(like_filter(query.user.as_deref()))
+                    .bind(like_filter(query.token.as_deref()))
+                    .bind(like_filter(query.model.as_deref()))
+                    .bind(query.seat_id.as_deref())
+                    .bind(query.enterprise_order_id.as_deref())
+                    .bind(cursor.as_ref().map(|cursor| cursor.started_at_micros))
+                    .bind(cursor.as_ref().map(|cursor| cursor.id))
+                    .bind(fetch_limit)
+                    .fetch_all(&self.pool)
+                    .await
+                    .map_err(sql_error)?;
+
+                let exhausted = i64::try_from(rows.len()).unwrap_or(i64::MAX) < fetch_limit;
+                let next_cursor = rows.last().map(|row| AdminRecordCursor {
+                    started_at_micros: integer_cell(row, "cursor_started_at_micros"),
+                    id: integer_cell(row, "cursor_id"),
+                });
+                collected.extend(rows);
+                has_more = !exhausted;
+                if exhausted {
+                    break;
+                }
+                match next_cursor {
+                    Some(cursor_step) => cursor = Some(cursor_step),
+                    None => break,
+                }
+                if step + 1 == max_steps && has_more {
+                    break;
+                }
+            }
+
+            let has_more = has_more || collected.len() > usize::try_from(query.page_size).unwrap_or(usize::MAX);
+            let rows = collected
                 .into_iter()
                 .take(usize::try_from(query.page_size).unwrap_or(usize::MAX))
                 .collect::<Vec<_>>();
@@ -665,13 +977,18 @@ mod tests {
 
     #[test]
     fn list_logs_aggregates_upstream_account_group_from_billable_usage_cte() {
+        let compacted = LIST_ADMIN_RECORD_LOGS
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
         assert!(
-            LIST_ADMIN_RECORD_LOGS
-                .contains("MAX(upstream_account_group_snapshot) AS upstream_account_group_snapshot"),
+            compacted.contains(
+                "MAX(r.upstream_account_group_snapshot) AS upstream_account_group_snapshot"
+            ),
             "admin record Postgres SQL must aggregate the billable_usage CTE column upstream_account_group_snapshot"
         );
         assert!(
-            !LIST_ADMIN_RECORD_LOGS.contains("MAX(account_group_snapshot)"),
+            !compacted.contains("MAX(r.account_group_snapshot)"),
             "admin record Postgres SQL must not aggregate a missing billable_usage column named account_group_snapshot"
         );
     }
@@ -747,16 +1064,71 @@ mod tests {
 
     #[test]
     fn list_logs_preserves_authorization_and_billing_org_visibility() {
-        assert!(LIST_ADMIN_RECORD_LOGS
-            .contains("COALESCE(t.authorization_organization_id, t.organization_id) = $2"));
+        // The scope predicate is split into three indexable `UNION ALL` arms so
+        // each arm is an ordered index seek. The union of the arms must still be
+        // exactly the original scope:
+        //   COALESCE(authorization_organization_id, organization_id) = $2
+        //   OR billing_organization_id = $2
         assert!(
-            LIST_ADMIN_RECORD_LOGS.contains("OR t.billing_organization_id = $2"),
+            LIST_ADMIN_RECORD_LOGS.contains("t.authorization_organization_id = $2"),
+            "the authorized-organization arm must test the authorization organization"
+        );
+        assert!(
+            LIST_ADMIN_RECORD_LOGS.contains("t.authorization_organization_id IS NULL")
+                && LIST_ADMIN_RECORD_LOGS.contains("t.organization_id = $2"),
+            "the fallback arm must preserve the owning-organization fallback for unresolved attribution"
+        );
+        assert!(
+            LIST_ADMIN_RECORD_LOGS.contains("t.billing_organization_id = $2"),
             "billing-organization visibility must remain part of the record-log scope"
         );
+        assert!(
+            !LIST_ADMIN_RECORD_LOGS
+                .contains("COALESCE(t.authorization_organization_id, t.organization_id) = $2"),
+            "the page predicate must not wrap the scope in COALESCE: that is not sargable and \
+             forces a tenant-wide scan plus sort"
+        );
+        assert_eq!(
+            LIST_ADMIN_RECORD_LOGS.matches("UNION ALL").count(),
+            3,
+            "the scope must be exactly three disjoint-ordered arms joined by UNION ALL"
+        );
+        assert!(
+            LIST_ADMIN_RECORD_LOGS.contains("SELECT DISTINCT ON (candidate.id)"),
+            "a row authorized and billed to the same organization must still yield one row"
+        );
         assert!(LIST_ADMIN_RECORD_LOGS.contains("__ATTRIBUTION_PROJECTION__"));
-        assert!(LIST_ADMIN_RECORD_LOGS.contains(
+        let compacts: String = LIST_ADMIN_RECORD_LOGS.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(compacts.contains(
             "COALESCE(u.authorization_organization_id, u.organization_id) = COALESCE(t.authorization_organization_id, t.organization_id)"
         ));
+    }
+
+    #[test]
+    fn list_logs_resolves_the_page_before_joining_billable_usage() {
+        // The page CTE must be materialized so the ledger join is bounded by page
+        // size. Without MATERIALIZED the CTE is inlined and `billable_usage` is
+        // evaluated over the tenant's whole history for every page row.
+        assert!(
+            LIST_ADMIN_RECORD_LOGS.contains("page_order AS MATERIALIZED ("),
+            "the page CTE must be materialized so downstream joins see at most page_size + 1 rows"
+        );
+        assert!(
+            LIST_ADMIN_RECORD_LOGS.contains("LIMIT $10"),
+            "the materialized page must stay bounded by the keyset limit"
+        );
+        assert!(
+            LIST_ADMIN_RECORD_LOGS.contains("FROM billable_usage b\n    WHERE b.tenant_id = $1"),
+            "billable usage must be scoped to the observed tenant only"
+        );
+        assert!(
+            LIST_ADMIN_RECORD_LOGS.contains("b.request_id = ANY ("),
+            "billable usage must be restricted to the request ids present on the page"
+        );
+        assert!(
+            !LIST_ADMIN_RECORD_LOGS.contains("GROUP BY tenant_id, organization_id, authorization_organization_id, request_id"),
+            "billable usage must not be aggregated over the tenant's whole history"
+        );
     }
 
     #[test]

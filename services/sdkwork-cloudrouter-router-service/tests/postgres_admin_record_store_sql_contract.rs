@@ -51,7 +51,7 @@ fn postgres_admin_record_store_aggregates_billable_usage_cte_column_names() {
     );
     assert!(
         record_sql
-            .contains("MAX(upstream_account_group_snapshot) AS upstream_account_group_snapshot"),
+            .contains("MAX(r.upstream_account_group_snapshot) AS upstream_account_group_snapshot"),
         "admin record SQL must aggregate the billable_usage CTE column upstream_account_group_snapshot"
     );
     assert!(

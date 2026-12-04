@@ -12,6 +12,7 @@ import type {
 } from '@sdkwork/cloudrouter-pc-admin-core/sdk';
 import { upstreamService, listOfficialPricingRates, previewUpstreamAccountGroupInitialization, type OfficialPricingRateItem } from './upstreamService';
 import { GroupPriceTab } from './groupPriceTab';
+import { AccountGroupTagManager } from './accountGroupTagManager';
 import {
   groupPriceDraftFrom,
   groupPriceDraftToInput,
@@ -46,10 +47,12 @@ import {
   secondaryButtonClass,
   selectClass,
   StatusBadge,
-  SUPPORTED_GROUP_TAGS,
+  type AccountGroupTagOption,
   TableState,
   TagBadge,
   TagFilter,
+  TagMultiSelect,
+  tagOptionFromApi,
   textAreaClass,
   UpstreamPageShell,
 } from './components';
@@ -57,6 +60,15 @@ import { loadAccountGroupSnapshot } from './accountGroupPagination';
 import { buildDecimalFacetOptions, matchesDecimalFacet } from './decimalFacet';
 
 type TranslationFunction = ReturnType<typeof useTranslation>['t'];
+
+/**
+ * Maximum tags one group may carry.
+ *
+ * Deliberately decoupled from the dictionary size (the backend allows 20): the
+ * old value was the length of the built-in enum, so adding a dictionary entry
+ * silently did not raise the per-group limit.
+ */
+const MAX_GROUP_TAGS = 20;
 
 export function UpstreamAccountGroupAdmin() {
   return (
@@ -76,6 +88,21 @@ export function AccountGroupAdminPanel() {
   const [multiplierRange, setMultiplierRange] = useState<MultiplierRangeValue>(EMPTY_MULTIPLIER_RANGE);
   const [multiplierValue, setMultiplierValue] = useState('');
   const [tagFilter, setTagFilter] = useState<string[]>([]);
+  // 标签字典来自接口：内置与自定义标签、译文、颜色都以服务端为准。
+  // `includeDisabled` 让已停用的标签在列表里仍能显示译文（历史分组可能还挂着它）。
+  const [tagOptions, setTagOptions] = useState<AccountGroupTagOption[]>([]);
+  const loadTags = useCallback(async () => {
+    try {
+      const rows = await upstreamService.accountGroupTags.list();
+      setTagOptions(rows.map(tagOptionFromApi));
+    } catch {
+      // 字典不可用时保留空列表：徽标退回显示代码，页面仍可用。
+      setTagOptions([]);
+    }
+  }, []);
+  useEffect(() => { void loadTags(); }, [loadTags]);
+  const tagOptionByCode = useMemo(() => new Map(tagOptions.map((option) => [option.code, option])), [tagOptions]);
+  const selectableTags = useMemo(() => tagOptions.filter((option) => option.status === 1), [tagOptions]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -89,6 +116,7 @@ export function AccountGroupAdminPanel() {
   const [deleteTarget, setDeleteTarget] = useState<UpstreamAccountGroup | null>(null);
   const [defaultTarget, setDefaultTarget] = useState<UpstreamAccountGroup | null>(null);
   const [tagsTarget, setTagsTarget] = useState<UpstreamAccountGroup | null>(null);
+  const [tagManagerOpen, setTagManagerOpen] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -227,7 +255,10 @@ export function AccountGroupAdminPanel() {
         <div className="flex gap-2"><button type="button" className={secondaryButtonClass} onClick={() => void load()} disabled={loading}><RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />{t('common.actions.refresh')}</button><button type="button" className={primaryButtonClass} onClick={() => setEditing(null)}><Plus className="h-4 w-4" />{t('admin.upstream.accountGroup.actions.new')}</button></div>
       </div>
       <GroupTypeFilter value={typeFilter} onChange={setTypeFilter} />
-      <TagFilter value={tagFilter} onChange={setTagFilter} counts={tagCounts} />
+      <TagFilter value={tagFilter} onChange={setTagFilter} counts={tagCounts} tags={selectableTags} />
+      <button type="button" className={secondaryButtonClass} onClick={() => setTagManagerOpen(true)}>
+        {t('admin.upstream.accountGroup.tagManager.manage')}
+      </button>
       <MultiplierValueFilter options={multiplierOptions} value={multiplierValue} onChange={changeMultiplierValue} />
       <MultiplierRangeFilter value={multiplierRange} onChange={changeMultiplierRange} />
       <InlineError message={editing === undefined && !copying ? error : null} />
@@ -238,7 +269,7 @@ export function AccountGroupAdminPanel() {
             {visibleItems.length === 0 ? <TableState loading={loading} empty={t(listFiltered ? 'admin.upstream.accountGroup.filter.empty' : 'admin.upstream.accountGroup.empty')} colSpan={8} /> : visibleItems.map((group) => (
               <tr key={group.id} className="text-slate-700 hover:bg-slate-50/80 dark:text-slate-200 dark:hover:bg-white/[0.03]">
                 <td className="px-4 py-3"><span className="flex items-center gap-2"><span className="block font-semibold text-slate-900 dark:text-white">{resolveGroupDisplayName(group, i18n.language)}</span>{group.isDefault ? <span className="rounded-full bg-lobster-50 px-2 py-0.5 text-xs font-semibold text-lobster-700 dark:bg-lobster-500/10 dark:text-lobster-300">{t('admin.upstream.accountGroup.table.default')}</span> : null}</span><span className="block font-mono text-xs text-slate-500">{group.groupCode}</span></td>
-                <td className="px-4 py-3"><div className="flex max-w-44 flex-wrap gap-1">{group.tags?.map((tag) => <TagBadge key={tag} tag={tag} small />)}</div></td>
+                <td className="px-4 py-3"><div className="flex max-w-44 flex-wrap gap-1">{group.tags?.map((tag) => <TagBadge key={tag} code={tag} tag={tagOptionByCode.get(tag)} small />)}</div></td>
                 <td className="px-4 py-3"><GroupModelScopeCell group={group} /></td>
                 <td className="px-4 py-3">{labelStrategy(group.routingStrategy, t)}</td><td className="px-4 py-3">{labelFallback(group.fallbackMode, t)}</td><td className="px-4 py-3 font-mono">×{formatDecimalDisplay(group.saleMultiplier)}</td><td className="px-4 py-3"><StatusBadge status={group.status} /></td>
                 <td className="px-4 py-3"><div className="flex justify-end gap-1">{!group.isDefault ? <button type="button" className={secondaryButtonClass} onClick={() => setDefaultTarget(group)} title={t('admin.upstream.accountGroup.actions.setDefault')}><Star className="h-4 w-4" /></button> : null}<button type="button" className={secondaryButtonClass} onClick={() => setResourceTarget(group)} title={t('admin.upstream.accountGroup.actions.resources')}><Layers className="h-4 w-4" /></button><button type="button" className={secondaryButtonClass} onClick={() => setPriceTarget(group)} title={t('admin.upstream.accountGroup.actions.prices')}><CircleDollarSign className="h-4 w-4" /></button><button type="button" className={secondaryButtonClass} onClick={() => setBillingTestTarget(group)} title={t('admin.upstream.accountGroup.actions.billingTest')}><Calculator className="h-4 w-4" /></button><button type="button" className={secondaryButtonClass} onClick={() => setExplainTarget(group)} title={t('admin.upstream.accountGroup.actions.explain')}><Search className="h-4 w-4" /></button><button type="button" className={dangerButtonClass} onClick={() => setBlacklistTarget(group)} title={t('admin.upstream.accountGroup.actions.modelBlacklist')}><ShieldOff className="h-4 w-4" /></button><button type="button" className={secondaryButtonClass} onClick={() => setTagsTarget(group)} title={t('admin.upstream.accountGroup.actions.tags')}><Tags className="h-4 w-4" /></button><button type="button" className={secondaryButtonClass} onClick={() => setCopying(group)} title={t('admin.upstream.accountGroup.actions.copy')}><Copy className="h-4 w-4" /></button><button type="button" className={secondaryButtonClass} onClick={() => setEditing(group)} title={t('common.actions.edit')}><Edit3 className="h-4 w-4" /></button><button type="button" className={dangerButtonClass} onClick={() => setDeleteTarget(group)} title={t('common.actions.delete')}><Trash2 className="h-4 w-4" /></button></div></td>
@@ -261,7 +292,8 @@ export function AccountGroupAdminPanel() {
       {billingTestTarget ? <GroupBillingTestPanel group={billingTestTarget} onClose={() => setBillingTestTarget(null)} /> : null}
       {deleteTarget ? <ConfirmDialog title={t('admin.upstream.accountGroup.delete.title')} description={t('admin.upstream.accountGroup.delete.description', { name: resolveGroupDisplayName(deleteTarget, i18n.language) })} confirmLabel={t('common.actions.delete')} tone="danger" isBusy={busy} onCancel={() => setDeleteTarget(null)} onConfirm={() => void deleteGroup()} /> : null}
       {defaultTarget ? <ConfirmDialog title={t('admin.upstream.accountGroup.setDefault.title')} description={t('admin.upstream.accountGroup.setDefault.description', { name: resolveGroupDisplayName(defaultTarget, i18n.language) })} confirmLabel={t('admin.upstream.accountGroup.actions.setDefault')} isBusy={busy} onCancel={() => setDefaultTarget(null)} onConfirm={() => void setDefaultGroup()} /> : null}
-      {tagsTarget ? <GroupTagsModal group={tagsTarget} onSaved={(group) => setItems((current) => current.map((item) => item.id === group.id ? group : item))} onClose={() => setTagsTarget(null)} /> : null}
+      {tagsTarget ? <GroupTagsModal group={tagsTarget} tags={tagOptions} onSaved={(group) => setItems((current) => current.map((item) => item.id === group.id ? group : item))} onClose={() => setTagsTarget(null)} /> : null}
+      {tagManagerOpen ? <AccountGroupTagManager onSaved={() => void loadTags()} onClose={() => setTagManagerOpen(false)} /> : null}
     </div>
   );
 }
@@ -269,6 +301,18 @@ export function AccountGroupAdminPanel() {
 export function AccountGroupModal({ group, copying, busy, error: submitError, onSubmit, onClose }: { group: UpstreamAccountGroup | null; copying?: boolean; busy: boolean; error?: string | null; onSubmit: (event: FormEvent<HTMLFormElement>) => void; onClose: () => void }) {
   const { t, i18n } = useTranslation();
   const [selectedTags, setSelectedTags] = useState<string[]>(group?.tags ?? []);
+  // The dialog loads the dictionary itself: it is also opened standalone (copy /
+  // edit), so it cannot rely on the list page having loaded the tags.
+  const [tagOptions, setTagOptions] = useState<AccountGroupTagOption[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    void upstreamService.accountGroupTags
+      .list()
+      .then((rows) => { if (!cancelled) setTagOptions(rows.map(tagOptionFromApi)); })
+      .catch(() => { if (!cancelled) setTagOptions([]); });
+    return () => { cancelled = true; };
+  }, []);
+
   // 模型黑白名单：创建/编辑/复制时可直接管理（结构 {vendorCode, models}，随主请求提交）
   const [modelBlacklist, setModelBlacklist] = useState<UpstreamAccountGroupModelListEntry[]>(() => group?.modelBlacklist ?? []);
   // 白名单是分组唯一的「允许清单」：原「支持范围」页签已并入这里。选择
@@ -316,21 +360,29 @@ export function AccountGroupModal({ group, copying, busy, error: submitError, on
   useEffect(() => {
     if (whitelistVendors.length === 0) return undefined;
     let cancelled = false;
-    void Promise.all(whitelistVendors.map(async (vendorCode) => {
-      const cacheKey = `${groupType}:${vendorCode}`;
-      if (cacheKey in suggestionsRef.current) return;
-      try {
-        const preview = await previewUpstreamAccountGroupInitialization({
-          vendorCodes: [vendorCode],
-          groupType: groupType as 'mixed' | 'llm' | 'image' | 'video' | 'audio' | 'music' | 'other',
-        });
-        const models = preview.models.find((entry) => entry.vendorCode === vendorCode)?.models ?? [];
-        suggestionsRef.current[cacheKey] = models;
-      } catch {
-        // 目录不可用时回退为自由输入，不把白名单卡死。
-        suggestionsRef.current[cacheKey] = null;
+    // Bounded concurrency: a group may list many vendors, and firing one preview
+    // per vendor at once turns into a request burst against the catalog.
+    const queue = [...whitelistVendors];
+    const worker = async () => {
+      for (;;) {
+        const vendorCode = queue.shift();
+        if (vendorCode === undefined || cancelled) return;
+        const cacheKey = `${groupType}:${vendorCode}`;
+        if (cacheKey in suggestionsRef.current) continue;
+        try {
+          const preview = await previewUpstreamAccountGroupInitialization({
+            vendorCodes: [vendorCode],
+            groupType: groupType as 'mixed' | 'llm' | 'image' | 'video' | 'audio' | 'music' | 'other',
+          });
+          const models = preview.models.find((entry) => entry.vendorCode === vendorCode)?.models ?? [];
+          suggestionsRef.current[cacheKey] = models;
+        } catch {
+          // 目录不可用时回退为自由输入，不把白名单卡死。
+          suggestionsRef.current[cacheKey] = null;
+        }
       }
-    })).then(() => {
+    };
+    void Promise.all(Array.from({ length: Math.min(3, whitelistVendors.length) }, worker)).then(() => {
       if (!cancelled) setModelSuggestions({ ...suggestionsRef.current });
     });
     return () => { cancelled = true; };
@@ -431,15 +483,12 @@ export function AccountGroupModal({ group, copying, busy, error: submitError, on
           <Field label={t('admin.upstream.common.fields.status')}><select name="status" className={selectClass} defaultValue={group?.status ?? 1}><option value="1">{t('common.status.active')}</option><option value="0">{t('common.status.disabled')}</option></select></Field>
           <div className="sm:col-span-2"><Field label={t('admin.upstream.accountGroup.form.tags')}>
             <input type="hidden" name="tags" value={JSON.stringify(selectedTags)} />
-            <div className="flex flex-wrap items-center gap-1.5">
-              {SUPPORTED_GROUP_TAGS.map((tag) => (
-                <button key={tag} type="button" className={`rounded-full transition ${selectedTags.includes(tag) ? 'ring-2 ring-lobster-500/60' : 'opacity-55 hover:opacity-100'}`} onClick={() => setSelectedTags((current) => current.includes(tag) ? current.filter((item) => item !== tag) : [...current, tag])}><TagBadge tag={tag} small /></button>
-              ))}
-              {selectedTags.length > 0 ? (
-                <button type="button" className="ml-1 text-xs font-medium text-lobster-600 hover:underline dark:text-lobster-400" onClick={() => setSelectedTags([])}>{t('common.actions.clear')}</button>
-              ) : null}
-            </div>
-            <p className="mt-1 text-[11px] text-slate-400">{t('admin.upstream.accountGroup.form.tagsCount', { count: selectedTags.length, max: SUPPORTED_GROUP_TAGS.length })}</p>
+            <TagMultiSelect
+              tags={tagOptions}
+              value={selectedTags}
+              onChange={setSelectedTags}
+              max={MAX_GROUP_TAGS}
+            />
           </Field></div>
           <div className="sm:col-span-2"><Field label={t('admin.upstream.common.fields.description')}><textarea name="description" className={textAreaClass} defaultValue={group?.description ?? ''} /></Field></div>
         </div>
@@ -477,6 +526,15 @@ export function AccountGroupModal({ group, copying, busy, error: submitError, on
             <input type="hidden" name="groupPrices" value={JSON.stringify(priceDrafts.map(groupPriceDraftToInput))} />
             <input type="hidden" name="groupPricesDirty" value={priceDirty ? '1' : '0'} />
             <input type="hidden" name="billingPolicy" value={JSON.stringify(billingPolicy)} />
+            <input
+              type="hidden"
+              name="billingSchedule"
+              value={JSON.stringify({
+                timeZone: billingPolicy.timeZone,
+                peakWindows: billingPolicy.peakWindows,
+                holidayDates: billingPolicy.holidayDates,
+              })}
+            />
             {submitError ? <InlineError message={submitError} /> : null}
             {accessTab === 'allowed' ? (
               <div role="tabpanel" className="grid gap-3.5">
@@ -560,7 +618,7 @@ function GroupModelScopeCell({ group }: { group: UpstreamAccountGroup }) {
   );
 }
 
-function GroupTagsModal({ group, onSaved, onClose }: { group: UpstreamAccountGroup; onSaved: (group: UpstreamAccountGroup) => void; onClose: () => void }) {
+function GroupTagsModal({ group, tags, onSaved, onClose }: { group: UpstreamAccountGroup; tags: AccountGroupTagOption[]; onSaved: (group: UpstreamAccountGroup) => void; onClose: () => void }) {
   const { t, i18n } = useTranslation();
   const [selectedTags, setSelectedTags] = useState<string[]>(group.tags ?? []);
   const [saving, setSaving] = useState(false);
@@ -593,28 +651,12 @@ function GroupTagsModal({ group, onSaved, onClose }: { group: UpstreamAccountGro
       <div className="grid gap-3">
         <InlineError message={error} />
         <p className="text-xs text-slate-500 dark:text-slate-400">{t('admin.upstream.accountGroup.tagsModal.hint')}</p>
-        <div className="flex flex-wrap items-center gap-1.5">
-          {SUPPORTED_GROUP_TAGS.map((tag) => {
-            const selected = selectedTags.includes(tag);
-            return (
-              <button
-                key={tag}
-                type="button"
-                aria-pressed={selected}
-                className={`rounded-full transition ${selected ? 'ring-2 ring-lobster-500/60' : 'opacity-55 hover:opacity-100'}`}
-                onClick={() => setSelectedTags((current) => current.includes(tag) ? current.filter((item) => item !== tag) : [...current, tag])}
-              >
-                <TagBadge tag={tag} small />
-              </button>
-            );
-          })}
-          {selectedTags.length > 0 ? (
-            <button type="button" className="ml-1 text-xs font-medium text-lobster-600 hover:underline dark:text-lobster-400" onClick={() => setSelectedTags([])}>
-              {t('common.actions.clear')}
-            </button>
-          ) : null}
-        </div>
-        <p className="text-[11px] text-slate-400">{t('admin.upstream.accountGroup.tagsModal.count', { count: selectedTags.length, max: SUPPORTED_GROUP_TAGS.length })}</p>
+        <TagMultiSelect
+          tags={tags}
+          value={selectedTags}
+          onChange={setSelectedTags}
+          max={MAX_GROUP_TAGS}
+        />
       </div>
     </Modal>
   );
@@ -715,7 +757,47 @@ function groupInput(form: FormData, t: TranslationFunction): AccountGroupInput {
     modelBlacklist: parseModelEntries(form, 'modelBlacklist'),
     modelWhitelist: parseModelEntries(form, 'modelWhitelist'),
     billingPolicy: parseBillingPolicy(form),
+    // 结构化时段：时区/窗口/节假日是受约束的列，与倍率（billingPolicy）分开提交。
+    // 两者同源，但只有这一份参与计费时刻判定，避免两份数据各存一半。
+    billingSchedule: parseBillingSchedule(form) ?? undefined,
   };
+}
+
+/**
+ * 从隐藏字段读取结构化时段。
+ *
+ * 未配置时区且没有窗口/节假日时返回 `null`（即“清空”），后端会把三列写回
+ * 默认值；这与“字段缺省 = 保持原值”的更新语义一致：本表单始终完整回显当前
+ * 策略，所以这里总能给出确定值。
+ */
+function parseBillingSchedule(form: FormData): CreateUpstreamAccountGroupRequest['billingSchedule'] | null {
+  const raw = String(form.get('billingSchedule') ?? '').trim();
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    const schedule = parsed as {
+      timeZone?: unknown;
+      peakWindows?: unknown;
+      holidayDates?: unknown;
+    };
+    const timeZone = typeof schedule.timeZone === 'string' ? schedule.timeZone.trim() : '';
+    const peakWindows = Array.isArray(schedule.peakWindows)
+      ? schedule.peakWindows.filter((window): window is NonNullable<CreateUpstreamAccountGroupRequest['billingSchedule']>['peakWindows'][number] =>
+        Boolean(window)
+        && typeof window === 'object'
+        && Array.isArray((window as { daysOfWeek?: unknown }).daysOfWeek)
+        && typeof (window as { startTime?: unknown }).startTime === 'string'
+        && typeof (window as { endTime?: unknown }).endTime === 'string')
+      : [];
+    const holidayDates = Array.isArray(schedule.holidayDates)
+      ? schedule.holidayDates.filter((date): date is string => typeof date === 'string')
+      : [];
+    if (!timeZone && peakWindows.length === 0 && holidayDates.length === 0) return null;
+    return { timeZone, peakWindows, holidayDates };
+  } catch {
+    return null;
+  }
 }
 
 /** 从白名单派生支持范围的 vendor 集合（去重、保序）。 */

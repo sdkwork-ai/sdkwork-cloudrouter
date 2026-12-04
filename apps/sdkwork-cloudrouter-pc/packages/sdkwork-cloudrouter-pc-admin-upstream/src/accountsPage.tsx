@@ -49,6 +49,8 @@ import {
   StatusBadge,
   TableState,
   TagBadge,
+  type AccountGroupTagOption,
+  tagOptionFromApi,
   TagFilter,
   UpstreamPageShell,
 } from './components';
@@ -145,6 +147,18 @@ export function AccountAdminPanel() {
   const [multiplierRange, setMultiplierRange] = useState<MultiplierRangeValue>(EMPTY_MULTIPLIER_RANGE);
   const [multiplierValue, setMultiplierValue] = useState('');
   const [tagFilter, setTagFilter] = useState<string[]>([]);
+  // 标签字典：分组名标签由服务端字典驱动（内置 + 自定义，带译文与颜色）。
+  const [tagOptions, setTagOptions] = useState<AccountGroupTagOption[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    void upstreamService.accountGroupTags
+      .list()
+      .then((rows) => { if (!cancelled) setTagOptions(rows.map(tagOptionFromApi)); })
+      .catch(() => { if (!cancelled) setTagOptions([]); });
+    return () => { cancelled = true; };
+  }, []);
+  const tagOptionByCode = useMemo(() => new Map(tagOptions.map((option) => [option.code, option])), [tagOptions]);
+  const selectableTags = useMemo(() => tagOptions.filter((option) => option.status === 1), [tagOptions]);
   const [groupSearchOpen, setGroupSearchOpen] = useState(false);
   const [filterPanelOpen, setFilterPanelOpen] = useState(false);
   const [groupQuery, setGroupQuery] = useState('');
@@ -492,7 +506,7 @@ export function AccountAdminPanel() {
                   <div className="fixed inset-0 z-40" onClick={() => setFilterPanelOpen(false)} />
                   <div className="absolute right-0 top-full z-50 mt-1 w-72 rounded-xl border border-slate-200 bg-white p-3 shadow-2xl dark:border-white/10 dark:bg-[#1a1a1a]">
                     <GroupTypeFilter value={typeFilter} onChange={changeTypeFilter} />
-                    <TagFilter value={tagFilter} onChange={setTagFilter} className="mt-3" />
+                    <TagFilter value={tagFilter} onChange={setTagFilter} tags={selectableTags} className="mt-3" />
                     <MultiplierValueFilter options={multiplierOptions} value={multiplierValue} onChange={changeMultiplierValue} className="mt-3" />
                     <MultiplierRangeFilter value={multiplierRange} onChange={changeMultiplierRange} className="mt-3" />
                   </div>
@@ -518,7 +532,7 @@ export function AccountAdminPanel() {
               <span className="min-w-0">
                 <span className="block truncate text-sm font-medium text-slate-800 dark:text-slate-200">{resolveGroupDisplayName(group, i18n.language)}</span>
                 <span className="block truncate font-mono text-xs text-slate-400">{group.groupCode}</span>
-                {group.tags && group.tags.length > 0 ? <span className="mt-0.5 flex flex-wrap gap-1">{group.tags.map((tag) => <TagBadge key={tag} tag={tag} small />)}</span> : null}
+                {group.tags && group.tags.length > 0 ? <span className="mt-0.5 flex flex-wrap gap-1">{group.tags.map((tag) => <TagBadge key={tag} code={tag} tag={tagOptionByCode.get(tag)} small />)}</span> : null}
                 <span className="block truncate font-mono text-xs text-slate-400">{t('admin.upstream.accountGroup.table.saleMultiplier')} ×{formatDecimalDisplay(group.saleMultiplier)}</span>
               </span>
               <span className="shrink-0 text-xs text-slate-400">{t('admin.upstream.account.groups.accountCount', { count: memberCounts[group.id] ?? 0 })}</span>

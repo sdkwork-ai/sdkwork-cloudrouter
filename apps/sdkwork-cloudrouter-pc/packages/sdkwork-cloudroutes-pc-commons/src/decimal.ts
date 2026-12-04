@@ -15,6 +15,13 @@ const DEFAULT_DECIMAL_DIGITS = 6;
 export const TOKEN_POINTS_SCALE = 6;
 
 /**
+ * Fixed fractional width for Token Bank point amounts in tabular display.
+ * Four digits keeps sub-cent compute costs readable (`0.0061`) while staying
+ * inside the 6-digit micro scale a point can actually carry.
+ */
+export const TOKEN_POINTS_DISPLAY_DIGITS = 4;
+
+/**
  * Discounted price for an admin package: `value * discountPercent / 100`,
  * computed with integer units so no floating-point rounding leaks into the
  * displayed price. An out-of-range discount falls back to no discount (100),
@@ -260,6 +267,35 @@ export function formatTokenBankPoints(
     locale,
     maximumFractionDigits,
     0,
+  );
+}
+
+/**
+ * Token Bank points with a fixed decimal width for tabular display.
+ *
+ * `formatTokenBankPoints` trims trailing zeros, so `"1000000"` micro renders as
+ * a bare `"1"`, which is fine for a KPI but wrong for a table column that must
+ * line up: the admin usage-record table renders the per-request compute cost,
+ * and a reader must see the fractional part even when it is zero. This helper
+ * keeps exactly four fractional digits (`"6140"` -> `"0.0061"`, `"433403"` ->
+ * `"0.4334"`, `"1000000"` -> `"1.0000"`).
+ *
+ * Rounding is half-up at the requested width and comes from the shared
+ * `formatLocalizedDecimalAmount`; the input is first widened from micro-points
+ * by the canonical `microToDecimalString`, so callers pass the raw wire value
+ * (integer micro-points) exactly like `formatTokenBankPoints`.
+ */
+export function formatTokenBankPointsFixed(
+  value: string | bigint,
+  locale: string,
+  fractionDigits = TOKEN_POINTS_DISPLAY_DIGITS,
+): string {
+  const normalized = normalizeDisplayDigits(fractionDigits);
+  return formatLocalizedDecimalAmount(
+    microPointsToDecimalString(value),
+    locale,
+    normalized,
+    normalized,
   );
 }
 

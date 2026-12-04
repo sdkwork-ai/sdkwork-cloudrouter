@@ -100,6 +100,7 @@ export type { ChainsPolicyUpdateResult } from './chains-policy-update-result';
 
 export type { CreateUpstreamAccountCredentialRequest } from './create-upstream-account-credential-request';
 export type { CreateUpstreamAccountGroupRequest } from './create-upstream-account-group-request';
+export type { CreateUpstreamAccountGroupTagRequest } from './create-upstream-account-group-tag-request';
 export type { CreateUpstreamAccountRequest } from './create-upstream-account-request';
 export type { CreateUpstreamSupplierRechargeOrderRequest } from './create-upstream-supplier-recharge-order-request';
 export type { CreateUpstreamSupplierRequest } from './create-upstream-supplier-request';
@@ -205,6 +206,7 @@ export type { TokenLimitRuleItem } from './token-limit-rule-item';
 export type { TokenLimitRulePage } from './token-limit-rule-page';
 export type { UpdatePaymentProviderRequest } from './update-payment-provider-request';
 export type { UpdateUpstreamAccountGroupRequest } from './update-upstream-account-group-request';
+export type { UpdateUpstreamAccountGroupTagRequest } from './update-upstream-account-group-tag-request';
 export type { UpdateUpstreamAccountRequest } from './update-upstream-account-request';
 export type { UpdateUpstreamSupplierRequest } from './update-upstream-supplier-request';
 export type { UpstreamAccount } from './upstream-account';
@@ -214,6 +216,8 @@ export type { UpstreamAccountCredentialListResponse } from './upstream-account-c
 export type { UpstreamAccountCredentialSecret } from './upstream-account-credential-secret';
 export type { UpstreamAccountCredentialSecretItemResponse } from './upstream-account-credential-secret-item-response';
 export type { UpstreamAccountGroup } from './upstream-account-group';
+export type { UpstreamAccountGroupBillingPeakWindow } from './upstream-account-group-billing-peak-window';
+export type { UpstreamAccountGroupBillingSchedule } from './upstream-account-group-billing-schedule';
 export type { UpstreamAccountGroupInitializationPreviewRequest } from './upstream-account-group-initialization-preview-request';
 export type { UpstreamAccountGroupInitializationPreviewResponse } from './upstream-account-group-initialization-preview-response';
 export type { UpstreamAccountGroupItemResponse } from './upstream-account-group-item-response';
@@ -234,6 +238,11 @@ export type { UpstreamAccountGroupResourcePriceInput } from './upstream-account-
 export type { UpstreamAccountGroupResourcePriceListResponse } from './upstream-account-group-resource-price-list-response';
 export type { UpstreamAccountGroupRouteExplanation } from './upstream-account-group-route-explanation';
 export type { UpstreamAccountGroupRouteExplanationResponse } from './upstream-account-group-route-explanation-response';
+export type { UpstreamAccountGroupTagListResponse } from './upstream-account-group-tag-list-response';
+export type { UpstreamAccountGroupTagResult } from './upstream-account-group-tag-result';
+export type { UpstreamAccountGroupTagsCreateResult } from './upstream-account-group-tags-create-result';
+
+export type { UpstreamAccountGroupTagsUpdateResult } from './upstream-account-group-tags-update-result';
 
 export type { UpstreamAccountItemResponse } from './upstream-account-item-response';
 export type { UpstreamAccountListResponse } from './upstream-account-list-response';

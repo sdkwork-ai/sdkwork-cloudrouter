@@ -3,6 +3,7 @@ mod account_group;
 mod account_group_member;
 mod account_group_price;
 mod account_group_resource;
+mod account_group_tag;
 mod account_resource;
 mod model_access;
 mod recharge;
@@ -22,13 +23,15 @@ use crate::ports::{
     AdminGroupResourcePriceInput, AdminGroupResourcePriceItem, AdminUpstreamAccountCredentialItem,
     AdminUpstreamAccountCredentialSecretItem, AdminUpstreamAccountGroupItem,
     AdminUpstreamAccountGroupMemberInput, AdminUpstreamAccountGroupMemberItem,
-    AdminUpstreamAccountItem, AdminUpstreamFuture, AdminUpstreamListQuery, AdminUpstreamPage,
+    AdminUpstreamAccountGroupTagItem, AdminUpstreamAccountItem, AdminUpstreamFuture,
+    AdminUpstreamListQuery, AdminUpstreamPage,
     AdminUpstreamRechargeBinding, AdminUpstreamResourceInput, AdminUpstreamResourceItem,
     AdminUpstreamStore, AdminUpstreamSubject, AdminUpstreamSupplierAuthMethodInput,
     AdminUpstreamSupplierAuthMethodItem, AdminUpstreamSupplierEndpointInput,
     AdminUpstreamSupplierEndpointItem, AdminUpstreamSupplierItem,
     CreateAdminUpstreamAccountCredentialCommand, SaveAdminUpstreamAccountCommand,
-    SaveAdminUpstreamAccountGroupCommand, SaveAdminUpstreamSupplierCommand,
+    SaveAdminUpstreamAccountGroupCommand, SaveAdminUpstreamAccountGroupTagCommand,
+    SaveAdminUpstreamSupplierCommand,
 };
 
 pub use verifier::PostgresAdminUpstreamAccountVerifier;
@@ -289,6 +292,52 @@ impl AdminUpstreamStore for PostgresAdminUpstreamStore {
         query: AdminUpstreamListQuery,
     ) -> AdminUpstreamFuture<'a, AdminUpstreamPage<AdminUpstreamAccountGroupItem>> {
         Box::pin(async move { account_group::list(&self.pool, query).await })
+    }
+
+    fn list_account_group_tags<'a>(
+        &'a self,
+        subject: AdminUpstreamSubject,
+        include_disabled: bool,
+    ) -> AdminUpstreamFuture<'a, Vec<AdminUpstreamAccountGroupTagItem>> {
+        Box::pin(async move {
+            account_group_tag::list(&self.pool, subject, include_disabled).await
+        })
+    }
+
+    fn save_account_group_tag<'a>(
+        &'a self,
+        command: SaveAdminUpstreamAccountGroupTagCommand,
+    ) -> AdminUpstreamFuture<'a, AdminUpstreamAccountGroupTagItem> {
+        Box::pin(async move { account_group_tag::save(&self.pool, command).await })
+    }
+
+    fn get_account_group_tag<'a>(
+        &'a self,
+        subject: AdminUpstreamSubject,
+        account_group_tag_id: i64,
+    ) -> AdminUpstreamFuture<'a, Option<AdminUpstreamAccountGroupTagItem>> {
+        Box::pin(async move {
+            account_group_tag::get(&self.pool, subject, account_group_tag_id).await
+        })
+    }
+
+    fn delete_account_group_tag<'a>(
+        &'a self,
+        subject: AdminUpstreamSubject,
+        account_group_tag_id: i64,
+        expected_version: i64,
+        requested_at: String,
+    ) -> AdminUpstreamFuture<'a, bool> {
+        Box::pin(async move {
+            account_group_tag::delete(
+                &self.pool,
+                subject,
+                account_group_tag_id,
+                expected_version,
+                requested_at,
+            )
+            .await
+        })
     }
 
     fn get_account_group<'a>(

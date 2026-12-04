@@ -1,9 +1,34 @@
 -- Generated from docs/schema-registry/sdkwork-cloudrouter.tables.yaml.
 -- Registry version: 0.5.0.
--- Registry SHA-256: f4b2c790b5b78f19fca0d3eddc0fb108045ef1349131c9da4623b6be820621ee.
+-- Registry SHA-256: e3f6d56a1633eaabc164ff07c40ae574813326a4d9aa5e2499d58feb9924b8e9.
 -- Dialect: postgres.
 -- Materialize: python -B -m tools.schema_compiler --dialect postgres --materialize.
 -- Do not edit by hand; update Schema Registry and regenerate.
+
+CREATE TABLE IF NOT EXISTS ai_account_group_tag (
+    id BIGINT NOT NULL PRIMARY KEY,
+    uuid VARCHAR(64) NOT NULL,
+    tenant_id BIGINT NOT NULL DEFAULT 0,
+    organization_id BIGINT NOT NULL DEFAULT 0,
+    data_scope INTEGER NOT NULL DEFAULT 0,
+    status INTEGER NOT NULL DEFAULT 1,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    version BIGINT NOT NULL DEFAULT 0,
+    deleted_at TIMESTAMPTZ,
+    deleted_by BIGINT,
+    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+    tag_code VARCHAR(64) NOT NULL,
+    label_i18n JSONB NOT NULL DEFAULT '{}'::jsonb,
+    color_token VARCHAR(32) NOT NULL DEFAULT 'slate',
+    sort_order INTEGER NOT NULL DEFAULT 100,
+    system BOOLEAN NOT NULL DEFAULT FALSE,
+    CONSTRAINT ck_ai_account_group_tag_tenant_scope CHECK (tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)),
+    CONSTRAINT ck_ai_account_group_tag_code CHECK (tag_code ~ '^[a-z][a-z0-9_]{0,63}$' AND sort_order >= 0)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_account_group_tag_code ON ai_account_group_tag (tenant_id, organization_id, tag_code) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_ai_account_group_tag_status ON ai_account_group_tag (tenant_id, organization_id, status, sort_order, id) WHERE deleted_at IS NULL;
 
 CREATE TABLE IF NOT EXISTS ai_chat_conversation (
     id BIGINT NOT NULL PRIMARY KEY,
@@ -1379,11 +1404,16 @@ CREATE TABLE IF NOT EXISTS ai_upstream_account_group (
     modalities JSONB NOT NULL DEFAULT '[]'::jsonb,
     tags JSONB NOT NULL DEFAULT '[]'::jsonb,
     is_default BOOLEAN NOT NULL DEFAULT FALSE,
+    billing_time_zone VARCHAR(64) NOT NULL DEFAULT '',
+    billing_peak_windows JSONB NOT NULL DEFAULT '[]'::jsonb,
+    billing_holiday_dates JSONB NOT NULL DEFAULT '[]'::jsonb,
     CONSTRAINT ck_ai_upstream_account_group_tenant_scope CHECK (tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)),
     CONSTRAINT ck_ai_upstream_account_group_type CHECK (group_type IN ('mixed', 'llm', 'image', 'video', 'audio', 'music', 'other')),
     CONSTRAINT ck_ai_upstream_account_group_routing_strategy CHECK (routing_strategy IN ('weighted', 'round_robin', 'least_latency', 'least_cost', 'quality_first', 'failover')),
     CONSTRAINT ck_ai_upstream_account_group_fallback_mode CHECK (fallback_mode IN ('none', 'sequential', 'same_supplier', 'cross_supplier')),
-    CONSTRAINT ck_ai_upstream_account_group_financial_values CHECK (sale_multiplier > 0 AND priority >= 0 AND (capacity_limit IS NULL OR capacity_limit >= 0))
+    CONSTRAINT ck_ai_upstream_account_group_financial_values CHECK (sale_multiplier > 0 AND priority >= 0 AND (capacity_limit IS NULL OR capacity_limit >= 0)),
+    CONSTRAINT ck_ai_upstream_account_group_billing_time_zone CHECK (billing_time_zone = '' OR (billing_time_zone ~ '^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)*$' AND CHAR_LENGTH(billing_time_zone) <= 64)),
+    CONSTRAINT ck_ai_upstream_account_group_billing_schedule_shape CHECK (JSONB_TYPEOF(billing_peak_windows) = 'array' AND JSONB_TYPEOF(billing_holiday_dates) = 'array')
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_upstream_account_group_uuid ON ai_upstream_account_group (uuid);
@@ -2089,6 +2119,9 @@ CREATE TABLE IF NOT EXISTS cloudrouter_group_resource_price (
     currency_code VARCHAR(10) NOT NULL,
     effective_from TIMESTAMPTZ NOT NULL,
     effective_to TIMESTAMPTZ,
+    billing_time_zone VARCHAR(64) NOT NULL DEFAULT '',
+    billing_peak_windows JSONB NOT NULL DEFAULT '[]'::jsonb,
+    billing_holiday_dates JSONB NOT NULL DEFAULT '[]'::jsonb,
     CONSTRAINT ck_cloudrouter_group_resource_price_tenant_scope CHECK (tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)),
     CONSTRAINT fk_cloudrouter_group_resource_price_group FOREIGN KEY (tenant_id, organization_id, account_group_id) REFERENCES ai_upstream_account_group (tenant_id, organization_id, id),
     CONSTRAINT ck_cloudrouter_group_resource_price_resource_type CHECK (resource_type IN ('model', 'image', 'video', 'api', 'audio', 'other')),
@@ -2096,7 +2129,9 @@ CREATE TABLE IF NOT EXISTS cloudrouter_group_resource_price (
     CONSTRAINT ck_cloudrouter_group_resource_price_payload CHECK ((price_mode = 'multiplier' AND multiplier > 0 AND markup_amount = 0 AND unit_price_override IS NULL) OR (price_mode = 'markup' AND multiplier = 1 AND markup_amount >= 0 AND unit_price_override IS NULL) OR (price_mode = 'unit_price' AND multiplier = 1 AND markup_amount = 0 AND unit_price_override > 0) OR (price_mode = 'free' AND multiplier = 1 AND markup_amount = 0 AND unit_price_override = 0)),
     CONSTRAINT ck_cloudrouter_group_resource_price_interval CHECK (effective_to IS NULL OR effective_to > effective_from),
     CONSTRAINT ck_cloudrouter_group_resource_price_currency CHECK (currency_code ~ '^[A-Z]{3}$'),
-    CONSTRAINT ck_cloudrouter_group_resource_price_target CHECK (BTRIM(catalog_key) <> '' AND BTRIM(operation_code) <> '' AND BTRIM(meter_code) <> '' AND BTRIM(region_code) <> '' AND BTRIM(account_group_code_snapshot) <> '')
+    CONSTRAINT ck_cloudrouter_group_resource_price_target CHECK (BTRIM(catalog_key) <> '' AND BTRIM(operation_code) <> '' AND BTRIM(meter_code) <> '' AND BTRIM(region_code) <> '' AND BTRIM(account_group_code_snapshot) <> ''),
+    CONSTRAINT ck_cloudrouter_group_resource_price_time_zone CHECK (billing_time_zone = '' OR (billing_time_zone ~ '^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)*$' AND CHAR_LENGTH(billing_time_zone) <= 64)),
+    CONSTRAINT ck_cloudrouter_group_resource_price_schedule_shape CHECK (JSONB_TYPEOF(billing_peak_windows) = 'array' AND JSONB_TYPEOF(billing_holiday_dates) = 'array')
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS uk_cloudrouter_group_resource_price_uuid ON cloudrouter_group_resource_price (uuid) WHERE deleted_at IS NULL;

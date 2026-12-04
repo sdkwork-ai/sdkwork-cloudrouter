@@ -240,6 +240,36 @@ class CloudRouterOpenApiGenerator:
             if isinstance(schema_name, str) and isinstance(schema, dict):
                 schemas.setdefault(schema_name, copy.deepcopy(schema))
 
+        # `schemaProperties` adds authored properties to a schema the manifest
+        # already generates. Operator-facing surfaces whose DTO carries a typed
+        # post-processing value (a peak/off-peak schedule, an i18n label map)
+        # need the field on the generated schema too; declaring it here keeps the
+        # authored contract in this file instead of hand-editing generated output.
+        property_additions = overrides.get("schemaProperties")
+        if property_additions is not None and not isinstance(property_additions, dict):
+            raise ValueError(
+                f"backend contract override schemaProperties must be an object: {override_path}"
+            )
+        for schema_name, properties in (property_additions or {}).items():
+            if not isinstance(schema_name, str) or not isinstance(properties, dict):
+                raise ValueError(f"invalid backend schemaProperties override in {override_path}")
+            target = schemas.get(schema_name)
+            if not isinstance(target, dict):
+                raise ValueError(
+                    f"backend schemaProperties override targets a missing schema: {schema_name}"
+                )
+            target_properties = target.setdefault("properties", {})
+            if not isinstance(target_properties, dict):
+                raise ValueError(
+                    f"backend schemaProperties override targets a schema without properties: {schema_name}"
+                )
+            for property_name, property_schema in properties.items():
+                if not isinstance(property_name, str) or not isinstance(property_schema, dict):
+                    raise ValueError(
+                        f"invalid property override {schema_name}.{property_name} in {override_path}"
+                    )
+                target_properties[property_name] = copy.deepcopy(property_schema)
+
         operation_overrides = overrides.get("operations")
         if not isinstance(operation_overrides, dict):
             raise ValueError(f"backend contract override operations must be an object: {override_path}")

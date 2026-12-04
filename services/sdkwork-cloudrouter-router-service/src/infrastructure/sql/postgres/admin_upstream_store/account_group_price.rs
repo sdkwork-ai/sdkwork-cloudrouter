@@ -6,6 +6,7 @@ use crate::domain::{DomainError, DomainResult};
 use crate::infrastructure::sql::runtime_id::next_cloud_runtime_id;
 use crate::ports::{
     AdminGroupResourcePriceInput, AdminGroupResourcePriceItem, AdminUpstreamSubject,
+    GroupBillingScheduleColumns,
 };
 
 /// Closed mode set, mirroring
@@ -31,6 +32,9 @@ pub(super) async fn list(
                currency_code,
                effective_from::text AS effective_from,
                effective_to::text AS effective_to,
+               billing_time_zone,
+               billing_peak_windows::text AS billing_peak_windows,
+               billing_holiday_dates::text AS billing_holiday_dates,
                status
         FROM cloudrouter_group_resource_price
         WHERE tenant_id = $1 AND organization_id = $2
@@ -122,14 +126,16 @@ pub(super) async fn replace(
                 account_group_id, account_group_code_snapshot, resource_type,
                 catalog_key, operation_code, meter_code, region_code, provider_code,
                 price_mode, multiplier, markup_amount, unit_price_override,
-                currency_code, effective_from, effective_to
+                currency_code, effective_from, effective_to,
+                billing_time_zone, billing_peak_windows, billing_holiday_dates
             ) VALUES (
                 $1, $2, $3, $4, 0, 1,
                 $5::timestamptz, $5::timestamptz, 0, '{}'::jsonb,
                 $6, $7, $8,
                 $9, $10, $11, $12, $13,
                 $14, $15::numeric, $16::numeric, $17::numeric,
-                $18, $19::timestamptz, $20::timestamptz
+                $18, $19::timestamptz, $20::timestamptz,
+                $21, $22::jsonb, $23::jsonb
             )
             ON CONFLICT (
                 tenant_id, organization_id, account_group_id,
@@ -145,6 +151,9 @@ pub(super) async fn replace(
                 currency_code = EXCLUDED.currency_code,
                 effective_from = EXCLUDED.effective_from,
                 effective_to = EXCLUDED.effective_to,
+                billing_time_zone = EXCLUDED.billing_time_zone,
+                billing_peak_windows = EXCLUDED.billing_peak_windows,
+                billing_holiday_dates = EXCLUDED.billing_holiday_dates,
                 status = 1,
                 updated_at = EXCLUDED.updated_at,
                 version = cloudrouter_group_resource_price.version + 1
@@ -170,6 +179,9 @@ pub(super) async fn replace(
         .bind(item.currency_code.trim())
         .bind(item.effective_from.trim())
         .bind(item.effective_to.as_deref().map(str::trim))
+        .bind(&item.billing_schedule.time_zone)
+        .bind(&item.billing_schedule.peak_windows)
+        .bind(&item.billing_schedule.holiday_dates)
         .execute(&mut *tx)
         .await
         .map_err(|error| store_error("failed to upsert account group resource price", error))?;
@@ -219,6 +231,9 @@ async fn list_in_transaction(
                currency_code,
                effective_from::text AS effective_from,
                effective_to::text AS effective_to,
+               billing_time_zone,
+               billing_peak_windows::text AS billing_peak_windows,
+               billing_holiday_dates::text AS billing_holiday_dates,
                status
         FROM cloudrouter_group_resource_price
         WHERE tenant_id = $1 AND organization_id = $2
@@ -294,6 +309,11 @@ fn map_row(row: &sqlx::postgres::PgRow) -> DomainResult<AdminGroupResourcePriceI
         currency_code: string_cell(row, "currency_code")?,
         effective_from: string_cell(row, "effective_from")?,
         effective_to: optional_string_cell(row, "effective_to")?,
+        billing_schedule: GroupBillingScheduleColumns {
+            time_zone: string_cell(row, "billing_time_zone")?,
+            peak_windows: string_cell(row, "billing_peak_windows")?,
+            holiday_dates: string_cell(row, "billing_holiday_dates")?,
+        },
         status: row
             .try_get("status")
             .map_err(|error| store_error("read price status", error))?,

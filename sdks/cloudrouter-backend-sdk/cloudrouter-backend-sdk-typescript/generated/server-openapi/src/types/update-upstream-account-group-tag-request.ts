@@ -1,0 +1,13 @@
+/** Update upstream account group tag request schema exposed by Cloud Router. */
+export interface UpdateUpstreamAccountGroupTagRequest {
+  /** Color token field on update upstream account group tag request. */
+  colorToken?: 'emerald' | 'orange' | 'indigo' | 'red' | 'sky' | 'amber' | 'teal' | 'blue' | 'slate' | 'purple' | null;
+  /** JSON object of locale to label. */
+  labelI18n?: {} | null;
+  /** Sort order field on update upstream account group tag request. */
+  sortOrder?: number | null;
+  /** Status field on update upstream account group tag request. */
+  status?: number | null;
+  /** Tag code field on update upstream account group tag request. */
+  tagCode?: string | null;
+}

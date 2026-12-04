@@ -231,6 +231,11 @@ pub struct AdminUpstreamResourceItem {
 /// `price_mode` is the closed set `multiplier | markup | unit_price | free`;
 /// only the payload of the selected mode is meaningful, mirroring the
 /// database payload constraint.
+///
+/// `billing_schedule` optionally overrides the group's peak/off-peak schedule
+/// for this row only, so one model can follow its vendor's regional peak hours
+/// while the rest of the group keeps the group default. An empty tuple
+/// (`time_zone` blank, both JSON lists `[]`) means "inherit the group default".
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AdminGroupResourcePriceItem {
     pub id: i64,
@@ -250,7 +255,25 @@ pub struct AdminGroupResourcePriceItem {
     pub currency_code: String,
     pub effective_from: String,
     pub effective_to: Option<String>,
+    pub billing_schedule: GroupBillingScheduleColumns,
     pub status: i32,
+}
+
+/// Persisted form of one peak/off-peak schedule, shared by the account-group
+/// default policy and the per-price override.
+///
+/// The three values map 1:1 onto the `billing_time_zone` /
+/// `billing_peak_windows` / `billing_holiday_dates` columns. They are already
+/// locale-free at this boundary: an IANA zone identifier, ISO weekdays, and
+/// `HH:mm:ss` wall-clock strings that `serde_json` can round-trip unchanged.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct GroupBillingScheduleColumns {
+    /// Canonical IANA zone; blank means "no schedule configured".
+    pub time_zone: String,
+    /// JSON array of peak windows; always a JSON array, never null.
+    pub peak_windows: String,
+    /// JSON array of `YYYY-MM-DD` holiday dates; always a JSON array.
+    pub holiday_dates: String,
 }
 
 /// A price definition supplied by the admin surface. `id` is absent for a new
@@ -271,6 +294,9 @@ pub struct AdminGroupResourcePriceInput {
     pub currency_code: String,
     pub effective_from: String,
     pub effective_to: Option<String>,
+    /// Per-row schedule override; `Default` (blank zone, empty lists) inherits
+    /// the group default.
+    pub billing_schedule: GroupBillingScheduleColumns,
 }
 
 pub struct AdminUpstreamResourceInput {
@@ -408,6 +434,46 @@ pub struct AdminUpstreamModelListEntry {
     pub models: Vec<String>,
 }
 
+/// One entry of the account-group tag dictionary (`ai_account_group_tag`).
+///
+/// `label_i18n` is the JSON object of translated labels (`{"zh-CN":"稳定"}`),
+/// mirroring how account groups already carry `group_name_i18n`: the console
+/// renders the active locale with a fallback chain instead of looking the code
+/// up in a frontend enum.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AdminUpstreamAccountGroupTagItem {
+    pub id: i64,
+    pub uuid: String,
+    pub tag_code: String,
+    /// Serialized JSON object of locale → label. Always a JSON object, never null.
+    pub label_i18n: String,
+    /// Colour token understood by the console (`emerald`, `orange`, …).
+    pub color_token: String,
+    pub sort_order: i32,
+    /// Built-in tags cannot be deleted, only disabled: historical group rows
+    /// still reference their codes.
+    pub system: bool,
+    pub status: i32,
+    pub version: i64,
+    pub updated_at: String,
+}
+
+/// Command that upserts one dictionary entry. `account_group_tag_id = None`
+/// creates; `Some` updates the existing row identified by that id.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SaveAdminUpstreamAccountGroupTagCommand {
+    pub subject: AdminUpstreamSubject,
+    pub account_group_tag_id: Option<i64>,
+    pub expected_version: Option<i64>,
+    pub uuid: String,
+    pub tag_code: String,
+    pub label_i18n: String,
+    pub color_token: String,
+    pub sort_order: i32,
+    pub status: i32,
+    pub requested_at: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AdminUpstreamAccountGroupItem {
     pub id: i64,
@@ -433,6 +499,10 @@ pub struct AdminUpstreamAccountGroupItem {
     pub model_whitelist: Vec<AdminUpstreamModelListEntry>,
     /// Peak/off-peak billing policy stored in group metadata (`metadata.billingPolicy`).
     pub billing_policy: Option<serde_json::Value>,
+    /// Structured, constrained peak/off-peak schedule (time zone, peak windows,
+    /// holiday dates). This is the authoritative copy; `billing_policy` remains
+    /// for `mode` and the peak/off-peak multipliers.
+    pub billing_schedule: GroupBillingScheduleColumns,
     /// Accounts currently bound to this group, counted the same way the member
     /// list counts them. Zero for a freshly created group.
     pub member_count: i64,
@@ -467,6 +537,8 @@ pub struct SaveAdminUpstreamAccountGroupCommand {
     pub model_whitelist: Vec<AdminUpstreamModelListEntry>,
     /// Peak/off-peak billing policy stored in group metadata (`metadata.billingPolicy`).
     pub billing_policy: Option<serde_json::Value>,
+    /// Validated schedule columns; `Default` clears any stored schedule.
+    pub billing_schedule: GroupBillingScheduleColumns,
     pub is_default: bool,
     pub status: i32,
     pub requested_at: String,
@@ -616,6 +688,43 @@ pub trait AdminUpstreamStore: Send + Sync {
         &'a self,
         query: AdminUpstreamListQuery,
     ) -> AdminUpstreamFuture<'a, AdminUpstreamPage<AdminUpstreamAccountGroupItem>>;
+
+    /// Lists the account-group tag dictionary of one subject scope.
+    ///
+    /// `include_disabled = false` returns only selectable entries (the picker);
+    /// `true` also returns disabled ones, which the console needs to render a
+    /// historical group whose tag has since been retired.
+    fn list_account_group_tags<'a>(
+        &'a self,
+        subject: AdminUpstreamSubject,
+        include_disabled: bool,
+    ) -> AdminUpstreamFuture<'a, Vec<AdminUpstreamAccountGroupTagItem>>;
+
+    /// Reads one dictionary entry by id.
+    ///
+    /// Update/delete preconditions need a single row; going through `list` and
+    /// filtering in the caller made every edit scan the whole dictionary.
+    fn get_account_group_tag<'a>(
+        &'a self,
+        subject: AdminUpstreamSubject,
+        account_group_tag_id: i64,
+    ) -> AdminUpstreamFuture<'a, Option<AdminUpstreamAccountGroupTagItem>>;
+
+    fn save_account_group_tag<'a>(
+        &'a self,
+        command: SaveAdminUpstreamAccountGroupTagCommand,
+    ) -> AdminUpstreamFuture<'a, AdminUpstreamAccountGroupTagItem>;
+
+    /// Removes a dictionary entry. Built-in (`system`) entries reject with a
+    /// domain error rather than silently succeeding, so a caller can tell the
+    /// difference between "deleted" and "must disable instead".
+    fn delete_account_group_tag<'a>(
+        &'a self,
+        subject: AdminUpstreamSubject,
+        account_group_tag_id: i64,
+        expected_version: i64,
+        requested_at: String,
+    ) -> AdminUpstreamFuture<'a, bool>;
     fn get_account_group<'a>(
         &'a self,
         subject: AdminUpstreamSubject,

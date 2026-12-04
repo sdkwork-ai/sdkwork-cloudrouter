@@ -1,7 +1,10 @@
+import type { UpstreamAccountGroupBillingSchedule } from './upstream-account-group-billing-schedule';
 import type { UpstreamAccountGroupModelListEntry } from './upstream-account-group-model-list-entry';
 
 /** Upstream account group schema exposed by Cloud Router. */
 export interface UpstreamAccountGroup {
+  /** Structured peak/off-peak schedule of the group: IANA time zone, weekly peak windows and holiday dates. Null when the group has no schedule configured. */
+  billingSchedule?: UpstreamAccountGroupBillingSchedule | null;
   /** Description field on upstream account group. */
   description: string | null;
   /** Environment field on upstream account group. */
@@ -41,7 +44,7 @@ export interface UpstreamAccountGroup {
   /** Vendor codes this group declares it serves, lowercase and deduplicated. Empty means the group is not vendor-constrained. */
   supportedVendors: string[];
   /** Tags field on upstream account group. */
-  tags: ('stable' | 'hot' | 'recommended' | 'promotion' | 'new' | 'premium' | 'high_value' | 'official' | 'beta' | 'limited')[];
+  tags: string[];
   /** Version field on upstream account group. */
   version: string;
 }

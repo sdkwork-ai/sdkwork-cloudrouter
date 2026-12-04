@@ -13,7 +13,8 @@ use sdkwork_cloudrouter_router_service::ports::{
     AdminUpstreamListQuery, AdminUpstreamResourceInput, AdminUpstreamStore, AdminUpstreamSubject,
     AdminUpstreamSupplierAuthMethodInput, AdminUpstreamSupplierEndpointInput,
     CreateAdminUpstreamAccountCredentialCommand, LlmProtocolCode, SaveAdminUpstreamAccountCommand,
-    SaveAdminUpstreamAccountGroupCommand, SaveAdminUpstreamSupplierCommand,
+    SaveAdminUpstreamAccountGroupCommand, SaveAdminUpstreamAccountGroupTagCommand,
+    SaveAdminUpstreamSupplierCommand,
 };
 use sqlx::postgres::PgPoolOptions;
 use sqlx::{PgPool, Row};
@@ -278,6 +279,11 @@ async fn postgres_upstream_store_enforces_scope_concurrency_and_secret_safety() 
             model_blacklist: Vec::new(),
             model_whitelist: Vec::new(),
             billing_policy: None,
+            billing_schedule: sdkwork_cloudrouter_router_service::ports::GroupBillingScheduleColumns {
+                time_zone: String::new(),
+                peak_windows: "[]".to_owned(),
+                holiday_dates: "[]".to_owned(),
+            },
             is_default: false,
             status: 1,
             requested_at: REQUESTED_AT.to_owned(),
@@ -906,6 +912,11 @@ async fn postgres_upstream_store_account_resources_scope_runtime_routes() {
             model_blacklist: Vec::new(),
             model_whitelist: Vec::new(),
             billing_policy: None,
+            billing_schedule: sdkwork_cloudrouter_router_service::ports::GroupBillingScheduleColumns {
+                time_zone: String::new(),
+                peak_windows: "[]".to_owned(),
+                holiday_dates: "[]".to_owned(),
+            },
             is_default: false,
             status: 1,
             requested_at: REQUESTED_AT.to_owned(),
@@ -1109,6 +1120,11 @@ async fn postgres_upstream_store_enforces_single_default_account_group() {
             model_blacklist: Vec::new(),
             model_whitelist: Vec::new(),
             billing_policy: None,
+            billing_schedule: sdkwork_cloudrouter_router_service::ports::GroupBillingScheduleColumns {
+                time_zone: String::new(),
+                peak_windows: "[]".to_owned(),
+                holiday_dates: "[]".to_owned(),
+            },
             is_default: false,
             status: 1,
             requested_at: REQUESTED_AT.to_owned(),
@@ -1144,6 +1160,11 @@ async fn postgres_upstream_store_enforces_single_default_account_group() {
             model_blacklist: Vec::new(),
             model_whitelist: Vec::new(),
             billing_policy: None,
+            billing_schedule: sdkwork_cloudrouter_router_service::ports::GroupBillingScheduleColumns {
+                time_zone: String::new(),
+                peak_windows: "[]".to_owned(),
+                holiday_dates: "[]".to_owned(),
+            },
             is_default: false,
             status: 1,
             requested_at: REQUESTED_AT.to_owned(),
@@ -1472,6 +1493,7 @@ async fn promote_default(
             model_blacklist: item.model_blacklist.clone(),
             model_whitelist: item.model_whitelist.clone(),
             billing_policy: item.billing_policy.clone(),
+            billing_schedule: item.billing_schedule.clone(),
             is_default,
             status: item.status,
             requested_at: REQUESTED_AT.to_owned(),
@@ -1709,3 +1731,144 @@ async fn seed_pricing_plan(pool: &PgPool) {
 fn quote_identifier(value: &str) -> String {
     format!("\"{}\"", value.replace('"', "\"\""))
 }
+
+/// Account-group tag dictionary: tenant isolation, code uniqueness under
+/// concurrency, and the disabled-entry filter.
+///
+/// These are the properties the application layer relies on but cannot enforce
+/// alone: the partial unique index is the only race-free authority for a code,
+/// and every read filters on `tenant_id + organization_id`.
+#[tokio::test]
+async fn postgres_account_group_tag_dictionary_enforces_scope_and_uniqueness() {
+    let Some(context) = PostgresTestContext::new("account_group_tag").await else {
+        return;
+    };
+    let codec = Arc::new(
+        RingAeadCredentialSecretCodec::new("0123456789abcdef0123456789abcdef")
+            .expect("credential codec"),
+    );
+    let store = PostgresAdminUpstreamStore::new(context.pool.clone(), codec);
+    let subject = upstream_subject(100001, 200001);
+    let other_tenant = upstream_subject(100002, 200001);
+
+    let created = store
+        .save_account_group_tag(SaveAdminUpstreamAccountGroupTagCommand {
+            subject: subject.clone(),
+            account_group_tag_id: None,
+            expected_version: None,
+            uuid: "test-tag-flash-sale".to_owned(),
+            tag_code: "flash_sale".to_owned(),
+            label_i18n: "{\"zh-CN\":\"限时秒杀\",\"en-US\":\"Flash sale\"}".to_owned(),
+            color_token: "red".to_owned(),
+            sort_order: 10,
+            status: 1,
+            requested_at: REQUESTED_AT.to_owned(),
+        })
+        .await
+        .expect("create custom tag");
+    assert_eq!("flash_sale", created.tag_code);
+    assert!(!created.system, "operator-created tags are not built-in");
+
+    // A second create with the same code must be a domain error, not a raw
+    // constraint failure: the index is the race-free authority.
+    let duplicate = store
+        .save_account_group_tag(SaveAdminUpstreamAccountGroupTagCommand {
+            subject: subject.clone(),
+            account_group_tag_id: None,
+            expected_version: None,
+            uuid: "test-tag-flash-sale-2".to_owned(),
+            tag_code: "flash_sale".to_owned(),
+            label_i18n: "{\"zh-CN\":\"重复\"}".to_owned(),
+            color_token: "red".to_owned(),
+            sort_order: 20,
+            status: 1,
+            requested_at: REQUESTED_AT.to_owned(),
+        })
+        .await
+        .expect_err("duplicate tag code rejected");
+    assert!(
+        duplicate.to_string().contains("already in use"),
+        "duplicate must explain the conflict, got: {duplicate}"
+    );
+
+    // The same code is free in another tenant: the index is per scope.
+    store
+        .save_account_group_tag(SaveAdminUpstreamAccountGroupTagCommand {
+            subject: other_tenant.clone(),
+            account_group_tag_id: None,
+            expected_version: None,
+            uuid: "test-tag-flash-sale-tenant-2".to_owned(),
+            tag_code: "flash_sale".to_owned(),
+            label_i18n: "{\"zh-CN\":\"另一租户的秒杀\"}".to_owned(),
+            color_token: "red".to_owned(),
+            sort_order: 10,
+            status: 1,
+            requested_at: REQUESTED_AT.to_owned(),
+        })
+        .await
+        .expect("same code in another tenant");
+
+    // Read scoping: each tenant only sees its own row.
+    let first = store
+        .list_account_group_tags(subject.clone(), true)
+        .await
+        .expect("list tags");
+    assert_eq!(1, first.len(), "tenant isolation on list");
+    let second = store
+        .list_account_group_tags(other_tenant.clone(), true)
+        .await
+        .expect("list other tenant tags");
+    assert_eq!(1, second.len());
+
+    // Disabled entries disappear from the default listing but stay resolvable
+    // with `include_disabled`, which is what a group still referencing them needs.
+    store
+        .save_account_group_tag(SaveAdminUpstreamAccountGroupTagCommand {
+            subject: subject.clone(),
+            account_group_tag_id: Some(created.id),
+            expected_version: Some(created.version),
+            uuid: created.uuid.clone(),
+            tag_code: "flash_sale".to_owned(),
+            label_i18n: created.label_i18n.clone(),
+            color_token: created.color_token.clone(),
+            sort_order: created.sort_order,
+            status: 0,
+            requested_at: REQUESTED_AT.to_owned(),
+        })
+        .await
+        .expect("disable tag");
+    assert!(
+        store
+            .list_account_group_tags(subject.clone(), false)
+            .await
+            .expect("list enabled tags")
+            .is_empty(),
+        "disabled tags are hidden from the picker"
+    );
+    assert_eq!(
+        1,
+        store
+            .list_account_group_tags(subject.clone(), true)
+            .await
+            .expect("list all tags")
+            .len(),
+        "disabled tags stay readable for label rendering"
+    );
+
+    // Single-row read used by the update path.
+    let loaded = store
+        .get_account_group_tag(subject.clone(), created.id)
+        .await
+        .expect("get tag")
+        .expect("tag exists");
+    assert_eq!(0, loaded.status);
+    assert!(
+        store
+            .get_account_group_tag(other_tenant, created.id)
+            .await
+            .expect("cross-tenant get")
+            .is_none(),
+        "a tag id from one tenant is invisible to another"
+    );
+}
+

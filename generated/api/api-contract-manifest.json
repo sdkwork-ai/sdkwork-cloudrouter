@@ -22267,22 +22267,10 @@
             },
             "tags": {
               "items": {
-                "enum": [
-                  "stable",
-                  "hot",
-                  "recommended",
-                  "promotion",
-                  "new",
-                  "premium",
-                  "high_value",
-                  "official",
-                  "beta",
-                  "limited"
-                ],
-                "maxLength": 16,
+                "maxLength": 64,
                 "type": "string"
               },
-              "maxItems": 5,
+              "maxItems": 20,
               "nullable": true,
               "type": "array"
             }
@@ -22321,6 +22309,180 @@
         "ai_upstream_account_group",
         "ops_audit_log",
         "ops_config_snapshot"
+      ]
+    },
+    {
+      "api_method": "POST",
+      "api_path": "/backend/v3/api/ai/upstream_account_group_tags",
+      "api_surface": "backend",
+      "file_targets": [],
+      "idempotency_required": false,
+      "if_match_required": false,
+      "key": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts#createUpstreamAccountGroupTag@/admin/upstream",
+      "kind": "create",
+      "module": "pc-admin-upstream",
+      "openapi_exposed": true,
+      "operation": "createUpstreamAccountGroupTag",
+      "operation_id": "upstreamAccountGroupTags.create",
+      "path_params": [],
+      "query_parameters": [],
+      "query_parameters_declared": false,
+      "read_sources": [
+        "ai_account_group_tag"
+      ],
+      "request_body_required": null,
+      "request_id_header": false,
+      "request_schema": {
+        "name": "CreateUpstreamAccountGroupTagRequest",
+        "schema": {
+          "additionalProperties": false,
+          "name": "CreateUpstreamAccountGroupTagRequest",
+          "properties": {
+            "colorToken": {
+              "enum": [
+                "emerald",
+                "orange",
+                "indigo",
+                "red",
+                "sky",
+                "amber",
+                "teal",
+                "blue",
+                "slate",
+                "purple"
+              ],
+              "maxLength": 32,
+              "nullable": true,
+              "type": "string"
+            },
+            "labelI18n": {
+              "description": "JSON object of locale to label, e.g. `{\"zh-CN\":\"限时秒杀\",\"en-US\":\"Flash sale\"}`.",
+              "type": "object"
+            },
+            "sortOrder": {
+              "format": "int32",
+              "minimum": 0,
+              "nullable": true,
+              "type": "integer"
+            },
+            "status": {
+              "format": "int32",
+              "nullable": true,
+              "type": "integer"
+            },
+            "tagCode": {
+              "description": "Stable code stored on the group (lowercase, `[a-z][a-z0-9_]{0,63}`).",
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "tagCode",
+            "labelI18n"
+          ],
+          "type": "object"
+        }
+      },
+      "response_schema": {
+        "name": "UpstreamAccountGroupTagResult",
+        "schema": {
+          "additionalProperties": false,
+          "name": "UpstreamAccountGroupTagResult",
+          "properties": {
+            "item": {
+              "additionalProperties": false,
+              "properties": {
+                "colorToken": {
+                  "enum": [
+                    "emerald",
+                    "orange",
+                    "indigo",
+                    "red",
+                    "sky",
+                    "amber",
+                    "teal",
+                    "blue",
+                    "slate",
+                    "purple"
+                  ],
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                "id": {
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                "labelI18n": {
+                  "description": "JSON object of locale to label.",
+                  "maxLength": 2048,
+                  "type": "string"
+                },
+                "sortOrder": {
+                  "format": "int32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "status": {
+                  "format": "int32",
+                  "type": "integer"
+                },
+                "system": {
+                  "description": "Built-in entries cannot be deleted",
+                  "type": "boolean"
+                },
+                "tagCode": {
+                  "description": "Stable code stored on the group rows.",
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                "uuid": {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                "version": {
+                  "format": "int64",
+                  "pattern": "^-?[0-9]+$",
+                  "type": "string",
+                  "x-sdkwork-int64-string": true,
+                  "x-sdkwork-rust-type": "i64"
+                }
+              },
+              "required": [
+                "id",
+                "uuid",
+                "tagCode",
+                "labelI18n",
+                "colorToken",
+                "sortOrder",
+                "system",
+                "status",
+                "version",
+                "updatedAt"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "item"
+          ],
+          "type": "object"
+        }
+      },
+      "route": "/admin/upstream",
+      "route_scope": "admin",
+      "sdk_api_prefix": "/backend/v3/api",
+      "sdk_client": "SdkworkBackendClient",
+      "sdk_domain": "intelligence",
+      "sdk_family": "cloudrouter-backend-sdk",
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
+      "tag": "ai",
+      "write_tables": [
+        "ai_account_group_tag"
       ]
     },
     {
@@ -22630,6 +22792,59 @@
         "ai_upstream_account_group",
         "ops_audit_log",
         "ops_config_snapshot"
+      ]
+    },
+    {
+      "api_method": "DELETE",
+      "api_path": "/backend/v3/api/ai/upstream_account_group_tags/{accountGroupTagId}",
+      "api_surface": "backend",
+      "file_targets": [],
+      "idempotency_required": false,
+      "if_match_required": true,
+      "key": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts#deleteUpstreamAccountGroupTag@/admin/upstream",
+      "kind": "delete",
+      "module": "pc-admin-upstream",
+      "openapi_exposed": true,
+      "operation": "deleteUpstreamAccountGroupTag",
+      "operation_id": "upstreamAccountGroupTags.delete",
+      "path_params": [
+        "accountGroupTagId"
+      ],
+      "query_parameters": [],
+      "query_parameters_declared": false,
+      "read_sources": [
+        "ai_account_group_tag"
+      ],
+      "request_body_required": null,
+      "request_id_header": false,
+      "response_schema": {
+        "name": "UpstreamAccountGroupTagDeleteResponse",
+        "schema": {
+          "additionalProperties": false,
+          "description": "A delete returns no body; the envelope carries the trace id only.",
+          "name": "UpstreamAccountGroupTagDeleteResponse",
+          "properties": {
+            "deleted": {
+              "description": "Always true when the row was removed.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "deleted"
+          ],
+          "type": "object"
+        }
+      },
+      "route": "/admin/upstream",
+      "route_scope": "admin",
+      "sdk_api_prefix": "/backend/v3/api",
+      "sdk_client": "SdkworkBackendClient",
+      "sdk_domain": "intelligence",
+      "sdk_family": "cloudrouter-backend-sdk",
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
+      "tag": "ai",
+      "write_tables": [
+        "ai_account_group_tag"
       ]
     },
     {
@@ -23833,6 +24048,143 @@
     },
     {
       "api_method": "GET",
+      "api_path": "/backend/v3/api/ai/upstream_account_group_tags",
+      "api_surface": "backend",
+      "file_targets": [],
+      "idempotency_required": false,
+      "if_match_required": false,
+      "key": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts#listUpstreamAccountGroupTags@/admin/upstream",
+      "kind": "read",
+      "module": "pc-admin-upstream",
+      "openapi_exposed": true,
+      "operation": "listUpstreamAccountGroupTags",
+      "operation_id": "upstreamAccountGroupTags.list",
+      "path_params": [],
+      "query_parameters": [
+        {
+          "description": "When true, disabled dictionary entries are returned too so a group still referencing a retired tag can render its label.",
+          "in": "query",
+          "name": "include_disabled",
+          "required": false,
+          "schema": {
+            "format": "boolean",
+            "type": "boolean"
+          }
+        }
+      ],
+      "query_parameters_declared": true,
+      "read_sources": [
+        "ai_account_group_tag"
+      ],
+      "request_body_required": null,
+      "request_id_header": false,
+      "response_schema": {
+        "name": "UpstreamAccountGroupTagListResponse",
+        "schema": {
+          "additionalProperties": false,
+          "name": "UpstreamAccountGroupTagListResponse",
+          "properties": {
+            "items": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "colorToken": {
+                    "enum": [
+                      "emerald",
+                      "orange",
+                      "indigo",
+                      "red",
+                      "sky",
+                      "amber",
+                      "teal",
+                      "blue",
+                      "slate",
+                      "purple"
+                    ],
+                    "maxLength": 32,
+                    "type": "string"
+                  },
+                  "id": {
+                    "maxLength": 32,
+                    "type": "string"
+                  },
+                  "labelI18n": {
+                    "description": "JSON object of locale to label.",
+                    "maxLength": 2048,
+                    "type": "string"
+                  },
+                  "sortOrder": {
+                    "format": "int32",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "status": {
+                    "format": "int32",
+                    "type": "integer"
+                  },
+                  "system": {
+                    "description": "Built-in entries cannot be deleted",
+                    "type": "boolean"
+                  },
+                  "tagCode": {
+                    "description": "Stable code stored on the group rows.",
+                    "maxLength": 64,
+                    "type": "string"
+                  },
+                  "updatedAt": {
+                    "maxLength": 64,
+                    "type": "string"
+                  },
+                  "uuid": {
+                    "maxLength": 64,
+                    "type": "string"
+                  },
+                  "version": {
+                    "format": "int64",
+                    "pattern": "^-?[0-9]+$",
+                    "type": "string",
+                    "x-sdkwork-int64-string": true,
+                    "x-sdkwork-rust-type": "i64"
+                  }
+                },
+                "required": [
+                  "id",
+                  "uuid",
+                  "tagCode",
+                  "labelI18n",
+                  "colorToken",
+                  "sortOrder",
+                  "system",
+                  "status",
+                  "version",
+                  "updatedAt"
+                ],
+                "type": "object"
+              }
+            },
+            "pageInfo": {
+              "$ref": "#/components/schemas/PageInfo"
+            }
+          },
+          "required": [
+            "items",
+            "pageInfo"
+          ],
+          "type": "object"
+        }
+      },
+      "route": "/admin/upstream",
+      "route_scope": "admin",
+      "sdk_api_prefix": "/backend/v3/api",
+      "sdk_client": "SdkworkBackendClient",
+      "sdk_domain": "intelligence",
+      "sdk_family": "cloudrouter-backend-sdk",
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
+      "tag": "ai",
+      "write_tables": []
+    },
+    {
+      "api_method": "GET",
       "api_path": "/backend/v3/api/ai/upstream_account_groups",
       "api_surface": "backend",
       "file_targets": [],
@@ -24091,19 +24443,7 @@
                   },
                   "tags": {
                     "items": {
-                      "enum": [
-                        "stable",
-                        "hot",
-                        "recommended",
-                        "promotion",
-                        "new",
-                        "premium",
-                        "high_value",
-                        "official",
-                        "beta",
-                        "limited"
-                      ],
-                      "maxLength": 16,
+                      "maxLength": 64,
                       "type": "string"
                     },
                     "type": "array"
@@ -25788,22 +26128,10 @@
             },
             "tags": {
               "items": {
-                "enum": [
-                  "stable",
-                  "hot",
-                  "recommended",
-                  "promotion",
-                  "new",
-                  "premium",
-                  "high_value",
-                  "official",
-                  "beta",
-                  "limited"
-                ],
-                "maxLength": 16,
+                "maxLength": 64,
                 "type": "string"
               },
-              "maxItems": 5,
+              "maxItems": 20,
               "nullable": true,
               "type": "array"
             }
@@ -26266,6 +26594,179 @@
         "ai_resource_group",
         "ops_audit_log",
         "ops_config_snapshot"
+      ]
+    },
+    {
+      "api_method": "PATCH",
+      "api_path": "/backend/v3/api/ai/upstream_account_group_tags/{accountGroupTagId}",
+      "api_surface": "backend",
+      "file_targets": [],
+      "idempotency_required": false,
+      "if_match_required": true,
+      "key": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts#updateUpstreamAccountGroupTag@/admin/upstream",
+      "kind": "update",
+      "module": "pc-admin-upstream",
+      "openapi_exposed": true,
+      "operation": "updateUpstreamAccountGroupTag",
+      "operation_id": "upstreamAccountGroupTags.update",
+      "path_params": [
+        "accountGroupTagId"
+      ],
+      "query_parameters": [],
+      "query_parameters_declared": false,
+      "read_sources": [
+        "ai_account_group_tag"
+      ],
+      "request_body_required": null,
+      "request_id_header": false,
+      "request_schema": {
+        "name": "UpdateUpstreamAccountGroupTagRequest",
+        "schema": {
+          "additionalProperties": false,
+          "name": "UpdateUpstreamAccountGroupTagRequest",
+          "properties": {
+            "colorToken": {
+              "enum": [
+                "emerald",
+                "orange",
+                "indigo",
+                "red",
+                "sky",
+                "amber",
+                "teal",
+                "blue",
+                "slate",
+                "purple"
+              ],
+              "maxLength": 32,
+              "nullable": true,
+              "type": "string"
+            },
+            "labelI18n": {
+              "description": "JSON object of locale to label.",
+              "nullable": true,
+              "type": "object"
+            },
+            "sortOrder": {
+              "format": "int32",
+              "minimum": 0,
+              "nullable": true,
+              "type": "integer"
+            },
+            "status": {
+              "format": "int32",
+              "nullable": true,
+              "type": "integer"
+            },
+            "tagCode": {
+              "description": "Only editable on custom entries; a built-in code is immutable.",
+              "maxLength": 64,
+              "nullable": true,
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "response_schema": {
+        "name": "UpstreamAccountGroupTagResult",
+        "schema": {
+          "additionalProperties": false,
+          "name": "UpstreamAccountGroupTagResult",
+          "properties": {
+            "item": {
+              "additionalProperties": false,
+              "properties": {
+                "colorToken": {
+                  "enum": [
+                    "emerald",
+                    "orange",
+                    "indigo",
+                    "red",
+                    "sky",
+                    "amber",
+                    "teal",
+                    "blue",
+                    "slate",
+                    "purple"
+                  ],
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                "id": {
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                "labelI18n": {
+                  "description": "JSON object of locale to label.",
+                  "maxLength": 2048,
+                  "type": "string"
+                },
+                "sortOrder": {
+                  "format": "int32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "status": {
+                  "format": "int32",
+                  "type": "integer"
+                },
+                "system": {
+                  "description": "Built-in entries cannot be deleted",
+                  "type": "boolean"
+                },
+                "tagCode": {
+                  "description": "Stable code stored on the group rows.",
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                "uuid": {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                "version": {
+                  "format": "int64",
+                  "pattern": "^-?[0-9]+$",
+                  "type": "string",
+                  "x-sdkwork-int64-string": true,
+                  "x-sdkwork-rust-type": "i64"
+                }
+              },
+              "required": [
+                "id",
+                "uuid",
+                "tagCode",
+                "labelI18n",
+                "colorToken",
+                "sortOrder",
+                "system",
+                "status",
+                "version",
+                "updatedAt"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "item"
+          ],
+          "type": "object"
+        }
+      },
+      "route": "/admin/upstream",
+      "route_scope": "admin",
+      "sdk_api_prefix": "/backend/v3/api",
+      "sdk_client": "SdkworkBackendClient",
+      "sdk_domain": "intelligence",
+      "sdk_family": "cloudrouter-backend-sdk",
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
+      "tag": "ai",
+      "write_tables": [
+        "ai_account_group_tag"
       ]
     },
     {
@@ -37614,19 +38115,7 @@
                   },
                   "tags": {
                     "items": {
-                      "enum": [
-                        "stable",
-                        "hot",
-                        "recommended",
-                        "promotion",
-                        "new",
-                        "premium",
-                        "high_value",
-                        "official",
-                        "beta",
-                        "limited"
-                      ],
-                      "maxLength": 16,
+                      "maxLength": 64,
                       "type": "string"
                     },
                     "type": "array"
@@ -38459,25 +38948,25 @@
   },
   "summary": {
     "api_method_counts": {
-      "DELETE": 23,
-      "GET": 132,
-      "PATCH": 22,
-      "POST": 64,
+      "DELETE": 24,
+      "GET": 133,
+      "PATCH": 23,
+      "POST": 65,
       "PUT": 16
     },
     "api_surface_counts": {
       "app": 83,
-      "backend": 174
+      "backend": 178
     },
-    "operation_count": 257,
+    "operation_count": 261,
     "route_scope_counts": {
-      "admin": 174,
+      "admin": 178,
       "console": 39,
       "public": 44
     },
     "sdk_client_counts": {
       "SdkworkAppClient": 83,
-      "SdkworkBackendClient": 174
+      "SdkworkBackendClient": 178
     }
   }
 }

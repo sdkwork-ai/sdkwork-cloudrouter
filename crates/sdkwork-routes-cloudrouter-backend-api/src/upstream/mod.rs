@@ -1,5 +1,6 @@
 mod account;
 mod account_group;
+mod account_group_billing_schedule;
 mod recharge;
 mod resource_catalog;
 mod shared;

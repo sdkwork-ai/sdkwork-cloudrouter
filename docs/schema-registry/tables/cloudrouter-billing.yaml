@@ -316,6 +316,9 @@ tables:
     currency_code: { type: string(10), constraints: NOT NULL }
     effective_from: { type: instant, constraints: NOT NULL }
     effective_to: instant
+    billing_time_zone: { type: string(64), constraints: "NOT NULL DEFAULT ''" }
+    billing_peak_windows: { type: json, constraints: "NOT NULL DEFAULT '[]'::jsonb" }
+    billing_holiday_dates: { type: json, constraints: "NOT NULL DEFAULT '[]'::jsonb" }
   unique_constraints:
   - { name: uk_cloudrouter_group_resource_price_uuid, columns: [uuid] }
   - { name: uk_cloudrouter_group_resource_price_scope_id, columns: [tenant_id, organization_id, id] }
@@ -331,6 +334,10 @@ tables:
   - { name: ck_cloudrouter_group_resource_price_currency, expression: "currency_code ~ '^[A-Z]{3}$'" }
   - name: ck_cloudrouter_group_resource_price_target
     expression: "BTRIM(catalog_key) <> '' AND BTRIM(operation_code) <> '' AND BTRIM(meter_code) <> '' AND BTRIM(region_code) <> '' AND BTRIM(account_group_code_snapshot) <> ''"
+  - name: ck_cloudrouter_group_resource_price_time_zone
+    expression: billing_time_zone = '' OR (billing_time_zone ~ '^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)*$' AND CHAR_LENGTH(billing_time_zone) <= 64)
+  - name: ck_cloudrouter_group_resource_price_schedule_shape
+    expression: JSONB_TYPEOF(billing_peak_windows) = 'array' AND JSONB_TYPEOF(billing_holiday_dates) = 'array'
   indexes:
   - { name: idx_cloudrouter_group_resource_price_resolve, columns: [tenant_id, organization_id, account_group_id, resource_type, catalog_key, meter_code, status, effective_from, id] }
   lifecycle: *billing_fact_lifecycle

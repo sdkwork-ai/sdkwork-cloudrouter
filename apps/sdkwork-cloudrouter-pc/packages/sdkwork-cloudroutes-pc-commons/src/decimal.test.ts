@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   computeDiscountedAmount,
+  formatTokenBankPointsFixed,
   pointsForConvertedCashAmount,
   pointsPerUnitRate,
 } from './decimal.ts';
@@ -81,4 +82,35 @@ test('pointsPerUnitRate derives the rate from ledger points over cost for legacy
 test('pointsPerUnitRate returns zero when no rate can be established', () => {
   assert.equal(pointsPerUnitRate('', '', '0'), '0');
   assert.equal(pointsPerUnitRate(undefined, undefined, undefined), '0');
+});
+
+// The admin usage-record table shows the per-request compute cost in points,
+// and the wire field is integer micro-points. Printing it raw showed a value
+// 1e6 times too large (`0.006140` was rendered as `0.00614` only by accident of
+// the divider); these cases pin the fixed four-decimal rendering.
+test('formatTokenBankPointsFixed divides micro-points and keeps four decimals', () => {
+  assert.equal(formatTokenBankPointsFixed('6140', 'en-US'), '0.0061');
+  assert.equal(formatTokenBankPointsFixed('433403', 'en-US'), '0.4334');
+  assert.equal(formatTokenBankPointsFixed('1000000', 'en-US'), '1.0000');
+});
+
+test('formatTokenBankPointsFixed keeps the fractional position for whole points', () => {
+  // The trimmed KPI formatter renders these as "0" and "123,456,789", losing
+  // the decimal point the column must always show.
+  assert.equal(formatTokenBankPointsFixed('0', 'en-US'), '0.0000');
+  assert.equal(formatTokenBankPointsFixed('123456789000000', 'en-US'), '123,456,789.0000');
+});
+
+test('formatTokenBankPointsFixed rounds half up at the fourth decimal', () => {
+  // 0.000045 points -> 0.0000 (below half of the last kept digit),
+  // 0.000055 points -> 0.0001, 1.234567 points -> 1.2346.
+  assert.equal(formatTokenBankPointsFixed('45', 'en-US'), '0.0000');
+  assert.equal(formatTokenBankPointsFixed('55', 'en-US'), '0.0001');
+  assert.equal(formatTokenBankPointsFixed('1234567', 'en-US'), '1.2346');
+});
+
+test('formatTokenBankPointsFixed honours the locale decimal separator', () => {
+  // de-DE uses "," as the decimal separator and "." for grouping.
+  assert.equal(formatTokenBankPointsFixed('433403', 'de-DE'), '0,4334');
+  assert.equal(formatTokenBankPointsFixed('123456789000000', 'de-DE'), '123.456.789,0000');
 });
