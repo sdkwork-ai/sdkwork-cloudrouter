@@ -373,7 +373,9 @@ function PaymentResourceAdmin({ activeSectionId }: { activeSectionId: PaymentRes
     return () => {
       cancelled = true;
     };
-  }, [i18n]);
+    // Language changes must refresh the localized reference names, and a
+    // successful mutation must refresh the newly created/edited keys.
+  }, [i18n.language, refreshKey]);
 
   const methodOptions = useMemo<readonly { value: string; label: string }[]>(
     () => [...methodById.entries()].map(([value, method]) => ({ value, label: method.methodKey })),

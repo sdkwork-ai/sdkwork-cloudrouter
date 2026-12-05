@@ -110,6 +110,21 @@ function parseOptionalPort(raw: string): number | null | undefined {
   return Number.isInteger(port) && port >= 1 && port <= 65535 ? port : undefined;
 }
 
+/**
+ * Mirrors the backend hostname rule: a bare host (no scheme, path, port or
+ * whitespace). Catching it here turns a 400 into an inline field error.
+ */
+function isValidHostname(value: string): boolean {
+  const hostname = value.trim();
+  if (!hostname || hostname.length > 255) {
+    return false;
+  }
+  if (hostname.includes('/') || hostname.includes(':') || /\s/u.test(hostname)) {
+    return false;
+  }
+  return /^[A-Za-z0-9.-]+$/u.test(hostname);
+}
+
 /** Hostname[:port] of the browser origin, for one-click quick configuration. */
 function currentBrowserHost(): { hostname: string; port: string; protocol: Protocol } | null {
   if (typeof window === 'undefined' || !window.location) {
@@ -296,6 +311,10 @@ export function PaymentDomainSettingsAdmin() {
       setH5Error(t('admin.commerce.payments.domainSettings.h5.hostnameRequired', 'Enter the H5 domain hostname (without scheme or path).'));
       return;
     }
+    if (!isValidHostname(hostname)) {
+      setH5Error(t('admin.commerce.payments.domainSettings.hostnameInvalid', 'Enter a bare hostname without scheme, path, port, or spaces.'));
+      return;
+    }
     const port = parseOptionalPort(h5Form.port);
     if (port === undefined) {
       setH5Error(t('admin.commerce.payments.domainSettings.portInvalid', 'Port must be an integer between 1 and 65535.'));
@@ -334,6 +353,10 @@ export function PaymentDomainSettingsAdmin() {
     const hostname = callbackForm.hostname.trim();
     if (!hostname) {
       setCallbackError(t('admin.commerce.payments.domainSettings.hostnameRequired', 'Enter the domain hostname (without scheme or path).'));
+      return;
+    }
+    if (!isValidHostname(hostname)) {
+      setCallbackError(t('admin.commerce.payments.domainSettings.hostnameInvalid', 'Enter a bare hostname without scheme, path, port, or spaces.'));
       return;
     }
     const port = parseOptionalPort(callbackForm.port);

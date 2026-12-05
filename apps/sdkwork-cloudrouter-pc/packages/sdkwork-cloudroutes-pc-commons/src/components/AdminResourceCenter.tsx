@@ -289,9 +289,10 @@ export function AdminResourceCenter<TSectionId extends string = string, TGroup e
     pageSize: normalizePageSize(activePagination?.initialPageSize),
   };
   const recordRowActions = activeSection.rowActions ?? [];
-  // 工具栏动作与汇总条看到的是「当前屏幕上的查询条件」：草稿态筛选 + 已提交的服务端搜索词。
+  // 工具栏动作与汇总条必须与列表本身使用同一份「已提交」条件：草稿态筛选会
+  // 让汇总/导出在防抖窗口内按列表尚未应用的条件计算，出现与列表不一致。
   const activeQuery: AdminResourceListQuery = {
-    filters: filterDrafts,
+    filters: filterState,
     ...(activeSection.searchMode === 'server' && serverSearch ? { search: serverSearch } : {}),
     page: activePageState.page,
     pageSize: activePageState.pageSize,
