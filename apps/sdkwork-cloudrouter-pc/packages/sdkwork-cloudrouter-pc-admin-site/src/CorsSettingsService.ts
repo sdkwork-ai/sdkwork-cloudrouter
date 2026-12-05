@@ -12,11 +12,9 @@ import type {
 /**
  * Platform CORS policy (`CORS_SPEC.md` §2 layer 3).
  *
- * `sdkwork-settings` owns this policy: it stores the document and exposes the
- * single management API. Edge hosts (the platform cloud gateway, the web
- * server, any standalone assembly host) enforce the stored row through the
- * framework `DynamicCorsPolicySource` SPI. This service only transports the
- * document; validation and persistence stay server-side.
+ * The server resolves the layered policy: the deployment floor (configuration),
+ * the platform defaults, and the current environment's override. This service
+ * only transports the document; merge and validation stay server-side.
  */
 export type CorsResolvedOrigin = {
   origin: string;
@@ -24,11 +22,21 @@ export type CorsResolvedOrigin = {
 };
 
 /**
+ * Which contract the connected backend answered with.
+ *
+ * - `layered`: the Cloud Router admin API (deployment floor + defaults + the
+ *   current environment's override).
+ * - `flat`: the platform gateway's legacy edge document (`framework_cors_policy`
+ *   row: one flat origin list for the deployment). Used while a deployment has
+ *   not yet rolled out the layered API; the page then edits exactly what that
+ *   edge enforces.
+ */
+/**
  * The stored-policy contract.
  *
- * There is exactly one shape, because there is exactly one storage authority.
- * The former layered/flat split described two backends implementing the same
- * endpoint and is gone.
+ * `sdkwork-settings` owns one CORS document per deployment, so the console has
+ * exactly one editing model. The former `layered`/`flat` split described two
+ * backend implementations of the same endpoint and is gone.
  */
 export type CorsSettingsMode = 'stored';
 
@@ -52,8 +60,12 @@ export type CorsSettings = {
 };
 
 export type CorsSettingsUpdate = {
+  mode?: CorsSettingsMode;
   environment?: string;
+  expectedVersion?: string;
   defaults: CorsLayerSettings;
+  environmentOverride?: CorsLayerSettings;
+  clearEnvironmentOverride?: boolean;
 };
 
 const ORIGIN_SOURCES: readonly CorsOriginSource[] = [
@@ -63,11 +75,11 @@ const ORIGIN_SOURCES: readonly CorsOriginSource[] = [
 ];
 
 /**
- * Settings backend client.
+ * Settings backend client used for the platform CORS policy.
  *
- * The policy belongs to `sdkwork-settings`, so this console calls that
- * application's backend SDK. Cloud Router neither implements the endpoint nor
- * declares it.
+ * The policy belongs to `sdkwork-settings`, so this console reads and writes it
+ * through that application's backend SDK. Cloud Router neither implements the
+ * endpoint nor declares it.
  */
 let settingsClient: ReturnType<typeof createSettingsBackendClient> | undefined;
 
@@ -85,8 +97,8 @@ function settingsBackendBaseUrl(): string {
   if (configured) {
     return configured.replace(/\/+$/, '');
   }
-  // Same-origin default: the console reaches every backend-api surface through
-  // the module gateway that fronts them.
+  // Same-origin default: the console reaches the settings authority through the
+  // module gateway that fronts every backend-api surface.
   return '/backend/v3/api';
 }
 
@@ -147,14 +159,13 @@ function parseOrigins(value: unknown): CorsResolvedOrigin[] {
 }
 
 /**
- * Presents the stored policy as the console's editing model.
+ * Parses the platform gateway's flat edge document.
  *
- * The stored document is one allowlist for the deployment, so it becomes the
- * defaults layer with no environment override and no floor breakdown; the edge
- * unions it with the static configuration floor at request time.
+ * The stored policy is a single flat allowlist per deployment. This service
+ * presents it as the defaults layer of the layered view, which is the shape the
+ * console edits; the edge merges it with its static configuration floor.
  */
-function parseStoredPolicy(value: unknown, environment: string): CorsSettings {
-  const policy = asRecord(value);
+function parseStoredPolicy(policy: ApiRecord, environment: string): CorsSettings {
   const allowedOrigins = stringArray(policy.allowedOrigins);
   const stored: CorsLayerSettings = {
     allowAllOrigins: policy.allowAllOrigins === true,
@@ -176,17 +187,14 @@ function parseStoredPolicy(value: unknown, environment: string): CorsSettings {
     deployment: { allowedOrigins: [] },
     defaults: stored,
     environmentOptions: [],
-    appliedAt:
-      typeof policy.updatedAt === 'string' && policy.updatedAt.length > 0
-        ? policy.updatedAt
-        : undefined,
+    appliedAt: typeof policy.updatedAt === 'string' ? policy.updatedAt : undefined,
   };
 }
 
 export async function fetchCorsSettings(environment?: string): Promise<CorsSettings> {
-  const result = await backendClient().settings.system.cors.settings.retrieve(
-    environment ? { environment } : undefined,
-  );
+  const result = await backendClient().settings.system.cors.settings.retrieve({
+    environment,
+  });
   ensureSdkworkApiSuccess(result, 'Unable to load the platform CORS policy');
   return parseStoredPolicy(readApiRecord(result), environment ?? 'production');
 }
@@ -197,10 +205,9 @@ export async function updateCorsSettings(input: CorsSettingsUpdate): Promise<Cor
     allowedOrigins: input.defaults.allowedOrigins,
     allowCredentials: input.defaults.allowCredentials !== false,
   };
-  const result = await backendClient().settings.system.cors.settings.update(
-    body,
-    input.environment ? { environment: input.environment } : undefined,
-  );
+  const result = await backendClient().settings.system.cors.settings.update(body, {
+    environment: input.environment,
+  });
   ensureSdkworkApiSuccess(result, 'Unable to save the platform CORS policy');
   return parseStoredPolicy(readApiRecord(result), input.environment ?? 'production');
 }

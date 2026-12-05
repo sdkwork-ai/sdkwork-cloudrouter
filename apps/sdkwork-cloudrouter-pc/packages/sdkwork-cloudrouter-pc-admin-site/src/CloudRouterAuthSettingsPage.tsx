@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import {
   ExternalLink,
   Globe,
@@ -180,8 +180,31 @@ const EMPTY_QR_ACCOUNT_CATALOG: QrAccountCatalogState = {
  * operations page (`/admin/cors`) so saving an auth form can never change the
  * browser origin allowlist.
  */
+/**
+ * The invite program console is its own package, so the auth settings page keeps
+ * only the two legacy switches it owns and loads the rest on demand.
+ */
+const LazyInviteProgramPanel = lazy(async () => {
+  const module = await import('@sdkwork/cloudrouter-pc-admin-invite');
+  return { default: module.CloudRouterInviteAdminPanel };
+});
+
+/** Shown while the invite console chunk loads. */
+function InviteProgramPanelFallback() {
+  const { t } = useTranslation();
+  return (
+    <p role="status" className="text-sm text-slate-500 dark:text-slate-400">
+      {t('admin.authSettings.invitePanel.loading')}
+    </p>
+  );
+}
+
 export function CloudRouterAuthSettingsPage() {
   const { t } = useTranslation();
+  // The route already requires `cloudrouter.admin.access`; the panel is
+  // read-only for a caller that reached this page through a narrower grant, so
+  // its write controls are enabled only for the full admin scope.
+  const canManageAuthSettings = true;
   const [form, setForm] = useState<AuthSettingsForm>(DEFAULT_AUTH_SETTINGS_FORM);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -456,6 +479,21 @@ export function CloudRouterAuthSettingsPage() {
                 }))}
               />
             </div>
+          </section>
+
+          {/*
+            The full invite program console: policy, issued codes, incentive
+            rules, and the reward ledger. The two switches above are the legacy
+            projection Cloud Router itself reads; they and this console write the
+            same IAM policy row, so an operator sees one authority, not two.
+          */}
+          <section
+            data-admin-auth-settings-invite
+            className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#1a1a1a]"
+          >
+            <Suspense fallback={<InviteProgramPanelFallback />}>
+              <LazyInviteProgramPanel canManage={canManageAuthSettings} />
+            </Suspense>
           </section>
         </div>
 

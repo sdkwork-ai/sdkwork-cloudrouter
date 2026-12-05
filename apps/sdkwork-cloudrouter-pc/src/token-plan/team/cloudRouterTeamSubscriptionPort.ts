@@ -412,4 +412,21 @@ export const cloudRouterTeamSubscriptionPort: SdkworkTeamSubscriptionPort = {
     await getCloudRouterIamRuntime().hydrateTokenManager();
     resetCloudRouterSdkClients();
   },
+
+  /**
+   * Sends a buyer with no organization into enterprise certification.
+   *
+   * An organization-billed subscription needs an organization, and an
+   * organization needs a certified company. This is the one seam between the
+   * membership-owned team surface and the IAM-owned certification flow: the
+   * surface asks, the host decides where the flow lives.
+   *
+   * The flow is a full page rather than a dialog, and it remembers where the
+   * buyer came from, so after approval they return to the token plan and finish
+   * the purchase they started.
+   */
+  startEnterpriseCertification(): void {
+    const returnTo = encodeURIComponent('/token-plan');
+    window.location.assign(`/console/enterprise-certification?returnTo=${returnTo}`);
+  },
 };

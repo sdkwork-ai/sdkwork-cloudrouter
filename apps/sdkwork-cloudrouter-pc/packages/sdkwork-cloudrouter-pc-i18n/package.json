@@ -20,6 +20,7 @@
   "dependencies": {
     "@sdkwork/cloudrouter-pc-admin-hardware": "workspace:*",
     "@sdkwork/cloudrouter-pc-admin-iam": "workspace:*",
+    "@sdkwork/cloudrouter-pc-admin-invite": "workspace:*",
     "@sdkwork/cloudrouter-pc-admin-pricing": "workspace:*",
     "@sdkwork/cloudrouter-pc-admin-rtc": "workspace:*",
     "@sdkwork/cloudrouter-pc-admin-upstream": "workspace:*",

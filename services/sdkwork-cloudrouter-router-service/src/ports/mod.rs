@@ -46,6 +46,7 @@ mod app_runtime_store;
 mod billing_subject_resolver;
 mod chat_completion_relay;
 mod chat_completion_stream_relay;
+mod cors_policy_store;
 mod dashboard_overview_read_store;
 mod data_center_store;
 mod embeddings_relay;
@@ -277,8 +278,7 @@ pub use app_routing_read_store::{
     AppRoutingApiKeyItem, AppRoutingApiKeyListPage, AppRoutingItems, AppRoutingListQuery,
     AppRoutingModelStats, AppRoutingReadFuture, AppRoutingReadStore, AppRoutingRequestTraceCursor,
     AppRoutingRequestTraceItem, AppRoutingRequestTraceListPage, AppRoutingSubject,
-    AppRoutingSupportedModelEntry, AppRoutingTraceQuery, AppRoutingUsageData,
-    AppRoutingUsageSnapshot,
+    AppRoutingTraceQuery, AppRoutingUsageData, AppRoutingUsageSnapshot,
 };
 pub use app_runtime_gateway_client::{
     AppRuntimeGatewayClient, AppRuntimeGatewayRequest, AppRuntimeGatewayResponse,
@@ -297,6 +297,10 @@ pub use chat_completion_relay::{
 pub(crate) use chat_completion_stream_relay::require_stream_usage;
 pub use chat_completion_stream_relay::{
     ChatCompletionStreamRelay, ChatCompletionStreamRelayFuture, ChatCompletionStreamRelayResponse,
+};
+pub use cors_policy_store::{
+    CorsPolicySnapshot, CorsPolicyStore, CorsPolicyStoreFuture, CorsPolicySubject,
+    SaveCorsPolicyCommand,
 };
 pub use dashboard_overview_read_store::{
     DashboardAnnouncement, DashboardChartPoint, DashboardConfigurationDomain,

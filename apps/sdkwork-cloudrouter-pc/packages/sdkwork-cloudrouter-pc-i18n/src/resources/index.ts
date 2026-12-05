@@ -35,6 +35,7 @@ import { logAdminI18n } from '@sdkwork/log-pc-admin-request-log/i18n';
 import { mergeI18nBundles, withoutMessagePrefixes } from './merge';
 import { adminAnalyticsRecordMessages } from './admin/analytics-record';
 import { adminAuthSettingsMessages } from './admin/auth-settings';
+import { cloudRouterInviteAdminMessages } from '@sdkwork/cloudrouter-pc-admin-invite/i18n';
 import { adminBusinessManagementMessages } from './admin/business-management';
 import { adminCacheMessages } from './admin/cache';
 import { adminCollectionsMessages } from './admin/collections';
@@ -114,6 +115,7 @@ export const resources = mergeI18nBundles([
   vmInstancesConsoleMessages,
   adminAnalyticsRecordMessages,
   adminAuthSettingsMessages,
+  cloudRouterInviteAdminMessages,
   adminBusinessManagementMessages,
   adminCacheMessages,
   adminCollectionsMessages,

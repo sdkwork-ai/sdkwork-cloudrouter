@@ -43,6 +43,12 @@
       "require": "./src/sdk-clients.ts",
       "default": "./src/sdk-clients.ts"
     },
+    "./enterprise-certification": {
+      "types": "./src/enterprise-certification-adapter.ts",
+      "import": "./src/enterprise-certification-adapter.ts",
+      "require": "./src/enterprise-certification-adapter.ts",
+      "default": "./src/enterprise-certification-adapter.ts"
+    },
     "./deploy-application-id": {
       "types": "./src/deploy-application-id.ts",
       "import": "./src/deploy-application-id.ts",
@@ -238,6 +244,7 @@
     "@sdkwork/iam-credential-entry": "workspace:*",
     "@sdkwork/iam-runtime": "workspace:*",
     "@sdkwork/iam-service": "workspace:*",
+    "@sdkwork/iam-enterprise-certification-core": "workspace:*",
     "@sdkwork/inventory-backend-sdk": "workspace:*",
     "@sdkwork/company-backend-sdk": "workspace:*",
     "@sdkwork/mcp-app-sdk": "workspace:*",

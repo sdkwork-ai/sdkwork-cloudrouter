@@ -5,6 +5,7 @@ mod admin_auth_settings;
 mod admin_cache;
 mod admin_chain_policy;
 mod admin_collection;
+mod admin_cors_settings;
 mod admin_dashboard;
 mod admin_data_center;
 mod admin_finance;
@@ -15,7 +16,6 @@ mod admin_model_rate_limit;
 mod admin_module_entry;
 mod admin_monitor;
 mod admin_pricing;
-mod admin_read_response_cache;
 mod admin_record;
 mod admin_referral;
 mod admin_route_explain;
@@ -72,6 +72,7 @@ pub use admin_auth_settings::admin_auth_settings_router_with_store;
 pub use admin_cache::admin_cache_router_with_manager;
 pub use admin_chain_policy::admin_chain_policy_router_with_store;
 pub use admin_collection::admin_collection_router_with_store;
+pub use admin_cors_settings::admin_cors_settings_router_with_store;
 pub use admin_dashboard::admin_dashboard_router_with_read_store;
 pub use admin_data_center::admin_data_center_router_with_store;
 pub use admin_finance::admin_finance_router_with_store;
@@ -82,11 +83,6 @@ pub use admin_model_rate_limit::admin_model_rate_limit_router_with_store;
 pub use admin_module_entry::admin_module_entry_router_with_store;
 pub use admin_monitor::admin_monitor_router_with_read_store;
 pub use admin_pricing::admin_pricing_router_with_store;
-pub use admin_read_response_cache::{
-    admin_read_response_cache_middleware, AdminReadResponseCache, AdminReadResponseCacheConfig,
-    AdminReadResponseCacheSnapshot, ADMIN_READ_RESPONSE_CACHE_MAX_ENTRIES_ENV,
-    ADMIN_READ_RESPONSE_CACHE_TTL_ENV,
-};
 pub use admin_record::admin_record_router_with_store;
 pub use admin_referral::admin_referral_router_with_store;
 pub use admin_route_explain::admin_route_explain_router;

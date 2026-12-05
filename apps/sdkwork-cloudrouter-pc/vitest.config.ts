@@ -19,6 +19,7 @@ export default defineConfig({
       'packages/sdkwork-cloudroutes-pc-commons/src/file-upload/upload-declaration.test.ts',
       'packages/sdkwork-cloudroutes-pc-commons/src/drive-media.test.ts',
       'packages/sdkwork-cloudrouter-pc-admin-billing/tests/**/*.test.ts',
+      'packages/sdkwork-cloudrouter-pc-admin-invite/tests/**/*.test.ts',
     ],
   },
 });

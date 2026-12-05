@@ -1,0 +1,101 @@
+/**
+ * Invite program administration copy (en-US).
+ *
+ * Keys mirror `zh-CN/iam/admin/invite.ts` exactly; the host catalog merge enforces
+ * parity between the two locale fragments.
+ */
+export const en = {
+  'admin.invitePolicy.title': 'Invite codes and rewards',
+  'admin.invitePolicy.description':
+    'Turn on invite-only registration, manage issued invite codes, and configure the incentives an accepted invitation earns. With the master switch off, no code is required, issued, or rewarded.',
+  'admin.invitePolicy.loading': 'Loading invite settings…',
+  'admin.invitePolicy.tabs.policy': 'Policy',
+  'admin.invitePolicy.tabs.codes': 'Invite codes',
+  'admin.invitePolicy.tabs.rules': 'Reward rules',
+  'admin.invitePolicy.tabs.grants': 'Reward grants',
+  'admin.invitePolicy.fields.enable': 'Enable invitations',
+  'admin.invitePolicy.fields.registerRequired': 'Require an invite code to register',
+  'admin.invitePolicy.fields.loginRequired': 'Require an invitation to log in',
+  'admin.invitePolicy.fields.oauthSignupRequired': 'Require an invite code for provider sign-up',
+  'admin.invitePolicy.fields.rejectInvalidSuppliedCode': 'Reject a supplied invalid invite code',
+  'admin.invitePolicy.fields.selfServiceCodes': 'Let users create their own invite codes',
+  'admin.invitePolicy.fields.bindInvitee': 'Record the invitation relation on acceptance',
+  'admin.invitePolicy.fields.rewardsEnabled': 'Enable invitation rewards',
+  'admin.invitePolicy.fields.maxActiveCodesPerUser': 'Active codes per user (0 = unlimited)',
+  'admin.invitePolicy.fields.defaultCodeMaxUses': 'Default uses per personal code (0 = unlimited)',
+  'admin.invitePolicy.hints.enable':
+    'Master switch. When off, neither registration nor login asks for an invite code.',
+  'admin.invitePolicy.hints.registerRequired':
+    'A registration without a valid invite code is rejected outright.',
+  'admin.invitePolicy.hints.loginRequired':
+    'An account that was never bound to an inviter cannot log in; bound accounts are unaffected. Make sure codes are available first, or every new account is locked out.',
+  'admin.invitePolicy.hints.oauthSignupRequired':
+    'A first sign-up through a provider also requires an invite code.',
+  'admin.invitePolicy.hints.rejectInvalidSuppliedCode':
+    'Even where a code is not required, a supplied but invalid code is rejected so a typo is never silently ignored.',
+  'admin.invitePolicy.hints.selfServiceCodes':
+    'Users can mint their own invite code in the invite centre.',
+  'admin.invitePolicy.hints.bindInvitee':
+    'When off, no relation is recorded, so no reward can be granted either.',
+  'admin.invitePolicy.hints.rewardsEnabled':
+    'When off, the relation is still recorded but no grant row is created.',
+  'admin.invitePolicy.hints.maxActiveCodesPerUser': 'Caps code farming. 0 means unlimited.',
+  'admin.invitePolicy.hints.defaultCodeMaxUses':
+    'The usage ceiling a new personal code starts with. 0 means unlimited.',
+  'admin.invitePolicy.actions.save': 'Save policy',
+  'admin.invitePolicy.messages.saved': 'Invite policy saved',
+  'admin.invitePolicy.messages.codeIssued': 'Invite code issued',
+  'admin.invitePolicy.codes.filter': 'Filter by code, user, or label',
+  'admin.invitePolicy.codes.ownerUserId': 'Owner user id',
+  'admin.invitePolicy.codes.issue': 'Issue invite code',
+  'admin.invitePolicy.codes.code': 'Code',
+  'admin.invitePolicy.codes.owner': 'Owner',
+  'admin.invitePolicy.codes.status': 'Status',
+  'admin.invitePolicy.codes.usage': 'Used / limit',
+  'admin.invitePolicy.codes.unlimited': 'Unlimited',
+  'admin.invitePolicy.codes.actions': 'Actions',
+  'admin.invitePolicy.codeStatus.active': 'Active',
+  'admin.invitePolicy.codeStatus.disabled': 'Disabled',
+  'admin.invitePolicy.codeStatus.revoked': 'Revoked',
+  'admin.invitePolicy.codeActions.disable': 'Disable',
+  'admin.invitePolicy.codeActions.enable': 'Enable',
+  'admin.invitePolicy.codeActions.revoke': 'Revoke',
+  'admin.invitePolicy.rules.description':
+    'Reward rules decide what an accepted invitation earns and for whom. IAM executes them through its reward SPI, so a product can add its own incentive by registering a dispatcher.',
+  'admin.invitePolicy.rules.create': 'Create a draft rule',
+  'admin.invitePolicy.rules.name': 'Rule',
+  'admin.invitePolicy.rules.reward': 'Reward',
+  'admin.invitePolicy.rules.target': 'Granted to',
+  'admin.invitePolicy.rules.trigger': 'Trigger',
+  'admin.invitePolicy.rules.status': 'Status',
+  'admin.invitePolicy.rules.actions': 'Actions',
+  'admin.invitePolicy.rules.starterName': 'Sign-up incentive',
+  'admin.invitePolicy.rules.supportedTargets': 'Granted to',
+  'admin.invitePolicy.rules.supportedTriggers': 'Triggers',
+  'admin.invitePolicy.ruleActions.activate': 'Activate',
+  'admin.invitePolicy.ruleActions.disable': 'Disable',
+  'admin.invitePolicy.ruleActions.delete': 'Delete',
+  'admin.invitePolicy.ruleStatus.active': 'Active',
+  'admin.invitePolicy.ruleStatus.disabled': 'Disabled',
+  'admin.invitePolicy.ruleStatus.draft': 'Draft',
+  'admin.invitePolicy.targets.inviter': 'Inviter',
+  'admin.invitePolicy.targets.invitee': 'Invitee',
+  'admin.invitePolicy.targets.both': 'Both',
+  'admin.invitePolicy.triggers.registration': 'On registration',
+  'admin.invitePolicy.triggers.verification': 'On verification',
+  'admin.invitePolicy.triggers.first_order': 'On first order',
+  'admin.invitePolicy.triggers.usage_milestone': 'On usage milestone',
+  'admin.invitePolicy.grants.beneficiary': 'Beneficiary',
+  'admin.invitePolicy.grants.reward': 'Reward',
+  'admin.invitePolicy.grants.status': 'Status',
+  'admin.invitePolicy.grants.attempts': 'Attempts',
+  'admin.invitePolicy.grants.actions': 'Actions',
+  'admin.invitePolicy.grantActions.hold': 'Hold',
+  'admin.invitePolicy.grantActions.reverse': 'Reverse',
+  'admin.invitePolicy.grantStatus.pending': 'Pending',
+  'admin.invitePolicy.grantStatus.processing': 'Processing',
+  'admin.invitePolicy.grantStatus.settled': 'Settled',
+  'admin.invitePolicy.grantStatus.held': 'On hold',
+  'admin.invitePolicy.grantStatus.failed': 'Failed',
+  'admin.invitePolicy.grantStatus.reversed': 'Reversed',
+} as const;

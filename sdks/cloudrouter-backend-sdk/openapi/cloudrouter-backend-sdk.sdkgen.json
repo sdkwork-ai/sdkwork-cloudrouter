@@ -885,6 +885,261 @@
         },
         "type": "object"
       },
+      "AdminCorsSettingsResponse": {
+        "additionalProperties": false,
+        "description": "Platform CORS policy document and its layered effective view.",
+        "properties": {
+          "appliedAt": {
+            "description": "Timestamp of the applied document snapshot.",
+            "type": "string"
+          },
+          "cacheTtlSeconds": {
+            "description": "Per-process cache window before a saved change is re-read.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "defaults": {
+            "additionalProperties": false,
+            "description": "Console-managed defaults applied to every environment.",
+            "properties": {
+              "allowAllOrigins": {
+                "description": "Allow all origins field on admin cors settings response.",
+                "type": "boolean"
+              },
+              "allowCredentials": {
+                "description": "Allow credentials field on admin cors settings response.",
+                "type": "boolean"
+              },
+              "allowedOrigins": {
+                "description": "Allowed origins field on admin cors settings response.",
+                "items": {
+                  "description": "Defaults field on admin cors settings response.",
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "allowedOrigins"
+            ],
+            "type": "object"
+          },
+          "deployment": {
+            "additionalProperties": false,
+            "description": "Read-only deployment floor merged from configuration.",
+            "properties": {
+              "allowAllOrigins": {
+                "description": "Allow all origins field on admin cors settings response.",
+                "type": "boolean"
+              },
+              "allowCredentials": {
+                "description": "Allow credentials field on admin cors settings response.",
+                "type": "boolean"
+              },
+              "allowedOrigins": {
+                "description": "Allowed origins field on admin cors settings response.",
+                "items": {
+                  "description": "Deployment field on admin cors settings response.",
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "allowedOrigins"
+            ],
+            "type": "object"
+          },
+          "effective": {
+            "additionalProperties": false,
+            "description": "Merged policy applied by the edge right now.",
+            "properties": {
+              "allowAllOrigins": {
+                "description": "Allow all origins field on admin cors settings response.",
+                "type": "boolean"
+              },
+              "allowCredentials": {
+                "description": "Allow credentials field on admin cors settings response.",
+                "type": "boolean"
+              },
+              "allowedOrigins": {
+                "description": "Allowed origins field on admin cors settings response.",
+                "items": {
+                  "description": "Effective field on admin cors settings response.",
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "allowAllOrigins",
+              "allowCredentials",
+              "allowedOrigins"
+            ],
+            "type": "object"
+          },
+          "environment": {
+            "description": "Lifecycle environment the effective policy resolves for.",
+            "type": "string"
+          },
+          "environmentOptions": {
+            "description": "Lifecycle environments the console can target.",
+            "items": {
+              "description": "Environment options field on admin cors settings response.",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "environmentOverride": {
+            "additionalProperties": false,
+            "description": "Override of the selected environment, when one is declared.",
+            "properties": {
+              "allowAllOrigins": {
+                "description": "Allow all origins field on admin cors settings response.",
+                "type": "boolean"
+              },
+              "allowCredentials": {
+                "description": "Allow credentials field on admin cors settings response.",
+                "type": "boolean"
+              },
+              "allowedOrigins": {
+                "description": "Allowed origins field on admin cors settings response.",
+                "items": {
+                  "description": "Environment override field on admin cors settings response.",
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "allowedOrigins"
+            ],
+            "type": "object"
+          },
+          "origins": {
+            "description": "Effective origins with the layer each one came from.",
+            "items": {
+              "additionalProperties": false,
+              "description": "Origins field on admin cors settings response.",
+              "properties": {
+                "origin": {
+                  "description": "Origin field on admin cors settings response.",
+                  "type": "string"
+                },
+                "source": {
+                  "description": "Layer that contributed the origin.",
+                  "enum": [
+                    "deployment",
+                    "policyDefault",
+                    "environment"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "origin",
+                "source"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "productionLike": {
+            "description": "Whether the environment applies the production CORS posture.",
+            "type": "boolean"
+          },
+          "version": {
+            "description": "Document version (change signal); int64 serialized as a decimal string.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "productionLike",
+          "version",
+          "cacheTtlSeconds",
+          "effective",
+          "origins",
+          "deployment",
+          "defaults",
+          "environmentOptions"
+        ],
+        "type": "object"
+      },
+      "AdminCorsSettingsUpdateRequest": {
+        "additionalProperties": false,
+        "description": "Replaces the defaults and the selected environment override.",
+        "properties": {
+          "clearEnvironmentOverride": {
+            "description": "Removes the selected environment override (inherits the defaults).",
+            "type": "boolean"
+          },
+          "defaults": {
+            "additionalProperties": false,
+            "description": "Defaults applied to every environment; omitted flags inherit the deployment posture.",
+            "properties": {
+              "allowAllOrigins": {
+                "description": "Allow all origins field on admin cors settings update request.",
+                "type": "boolean"
+              },
+              "allowCredentials": {
+                "description": "Allow credentials field on admin cors settings update request.",
+                "type": "boolean"
+              },
+              "allowedOrigins": {
+                "description": "Allowed origins field on admin cors settings update request.",
+                "items": {
+                  "description": "Defaults field on admin cors settings update request.",
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "allowedOrigins"
+            ],
+            "type": "object"
+          },
+          "environment": {
+            "description": "Environment override to edit; defaults to the running environment.",
+            "type": "string"
+          },
+          "environmentOverride": {
+            "additionalProperties": false,
+            "description": "Override of the selected environment; omitted flags inherit the defaults.",
+            "properties": {
+              "allowAllOrigins": {
+                "description": "Allow all origins field on admin cors settings update request.",
+                "type": "boolean"
+              },
+              "allowCredentials": {
+                "description": "Allow credentials field on admin cors settings update request.",
+                "type": "boolean"
+              },
+              "allowedOrigins": {
+                "description": "Allowed origins field on admin cors settings update request.",
+                "items": {
+                  "description": "Environment override field on admin cors settings update request.",
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "allowedOrigins"
+            ],
+            "type": "object"
+          },
+          "expectedVersion": {
+            "description": "Optimistic-concurrency guard; a stale value is rejected with 409.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "defaults"
+        ],
+        "type": "object"
+      },
       "AdminDashboardOverview": {
         "additionalProperties": false,
         "description": "Admin dashboard overview schema exposed by Cloud Router.",
@@ -6998,6 +7253,60 @@
         "description": "Collections update result schema exposed by Cloud Router.",
         "x-operation-id": "collections.update"
       },
+      "CorsSettingsRetrieveResult": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SdkWorkApiResponse"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Object schema used by cors settings retrieve result.",
+            "properties": {
+              "data": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/AdminCorsSettingsResponse"
+                  }
+                ],
+                "description": "Data field on cors settings retrieve result."
+              }
+            },
+            "required": [
+              "data"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "Cors settings retrieve result schema exposed by Cloud Router.",
+        "x-operation-id": "cors.settings.retrieve"
+      },
+      "CorsSettingsUpdateResult": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SdkWorkApiResponse"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Object schema used by cors settings update result.",
+            "properties": {
+              "data": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/AdminCorsSettingsResponse"
+                  }
+                ],
+                "description": "Data field on cors settings update result."
+              }
+            },
+            "required": [
+              "data"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "Cors settings update result schema exposed by Cloud Router.",
+        "x-operation-id": "cors.settings.update"
+      },
       "CreateUpstreamAccountCredentialRequest": {
         "additionalProperties": false,
         "description": "Create upstream account credential request schema exposed by Cloud Router.",
@@ -7040,10 +7349,6 @@
         "description": "Create upstream account group request schema exposed by Cloud Router.",
         "name": "CreateUpstreamAccountGroupRequest",
         "properties": {
-          "billingSchedule": {
-            "$ref": "#/components/schemas/UpstreamAccountGroupBillingSchedule",
-            "description": "Peak/off-peak schedule of the new group: the IANA time zone, the weekly peak windows and the holiday dates that decide when the peak multiplier applies."
-          },
           "description": {
             "description": "Description field on create upstream account group request.",
             "maxLength": 4000,
@@ -7252,70 +7557,28 @@
             "description": "Tags field on create upstream account group request.",
             "items": {
               "description": "Tags field on create upstream account group request.",
-              "maxLength": 64,
+              "enum": [
+                "stable",
+                "hot",
+                "recommended",
+                "promotion",
+                "new",
+                "premium",
+                "high_value",
+                "official",
+                "beta",
+                "limited"
+              ],
+              "maxLength": 16,
               "type": "string"
             },
-            "maxItems": 20,
+            "maxItems": 5,
             "nullable": true,
             "type": "array"
           }
         },
         "required": [
           "groupName"
-        ],
-        "type": "object"
-      },
-      "CreateUpstreamAccountGroupTagRequest": {
-        "additionalProperties": false,
-        "description": "Create upstream account group tag request schema exposed by Cloud Router.",
-        "name": "CreateUpstreamAccountGroupTagRequest",
-        "properties": {
-          "colorToken": {
-            "description": "Color token field on create upstream account group tag request.",
-            "enum": [
-              "emerald",
-              "orange",
-              "indigo",
-              "red",
-              "sky",
-              "amber",
-              "teal",
-              "blue",
-              "slate",
-              "purple"
-            ],
-            "maxLength": 32,
-            "nullable": true,
-            "type": "string"
-          },
-          "labelI18n": {
-            "additionalProperties": false,
-            "description": "JSON object of locale to label, e.g. `{\"zh-CN\":\"限时秒杀\",\"en-US\":\"Flash sale\"}`.",
-            "type": "object"
-          },
-          "sortOrder": {
-            "description": "Sort order field on create upstream account group tag request.",
-            "format": "int32",
-            "minimum": 0,
-            "nullable": true,
-            "type": "integer"
-          },
-          "status": {
-            "description": "Status field on create upstream account group tag request.",
-            "format": "int32",
-            "nullable": true,
-            "type": "integer"
-          },
-          "tagCode": {
-            "description": "Stable code stored on the group (lowercase, `[a-z][a-z0-9_]{0,63}`).",
-            "maxLength": 64,
-            "minLength": 1,
-            "type": "string"
-          }
-        },
-        "required": [
-          "tagCode",
-          "labelI18n"
         ],
         "type": "object"
       },
@@ -14295,10 +14558,6 @@
         "description": "Update upstream account group request schema exposed by Cloud Router.",
         "name": "UpdateUpstreamAccountGroupRequest",
         "properties": {
-          "billingSchedule": {
-            "$ref": "#/components/schemas/UpstreamAccountGroupBillingSchedule",
-            "description": "Peak/off-peak schedule of the group. Omit to keep the stored schedule; send null to clear it."
-          },
           "description": {
             "description": "Description field on update upstream account group request.",
             "maxLength": 4000,
@@ -14506,63 +14765,24 @@
             "description": "Tags field on update upstream account group request.",
             "items": {
               "description": "Tags field on update upstream account group request.",
-              "maxLength": 64,
+              "enum": [
+                "stable",
+                "hot",
+                "recommended",
+                "promotion",
+                "new",
+                "premium",
+                "high_value",
+                "official",
+                "beta",
+                "limited"
+              ],
+              "maxLength": 16,
               "type": "string"
             },
-            "maxItems": 20,
+            "maxItems": 5,
             "nullable": true,
             "type": "array"
-          }
-        },
-        "type": "object"
-      },
-      "UpdateUpstreamAccountGroupTagRequest": {
-        "additionalProperties": false,
-        "description": "Update upstream account group tag request schema exposed by Cloud Router.",
-        "name": "UpdateUpstreamAccountGroupTagRequest",
-        "properties": {
-          "colorToken": {
-            "description": "Color token field on update upstream account group tag request.",
-            "enum": [
-              "emerald",
-              "orange",
-              "indigo",
-              "red",
-              "sky",
-              "amber",
-              "teal",
-              "blue",
-              "slate",
-              "purple"
-            ],
-            "maxLength": 32,
-            "nullable": true,
-            "type": "string"
-          },
-          "labelI18n": {
-            "additionalProperties": false,
-            "description": "JSON object of locale to label.",
-            "nullable": true,
-            "type": "object"
-          },
-          "sortOrder": {
-            "description": "Sort order field on update upstream account group tag request.",
-            "format": "int32",
-            "minimum": 0,
-            "nullable": true,
-            "type": "integer"
-          },
-          "status": {
-            "description": "Status field on update upstream account group tag request.",
-            "format": "int32",
-            "nullable": true,
-            "type": "integer"
-          },
-          "tagCode": {
-            "description": "Tag code field on update upstream account group tag request.",
-            "maxLength": 64,
-            "nullable": true,
-            "type": "string"
           }
         },
         "type": "object"
@@ -15188,15 +15408,6 @@
         "additionalProperties": false,
         "description": "Upstream account group schema exposed by Cloud Router.",
         "properties": {
-          "billingSchedule": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/UpstreamAccountGroupBillingSchedule"
-              }
-            ],
-            "description": "Structured peak/off-peak schedule of the group: IANA time zone, weekly peak windows and holiday dates. Null when the group has no schedule configured.",
-            "nullable": true
-          },
           "description": {
             "description": "Description field on upstream account group.",
             "maxLength": 4000,
@@ -15257,14 +15468,6 @@
           "isDefault": {
             "description": "Whether this group is the single default group of the tenant and organization scope.",
             "type": "boolean"
-          },
-          "memberCount": {
-            "description": "Accounts currently bound to this group, so a group list renders counts without one member request per group.",
-            "format": "int64",
-            "pattern": "^[0-9]+$",
-            "type": "string",
-            "x-sdkwork-int64-string": true,
-            "x-sdkwork-rust-type": "i64"
           },
           "modalities": {
             "description": "Modalities field on upstream account group.",
@@ -15348,7 +15551,19 @@
             "description": "Tags field on upstream account group.",
             "items": {
               "description": "Tags field on upstream account group.",
-              "maxLength": 64,
+              "enum": [
+                "stable",
+                "hot",
+                "recommended",
+                "promotion",
+                "new",
+                "premium",
+                "high_value",
+                "official",
+                "beta",
+                "limited"
+              ],
+              "maxLength": 16,
               "type": "string"
             },
             "type": "array"
@@ -15375,102 +15590,9 @@
           "tags",
           "environment",
           "isDefault",
-          "memberCount",
           "status",
           "version",
           "updatedAt"
-        ],
-        "type": "object"
-      },
-      "UpstreamAccountGroupBillingPeakWindow": {
-        "additionalProperties": false,
-        "description": "One weekly peak window, evaluated in the schedule time zone.",
-        "properties": {
-          "daysOfWeek": {
-            "description": "ISO weekdays the window starts on (1 = Monday .. 7 = Sunday). Sorted and deduplicated on save.",
-            "items": {
-              "description": "ISO weekday, 1 = Monday .. 7 = Sunday.",
-              "maximum": 7,
-              "minimum": 1,
-              "type": "integer"
-            },
-            "maxItems": 7,
-            "minItems": 1,
-            "type": "array"
-          },
-          "endDayOffset": {
-            "description": "0 when the window ends on the same day, 1 when it crosses midnight and ends on the next day.",
-            "enum": [
-              0,
-              1
-            ],
-            "format": "int32",
-            "type": "integer"
-          },
-          "endTime": {
-            "description": "Window end (exclusive) as HH:mm:ss wall-clock time in the schedule time zone.",
-            "maxLength": 8,
-            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$",
-            "type": "string"
-          },
-          "holidayOnly": {
-            "description": "True when the window only applies on holiday dates.",
-            "type": "boolean"
-          },
-          "startTime": {
-            "description": "Window start (inclusive) as HH:mm:ss wall-clock time in the schedule time zone.",
-            "maxLength": 8,
-            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$",
-            "type": "string"
-          },
-          "windowCode": {
-            "description": "Stable identifier of the window, unique within the schedule; generated when omitted.",
-            "maxLength": 64,
-            "type": "string"
-          }
-        },
-        "required": [
-          "windowCode",
-          "daysOfWeek",
-          "startTime",
-          "endTime",
-          "endDayOffset"
-        ],
-        "type": "object"
-      },
-      "UpstreamAccountGroupBillingSchedule": {
-        "additionalProperties": false,
-        "description": "Peak/off-peak schedule: which wall-clock hours count as peak for one account group, and in which time zone those hours are read. All values are locale-free codes (IANA zone name, ISO weekdays 1=Monday..7=Sunday, HH:mm:ss wall-clock), so the schedule never has to be rewritten when the console language changes.",
-        "properties": {
-          "holidayDates": {
-            "description": "Local calendar dates (YYYY-MM-DD) priced at the off-peak rate for the whole day, even when the date falls inside a peak window.",
-            "items": {
-              "description": "Holiday date in YYYY-MM-DD form.",
-              "maxLength": 10,
-              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
-              "type": "string"
-            },
-            "maxItems": 366,
-            "type": "array"
-          },
-          "peakWindows": {
-            "description": "Weekly windows that are priced at the peak multiplier. Empty means no peak hours, so the group is priced at the off-peak multiplier at all times when mode is time_window.",
-            "items": {
-              "$ref": "#/components/schemas/UpstreamAccountGroupBillingPeakWindow"
-            },
-            "maxItems": 16,
-            "type": "array"
-          },
-          "timeZone": {
-            "description": "IANA time zone the peak windows are evaluated in, for example Asia/Shanghai or America/New_York. Required when peakWindows is not empty.",
-            "maxLength": 64,
-            "type": "string"
-          }
-        },
-        "required": [
-          "timeZone",
-          "peakWindows",
-          "holidayDates"
         ],
         "type": "object"
       },
@@ -15510,21 +15632,6 @@
             "maxItems": 100,
             "nullable": true,
             "type": "array"
-          },
-          "groupType": {
-            "description": "Group type field on upstream account group initialization preview request.",
-            "enum": [
-              "mixed",
-              "llm",
-              "image",
-              "video",
-              "audio",
-              "music",
-              "other"
-            ],
-            "maxLength": 32,
-            "nullable": true,
-            "type": "string"
           },
           "vendorCodes": {
             "description": "Vendors the operator selected. Their active catalog models are what the preview initializes.",
@@ -15893,15 +16000,6 @@
             "maxLength": 32,
             "type": "string"
           },
-          "billingSchedule": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/UpstreamAccountGroupBillingSchedule"
-              }
-            ],
-            "description": "Peak/off-peak override of this price row; null when the row inherits the account group default.",
-            "nullable": true
-          },
           "catalogKey": {
             "description": "Catalog key field on upstream account group resource price.",
             "maxLength": 256,
@@ -16053,10 +16151,6 @@
         "additionalProperties": false,
         "description": "Upstream account group resource price input schema exposed by Cloud Router.",
         "properties": {
-          "billingSchedule": {
-            "$ref": "#/components/schemas/UpstreamAccountGroupBillingSchedule",
-            "description": "Optional peak/off-peak override for this price row. Omit to inherit the account group default schedule."
-          },
           "catalogKey": {
             "description": "Catalog key field on upstream account group resource price input.",
             "maxLength": 256,
@@ -16308,289 +16402,6 @@
           "item"
         ],
         "type": "object"
-      },
-      "UpstreamAccountGroupTagListResponse": {
-        "additionalProperties": false,
-        "description": "Upstream account group tag list response schema exposed by Cloud Router.",
-        "name": "UpstreamAccountGroupTagListResponse",
-        "properties": {
-          "items": {
-            "description": "Items field on upstream account group tag list response.",
-            "items": {
-              "additionalProperties": false,
-              "description": "Items field on upstream account group tag list response.",
-              "properties": {
-                "colorToken": {
-                  "description": "Color token field on upstream account group tag list response.",
-                  "enum": [
-                    "emerald",
-                    "orange",
-                    "indigo",
-                    "red",
-                    "sky",
-                    "amber",
-                    "teal",
-                    "blue",
-                    "slate",
-                    "purple"
-                  ],
-                  "maxLength": 32,
-                  "type": "string"
-                },
-                "id": {
-                  "description": "Id field on upstream account group tag list response.",
-                  "maxLength": 32,
-                  "type": "string"
-                },
-                "labelI18n": {
-                  "description": "JSON object of locale to label.",
-                  "maxLength": 2048,
-                  "type": "string"
-                },
-                "sortOrder": {
-                  "description": "Sort order field on upstream account group tag list response.",
-                  "format": "int32",
-                  "minimum": 0,
-                  "type": "integer"
-                },
-                "status": {
-                  "description": "Status field on upstream account group tag list response.",
-                  "format": "int32",
-                  "type": "integer"
-                },
-                "system": {
-                  "description": "Built-in entries cannot be deleted",
-                  "type": "boolean"
-                },
-                "tagCode": {
-                  "description": "Stable code stored on the group rows.",
-                  "maxLength": 64,
-                  "type": "string"
-                },
-                "updatedAt": {
-                  "description": "Updated at field on upstream account group tag list response.",
-                  "maxLength": 64,
-                  "type": "string"
-                },
-                "uuid": {
-                  "description": "Uuid field on upstream account group tag list response.",
-                  "maxLength": 64,
-                  "type": "string"
-                },
-                "version": {
-                  "description": "Version field on upstream account group tag list response.",
-                  "format": "int64",
-                  "pattern": "^-?[0-9]+$",
-                  "type": "string",
-                  "x-sdkwork-int64-string": true,
-                  "x-sdkwork-rust-type": "i64"
-                }
-              },
-              "required": [
-                "id",
-                "uuid",
-                "tagCode",
-                "labelI18n",
-                "colorToken",
-                "sortOrder",
-                "system",
-                "status",
-                "version",
-                "updatedAt"
-              ],
-              "type": "object"
-            }
-          },
-          "pageInfo": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PageInfo"
-              }
-            ],
-            "description": "Page info field on upstream account group tag list response."
-          }
-        },
-        "required": [
-          "items",
-          "pageInfo"
-        ],
-        "type": "object"
-      },
-      "UpstreamAccountGroupTagResult": {
-        "additionalProperties": false,
-        "description": "Upstream account group tag result schema exposed by Cloud Router.",
-        "name": "UpstreamAccountGroupTagResult",
-        "properties": {
-          "item": {
-            "additionalProperties": false,
-            "description": "Item field on upstream account group tag result.",
-            "properties": {
-              "colorToken": {
-                "description": "Color token field on upstream account group tag result.",
-                "enum": [
-                  "emerald",
-                  "orange",
-                  "indigo",
-                  "red",
-                  "sky",
-                  "amber",
-                  "teal",
-                  "blue",
-                  "slate",
-                  "purple"
-                ],
-                "maxLength": 32,
-                "type": "string"
-              },
-              "id": {
-                "description": "Id field on upstream account group tag result.",
-                "maxLength": 32,
-                "type": "string"
-              },
-              "labelI18n": {
-                "description": "JSON object of locale to label.",
-                "maxLength": 2048,
-                "type": "string"
-              },
-              "sortOrder": {
-                "description": "Sort order field on upstream account group tag result.",
-                "format": "int32",
-                "minimum": 0,
-                "type": "integer"
-              },
-              "status": {
-                "description": "Status field on upstream account group tag result.",
-                "format": "int32",
-                "type": "integer"
-              },
-              "system": {
-                "description": "Built-in entries cannot be deleted",
-                "type": "boolean"
-              },
-              "tagCode": {
-                "description": "Stable code stored on the group rows.",
-                "maxLength": 64,
-                "type": "string"
-              },
-              "updatedAt": {
-                "description": "Updated at field on upstream account group tag result.",
-                "maxLength": 64,
-                "type": "string"
-              },
-              "uuid": {
-                "description": "Uuid field on upstream account group tag result.",
-                "maxLength": 64,
-                "type": "string"
-              },
-              "version": {
-                "description": "Version field on upstream account group tag result.",
-                "format": "int64",
-                "pattern": "^-?[0-9]+$",
-                "type": "string",
-                "x-sdkwork-int64-string": true,
-                "x-sdkwork-rust-type": "i64"
-              }
-            },
-            "required": [
-              "id",
-              "uuid",
-              "tagCode",
-              "labelI18n",
-              "colorToken",
-              "sortOrder",
-              "system",
-              "status",
-              "version",
-              "updatedAt"
-            ],
-            "type": "object"
-          }
-        },
-        "required": [
-          "item"
-        ],
-        "type": "object"
-      },
-      "UpstreamAccountGroupTagsCreateResult": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/SdkWorkApiResponse"
-          },
-          {
-            "additionalProperties": false,
-            "description": "Object schema used by upstream account group tags create result.",
-            "properties": {
-              "data": {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/UpstreamAccountGroupTagResult"
-                  }
-                ],
-                "description": "Data field on upstream account group tags create result."
-              }
-            },
-            "required": [
-              "data"
-            ],
-            "type": "object"
-          }
-        ],
-        "description": "Upstream account group tags create result schema exposed by Cloud Router.",
-        "x-operation-id": "upstreamAccountGroupTags.create"
-      },
-      "UpstreamAccountGroupTagsListResult": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/SdkWorkApiResponse"
-          },
-          {
-            "additionalProperties": false,
-            "description": "Object schema used by upstream account group tags list result.",
-            "properties": {
-              "data": {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/UpstreamAccountGroupTagListResponse"
-                  }
-                ],
-                "description": "Data field on upstream account group tags list result."
-              }
-            },
-            "required": [
-              "data"
-            ],
-            "type": "object"
-          }
-        ],
-        "description": "Upstream account group tags list result schema exposed by Cloud Router.",
-        "x-operation-id": "upstreamAccountGroupTags.list"
-      },
-      "UpstreamAccountGroupTagsUpdateResult": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/SdkWorkApiResponse"
-          },
-          {
-            "additionalProperties": false,
-            "description": "Object schema used by upstream account group tags update result.",
-            "properties": {
-              "data": {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/UpstreamAccountGroupTagResult"
-                  }
-                ],
-                "description": "Data field on upstream account group tags update result."
-              }
-            },
-            "required": [
-              "data"
-            ],
-            "type": "object"
-          }
-        ],
-        "description": "Upstream account group tags update result schema exposed by Cloud Router.",
-        "x-operation-id": "upstreamAccountGroupTags.update"
       },
       "UpstreamAccountGroupsCreateResult": {
         "allOf": [
@@ -20984,412 +20795,6 @@
         "x-write-tables": [
           "ai_collection",
           "ai_collection_release"
-        ]
-      }
-    },
-    "/backend/v3/api/ai/upstream_account_group_tags": {
-      "get": {
-        "description": "List upstream account group tags. Reads ai_account_group_tag. Writes none. File targets none.",
-        "operationId": "upstreamAccountGroupTags.list",
-        "parameters": [
-          {
-            "description": "When true, disabled dictionary entries are returned too so a group still referencing a retired tag can render its label.",
-            "in": "query",
-            "name": "include_disabled",
-            "required": false,
-            "schema": {
-              "format": "boolean",
-              "type": "boolean"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UpstreamAccountGroupTagsListResult"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "500": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description": "Server Error"
-          },
-          "default": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description": "Error response."
-          }
-        },
-        "security": [
-          {
-            "AccessToken": [],
-            "AuthToken": []
-          }
-        ],
-        "summary": "List upstream account group tags",
-        "tags": [
-          "ai"
-        ],
-        "x-contract-kind": "read",
-        "x-file-targets": [],
-        "x-read-sources": [
-          "ai_account_group_tag"
-        ],
-        "x-route-scope": "admin",
-        "x-sdk-domain": "intelligence",
-        "x-sdkwork-api-authority": "sdkwork-cloudrouter.backend",
-        "x-sdkwork-api-surface": "backend-api",
-        "x-sdkwork-auth-mode": "dual-token",
-        "x-sdkwork-domain": "intelligence",
-        "x-sdkwork-owner": "sdkwork-cloudrouter",
-        "x-sdkwork-resource": "upstreamAccountGroupTags",
-        "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
-        "x-write-tables": []
-      },
-      "post": {
-        "description": "Create upstream account group tag. Reads ai_account_group_tag. Writes ai_account_group_tag. File targets none.",
-        "operationId": "upstreamAccountGroupTags.create",
-        "parameters": [],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateUpstreamAccountGroupTagRequest"
-              }
-            }
-          },
-          "description": "Typed request payload for create upstream account group tag.",
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UpstreamAccountGroupTagsCreateResult"
-                }
-              }
-            },
-            "description": "Created"
-          },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "500": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description": "Server Error"
-          },
-          "default": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description": "Error response."
-          }
-        },
-        "security": [
-          {
-            "AccessToken": [],
-            "AuthToken": []
-          }
-        ],
-        "summary": "Create upstream account group tag",
-        "tags": [
-          "ai"
-        ],
-        "x-contract-kind": "create",
-        "x-file-targets": [],
-        "x-read-sources": [
-          "ai_account_group_tag"
-        ],
-        "x-route-scope": "admin",
-        "x-sdk-domain": "intelligence",
-        "x-sdkwork-api-authority": "sdkwork-cloudrouter.backend",
-        "x-sdkwork-api-surface": "backend-api",
-        "x-sdkwork-auth-mode": "dual-token",
-        "x-sdkwork-domain": "intelligence",
-        "x-sdkwork-owner": "sdkwork-cloudrouter",
-        "x-sdkwork-resource": "upstreamAccountGroupTags",
-        "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
-        "x-write-tables": [
-          "ai_account_group_tag"
-        ]
-      }
-    },
-    "/backend/v3/api/ai/upstream_account_group_tags/{accountGroupTagId}": {
-      "delete": {
-        "description": "Delete upstream account group tag. Reads ai_account_group_tag. Writes ai_account_group_tag. File targets none.",
-        "operationId": "upstreamAccountGroupTags.delete",
-        "parameters": [
-          {
-            "description": "Account group tag id path parameter.",
-            "in": "path",
-            "name": "accountGroupTagId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Required entity version precondition for this conditional write.",
-            "in": "header",
-            "name": "If-Match",
-            "required": true,
-            "schema": {
-              "maxLength": 128,
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "500": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description": "Server Error"
-          },
-          "default": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description": "Error response."
-          }
-        },
-        "security": [
-          {
-            "AccessToken": [],
-            "AuthToken": []
-          }
-        ],
-        "summary": "Delete upstream account group tag",
-        "tags": [
-          "ai"
-        ],
-        "x-contract-kind": "delete",
-        "x-file-targets": [],
-        "x-read-sources": [
-          "ai_account_group_tag"
-        ],
-        "x-route-scope": "admin",
-        "x-sdk-domain": "intelligence",
-        "x-sdkwork-api-authority": "sdkwork-cloudrouter.backend",
-        "x-sdkwork-api-surface": "backend-api",
-        "x-sdkwork-auth-mode": "dual-token",
-        "x-sdkwork-conditional-write": true,
-        "x-sdkwork-domain": "intelligence",
-        "x-sdkwork-owner": "sdkwork-cloudrouter",
-        "x-sdkwork-resource": "upstreamAccountGroupTags",
-        "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
-        "x-write-tables": [
-          "ai_account_group_tag"
-        ]
-      },
-      "patch": {
-        "description": "Update upstream account group tag. Reads ai_account_group_tag. Writes ai_account_group_tag. File targets none.",
-        "operationId": "upstreamAccountGroupTags.update",
-        "parameters": [
-          {
-            "description": "Account group tag id path parameter.",
-            "in": "path",
-            "name": "accountGroupTagId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Required entity version precondition for this conditional write.",
-            "in": "header",
-            "name": "If-Match",
-            "required": true,
-            "schema": {
-              "maxLength": 128,
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateUpstreamAccountGroupTagRequest"
-              }
-            }
-          },
-          "description": "Typed request payload for update upstream account group tag.",
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UpstreamAccountGroupTagsUpdateResult"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "500": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description": "Server Error"
-          },
-          "default": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description": "Error response."
-          }
-        },
-        "security": [
-          {
-            "AccessToken": [],
-            "AuthToken": []
-          }
-        ],
-        "summary": "Update upstream account group tag",
-        "tags": [
-          "ai"
-        ],
-        "x-contract-kind": "update",
-        "x-file-targets": [],
-        "x-read-sources": [
-          "ai_account_group_tag"
-        ],
-        "x-route-scope": "admin",
-        "x-sdk-domain": "intelligence",
-        "x-sdkwork-api-authority": "sdkwork-cloudrouter.backend",
-        "x-sdkwork-api-surface": "backend-api",
-        "x-sdkwork-auth-mode": "dual-token",
-        "x-sdkwork-conditional-write": true,
-        "x-sdkwork-domain": "intelligence",
-        "x-sdkwork-owner": "sdkwork-cloudrouter",
-        "x-sdkwork-resource": "upstreamAccountGroupTags",
-        "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
-        "x-write-tables": [
-          "ai_account_group_tag"
         ]
       }
     },
@@ -33379,6 +32784,196 @@
         "x-sdkwork-resource": "chains.policy.apiKey",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-ratelimit/src/ratelimitService.ts",
         "x-write-tables": []
+      }
+    },
+    "/backend/v3/api/system/cors/settings": {
+      "get": {
+        "description": "List cors settings. Reads ops_config_snapshot. Writes none. File targets none.",
+        "operationId": "cors.settings.retrieve",
+        "parameters": [
+          {
+            "description": "Environment query parameter.",
+            "in": "query",
+            "name": "environment",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorsSettingsRetrieveResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Server Error"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "security": [
+          {
+            "AccessToken": [],
+            "AuthToken": []
+          }
+        ],
+        "summary": "List cors settings",
+        "tags": [
+          "system"
+        ],
+        "x-contract-kind": "read",
+        "x-file-targets": [],
+        "x-read-sources": [
+          "ops_config_snapshot"
+        ],
+        "x-route-scope": "admin",
+        "x-sdk-domain": "system",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.backend",
+        "x-sdkwork-api-surface": "backend-api",
+        "x-sdkwork-auth-mode": "dual-token",
+        "x-sdkwork-domain": "system",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-resource": "cors.settings",
+        "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-site/src/CorsSettingsService.ts",
+        "x-write-tables": []
+      },
+      "patch": {
+        "description": "Update cors settings. Reads ops_config_snapshot. Writes ops_config_snapshot, ops_audit_log. File targets none.",
+        "operationId": "cors.settings.update",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCorsSettingsUpdateRequest"
+              }
+            }
+          },
+          "description": "Typed request payload for update cors settings.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorsSettingsUpdateResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Server Error"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "security": [
+          {
+            "AccessToken": [],
+            "AuthToken": []
+          }
+        ],
+        "summary": "Update cors settings",
+        "tags": [
+          "system"
+        ],
+        "x-contract-kind": "update",
+        "x-file-targets": [],
+        "x-read-sources": [
+          "ops_config_snapshot"
+        ],
+        "x-route-scope": "admin",
+        "x-sdk-domain": "system",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.backend",
+        "x-sdkwork-api-surface": "backend-api",
+        "x-sdkwork-auth-mode": "dual-token",
+        "x-sdkwork-domain": "system",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-resource": "cors.settings",
+        "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-site/src/CorsSettingsService.ts",
+        "x-write-tables": [
+          "ops_config_snapshot",
+          "ops_audit_log"
+        ]
       }
     },
     "/backend/v3/api/system/dashboard/admin/overview": {

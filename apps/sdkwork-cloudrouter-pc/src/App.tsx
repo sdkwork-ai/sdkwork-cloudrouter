@@ -147,6 +147,13 @@ void Promise.all([
 );
 const MessagesView = lazyRoute(() => import('@sdkwork/cloudrouter-pc-console-messages'), 'MessagesView');
 const UserView = lazyRoute(() => import('@sdkwork/cloudrouter-pc-console-user'), 'UserView');
+// Enterprise (company) certification is a *flow* route rather than a console
+// page: an applicant photographs a license, waits for a reviewer, and returns
+// days later, so it needs its own full-page URL and its own deep link.
+const EnterpriseCertificationPage = lazyRoute(
+  () => import('@sdkwork/cloudrouter-pc-console-user'),
+  'EnterpriseCertificationPage',
+);
 const SettingsView = lazyRoute(() => import('@sdkwork/cloudrouter-pc-console-settings'), 'SettingsView');
 const AccountView = lazyRoute(() => import('./console-business/ConsoleAccountView'), 'ConsoleAccountView');
 const SettlementsView = lazyRoute(() => import('./console-business/ConsoleSettlementsView'), 'ConsoleSettlementsView');
@@ -345,6 +352,14 @@ export default function App() {
             <Route
               path="/console/agents/editor/:agentId?"
               element={<PortalErrorBoundary><RequirePortalSession><AgentsEditorPage /></RequirePortalSession></PortalErrorBoundary>}
+            />
+
+            {/* Enterprise certification flow — full page, sibling of the
+                console branch for the same reason as the agent editor above:
+                the wizard is the whole page. */}
+            <Route
+              path="/console/enterprise-certification"
+              element={<PortalErrorBoundary><RequirePortalSession><EnterpriseCertificationPage /></RequirePortalSession></PortalErrorBoundary>}
             />
 
             {/* Console Routes - standalone structure with global Navbar */}

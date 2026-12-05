@@ -20,16 +20,11 @@ use sdkwork_cloudrouter_config::{
 };
 use sdkwork_cloudrouter_database_host::connect_cloud_router_database;
 use sdkwork_cloudrouter_http::TrustedRequestSubject;
-use sdkwork_cloudrouter_router_service::api::{
-    admin_read_response_cache_middleware, AdminReadResponseCache,
-};
 use sdkwork_cloudrouter_router_service::application::{
-    admin_read_model_cache_config_from_env, cached_site_settings_store,
-    default_desktop_cache_manager, default_service_cache_manager,
+    cached_site_settings_store, default_desktop_cache_manager, default_service_cache_manager,
     AiRoutingCacheInvalidatingAdminAiResourceStore, AiRoutingCacheInvalidatingAdminModelStore,
     AiRoutingCacheInvalidatingAdminUpstreamStore, ApiKeySecretHasher, ApiKeySecretStorageConfig,
-    CachedAdminAnalyticsReadStore, CachedAdminDashboardReadStore, ModelRankingsService,
-    RedisCacheBackend, RuntimeCacheManager, UpstreamCredentialSecretCodec,
+    ModelRankingsService, RedisCacheBackend, RuntimeCacheManager, UpstreamCredentialSecretCodec,
     DEFAULT_CACHE_KEY_PREFIX, DEFAULT_REDIS_CONNECTION_PROFILE_NAME,
     DEFAULT_SERVICE_CACHE_INSTANCE_NAME,
 };
@@ -50,7 +45,7 @@ use sdkwork_cloudrouter_router_service::infrastructure::sql::postgres::{
     PostgresAdminRecordStore, PostgresAdminReferralStore, PostgresAdminServiceNodeStore,
     PostgresAdminStorageStore, PostgresAdminTransactionCenterStore,
     PostgresAdminUpstreamAccountVerifier, PostgresAdminUpstreamStore, PostgresCatalogLoadError,
-    PostgresGatewayApiKeyCommandStore,
+    PostgresCorsPolicyStore, PostgresGatewayApiKeyCommandStore,
     PostgresOfficialPricingCatalogReadStore, PostgresPricingCatalogLoader,
     PostgresRuntimeRegionSettingsStore, PostgresSiteSettingsStore,
 };
@@ -62,7 +57,7 @@ use sdkwork_cloudrouter_router_service::ports::{
     AdminFinanceStore, AdminFirewallRuleStore, AdminIpRateLimitStore, AdminMarketingStore,
     AdminModelRateLimitStore, AdminModuleEntryStore, AdminMonitorReadStore, AdminPricingStore,
     AdminRecordStore, AdminReferralStore, AdminServiceNodeStore, AdminStorageStore,
-    AdminTransactionCenterStore, AdminUpstreamAccountVerifier, AdminUpstreamStore,
+    AdminTransactionCenterStore, AdminUpstreamAccountVerifier, AdminUpstreamStore, CorsPolicyStore,
     DataCenterStore, GatewayApiKeyCommandStore, ModelRankingRefreshStore,
     ModelRankingsReadModelStore, OfficialPricingCatalogReadStore, OfficialPricingRefreshStore,
     RuntimeRegionSettingsStore, SiteSettingsStore, UpstreamAccountRouteCatalog,
@@ -99,6 +94,7 @@ type ApiKeyHasher = Arc<dyn ApiKeySecretHasher + Send + Sync>;
 type CredentialCodec = Arc<dyn UpstreamCredentialSecretCodec + Send + Sync>;
 type AdminAnnouncementRuntimeStore = Arc<dyn AdminAnnouncementStore + Send + Sync>;
 type AdminAuthSettingsRuntimeStore = Arc<dyn AdminAuthSettingsStore + Send + Sync>;
+type CorsPolicyRuntimeStore = Arc<dyn CorsPolicyStore + Send + Sync>;
 type ApiKeyCommandRuntimeStore = Arc<dyn GatewayApiKeyCommandStore + Send + Sync>;
 type SiteSettingsRuntimeStore = Arc<dyn SiteSettingsStore + Send + Sync>;
 type RuntimeRegionSettingsRuntimeStore = Arc<dyn RuntimeRegionSettingsStore + Send + Sync>;
@@ -183,6 +179,7 @@ struct AdminRouterRuntime<'a> {
     api_key_hasher: Option<ApiKeyHasher>,
     announcement_store: Option<AdminAnnouncementRuntimeStore>,
     auth_settings_store: Option<AdminAuthSettingsRuntimeStore>,
+    cors_policy_store: Option<CorsPolicyRuntimeStore>,
     api_key_command_store: Option<ApiKeyCommandRuntimeStore>,
     site_settings_store: Option<SiteSettingsRuntimeStore>,
     runtime_region_settings_store: Option<RuntimeRegionSettingsRuntimeStore>,
@@ -352,6 +349,7 @@ where
         api_key_hasher,
         announcement_store,
         auth_settings_store,
+        cors_policy_store,
         api_key_command_store,
         site_settings_store,
         runtime_region_settings_store,
@@ -498,10 +496,6 @@ where
         ),
     };
     if let Some(admin_subject_boundary_config) = admin_subject_boundary_config {
-        // One short-TTL response cache shared by the admin read routers that
-        // feed `/admin/data/screen`; writes through those routers invalidate
-        // their tenant scope.
-        let admin_read_response_cache = AdminReadResponseCache::from_env();
         // The Cloud Router legacy `POST /backend/v3/api/iam/api_keys` command
         // handler duplicates the sdkwork-iam backend assembly route that the
         // all-in-one platform gateway merges; axum panics on the overlap. The
@@ -540,17 +534,15 @@ where
                 ),
             ));
         }
-        // CORS policy management is deliberately NOT mounted here.
-        //
-        // CORS is an HTTP edge concern: `sdkwork-web-framework` defines the
-        // `DynamicCorsPolicySource` SPI (EP-16) and each platform edge host
-        // implements it against its own policy store. The platform gateway owns
-        // both the management API (`cors_admin`) and the `framework_cors_policy`
-        // rows it serves. Cloud Router is a business route module and does not
-        // own the edge's CORS policy: declaring this router again registered a
-        // second `GET/PATCH /backend/v3/api/system/cors/settings` next to the
-        // gateway's `system.cors.settings.*`, and the combined API profile
-        // rejected the duplicate at boot.
+        if let Some(store) = cors_policy_store {
+            router = router.merge(layer_with_admin_subject_boundary(
+                admin_subject_boundary_config.clone(),
+                sdkwork_cloudrouter_router_service::api::admin_cors_settings_router_with_store(
+                    store,
+                    Arc::new(OsApiKeySecretGenerator),
+                ),
+            ));
+        }
         if let Some(store) = site_settings_store {
             router = router.merge(layer_with_admin_subject_boundary(
                 admin_subject_boundary_config.clone(),
@@ -690,11 +682,7 @@ where
                 sdkwork_cloudrouter_router_service::api::admin_marketing_router_with_store(
                     store,
                     Arc::new(OsApiKeySecretGenerator),
-                )
-                .layer(from_fn_with_state(
-                    admin_read_response_cache.clone(),
-                    admin_read_response_cache_middleware,
-                )),
+                ),
             ));
         }
         if let Some(store) = pricing_store {
@@ -721,11 +709,7 @@ where
                 sdkwork_cloudrouter_router_service::api::admin_referral_router_with_store(
                     store,
                     Arc::new(OsApiKeySecretGenerator),
-                )
-                .layer(from_fn_with_state(
-                    admin_read_response_cache.clone(),
-                    admin_read_response_cache_middleware,
-                )),
+                ),
             ));
         }
         if let Some(store) = service_node_store {
@@ -733,11 +717,7 @@ where
                 admin_subject_boundary_config.clone(),
                 sdkwork_cloudrouter_router_service::api::admin_service_node_router_with_store(
                     store,
-                )
-                .layer(from_fn_with_state(
-                    admin_read_response_cache.clone(),
-                    admin_read_response_cache_middleware,
-                )),
+                ),
             ));
         }
         if let Some(store) = storage_store {
@@ -765,11 +745,7 @@ where
                 admin_subject_boundary_config.clone(),
                 sdkwork_cloudrouter_router_service::api::admin_dashboard_router_with_read_store(
                     store,
-                )
-                .layer(from_fn_with_state(
-                    admin_read_response_cache.clone(),
-                    admin_read_response_cache_middleware,
-                )),
+                ),
             ));
         }
         if let Some(store) = analytics_read_store {
@@ -777,11 +753,7 @@ where
                 admin_subject_boundary_config.clone(),
                 sdkwork_cloudrouter_router_service::api::admin_analytics_router_with_read_store(
                     store,
-                )
-                .layer(from_fn_with_state(
-                    admin_read_response_cache.clone(),
-                    admin_read_response_cache_middleware,
-                )),
+                ),
             ));
         }
         if let Some(store) = monitor_read_store {
@@ -1000,22 +972,10 @@ pub async fn router_with_postgres_shared_runtime(
     // `ai_metering_*` tables co-located with the account ledger in the
     // federated commerce pool, so they use the commerce pool like the
     // promotion repositories below.
-    // The dashboard and analytics overviews are read models over the same
-    // 90-day usage window and are requested together by `/admin/dashboard`, so
-    // both sit behind the process-local read-model cache: fresh hits answer in
-    // memory, stale hits refresh in the background, and a concurrent cold herd
-    // collapses to one origin load per scope.
-    let admin_read_cache_config = admin_read_model_cache_config_from_env();
     let dashboard_read_store: AdminDashboardRuntimeReadStore =
-        Arc::new(CachedAdminDashboardReadStore::new(
-            Arc::new(PostgresAdminDashboardReadStore::new(commerce_pool.clone())),
-            admin_read_cache_config,
-        ));
+        Arc::new(PostgresAdminDashboardReadStore::new(commerce_pool.clone()));
     let analytics_read_store: AdminAnalyticsRuntimeReadStore =
-        Arc::new(CachedAdminAnalyticsReadStore::new(
-            Arc::new(PostgresAdminAnalyticsReadStore::new(commerce_pool.clone())),
-            admin_read_cache_config,
-        ));
+        Arc::new(PostgresAdminAnalyticsReadStore::new(commerce_pool.clone()));
     let monitor_read_store: AdminMonitorRuntimeReadStore =
         Arc::new(PostgresAdminMonitorReadStore::new(pool.clone()));
     let record_store: AdminRecordRuntimeStore =
@@ -1086,6 +1046,7 @@ pub async fn router_with_postgres_shared_runtime(
             api_key_hasher: Some(api_key_hasher),
             announcement_store: Some(announcement_store),
             auth_settings_store: Some(auth_settings_store),
+            cors_policy_store: Some(Arc::new(PostgresCorsPolicyStore::new(pool.clone()))),
             api_key_command_store: Some(api_key_command_store),
             include_legacy_iam_api_key_create: Some(include_legacy_iam_api_key_create),
             site_settings_store: Some(site_settings_store),
@@ -1333,17 +1294,10 @@ async fn router_with_database_api_key_trusted_subject_app_session_and_startup_in
         Arc::new(PostgresAdminCollectionStore::new(pool.clone()));
     let transaction_center_store: AdminTransactionCenterRuntimeStore =
         Arc::new(PostgresAdminTransactionCenterStore::new(pool.clone()));
-    let admin_read_cache_config = admin_read_model_cache_config_from_env();
     let dashboard_read_store: AdminDashboardRuntimeReadStore =
-        Arc::new(CachedAdminDashboardReadStore::new(
-            Arc::new(PostgresAdminDashboardReadStore::new(pool.clone())),
-            admin_read_cache_config,
-        ));
+        Arc::new(PostgresAdminDashboardReadStore::new(pool.clone()));
     let analytics_read_store: AdminAnalyticsRuntimeReadStore =
-        Arc::new(CachedAdminAnalyticsReadStore::new(
-            Arc::new(PostgresAdminAnalyticsReadStore::new(pool.clone())),
-            admin_read_cache_config,
-        ));
+        Arc::new(PostgresAdminAnalyticsReadStore::new(pool.clone()));
     let monitor_read_store: AdminMonitorRuntimeReadStore =
         Arc::new(PostgresAdminMonitorReadStore::new(pool.clone()));
     let record_store: AdminRecordRuntimeStore =
@@ -1363,6 +1317,9 @@ async fn router_with_database_api_key_trusted_subject_app_session_and_startup_in
                     api_key_hasher: Some(api_key_hasher),
                             announcement_store: Some(announcement_store),
                             auth_settings_store: Some(auth_settings_store),
+                            cors_policy_store: Some(Arc::new(PostgresCorsPolicyStore::new(
+                                pool.clone(),
+                            ))),
                     api_key_command_store: Some(api_key_command_store),
                     include_legacy_iam_api_key_create: None,
                     site_settings_store: Some(site_settings_store),

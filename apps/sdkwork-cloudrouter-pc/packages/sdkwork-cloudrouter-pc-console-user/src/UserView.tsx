@@ -3,6 +3,16 @@ import { BusinessStatePanel, readMediaResourceUrl, resolveProblemMessage } from 
 import { UserService, UserProfile } from './userService';
 
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
+import {
+  SdkworkIamPcEnterpriseCertificationEntry,
+  SdkworkIamPcEnterpriseCertificationStatusCard,
+} from '@sdkwork/iam-pc-enterprise-certification';
+
+import {
+  useCertifiableOrganization,
+  useCloudRouterEnterpriseCertification,
+} from './enterpriseCertificationHooks';
 type TranslationFunction = ReturnType<typeof useTranslation>['t'];
 
 function getLoadErrorMessage(error: unknown, fallback: string, t: TranslationFunction): string {
@@ -38,9 +48,34 @@ function ProfileField({ label, value }: { label: string; value: string }) {
 
 export function UserView() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const { organizationId: certifiableOrganizationId } = useCertifiableOrganization();
+  const { controller: certificationController } = useCloudRouterEnterpriseCertification();
+
+  /**
+   * Opens the enterprise certification flow for one organization.
+   *
+   * The flow is a sibling route, not a dialog: an applicant photographs a
+   * license, waits for a reviewer, and comes back days later, so it needs its own
+   * URL. `returnTo` brings them back to this page afterwards.
+   */
+  const openEnterpriseCertification = useCallback(
+    (options: { resubmit: boolean; organizationId?: string }) => {
+      const target = options.organizationId ?? certifiableOrganizationId;
+      if (!target) {
+        return;
+      }
+      navigate(
+        `/console/enterprise-certification?organizationId=${encodeURIComponent(target)}`
+          + `&resubmit=${options.resubmit ? 'true' : 'false'}`
+          + '&returnTo=/console/user',
+      );
+    },
+    [certifiableOrganizationId, navigate],
+  );
 
   const loadUserProfile = useCallback(async (isActive: () => boolean = () => true) => {
     setLoading(true);
@@ -136,6 +171,41 @@ export function UserView() {
           </div>
         </div>
       </section>
+
+      {/*
+        Enterprise certification sits directly below the person's identity,
+        which is where a buyer looks for "why can't I check out as a company?".
+        It renders the live status when the account administers an organization,
+        and a plain entry when it does not — the flow then certifies a company
+        and creates that organization.
+      */}
+      {certifiableOrganizationId === undefined ? (
+        <div
+          aria-busy="true"
+          className="rounded-lg border border-slate-200 bg-white px-5 py-4 text-sm text-slate-500 dark:border-white/10 dark:bg-[#252525] dark:text-slate-400"
+        >
+          {t('console.user.certification.loading', '正在读取企业认证状态…')}
+        </div>
+      ) : certifiableOrganizationId ? (
+        <SdkworkIamPcEnterpriseCertificationStatusCard
+          controller={certificationController}
+          onStartCertification={(options) => {
+            openEnterpriseCertification({
+              organizationId: certifiableOrganizationId,
+              resubmit: options.resubmit,
+            });
+          }}
+          organizationId={certifiableOrganizationId}
+        />
+      ) : (
+        <SdkworkIamPcEnterpriseCertificationEntry
+          onStartCertification={() => {
+            // No organization to certify: the flow starts by creating the
+            // company's organization as part of the verification.
+            navigate('/console/enterprise-certification?returnTo=/console/user');
+          }}
+        />
+      )}
 
       <ProfileSection title={t('console.user.userview.text.1vsx6tx', '账户摘要')}>
         <dl className="grid gap-4 sm:grid-cols-3">

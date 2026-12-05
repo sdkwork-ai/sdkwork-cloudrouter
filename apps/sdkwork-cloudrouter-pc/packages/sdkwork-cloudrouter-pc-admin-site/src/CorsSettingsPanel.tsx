@@ -46,6 +46,9 @@ export function CorsSettingsPanel() {
   const [defaultsOriginsText, setDefaultsOriginsText] = useState('');
   const [defaultsAllowAll, setDefaultsAllowAll] = useState(false);
   const [defaultsAllowCredentials, setDefaultsAllowCredentials] = useState(true);
+  const [overrideEnabled, setOverrideEnabled] = useState(false);
+  const [overrideOriginsText, setOverrideOriginsText] = useState('');
+  const [overrideAllowAll, setOverrideAllowAll] = useState<InheritToggle>('inherit');
   const [overrideAllowCredentials, setOverrideAllowCredentials] =
     useState<InheritToggle>('inherit');
   const [loading, setLoading] = useState(true);
@@ -58,6 +61,11 @@ export function CorsSettingsPanel() {
     setDefaultsOriginsText(formatOriginLines(next.defaults.allowedOrigins));
     setDefaultsAllowAll(next.defaults.allowAllOrigins === true);
     setDefaultsAllowCredentials(next.defaults.allowCredentials !== false);
+    const override = next.environmentOverride;
+    setOverrideEnabled(override !== undefined);
+    setOverrideOriginsText(formatOriginLines(override?.allowedOrigins ?? []));
+    setOverrideAllowAll(flagToToggle(override?.allowAllOrigins));
+    setOverrideAllowCredentials(flagToToggle(override?.allowCredentials));
   }, []);
 
   const load = useCallback(async () => {
@@ -83,13 +91,17 @@ export function CorsSettingsPanel() {
     () => parseOriginLines(defaultsOriginsText),
     [defaultsOriginsText],
   );
+  const overrideOrigins = useMemo(
+    () => parseOriginLines(overrideOriginsText),
+    [overrideOriginsText],
+  );
   const invalidEntries = useMemo(() => {
-    const values = [...defaultsOrigins];
+    const values = [...defaultsOrigins, ...(overrideEnabled ? overrideOrigins : [])];
     return values.flatMap((origin) => {
       const reason = validateCorsOrigin(origin);
       return reason ? [{ origin, reason }] : [];
     });
-  }, [defaultsOrigins]);
+  }, [defaultsOrigins, overrideEnabled, overrideOrigins]);
 
   const defaultsLayer: CorsLayerSettings = useMemo(
     () => ({
@@ -99,15 +111,30 @@ export function CorsSettingsPanel() {
     }),
     [defaultsAllowAll, defaultsAllowCredentials, defaultsOrigins],
   );
+  const overrideLayer: CorsLayerSettings | undefined = useMemo(() => {
+    if (!overrideEnabled) {
+      return undefined;
+    }
+    const layer: CorsLayerSettings = { allowedOrigins: overrideOrigins };
+    const allowAll = toggleToFlag(overrideAllowAll);
+    const allowCredentials = toggleToFlag(overrideAllowCredentials);
+    if (allowAll !== undefined) {
+      layer.allowAllOrigins = allowAll;
+    }
+    if (allowCredentials !== undefined) {
+      layer.allowCredentials = allowCredentials;
+    }
+    return layer;
+  }, [overrideEnabled, overrideOrigins, overrideAllowAll, overrideAllowCredentials]);
 
   const preview = useMemo(
     () =>
       mergeCorsLayers({
         deployment: settings?.deployment,
         defaults: defaultsLayer,
-        environmentOverride: undefined,
+        environmentOverride: overrideLayer,
       }),
-    [settings?.deployment, defaultsLayer],
+    [settings?.deployment, defaultsLayer, overrideLayer],
   );
 
   const save = useCallback(async () => {
@@ -132,8 +159,14 @@ export function CorsSettingsPanel() {
     setSaving(true);
     try {
       const next = await updateCorsSettings({
-        environment: settings.environment,
         defaults: toLayerPayload(defaultsOrigins, defaultsAllowAll, defaultsAllowCredentials),
+        ...(overrideEnabled
+          ? { environmentOverride: toLayerPayload(
+              overrideOrigins,
+              toggleToFlag(overrideAllowAll),
+              toggleToFlag(overrideAllowCredentials),
+            ) }
+          : { clearEnvironmentOverride: true }),
       });
       applySettings(next);
       setSuccess(t('admin.corsPolicy.messages.saved', { seconds: next.cacheTtlSeconds }));
@@ -149,7 +182,10 @@ export function CorsSettingsPanel() {
     defaultsAllowCredentials,
     defaultsOrigins,
     invalidEntries.length,
+    overrideAllowAll,
     overrideAllowCredentials,
+    overrideEnabled,
+    overrideOrigins,
     settings,
     t,
   ]);
@@ -218,7 +254,7 @@ export function CorsSettingsPanel() {
           </div>
         </div>
 
-        <dl className="mt-4 grid grid-cols-2 gap-3 text-[11px] text-slate-500 dark:text-slate-400 sm:grid-cols-4">
+        <dl className={`mt-4 grid grid-cols-2 gap-3 text-[11px] text-slate-500 dark:text-slate-400 sm:grid-cols-4`}>
           <div>
             <dt>{t('admin.corsPolicy.fields.version')}</dt>
             <dd className="font-mono text-slate-700 dark:text-slate-200">{settings?.version ?? '0'}</dd>
@@ -226,12 +262,6 @@ export function CorsSettingsPanel() {
           <div>
             <dt>{t('admin.corsPolicy.fields.effectiveCount')}</dt>
             <dd className="font-mono text-slate-700 dark:text-slate-200">{preview.origins.length}</dd>
-          </div>
-          <div>
-            <dt>{t('admin.corsPolicy.fields.cacheTtl')}</dt>
-            <dd className="font-mono text-slate-700 dark:text-slate-200">
-              {t('admin.corsPolicy.fields.cacheTtlValue', { seconds: settings?.cacheTtlSeconds ?? 15 })}
-            </dd>
           </div>
           <div>
             <dt>{t('admin.corsPolicy.fields.appliedAt')}</dt>
@@ -303,7 +333,7 @@ export function CorsSettingsPanel() {
         ) : null}
       </section>
 
-      <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#1a1a1a]">
+              <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#1a1a1a]">
           <div className="flex items-start gap-3">
             <Layers className="mt-0.5 h-5 w-5 text-lobster-500" />
             <div>
@@ -331,6 +361,7 @@ export function CorsSettingsPanel() {
             ) : null}
           </div>
         </section>
+
 
       <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#1a1a1a]">
         <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">
@@ -375,6 +406,104 @@ export function CorsSettingsPanel() {
             <span>{t('admin.corsPolicy.fields.allowAllOrigins')}</span>
           </label>
         </div>
+      </section>
+
+              <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#1a1a1a]">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                {t('admin.corsPolicy.override.title', { environment: settings?.environment ?? '' })}
+              </div>
+            <p className="mt-1 max-w-2xl text-xs text-slate-500 dark:text-slate-400">
+              {t('admin.corsPolicy.override.description')}
+            </p>
+          </div>
+          <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+            <input
+              type="checkbox"
+              checked={overrideEnabled}
+              onChange={(event) => setOverrideEnabled(event.target.checked)}
+              className="h-4 w-4 rounded border-slate-300 text-lobster-500 focus:ring-lobster-500"
+            />
+            {t('admin.corsPolicy.override.enabled')}
+          </label>
+        </div>
+
+        {overrideEnabled ? (
+          <div className="mt-4 space-y-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="text-xs text-slate-600 dark:text-slate-300">
+                <span className="mb-1 block">{t('admin.corsPolicy.fields.allowAllOrigins')}</span>
+                <select
+                  value={overrideAllowAll}
+                  onChange={(event) => setOverrideAllowAll(event.target.value as InheritToggle)}
+                  className="w-full rounded-md border border-slate-200 bg-white px-2 py-1.5 text-xs dark:border-white/10 dark:bg-white/5 dark:text-slate-200"
+                >
+                  <option value="inherit">{t('admin.corsPolicy.override.inherit')}</option>
+                  <option value="on">{t('admin.corsPolicy.boolean.yes')}</option>
+                  <option value="off">{t('admin.corsPolicy.boolean.no')}</option>
+                </select>
+              </label>
+              <label className="text-xs text-slate-600 dark:text-slate-300">
+                <span className="mb-1 block">{t('admin.corsPolicy.fields.allowCredentials')}</span>
+                <select
+                  value={overrideAllowCredentials}
+                  onChange={(event) =>
+                    setOverrideAllowCredentials(event.target.value as InheritToggle)
+                  }
+                  className="w-full rounded-md border border-slate-200 bg-white px-2 py-1.5 text-xs dark:border-white/10 dark:bg-white/5 dark:text-slate-200"
+                >
+                  <option value="inherit">{t('admin.corsPolicy.override.inherit')}</option>
+                  <option value="on">{t('admin.corsPolicy.boolean.yes')}</option>
+                  <option value="off">{t('admin.corsPolicy.boolean.no')}</option>
+                </select>
+              </label>
+            </div>
+            <div>
+              <label htmlFor="cors-override-origins" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+                {t('admin.corsPolicy.override.origins')}
+              </label>
+              <textarea
+                id="cors-override-origins"
+                value={overrideOriginsText}
+                onChange={(event) => setOverrideOriginsText(event.target.value)}
+                rows={5}
+                spellCheck={false}
+                className="w-full resize-y rounded-md border border-slate-200 bg-white px-2.5 py-2 font-mono text-xs leading-relaxed text-slate-700 outline-none focus:border-lobster-500 dark:border-white/10 dark:bg-white/5 dark:text-slate-100"
+                placeholder={'https://staging.mall.sdkwork.com'}
+              />
+              <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                {t('admin.corsPolicy.override.originsHint')}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setOverrideEnabled(false)}
+              className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 transition-colors hover:bg-red-50 dark:border-red-500/20 dark:text-red-300 dark:hover:bg-red-500/10"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              {t('admin.corsPolicy.override.clear')}
+            </button>
+          </div>
+        ) : (
+          <p className="mt-4 flex items-center gap-2 rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-500 dark:bg-white/5 dark:text-slate-400">
+            <AlertTriangle className="h-3.5 w-3.5" />
+            {t('admin.corsPolicy.override.absent')}
+          </p>
+        )}
+
+        {invalidEntries.length > 0 ? (
+          <div role="alert" className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300">
+            {t('admin.corsPolicy.errors.invalidEntries', { count: invalidEntries.length })}
+            <ul className="mt-1 list-disc pl-4 font-mono">
+              {invalidEntries.slice(0, 5).map((entry) => (
+                <li key={`${entry.reason}:${entry.origin}`}>
+                  {entry.origin} — {t(`admin.corsPolicy.errors.reasons.${entry.reason}`)}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
       </section>
 
     </div>

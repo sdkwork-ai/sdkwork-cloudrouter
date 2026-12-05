@@ -1,9 +1,5 @@
-import type { UpstreamAccountGroupBillingSchedule } from './upstream-account-group-billing-schedule';
-
 /** Update upstream account group request schema exposed by Cloud Router. */
 export interface UpdateUpstreamAccountGroupRequest {
-  /** Peak/off-peak schedule of the group. Omit to keep the stored schedule; send null to clear it. */
-  billingSchedule?: UpstreamAccountGroupBillingSchedule;
   /** Description field on update upstream account group request. */
   description?: string | null;
   /** Environment field on update upstream account group request. */
@@ -35,5 +31,5 @@ export interface UpdateUpstreamAccountGroupRequest {
   /** Vendor codes this group declares it serves, lowercase and deduplicated. Empty means the group is not vendor-constrained. */
   supportedVendors?: string[] | null;
   /** Tags field on update upstream account group request. */
-  tags?: string[] | null;
+  tags?: ('stable' | 'hot' | 'recommended' | 'promotion' | 'new' | 'premium' | 'high_value' | 'official' | 'beta' | 'limited')[] | null;
 }

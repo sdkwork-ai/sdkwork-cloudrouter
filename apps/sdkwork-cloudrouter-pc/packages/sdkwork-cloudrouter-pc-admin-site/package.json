@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@sdkwork/cloudrouter-pc-admin-core": "workspace:*",
+    "@sdkwork/cloudrouter-pc-admin-invite": "workspace:*",
     "@sdkwork/cloudroutes-pc-commons": "workspace:*",
     "@sdkwork/drive-app-sdk": "workspace:*",
     "@sdkwork/settings-backend-sdk": "workspace:*",
