@@ -566,7 +566,17 @@ export function BucketManagerSection({
                           disabled={!isConfigured || !exists || disabled}
                           type="button"
                           onClick={() => setBrowsingProvider(
-                            selectedProvider ? { ...selectedProvider, bucket: bucket.bucket } : null,
+                            selectedProvider
+                              ? {
+                                  ...selectedProvider,
+                                  bucket: bucket.bucket,
+                                  // The inventory row knows the bucket's own
+                                  // region; the provider configuration may point
+                                  // at another one. Object requests must follow
+                                  // the bucket, not the configuration.
+                                  region: bucket.region ?? selectedProvider.region,
+                                }
+                              : null,
                           )}
                         >
                           <FolderOpen className="h-4 w-4" />
