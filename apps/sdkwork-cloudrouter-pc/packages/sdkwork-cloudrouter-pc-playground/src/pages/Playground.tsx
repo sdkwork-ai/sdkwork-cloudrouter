@@ -1,4 +1,5 @@
-import { useLayoutEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   AgentsPlayground,
   configureAgentsPlaygroundRuntime,
@@ -21,6 +22,7 @@ import {
   getCloudRouterTokenBankRechargeService,
 } from '@sdkwork/cloudroutes-pc-commons/domain-service-providers';
 import { createPlaygroundBalancePort } from '../playgroundBalancePort';
+import { bindPlaygroundTabNavigation } from '../playgroundTabNavigation';
 
 // Cloud Router is a host of the single Playground package
 // (`@sdkwork/agents-pc-playground`): the workbench shell, sidebar tabs, and
@@ -96,6 +98,20 @@ export function Playground({
   useLayoutEffect(() => {
     syncEmbeddedWorkbenchTheme();
   }, []);
+
+  // Every sidebar tab owns its own URL (`/playground/chat`, `/playground/generate`,
+  // `/playground/inspiration`, `/playground/assets`, `/playground/canvas`,
+  // `/playground/agents`). The workbench keeps the tab in state, so the portal
+  // binds a navigation port: the route table decides which tab a URL addresses,
+  // and a rail click pushes the tab's path. Re-binding on every location change
+  // keeps the captured search/hash current; unmounting restores the in-memory
+  // behaviour so a detached workbench can never drive the router.
+  const navigate = useNavigate();
+  const { pathname, search, hash } = useLocation();
+  useEffect(
+    () => bindPlaygroundTabNavigation({ navigate, pathname, search, hash }),
+    [navigate, pathname, search, hash],
+  );
 
   return (
     <div className="sdkwork-playground-host flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden">

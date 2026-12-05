@@ -27,6 +27,7 @@
     "test": "vitest run src --config ../../vite.config.ts --configLoader native --pool vmThreads"
   },
   "dependencies": {
+    "@sdkwork/cloudrouter-pc-shell": "workspace:*",
     "@sdkwork/cloudroutes-pc-commons": "workspace:*"
   },
   "devDependencies": {

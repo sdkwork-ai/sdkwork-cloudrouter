@@ -7,6 +7,11 @@ const playgroundSource = readFileSync(
   'utf8',
 );
 
+const appShellSource = readFileSync(
+  new URL('./packages/sdkwork-cloudrouter-pc-shell/src/AppShellLayout.tsx', import.meta.url),
+  'utf8',
+);
+
 const portalStyles = readFileSync(new URL('./src/index.css', import.meta.url), 'utf8');
 
 test('configures Agents overlays below the Playground host header', () => {
@@ -76,4 +81,61 @@ test('keeps the creative (生成) tab visible so inspiration submit opens the de
   // The workbench tab registry owns the composition; the host must not
   // reference a tab (such as the retired demo surface) by name.
   assert.doesNotMatch(playgroundSource, /presentation/);
+});
+
+test('registers one route per Playground sidebar surface instead of one shared splat', () => {
+  // 对话 / 生成 / 灵感 / 资产 / 画布 / Agent must each answer on their own URL so a
+  // surface can be deep-linked, bookmarked and reloaded.
+  for (const tab of [
+    'chat_session',
+    'creative',
+    'inspiration',
+    'assets',
+    'canvas',
+    'agents',
+  ]) {
+    // Every surface is mounted as its own `<Route path={`${PLAYGROUND_TAB_PATHS.X}/*`}>`.
+    const routePattern = new RegExp(
+      'path=\\{`\\$\\{PLAYGROUND_TAB_PATHS\\.' + tab + '\\}/\\*\\`\\} element=\\{<Playground />\\}',
+    );
+    assert.match(
+      appShellSource,
+      routePattern,
+      `missing a dedicated route for the ${tab} surface`,
+    );
+  }
+  // 生成's creation sub-surfaces are separate routes too: a customer can be
+  // sent straight to `/playground/image`, `/playground/video` or
+  // `/playground/music` instead of a generic generator.
+  for (const mode of ['image', 'video', 'music']) {
+    const routePattern = new RegExp(
+      'path=\\{`\\$\\{PLAYGROUND_CREATION_PATHS\\.' + mode + '\\}/\\*\\`\\} element=\\{<Playground />\\}',
+    );
+    assert.match(
+      appShellSource,
+      routePattern,
+      `missing a dedicated route for the ${mode} creation surface`,
+    );
+  }
+  // The bare area path redirects to 对话 instead of rendering an ambiguous
+  // workbench; the trailing splat keeps older deep links working the same way.
+  assert.match(
+    appShellSource,
+    /path="\/playground" element=\{<Navigate replace to=\{PLAYGROUND_TAB_PATHS\.chat_session\} \/>\}/,
+  );
+  assert.match(
+    appShellSource,
+    /path="\/playground\/\*" element=\{<Navigate replace to=\{PLAYGROUND_TAB_PATHS\.chat_session\} \/>\}/,
+  );
+  // The host offset and footer suppression key off the shared predicate, so
+  // every surface (and the conversation deep link) keeps the Playground chrome.
+  assert.match(appShellSource, /isPlaygroundPathname\(location\.pathname\)/);
+  assert.doesNotMatch(appShellSource, /location\.pathname\.startsWith\('\/playground'\)/);
+});
+
+test('binds the workbench navigation port to the router', () => {
+  // Without the port the workbench keeps 对话/生成/… in component state and every
+  // sidebar click would stay on one history entry.
+  assert.match(playgroundSource, /bindPlaygroundTabNavigation\(\{ navigate, pathname, search, hash \}\)/);
+  assert.match(playgroundSource, /useEffect\(\s*\(\) => bindPlaygroundTabNavigation/);
 });

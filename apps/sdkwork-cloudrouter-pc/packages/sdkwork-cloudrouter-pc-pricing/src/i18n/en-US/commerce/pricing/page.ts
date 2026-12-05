@@ -126,6 +126,7 @@ export const pricingPageEn = {
   'pricing.meter.api_request': 'API requests',
   'pricing.meter.api_result': 'API results',
   'pricing.meter.api_item': 'API items',
+  'pricing.meter.document_page': 'Document pages',
   'pricing.meter.tool_call': 'Tool calls',
   'pricing.meter.web_search_call': 'Web searches',
   'pricing.meter.file_search_call': 'File searches',

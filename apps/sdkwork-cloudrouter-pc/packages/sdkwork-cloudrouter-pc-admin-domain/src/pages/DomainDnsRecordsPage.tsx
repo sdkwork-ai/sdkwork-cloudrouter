@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
+  ShieldCheck,
+  Wand2,
   Pencil,
   Plus,
   Power,
@@ -32,13 +34,21 @@ import {
   DomainTextInput,
 } from '../components/domainUi';
 import { domainCenterService } from '../domainService';
+import { dnsPlaceholderFor } from '../domainDnsPlaceholder';
 import { dnsRecordOwner, formatDomainDateTime, formatDomainCount } from '../domainFormat';
-import { dnsRecordStatusLabel, dnsRecordStatusTone, translateDomainLabel } from '../domainLabels';
+import {
+  dnsRecordStatusLabel,
+  dnsRecordStatusTone,
+  dnsVerificationStatusLabel,
+  dnsVerificationStatusTone,
+  translateDomainLabel,
+} from '../domainLabels';
 import type {
   DomainCenterSectionId,
   DomainDnsRecord,
   DomainDnsRecordType,
 } from '../domainTypes';
+import { DOMAIN_DNS_RECORD_PROVIDER_UNASSIGNED } from '../domainTypes';
 import { useDomainDebouncedValue } from '../hooks/useDomainDebouncedValue';
 import { useDomainPagedList } from '../hooks/useDomainPagedList';
 import { useDomainZones } from '../hooks/useDomainResources';
@@ -81,7 +91,7 @@ export function DomainDnsRecordsPage({
   const [deleteTarget, setDeleteTarget] = useState<DomainDnsRecord | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
-  const [syncSummary, setSyncSummary] = useState<string | null>(null);
+  const [successNotice, setSuccessNotice] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const locale = i18n.resolvedLanguage ?? 'en-US';
 
@@ -122,10 +132,10 @@ export function DomainDnsRecordsPage({
     }
     setSyncing(true);
     setActionError(null);
-    setSyncSummary(null);
+    setSuccessNotice(null);
     try {
       const result = await domainCenterService.syncDnsRecords(selectedZoneId);
-      setSyncSummary(
+      setSuccessNotice(
         t('admin.domainCenter.dns.syncResult', '{{count}} records read from {{provider}} at {{time}}', {
           count: Number(formatDomainCount(result.recordCount)),
           provider: result.dnsProvider,
@@ -162,6 +172,43 @@ export function DomainDnsRecordsPage({
     }
   };
 
+  /**
+   * Asks public DNS whether this record actually answers.
+   *
+   * Deliberately independent of the provider: it is the only check available
+   * for a record stored before a cloud account was bound, and the server stores
+   * the outcome so the row keeps saying what was found until the next check.
+   */
+  const verifyRecord = async (record: DomainDnsRecord) => {
+    setBusyId(record.id);
+    setActionError(null);
+    try {
+      const updated = await domainCenterService.verifyDnsRecord(selectedZoneId, record.id);
+      records.updateItems((items) => items.map((item) => (item.id === updated.id ? updated : item)));
+      // Three outcomes, three messages: an unreachable resolver must not be
+      // reported as "your record is missing", or the operator would go and
+      // re-publish a record that was never the problem.
+      const host = record.recordName;
+      setSuccessNotice(
+        updated.verificationStatus === 'VERIFIED'
+          ? t('admin.domainCenter.dns.verify.verified', '{{host}} now answers from public DNS', { host })
+          : updated.verificationStatus === 'UNREACHABLE'
+            ? t(
+                'admin.domainCenter.dns.verify.unreachable',
+                '{{host}} could not be checked: no resolver answered',
+                { host },
+              )
+            : t('admin.domainCenter.dns.verify.notYet', '{{host}} does not answer from public DNS yet', { host }),
+      );
+    } catch (cause) {
+      setActionError(
+        resolveProblemMessage(cause, t, t('admin.domainCenter.dns.errors.verify', 'DNS record could not be verified')),
+      );
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const deleteRecord = async () => {
     if (!deleteTarget) {
       return;
@@ -189,7 +236,7 @@ export function DomainDnsRecordsPage({
         title={t('admin.domainCenter.dns.title', 'DNS resolution')}
         description={t(
           'admin.domainCenter.dns.description',
-          'Resolution records are published through the zone\'s pinned cloud account. The table is a provider-side snapshot: sync to read the current inventory, then create, edit, pause, or delete a record through the same account.',
+          'A record is stored first and only then published through the zone\'s cloud account, so a zone without a provider still keeps what you create. Sync reads the provider inventory; verify asks public DNS whether a record actually answers.',
         )}
         actions={
           <>
@@ -210,7 +257,7 @@ export function DomainDnsRecordsPage({
       />
 
       {actionError ? <DomainInlineNotice tone="danger" title={actionError} /> : null}
-      {syncSummary ? <DomainInlineNotice tone="success" title={syncSummary} /> : null}
+      {successNotice ? <DomainInlineNotice tone="success" title={successNotice} /> : null}
 
       <AdminTableShell
         className="min-h-0 flex-1 rounded-xl dark:bg-[#1a1a1a]"
@@ -277,7 +324,7 @@ export function DomainDnsRecordsPage({
           />
         }
       >
-        <table className="w-full min-w-[1180px] whitespace-nowrap text-left text-sm">
+        <table className="w-full min-w-[1280px] whitespace-nowrap text-left text-sm">
           <DomainTableHead
             columns={[
               t('admin.domainCenter.columns.recordName', 'Record'),
@@ -286,6 +333,7 @@ export function DomainDnsRecordsPage({
               t('admin.domainCenter.columns.ttl', 'TTL'),
               t('admin.domainCenter.columns.priority', 'Priority'),
               t('admin.domainCenter.columns.status', 'Status'),
+              t('admin.domainCenter.columns.dnsVerificationStatus', 'Verification'),
               t('admin.domainCenter.columns.dnsProvider', 'Provider'),
               t('admin.domainCenter.columns.syncedAt', 'Synced'),
               t('admin.domainCenter.columns.actions', 'Actions'),
@@ -294,7 +342,7 @@ export function DomainDnsRecordsPage({
           <tbody className="divide-y divide-slate-100 text-xs text-slate-700 dark:divide-white/5 dark:text-slate-300">
             {zones.status === 'error' ? (
               <DomainStateRows
-                colSpan={9}
+                colSpan={10}
                 kind="error"
                 title={t('admin.domainCenter.dns.zoneLoadError', 'Root domains could not be loaded')}
                 description={resolveProblemMessage(zones.error, t, t('admin.domainCenter.errors.load', 'Request failed'))}
@@ -303,7 +351,7 @@ export function DomainDnsRecordsPage({
               />
             ) : !selectedZoneId ? (
               <DomainStateRows
-                colSpan={9}
+                colSpan={10}
                 kind="empty"
                 title={t('admin.domainCenter.dns.emptyNoZone', 'Register a root domain first')}
                 description={t('admin.domainCenter.dns.emptyNoZoneDesc', 'DNS records always belong to a registered root domain.')}
@@ -314,13 +362,13 @@ export function DomainDnsRecordsPage({
               />
             ) : records.status === 'loading' ? (
               <DomainStateRows
-                colSpan={9}
+                colSpan={10}
                 kind="loading"
                 title={t('admin.domainCenter.dns.loading', 'Loading resolution records...')}
               />
             ) : records.status === 'error' ? (
               <DomainStateRows
-                colSpan={9}
+                colSpan={10}
                 kind="error"
                 title={t('admin.domainCenter.dns.loadError', 'Resolution records could not be loaded')}
                 description={resolveProblemMessage(records.error, t, t('admin.domainCenter.errors.load', 'Request failed'))}
@@ -329,7 +377,7 @@ export function DomainDnsRecordsPage({
               />
             ) : records.items.length === 0 ? (
               <DomainStateRows
-                colSpan={9}
+                colSpan={10}
                 kind="empty"
                 title={filtersActive
                   ? t('admin.domainCenter.dns.emptyFiltered', 'No record matches these filters')
@@ -381,9 +429,28 @@ export function DomainDnsRecordsPage({
                     />
                   </td>
                   <td className="px-4 py-3">
+                    <DomainStatusPill
+                      label={translateDomainLabel(
+                        t,
+                        dnsVerificationStatusLabel(record.verificationStatus),
+                      )}
+                      tone={dnsVerificationStatusTone(record.verificationStatus)}
+                      {...(record.verificationMessage
+                        ? { title: record.verificationMessage }
+                        : {})}
+                    />
+                    {record.verifiedAt ? (
+                      <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                        {formatDomainDateTime(record.verifiedAt, locale)}
+                      </div>
+                    ) : null}
+                  </td>
+                  <td className="px-4 py-3">
                     <div>{record.dnsProvider}</div>
                     <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                      {record.providerAccountId}
+                      {record.dnsProvider === DOMAIN_DNS_RECORD_PROVIDER_UNASSIGNED
+                        ? t('admin.domainCenter.dns.providerUnassigned', 'Not published')
+                        : record.providerAccountId}
                     </div>
                   </td>
                   <td className="px-4 py-3 text-slate-500 dark:text-slate-400">
@@ -391,6 +458,13 @@ export function DomainDnsRecordsPage({
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center justify-end gap-1">
+                      <DomainIconButton
+                        label={t('admin.domainCenter.dns.actions.verify', 'Verify DNS record')}
+                        disabled={busyId === record.id}
+                        onClick={() => void verifyRecord(record)}
+                      >
+                        <ShieldCheck className="h-4 w-4" />
+                      </DomainIconButton>
                       <DomainIconButton
                         label={record.recordStatus === 'ENABLED'
                           ? t('admin.domainCenter.actions.pause', 'Pause')
@@ -426,6 +500,7 @@ export function DomainDnsRecordsPage({
       {editorState ? (
         <DnsRecordDialog
           zoneId={selectedZoneId}
+          apexHostname={selectedZone?.apexHostname ?? ''}
           state={editorState}
           onClose={() => setEditorState(null)}
           onSaved={() => {
@@ -446,8 +521,12 @@ export function DomainDnsRecordsPage({
           tone="danger"
           title={t('admin.domainCenter.dns.delete.title', 'Delete DNS record')}
           description={t(
-            'admin.domainCenter.dns.delete.description',
-            'Delete {{type}} {{host}}? The record is removed from the provider through the zone\'s cloud account.',
+            deleteTarget.dnsProvider === DOMAIN_DNS_RECORD_PROVIDER_UNASSIGNED
+              ? 'admin.domainCenter.dns.delete.descriptionUnpublished'
+              : 'admin.domainCenter.dns.delete.description',
+            deleteTarget.dnsProvider === DOMAIN_DNS_RECORD_PROVIDER_UNASSIGNED
+              ? 'Delete {{type}} {{host}}? It was never published, so only the stored record is removed.'
+              : 'Delete {{type}} {{host}}? The record is removed from the provider through the zone\'s cloud account.',
             { type: deleteTarget.recordType, host: deleteTarget.host },
           )}
           confirmLabel={t('common.actions.delete', 'Delete')}
@@ -464,11 +543,13 @@ export function DomainDnsRecordsPage({
 
 function DnsRecordDialog({
   zoneId,
+  apexHostname,
   state,
   onClose,
   onSaved,
 }: {
   zoneId: string;
+  apexHostname: string;
   state: { mode: 'create' } | { mode: 'edit'; record: DomainDnsRecord };
   onClose: () => void;
   onSaved: () => void;
@@ -489,6 +570,32 @@ function DnsRecordDialog({
   const [errors, setErrors] = useState<DomainFieldErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  /**
+   * Fills the value, TTL, and (for MX) priority with placeholders that already
+   * satisfy the record type's rules. The fields stay editable, and a stale
+   * "invalid value" error is cleared once a fresh value is in place.
+   */
+  const applyPlaceholder = () => {
+    const placeholder = dnsPlaceholderFor(form.recordType, apexHostname);
+    setForm((current) => ({
+      ...current,
+      recordValue: placeholder.recordValue,
+      ...(current.ttlSeconds.trim() === '' ? { ttlSeconds: placeholder.ttlSeconds ?? '' } : {}),
+      ...(placeholder.priority !== undefined && current.priority.trim() === ''
+        ? { priority: placeholder.priority }
+        : {}),
+    }));
+    setErrors((current) => {
+      if (!current.recordValue && !current.priority) {
+        return current;
+      }
+      const next = { ...current };
+      delete next.recordValue;
+      delete next.priority;
+      return next;
+    });
+  };
 
   const submit = async () => {
     const nextErrors = validateDnsRecordForm(form);
@@ -525,7 +632,7 @@ function DnsRecordDialog({
         : t('admin.domainCenter.dns.dialog.editTitle', 'Edit DNS record')}
       description={t(
         'admin.domainCenter.dns.dialog.description',
-        'The record is written to the zone\'s provider through its pinned cloud account. Verification and ACME TXT records are managed by the platform and should only be edited from their own surfaces.',
+        'The record is stored first, then published through the zone\'s cloud account when one is bound. A zone with no provider yet still keeps the record, and you can verify it against public DNS from the list. Verification and ACME TXT records are managed by the platform and should only be edited from their own surfaces.',
       )}
       footer={
         <>
@@ -579,6 +686,21 @@ function DnsRecordDialog({
             onChange={(value) => setForm((current) => ({ ...current, recordValue: value }))}
             placeholder={recordValuePlaceholder(form.recordType)}
           />
+          <button
+            type="button"
+            disabled={busy}
+            onClick={applyPlaceholder}
+            title={t(
+              'admin.domainCenter.dns.placeholder.title',
+              'Fill the value with a valid placeholder for this record type; edit it afterwards.',
+            )}
+            className="inline-flex w-fit items-center gap-1 text-[11px] font-medium text-lobster-600 transition hover:text-lobster-700 hover:underline disabled:cursor-not-allowed disabled:opacity-50 dark:text-lobster-300 dark:hover:text-lobster-200"
+          >
+            <Wand2 className="h-3 w-3" />
+            <span>
+              {t('admin.domainCenter.dns.placeholder.action', 'Generate placeholder value')}
+            </span>
+          </button>
         </DomainField>
         <div className="grid grid-cols-2 gap-4">
           <DomainField

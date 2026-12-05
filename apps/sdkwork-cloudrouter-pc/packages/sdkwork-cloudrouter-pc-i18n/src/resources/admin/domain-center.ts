@@ -48,6 +48,9 @@ export const adminDomainCenterMessages: I18nMessageBundle = {
     'admin.domainCenter.status.paused': 'Paused',
     'admin.domainCenter.status.pending': 'Pending',
     'admin.domainCenter.status.verified': 'Verified',
+    'admin.domainCenter.status.unverified': 'Not verified',
+    'admin.domainCenter.status.mismatched': 'Not matched',
+    'admin.domainCenter.status.unreachable': 'Check unavailable',
     'admin.domainCenter.status.failed': 'Failed',
     'admin.domainCenter.status.expired': 'Expired',
     'admin.domainCenter.status.issuing': 'Issuing',
@@ -167,6 +170,7 @@ export const adminDomainCenterMessages: I18nMessageBundle = {
     'admin.domainCenter.columns.ttl': 'TTL',
     'admin.domainCenter.columns.priority': 'Priority',
     'admin.domainCenter.columns.syncedAt': 'Synced',
+    'admin.domainCenter.columns.dnsVerificationStatus': 'Verification',
     'admin.domainCenter.columns.identifiers': 'Identifiers',
     'admin.domainCenter.columns.presentationMode': 'Verification mode',
     'admin.domainCenter.columns.archive': 'Archive',
@@ -355,9 +359,10 @@ export const adminDomainCenterMessages: I18nMessageBundle = {
     // DNS resolution
     'admin.domainCenter.dns.title': 'DNS resolution',
     'admin.domainCenter.dns.description':
-      'Resolution records are published through the zone\'s pinned cloud account. The table is a provider-side snapshot: sync to read the current inventory, then create, edit, pause, or delete a record through the same account.',
+      'A record is stored first and only then published through the zone\'s cloud account, so a zone without a provider still keeps what you create. Sync reads the provider inventory; verify asks public DNS whether a record actually answers.',
     'admin.domainCenter.dns.actions.create': 'Add record',
     'admin.domainCenter.dns.actions.sync': 'Sync from provider',
+    'admin.domainCenter.dns.actions.verify': 'Verify DNS record',
     'admin.domainCenter.dns.search': 'Search record name',
     'admin.domainCenter.dns.noZone': 'No root domain',
     'admin.domainCenter.dns.zoneHint': '{{count}} records · {{apex}}',
@@ -377,9 +382,16 @@ export const adminDomainCenterMessages: I18nMessageBundle = {
     'admin.domainCenter.dns.errors.status': 'Record status could not be changed',
     'admin.domainCenter.dns.errors.delete': 'DNS record could not be deleted',
     'admin.domainCenter.dns.errors.save': 'DNS record could not be saved',
+    'admin.domainCenter.dns.errors.verify': 'DNS record could not be verified',
+    'admin.domainCenter.dns.verify.verified': '{{host}} now answers from public DNS',
+    'admin.domainCenter.dns.verify.notYet': '{{host}} does not answer from public DNS yet',
+    'admin.domainCenter.dns.verify.unreachable': '{{host}} could not be checked: no resolver answered',
+    'admin.domainCenter.dns.providerUnassigned': 'Not published',
     'admin.domainCenter.dns.delete.title': 'Delete DNS record',
     'admin.domainCenter.dns.delete.description':
       'Delete {{type}} {{host}}? The record is removed from the provider through the zone\'s cloud account.',
+    'admin.domainCenter.dns.delete.descriptionUnpublished':
+      'Delete {{type}} {{host}}? It was never published, so only the stored record is removed.',
     'admin.domainCenter.dns.dialog.createTitle': 'Add DNS record',
     'admin.domainCenter.dns.dialog.editTitle': 'Edit DNS record',
     'admin.domainCenter.dns.dialog.description':
@@ -398,6 +410,9 @@ export const adminDomainCenterMessages: I18nMessageBundle = {
     'admin.domainCenter.dns.hints.ns': 'Name server hostname',
     'admin.domainCenter.dns.hints.caa': '0 issue "letsencrypt.org"',
     'admin.domainCenter.dns.hints.txt': 'Free-form text, up to 2048 characters',
+    'admin.domainCenter.dns.placeholder.action': 'Generate placeholder value',
+    'admin.domainCenter.dns.placeholder.title':
+      'Fill the value with a valid placeholder for this record type; edit it afterwards.',
 
     // Certificates
     'admin.domainCenter.certificates.title': 'Certificates',
@@ -465,6 +480,17 @@ export const adminDomainCenterMessages: I18nMessageBundle = {
     'admin.domainCenter.certificates.edit.errors.save': 'Certificate settings could not be saved',
     'admin.domainCenter.certificates.edit.errors.unsupported':
       'This API version cannot change certificate settings. Update the control plane first.',
+    'admin.domainCenter.certificates.activation.label': 'Serving',
+    'admin.domainCenter.certificates.activation.enable': 'Serve {{name}} for its domain names',
+    'admin.domainCenter.certificates.activation.disable': 'Withdraw {{name}} from name resolution',
+    'admin.domainCenter.certificates.activation.enabled':
+      '{{name}} now answers its names. The edge picks this up on its next refresh.',
+    'admin.domainCenter.certificates.activation.disabled':
+      '{{name}} no longer answers its names. If another enabled certificate covers them, that one takes over.',
+    'admin.domainCenter.certificates.activation.error':
+      'Certificate resolution could not be changed',
+    'admin.domainCenter.certificates.activation.unsupported':
+      'This API version cannot switch certificate resolution. Update the control plane first.',
     'admin.domainCenter.certificates.submitting': 'Requesting...',
     'admin.domainCenter.certificates.loadingHostnames': 'Loading hostnames...',
     'admin.domainCenter.certificates.hostnamesError': 'Hostnames could not be loaded',
@@ -637,6 +663,10 @@ export const adminDomainCenterMessages: I18nMessageBundle = {
     'admin.domainCenter.certificates.authorize.refresh': 'Refresh',
     'admin.domainCenter.certificates.authorize.preparing':
       'Preparing the challenge… the record appears here as soon as the order is placed (usually a few seconds).',
+    'admin.domainCenter.certificates.authorize.noAccount':
+      'No TXT record can be created yet: this account has no certificate authority account. Add one, then press “Refresh” — the record appears once the order is placed.',
+    'admin.domainCenter.certificates.authorize.noOrder':
+      'This certificate has no order yet, so no record exists. Press “Refresh” after the order is requested again.',
     'admin.domainCenter.certificates.authorize.unavailable':
       'The TXT instructions could not be read from this API version.',
     'admin.domainCenter.certificates.authorize.pendingHint':
@@ -854,6 +884,9 @@ export const adminDomainCenterMessages: I18nMessageBundle = {
     'admin.domainCenter.status.paused': '已暂停',
     'admin.domainCenter.status.pending': '待处理',
     'admin.domainCenter.status.verified': '已验证',
+    'admin.domainCenter.status.unverified': '未验证',
+    'admin.domainCenter.status.mismatched': '未匹配',
+    'admin.domainCenter.status.unreachable': '无法检测',
     'admin.domainCenter.status.failed': '失败',
     'admin.domainCenter.status.expired': '已过期',
     'admin.domainCenter.status.issuing': '签发中',
@@ -967,6 +1000,7 @@ export const adminDomainCenterMessages: I18nMessageBundle = {
     'admin.domainCenter.columns.ttl': 'TTL',
     'admin.domainCenter.columns.priority': '优先级',
     'admin.domainCenter.columns.syncedAt': '同步时间',
+    'admin.domainCenter.columns.dnsVerificationStatus': '验证状态',
     'admin.domainCenter.columns.identifiers': '标识（SAN）',
     'admin.domainCenter.columns.presentationMode': '验证方式',
     'admin.domainCenter.columns.archive': '归档',
@@ -1147,9 +1181,10 @@ export const adminDomainCenterMessages: I18nMessageBundle = {
     // DNS resolution
     'admin.domainCenter.dns.title': '域名解析',
     'admin.domainCenter.dns.description':
-      '解析记录通过根域名绑定的云账号发布。表格是服务商侧快照：先同步读取当前清单，再通过同一账号创建、编辑、暂停或删除记录。',
+      '记录先入库保存，再通过根域名绑定的云账号发布，因此未绑定服务商的分区也会保留你创建的内容。同步用于读取服务商清单，验证用于确认公共 DNS 是否真的解析到该记录。',
     'admin.domainCenter.dns.actions.create': '添加记录',
     'admin.domainCenter.dns.actions.sync': '从服务商同步',
+    'admin.domainCenter.dns.actions.verify': '验证 DNS 记录',
     'admin.domainCenter.dns.search': '搜索记录名',
     'admin.domainCenter.dns.noZone': '无根域名',
     'admin.domainCenter.dns.zoneHint': '{{count}} 条记录 · {{apex}}',
@@ -1168,12 +1203,19 @@ export const adminDomainCenterMessages: I18nMessageBundle = {
     'admin.domainCenter.dns.errors.status': '记录状态修改失败',
     'admin.domainCenter.dns.errors.delete': 'DNS 记录删除失败',
     'admin.domainCenter.dns.errors.save': 'DNS 记录保存失败',
+    'admin.domainCenter.dns.errors.verify': 'DNS 记录验证失败',
+    'admin.domainCenter.dns.verify.verified': '{{host}} 已可从公共 DNS 解析',
+    'admin.domainCenter.dns.verify.notYet': '{{host}} 暂时还无法从公共 DNS 解析',
+    'admin.domainCenter.dns.verify.unreachable': '{{host}} 无法检测：没有可用的解析器应答',
+    'admin.domainCenter.dns.providerUnassigned': '未发布',
     'admin.domainCenter.dns.delete.title': '删除 DNS 记录',
     'admin.domainCenter.dns.delete.description': '删除 {{type}} 记录 {{host}}？该记录将通过分区的云账号从服务商移除。',
+    'admin.domainCenter.dns.delete.descriptionUnpublished':
+      '删除 {{type}} 记录 {{host}}？该记录从未发布，仅移除本地保存的记录。',
     'admin.domainCenter.dns.dialog.createTitle': '添加 DNS 记录',
     'admin.domainCenter.dns.dialog.editTitle': '编辑 DNS 记录',
     'admin.domainCenter.dns.dialog.description':
-      '记录通过分区绑定的云账号写入服务商。归属验证与 ACME TXT 记录由平台管理，请仅在对应界面编辑。',
+      '记录先入库保存，再通过分区绑定的云账号发布；即使尚未绑定服务商也会保留该记录，可在列表中按公共 DNS 验证。归属验证与 ACME TXT 记录由平台管理，请仅在对应界面编辑。',
     'admin.domainCenter.dns.filter.allTypes': '全部记录类型',
     'admin.domainCenter.dns.fields.hostHint': '@ 表示顶点，www、api.eu 或 * 表示通配符',
     'admin.domainCenter.dns.fields.ttlHint': '60–86400',
@@ -1188,6 +1230,8 @@ export const adminDomainCenterMessages: I18nMessageBundle = {
     'admin.domainCenter.dns.hints.ns': '名称服务器主机名',
     'admin.domainCenter.dns.hints.caa': '0 issue "letsencrypt.org"',
     'admin.domainCenter.dns.hints.txt': '自由文本，最多 2048 个字符',
+    'admin.domainCenter.dns.placeholder.action': '生成占位记录值',
+    'admin.domainCenter.dns.placeholder.title': '按当前记录类型填入合法的占位值，之后可再修改。',
 
     // Certificates
     'admin.domainCenter.certificates.title': '证书管理',
@@ -1248,6 +1292,16 @@ export const adminDomainCenterMessages: I18nMessageBundle = {
     'admin.domainCenter.certificates.edit.errors.save': '证书设置保存失败',
     'admin.domainCenter.certificates.edit.errors.unsupported':
       '当前 API 版本不支持修改证书设置，请先升级控制面。',
+    'admin.domainCenter.certificates.activation.label': '对外提供',
+    'admin.domainCenter.certificates.activation.enable': '用 {{name}} 提供其域名解析',
+    'admin.domainCenter.certificates.activation.disable': '将 {{name}} 撤出域名解析',
+    'admin.domainCenter.certificates.activation.enabled':
+      '{{name}} 已开始提供解析，边缘将在下次刷新后生效。',
+    'admin.domainCenter.certificates.activation.disabled':
+      '{{name}} 已停止提供解析。若同一域名下还有其它已开启的证书，将由那一张接管。',
+    'admin.domainCenter.certificates.activation.error': '证书解析开关修改失败',
+    'admin.domainCenter.certificates.activation.unsupported':
+      '当前 API 版本不支持切换证书解析，请先升级控制面。',
     'admin.domainCenter.certificates.submitting': '正在申请...',
     'admin.domainCenter.certificates.loadingHostnames': '正在加载主机名...',
     'admin.domainCenter.certificates.hostnamesError': '主机名加载失败',
@@ -1390,6 +1444,10 @@ export const adminDomainCenterMessages: I18nMessageBundle = {
       '请按原样在 DNS 服务商处添加该记录，然后点击“生成证书”。校验不通过时平台会说明原因，而不是直接浪费 CA 验证次数。',
     'admin.domainCenter.certificates.authorize.refresh': '刷新',
     'admin.domainCenter.certificates.authorize.preparing': '正在准备挑战… 订单建好后记录会出现在这里（通常只需几秒）。',
+    'admin.domainCenter.certificates.authorize.noAccount':
+      '暂时无法生成 TXT 记录：当前账号还没有证书颁发机构账号。请先添加，然后点击“刷新”——订单提交后记录会出现在这里。',
+    'admin.domainCenter.certificates.authorize.noOrder':
+      '该证书还没有订单，因此没有对应的记录。请先重新申请订单，再点击“刷新”。',
     'admin.domainCenter.certificates.authorize.unavailable': '当前 API 版本无法读取 TXT 授权信息。',
     'admin.domainCenter.certificates.authorize.pendingHint':
       '已发布？点击“生成证书”。若记录尚未生效，平台会在请求 CA 之前提示你。',

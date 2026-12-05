@@ -3,6 +3,11 @@ import { useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Footer, Navbar } from '@sdkwork/cloudroutes-pc-commons';
+import {
+  isPlaygroundPathname,
+  PLAYGROUND_CREATION_PATHS,
+  PLAYGROUND_TAB_PATHS,
+} from './playgroundPaths';
 
 export type AppShellRouteProps = {
   isDark: boolean;
@@ -98,7 +103,10 @@ export function AppShellLayout({
 }: AppShellLayoutProps) {
   const location = useLocation();
   const { t } = useTranslation();
-  const isPlayground = location.pathname.startsWith('/playground') || location.pathname.startsWith('/c/');
+  // Every Playground surface (对话 / 生成 / 灵感 / 资产 / 画布 / Agent) plus the
+  // `/c/:conversationId` deep link owns its own URL, and all of them use the
+  // Playground host offset and hide the portal footer.
+  const isPlayground = isPlaygroundPathname(location.pathname);
   const usesPortalHostOffset = PORTAL_HOST_OFFSET_ROUTE_PATTERN.test(location.pathname);
 
   return (
@@ -142,7 +150,25 @@ export function AppShellLayout({
           <Route path="/api-reference" element={<Navigate replace to="/dev-docs/api-reference" />} />
           <Route path="/sdk-reference" element={<Navigate replace to="/dev-docs/sdk-reference" />} />
           <Route path="/product-docs" element={<Navigate replace to="/dev-docs/product-docs" />} />
-          <Route path="/playground/*" element={<Playground />} />
+          {/* Playground surfaces. Each sidebar tab is its own route so it can be
+              linked, bookmarked and reloaded; the sidebar itself navigates
+              through the workbench navigation port. The bare `/playground` path
+              and any unmatched `/playground/...` link redirect to the default
+              对话 surface instead of falling through to the portal 404. */}
+          <Route path="/playground" element={<Navigate replace to={PLAYGROUND_TAB_PATHS.chat_session} />} />
+          <Route path={`${PLAYGROUND_TAB_PATHS.chat_session}/*`} element={<Playground />} />
+          <Route path={`${PLAYGROUND_TAB_PATHS.creative}/*`} element={<Playground />} />
+          <Route path={`${PLAYGROUND_TAB_PATHS.inspiration}/*`} element={<Playground />} />
+          <Route path={`${PLAYGROUND_TAB_PATHS.assets}/*`} element={<Playground />} />
+          <Route path={`${PLAYGROUND_TAB_PATHS.canvas}/*`} element={<Playground />} />
+          <Route path={`${PLAYGROUND_TAB_PATHS.agents}/*`} element={<Playground />} />
+          {/* 生成's creation sub-surfaces. They render the creative page with the
+              composer pre-set to that modality, so `/playground/image`,
+              `/playground/video` and `/playground/music` are each linkable. */}
+          <Route path={`${PLAYGROUND_CREATION_PATHS.image}/*`} element={<Playground />} />
+          <Route path={`${PLAYGROUND_CREATION_PATHS.video}/*`} element={<Playground />} />
+          <Route path={`${PLAYGROUND_CREATION_PATHS.music}/*`} element={<Playground />} />
+          <Route path="/playground/*" element={<Navigate replace to={PLAYGROUND_TAB_PATHS.chat_session} />} />
           <Route path="/c/:conversationId" element={<Playground />} />
           <Route path="/token-plan" element={<TokenPlan />} />
           {extraRoutes}

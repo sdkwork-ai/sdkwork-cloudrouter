@@ -22,6 +22,8 @@ describe('normalizePricingGroups', () => {
         saleMultiplier: '1.50',
         vendorCode: 'openai',
         modalities: ['text'],
+        supportedVendors: [],
+        supportedModels: {},
       },
     ]);
   });
@@ -56,5 +58,48 @@ describe('normalizePricingGroups', () => {
   it('tolerates an empty or malformed payload', () => {
     expect(normalizePricingGroups([])).toEqual([]);
     expect(normalizePricingGroups([{}])).toEqual([]);
+  });
+
+  it('reads the group supply scope (vendors + per-vendor model lists)', () => {
+    const [group] = normalizePricingGroups([
+      {
+        groupCode: 'scoped',
+        groupName: 'Scoped',
+        status: 'enabled',
+        supportedVendors: ['OpenAI', 'openai', ' Anthropic '],
+        supportedModels: [
+          { vendorCode: 'OpenAI', models: ['openai/gpt-5', 'GPT-5', ' '] },
+          { vendorCode: 'anthropic', models: [] },
+          { vendorCode: '  ', models: ['ignored'] },
+        ],
+      },
+    ]);
+    expect(group?.supportedVendors).toEqual(['openai', 'anthropic']);
+    // Duplicate spellings collapse; a blank vendor entry is dropped; and an
+    // empty model list survives because it means "the whole vendor".
+    expect(group?.supportedModels).toEqual({
+      openai: ['openai/gpt-5', 'gpt-5'],
+      anthropic: [],
+    });
+  });
+
+  it('defaults a group without a supply declaration to unconstrained', () => {
+    const [group] = normalizePricingGroups([{ groupCode: 'plain', status: 'enabled' }]);
+    expect(group?.supportedVendors).toEqual([]);
+    expect(group?.supportedModels).toEqual({});
+  });
+
+  it('unions the model lists of repeated rows for one vendor', () => {
+    const [group] = normalizePricingGroups([
+      {
+        groupCode: 'mixed-rows',
+        status: 'enabled',
+        supportedModels: [
+          { vendorCode: 'openai', models: ['gpt-5'] },
+          { vendorCode: 'OpenAI', models: ['o3'] },
+        ],
+      },
+    ]);
+    expect(group?.supportedModels).toEqual({ openai: ['gpt-5', 'o3'] });
   });
 });

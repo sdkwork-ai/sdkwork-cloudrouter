@@ -61,3 +61,36 @@ export function regionDisplayName(regionCode: string, language: string): string 
 export function humanizeCode(value: string): string {
   return value.replace(/[._-]+/gu, ' ').replace(/\b\w/gu, (letter) => letter.toUpperCase());
 }
+
+/**
+ * 稳定计量 code 的最小解析接口（与 i18next `TFunction` 兼容）。
+ * 文案 key 由计量词表决定，不依赖任何具体翻译库实现。
+ */
+export interface MeterNameTranslator {
+  (key: string): string;
+}
+
+/**
+ * 计费计量（meter）的本地化展示名。
+ *
+ * 计量词表来自模型目录的 `meterCode` / `meterDisplayName`：`meterDisplayName`
+ * 是目录侧的英文展示名（如 `LLM input tokens`），直接渲染会让中文界面漏出英文。
+ * 因此价格页统一按以下顺序解析：`pricing.meter.<code>` 文案 → 目录展示名 → 人类可读
+ * 的 code 降级，任何情况下都不再把英文目录展示名当作最终文案。
+ */
+export function pricingMeterDisplayName(
+  meter: { meterCode?: string | null; meterDisplayName?: string | null },
+  t: MeterNameTranslator,
+): string {
+  const code = (meter.meterCode ?? '').trim();
+  if (code.length === 0) {
+    const display = (meter.meterDisplayName ?? '').trim();
+    return display;
+  }
+  const key = `pricing.meter.${code.toLowerCase()}`;
+  const translated = t(key);
+  if (translated && translated !== key) {
+    return translated;
+  }
+  return humanizeCode(code);
+}

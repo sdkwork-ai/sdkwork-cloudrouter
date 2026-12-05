@@ -23,6 +23,7 @@ import {
   normalizePresentationMode,
   parseArchiveStatus,
   parsePresentationMode,
+  parsePresentationPendingReason,
   presentationSecondsRemaining,
   reconcileCertificateMode,
   relativeRecordName,
@@ -344,6 +345,37 @@ describe('authorization panel state', () => {
         error: new Error('boom'),
       }),
     ).toBe('unavailable');
+  });
+
+  it('reports blocked when no record can ever appear, instead of preparing', async () => {
+    // The production report: `items: []` on a manual certificate whose tenant
+    // has no CA account. Rendering that as "preparing" promises a record that no
+    // worker will produce.
+    expect(
+      domainAuthorizationState({
+        presentation: presentation({ items: [], pendingReason: 'NO_ACME_ACCOUNT' }),
+        rows: [],
+        now,
+      }),
+    ).toBe('blocked');
+    expect(
+      domainAuthorizationState({
+        presentation: presentation({ items: [], pendingReason: 'NO_ORDER' }),
+        rows: [],
+        now,
+      }),
+    ).toBe('blocked');
+    // An empty list with no reason is still just "not prepared yet".
+    expect(
+      domainAuthorizationState({ presentation: presentation({ items: [] }), rows: [], now }),
+    ).toBe('preparing');
+  });
+
+  it('ignores a reason it cannot explain', () => {
+    expect(parsePresentationPendingReason('NO_ACME_ACCOUNT')).toBe('NO_ACME_ACCOUNT');
+    expect(parsePresentationPendingReason('NO_ORDER')).toBe('NO_ORDER');
+    expect(parsePresentationPendingReason(undefined)).toBeUndefined();
+    expect(parsePresentationPendingReason('SOMETHING_ELSE')).toBeUndefined();
   });
 
   it('reports ready, released, and expired once the deadline passed', () => {

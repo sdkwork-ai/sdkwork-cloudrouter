@@ -18,10 +18,12 @@ import type {
   CertificateChallengeReleaseResult,
   CertificateResponse,
   CreateCloudAccountRequest,
+  CertificateActivationResponse,
   UpdateCertificateRequest,
 } from '@sdkwork/deployments-app-sdk';
 
 export type {
+  CertificateActivationResponse as DomainCertificateActivation,
   CertificateRenewalResponse as DomainCertificateRenewal,
   CloudAccountRegistrationResponse as DomainCloudAccountRegistration,
   CloudAccountResponse as DomainCloudAccount,
@@ -65,6 +67,31 @@ export type DomainVerificationStatus = 'PENDING' | 'VERIFIED' | 'FAILED' | 'EXPI
 export type DomainDnsProvider = 'ALIYUN_DNS' | 'DNSPOD' | 'CLOUDFLARE';
 export type DomainDnsRecordType = 'A' | 'AAAA' | 'CNAME' | 'TXT' | 'MX' | 'NS' | 'CAA';
 export type DomainDnsRecordStatus = 'ENABLED' | 'DISABLED';
+
+/**
+ * Whether public DNS actually answers with a stored record.
+ *
+ * A separate axis from `DomainDnsRecordStatus`: that one is the provider's own
+ * pause switch, this one is what a resolver outside the zone sees. A record is
+ * stored `UNVERIFIED` and only the explicit verify action moves it, so a record
+ * created before its zone had a DNS provider is still a successful create.
+ *
+ * `UNREACHABLE` is deliberately not folded into `MISMATCHED`: "no resolver
+ * could be asked" is not evidence that the record is wrong.
+ */
+export type DomainDnsVerificationStatus =
+  | 'UNVERIFIED'
+  | 'VERIFIED'
+  | 'MISMATCHED'
+  | 'UNREACHABLE';
+
+/**
+ * The provider literal a stored record carries while no cloud account is bound.
+ *
+ * Mirrors the server's `UNASSIGNED` marker, so the page can say "not published
+ * yet" instead of rendering a provider name that would never answer.
+ */
+export const DOMAIN_DNS_RECORD_PROVIDER_UNASSIGNED = 'UNASSIGNED';
 export type DomainCertificateStatus = 'PENDING' | 'ISSUING' | 'ACTIVE' | 'EXPIRED' | 'FAILED' | 'REVOKED';
 export type DomainCertificateSource = 'MANAGED' | 'CUSTOM';
 export type DomainCertificateScope = 'SINGLE_DOMAIN' | 'WILDCARD';

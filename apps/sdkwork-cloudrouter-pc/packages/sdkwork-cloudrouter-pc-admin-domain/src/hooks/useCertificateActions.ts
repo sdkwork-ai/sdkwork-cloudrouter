@@ -67,6 +67,8 @@ export interface CertificateListActions {
   renew: (certificate: DomainCertificate) => Promise<void>;
   retryArchive: (certificateId: string) => Promise<void>;
   remove: (certificateId: string) => Promise<boolean>;
+  /** Turns the certificate's name resolution on or off. */
+  setActivation: (certificate: DomainCertificate, enabled: boolean) => Promise<void>;
 }
 
 export interface CertificateListActionsOptions {
@@ -188,6 +190,60 @@ export function useCertificateListActions(options: CertificateListActionsOptions
     [onMutated, onRenewRequested, t],
   );
 
+  /**
+   * Switches a certificate in or out of name resolution.
+   *
+   * The row is re-read afterwards rather than patched locally: the switch lives
+   * in Drive and the value the edge obeys is what the server stored, so showing
+   * the requested value would be a claim about state nobody confirmed.
+   */
+  const setActivation = useCallback(
+    async (certificate: DomainCertificate, enabled: boolean) => {
+      setBusyId(certificate.id);
+      setError(null);
+      setNotice(null);
+      try {
+        const activation = await domainCenterService.updateCertificateActivation(
+          certificate.id,
+          enabled,
+        );
+        setNotice(
+          activation.enabled
+            ? t(
+                'admin.domainCenter.certificates.activation.enabled',
+                '{{name}} now answers its names. The edge picks this up on its next refresh.',
+                { name: certificate.certName },
+              )
+            : t(
+                'admin.domainCenter.certificates.activation.disabled',
+                '{{name}} no longer answers its names. If another enabled certificate covers them, that one takes over.',
+                { name: certificate.certName },
+              ),
+        );
+        onMutated();
+      } catch (cause) {
+        setError(
+          resolveProblemMessage(
+            cause,
+            t,
+            cause instanceof DomainSdkCapabilityError
+              ? t(
+                  'admin.domainCenter.certificates.activation.unsupported',
+                  'This API version cannot switch certificate resolution. Update the control plane first.',
+                )
+              : t(
+                  'admin.domainCenter.certificates.activation.error',
+                  'Certificate resolution could not be changed',
+                ),
+          ),
+        );
+      } finally {
+        setBusyId(null);
+      }
+    },
+    [onMutated, t],
+  );
+
   /** Answers `true` when the certificate was removed, so the caller can close its confirmation. */
   const remove = useCallback(
     async (certificateId: string) => {
@@ -223,5 +279,6 @@ export function useCertificateListActions(options: CertificateListActionsOptions
     renew,
     retryArchive,
     remove,
+    setActivation,
   };
 }

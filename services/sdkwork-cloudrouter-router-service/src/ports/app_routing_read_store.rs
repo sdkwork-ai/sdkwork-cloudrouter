@@ -100,6 +100,24 @@ pub struct AppRoutingAccountGroupItem {
     pub available_account_count: i64,
     pub resource_codes: Vec<String>,
     pub resource_group_codes: Vec<String>,
+    /// Vendor codes the group declares it serves (`supported_vendors`).
+    /// Empty means the group declares no vendor restriction.
+    pub supported_vendors: Vec<String>,
+    /// Per-vendor model support declaration (`supported_models`). An entry
+    /// with empty `models` means the group serves every model of that vendor.
+    pub supported_models: Vec<AppRoutingSupportedModelEntry>,
+}
+
+/// One vendor's supported model list, as the pricing page consumes it.
+///
+/// Mirrors `domain::SupportedModelEntry`: the model spellings are the catalog
+/// key (`vendor/model`) and/or the bare model id, and an empty list means the
+/// whole vendor is served.
+#[derive(Debug, Clone, Default, Serialize, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppRoutingSupportedModelEntry {
+    pub vendor_code: String,
+    pub models: Vec<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, PartialEq)]

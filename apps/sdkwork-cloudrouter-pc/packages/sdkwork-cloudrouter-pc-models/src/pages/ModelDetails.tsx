@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, MessageSquare, Check, Info, FileText, ExternalLink, Zap, Cpu, Globe, AlertTriangle, Code2, Layers, Activity } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { CopyButton } from '@sdkwork/cloudroutes-pc-commons';
+import { PLAYGROUND_TAB_PATHS } from '@sdkwork/cloudrouter-pc-shell';
 import type { Model } from '../data/models';
 import { ModelService } from '../modelService';
 import { deriveModelCatalogDetailView, type ModelCatalogModalityTone } from '../modelCatalog';
@@ -114,7 +115,7 @@ export function ModelDetails() {
 
             <div className="flex flex-col sm:flex-row md:flex-col gap-3 flex-shrink-0 min-w-[200px]">
               <button
-                onClick={() => navigate('/playground')}
+                onClick={() => navigate(PLAYGROUND_TAB_PATHS.chat_session)}
                 className="w-full px-6 py-3 bg-lobster-500 hover:bg-lobster-600 text-white rounded-xl font-medium transition-colors flex items-center justify-center gap-2 shadow-sm shadow-lobster-500/20"
               >
                 <MessageSquare className="w-4 h-4" />

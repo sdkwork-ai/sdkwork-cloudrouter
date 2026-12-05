@@ -12,6 +12,11 @@
       "types": "./src/index.ts",
       "import": "./src/index.ts",
       "default": "./src/index.ts"
+    },
+    "./playgroundPaths": {
+      "types": "./src/playgroundPaths.ts",
+      "import": "./src/playgroundPaths.ts",
+      "default": "./src/playgroundPaths.ts"
     }
   },
   "scripts": {

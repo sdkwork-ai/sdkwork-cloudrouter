@@ -19,6 +19,7 @@ import type {
   DomainCloudAccount,
   DomainDnsRecordStatus,
   DomainDnsProvider,
+  DomainDnsVerificationStatus,
   DomainHostnameType,
   DomainRenewalStatus,
   DomainValidityPhase,
@@ -86,6 +87,44 @@ export function dnsRecordStatusLabel(status: DomainDnsRecordStatus): DomainLabel
 
 export function dnsRecordStatusTone(status: DomainDnsRecordStatus): DomainTone {
   return status === 'ENABLED' ? 'success' : 'neutral';
+}
+
+/**
+ * The public-DNS verification state of a resolution record.
+ *
+ * Only `VERIFIED` earns the success tone: a record that was never checked, or
+ * whose check could not reach a resolver, is not a healthy record — and the
+ * operator needs to see that difference at a glance rather than reading a
+ * grey badge as "fine".
+ */
+export function dnsVerificationStatusLabel(status: DomainDnsVerificationStatus): DomainLabel {
+  switch (status) {
+    case 'VERIFIED':
+      return label('verified', 'Verified');
+    case 'MISMATCHED':
+      return label('mismatched', 'Not matched');
+    case 'UNREACHABLE':
+      // Not "unchecked": the check ran and nothing answered. Saying "unchecked"
+      // would invite the operator to click again instead of fixing a resolver.
+      return label('unreachable', 'Check unavailable');
+    case 'UNVERIFIED':
+    default:
+      return label('unverified', 'Not verified');
+  }
+}
+
+export function dnsVerificationStatusTone(status: DomainDnsVerificationStatus): DomainTone {
+  switch (status) {
+    case 'VERIFIED':
+      return 'success';
+    case 'MISMATCHED':
+      return 'warning';
+    case 'UNREACHABLE':
+      return 'neutral';
+    case 'UNVERIFIED':
+    default:
+      return 'info';
+  }
 }
 
 export function certificateStatusLabel(status: DomainCertificateStatus): DomainLabel {

@@ -126,6 +126,7 @@ export const pricingPageZh = {
   'pricing.meter.api_request': 'API 请求',
   'pricing.meter.api_result': 'API 结果',
   'pricing.meter.api_item': 'API 条目',
+  'pricing.meter.document_page': '文档页面',
   'pricing.meter.tool_call': '工具调用',
   'pricing.meter.web_search_call': '联网搜索',
   'pricing.meter.file_search_call': '文件搜索',

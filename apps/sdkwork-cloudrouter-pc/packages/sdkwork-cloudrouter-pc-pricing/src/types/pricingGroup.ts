@@ -23,11 +23,19 @@ export type PricingGroupTagCode = (typeof PRICING_GROUP_TAG_CODES)[number];
 export type PricingGroupModality = 'text' | 'image' | 'video' | 'audio' | 'music';
 
 /**
+ * 一个分组对某个 vendor 的模型支持声明（`{vendorCode: models[]}`）。
+ * **空数组表示该分组供应此 vendor 的全部模型**，与后端
+ * `AccountGroupSupportScope` 的语义一致，不能当作"未配置"丢弃。
+ */
+export type PricingGroupSupportedModels = Record<string, readonly string[]>;
+
+/**
  * 价格页可用的公开账号分组。
  *
  * 价格页价格来自官方费率（按资源聚合），并不直接携带账号分组维度；分组通过
- * 「厂商 + 模态」作用域映射到价格分类（一个分组只服务某厂商的某类模态），
- * 因此分组/标签筛选等价于「按分组可用范围筛选模型价格」。
+ * 「支持的 vendor + 该 vendor 下支持的模型」作用域映射到模型价格（见
+ * {@link pricingGroupMatchesRate}），因此分组/标签筛选等价于
+ * 「按分组可用范围筛选模型价格」。
  */
 export interface PricingGroupOption {
   /** 分组 code，唯一标识（模型库分组 key 同一套 code）。 */
@@ -42,6 +50,16 @@ export interface PricingGroupOption {
   vendorCode: string;
   /** 分组限定的模态；空数组表示不限模态。 */
   modalities: string[];
+  /**
+   * 分组声明的供应 vendor 集合（后端 `supported_vendors`，已小写去重）。
+   * 空数组表示不声明 vendor 限制。
+   */
+  supportedVendors: string[];
+  /**
+   * 按 vendor 的模型支持声明（后端 `supported_models`，key 为小写 vendor code）。
+   * 某 vendor 的值为空数组表示供应此 vendor 的全部模型；key 不存在表示未收窄。
+   */
+  supportedModels: PricingGroupSupportedModels;
 }
 
 /** 分组标签筛选项 + 分组数量。 */
@@ -240,16 +258,106 @@ export function resolveSelectedPricingGroups(
 }
 
 /**
- * 单个分组是否服务某条费率：厂商必须一致（声明了才校验），
- * 模态映射出的价格分类必须命中费率分类（声明了才校验）。
+ * 分组的供应范围声明。三者都为空时是「未约束」——沿用历史行为，
+ * 不做任何收窄（与后端 `AccountGroupSupportScope::is_unconstrained` 一致）。
+ */
+function pricingGroupHasSupplyDeclaration(group: PricingGroupOption): boolean {
+  if (group.supportedVendors.length > 0) return true;
+  if (Object.keys(group.supportedModels).length > 0) return true;
+  return group.vendorCode.trim().length > 0;
+}
+
+/**
+ * 分组是否声明供应 `vendorCode`（第一级：vendor 门禁）。
+ *
+ * 与后端 `AccountGroupSupportScope::declares_vendor` 对齐：
+ * `supported_vendors` 或 `supported_models` 任一处列出该 vendor 即算声明。
+ * 单 vendor 绑定字段 `vendorCode` 也计入（历史分组的快捷声明）。
+ */
+export function pricingGroupSupportsVendor(
+  group: PricingGroupOption,
+  vendorCode: string,
+): boolean {
+  const vendor = vendorCode.trim().toLowerCase();
+  if (vendor.length === 0) return false;
+  if (group.vendorCode.trim().toLowerCase() === vendor) return true;
+  if (group.supportedVendors.some((entry) => entry.trim().toLowerCase() === vendor)) return true;
+  return vendor in group.supportedModels;
+}
+
+/**
+ * 分组在该 vendor 下是否供应 `model`（第二级：模型门禁）。
+ *
+ * 与后端 `AccountGroupSupportScope::supports` 对齐：
+ * - `supported_models` 里有该 vendor 的条目时，**该条目单独决定**——
+ *   模型列表为空表示整个 vendor，否则按列表匹配；
+ * - 只列了 vendor、没有模型条目 → 该 vendor 的全部模型；
+ * - 其余为否。
+ *
+ * 模型匹配同时接受模型库的 catalog key（`vendor/model`）与裸模型 id，
+ * 因为管理端白名单两种写法都会写入。
+ */
+export function pricingGroupSupportsModel(
+  group: PricingGroupOption,
+  vendorCode: string,
+  model: string,
+): boolean {
+  const vendor = vendorCode.trim().toLowerCase();
+  const spellings = modelSpellings(model, vendor);
+  if (vendor.length === 0) return false;
+  const listed = group.supportedModels[vendor];
+  if (listed !== undefined) {
+    if (spellings.length === 0) return false;
+    // 空列表 = 该 vendor 全部模型。
+    if (listed.length === 0) return true;
+    return listed.some((entry) => spellings.includes(entry.trim().toLowerCase()));
+  }
+  // 只声明了 vendor、没有模型条目 → 该 vendor 的全部模型（不限具体模型）。
+  if (group.vendorCode.trim().toLowerCase() === vendor) return true;
+  return group.supportedVendors.some((entry) => entry.trim().toLowerCase() === vendor);
+}
+
+/**
+ * 一个模型的全部可匹配写法（小写）：catalog key 全文、裸模型 id、
+ * 以及 `vendor/` 前缀剥离后的部分。用于对齐管理端白名单的写入习惯。
+ */
+function modelSpellings(model: string, vendorCode: string): string[] {
+  const normalized = model.trim().toLowerCase();
+  if (normalized.length === 0) return [];
+  const spellings = new Set<string>([normalized]);
+  const slash = normalized.indexOf('/');
+  if (slash >= 0 && slash < normalized.length - 1) {
+    spellings.add(normalized.slice(slash + 1));
+  }
+  if (vendorCode.length > 0 && !normalized.startsWith(`${vendorCode}/`)) {
+    spellings.add(`${vendorCode}/${normalized}`);
+  }
+  return [...spellings];
+}
+
+/**
+ * 单个分组是否服务某条费率，按「vendor → 模型 → 分组」逐级收窄：
+ *
+ * 1. **vendor**：分组声明的供应 vendor 必须包含费率的 vendor；
+ * 2. **模型**：分组在该 vendor 下声明的模型必须包含费率对应的模型
+ *    （`catalogKey` 优先，缺失时退回 `resourceCode`）；
+ * 3. **模态**：分组声明的模态映射出的价格分类必须命中费率分类。
+ *
+ * 任一级「未声明」都放行该级，避免把未配置分组筛空；但**供应商范围一旦声明，
+ * 不在范围里的分组必须被排除**，这正是此前"每个模型列出全部分组"的根因。
  */
 export function pricingGroupMatchesRate(
   group: PricingGroupOption,
   rate: OfficialPricingRate,
 ): boolean {
-  const vendorCode = group.vendorCode.trim();
-  if (vendorCode.length > 0 && vendorCode !== rate.vendorCode) {
-    return false;
+  if (pricingGroupHasSupplyDeclaration(group)) {
+    if (!pricingGroupSupportsVendor(group, rate.vendorCode)) {
+      return false;
+    }
+    const model = rate.catalogKey?.trim() || rate.resourceCode;
+    if (!pricingGroupSupportsModel(group, rate.vendorCode, model)) {
+      return false;
+    }
   }
   const categories = new Set<string>();
   for (const modality of group.modalities) {

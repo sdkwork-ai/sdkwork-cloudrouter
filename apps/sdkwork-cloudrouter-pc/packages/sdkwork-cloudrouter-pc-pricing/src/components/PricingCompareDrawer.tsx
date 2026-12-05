@@ -2,7 +2,7 @@ import { Check, Scale, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { regionDisplayName, vendorDisplayName } from '../catalog/dataNames';
+import { pricingMeterDisplayName, regionDisplayName, vendorDisplayName } from '../catalog/dataNames';
 import { buildCompareModels, type CompareModel, type CompareModelReferencePrice } from '../services/compareService';
 import { compareKeyOf, rateCategory } from '../types/compare';
 import type { OfficialPricingRate } from '../types/pricing';
@@ -265,7 +265,7 @@ function ComparePricesTable({
   const { i18n } = useTranslation();
   const regionLabel = regionDisplayName(region, i18n.language);
   const meterRows = useMemo(() => {
-    const order: Array<{ meter: string; variant: PricingRateVariantKey }> = [];
+    const order: Array<{ meter: string; meterDisplayName: string; variant: PricingRateVariantKey }> = [];
     const seen = new Set<string>();
     for (const model of models) {
       for (const price of model.prices) {
@@ -274,7 +274,11 @@ function ComparePricesTable({
         const key = `${price.billingMeter}\u0000${price.variant}`;
         if (seen.has(key)) continue;
         seen.add(key);
-        order.push({ meter: price.billingMeter, variant: price.variant });
+        order.push({
+          meter: price.billingMeter,
+          meterDisplayName: price.meterDisplayName,
+          variant: price.variant,
+        });
       }
     }
     return order;
@@ -310,6 +314,7 @@ function ComparePricesTable({
               <ComparePriceRow
                 key={`${row.meter}\u0000${row.variant}`}
                 meter={row.meter}
+                meterDisplayName={row.meterDisplayName}
                 variant={row.variant}
                 models={models}
                 priceOf={priceOf}
@@ -325,12 +330,14 @@ function ComparePricesTable({
 
 function ComparePriceRow({
   meter,
+  meterDisplayName,
   variant,
   models,
   priceOf,
   t,
 }: {
   meter: string;
+  meterDisplayName: string;
   variant: PricingRateVariantKey;
   models: readonly CompareModel[];
   priceOf: (model: CompareModel, meter: string, variant: PricingRateVariantKey) => CompareModelReferencePrice | null;
@@ -346,7 +353,9 @@ function ComparePriceRow({
   return (
     <tr className="border-b border-slate-100 last:border-b-0 dark:border-white/5">
       <th scope="row" className="w-44 px-3 py-3 align-top text-left">
-        <div className="text-sm font-medium text-slate-800 dark:text-slate-200">{compareMeterLabel(meter, t)}</div>
+        <div className="text-sm font-medium text-slate-800 dark:text-slate-200">
+          {pricingMeterDisplayName({ meterCode: meter, meterDisplayName }, t)}
+        </div>
         <div className="mt-0.5 text-[11px] text-slate-400">{unit}</div>
         {variant !== 'standard' ? (
           <div className="mt-1 inline-flex rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-300">
@@ -488,11 +497,6 @@ function compareModalityLabel(code: string, t: TFunction): string {
 function compareUsageScopeLabel(code: string, t: TFunction): string {
   const translated = t(`pricing.usageScope.${code}`);
   return translated.startsWith('pricing.usageScope.') ? code : translated;
-}
-
-function compareMeterLabel(meter: string, t: TFunction): string {
-  const translated = t(`pricing.meter.${meter}`);
-  return translated.startsWith('pricing.meter.') ? meter : translated;
 }
 
 export function compareMeterUnit(meter: string, t: TFunction): string {

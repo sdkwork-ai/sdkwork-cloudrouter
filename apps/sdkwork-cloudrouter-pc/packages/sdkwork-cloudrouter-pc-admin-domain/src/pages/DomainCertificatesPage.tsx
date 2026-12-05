@@ -305,6 +305,7 @@ export function DomainCertificatesPage({
           onHistory={setHistoryTarget}
           onEdit={setEditTarget}
           onDelete={setDeleteTarget}
+          onToggleActivation={(certificate, next) => void actions.setActivation(certificate, next)}
           locale={locale}
         />
       </AdminTableShell>

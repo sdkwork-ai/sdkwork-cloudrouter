@@ -1,6 +1,6 @@
 import { Search, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { regionDisplayName } from '../catalog/dataNames';
+import { pricingMeterDisplayName, regionDisplayName } from '../catalog/dataNames';
 import { PricingGroupFilter } from './PricingGroupFilter';
 import { PricingVendorFilter } from './PricingVendorFilter';
 import type {
@@ -99,7 +99,11 @@ export function PricingFilters(props: PricingFiltersProps) {
           allLabel={t('pricing.filters.allMeters')}
           value={props.meterCode}
           className="w-full sm:w-[10.5rem]"
-          options={props.meters.map((item) => ({ value: item.code, label: item.displayName || item.code, count: item.count }))}
+          options={props.meters.map((item) => ({
+            value: item.code,
+            label: pricingMeterDisplayName({ meterCode: item.code, meterDisplayName: item.displayName }, t),
+            count: item.count,
+          }))}
           onChange={props.onMeterChange}
         />
         <FacetSelect

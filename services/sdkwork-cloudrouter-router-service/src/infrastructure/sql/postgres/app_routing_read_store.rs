@@ -7,7 +7,8 @@ use crate::ports::{
     AppRoutingApiKeyItem, AppRoutingApiKeyListPage, AppRoutingListQuery, AppRoutingModelStats,
     AppRoutingReadFuture, AppRoutingReadStore, AppRoutingRequestTraceCursor,
     AppRoutingRequestTraceItem, AppRoutingRequestTraceListPage, AppRoutingSubject,
-    AppRoutingTraceQuery, AppRoutingUsageData, AppRoutingUsageSnapshot,
+    AppRoutingSupportedModelEntry, AppRoutingTraceQuery, AppRoutingUsageData,
+    AppRoutingUsageSnapshot,
 };
 
 const LOAD_ROUTING_ACCOUNT_GROUPS: &str = r#"
@@ -22,6 +23,19 @@ SELECT
     g.vendor_code,
     g.modalities::text AS modalities,
     g.tags::text AS tags,
+    -- Supply declaration (see `domain::AccountGroupSupportScope`): which
+    -- vendors the group serves and, per vendor, which models. The pricing
+    -- page needs both to render only the groups that actually stock a model.
+    -- Malformed payloads degrade to an empty declaration, which the domain
+    -- reads as "unconstrained" instead of failing the whole page.
+    CASE WHEN jsonb_typeof(g.supported_vendors) = 'array'
+         THEN g.supported_vendors::text
+         ELSE '[]'
+    END AS supported_vendors_json,
+    CASE WHEN jsonb_typeof(g.supported_models) = 'array'
+         THEN g.supported_models::text
+         ELSE '[]'
+    END AS supported_models_json,
     g.status,
     EXISTS (
         SELECT 1
@@ -758,6 +772,8 @@ fn row_to_account_group(row: sqlx::postgres::PgRow) -> DomainResult<AppRoutingAc
         available_account_count: integer_cell(&row, "available_account_count"),
         resource_codes: parse_string_array(&string_cell(&row, "resource_codes_json"))?,
         resource_group_codes: parse_string_array(&string_cell(&row, "resource_group_codes_json"))?,
+        supported_vendors: parse_supported_vendors(&string_cell(&row, "supported_vendors_json"))?,
+        supported_models: parse_supported_models(&string_cell(&row, "supported_models_json"))?,
     })
 }
 
@@ -861,6 +877,82 @@ fn parse_string_array(value: &str) -> DomainResult<Vec<String>> {
         }
         if !normalized.iter().any(|existing| existing == value) {
             normalized.push(value.to_owned());
+        }
+    }
+    Ok(normalized)
+}
+
+/// Reads `ai_upstream_account_group.supported_vendors`.
+///
+/// Vendor codes are normalized to lowercase and deduplicated, exactly like
+/// `AccountGroupSupportScope::new`, so the pricing page compares vendor codes
+/// on one spelling. A malformed payload degrades to an empty declaration
+/// rather than failing the whole page: the supply scope is display data here,
+/// and routing still enforces it server-side.
+fn parse_supported_vendors(value: &str) -> DomainResult<Vec<String>> {
+    let parsed: Vec<String> = match serde_json::from_str(value) {
+        Ok(parsed) => parsed,
+        Err(_) => return Ok(Vec::new()),
+    };
+    let mut normalized: Vec<String> = Vec::new();
+    for vendor in parsed {
+        let vendor = vendor.trim().to_ascii_lowercase();
+        if vendor.is_empty() || normalized.contains(&vendor) {
+            continue;
+        }
+        normalized.push(vendor);
+    }
+    Ok(normalized)
+}
+
+/// Reads `ai_upstream_account_group.supported_models`.
+///
+/// Entries are merged per vendor with the exact semantics of
+/// `AccountGroupSupportScope::new`: the model lists of every row naming one
+/// vendor are unioned, and only an empty union means "every model of this
+/// vendor". Blank model spellings are dropped, but an entry left with no
+/// models still survives as an empty list — that is a meaningful declaration,
+/// not a missing one.
+fn parse_supported_models(value: &str) -> DomainResult<Vec<AppRoutingSupportedModelEntry>> {
+    let parsed: Vec<AppRoutingSupportedModelEntry> = match serde_json::from_str(value) {
+        Ok(parsed) => parsed,
+        Err(_) => return Ok(Vec::new()),
+    };
+    let mut normalized: Vec<AppRoutingSupportedModelEntry> = Vec::new();
+    for entry in parsed {
+        let vendor_code = entry.vendor_code.trim().to_ascii_lowercase();
+        if vendor_code.is_empty() {
+            continue;
+        }
+        let mut models: Vec<String> = Vec::new();
+        for model in entry.models {
+            let model = model.trim();
+            if model.is_empty() {
+                continue;
+            }
+            if !models.iter().any(|existing| existing.eq_ignore_ascii_case(model)) {
+                models.push(model.to_owned());
+            }
+        }
+        match normalized
+            .iter_mut()
+            .find(|existing| existing.vendor_code == vendor_code)
+        {
+            Some(existing) => {
+                for model in models {
+                    if !existing
+                        .models
+                        .iter()
+                        .any(|listed| listed.eq_ignore_ascii_case(&model))
+                    {
+                        existing.models.push(model);
+                    }
+                }
+            }
+            None => normalized.push(AppRoutingSupportedModelEntry {
+                vendor_code,
+                models,
+            }),
         }
     }
     Ok(normalized)
@@ -993,5 +1085,63 @@ mod tests {
         assert!(invalid
             .to_string()
             .contains("invalid routing resource array from database row"));
+    }
+
+    #[test]
+    fn supported_vendors_normalize_and_deduplicate() {
+        assert_eq!(
+            vec!["openai".to_owned(), "anthropic".to_owned()],
+            parse_supported_vendors(r#"[" OpenAI ", "openai", "Anthropic", "  "]"#)
+                .expect("valid vendor json")
+        );
+    }
+
+    #[test]
+    fn malformed_support_scope_degrades_to_an_empty_declaration() {
+        // The page must still render when one row carries a corrupt payload:
+        // routing enforces the scope server-side, so display data degrades.
+        assert!(parse_supported_vendors("not-json")
+            .expect("malformed vendors must not fail")
+            .is_empty());
+        assert!(parse_supported_models("not-json")
+            .expect("malformed models must not fail")
+            .is_empty());
+    }
+
+    #[test]
+    fn supported_models_keep_whole_vendor_entries_and_merge_duplicates() {
+        let parsed = parse_supported_models(
+            r#"[
+                {"vendorCode": "OpenAI", "models": ["gpt-5", "GPT-5", " "]},
+                {"vendorCode": "openai", "models": ["o3"]},
+                {"vendorCode": "anthropic", "models": []},
+                {"vendorCode": "  ", "models": ["ignored"]}
+            ]"#,
+        )
+        .expect("valid support scope json");
+
+        assert_eq!(2, parsed.len(), "blank vendor entries are dropped");
+        assert_eq!("openai", parsed[0].vendor_code);
+        assert_eq!(vec!["gpt-5".to_owned(), "o3".to_owned()], parsed[0].models);
+        // An entry with no models means "this whole vendor", which is a
+        // meaningful declaration and must survive as an empty list.
+        assert_eq!("anthropic", parsed[1].vendor_code);
+        assert!(parsed[1].models.is_empty());
+    }
+
+    #[test]
+    fn merging_repeated_vendor_rows_unions_the_model_lists() {
+        // Mirrors `AccountGroupSupportScope::new`: two rows for one vendor add
+        // up instead of letting the later row shadow the earlier one.
+        let parsed = parse_supported_models(
+            r#"[
+                {"vendorCode": "openai", "models": ["gpt-5"]},
+                {"vendorCode": "OpenAI", "models": ["o3"]}
+            ]"#,
+        )
+        .expect("valid support scope json");
+
+        assert_eq!(1, parsed.len());
+        assert_eq!(vec!["gpt-5".to_owned(), "o3".to_owned()], parsed[0].models);
     }
 }

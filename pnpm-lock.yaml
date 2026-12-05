@@ -8212,6 +8212,9 @@ importers:
 
   apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-models:
     dependencies:
+      '@sdkwork/cloudrouter-pc-shell':
+        specifier: workspace:*
+        version: link:../sdkwork-cloudrouter-pc-shell
       '@sdkwork/cloudroutes-pc-commons':
         specifier: workspace:*
         version: link:../sdkwork-cloudroutes-pc-commons
@@ -8262,6 +8265,9 @@ importers:
       '@sdkwork/cloudrouter-pc-console-api-keys':
         specifier: workspace:*
         version: link:../sdkwork-cloudrouter-pc-console-api-keys
+      '@sdkwork/cloudrouter-pc-shell':
+        specifier: workspace:*
+        version: link:../sdkwork-cloudrouter-pc-shell
       '@sdkwork/cloudroutes-pc-commons':
         specifier: workspace:*
         version: link:../sdkwork-cloudroutes-pc-commons

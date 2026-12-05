@@ -25,6 +25,8 @@ function group(overrides: Partial<PricingGroupOption> = {}): PricingGroupOption 
     tags: ['stable'],
     vendorCode: 'openai',
     modalities: ['text'],
+    supportedVendors: [],
+    supportedModels: {},
     ...overrides,
   };
 }
@@ -211,5 +213,70 @@ describe('pricing group price columns', () => {
   it('returns no columns when no group serves the rates', () => {
     const groups = [group({ code: 'image-only', modalities: ['image'] })];
     expect(pricingGroupsServingRates(groups, [rate(['all', 'llm'])])).toEqual([]);
+  });
+});
+
+describe('pricing group supply scope (vendor -> model -> group)', () => {
+  it('excludes groups that do not declare the rate vendor', () => {
+    const openaiOnly = group({ code: 'openai', supportedVendors: ['openai'] });
+    expect(pricingGroupMatchesRate(openaiOnly, rate(['all', 'llm'], { vendorCode: 'openai' }))).toBe(true);
+    expect(pricingGroupMatchesRate(openaiOnly, rate(['all', 'llm'], { vendorCode: 'anthropic' }))).toBe(false);
+  });
+
+  it('serves every model of a declared vendor when no model list is given', () => {
+    const wholeVendor = group({ code: 'v', supportedVendors: ['openai'], supportedModels: {} });
+    expect(pricingGroupMatchesRate(wholeVendor, rate(['all', 'llm'], { catalogKey: 'openai/gpt-5' }))).toBe(true);
+    expect(pricingGroupMatchesRate(wholeVendor, rate(['all', 'llm'], { catalogKey: 'openai/o3' }))).toBe(true);
+  });
+
+  it('serves every model of a vendor whose support entry lists no models', () => {
+    const entry = group({ code: 'v', supportedVendors: [], supportedModels: { openai: [] } });
+    expect(pricingGroupMatchesRate(entry, rate(['all', 'llm'], { catalogKey: 'openai/anything' }))).toBe(true);
+    expect(pricingGroupMatchesRate(entry, rate(['all', 'llm'], { vendorCode: 'anthropic' }))).toBe(false);
+  });
+
+  it('restricts a group to the models listed under its vendor', () => {
+    const narrowed = group({
+      code: 'v',
+      supportedVendors: ['openai'],
+      supportedModels: { openai: ['openai/gpt-5'] },
+    });
+    expect(pricingGroupMatchesRate(narrowed, rate(['all', 'llm'], { catalogKey: 'openai/gpt-5' }))).toBe(true);
+    expect(pricingGroupMatchesRate(narrowed, rate(['all', 'llm'], { catalogKey: 'openai/o3' }))).toBe(false);
+  });
+
+  it('matches a bare model id against a catalog-key declaration and vice versa', () => {
+    const bare = group({ code: 'a', supportedModels: { openai: ['gpt-5'] } });
+    expect(pricingGroupMatchesRate(bare, rate(['all', 'llm'], { catalogKey: 'openai/gpt-5' }))).toBe(true);
+    const catalog = group({ code: 'b', supportedModels: { openai: ['openai/gpt-5'] } });
+    expect(pricingGroupMatchesRate(catalog, rate(['all', 'llm'], { catalogKey: null, resourceCode: 'gpt-5' }))).toBe(true);
+  });
+
+  it('keeps unconstrained groups matching every rate', () => {
+    const unconstrained = group({
+      code: 'c',
+      vendorCode: '',
+      modalities: [],
+      supportedVendors: [],
+      supportedModels: {},
+    });
+    expect(pricingGroupMatchesRate(unconstrained, rate(['all', 'image'], { vendorCode: 'google' }))).toBe(true);
+  });
+
+  it('lists only the groups that stock the model in each model row', () => {
+    // The reported defect: two OpenAI groups, only one of which stocks gpt-5.
+    const groups = [
+      group({ code: 'all-openai', name: 'All OpenAI', supportedVendors: ['openai'], supportedModels: {} }),
+      group({
+        code: 'gpt5-only',
+        name: 'GPT-5 only',
+        supportedVendors: ['openai'],
+        supportedModels: { openai: ['openai/gpt-5'] },
+      }),
+    ];
+    const gpt5 = rate(['all', 'llm'], { catalogKey: 'openai/gpt-5' });
+    const o3 = rate(['all', 'llm'], { catalogKey: 'openai/o3' });
+    expect(pricingGroupsServingRates(groups, [gpt5]).map((item) => item.code)).toEqual(['all-openai', 'gpt5-only']);
+    expect(pricingGroupsServingRates(groups, [o3]).map((item) => item.code)).toEqual(['all-openai']);
   });
 });

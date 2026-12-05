@@ -51,10 +51,12 @@ import {
   manualChallengeActionState,
   manualTxtValuePayload,
   parsePresentationMode,
+  parsePresentationPendingReason,
   presentationSecondsRemaining,
   resolveCertificateDomainEntry,
   type CertificateArchiveState,
   type CertificateHostnameSuggestion,
+  type CertificatePresentationPendingReason,
   type DomainAuthorizationState,
   type ManualChallengeActionState,
   type ManualTxtRecordRow,
@@ -364,6 +366,7 @@ export function DomainCertificateIssueDialog({
     error: presentationRead.error,
   });
   const challengeActionState = manualChallengeActionState(rows);
+  const presentationPendingReason = parsePresentationPendingReason(presentation?.pendingReason);
   const recordsExpired = rows.some((row) => presentationSecondsRemaining(row.expiresAt, now) === 0);
   const archive: CertificateArchiveState = certificate
     ? certificateArchiveState(certificate)
@@ -439,6 +442,7 @@ export function DomainCertificateIssueDialog({
         <AuthorizationSection
           rows={rows}
           state={authorizationState}
+          presentationPendingReason={presentationPendingReason}
           challengeActionState={challengeActionState}
           apexHostname={entry.apexHostname}
           now={now}
@@ -705,6 +709,7 @@ function AdvancedSetting({ label, hint, children }: { label: string; hint?: stri
 function AuthorizationSection({
   rows,
   state,
+  presentationPendingReason,
   challengeActionState,
   apexHostname,
   now,
@@ -718,6 +723,7 @@ function AuthorizationSection({
 }: {
   rows: ManualTxtRecordRow[];
   state: DomainAuthorizationState;
+  presentationPendingReason: CertificatePresentationPendingReason | undefined;
   challengeActionState: ManualChallengeActionState;
   apexHostname: string;
   now: number;
@@ -770,6 +776,16 @@ function AuthorizationSection({
                 'admin.domainCenter.certificates.manual.expired',
                 'These records have expired. Start a new order to receive a fresh record.',
               )
+            : state === 'blocked'
+              ? presentationPendingReason === 'NO_ACME_ACCOUNT'
+                ? t(
+                    'admin.domainCenter.certificates.authorize.noAccount',
+                    'No TXT record can be created yet: this account has no certificate authority account. Add one, then press “Refresh” — the record appears once the order is placed.',
+                  )
+                : t(
+                    'admin.domainCenter.certificates.authorize.noOrder',
+                    'This certificate has no order yet, so no record exists. Press “Refresh” after the order is requested again.',
+                  )
             : state === 'unavailable'
               ? resolveProblemMessage(
                   presentationError,
@@ -1102,4 +1118,3 @@ function RecordValue({
     </div>
   );
 }
-

@@ -277,7 +277,8 @@ pub use app_routing_read_store::{
     AppRoutingApiKeyItem, AppRoutingApiKeyListPage, AppRoutingItems, AppRoutingListQuery,
     AppRoutingModelStats, AppRoutingReadFuture, AppRoutingReadStore, AppRoutingRequestTraceCursor,
     AppRoutingRequestTraceItem, AppRoutingRequestTraceListPage, AppRoutingSubject,
-    AppRoutingTraceQuery, AppRoutingUsageData, AppRoutingUsageSnapshot,
+    AppRoutingSupportedModelEntry, AppRoutingTraceQuery, AppRoutingUsageData,
+    AppRoutingUsageSnapshot,
 };
 pub use app_runtime_gateway_client::{
     AppRuntimeGatewayClient, AppRuntimeGatewayRequest, AppRuntimeGatewayResponse,

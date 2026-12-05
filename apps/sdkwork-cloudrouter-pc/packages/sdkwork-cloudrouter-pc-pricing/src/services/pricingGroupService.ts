@@ -7,7 +7,7 @@ import {
   readStringArray,
   type ApiRecord,
 } from '@sdkwork/cloudroutes-pc-commons/runtime';
-import type { PricingGroupOption } from '../types/pricingGroup';
+import type { PricingGroupOption, PricingGroupSupportedModels } from '../types/pricingGroup';
 
 /** 一次读取的公开分组数量（当前线上分组规模远小于该值）。 */
 const PRICING_GROUP_PAGE_SIZE = 200;
@@ -50,11 +50,37 @@ export function normalizePricingGroups(records: readonly ApiRecord[]): PricingGr
       ...(saleMultiplier && saleMultiplier.length > 0 ? { saleMultiplier } : {}),
       vendorCode: (readNullableString(record, 'vendorCode') ?? '').trim().toLowerCase(),
       modalities: uniqueValues(readStringArray(record, 'modalities').map((value) => value.trim().toLowerCase())),
+      supportedVendors: uniqueValues(
+        readStringArray(record, 'supportedVendors').map((value) => value.toLowerCase()),
+      ),
+      supportedModels: normalizeSupportedModels(record),
     });
   }
   return [...groups.values()].sort(
     (left, right) => left.name.localeCompare(right.name) || left.code.localeCompare(right.code),
   );
+}
+
+/**
+ * 规范化 `supportedModels`（`{vendorCode, models[]}` 列表）。
+ *
+ * 合并语义与后端 `AccountGroupSupportScope::new` 完全一致：同一 vendor 出现
+ * 多行时把模型取并集；并集为空才表示「供应此 vendor 的全部模型」。
+ * `models` 为空是**有意义**的声明，因此空数组必须保留，不能当成"没配置"丢弃。
+ */
+function normalizeSupportedModels(record: ApiRecord): PricingGroupSupportedModels {
+  const merged = new Map<string, Set<string>>();
+  for (const entry of readRecordArray(record, 'supportedModels')) {
+    const vendorCode = readString(entry, 'vendorCode').trim().toLowerCase();
+    if (vendorCode.length === 0) continue;
+    const models = merged.get(vendorCode) ?? new Set<string>();
+    for (const model of readStringArray(entry, 'models')) {
+      const normalized = model.trim().toLowerCase();
+      if (normalized.length > 0) models.add(normalized);
+    }
+    merged.set(vendorCode, models);
+  }
+  return Object.fromEntries([...merged].map(([vendorCode, models]) => [vendorCode, [...models]]));
 }
 
 function uniqueValues(values: readonly string[]): string[] {

@@ -108,6 +108,7 @@ describe('domain formatting', () => {
       dnsProvider: 'ALIYUN_DNS',
       providerAccountId: 'account-1',
       syncedAt: '2026-11-01T00:00:00Z',
+      verificationStatus: 'UNVERIFIED',
     };
     expect(dnsRecordOwner(record, 'example.com')).toBe('api.example.com');
     expect(dnsRecordOwner({ ...record, host: '@' }, 'example.com')).toBe('example.com');

@@ -21,6 +21,7 @@ import type {
   CreateDomainZoneInput,
   DomainCertificate,
   DomainCertificateArchiveRetryResult,
+  DomainCertificateActivation,
   DomainCertificateArtifact,
   DomainCertificateChallengePresentation,
   DomainCertificateChallengeReleaseResult,
@@ -317,6 +318,21 @@ export const domainCenterService = {
     );
   },
 
+  /**
+   * Asks public DNS whether one stored record actually answers.
+   *
+   * The server does the lookup and stores the outcome; the returned row carries
+   * it in `verificationStatus`. Needs no cloud account, which is what makes the
+   * action usable for a record stored before any provider was bound.
+   */
+  async verifyDnsRecord(zoneId: string, recordId: string): Promise<DomainDnsRecord> {
+    return client().domain.domainZones.dnsRecords.verify(
+      zoneId,
+      recordId,
+      createIdempotencyParams('domain-dns-record-verify'),
+    );
+  },
+
   // ---- Verification files ------------------------------------------------
 
   async listVerificationFiles(zoneId: string): Promise<DomainVerificationFile[]> {
@@ -395,6 +411,27 @@ export const domainCenterService = {
       throw new DomainSdkCapabilityError('certificate.update');
     }
     return certificate.update(certificateId, input);
+  },
+
+  /**
+   * Turns a certificate's name resolution on or off.
+   *
+   * Separate from `updateCertificate` because it changes what the data plane
+   * obeys rather than the certificate's own settings: the value is written to
+   * Drive and read by the edge, which serves only the enabled certificates for a
+   * name. When two certificates cover one name this is what decides which
+   * answers, so it is an operator's switch and not a derived default.
+   */
+  async updateCertificateActivation(
+    certificateId: string,
+    enabled: boolean,
+  ): Promise<DomainCertificateActivation> {
+    const certificate = client().certificate;
+    const activation = certificate.activation;
+    if (activation === undefined || typeof activation.update !== 'function') {
+      throw new DomainSdkCapabilityError('certificate.activation.update');
+    }
+    return activation.update(certificateId, { enabled });
   },
 
   async renewCertificate(certificateId: string): Promise<DomainCertificate> {
@@ -502,4 +539,3 @@ export const domainCenterService = {
     );
   },
 } as const;
-

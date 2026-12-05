@@ -108,7 +108,9 @@ export const HOMEPAGE_MENU_CATALOG = [
   },
   {
     id: 'playground',
-    href: '/playground',
+    // The header links into the Playground's 对话 surface: every sidebar tab has
+    // its own path, and `/playground` itself only redirects here.
+    href: '/playground/chat',
     labelKey: 'nav.playground',
     descriptionKey: 'admin.siteSettings.homeMenu.items.playground.description',
   },

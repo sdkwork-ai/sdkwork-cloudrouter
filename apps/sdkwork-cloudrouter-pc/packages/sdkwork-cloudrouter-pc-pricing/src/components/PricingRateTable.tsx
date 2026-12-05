@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { humanizeCode, regionDisplayName, vendorDisplayName } from '../catalog/dataNames';
+import { humanizeCode, pricingMeterDisplayName, regionDisplayName, vendorDisplayName } from '../catalog/dataNames';
 import { groupRatesByModel, type ModelGroup } from '../types/compare';
 import type { OfficialPricingFormula, OfficialPricingRate } from '../types/pricing';
 import {
@@ -278,7 +278,9 @@ function ColumnPriceLine({ entry, multiplier, t }: { entry: OfficialPricingRate;
               {t(pricingRateVariantLabelKey(variant))}
             </span>
           ) : null}
-          <span className="truncate">{entry.meterDisplayName || humanizeCode(entry.meterCode)}</span>
+          <span className="truncate" title={pricingMeterDisplayName(entry, t)}>
+            {pricingMeterDisplayName(entry, t)}
+          </span>
         </span>
         <span className="shrink-0 tabular-nums text-sm font-semibold text-slate-950 dark:text-white">{price}</span>
       </div>

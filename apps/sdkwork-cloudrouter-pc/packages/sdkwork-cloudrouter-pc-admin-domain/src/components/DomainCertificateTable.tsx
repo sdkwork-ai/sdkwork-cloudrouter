@@ -53,6 +53,7 @@ import {
 } from '../domainLabels';
 import type {
   DomainCertificate,
+  DomainCertificateActivation,
   DomainCertificateStatus,
 } from '../domainTypes';
 import type { CertificateArchiveRead } from '../hooks/useCertificateResources';
@@ -85,6 +86,8 @@ export interface CertificateTableProps {
   onHistory: (certificate: DomainCertificate) => void;
   onEdit: (certificate: DomainCertificate) => void;
   onDelete: (certificate: DomainCertificate) => void;
+  /** Switches the certificate in or out of edge name resolution. */
+  onToggleActivation: (certificate: DomainCertificate, enabled: boolean) => void;
   locale: string;
 }
 
@@ -119,6 +122,7 @@ export function DomainCertificateTable({
   onHistory,
   onEdit,
   onDelete,
+  onToggleActivation,
   locale,
 }: CertificateTableProps) {
   const { t } = useTranslation();
@@ -204,6 +208,7 @@ export function DomainCertificateTable({
               onHistory={onHistory}
               onEdit={onEdit}
               onDelete={onDelete}
+              onToggleActivation={onToggleActivation}
               locale={locale}
             />
           ))
@@ -225,6 +230,7 @@ function CertificateRow({
   onHistory,
   onEdit,
   onDelete,
+  onToggleActivation,
   locale,
 }: {
   certificate: DomainCertificate;
@@ -238,6 +244,7 @@ function CertificateRow({
   onHistory: (certificate: DomainCertificate) => void;
   onEdit: (certificate: DomainCertificate) => void;
   onDelete: (certificate: DomainCertificate) => void;
+  onToggleActivation: (certificate: DomainCertificate, enabled: boolean) => void;
   locale: string;
 }) {
   const { t } = useTranslation();
@@ -246,6 +253,13 @@ function CertificateRow({
   const archive = archiveOf(certificate, archiveRead);
   const presentationMode = parsePresentationMode(certificate.presentationMode);
   const renewAvailability = certificateRenewAvailability({ certificate, awaitingPresentation });
+  // A certificate with no reported activation is serving: that is the state the
+  // edge is in before anyone switches it, and rendering "off" would tell the
+  // operator their live certificate is withdrawn when it is not.
+  // The server reports the switch on the row. Absent means the API does not
+  // model it yet, which reads as serving: rendering "off" there would tell the
+  // operator their live certificate is withdrawn when it is not.
+  const enabled = certificate.enabled ?? true;
 
   return (
     <tr className="transition hover:bg-slate-50 dark:hover:bg-white/5">
@@ -369,6 +383,38 @@ function CertificateRow({
               ? t('admin.domainCenter.certificates.autoRenew', 'Auto renew')
               : t('admin.domainCenter.certificates.manualRenew', 'Manual renew')}
           </span>
+          {/*
+            The edge serves only enabled certificates, so this switch is what
+            decides which of several certificates for one name answers. It is
+            hidden for a certificate that has never been issued: there is
+            nothing to serve yet, and offering the switch would invite an
+            operator to enable a name nothing can answer.
+          */}
+          {certificate.certificateSource === 'CUSTOM' || !certificate.currentVersionId ? null : (
+            <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-300">
+              <input
+                type="checkbox"
+                checked={enabled}
+                disabled={busy}
+                onChange={(event) => onToggleActivation(certificate, event.target.checked)}
+                aria-label={
+                  enabled
+                    ? t(
+                        'admin.domainCenter.certificates.activation.disable',
+                        'Withdraw {{name}} from name resolution',
+                        { name: certificate.certName },
+                      )
+                    : t(
+                        'admin.domainCenter.certificates.activation.enable',
+                        'Serve {{name}} for its domain names',
+                        { name: certificate.certName },
+                      )
+                }
+                className="h-3.5 w-3.5 rounded border-slate-300 text-lobster-500 focus:ring-lobster-500"
+              />
+              {t('admin.domainCenter.certificates.activation.label', 'Serving')}
+            </label>
+          )}
         </div>
       </td>
       <td className="px-4 py-3">

@@ -6,6 +6,7 @@ export type * from './types/pricing';
 export type {
   PricingGroupOption,
   PricingGroupSelection,
+  PricingGroupSupportedModels,
   PricingGroupTagFacet,
   PricingGroupTypeCode,
   PricingGroupTypeFacet,

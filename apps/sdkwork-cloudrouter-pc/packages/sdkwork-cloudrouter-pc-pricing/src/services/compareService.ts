@@ -5,7 +5,10 @@ import { pricingRateVariantKey, type PricingRateVariantKey } from '../types/pric
 /** Minimal projection of the models catalog item fields the comparator needs. */
 export interface CompareModelReferencePrice {
   regionCode: string;
+  /** Stable billing meter code (the row identity shared across models). */
   billingMeter: string;
+  /** Catalog-side display name, only used as the last-resort label fallback. */
+  meterDisplayName: string;
   unitPrice: string;
   currency: string;
   variant: PricingRateVariantKey;
@@ -87,14 +90,25 @@ export function buildCompareModels(selections: readonly OfficialPricingRate[]): 
     // distinct official prices and must both survive into the compare drawer.
     const seen = new Set<string>();
     for (const rate of rates) {
-      const meter = rate.meterDisplayName?.trim() || rate.meterCode.trim();
+      // Key on the stable meter code (never the localized or catalog display
+      // name): the drawer joins rows on this value, and a single meter must not
+      // split into two rows when a sibling rate carries a catalog display name.
+      const meterCode = rate.meterCode.trim();
+      const meter = meterCode || rate.meterDisplayName?.trim() || '';
       const region = rate.regionCode.trim();
       const currency = rate.currencyCode.trim();
       const variant = pricingRateVariantKey(rate);
       const dedupeKey = `${region} ${meter} ${currency} ${variant}`;
       if (!region || !meter || !rate.unitPrice || !currency || seen.has(dedupeKey)) continue;
       seen.add(dedupeKey);
-      model.prices.push({ regionCode: region, billingMeter: meter, unitPrice: rate.unitPrice, currency, variant });
+      model.prices.push({
+        regionCode: region,
+        billingMeter: meter,
+        meterDisplayName: rate.meterDisplayName?.trim() ?? '',
+        unitPrice: rate.unitPrice,
+        currency,
+        variant,
+      });
     }
 
     result.push(model);

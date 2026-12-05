@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   dataNameLocale,
   humanizeCode,
+  pricingMeterDisplayName,
   regionDisplayName,
   vendorDisplayName,
 } from './dataNames';
+import { pricingMessages } from '../i18n';
 
 describe('pricing data name localization', () => {
   it('resolves known vendors to localized display names', () => {
@@ -38,5 +40,55 @@ describe('pricing data name localization', () => {
     expect(dataNameLocale('zh-CN')).toBe('zh');
     expect(dataNameLocale('zh')).toBe('zh');
     expect(dataNameLocale('ja-JP')).toBe('en');
+  });
+});
+
+function translatorFor(locale: 'en' | 'zh') {
+  const messages: Record<string, string> = pricingMessages[locale];
+  return (key: string) => messages[key] ?? key;
+}
+
+describe('pricing meter display names', () => {
+  it('localizes every catalog meter code instead of the English catalog display name', () => {
+    const zh = translatorFor('zh');
+    const en = translatorFor('en');
+    expect(pricingMeterDisplayName({ meterCode: 'llm_input_token', meterDisplayName: 'LLM input tokens' }, zh))
+      .toBe('输入 Token');
+    expect(pricingMeterDisplayName({ meterCode: 'llm_output_token', meterDisplayName: 'LLM output tokens' }, zh))
+      .toBe('输出 Token');
+    expect(pricingMeterDisplayName({ meterCode: 'document_page', meterDisplayName: 'Document pages' }, zh))
+      .toBe('文档页面');
+    expect(pricingMeterDisplayName({ meterCode: 'llm_input_token', meterDisplayName: 'LLM input tokens' }, en))
+      .toBe('Input tokens');
+  });
+
+  it('keeps every billing meter code from the shared domain vocabulary translatable', () => {
+    const codes = [
+      'llm_input_token', 'llm_output_token', 'llm_reasoning_token', 'llm_cache_write_token',
+      'llm_cache_read_token', 'llm_cache_storage_token_hour', 'embedding_input_token',
+      'embedding_image', 'image_input_token', 'image_output_token', 'image_result', 'image_pixel',
+      'image_megapixel', 'audio_input_token', 'audio_output_token', 'audio_input_second',
+      'audio_output_second', 'audio_input_minute', 'audio_output_minute', 'tts_input_character',
+      'speech_character', 'stt_audio_minute', 'video_input_token', 'video_output_token',
+      'video_input_second', 'video_output_second', 'video_result', 'music_output_second',
+      'sfx_result', 'rerank_search', 'rerank_document', 'api_request', 'api_result', 'api_item',
+      'tool_call', 'web_search_call', 'file_search_call', 'code_interpreter_session',
+      'container_session', 'storage_gb_day', 'bandwidth_gb', 'unknown',
+    ];
+    for (const code of codes) {
+      for (const locale of ['en', 'zh'] as const) {
+        const t = translatorFor(locale);
+        const label = pricingMeterDisplayName({ meterCode: code }, t);
+        expect(label, `${code} (${locale})`).not.toBe(`pricing.meter.${code}`);
+        expect(label, `${code} (${locale})`).not.toBe(humanizeCode(code));
+      }
+    }
+  });
+
+  it('falls back to a humanized code when the catalog ships an unmapped meter', () => {
+    const zh = translatorFor('zh');
+    expect(pricingMeterDisplayName({ meterCode: 'future_meter_kind', meterDisplayName: 'Future meter' }, zh))
+      .toBe('Future Meter Kind');
+    expect(pricingMeterDisplayName({ meterCode: '', meterDisplayName: 'Catalog only' }, zh)).toBe('Catalog only');
   });
 });

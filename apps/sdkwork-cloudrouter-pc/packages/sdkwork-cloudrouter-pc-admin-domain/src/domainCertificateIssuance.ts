@@ -608,10 +608,33 @@ export function manualTxtValuePayload(row: ManualTxtRecordRow): string {
 export type DomainAuthorizationState =
   | 'idle'
   | 'preparing'
+  /** No record can ever appear: the tenant has no CA account. */
+  | 'blocked'
   | 'ready'
   | 'released'
   | 'expired'
   | 'unavailable';
+
+/**
+ * Why an empty TXT list is empty, when the platform can say so.
+ *
+ * `preparing` is "the worker has not placed the order yet", which resolves on
+ * its own. The other two cannot: `NO_ACME_ACCOUNT` means no order can be opened
+ * at all until the tenant adds a CA account, and `NO_ORDER` means the
+ * certificate carries no order, which "renew" retries. Collapsing them into
+ * "preparing" is what made a missing account look like a slow worker.
+ */
+export type CertificatePresentationPendingReason = 'NO_ACME_ACCOUNT' | 'NO_ORDER';
+
+/** Narrows the wire string to the reasons this console can explain. */
+export function parsePresentationPendingReason(
+  value: string | undefined,
+): CertificatePresentationPendingReason | undefined {
+  if (value === 'NO_ACME_ACCOUNT' || value === 'NO_ORDER') {
+    return value;
+  }
+  return undefined;
+}
 
 /**
  * Reads the authorization panel's state from the challenge list.
@@ -630,6 +653,12 @@ export function domainAuthorizationState(input: {
     return 'unavailable';
   }
   if (input.rows.length === 0) {
+    // Checked before `released`: a released order with no records and no reason
+    // is a settled state, while a reason means nothing can proceed until the
+    // operator acts, and "waiting for the CA" would be a false promise.
+    if (parsePresentationPendingReason(input.presentation?.pendingReason) !== undefined) {
+      return 'blocked';
+    }
     return input.presentation?.presentationReleased === true ? 'released' : 'preparing';
   }
   if (input.rows.some((row) => presentationSecondsRemaining(row.expiresAt, input.now) === 0)) {

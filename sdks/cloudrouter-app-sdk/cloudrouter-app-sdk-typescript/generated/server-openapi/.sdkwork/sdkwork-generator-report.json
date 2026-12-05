@@ -12,7 +12,7 @@
   "mode": "apply",
   "hasChanges": true,
   "hasDestructiveChanges": false,
-  "changeFingerprint": "926816bc2cba409862729b3003dd9ef6efc9437ef021c75f17356f95b010fbb5",
+  "changeFingerprint": "ef4d2becadb4ac8960fd13ed1296bfc9513cd4a11877caf3b74530a49174f65d",
   "changeImpact": {
     "schemaVersion": 1,
     "areas": [
@@ -75,6 +75,7 @@
           "src/types/app-routing-model-stats.ts",
           "src/types/app-routing-request-trace-list-response.ts",
           "src/types/app-routing-request-trace.ts",
+          "src/types/app-routing-supported-model-entry.ts",
           "src/types/app-routing-usage-data.ts",
           "src/types/app-routing-usage-snapshot.ts",
           "src/types/common.ts",
@@ -317,10 +318,10 @@
     "localVersions": []
   },
   "stats": {
-    "totalFiles": 169,
-    "models": 141,
+    "totalFiles": 170,
+    "models": 142,
     "apis": 5,
-    "types": 143
+    "types": 144
   },
   "warnings": [
     {
@@ -359,12 +360,12 @@
   "syncSummary": {
     "dryRun": false,
     "controlPlaneEnabled": true,
-    "writtenFiles": 132,
+    "writtenFiles": 133,
     "skippedScaffoldFiles": 0,
     "skippedUnchangedGeneratedFiles": 0,
     "deletedGeneratedFiles": 0,
     "changeSummaryPath": ".sdkwork/sdkwork-generator-changes.json",
-    "changeFingerprint": "926816bc2cba409862729b3003dd9ef6efc9437ef021c75f17356f95b010fbb5",
+    "changeFingerprint": "ef4d2becadb4ac8960fd13ed1296bfc9513cd4a11877caf3b74530a49174f65d",
     "changes": {
       "createdGeneratedFiles": [
         "bin/publish-core.mjs",
@@ -421,6 +422,7 @@
         "src/types/app-routing-model-stats.ts",
         "src/types/app-routing-request-trace-list-response.ts",
         "src/types/app-routing-request-trace.ts",
+        "src/types/app-routing-supported-model-entry.ts",
         "src/types/app-routing-usage-data.ts",
         "src/types/app-routing-usage-snapshot.ts",
         "src/types/common.ts",
@@ -570,6 +572,7 @@
             "src/types/app-routing-model-stats.ts",
             "src/types/app-routing-request-trace-list-response.ts",
             "src/types/app-routing-request-trace.ts",
+            "src/types/app-routing-supported-model-entry.ts",
             "src/types/app-routing-usage-data.ts",
             "src/types/app-routing-usage-snapshot.ts",
             "src/types/common.ts",
