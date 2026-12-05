@@ -6,6 +6,7 @@ use axum::http::{StatusCode, Uri};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
+use chrono::Timelike;
 use sdkwork_utils_rust::{
     add_days, add_hours, format_datetime, now, parse_datetime, SdkWorkResultCode,
 };
@@ -205,6 +206,16 @@ fn normalize_time_window(
 
 fn default_time_window(time_range: AdminAnalyticsTimeRange) -> (String, String) {
     let end = now();
+    // Round the window end down to the minute. The analytics read model is
+    // cached per (scope, window), and an end computed from `now()` to the
+    // millisecond gave every request a different window - which made the cache
+    // key miss on every mount. A minute-aligned window is stable across the
+    // cache's fresh/stale windows, bounded by the same requested day count, and
+    // still at most one minute behind wall-clock time.
+    let end = end
+        .with_second(0)
+        .and_then(|value| value.with_nanosecond(0))
+        .unwrap_or(end);
     let start = match time_range {
         AdminAnalyticsTimeRange::Hourly => add_hours(end, -24),
         AdminAnalyticsTimeRange::Daily => add_days(end, -30),
@@ -295,6 +306,23 @@ mod tests {
         assert_eq!(30 * MILLIS_PER_DAY, end_millis - start_millis);
         assert!(start_time.ends_with('Z'));
         assert!(end_time.ends_with('Z'));
+    }
+
+    #[test]
+    fn default_time_window_is_minute_aligned_for_cache_reuse() {
+        for time_range in [
+            AdminAnalyticsTimeRange::Hourly,
+            AdminAnalyticsTimeRange::Daily,
+            AdminAnalyticsTimeRange::Weekly,
+            AdminAnalyticsTimeRange::Monthly,
+            AdminAnalyticsTimeRange::Yearly,
+        ] {
+            let (start_time, end_time) = default_time_window(time_range);
+            let start_millis = parse_timestamp_millis(&start_time, "start_time").unwrap();
+            let end_millis = parse_timestamp_millis(&end_time, "end_time").unwrap();
+            assert_eq!(0, start_millis % 60_000);
+            assert_eq!(0, end_millis % 60_000);
+        }
     }
 
     #[test]

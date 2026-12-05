@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   ArrowDownRight,
@@ -12,7 +12,6 @@ import {
   Fingerprint,
   Image,
   Key,
-  Loader2,
   MessageSquare,
   Mic,
   ReceiptText,
@@ -174,6 +173,7 @@ export function DashboardAdmin() {
 
   const [loading, setLoading] = useState(true);
   const [refreshRequest, setRefreshRequest] = useState(0);
+  const forceRefreshRef = useRef(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [summaryCards, setSummaryCards] = useState<DashboardSummaryCard[]>([]);
   const [userConsumptionData, setUserConsumptionData] = useState<PieChartData[]>([]);
@@ -182,11 +182,18 @@ export function DashboardAdmin() {
   const [modelDistribution, setModelDistribution] = useState<PieChartData[]>([]);
   const [recentUsage, setRecentUsage] = useState<RecentUsageTrace[]>([]);
   const trendChartDataKey = TREND_CHART_DATA_KEYS[trendMetric];
+  const requestRefresh = useCallback(() => {
+    // A manual refresh must bypass the client snapshot instead of replaying it.
+    forceRefreshRef.current = true;
+    setRefreshRequest((request) => request + 1);
+  }, []);
   useEffect(() => {
     let disposed = false;
+    const forceRefresh = forceRefreshRef.current;
+    forceRefreshRef.current = false;
     setLoading(true);
     setErrorMessage('');
-    AdminDashboardService.fetchDashboardData(t)
+    AdminDashboardService.fetchDashboardData(t, { forceRefresh })
       .then(data => {
         if (disposed) {
           return;
@@ -279,12 +286,7 @@ export function DashboardAdmin() {
 
   const hasSnapshot = summaryCards.length > 0;
   if (loading && !hasSnapshot) {
-    return (
-      <div className="w-full h-full flex flex-col items-center justify-center space-y-4">
-        <Loader2 className="w-8 h-8 animate-spin text-lobster-500" />
-        <span className="text-slate-500 dark:text-slate-400">{t("admin.dashboard.index.text.1chgta4", "加载大盘数据中...")}</span>
-      </div>
-    );
+    return <DashboardLoadingSkeleton label={t("admin.dashboard.index.text.1chgta4", "加载大盘数据中...")} />;
   }
 
   if (errorMessage && !hasSnapshot) {
@@ -295,7 +297,7 @@ export function DashboardAdmin() {
         <span className="max-w-xl text-xs text-slate-500 dark:text-slate-400">{errorMessage}</span>
         <button
           className="inline-flex h-9 items-center gap-2 rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lobster-500 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
-          onClick={() => setRefreshRequest((request) => request + 1)}
+          onClick={requestRefresh}
           type="button"
         >
           <RefreshCw className="h-4 w-4" />
@@ -314,7 +316,7 @@ export function DashboardAdmin() {
           <span className="min-w-0 truncate">{errorMessage}</span>
           <button
             className="shrink-0 font-medium underline underline-offset-2"
-            onClick={() => setRefreshRequest((request) => request + 1)}
+            onClick={requestRefresh}
             type="button"
           >
             {t('admin.dashboard.retry', '重试')}
@@ -357,6 +359,20 @@ export function DashboardAdmin() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
+            <button
+              aria-label={t('admin.dashboard.refresh', '刷新大盘数据')}
+              className="inline-flex h-7 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lobster-500 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10"
+              data-admin-dashboard-refresh
+              disabled={loading}
+              onClick={requestRefresh}
+              type="button"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              {t('admin.dashboard.refreshAction', '刷新')}
+            </button>
+
+            <div className="hidden h-6 w-px bg-slate-200 dark:bg-white/10 sm:block"></div>
+
             <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
               {t('admin.dashboard.timeRange.dailySnapshot', '日维度')}
             </span>
@@ -660,6 +676,44 @@ export function DashboardAdmin() {
           </table>
         </div>
       </div>
+      </div>
+    </div>
+  );
+}
+
+function DashboardLoadingSkeleton({ label }: { label: string }) {
+  return (
+    <div
+      aria-busy="true"
+      aria-label={label}
+      className="w-full h-full min-h-0 overflow-y-auto custom-scrollbar"
+      role="status"
+    >
+      <div className="flex min-h-full w-full flex-col space-y-4 pb-8">
+        <div className="grid grid-cols-1 gap-3 px-4 min-[360px]:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+          {Array.from({ length: 8 }, (_, index) => (
+            <div
+              key={index}
+              className="flex min-w-0 items-start gap-2.5 rounded-lg border border-slate-200 bg-white p-3 shadow-sm sm:gap-3 sm:p-4 dark:border-white/10 dark:bg-[#1a1a1a]"
+            >
+              <div className="mt-0.5 h-9 w-9 shrink-0 animate-pulse rounded-md bg-slate-100 dark:bg-white/10" />
+              <div className="min-w-0 w-full space-y-2">
+                <div className="h-3 w-20 animate-pulse rounded bg-slate-100 dark:bg-white/10" />
+                <div className="h-6 w-16 animate-pulse rounded bg-slate-100 dark:bg-white/10" />
+                <div className="h-3 w-28 animate-pulse rounded bg-slate-100 dark:bg-white/10" />
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="mx-4 flex min-h-[450px] shrink-0 flex-col rounded-lg border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#1a1a1a]">
+          <div className="mb-6 h-4 w-40 animate-pulse rounded bg-slate-100 dark:bg-white/10" />
+          <div className="h-80 w-full animate-pulse rounded-lg bg-slate-100 dark:bg-white/10" />
+        </div>
+        <div className="mx-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="h-72 animate-pulse rounded-lg border border-slate-200 bg-slate-50 dark:border-white/10 dark:bg-white/5" />
+          <div className="h-72 animate-pulse rounded-lg border border-slate-200 bg-slate-50 dark:border-white/10 dark:bg-white/5" />
+        </div>
+        <div className="mx-4 h-80 animate-pulse rounded-lg border border-slate-200 bg-slate-50 dark:border-white/10 dark:bg-white/5" />
       </div>
     </div>
   );

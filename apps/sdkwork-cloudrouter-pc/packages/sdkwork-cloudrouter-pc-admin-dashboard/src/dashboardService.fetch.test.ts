@@ -8,6 +8,7 @@ vi.mock('@sdkwork/cloudroutes-pc-commons/runtime', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return {
     ...actual,
+    loadStoredAppSessionToken: () => ({ sessionId: 'session-dashboard-test' }),
     getCloudRouterBackendSdkClient: () => ({
       system: {
         dashboard: { admin: { overview: { retrieve: dashboardRetrieve } } },
@@ -17,7 +18,7 @@ vi.mock('@sdkwork/cloudroutes-pc-commons/runtime', async (importOriginal) => {
   };
 });
 
-const { AdminDashboardService } = await import('./dashboardService');
+const { AdminDashboardService, clearDashboardDataCache } = await import('./dashboardService');
 
 const OVERVIEW = {
   activeUsers: 3,
@@ -76,6 +77,7 @@ function deferred<T>() {
 
 describe('AdminDashboardService.fetchDashboardData', () => {
   beforeEach(() => {
+    clearDashboardDataCache();
     dashboardRetrieve.mockReset();
     analyticsRetrieve.mockReset();
   });
@@ -102,6 +104,47 @@ describe('AdminDashboardService.fetchDashboardData', () => {
     expect(data.traffic[0]).toMatchObject({ time: '2026-07-20', chartTokens: 1_500, chartPoints: 34_500_000 });
     expect(data.summaryCards).toHaveLength(8);
     expect(data.recentUsage).toHaveLength(1);
+  });
+
+  it('shares one in-flight load between concurrent mounts', async () => {
+    const overview = deferred<typeof OVERVIEW>();
+    const analytics = deferred<typeof ANALYTICS>();
+    dashboardRetrieve.mockReturnValue(overview.promise);
+    analyticsRetrieve.mockReturnValue(analytics.promise);
+
+    const first = AdminDashboardService.fetchDashboardData();
+    const second = AdminDashboardService.fetchDashboardData();
+
+    expect(dashboardRetrieve).toHaveBeenCalledTimes(1);
+    expect(analyticsRetrieve).toHaveBeenCalledTimes(1);
+
+    overview.resolve(OVERVIEW);
+    analytics.resolve(ANALYTICS);
+    const [firstSnapshot, secondSnapshot] = await Promise.all([first, second]);
+
+    expect(secondSnapshot).toBe(firstSnapshot);
+  });
+
+  it('serves the next mount from the resolved snapshot', async () => {
+    dashboardRetrieve.mockResolvedValue(OVERVIEW);
+    analyticsRetrieve.mockResolvedValue(ANALYTICS);
+
+    await AdminDashboardService.fetchDashboardData();
+    await AdminDashboardService.fetchDashboardData();
+
+    expect(dashboardRetrieve).toHaveBeenCalledTimes(1);
+    expect(analyticsRetrieve).toHaveBeenCalledTimes(1);
+  });
+
+  it('bypasses the client snapshot when the caller forces a refresh', async () => {
+    dashboardRetrieve.mockResolvedValue(OVERVIEW);
+    analyticsRetrieve.mockResolvedValue(ANALYTICS);
+
+    await AdminDashboardService.fetchDashboardData();
+    await AdminDashboardService.fetchDashboardData(undefined, { forceRefresh: true });
+
+    expect(dashboardRetrieve).toHaveBeenCalledTimes(2);
+    expect(analyticsRetrieve).toHaveBeenCalledTimes(2);
   });
 
   it('surfaces the analytics failure through the single snapshot error', async () => {

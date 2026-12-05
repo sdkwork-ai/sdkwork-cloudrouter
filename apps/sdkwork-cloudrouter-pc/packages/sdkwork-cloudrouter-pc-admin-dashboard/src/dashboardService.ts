@@ -7,6 +7,7 @@ import {
   formatLocalizedCompactDecimalAmount,
   formatLocalizedDecimalAmount,
   formatLocalizedInteger,
+  loadStoredAppSessionToken,
   readDecimalString,
   readRequiredNonNegativeInt64String,
   readRequiredNonNegativeNumber,
@@ -21,6 +22,8 @@ const DEFAULT_DASHBOARD_TRANSLATOR: AdminDashboardTranslator = (_key, fallback, 
 
 export interface DashboardDataQuery {
   timeRange?: DashboardTrafficTimeRange;
+  /** Skip the client snapshot and wait for a fresh gateway read. */
+  forceRefresh?: boolean;
 }
 
 export interface PieChartData {
@@ -121,6 +124,40 @@ const INITIAL_DAILY_TRAFFIC_DATA: TrafficData[] = [
 const DEFAULT_TRAFFIC_TIME_RANGE: DashboardTrafficTimeRange = 'daily';
 const TRAFFIC_TIME_RANGES = new Set<DashboardTrafficTimeRange>(['hourly', 'daily', 'weekly', 'monthly']);
 
+/**
+ * How long a resolved snapshot is reused before the next mount refreshes it in
+ * the background. The gateway keeps its own read-model cache; this window makes
+ * route transitions (`/admin/dashboard` → another admin page → back) resolve
+ * from memory instead of waiting for two network round trips.
+ */
+const DASHBOARD_CLIENT_CACHE_TTL_MS = 30_000;
+
+/**
+ * Upper bound on cached scopes. A browser session normally holds one scope;
+ * the cap only exists so a session-id churn cannot grow the map forever.
+ */
+const DASHBOARD_CLIENT_CACHE_MAX_ENTRIES = 8;
+
+interface DashboardCacheEntry {
+  snapshot: DashboardDataSnapshot;
+  storedAt: number;
+  translator: AdminDashboardTranslator;
+}
+
+interface DashboardInFlightLoad {
+  translator: AdminDashboardTranslator;
+  promise: Promise<DashboardDataSnapshot>;
+}
+
+const dashboardSnapshotCache = new Map<string, DashboardCacheEntry>();
+const dashboardInFlightLoads = new Map<string, DashboardInFlightLoad>();
+
+/** Drops every client-side dashboard snapshot. Used by tests and by session resets. */
+export function clearDashboardDataCache(): void {
+  dashboardSnapshotCache.clear();
+  dashboardInFlightLoads.clear();
+}
+
 const INITIAL_MODEL_DISTRIBUTION: PieChartData[] = [
   { name: 'No model usage', value: 0, chartValue: 1, color: '#94a3b8' },
 ];
@@ -140,39 +177,114 @@ export class AdminDashboardService {
     t: AdminDashboardTranslator = DEFAULT_DASHBOARD_TRANSLATOR,
     query: DashboardDataQuery = {},
   ): Promise<DashboardDataSnapshot> {
-    normalizeDashboardTrafficTimeRange(query.timeRange);
-    // The overview and the daily analytics are two independent read models.
-    // Awaiting them one after the other made the first screen cost the sum of
-    // both round trips; they are dispatched together so it costs the slower one.
-    // Either rejection settles the snapshot immediately; the other call is a
-    // read-only GET whose result is simply discarded with the page.
-    const [overview, analytics] = await Promise.all([
-      fetchDashboardOverviewSnapshot(),
-      fetchDailyDashboardAnalytics(),
-    ]);
-    const userConsumption = withInitialPieChartData(overview.userConsumption, INITIAL_USER_CONSUMPTION);
-    const multimodal = withInitialPieChartData(overview.multimodal, INITIAL_MULTIMODAL_DATA);
-    const traffic = withInitialTrafficData(analytics.traffic);
-    const modelDistribution = withInitialPieChartData(overview.modelDistribution, INITIAL_MODEL_DISTRIBUTION);
-    return {
-      activeUsers: overview.activeUsers,
-      summaryCards: createDashboardSummaryCards({
-        activeUsers: overview.activeUsers,
-        summary: analytics.summary,
-        multimodal: overview.multimodal,
-      }, t),
-      userConsumption,
-      multimodal,
-      traffic,
-      modelDistribution,
-      recentUsage: overview.recentUsage,
-    };
+    const timeRange = normalizeDashboardTrafficTimeRange(query.timeRange);
+    const scope = resolveDashboardCacheScope();
+    if (!scope) {
+      // Without a verified session id a cached snapshot cannot be proven to
+      // belong to the current login, so the request is never reused.
+      return loadDashboardDataSnapshot(t);
+    }
+    pruneDashboardCacheScopes(scope);
+    const cacheKey = `${scope}:${timeRange}`;
+    const cached = query.forceRefresh ? undefined : dashboardSnapshotCache.get(cacheKey);
+    if (cached && cached.translator === t) {
+      if (Date.now() - cached.storedAt < DASHBOARD_CLIENT_CACHE_TTL_MS) {
+        return cached.snapshot;
+      }
+      // Stale-while-revalidate: render the last snapshot immediately and refresh
+      // it once for the next mount instead of blocking this one.
+      startDashboardLoad(cacheKey, t).catch(() => undefined);
+      return cached.snapshot;
+    }
+    return startDashboardLoad(cacheKey, t);
   }
 
   static async fetchInstallationStatus(): Promise<InstallationStatusResponse> {
     const result = await getCloudRouterBackendSdkClient().system.installation.status.retrieve();
     return normalizeInstallationStatus(readRequiredRecord(result, 'Installation status is required'));
   }
+}
+
+function resolveDashboardCacheScope(): string {
+  const session = loadStoredAppSessionToken();
+  if (!session?.sessionId) {
+    return '';
+  }
+  // Organization switching does not necessarily rotate the IAM session, so the
+  // cache scope includes the projected tenant/organization the same way the
+  // gateway scopes its read model.
+  return [
+    session.sessionId,
+    session.context?.tenantId ?? '',
+    session.context?.organizationId ?? '',
+  ].join(':');
+}
+
+function pruneDashboardCacheScopes(scope: string): void {
+  if (dashboardSnapshotCache.size < DASHBOARD_CLIENT_CACHE_MAX_ENTRIES) {
+    return;
+  }
+  const scopePrefix = `${scope}:`;
+  for (const key of dashboardSnapshotCache.keys()) {
+    if (!key.startsWith(scopePrefix)) {
+      dashboardSnapshotCache.delete(key);
+    }
+  }
+}
+
+function startDashboardLoad(
+  cacheKey: string,
+  t: AdminDashboardTranslator,
+): Promise<DashboardDataSnapshot> {
+  const inFlight = dashboardInFlightLoads.get(cacheKey);
+  if (inFlight && inFlight.translator === t) {
+    return inFlight.promise;
+  }
+  const promise = loadDashboardDataSnapshot(t)
+    .then(snapshot => {
+      dashboardSnapshotCache.set(cacheKey, {
+        snapshot,
+        storedAt: Date.now(),
+        translator: t,
+      });
+      return snapshot;
+    })
+    .finally(() => {
+      if (dashboardInFlightLoads.get(cacheKey)?.promise === promise) {
+        dashboardInFlightLoads.delete(cacheKey);
+      }
+    });
+  dashboardInFlightLoads.set(cacheKey, { translator: t, promise });
+  return promise;
+}
+
+async function loadDashboardDataSnapshot(t: AdminDashboardTranslator): Promise<DashboardDataSnapshot> {
+  // The overview and the daily analytics are two independent read models.
+  // Awaiting them one after the other made the first screen cost the sum of
+  // both round trips; they are dispatched together so it costs the slower one.
+  // Either rejection settles the snapshot immediately; the other call is a
+  // read-only GET whose result is simply discarded with the page.
+  const [overview, analytics] = await Promise.all([
+    fetchDashboardOverviewSnapshot(),
+    fetchDailyDashboardAnalytics(),
+  ]);
+  const userConsumption = withInitialPieChartData(overview.userConsumption, INITIAL_USER_CONSUMPTION);
+  const multimodal = withInitialPieChartData(overview.multimodal, INITIAL_MULTIMODAL_DATA);
+  const traffic = withInitialTrafficData(analytics.traffic);
+  const modelDistribution = withInitialPieChartData(overview.modelDistribution, INITIAL_MODEL_DISTRIBUTION);
+  return {
+    activeUsers: overview.activeUsers,
+    summaryCards: createDashboardSummaryCards({
+      activeUsers: overview.activeUsers,
+      summary: analytics.summary,
+      multimodal: overview.multimodal,
+    }, t),
+    userConsumption,
+    multimodal,
+    traffic,
+    modelDistribution,
+    recentUsage: overview.recentUsage,
+  };
 }
 
 interface DashboardOverviewSnapshot {

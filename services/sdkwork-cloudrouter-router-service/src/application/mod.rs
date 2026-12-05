@@ -1,3 +1,4 @@
+mod admin_read_model_cache;
 mod ai_route_taxonomy;
 mod ai_routing_cache_invalidation;
 mod alipay_payment_adapter;
@@ -52,6 +53,11 @@ mod usage_settlement_worker;
 mod wechat_pay_adapter;
 
 pub use crate::ports::ModelRankingRefreshRunStatus;
+pub use admin_read_model_cache::{
+    admin_read_model_cache_config_from_env, AdminReadModelCacheConfig,
+    AdminReadModelCacheSnapshot, CachedAdminAnalyticsReadStore, CachedAdminDashboardReadStore,
+    ADMIN_READ_CACHE_MAX_ENTRIES_ENV, ADMIN_READ_CACHE_STALE_ENV, ADMIN_READ_CACHE_TTL_ENV,
+};
 pub use ai_route_taxonomy::{
     builtin_ai_route_taxonomy, find_builtin_ai_route, AiRouteTaxonomyEntry, AiRoutingIndex,
 };

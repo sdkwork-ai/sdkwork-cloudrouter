@@ -197,3 +197,15 @@ fn postgres_admin_analytics_read_store_does_not_filter_billable_usage_by_missing
         "Postgres analytics SQL must not filter billable_usage by status; status is applied inside the CTE"
     );
 }
+
+#[test]
+fn postgres_admin_analytics_read_store_bounds_the_shared_cte_by_the_requested_window() {
+    for expected in [
+        "AND c.charged_at >= $3::timestamptz",
+        "AND c.charged_at <= $4::timestamptz",
+        "AND legacy.occurred_at >= $3::timestamptz",
+        "AND legacy.occurred_at <= $4::timestamptz",
+    ] {
+        assert_sql_contains(POSTGRES_ADMIN_ANALYTICS_READ_STORE, expected);
+    }
+}

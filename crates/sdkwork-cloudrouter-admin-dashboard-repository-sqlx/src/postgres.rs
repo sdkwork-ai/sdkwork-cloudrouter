@@ -64,6 +64,7 @@ LEFT JOIN LATERAL (
 WHERE c.status = 1
   AND c.charge_status IN ('rated', 'settled')
   AND c.amount > 0
+  AND c.charged_at >= now() - interval '90 days'
   AND d.status = 1
   AND d.decision_status = 'rated'
   AND d.billability = 'chargeable'
@@ -89,6 +90,7 @@ SELECT
 FROM ai_metering_usage legacy
 WHERE legacy.status = 1
   AND COALESCE(legacy.customer_charge_amount, 0) > 0
+  AND legacy.occurred_at >= now() - interval '90 days'
   AND NOT EXISTS (
       SELECT 1
       FROM cloudrouter_rating_decision current_decision
@@ -158,23 +160,26 @@ LIMIT 8
 "#;
 
 const LOAD_RECENT_USAGE: &str = r#"
-, selected_trace AS (
-    SELECT *
-    FROM (
-        SELECT
-            t.*,
-            ROW_NUMBER() OVER (
-                PARTITION BY COALESCE(NULLIF(t.request_id, ''), CAST(t.id AS TEXT))
-                ORDER BY t.started_at DESC NULLS LAST, t.id DESC
-            ) AS trace_rank
-        FROM ai_metering_request_trace t
-        WHERE t.status = 1
-          AND t.tenant_id = $1
-          AND t.organization_id = $2
-          AND t.started_at >= now() - interval '90 days'
-          AND t.started_at IS NOT NULL
-    )
-    WHERE trace_rank = 1
+, recent_traces AS (
+    -- The table renders ten rows. Ranking every trace of the 90-day window
+    -- first made the page pay for a full tenant-window sort; the newest 200
+    -- traces ordered by the `(tenant, org, status, started_at DESC)` index are
+    -- a superset of the ten latest distinct requests.
+    SELECT t.*
+    FROM ai_metering_request_trace t
+    WHERE t.status = 1
+      AND t.tenant_id = $1
+      AND t.organization_id = $2
+      AND t.started_at >= now() - interval '90 days'
+      AND t.started_at IS NOT NULL
+    ORDER BY t.started_at DESC NULLS LAST, t.id DESC
+    LIMIT 200
+),
+selected_trace AS (
+    -- Retries share one request id; keep the newest attempt per request.
+    SELECT DISTINCT ON (COALESCE(NULLIF(request_id, ''), CAST(id AS TEXT))) *
+    FROM recent_traces
+    ORDER BY COALESCE(NULLIF(request_id, ''), CAST(id AS TEXT)), started_at DESC NULLS LAST, id DESC
 ),
 usage_by_request AS (
     SELECT
@@ -194,6 +199,10 @@ usage_by_request AS (
       AND organization_id = $2
       AND occurred_at >= now() - interval '90 days'
       AND NULLIF(request_id, '') IS NOT NULL
+      AND request_id IN (
+          SELECT COALESCE(NULLIF(request_id, ''), CAST(id AS TEXT))
+          FROM selected_trace
+      )
     GROUP BY tenant_id, organization_id, request_id
 )
 SELECT

@@ -109,6 +109,10 @@ LEFT JOIN LATERAL (
 WHERE c.status = 1
   AND c.charge_status IN ('rated', 'settled')
   AND c.amount > 0
+  -- Bound the shared CTE by the requested window so the ledger index range
+  -- scan (and the per-line trace lookup) never covers history outside it.
+  AND c.charged_at >= $3::timestamptz
+  AND c.charged_at <= $4::timestamptz
   AND d.status = 1
   AND d.decision_status = 'rated'
   AND d.billability = 'chargeable'
@@ -136,6 +140,8 @@ SELECT
 FROM ai_metering_usage legacy
 WHERE legacy.status = 1
   AND COALESCE(legacy.customer_charge_amount, 0) > 0
+  AND legacy.occurred_at >= $3::timestamptz
+  AND legacy.occurred_at <= $4::timestamptz
   AND NOT EXISTS (
       SELECT 1
       FROM cloudrouter_rating_decision current_decision

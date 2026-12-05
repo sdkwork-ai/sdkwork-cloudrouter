@@ -56,3 +56,19 @@ fn postgres_admin_dashboard_read_store_runs_independent_sections_concurrently() 
         );
     }
 }
+
+#[test]
+fn postgres_admin_dashboard_read_store_bounds_the_usage_window_in_the_cte() {
+    let actual = compact_sql(POSTGRES_ADMIN_DASHBOARD_READ_STORE);
+    for expected in [
+        "AND c.charged_at >= now() - interval '90 days'",
+        "AND legacy.occurred_at >= now() - interval '90 days'",
+        "AND request_id IN (",
+        "LIMIT 200",
+    ] {
+        assert!(
+            actual.contains(expected),
+            "the dashboard CTE (and its recent-usage window) must bound the scan with `{expected}`"
+        );
+    }
+}
