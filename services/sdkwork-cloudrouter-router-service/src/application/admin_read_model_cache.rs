@@ -32,9 +32,10 @@
 //! dropped before the least-recently-stored one when the map is full, so hostile
 //! scope churn cannot grow memory without limit.
 //!
-//! The analytics HTTP layer aligns a defaulted window to the minute before it
-//! reaches this cache, so consecutive page loads inside one minute share a key
-//! instead of paying a cold load for a freshly computed timestamp.
+//! A defaulted analytics window is keyed by its range, not by the moving
+//! timestamps: the loader recomputes the window on every refresh, so a wall
+//! that polls once a minute keeps hitting one snapshot instead of paying a cold
+//! load for every freshly computed `now()`.
 //!
 //! Configuration comes from the environment so an operator can trade freshness
 //! for database load without a rebuild:
@@ -463,12 +464,22 @@ impl AdminDashboardReadStore for CachedAdminDashboardReadStore {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
+enum AnalyticsWindowKey {
+    /// Window derived from `time_range`; its timestamps move between refreshes.
+    Default,
+    /// Caller-supplied window; the exact boundary defines the cache identity.
+    Explicit {
+        start_time: String,
+        end_time: String,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 struct AnalyticsCacheKey {
     tenant_id: i64,
     organization_id: i64,
     time_range: AdminAnalyticsTimeRange,
-    start_time: String,
-    end_time: String,
+    window: AnalyticsWindowKey,
     limit: i64,
 }
 
@@ -478,8 +489,14 @@ impl AnalyticsCacheKey {
             tenant_id: query.subject.tenant_id,
             organization_id: query.subject.organization_id,
             time_range: query.time_range,
-            start_time: query.start_time.clone(),
-            end_time: query.end_time.clone(),
+            window: if query.window_is_default {
+                AnalyticsWindowKey::Default
+            } else {
+                AnalyticsWindowKey::Explicit {
+                    start_time: query.start_time.clone(),
+                    end_time: query.end_time.clone(),
+                }
+            },
             limit: query.limit,
         }
     }
@@ -500,6 +517,13 @@ impl CachedAdminAnalyticsReadStore {
         let loader: CacheLoader<AnalyticsCacheKey, AdminAnalyticsSnapshot> = Arc::new(move |key| {
             let store = Arc::clone(&store);
             Box::pin(async move {
+                let (start_time, end_time) = match &key.window {
+                    AnalyticsWindowKey::Default => key.time_range.default_window(),
+                    AnalyticsWindowKey::Explicit {
+                        start_time,
+                        end_time,
+                    } => (start_time.clone(), end_time.clone()),
+                };
                 store
                     .load_admin_analytics(AdminAnalyticsQuery {
                         subject: AdminAnalyticsSubject {
@@ -509,9 +533,10 @@ impl CachedAdminAnalyticsReadStore {
                             operator_type: 0,
                         },
                         time_range: key.time_range,
-                        start_time: key.start_time,
-                        end_time: key.end_time,
+                        start_time,
+                        end_time,
                         limit: key.limit,
+                        window_is_default: matches!(key.window, AnalyticsWindowKey::Default),
                     })
                     .await
             })
@@ -657,6 +682,7 @@ mod tests {
             start_time: "2026-01-01T00:00:00Z".to_owned(),
             end_time: "2026-01-31T00:00:00Z".to_owned(),
             limit: 10,
+            window_is_default: false,
         }
     }
 
@@ -893,6 +919,38 @@ mod tests {
 
         assert_eq!(2, origin.loads.load(Ordering::Relaxed));
         assert_eq!(1, store.metrics().hits);
+    }
+
+    #[tokio::test]
+    async fn default_analytics_windows_share_one_cache_entry_across_minutes() {
+        let origin = Arc::new(CountingAnalyticsStore {
+            loads: AtomicUsize::new(0),
+        });
+        let store = CachedAdminAnalyticsReadStore::new(origin.clone(), fast_config());
+
+        let mut first = analytics_query(AdminAnalyticsTimeRange::Daily);
+        first.window_is_default = true;
+        let mut second = analytics_query(AdminAnalyticsTimeRange::Daily);
+        second.window_is_default = true;
+        second.start_time = "2026-02-01T10:00:00Z".to_owned();
+        second.end_time = "2026-03-03T10:00:00Z".to_owned();
+
+        store.load_admin_analytics(first).await.expect("first");
+        store.load_admin_analytics(second).await.expect("second");
+
+        assert_eq!(
+            1,
+            origin.loads.load(Ordering::Relaxed),
+            "a defaulted window must not change the cache identity when now() moves"
+        );
+
+        let mut explicit = analytics_query(AdminAnalyticsTimeRange::Daily);
+        explicit.window_is_default = false;
+        store
+            .load_admin_analytics(explicit)
+            .await
+            .expect("explicit");
+        assert_eq!(2, origin.loads.load(Ordering::Relaxed));
     }
 
     #[tokio::test]

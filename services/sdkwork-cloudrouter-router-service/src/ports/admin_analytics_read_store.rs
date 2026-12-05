@@ -1,6 +1,8 @@
 use std::future::Future;
 use std::pin::Pin;
 
+use chrono::Timelike;
+use sdkwork_utils_rust::{add_days, add_hours, format_datetime, now};
 use serde::{Serialize, Serializer};
 
 use crate::domain::{DecimalValue, DomainResult};
@@ -37,6 +39,29 @@ impl AdminAnalyticsTimeRange {
             _ => None,
         }
     }
+
+    /// Default window used when the caller does not send `start_time`/`end_time`.
+    ///
+    /// The end is aligned down to the minute so a request and its read-model
+    /// refresh produce a deterministic window; the start is the range length
+    /// before it. Keeping this next to the range enum lets the HTTP layer and
+    /// the read-model cache derive the same window.
+    #[must_use]
+    pub fn default_window(self) -> (String, String) {
+        let end = now();
+        let end = end
+            .with_second(0)
+            .and_then(|value| value.with_nanosecond(0))
+            .unwrap_or(end);
+        let start = match self {
+            Self::Hourly => add_hours(end, -24),
+            Self::Daily => add_days(end, -30),
+            Self::Weekly => add_days(end, -84),
+            Self::Monthly => add_days(end, -366),
+            Self::Yearly => add_days(end, -3653),
+        };
+        (format_datetime(start, None), format_datetime(end, None))
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -46,6 +71,11 @@ pub struct AdminAnalyticsQuery {
     pub start_time: String,
     pub end_time: String,
     pub limit: i64,
+    /// True when `start_time`/`end_time` were derived from `time_range` instead
+    /// of supplied by the caller. The read-model cache keys default windows
+    /// without their moving timestamps so consecutive polls share one snapshot;
+    /// the store still receives the concrete window.
+    pub window_is_default: bool,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]

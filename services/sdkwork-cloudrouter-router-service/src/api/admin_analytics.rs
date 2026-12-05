@@ -6,10 +6,7 @@ use axum::http::{StatusCode, Uri};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
-use chrono::Timelike;
-use sdkwork_utils_rust::{
-    add_days, add_hours, format_datetime, now, parse_datetime, SdkWorkResultCode,
-};
+use sdkwork_utils_rust::{parse_datetime, SdkWorkResultCode};
 use serde::Serialize;
 
 use crate::api::query_string::{parse_i64_query_param, query_pairs};
@@ -92,17 +89,17 @@ fn analytics_query(
     params: AdminAnalyticsQueryParams,
 ) -> Result<AdminAnalyticsQuery, String> {
     let time_range = normalize_time_range(params.time_range)?;
-    let (start_time, end_time) = normalize_time_window(
-        time_range,
-        normalize_optional_text(params.start_time),
-        normalize_optional_text(params.end_time),
-    )?;
+    let requested_start = normalize_optional_text(params.start_time);
+    let requested_end = normalize_optional_text(params.end_time);
+    let window_is_default = requested_start.is_none() && requested_end.is_none();
+    let (start_time, end_time) = normalize_time_window(time_range, requested_start, requested_end)?;
     Ok(AdminAnalyticsQuery {
         subject: scoped.into(),
         time_range,
         start_time,
         end_time,
         limit: normalize_ranking_size(params.ranking_size)?,
+        window_is_default,
     })
 }
 
@@ -205,25 +202,7 @@ fn normalize_time_window(
 }
 
 fn default_time_window(time_range: AdminAnalyticsTimeRange) -> (String, String) {
-    let end = now();
-    // Round the window end down to the minute. The analytics read model is
-    // cached per (scope, window), and an end computed from `now()` to the
-    // millisecond gave every request a different window - which made the cache
-    // key miss on every mount. A minute-aligned window is stable across the
-    // cache's fresh/stale windows, bounded by the same requested day count, and
-    // still at most one minute behind wall-clock time.
-    let end = end
-        .with_second(0)
-        .and_then(|value| value.with_nanosecond(0))
-        .unwrap_or(end);
-    let start = match time_range {
-        AdminAnalyticsTimeRange::Hourly => add_hours(end, -24),
-        AdminAnalyticsTimeRange::Daily => add_days(end, -30),
-        AdminAnalyticsTimeRange::Weekly => add_days(end, -84),
-        AdminAnalyticsTimeRange::Monthly => add_days(end, -366),
-        AdminAnalyticsTimeRange::Yearly => add_days(end, -3653),
-    };
-    (format_datetime(start, None), format_datetime(end, None))
+    time_range.default_window()
 }
 
 fn parse_timestamp_millis(value: &str, field_name: &str) -> Result<i64, String> {

@@ -20,6 +20,9 @@ use sdkwork_cloudrouter_config::{
 };
 use sdkwork_cloudrouter_database_host::connect_cloud_router_database;
 use sdkwork_cloudrouter_http::TrustedRequestSubject;
+use sdkwork_cloudrouter_router_service::api::{
+    admin_read_response_cache_middleware, AdminReadResponseCache,
+};
 use sdkwork_cloudrouter_router_service::application::{
     admin_read_model_cache_config_from_env, cached_site_settings_store,
     default_desktop_cache_manager, default_service_cache_manager,
@@ -495,6 +498,10 @@ where
         ),
     };
     if let Some(admin_subject_boundary_config) = admin_subject_boundary_config {
+        // One short-TTL response cache shared by the admin read routers that
+        // feed `/admin/data/screen`; writes through those routers invalidate
+        // their tenant scope.
+        let admin_read_response_cache = AdminReadResponseCache::from_env();
         // The Cloud Router legacy `POST /backend/v3/api/iam/api_keys` command
         // handler duplicates the sdkwork-iam backend assembly route that the
         // all-in-one platform gateway merges; axum panics on the overlap. The
@@ -683,7 +690,11 @@ where
                 sdkwork_cloudrouter_router_service::api::admin_marketing_router_with_store(
                     store,
                     Arc::new(OsApiKeySecretGenerator),
-                ),
+                )
+                .layer(from_fn_with_state(
+                    admin_read_response_cache.clone(),
+                    admin_read_response_cache_middleware,
+                )),
             ));
         }
         if let Some(store) = pricing_store {
@@ -710,7 +721,11 @@ where
                 sdkwork_cloudrouter_router_service::api::admin_referral_router_with_store(
                     store,
                     Arc::new(OsApiKeySecretGenerator),
-                ),
+                )
+                .layer(from_fn_with_state(
+                    admin_read_response_cache.clone(),
+                    admin_read_response_cache_middleware,
+                )),
             ));
         }
         if let Some(store) = service_node_store {
@@ -718,7 +733,11 @@ where
                 admin_subject_boundary_config.clone(),
                 sdkwork_cloudrouter_router_service::api::admin_service_node_router_with_store(
                     store,
-                ),
+                )
+                .layer(from_fn_with_state(
+                    admin_read_response_cache.clone(),
+                    admin_read_response_cache_middleware,
+                )),
             ));
         }
         if let Some(store) = storage_store {
@@ -746,7 +765,11 @@ where
                 admin_subject_boundary_config.clone(),
                 sdkwork_cloudrouter_router_service::api::admin_dashboard_router_with_read_store(
                     store,
-                ),
+                )
+                .layer(from_fn_with_state(
+                    admin_read_response_cache.clone(),
+                    admin_read_response_cache_middleware,
+                )),
             ));
         }
         if let Some(store) = analytics_read_store {
@@ -754,7 +777,11 @@ where
                 admin_subject_boundary_config.clone(),
                 sdkwork_cloudrouter_router_service::api::admin_analytics_router_with_read_store(
                     store,
-                ),
+                )
+                .layer(from_fn_with_state(
+                    admin_read_response_cache.clone(),
+                    admin_read_response_cache_middleware,
+                )),
             ));
         }
         if let Some(store) = monitor_read_store {
@@ -1057,8 +1084,8 @@ pub async fn router_with_postgres_shared_runtime(
             database_config: Some(&config),
             deployment_mode: Some(deployment_mode),
             api_key_hasher: Some(api_key_hasher),
-                announcement_store: Some(announcement_store),
-                auth_settings_store: Some(auth_settings_store),
+            announcement_store: Some(announcement_store),
+            auth_settings_store: Some(auth_settings_store),
             api_key_command_store: Some(api_key_command_store),
             include_legacy_iam_api_key_create: Some(include_legacy_iam_api_key_create),
             site_settings_store: Some(site_settings_store),

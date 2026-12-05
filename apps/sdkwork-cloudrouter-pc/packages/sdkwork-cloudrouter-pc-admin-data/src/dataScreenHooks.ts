@@ -35,6 +35,12 @@ export interface UseDataScreenQueryOptions {
   refreshIntervalMs?: number;
   /** Hard ceiling for one load; the phase leaves `loading` when it elapses. */
   loadTimeoutMs?: number;
+  /**
+   * Last accepted snapshot for this scope/range. It paints the wall on mount
+   * while the scheduled load refreshes it, so reopening the wall never starts
+   * from an empty screen.
+   */
+  initialSnapshot?: DataScreenSnapshot | null;
 }
 
 const DEFAULT_LOAD_TIMEOUT_MS = 30_000;
@@ -58,9 +64,14 @@ export function useDataScreenQuery(
   load: (context: { signal: AbortSignal; onPartial: (snapshot: DataScreenSnapshot) => void }) => Promise<DataScreenSnapshot>,
   options: UseDataScreenQueryOptions = {},
 ): DataScreenQueryState {
-  const { enabled = true, refreshIntervalMs = 0, loadTimeoutMs = DEFAULT_LOAD_TIMEOUT_MS } = options;
-  const [phase, setPhase] = useState<DataScreenPhase>('loading');
-  const [snapshot, setSnapshot] = useState<DataScreenSnapshot | null>(null);
+  const {
+    enabled = true,
+    refreshIntervalMs = 0,
+    loadTimeoutMs = DEFAULT_LOAD_TIMEOUT_MS,
+    initialSnapshot = null,
+  } = options;
+  const [phase, setPhase] = useState<DataScreenPhase>(initialSnapshot ? 'ready' : 'loading');
+  const [snapshot, setSnapshot] = useState<DataScreenSnapshot | null>(initialSnapshot);
   const [refreshing, setRefreshing] = useState(false);
   const [stale, setStale] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');

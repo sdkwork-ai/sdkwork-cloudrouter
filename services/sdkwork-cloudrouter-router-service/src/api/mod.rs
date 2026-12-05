@@ -15,6 +15,7 @@ mod admin_model_rate_limit;
 mod admin_module_entry;
 mod admin_monitor;
 mod admin_pricing;
+mod admin_read_response_cache;
 mod admin_record;
 mod admin_referral;
 mod admin_route_explain;
@@ -81,6 +82,11 @@ pub use admin_model_rate_limit::admin_model_rate_limit_router_with_store;
 pub use admin_module_entry::admin_module_entry_router_with_store;
 pub use admin_monitor::admin_monitor_router_with_read_store;
 pub use admin_pricing::admin_pricing_router_with_store;
+pub use admin_read_response_cache::{
+    admin_read_response_cache_middleware, AdminReadResponseCache, AdminReadResponseCacheConfig,
+    AdminReadResponseCacheSnapshot, ADMIN_READ_RESPONSE_CACHE_MAX_ENTRIES_ENV,
+    ADMIN_READ_RESPONSE_CACHE_TTL_ENV,
+};
 pub use admin_record::admin_record_router_with_store;
 pub use admin_referral::admin_referral_router_with_store;
 pub use admin_route_explain::admin_route_explain_router;

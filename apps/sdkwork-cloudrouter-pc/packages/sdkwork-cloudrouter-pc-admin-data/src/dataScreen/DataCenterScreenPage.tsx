@@ -41,6 +41,7 @@ import {
 } from 'recharts';
 import {
   loadDataScreenSnapshot,
+  readCachedDataScreenSnapshot,
   type DataScreenRange,
   type DataScreenSnapshot,
   type DataScreenShareItem,
@@ -109,7 +110,11 @@ export function DataCenterScreenPage({ onExit, onOpenConsole }: DataCenterScreen
     ),
     [range],
   );
-  const state = useDataScreenQuery(load, { refreshIntervalMs: paused ? 0 : REFRESH_INTERVAL_MS });
+  const initialSnapshot = useMemo(() => readCachedDataScreenSnapshot({ range }), [range]);
+  const state = useDataScreenQuery(load, {
+    initialSnapshot,
+    refreshIntervalMs: paused ? 0 : REFRESH_INTERVAL_MS,
+  });
 
   useEffect(() => {
     const sync = () => setIsFullscreen(Boolean(document.fullscreenElement));

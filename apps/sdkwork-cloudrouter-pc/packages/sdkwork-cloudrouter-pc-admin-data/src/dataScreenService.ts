@@ -23,6 +23,7 @@
 // Type-only imports: they are erased at build time, so the generated client
 // family stays out of the wall's initial chunk. The runtime clients resolve
 // lazily on the first call through `lazySdkClients.ts`.
+import { loadStoredAppSessionToken } from '@sdkwork/cloudroutes-pc-commons/app-session-token';
 import type {
   CloudRouterBackendSdkClient,
   SdkworkPaymentBackendSdkClient,
@@ -1011,10 +1012,80 @@ interface CacheEntry {
 const sourceCache = new Map<string, CacheEntry>();
 const inflight = new Map<string, Promise<unknown>>();
 
+/**
+ * How long the last complete snapshot is kept for an immediate wall repaint.
+ *
+ * A wall is routinely closed and reopened on a meeting-room display. Painting
+ * the last accepted snapshot while the fresh load runs turns that reopen into a
+ * zero-wait render; the background refresh replaces it as soon as it lands.
+ */
+const DATA_SCREEN_SNAPSHOT_RETENTION_MS = 10 * 60_000;
+const DATA_SCREEN_SNAPSHOT_CACHE_MAX_ENTRIES = 8;
+
+interface SnapshotCacheEntry {
+  snapshot: DataScreenSnapshot;
+  storedAt: number;
+}
+
+const snapshotCache = new Map<string, SnapshotCacheEntry>();
+
+function resolveDataScreenScope(): string {
+  const session = loadStoredAppSessionToken();
+  if (!session?.sessionId) {
+    // An unauthenticated tab can never have produced a successful wall, so a
+    // shared fallback scope cannot leak one session's data into another's.
+    return 'no-session';
+  }
+  return [
+    session.sessionId,
+    session.context?.tenantId ?? '',
+    session.context?.organizationId ?? '',
+  ].join(':');
+}
+
+function snapshotCacheKey(range: DataScreenRange, rankWindow: DataScreenRankWindow): string {
+  return `${resolveDataScreenScope()}|${range}|${rankWindow}`;
+}
+
+/**
+ * Last complete snapshot for the scope/range, if it is still within the
+ * repaint retention window. The caller renders it immediately and refreshes in
+ * the background; it is never presented as a fresh load.
+ */
+export function readCachedDataScreenSnapshot(query: DataScreenQuery = {}): DataScreenSnapshot | null {
+  const range = normalizeRange(query.range);
+  const rankWindow = normalizeRankWindow(query.rankWindow);
+  const key = snapshotCacheKey(range, rankWindow);
+  const entry = snapshotCache.get(key);
+  if (!entry) {
+    return null;
+  }
+  if (Date.now() - entry.storedAt >= DATA_SCREEN_SNAPSHOT_RETENTION_MS) {
+    snapshotCache.delete(key);
+    return null;
+  }
+  return entry.snapshot;
+}
+
+function cacheCompletedSnapshot(snapshot: DataScreenSnapshot): void {
+  if (snapshot.partial) {
+    return;
+  }
+  const key = snapshotCacheKey(snapshot.range, snapshot.rankWindow);
+  if (snapshotCache.size >= DATA_SCREEN_SNAPSHOT_CACHE_MAX_ENTRIES && !snapshotCache.has(key)) {
+    const oldest = [...snapshotCache.entries()].sort((left, right) => left[1].storedAt - right[1].storedAt)[0];
+    if (oldest) {
+      snapshotCache.delete(oldest[0]);
+    }
+  }
+  snapshotCache.set(key, { snapshot, storedAt: Date.now() });
+}
+
 /** Clears cached source answers (tests, and a host switching tenant/session). */
 export function clearDataScreenCache(): void {
   sourceCache.clear();
   inflight.clear();
+  snapshotCache.clear();
 }
 
 function cacheKey(key: string, range?: DataScreenRange): string {
@@ -1059,7 +1130,7 @@ function runSource<T>(run: SourceRun<T>, signal?: AbortSignal): Promise<SourceRe
   if (signal?.aborted) {
     return Promise.resolve({ value: null, state: sectionState(run.section, 'ready'), skipped: true });
   }
-  const key = cacheKey(run.key, run.range);
+  const key = `${resolveDataScreenScope()}|${cacheKey(run.key, run.range)}`;
   const cached = sourceCache.get(key);
   if (cached && Date.now() - cached.storedAt < DATA_SCREEN_CACHE_TTL_MS) {
     return Promise.resolve({ value: cached.value as T, state: sectionState(run.section, 'ready'), skipped: false });
@@ -1358,5 +1429,6 @@ export async function loadDataScreenSnapshot(
   if (snapshot.sections.length > 0 && snapshot.sections.every((section) => section.status === 'degraded')) {
     throw new DataScreenUnavailableError(snapshot.sections);
   }
+  cacheCompletedSnapshot(snapshot);
   return snapshot;
 }

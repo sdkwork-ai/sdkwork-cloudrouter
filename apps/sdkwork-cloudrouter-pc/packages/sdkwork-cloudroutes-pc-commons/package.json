@@ -19,6 +19,12 @@
       "require": "./src/runtime.ts",
       "default": "./src/runtime.ts"
     },
+    "./app-session-token": {
+      "types": "./src/app-session-token.ts",
+      "import": "./src/app-session-token.ts",
+      "require": "./src/app-session-token.ts",
+      "default": "./src/app-session-token.ts"
+    },
     "./runtime-usage": {
       "types": "./src/runtime-usage.ts",
       "import": "./src/runtime-usage.ts",

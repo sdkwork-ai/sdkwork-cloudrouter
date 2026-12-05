@@ -8,6 +8,7 @@ import {
   loadDataScreenSnapshot,
   minorUnitsToMajor,
   percentageOf,
+  readCachedDataScreenSnapshot,
   ratioOf,
   readWindowMinutes,
   toDecimalString,
@@ -444,6 +445,17 @@ describe('data screen load tiers', () => {
     expect(calls.analytics).toBe(3);
     // …while the referral programme is not windowed and is served from cache.
     expect(calls.referrals).toBe(1);
+  });
+
+  it('keeps the last complete snapshot for an immediate repaint', async () => {
+    configureDataScreenSourcePort(createPort({}));
+
+    expect(readCachedDataScreenSnapshot({ range: 'daily' })).toBeNull();
+    const snapshot = await loadDataScreenSnapshot({ range: 'daily' });
+    expect(readCachedDataScreenSnapshot({ range: 'daily' })).toBe(snapshot);
+
+    clearDataScreenCache();
+    expect(readCachedDataScreenSnapshot({ range: 'daily' })).toBeNull();
   });
 
   it('de-duplicates identical in-flight requests', async () => {
