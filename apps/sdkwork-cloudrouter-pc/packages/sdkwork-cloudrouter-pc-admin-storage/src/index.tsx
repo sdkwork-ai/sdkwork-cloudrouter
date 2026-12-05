@@ -1237,9 +1237,19 @@ function useStorageSelectOptions<T>(
 ): { readonly items: readonly T[]; readonly options: readonly SelectOption[]; readonly status: 'loading' | 'ready' | 'error' } {
   const [items, setItems] = useState<readonly T[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  /**
+   * Mount-only load.
+   *
+   * Every caller passes an inline loader, so depending on its identity refetched
+   * on every render; the resulting `setItems` re-armed the effect, which turned
+   * an open reconciliation dialog into an unbounded request loop. The ref keeps
+   * the latest closure without making it a dependency.
+   */
+  const loadRef = useRef(load);
+  loadRef.current = load;
   useEffect(() => {
     let cancelled = false;
-    void load().then((response) => {
+    void loadRef.current().then((response) => {
       if (cancelled) return;
       setItems(response.items);
       setStatus('ready');
@@ -1249,7 +1259,7 @@ function useStorageSelectOptions<T>(
     return () => {
       cancelled = true;
     };
-  }, [load]);
+  }, []);
   const options = useMemo<readonly SelectOption[]>(() => {
     if (status !== 'ready') {
       return [{ value: '', label: status === 'loading' ? labels.loading : labels.error, disabled: true }];
@@ -1269,34 +1279,78 @@ function QuotaFields({ form, set }: { form: StorageFormState; set: FieldSetter }
     <TextField label={t('admin.storage.form.scopeId', 'Scope ID')} required value={form.scopeId} onChange={(value) => set('scopeId', value)} />
     <TextField label={t('admin.storage.form.quotaLimit', 'Quota limit (bytes)')} pattern="[0-9]+" required value={form.quotaLimitBytes} onChange={(value) => set('quotaLimitBytes', value)} />
     <TextField label={t('admin.storage.form.singleFileLimit', 'Single-file limit (bytes)')} pattern="[0-9]*" value={form.singleFileLimitBytes} onChange={(value) => set('singleFileLimitBytes', value)} />
-    <SelectField label={t('admin.storage.form.enforcement', 'Enforcement')} value={form.enforcement} onChange={(value) => set('enforcement', value)} options={storageSelectOptions(t, 'enforcement', ['hard', 'soft', 'observe'])} />
+    {/* `observe` is not an enforceable mode: the quota store and the
+        `storage_quota_policy` CHECK constraint only accept `hard` and `soft`, so
+        offering a third option produced a failed insert instead of a policy. */}
+    <SelectField label={t('admin.storage.form.enforcement', 'Enforcement')} value={form.enforcement} onChange={(value) => set('enforcement', value)} options={storageSelectOptions(t, 'enforcement', ['hard', 'soft'])} />
   </>;
 }
 
 function ReconciliationFields({ form, set }: { form: StorageFormState; set: FieldSetter }) {
   const { t } = useTranslation();
-  const providerSelect = useStorageSelectOptions(
-    () => backendStorageProvidersList().then((items) => ({ items })),
-    (provider) => ({ value: provider.id, label: provider.displayName }),
-    {
-      loading: t('admin.storage.form.providerLoading', 'Loading providers...'),
-      empty: t('admin.storage.form.providerEmpty', 'No providers available yet. Create one in Storage Providers first.'),
-      error: t('admin.storage.form.providerError', 'Providers could not be loaded.'),
-    },
-  );
-  const bucketSelect = useStorageSelectOptions(
-    () => backendStorageProvidersList().then((items) => ({ items })),
-    (provider) => ({ value: provider.id, label: `${provider.displayName} · ${provider.bucket}` }),
+  /**
+   * Reconciliation runs reference the **governance** storage plane
+   * (`storage_provider` / `storage_bucket`, numeric ids), not the drive object
+   * providers the rest of this console edits. Listing drive providers here made
+   * every selected provider reach the backend as a non-numeric id and fail
+   * validation, and the bucket picker listed providers rather than buckets.
+   *
+   * The default-bucket policy list is the governance surface that already
+   * exposes both ids (one row per logical scope), so it is the only honest
+   * source for these two selectors without adding another endpoint.
+   */
+  const defaultBuckets = useStorageSelectOptions(
+    () => backendStorageDefaultBucketsList(200).then((response) => ({ items: response.items })),
+    (row) => ({
+      value: row.bucketId,
+      label: `${row.bucketName} · ${row.logicalScope}`,
+    }),
     {
       loading: t('admin.storage.form.bucketLoading', 'Loading buckets...'),
       empty: t('admin.storage.form.bucketEmpty', 'No buckets available yet. Create one first.'),
       error: t('admin.storage.form.bucketError', 'Buckets could not be loaded.'),
     },
   );
+  const providerOptions = useMemo<readonly SelectOption[]>(() => {
+    if (defaultBuckets.status === 'loading') {
+      return [{
+        value: '',
+        label: t('admin.storage.form.providerLoading', 'Loading providers...'),
+        disabled: true,
+      }];
+    }
+    if (defaultBuckets.status === 'error') {
+      return [{
+        value: '',
+        label: t('admin.storage.form.providerError', 'Providers could not be loaded.'),
+        disabled: true,
+      }];
+    }
+    const providers = new Map<string, string>();
+    for (const row of defaultBuckets.items) {
+      const providerId = typeof row.providerId === 'string' ? row.providerId.trim() : '';
+      if (!providerId || providers.has(providerId)) continue;
+      const code = typeof row.providerCode === 'string' ? row.providerCode.trim() : '';
+      providers.set(providerId, code || providerId);
+    }
+    if (providers.size === 0) {
+      return [{
+        value: '',
+        label: t(
+          'admin.storage.form.providerEmpty',
+          'No providers available yet. Create one in Storage Providers first.',
+        ),
+        disabled: true,
+      }];
+    }
+    return [...providers.entries()]
+      .sort((left, right) => left[1].localeCompare(right[1]))
+      .map(([value, label]) => ({ value, label }));
+  }, [defaultBuckets.items, defaultBuckets.status, t]);
   return <>
     <SelectField label={t('admin.storage.form.runType', 'Run type')} value={form.runType} onChange={(value) => set('runType', value)} options={storageSelectOptions(t, 'runType', ['full', 'provider', 'bucket', 'metadata'])} />
-    <SelectField label={t('admin.storage.form.providerId', 'Provider ID')} options={providerSelect.options} value={form.providerId} onChange={(value) => set('providerId', value)} />
-    <SelectField label={t('admin.storage.form.bucketId', 'Bucket ID')} options={bucketSelect.options} value={form.bucketId} onChange={(value) => set('bucketId', value)} />
+    <SelectField label={t('admin.storage.form.providerId', 'Provider ID')} options={providerOptions} value={form.providerId} onChange={(value) => set('providerId', value)} />
+    <SelectField label={t('admin.storage.form.bucketId', 'Bucket ID')} options={defaultBuckets.options} value={form.bucketId} onChange={(value) => set('bucketId', value)} />
     <TextField label={t('admin.storage.form.reason', 'Reason')} required value={form.reason} onChange={(value) => set('reason', value)} />
     <ToggleField checked={form.dryRun} label={t('admin.storage.form.dryRun', 'Dry run')} onChange={(value) => set('dryRun', value)} />
   </>;

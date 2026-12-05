@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { getLoadErrorMessage } from '@sdkwork/cloudroutes-pc-commons/runtime';
 import {
   CircleAlert,
   FolderOpen,
@@ -62,6 +63,24 @@ const ROW_ACTION_PRIMARY_CLASS =
 const BADGE_CLASS =
   'inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300';
 
+/**
+ * Localized headline plus the backend's actionable detail.
+ *
+ * Initialization failures are the one place where the server knows something
+ * the UI cannot derive: for Tencent COS it names the account APPID the bucket
+ * must carry, or the CAM action the key pair is missing. Dropping that detail
+ * (`getLoadErrorMessage` with a translation function would collapse it into the
+ * generic `errors.result.<code>` sentence) turns a fixable 422 into a dead end,
+ * so the raw detail is appended to the translated headline.
+ */
+function withErrorDetail(error: unknown, message: string): string {
+  const detail = getLoadErrorMessage(error, '').trim();
+  if (!detail || detail === message) {
+    return message;
+  }
+  return `${message} ${detail}`;
+}
+
 export function BucketManagerSection({
   service,
   onManageProviders,
@@ -75,6 +94,7 @@ export function BucketManagerSection({
   const [loadingProviders, setLoadingProviders] = useState(true);
   const [loadingBuckets, setLoadingBuckets] = useState(false);
   const [loadError, setLoadError] = useState(false);
+  const [loadErrorDetail, setLoadErrorDetail] = useState('');
   const [adoptAsDefault, setAdoptAsDefault] = useState(true);
   const [busy, setBusy] = useState<BusyAction | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -93,6 +113,7 @@ export function BucketManagerSection({
     async (signal?: AbortSignal) => {
       setLoadingProviders(true);
       setLoadError(false);
+      setLoadErrorDetail('');
       try {
         const [items, tenantBinding] = await Promise.all([
           service.listAllProviders({ status: 'active', signal }),
@@ -114,6 +135,7 @@ export function BucketManagerSection({
       } catch (error) {
         if (signal?.aborted) return;
         setLoadError(true);
+        setLoadErrorDetail(getLoadErrorMessage(error, ''));
       } finally {
         if (!signal?.aborted) setLoadingProviders(false);
       }
@@ -150,6 +172,7 @@ export function BucketManagerSection({
             : [],
         );
         setLoadError(true);
+        setLoadErrorDetail(getLoadErrorMessage(error, ''));
       } finally {
         if (!signal?.aborted) setLoadingBuckets(false);
       }
@@ -215,7 +238,13 @@ export function BucketManagerSection({
       await loadProviders();
       setNotice({ kind: 'success', text: t('admin.storage.bucketsAdmin.useSuccess', 'Bucket selected and verified.') });
     } catch (error) {
-      setNotice({ kind: 'error', text: t('admin.storage.bucketsAdmin.useError', 'The bucket could not be selected.') });
+      setNotice({
+        kind: 'error',
+        text: withErrorDetail(
+          error,
+          t('admin.storage.bucketsAdmin.useError', 'The bucket could not be selected.'),
+        ),
+      });
     } finally {
       setBusy(null);
     }
@@ -261,9 +290,12 @@ export function BucketManagerSection({
     } catch (error) {
       setNotice({
         kind: 'error',
-        text: t(
-          'admin.storage.bucketsAdmin.initializeError',
-          'Provider initialization failed. Check the cloud account credentials and bucket name, then retry.',
+        text: withErrorDetail(
+          error,
+          t(
+            'admin.storage.bucketsAdmin.initializeError',
+            'Provider initialization failed. Check the cloud account credentials and bucket name, then retry.',
+          ),
         ),
       });
     } finally {
@@ -284,7 +316,13 @@ export function BucketManagerSection({
           : t('admin.storage.bucketsAdmin.verifyMissing', 'The configured bucket does not exist yet.'),
       });
     } catch (error) {
-      setNotice({ kind: 'error', text: t('admin.storage.bucketsAdmin.verifyError', 'The bucket could not be verified.') });
+      setNotice({
+        kind: 'error',
+        text: withErrorDetail(
+          error,
+          t('admin.storage.bucketsAdmin.verifyError', 'The bucket could not be verified.'),
+        ),
+      });
     } finally {
       setBusy(null);
     }
@@ -300,7 +338,16 @@ export function BucketManagerSection({
       await loadProviders();
       setNotice({ kind: 'success', text: t('admin.storage.bucketsAdmin.deleteSuccess', 'The configured bucket was removed.') });
     } catch (error) {
-      setNotice({ kind: 'error', text: t('admin.storage.bucketsAdmin.deleteError', 'The configured bucket could not be removed.') });
+      setNotice({
+        kind: 'error',
+        text: withErrorDetail(
+          error,
+          t(
+            'admin.storage.bucketsAdmin.deleteError',
+            'The configured bucket could not be removed.',
+          ),
+        ),
+      });
     } finally {
       setBusy(null);
     }
@@ -446,7 +493,14 @@ export function BucketManagerSection({
               role="alert"
             >
               <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />
-              {t('admin.storage.bucketsAdmin.loadError', 'Bucket data could not be loaded. Check the provider credentials and endpoint; the configured bucket stays listed so you can retry initialization.')}
+              <span>
+                {t('admin.storage.bucketsAdmin.loadError', 'Bucket data could not be loaded. Check the provider credentials and endpoint; the configured bucket stays listed so you can retry initialization.')}
+                {loadErrorDetail ? (
+                  <span className="mt-1 block break-words font-mono text-xs opacity-80">
+                    {loadErrorDetail}
+                  </span>
+                ) : null}
+              </span>
             </div>
           ) : null}
           {loadingBuckets ? (

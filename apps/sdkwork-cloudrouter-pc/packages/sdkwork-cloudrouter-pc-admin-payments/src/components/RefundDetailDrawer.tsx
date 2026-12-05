@@ -6,7 +6,7 @@
  * formatter so it can never disagree with the refund list or the intent drawer.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import { CopyButton, resolveProblemMessage } from '@sdkwork/cloudroutes-pc-commons';
@@ -26,6 +26,9 @@ export function RefundDetailDrawer({ refundId, onClose }: RefundDetailDrawerProp
   const { t, i18n } = useTranslation();
   const [refund, setRefund] = useState<Refund | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // A language switch must not refetch the refund and flash back to loading.
+  const tRef = useRef(t);
+  tRef.current = t;
 
   useEffect(() => {
     if (!refundId) {
@@ -44,13 +47,17 @@ export function RefundDetailDrawer({ refundId, onClose }: RefundDetailDrawerProp
       })
       .catch((loadError: unknown) => {
         if (!cancelled) {
-          setError(resolveProblemMessage(loadError, t, t('admin.commerce.payments.refunds.detail.loadError', 'Failed to load refund')));
+          setError(resolveProblemMessage(
+            loadError,
+            tRef.current,
+            tRef.current('admin.commerce.payments.refunds.detail.loadError', 'Failed to load refund'),
+          ));
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [refundId, t]);
+  }, [refundId]);
 
   if (!refundId) {
     return null;

@@ -199,8 +199,47 @@ export type StorageProviderCreateInput = Parameters<StorageProviderAdminService[
 
 /* ---------------- 存储治理（保留 cloudrouter 后端） ---------------- */
 
-export async function backendStorageDefaultBucketsList(pageSize = 100) {
-  return getCloudRouterBackendSdkClient().storage.defaultBuckets.list({ pageSize });
+/**
+ * Upper bound on the number of governance pages a console read follows.
+ *
+ * The backend caps `page_size` at 200 and returns an opaque `nextCursor`; the
+ * console tables have no pagination footer, so reading only the first page made
+ * every row past the window permanently invisible (and client-side search then
+ * reported "not found" for data that exists). Following the cursor to a bound
+ * keeps one request per page while guaranteeing termination against a server
+ * that repeats a cursor.
+ */
+const STORAGE_GOVERNANCE_LIST_MAX_PAGES = 50;
+
+type StorageGovernancePage<T> = {
+  items: readonly T[];
+  pageInfo?: { nextCursor?: string | null; hasMore?: boolean } | null;
+};
+
+/** Read every page of a governance list and flatten it into one collection. */
+async function collectStorageGovernancePages<T>(
+  load: (cursor?: string) => Promise<StorageGovernancePage<T>>,
+): Promise<{ items: T[] }> {
+  const items: T[] = [];
+  const seenCursors = new Set<string>();
+  let cursor: string | undefined;
+  for (let page = 0; page < STORAGE_GOVERNANCE_LIST_MAX_PAGES; page += 1) {
+    const response = await load(cursor);
+    items.push(...response.items);
+    const nextCursor = response.pageInfo?.nextCursor;
+    if (!nextCursor || seenCursors.has(nextCursor)) {
+      break;
+    }
+    seenCursors.add(nextCursor);
+    cursor = nextCursor;
+  }
+  return { items };
+}
+
+export async function backendStorageDefaultBucketsList(pageSize = 200) {
+  return collectStorageGovernancePages((cursor) =>
+    getCloudRouterBackendSdkClient().storage.defaultBuckets.list({ pageSize, cursor }),
+  );
 }
 
 export async function backendStorageDefaultBucketUpdate(
@@ -210,8 +249,10 @@ export async function backendStorageDefaultBucketUpdate(
   return getCloudRouterBackendSdkClient().storage.defaultBuckets.update(logicalScope, body);
 }
 
-export async function backendStorageQuotasList(pageSize = 100) {
-  return getCloudRouterBackendSdkClient().storage.oss.quotas.list({ pageSize });
+export async function backendStorageQuotasList(pageSize = 200) {
+  return collectStorageGovernancePages((cursor) =>
+    getCloudRouterBackendSdkClient().storage.oss.quotas.list({ pageSize, cursor }),
+  );
 }
 
 export async function backendStorageQuotaCreate(body: StorageQuotaCreateInput) {
@@ -220,12 +261,16 @@ export async function backendStorageQuotaCreate(body: StorageQuotaCreateInput) {
   });
 }
 
-export async function backendStorageUsageList(pageSize = 100) {
-  return getCloudRouterBackendSdkClient().storage.oss.usage.list({ pageSize });
+export async function backendStorageUsageList(pageSize = 200) {
+  return collectStorageGovernancePages((cursor) =>
+    getCloudRouterBackendSdkClient().storage.oss.usage.list({ pageSize, cursor }),
+  );
 }
 
-export async function backendStorageReconciliationRunsList(pageSize = 100) {
-  return getCloudRouterBackendSdkClient().storage.oss.storageReconciliationRuns.list({ pageSize });
+export async function backendStorageReconciliationRunsList(pageSize = 200) {
+  return collectStorageGovernancePages((cursor) =>
+    getCloudRouterBackendSdkClient().storage.oss.storageReconciliationRuns.list({ pageSize, cursor }),
+  );
 }
 
 export async function backendStorageReconciliationRunCreate(body: StorageReconciliationCreateInput) {
@@ -235,8 +280,10 @@ export async function backendStorageReconciliationRunCreate(body: StorageReconci
   );
 }
 
-export async function backendStorageGarbageCollectionJobsList(pageSize = 100) {
-  return getCloudRouterBackendSdkClient().storage.gcJobs.list({ pageSize });
+export async function backendStorageGarbageCollectionJobsList(pageSize = 200) {
+  return collectStorageGovernancePages((cursor) =>
+    getCloudRouterBackendSdkClient().storage.gcJobs.list({ pageSize, cursor }),
+  );
 }
 
 export async function backendStorageGarbageCollectionJobCreate(body: StorageGarbageCollectionCreateInput) {

@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 
-import { ADMIN_MODAL_PANEL_CLASS } from './adminSurface';
+import { ADMIN_MODAL_PANEL_CLASS, ADMIN_MODAL_PANEL_FIXED_CLASS } from './adminSurface';
 
 export interface AdminModalShellProps {
   children: ReactNode;
@@ -9,6 +9,16 @@ export interface AdminModalShellProps {
   onClose: () => void;
   /** Panel width utility; defaults to the two-column form width. */
   widthClass?: string;
+  /**
+   * Fixed panel height utility (for example `h-[70vh]`).
+   *
+   * Setting it switches the panel to the fixed frame: the panel locks to that
+   * height, lays its children out as one column and never scrolls itself, so the
+   * caller splits the height between a fixed header, a flexible body and a fixed
+   * footer. Leave it unset for content-sized forms, which keep scrolling inside
+   * the panel once they exceed 90% of the viewport.
+   */
+  heightClass?: string;
 }
 
 /**
@@ -24,6 +34,7 @@ export function AdminModalShell({
   labelledBy,
   onClose,
   widthClass = 'max-w-2xl',
+  heightClass,
 }: AdminModalShellProps) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -45,7 +56,11 @@ export function AdminModalShell({
       <div
         aria-labelledby={labelledBy}
         aria-modal="true"
-        className={`${ADMIN_MODAL_PANEL_CLASS} ${widthClass}`}
+        className={
+          heightClass
+            ? `${ADMIN_MODAL_PANEL_FIXED_CLASS} ${widthClass} ${heightClass}`
+            : `${ADMIN_MODAL_PANEL_CLASS} ${widthClass}`
+        }
         role="dialog"
       >
         {children}

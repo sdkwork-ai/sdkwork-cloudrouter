@@ -25,9 +25,12 @@ import { useTranslation } from 'react-i18next';
 import { AdminTableShell, ConfirmDialog } from '@sdkwork/cloudroutes-pc-commons';
 
 import { DomainCertificateIssueDialog } from '../components/DomainCertificateIssueDialog';
+import { DomainAcmeAccountsPanel } from '../components/DomainAcmeAccountsPanel';
 import { DomainCertificateEditDialog } from '../components/DomainCertificateEditDialog';
 import { DomainCertificateTable } from '../components/DomainCertificateTable';
 import { DomainCertificateRenewDialog } from '../components/DomainCertificateRenewDialog';
+import { DomainCertificateRevokeDialog } from '../components/DomainCertificateRevokeDialog';
+import { DomainRevokedCertificatesPanel } from '../components/DomainRevokedCertificatesPanel';
 import { DomainRenewalHistoryDialog } from '../components/DomainRenewalHistoryDialog';
 import { DomainPaginationFooter } from '../components/DomainPaginationFooter';
 import {
@@ -104,6 +107,7 @@ export function DomainCertificatesPage({
   const [renewTarget, setRenewTarget] = useState<DomainCertificate | null>(null);
   const [editTarget, setEditTarget] = useState<DomainCertificate | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<DomainCertificate | null>(null);
+  const [revokeTarget, setRevokeTarget] = useState<DomainCertificate | null>(null);
 
   const certificates = useDomainPagedList<DomainCertificate>({
     queryKey: 'certificates',
@@ -287,6 +291,14 @@ export function DomainCertificatesPage({
           />
         }
       >
+        {/*
+          The CA account is what makes issuance possible at all, so it is shown
+          above the list rather than buried in a settings page: an operator who
+          has never added one would otherwise meet "no certificate authority
+          account" only after typing a domain and pressing the first button.
+        */}
+        <DomainAcmeAccountsPanel onChanged={reloadPage} />
+
         <DomainCertificateTable
           items={rows}
           status={certificates.status}
@@ -304,11 +316,16 @@ export function DomainCertificatesPage({
           onRetryArchive={(certificateId) => void actions.retryArchive(certificateId)}
           onHistory={setHistoryTarget}
           onEdit={setEditTarget}
+          onRevoke={setRevokeTarget}
           onDelete={setDeleteTarget}
           onToggleActivation={(certificate, next) => void actions.setActivation(certificate, next)}
           locale={locale}
         />
       </AdminTableShell>
+
+      {/* Collapsed by default: this answers an audit question, not the everyday one,
+          and putting retired records next to the served ones would blur both. */}
+      <DomainRevokedCertificatesPanel />
 
       {issueOpen ? (
         <DomainCertificateIssueDialog
@@ -350,6 +367,19 @@ export function DomainCertificatesPage({
             reloadPage();
           }}
           onClose={() => setEditTarget(null)}
+        />
+      ) : null}
+
+      {revokeTarget ? (
+        <DomainCertificateRevokeDialog
+          certificate={revokeTarget}
+          onRevoked={() => {
+            setRevokeTarget(null);
+            // A revoked certificate leaves the list, so the page is re-read instead
+            // of patched: the row that was here is no longer part of the read model.
+            reloadPage();
+          }}
+          onClose={() => setRevokeTarget(null)}
         />
       ) : null}
 

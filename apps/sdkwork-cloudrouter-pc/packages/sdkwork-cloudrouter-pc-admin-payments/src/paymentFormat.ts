@@ -20,7 +20,10 @@ export function formatLocalizedName(
   i18nKey: string,
   fallback: unknown,
 ): string {
-  const fallbackText = fallback === null || fallback === undefined ? '-' : String(fallback);
+  // Return an empty string (not a dash) when there is no name: callers decide
+  // the fallback, so `displayName || methodKey` can actually fall back instead
+  // of rendering "-" and hiding the machine key.
+  const fallbackText = fallback === null || fallback === undefined ? '' : String(fallback);
   const map = record[i18nKey];
   if (!map || typeof map !== 'object') {
     return fallbackText;

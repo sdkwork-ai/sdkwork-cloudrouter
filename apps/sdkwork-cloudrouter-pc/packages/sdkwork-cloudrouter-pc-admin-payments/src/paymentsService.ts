@@ -54,6 +54,35 @@ export type WebhookEventListQuery = Parameters<BackendPaymentsService['webhookEv
 /** List-query shape accepted by the reconciliation run list API. */
 export type ReconciliationRunListQuery = Parameters<BackendPaymentsService['reconciliationRuns']['list']>[0];
 
+/**
+ * Load params the shared admin resource center passes to a section `load`.
+ *
+ * Filtering wrappers must forward the paging and search terms as well as the
+ * select filters; dropping them silently pins every list to the server default
+ * first page while the footer shows the operator on page N.
+ */
+export type PaymentListLoadParams = {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  filters?: Record<string, string>;
+};
+
+function toListPage(params?: PaymentListLoadParams) {
+  return {
+    ...(params?.page ? { page: params.page } : {}),
+    ...(params?.pageSize ? { pageSize: params.pageSize } : {}),
+  };
+}
+
+function toListQuery(params?: PaymentListLoadParams) {
+  const q = params?.search?.trim();
+  return {
+    ...toListPage(params),
+    ...(q ? { q } : {}),
+  };
+}
+
 /** Wire shape of one aggregation bucket (counts stay int64-safe strings). */
 export type PaymentSummaryAmountBucket = {
   currencyCode: string;
@@ -104,9 +133,10 @@ export async function backendPaymentsProvidersList(params?: Parameters<CloudBack
  * backend supports it natively, so the list is filtered server-side rather than
  * slicing an already-paged window.
  */
-export async function backendPaymentsProvidersListFiltered(filters?: Record<string, string>) {
-  const status = filters?.status;
+export async function backendPaymentsProvidersListFiltered(params?: PaymentListLoadParams) {
+  const status = params?.filters?.status;
   return getCloudRouterBackendSdkClient().payments.providers.list({
+    ...toListPage(params),
     status: status ? (status as 'active' | 'inactive' | 'disabled') : undefined,
   });
 }
@@ -132,12 +162,14 @@ export async function backendPaymentsChannelsList(params?: Parameters<BackendPay
 }
 
 /** Channels list with select-filter support (provider/method/scene/status). */
-export async function backendPaymentsChannelsListFiltered(filters?: Record<string, string>) {
+export async function backendPaymentsChannelsListFiltered(params?: PaymentListLoadParams) {
+  const filters = params?.filters;
   const active = (key: string) => {
     const value = filters?.[key];
     return value ? String(value) : undefined;
   };
   return getSdkworkPaymentBackendSdkClient().payments.channels.list({
+    ...toListQuery(params),
     providerCode: active('providerCode'),
     methodId: active('methodId'),
     sceneCode: active('sceneCode') as 'app' | 'web' | 'mini_program' | 'api' | undefined,
@@ -202,12 +234,14 @@ export async function backendPaymentsAttemptsList(params?: Parameters<BackendPay
  * answer "which attempts failed on Stripe for this payment", instead of only
  * narrowing the already-loaded page in the browser.
  */
-export async function backendPaymentsAttemptsListFiltered(filters?: Record<string, string>) {
+export async function backendPaymentsAttemptsListFiltered(params?: PaymentListLoadParams) {
+  const filters = params?.filters;
   const value = (key: string) => {
     const current = filters?.[key]?.trim();
     return current ? current : undefined;
   };
   return getSdkworkPaymentBackendSdkClient().payments.attempts.list({
+    ...toListQuery(params),
     status: value('status') as NonNullable<PaymentAttemptListQuery>['status'],
     providerCode: value('providerCode'),
     paymentIntentId: value('paymentIntentId'),
@@ -219,12 +253,14 @@ export async function backendPaymentsWebhookEventsList(params?: Parameters<Backe
 }
 
 /** Webhook events list with server-side status/provider/event-type filters. */
-export async function backendPaymentsWebhookEventsListFiltered(filters?: Record<string, string>) {
+export async function backendPaymentsWebhookEventsListFiltered(params?: PaymentListLoadParams) {
+  const filters = params?.filters;
   const value = (key: string) => {
     const current = filters?.[key]?.trim();
     return current ? current : undefined;
   };
   return getSdkworkPaymentBackendSdkClient().payments.webhookEvents.list({
+    ...toListQuery(params),
     status: value('status') as NonNullable<WebhookEventListQuery>['status'],
     providerCode: value('providerCode'),
     eventType: value('eventType'),
@@ -242,12 +278,14 @@ export async function backendPaymentsReconciliationRunsList(
 }
 
 /** Reconciliation runs list with server-side status/provider/account filters. */
-export async function backendPaymentsReconciliationRunsListFiltered(filters?: Record<string, string>) {
+export async function backendPaymentsReconciliationRunsListFiltered(params?: PaymentListLoadParams) {
+  const filters = params?.filters;
   const value = (key: string) => {
     const current = filters?.[key]?.trim();
     return current ? current : undefined;
   };
   return getSdkworkPaymentBackendSdkClient().payments.reconciliationRuns.list({
+    ...toListQuery(params),
     status: value('status') as NonNullable<ReconciliationRunListQuery>['status'],
     providerCode: value('providerCode'),
     providerAccountId: value('providerAccountId'),

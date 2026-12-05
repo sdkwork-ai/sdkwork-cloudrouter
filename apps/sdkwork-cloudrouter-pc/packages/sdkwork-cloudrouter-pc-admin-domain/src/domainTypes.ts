@@ -19,11 +19,20 @@ import type {
   CertificateResponse,
   CreateCloudAccountRequest,
   CertificateActivationResponse,
+  CreateAcmeAccountRequest,
+  UpdateAcmeAccountRequest,
+  AcmeAccountEnvironment,
+  RevokeCertificateRequest,
   UpdateCertificateRequest,
 } from '@sdkwork/deployments-app-sdk';
 
 export type {
   CertificateActivationResponse as DomainCertificateActivation,
+  AcmeAccountResponse as DomainAcmeAccount,
+  CreateAcmeAccountRequest as CreateDomainAcmeAccountInput,
+  UpdateAcmeAccountRequest as UpdateDomainAcmeAccountInput,
+  AcmeAccountEnvironment as DomainAcmeAccountEnvironment,
+  RevokeCertificateRequest as DomainCertificateRevocationInput,
   CertificateRenewalResponse as DomainCertificateRenewal,
   CloudAccountRegistrationResponse as DomainCloudAccountRegistration,
   CloudAccountResponse as DomainCloudAccount,

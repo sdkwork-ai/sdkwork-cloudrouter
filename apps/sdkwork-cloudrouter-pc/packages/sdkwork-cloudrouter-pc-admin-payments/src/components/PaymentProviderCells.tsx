@@ -174,7 +174,7 @@ function ProviderIdentityCell({ record }: { record: AdminResourceRecord }) {
     <IdentityCell
       providerCode={providerCode}
       subtitle={providerCode || t('admin.commerce.payments.providers.value.unknown', 'Unknown provider')}
-      title={displayName}
+      title={displayName || providerCode}
     />
   );
 }

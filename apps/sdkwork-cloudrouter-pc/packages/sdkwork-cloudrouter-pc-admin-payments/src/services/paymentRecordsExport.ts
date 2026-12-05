@@ -69,10 +69,28 @@ export async function collectRefundRecords(
   return { items: items.slice(0, PAYMENT_RECORD_EXPORT_LIMIT), truncated: true };
 }
 
-/** Escapes one CSV cell (RFC 4180 quoting; never emits a bare newline). */
+/**
+ * Escapes one CSV cell (RFC 4180 quoting; never emits a bare newline).
+ *
+ * A cell that starts with a formula trigger (`=`, `+`, `-`, `@`, tab, CR) is
+ * neutralized with a leading apostrophe so a spreadsheet cannot execute it.
+ * Plain numbers — including negative money amounts — stay numeric.
+ */
 export function escapeCsvCell(value: unknown): string {
   const text = value === null || value === undefined ? '' : String(value);
-  return /["\n\r,]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  const neutralized = neutralizeCsvFormula(text);
+  return /["\n\r,]/.test(neutralized) ? `"${neutralized.replace(/"/g, '""')}"` : neutralized;
+}
+
+function neutralizeCsvFormula(text: string): string {
+  if (!/^[=+\-@\t\r]/.test(text)) {
+    return text;
+  }
+  // Keep genuine numeric cells (`-12.50`, `+3`) machine-readable.
+  if (/^[+-]?\d+(?:\.\d+)?$/u.test(text)) {
+    return text;
+  }
+  return `'${text}`;
 }
 
 /** Builds RFC 4180 CSV content with CRLF row separators. */

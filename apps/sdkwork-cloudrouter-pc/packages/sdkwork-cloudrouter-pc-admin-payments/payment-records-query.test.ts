@@ -102,6 +102,7 @@ test('minor-unit amounts are scaled by their currency exponent', () => {
   assert.equal(currencyMinorUnitExponent('CNY'), 2);
   assert.equal(currencyMinorUnitExponent('jpy'), 0);
   assert.equal(currencyMinorUnitExponent('KWD'), 3);
+  assert.equal(currencyMinorUnitExponent('CLF'), 4);
   assert.equal(currencyMinorUnitExponent(''), 2);
 
   assert.equal(minorUnitsToDecimalString('1250', 2), '12.50');
@@ -109,6 +110,7 @@ test('minor-unit amounts are scaled by their currency exponent', () => {
   assert.equal(minorUnitsToDecimalString('-1250', 2), '-12.50');
   assert.equal(minorUnitsToDecimalString('1250', 0), '1250');
   assert.equal(minorUnitsToDecimalString('1250', 3), '1.250');
+  assert.equal(minorUnitsToDecimalString('12500', 4), '1.2500');
   assert.equal(minorUnitsToDecimalString('12.50', 2), null);
   assert.equal(minorUnitsToDecimalString(null, 2), null);
 });
@@ -131,6 +133,13 @@ test('csv cells are quoted per RFC 4180 and rows are CRLF separated', () => {
   assert.equal(escapeCsvCell('say "hi"'), '"say ""hi"""');
   assert.equal(escapeCsvCell('line\nbreak'), '"line\nbreak"');
   assert.equal(escapeCsvCell(null), '');
+  // CSV injection: formula-trigger cells must not execute in a spreadsheet,
+  // while genuine numeric cells stay machine-readable.
+  assert.equal(escapeCsvCell('=SUM(A1:A2)'), "'=SUM(A1:A2)");
+  assert.equal(escapeCsvCell('@cmd'), "'@cmd");
+  assert.equal(escapeCsvCell('-cmd|calc'), "'-cmd|calc");
+  assert.equal(escapeCsvCell('-12.50'), '-12.50');
+  assert.equal(escapeCsvCell('+3'), '+3');
 
   const content = buildCsvContent(['a', 'b'], [['1', 'x,y']]);
   assert.equal(content, 'a,b\r\n1,"x,y"');

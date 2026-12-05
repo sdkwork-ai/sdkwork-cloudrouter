@@ -16,6 +16,7 @@ import {
   Pencil,
   RotateCw,
   ShieldCheck,
+  ShieldOff,
   Trash2,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -85,6 +86,7 @@ export interface CertificateTableProps {
   onRetryArchive: (certificateId: string) => void;
   onHistory: (certificate: DomainCertificate) => void;
   onEdit: (certificate: DomainCertificate) => void;
+  onRevoke: (certificate: DomainCertificate) => void;
   onDelete: (certificate: DomainCertificate) => void;
   /** Switches the certificate in or out of edge name resolution. */
   onToggleActivation: (certificate: DomainCertificate, enabled: boolean) => void;
@@ -121,6 +123,7 @@ export function DomainCertificateTable({
   onRetryArchive,
   onHistory,
   onEdit,
+  onRevoke,
   onDelete,
   onToggleActivation,
   locale,
@@ -207,6 +210,7 @@ export function DomainCertificateTable({
               onRetryArchive={onRetryArchive}
               onHistory={onHistory}
               onEdit={onEdit}
+              onRevoke={onRevoke}
               onDelete={onDelete}
               onToggleActivation={onToggleActivation}
               locale={locale}
@@ -229,6 +233,7 @@ function CertificateRow({
   onRetryArchive,
   onHistory,
   onEdit,
+  onRevoke,
   onDelete,
   onToggleActivation,
   locale,
@@ -243,6 +248,7 @@ function CertificateRow({
   onRetryArchive: (certificateId: string) => void;
   onHistory: (certificate: DomainCertificate) => void;
   onEdit: (certificate: DomainCertificate) => void;
+  onRevoke: (certificate: DomainCertificate) => void;
   onDelete: (certificate: DomainCertificate) => void;
   onToggleActivation: (certificate: DomainCertificate, enabled: boolean) => void;
   locale: string;
@@ -445,6 +451,21 @@ function CertificateRow({
             onClick={() => onEdit(certificate)}
           >
             <Pencil className="h-4 w-4" />
+          </DomainIconButton>
+          {/*
+            Revocation lives next to delete but is not delete: the record stays (and
+            is hidden from the list), and the authority is told. Naming it separately
+            is what stops an operator choosing "delete" when they mean "revoke" — the
+            two have different consequences at the CA and only one of them can be
+            undone by re-issuing.
+          */}
+          <DomainIconButton
+            label={t('admin.domainCenter.certificates.actions.revoke', 'Revoke at the authority')}
+            tone="danger"
+            disabled={busy || certificate.status === 'REVOKED'}
+            onClick={() => onRevoke(certificate)}
+          >
+            <ShieldOff className="h-4 w-4" />
           </DomainIconButton>
           <DomainIconButton
             label={t('common.actions.delete', 'Delete')}

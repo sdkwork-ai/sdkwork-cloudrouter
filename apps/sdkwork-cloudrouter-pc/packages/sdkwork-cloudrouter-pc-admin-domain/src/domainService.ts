@@ -20,7 +20,12 @@ import type {
   CreateDomainVerificationFileInput,
   CreateDomainZoneInput,
   DomainCertificate,
+  DomainCertificateRevocationInput,
   DomainCertificateArchiveRetryResult,
+  CreateDomainAcmeAccountInput,
+  DomainAcmeAccount,
+  DomainAcmeAccountEnvironment,
+  UpdateDomainAcmeAccountInput,
   DomainCertificateActivation,
   DomainCertificateArtifact,
   DomainCertificateChallengePresentation,
@@ -411,6 +416,118 @@ export const domainCenterService = {
       throw new DomainSdkCapabilityError('certificate.update');
     }
     return certificate.update(certificateId, input);
+  },
+
+  /**
+   * The tenant's certificate-authority accounts.
+   *
+   * Tenant-scoped, not per user: one active account per CA profile backs every
+   * certificate of the tenant, so the console presents it as a shared prerequisite
+   * rather than "my account".
+   */
+  async listAcmeAccounts(
+    params: { page?: number; pageSize?: number } = {},
+  ): Promise<DomainPage<DomainAcmeAccount>> {
+    const certificate = client().certificate;
+    const acmeAccounts = certificate.acmeAccounts;
+    if (acmeAccounts === undefined || typeof acmeAccounts.list !== 'function') {
+      throw new DomainSdkCapabilityError('certificate.acmeAccounts.list');
+    }
+    return acmeAccounts.list({
+      page: params.page ?? 1,
+      pageSize: params.pageSize ?? TABLE_PAGE_SIZE,
+    });
+  },
+
+  /**
+   * Registers one CA account for the tenant.
+   *
+   * A second active account for one CA profile is refused by the service: order
+   * creation prefers one of them by profile and recency, so allowing both would
+   * let an insertion decide which account issues certificates.
+   */
+  async createAcmeAccount(
+    input: CreateDomainAcmeAccountInput,
+  ): Promise<DomainAcmeAccount> {
+    const certificate = client().certificate;
+    const acmeAccounts = certificate.acmeAccounts;
+    if (acmeAccounts === undefined || typeof acmeAccounts.create !== 'function') {
+      throw new DomainSdkCapabilityError('certificate.acmeAccounts.create');
+    }
+    return acmeAccounts.create(input, createIdempotencyParams('domain-acme-account-create'));
+  },
+
+  /**
+   * What the deployment's issuance engine is configured to do.
+   *
+   * The panel lists accounts, but only the engine knows which CA an order without an
+   * account would use, and only the composition layer knows whether the account
+   * credentials are durable. Both are guesses an operator should not have to make.
+   */
+  async readAcmeAccountEnvironment(): Promise<DomainAcmeAccountEnvironment> {
+    const environment = client().certificate.acmeAccountEnvironment;
+    if (environment === undefined || typeof environment.retrieve !== 'function') {
+      throw new DomainSdkCapabilityError('certificate.acmeAccountEnvironment.retrieve');
+    }
+    return environment.retrieve();
+  },
+
+  /**
+   * The tenant's revoked certificates, newest revocation first.
+   *
+   * A separate read from the main list on purpose: the main list answers "what do we
+   * serve", and a revoked certificate is exactly what it does not serve. Without this
+   * the console could not answer "when and why was this revoked" at all.
+   */
+  async listRevokedCertificates(
+    params: { page?: number; pageSize?: number } = {},
+  ): Promise<DomainPage<DomainCertificate>> {
+    const revoked = client().certificate.revoked;
+    if (revoked === undefined || typeof revoked.list !== 'function') {
+      throw new DomainSdkCapabilityError('certificate.revoked.list');
+    }
+    return revoked.list({
+      page: params.page ?? 1,
+      pageSize: params.pageSize ?? TABLE_PAGE_SIZE,
+    });
+  },
+
+  /**
+   * Revokes a certificate at its authority and retires it here.
+   *
+   * The authority is told first, so a refusal leaves the certificate serving. That is
+   * why this reports a failure instead of optimistically updating the row: a
+   * certificate shown as revoked while the CA still considers it valid is the one
+   * outcome worth never producing.
+   */
+  async revokeCertificate(
+    certificateId: string,
+    reason: DomainCertificateRevocationInput['reason'],
+  ): Promise<DomainCertificate> {
+    const certificate = client().certificate;
+    if (certificate === undefined || typeof certificate.revoke !== 'function') {
+      throw new DomainSdkCapabilityError('certificate.revoke');
+    }
+    return certificate.revoke(certificateId, { reason });
+  },
+
+  /**
+   * Changes one CA account's status or contact address.
+   *
+   * Creation is guarded by "one active account per authority", so this is the only
+   * way to correct a wrong profile or a bad address: retiring the existing account
+   * is what frees the profile for a replacement.
+   */
+  async updateAcmeAccount(
+    accountId: string,
+    input: UpdateDomainAcmeAccountInput,
+  ): Promise<DomainAcmeAccount> {
+    const certificate = client().certificate;
+    const acmeAccounts = certificate.acmeAccounts;
+    if (acmeAccounts === undefined || typeof acmeAccounts.update !== 'function') {
+      throw new DomainSdkCapabilityError('certificate.acmeAccounts.update');
+    }
+    return acmeAccounts.update(accountId, input);
   },
 
   /**

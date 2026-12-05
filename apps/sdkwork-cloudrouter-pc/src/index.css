@@ -6760,6 +6760,20 @@ html.dark,
   display: grid;
   gap: 0.375rem;
   min-width: 0;
+  /* Align the control to the top of its row.
+     A field is a one-column grid; when a sibling cell in the same row carries a
+     helper line, the row is taller than this cell's content and the default
+     `align-content` stretches the auto rows, pushing this control down by the
+     hint's height. Two controls in one row then sit at different heights. */
+  align-content: start;
+}
+
+/* Same rule for the locally authored forms that build a field as a Tailwind
+   `label.grid` (plugin categories, upstream billing/pricing). Without it a
+   field whose sibling in the row carries a hint or an upload control stretches
+   its auto rows and drops its own control below the neighbouring input. */
+label.grid {
+  align-content: start;
 }
 
 .admin-field__label {

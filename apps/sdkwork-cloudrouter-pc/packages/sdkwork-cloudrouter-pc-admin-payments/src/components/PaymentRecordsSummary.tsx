@@ -23,6 +23,11 @@ import { buildPaymentRecordListQuery, buildRefundListQuery } from '../services/p
 export type PaymentRecordsSummaryProps = {
   kind: 'paymentRecords' | 'refunds';
   query: AdminResourceListQuery;
+  /**
+   * Bumped by the host after a successful mutation. The summary must refetch
+   * then too: the filters did not change, but the figures did.
+   */
+  refreshKey?: number;
 };
 
 type SummaryState = {
@@ -30,7 +35,7 @@ type SummaryState = {
   failed: boolean;
 };
 
-export function PaymentRecordsSummary({ kind, query }: PaymentRecordsSummaryProps) {
+export function PaymentRecordsSummary({ kind, query, refreshKey = 0 }: PaymentRecordsSummaryProps) {
   const { t, i18n } = useTranslation();
   const [state, setState] = useState<SummaryState>({ data: null, failed: false });
 
@@ -62,13 +67,28 @@ export function PaymentRecordsSummary({ kind, query }: PaymentRecordsSummaryProp
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the signature captures every input
-  }, [querySignature]);
+  }, [querySignature, refreshKey]);
 
   const data = state.data;
-  const totalCount = data ? Number(data.totalCount) : null;
-  const formatCount = (value: number | null) => (
-    value === null || Number.isNaN(value) ? '-' : value.toLocaleString(i18n.language)
-  );
+  // Counts are int64-safe strings; formatting them through `BigInt` keeps the
+  // full value instead of silently rounding past Number.MAX_SAFE_INTEGER.
+  const formatCount = (value: string | null | undefined) => {
+    if (value === null || value === undefined || value === '') {
+      return '-';
+    }
+    try {
+      return BigInt(value).toLocaleString(i18n.language);
+    } catch {
+      return value;
+    }
+  };
+  const statusBuckets = (data?.statusCounts ?? []).filter((bucket) => bucket.count !== '0');
+  const visibleStatusBuckets = statusBuckets.slice(0, 5);
+  const hiddenStatusCount = statusBuckets.length - visibleStatusBuckets.length;
+  const reasonBuckets = kind === 'refunds'
+    ? ((data as RefundRecordsSummaryData | null)?.reasonCounts ?? []).filter((bucket) => bucket.count !== '0')
+    : [];
+  const visibleReasonBuckets = reasonBuckets.slice(0, 3);
 
   return (
     <div
@@ -81,7 +101,7 @@ export function PaymentRecordsSummary({ kind, query }: PaymentRecordsSummaryProp
           {t('admin.commerce.payments.summary.records', 'Records')}
         </span>
         <span className="font-mono text-base font-semibold text-slate-900 dark:text-white">
-          {formatCount(totalCount)}
+          {formatCount(data?.totalCount)}
         </span>
       </div>
 
@@ -97,19 +117,34 @@ export function PaymentRecordsSummary({ kind, query }: PaymentRecordsSummaryProp
         </div>
       ))}
 
-      {(data?.statusCounts ?? [])
-        .filter((bucket) => Number(bucket.count) > 0)
-        .slice(0, 5)
+      {visibleStatusBuckets
         .map((bucket) => (
           <div className="flex items-baseline gap-2" key={`status-${bucket.status}`}>
             <span className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
               {formatPaymentEnumValue(t, 'admin.commerce.payments.value.status', bucket.status)}
             </span>
             <span className="font-mono text-base font-semibold text-slate-900 dark:text-white">
-              {formatCount(Number(bucket.count))}
+              {formatCount(bucket.count)}
             </span>
           </div>
         ))}
+
+      {hiddenStatusCount > 0 ? (
+        <span className="text-xs text-slate-500 dark:text-slate-400">
+          {t('admin.commerce.payments.summary.moreStatuses', '+{{count}} more', { count: hiddenStatusCount })}
+        </span>
+      ) : null}
+
+      {visibleReasonBuckets.map((bucket) => (
+        <div className="flex items-baseline gap-2" key={`reason-${bucket.reasonCode}`}>
+          <span className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            {formatPaymentEnumValue(t, 'admin.commerce.payments.value.reasonCode', bucket.reasonCode)}
+          </span>
+          <span className="font-mono text-base font-semibold text-slate-900 dark:text-white">
+            {formatCount(bucket.count)}
+          </span>
+        </div>
+      ))}
 
       {state.failed ? (
         <span className="text-xs font-medium text-amber-700 dark:text-amber-300" role="status">

@@ -13,16 +13,19 @@ import {
 import { getCloudRouterPaymentBackendService } from '@sdkwork/cloudrouter-pc-admin-core/sdk';
 import {
   backendPaymentDevCheckAttemptStatus,
-  backendPaymentDevNotificationTest,
   backendPaymentDevRefundTestPayment,
   backendPaymentDevSandboxTrigger,
   backendPaymentDevTestPayment,
+  backendPaymentDevTestPaymentProducts,
   backendPaymentsAttemptsList,
 } from '../paymentsService';
+import { formatPaymentAmount, currencyMinorUnitExponent, minorUnitsToDecimalString } from '../paymentMoney';
 
 export interface PaymentTestDialogProps {
   record: AdminResourceRecord;
   onClose: () => void;
+  /** When false the sandbox success-callback action is hidden (permission). */
+  canTriggerSandbox?: boolean;
 }
 
 const PAYMENT_STATUS_POLL_INTERVAL_MS = 3000;
@@ -70,8 +73,8 @@ ${t('admin.commerce.payments.methods.testPayment.guide.auth401', '→ HTTP 401 �
  * attempt status, and offers a sandbox success-callback simulation for
  * development/sandbox provider accounts.
  */
-export function PaymentTestDialog({ record, onClose }: PaymentTestDialogProps) {
-  const { t } = useTranslation();
+export function PaymentTestDialog({ record, onClose, canTriggerSandbox = true }: PaymentTestDialogProps) {
+  const { t, i18n } = useTranslation();
   const methodKey = String(record.methodKey ?? '');
   const currencyCode = String(record.currencyCode ?? 'CNY');
   const [testPayment, setTestPayment] = useState<TestPayment | null>(null);
@@ -92,17 +95,43 @@ export function PaymentTestDialog({ record, onClose }: PaymentTestDialogProps) {
   const [refunding, setRefunding] = useState(false);
   const [refundNotice, setRefundNotice] = useState<string | null>(null);
   const createSequenceRef = useRef(0);
+  // The create effect must not re-run when the translator identity changes
+  // (language switch / StrictMode re-render): a re-run would create a second
+  // real test payment and abandon the live QR code.
+  const tRef = useRef(t);
+  tRef.current = t;
 
   // Payer inputs the product addresses (`openid`, client IP, buyer id). The
   // backend declares them per product and refuses a checkout without them, so
   // the dialog collects exactly what this product needs instead of guessing.
-  const requiredPayerFields = (testPayment?.requiredPayerFields ?? [])
-    .map((field) => field.field)
-    .filter((field): field is 'openid' | 'client_ip' | 'buyer_id' => (
-      field === 'openid' || field === 'client_ip' || field === 'buyer_id'
-    ));
+  // The requirements are also read from the product catalogue: a refused
+  // checkout returns no `testPayment`, so the success payload alone can never
+  // make the inputs reachable.
+  const [productPayerFields, setProductPayerFields] = useState<string[]>([]);
+  const requiredPayerFields = Array.from(new Set([
+    ...productPayerFields,
+    ...(testPayment?.requiredPayerFields ?? []).map((field) => field.field),
+  ])).filter((field): field is 'openid' | 'client_ip' | 'buyer_id' => (
+    field === 'openid' || field === 'client_ip' || field === 'buyer_id'
+  ));
   const [payerIdentity, setPayerIdentity] = useState<Record<string, string>>({});
   const missingPayerFields = requiredPayerFields.filter((field) => !(payerIdentity[field] ?? '').trim());
+
+  useEffect(() => {
+    let active = true;
+    void backendPaymentDevTestPaymentProducts()
+      .then((products) => {
+        if (!active) return;
+        const product = products.products.find((item) => item.methodKey === methodKey);
+        setProductPayerFields((product?.requiredPayerFields ?? []).map((field) => field.field));
+      })
+      .catch(() => {
+        // The product catalogue only refines the failure guidance.
+      });
+    return () => {
+      active = false;
+    };
+  }, [methodKey]);
 
   useEffect(() => {
     let mounted = true;
@@ -116,9 +145,11 @@ export function PaymentTestDialog({ record, onClose }: PaymentTestDialogProps) {
     setRefundNotice(null);
     setRemainingSeconds(null);
 
+    // `1` is one minor unit (0.01 in a two-decimal currency). The command takes
+    // an integer minor-unit string; `0.01` is rejected by the backend pattern.
     void backendPaymentDevTestPayment({
       methodKey,
-      amount: '0.01',
+      amount: '1',
       currencyCode,
       ...(Object.keys(payerIdentity).length > 0
         ? {
@@ -145,7 +176,7 @@ export function PaymentTestDialog({ record, onClose }: PaymentTestDialogProps) {
             })
             .catch(() => {
               if (mounted && createSequenceRef.current === sequence) {
-                setError(t('admin.commerce.payments.methods.testPayment.error.noQrCode'));
+                setError(tRef.current('admin.commerce.payments.methods.testPayment.error.noQrCode'));
               }
             });
         } else if (!payment.payUrl && !payment.payForm && !payment.clientSecret && String(payment.providerCode ?? '') !== 'sandbox') {
@@ -156,7 +187,14 @@ export function PaymentTestDialog({ record, onClose }: PaymentTestDialogProps) {
         if (!mounted || createSequenceRef.current !== sequence) {
           return;
         }
-        setError(enrichTestPaymentError(resolveProblemMessage(cause, t, t('admin.commerce.payments.methods.testPayment.error.create')), t));
+        setError(enrichTestPaymentError(
+          resolveProblemMessage(
+            cause,
+            tRef.current,
+            tRef.current('admin.commerce.payments.methods.testPayment.error.create'),
+          ),
+          tRef.current,
+        ));
         setPhase('failed');
       });
 
@@ -167,7 +205,7 @@ export function PaymentTestDialog({ record, onClose }: PaymentTestDialogProps) {
     // payment only when the operator retries, so typing a payer value never
     // silently replaces a live QR code.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [createAttempt, currencyCode, methodKey, t]);
+  }, [createAttempt, currencyCode, methodKey]);
 
   // Expiry countdown from the provider checkout expiration.
   useEffect(() => {
@@ -199,14 +237,23 @@ export function PaymentTestDialog({ record, onClose }: PaymentTestDialogProps) {
         if (!active) {
           return;
         }
-        const attempt = page.items.find((item) => item.paymentIntentId === paymentIntentId);
-        if (!attempt) {
+        const attempts = page.items.filter((item) => item.paymentIntentId === paymentIntentId);
+        if (attempts.length === 0) {
           return;
         }
-        const status = String(attempt.status ?? '');
-        if (SUCCEEDED_PAYMENT_STATUSES.has(status)) {
+        // A retried intent keeps its earlier failed attempt rows; the newest
+        // attempt is the one that describes the current checkout. A succeeded
+        // attempt wins regardless of ordering.
+        if (attempts.some((item) => SUCCEEDED_PAYMENT_STATUSES.has(String(item.status ?? '')))) {
           setPhase('succeeded');
-        } else if (FAILED_PAYMENT_STATUSES.has(status)) {
+          return;
+        }
+        const latest = attempts.reduce((newest, item) => (
+          Date.parse(String(item.createdAt ?? '')) >= Date.parse(String(newest.createdAt ?? ''))
+            ? item
+            : newest
+        ));
+        if (FAILED_PAYMENT_STATUSES.has(String(latest.status ?? ''))) {
           setPhase('failed');
         }
       } catch {
@@ -338,7 +385,12 @@ export function PaymentTestDialog({ record, onClose }: PaymentTestDialogProps) {
       await backendPaymentDevSandboxTrigger({
         providerAccountId: accountId,
         eventType: 'sdkwork.sandbox.triggered',
-        amount: testPayment.amount,
+        // The test payment amount is a minor-unit integer, while a synthetic
+        // provider notification carries a major-unit wire value ("0.01").
+        amount: minorUnitsToDecimalString(
+          testPayment.amount,
+          currencyMinorUnitExponent(testPayment.currencyCode),
+        ) ?? undefined,
         currencyCode: testPayment.currencyCode,
         outTradeNo: testPayment.outTradeNo,
       });
@@ -372,15 +424,16 @@ export function PaymentTestDialog({ record, onClose }: PaymentTestDialogProps) {
       const result = await backendPaymentDevRefundTestPayment({
         paymentIntentId: testPayment.paymentIntentId,
       });
+      // The amount is an integer minor-unit string; render it as money.
+      const refundAmount = formatPaymentAmount(result.amount, result.currencyCode, i18n.language);
       setRefundNotice(
         t(
           'admin.commerce.payments.methods.testPayment.refundDone',
-          'Refund {{status}} · {{refundNo}} · {{amount}} {{currencyCode}}. {{nextStep}}',
+          'Refund {{status}} · {{refundNo}} · {{amount}}. {{nextStep}}',
           {
             status: result.status,
             refundNo: result.refundNo,
-            amount: result.amount,
-            currencyCode: result.currencyCode,
+            amount: refundAmount,
             nextStep: result.nextStep,
           },
         ),
@@ -397,10 +450,16 @@ export function PaymentTestDialog({ record, onClose }: PaymentTestDialogProps) {
   }
 
   function openPayUrl(url: string) {
-    const opened = window.open(url, '_blank', 'noopener,noreferrer');
+    // A window opened with `noopener` returns null by specification, which made
+    // every successful open look like a blocked popup. Open a blank window
+    // first, detach its opener, then navigate it.
+    const opened = window.open('', '_blank');
     if (!opened) {
       setError(t('admin.commerce.payments.methods.testPayment.error.popupBlocked'));
+      return;
     }
+    opened.opener = null;
+    opened.location.replace(url);
   }
 
   /** Renders the Alipay cashier form in a new window and auto-submits it. */
@@ -411,11 +470,12 @@ export function PaymentTestDialog({ record, onClose }: PaymentTestDialogProps) {
    * ever execute in the opened window.
    */
   function submitPayForm(form: string) {
-    const opened = window.open('', '_blank', 'noopener,noreferrer');
+    const opened = window.open('', '_blank');
     if (!opened) {
       setError(t('admin.commerce.payments.methods.testPayment.error.popupBlocked'));
       return;
     }
+    opened.opener = null;
     const document = opened.document;
     document.open();
     const parsed = new DOMParser().parseFromString(form, 'text/html');
@@ -537,7 +597,7 @@ export function PaymentTestDialog({ record, onClose }: PaymentTestDialogProps) {
                 <div className="rounded-md bg-slate-50 px-3 py-2 dark:bg-white/5">
                   <span className="text-xs text-slate-500 dark:text-slate-400">{t('admin.commerce.payments.methods.testPayment.amount', 'Amount')}</span>
                   <div className="mt-0.5 font-medium text-slate-900 dark:text-white">
-                    {testPayment.currencyCode} {testPayment.amount}
+                    {formatPaymentAmount(testPayment.amount, testPayment.currencyCode, i18n.language)}
                   </div>
                 </div>
                 <div className="rounded-md bg-slate-50 px-3 py-2 dark:bg-white/5">
@@ -607,9 +667,12 @@ export function PaymentTestDialog({ record, onClose }: PaymentTestDialogProps) {
                     {t('admin.commerce.payments.methods.testPayment.jumpTitle', 'Pay on the web cashier')}
                   </div>
                   <div className="text-xs text-slate-500 dark:text-slate-400">
-                    {t('admin.commerce.payments.methods.testPayment.jumpDesc', 'Open the provider payment page in a new window and pay {{amount}} {{currencyCode}} to verify the flow.', {
-                      amount: testPayment?.amount ?? '0.01',
-                      currencyCode: testPayment?.currencyCode ?? currencyCode,
+                    {t('admin.commerce.payments.methods.testPayment.jumpDesc', 'Open the provider payment page in a new window and pay {{amount}} to verify the flow.', {
+                      amount: formatPaymentAmount(
+                        testPayment?.amount,
+                        testPayment?.currencyCode ?? currencyCode,
+                        i18n.language,
+                      ),
                     })}
                   </div>
                   <div className="flex flex-wrap items-center justify-center gap-3">
@@ -651,15 +714,17 @@ export function PaymentTestDialog({ record, onClose }: PaymentTestDialogProps) {
                   <div className="text-xs text-slate-500 dark:text-slate-400">
                     {t('admin.commerce.payments.methods.testPayment.sandboxDesc', 'The sandbox has no real PSP checkout. Simulate a successful payment to verify the full flow (order gateway → payment status → reconciliation).')}
                   </div>
-                  <button
-                    className="inline-flex items-center gap-2 rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
-                    disabled={simulating}
-                    onClick={() => void simulateSuccessCallback()}
-                    type="button"
-                  >
-                    <CheckCircle2 className="h-4 w-4" />
-                    {simulating ? t('admin.commerce.payments.dialog.saving', 'Saving...') : t('admin.commerce.payments.methods.testPayment.sandboxSimulate', 'Simulate payment success')}
-                  </button>
+                  {canTriggerSandbox ? (
+                    <button
+                      className="inline-flex items-center gap-2 rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+                      disabled={simulating}
+                      onClick={() => void simulateSuccessCallback()}
+                      type="button"
+                    >
+                      <CheckCircle2 className="h-4 w-4" />
+                      {simulating ? t('admin.commerce.payments.dialog.saving', 'Saving...') : t('admin.commerce.payments.methods.testPayment.sandboxSimulate', 'Simulate payment success')}
+                    </button>
+                  ) : null}
                   {remainingSeconds !== null ? (
                     <div className="text-xs text-slate-500 dark:text-slate-400" role="timer">
                       {t('admin.commerce.payments.methods.testPayment.expiresIn', 'Order remaining time')}: {formatRemainingTime(remainingSeconds)}
@@ -782,7 +847,7 @@ export function PaymentTestDialog({ record, onClose }: PaymentTestDialogProps) {
               </div>
               <button
                 className="inline-flex items-center gap-2 rounded-md border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"
-                disabled={refunding}
+                disabled={refunding || Boolean(refundNotice)}
                 onClick={() => void refundTestPayment()}
                 type="button"
               >
@@ -828,7 +893,7 @@ export function PaymentTestDialog({ record, onClose }: PaymentTestDialogProps) {
               {checking ? t('admin.commerce.payments.dialog.saving', 'Saving...') : t('admin.commerce.payments.methods.testPayment.checkStatus', 'Check payment channel status')}
             </button>
           ) : null}
-          {phase === 'ready' && testPayment && !isExpired && isSandbox ? (
+          {phase === 'ready' && testPayment && !isExpired && isSandbox && canTriggerSandbox ? (
             <button
               className="inline-flex items-center gap-2 rounded-md border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"
               disabled={simulating}
@@ -864,6 +929,12 @@ function StripeCardElementWrapper({
   onReady: (element: StripeCardElement) => void;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
+  // Hosts pass an inline callback, so depending on it would re-run the effect
+  // on every parent render. Each run creates and mounts a new card iframe and
+  // calls back with a new element, which re-renders the parent again — an
+  // infinite mount loop that also clears whatever the operator typed.
+  const onReadyRef = useRef(onReady);
+  onReadyRef.current = onReady;
   useEffect(() => {
     const host = hostRef.current;
     if (!host) {
@@ -880,10 +951,10 @@ function StripeCardElementWrapper({
       },
     });
     card.mount(host);
-    onReady(card);
+    onReadyRef.current(card);
     return () => {
       card.unmount();
     };
-  }, [onReady, stripe]);
+  }, [stripe]);
   return <div ref={hostRef} />;
 }

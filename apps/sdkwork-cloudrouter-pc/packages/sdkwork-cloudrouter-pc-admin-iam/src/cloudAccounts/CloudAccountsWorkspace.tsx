@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, RefreshCw } from 'lucide-react';
 import {
-  IAM_CLOUD_ACCOUNT_KNOWN_CAPABILITY_CODES,
   IAM_CLOUD_ACCOUNT_KNOWN_VENDOR_CODES,
-  IAM_CLOUD_ACCOUNT_TYPES,
   IAM_CLOUD_ACCOUNT_CREDENTIAL_KINDS,
-  IAM_CLOUD_ACCOUNT_ENVIRONMENTS,
+  IAM_CLOUD_ACCOUNT_STATUS_ACTIVE,
+  IAM_CLOUD_ACCOUNT_STATUS_DISABLED,
   hasPermissionInScope,
+  type IamCloudAccountCredentialField,
 } from '@sdkwork/iam-contracts';
 import type { SdkWorkPageInfo } from '@sdkwork/iam-contracts';
 import type { SdkworkIamService } from '@sdkwork/iam-service';
@@ -27,6 +27,7 @@ import {
   ADMIN_SECTION_TITLE_CLASS,
 } from '../components/adminSurface';
 import { AdminModalShell } from '../components/AdminModalShell';
+import { CloudAccountEditorDialog, CredentialFieldInput } from './CloudAccountEditorDialog';
 
 import {
   CLOUD_ACCOUNT_SCOPE_ORDER,
@@ -34,31 +35,42 @@ import {
   buildCloudAccountCredentialBody,
   buildCloudAccountUpdateBody,
   cloudAccountCapabilityLabelKey,
-  cloudAccountCredentialFieldLabelKey,
+  cloudAccountCredentialDraftDiffers,
+  cloudAccountCredentialDraftFieldValue,
+  cloudAccountCredentialDraftFromReveal,
+  cloudAccountCredentialDraftWithField,
+  cloudAccountCredentialFieldLabelKeys,
   cloudAccountCredentialKindFields,
   cloudAccountCredentialKindForType,
   cloudAccountCredentialKindLabelKey,
   cloudAccountCredentialStatusLabelKey,
   cloudAccountEnvironmentLabelKey,
+  cloudAccountExternalAccountIdInvalidKey,
+  cloudAccountExternalIdentity,
   cloudAccountRequiredCredentialFields,
   cloudAccountScopeLabelKey,
   cloudAccountStatusLabelKey,
   cloudAccountTypeLabelKey,
   cloudAccountVendorLabelKey,
+  cloudAccountVendorAcceptsRegion,
+  cloudAccountVendorRegions,
   emptyCloudAccountCredentialDraft,
   invalidCloudAccountDraftFields,
   isCloudAccountCredentialDraftComplete,
   isCloudAccountCredentialKindDraftComplete,
+  isCloudAccountExternalAccountIdValid,
   isValidCloudAccountCredentialExpiry,
   missingCloudAccountDraftFields,
   parseCloudAccountCredentials,
   parseCloudAccountPage,
   readableCloudAccountScopeLevels,
+  toCloudAccountRevealedCredential,
   toCloudAccountRecord,
   type CloudAccountCredentialDraft,
   type CloudAccountCredentialRecord,
   type CloudAccountDraft,
   type CloudAccountRecord,
+  type CloudAccountRevealedCredential,
 } from './cloudAccountModel';
 
 /**
@@ -83,6 +95,16 @@ const PERMISSION_UPDATE = 'iam.provider_accounts.update';
 const PERMISSION_DELETE = 'iam.provider_accounts.delete';
 const PERMISSION_CREDENTIAL_READ = 'iam.provider_credentials.read';
 const PERMISSION_CREDENTIAL_WRITE = 'iam.provider_credentials.create';
+/**
+ * The one permission that reads credential material back in plaintext.
+ *
+ * It is a dedicated code on purpose: no `*.read` wildcard matches it, so an
+ * auditor who may list an account and see its masked labels still cannot open
+ * the secret. A page that gates the reveal on the listing permission would show
+ * every reader a key it was never granted.
+ */
+const PERMISSION_CREDENTIAL_REVEAL = 'iam.provider_credentials.reveal';
+const PERMISSION_CREDENTIAL_REVOKE = 'iam.provider_credentials.revoke';
 const PAGE_SIZE = 20;
 const MAX_CREDENTIAL_PAGE_SIZE = 200;
 
@@ -124,6 +146,7 @@ function emptyDraft(scopeType: CloudAccountDraft['scopeType']): CloudAccountDraf
     externalAccountId: '',
     capabilityCodes: [],
     isDefault: false,
+    status: IAM_CLOUD_ACCOUNT_STATUS_ACTIVE,
   };
 }
 
@@ -141,6 +164,7 @@ function toDraft(account: CloudAccountRecord): CloudAccountDraft {
     externalAccountId: account.externalAccountId ?? '',
     capabilityCodes: account.capabilityCodes,
     isDefault: account.isDefault,
+    status: account.status ?? IAM_CLOUD_ACCOUNT_STATUS_ACTIVE,
   };
 }
 
@@ -186,6 +210,8 @@ export function CloudRouterIamCloudAccountsWorkspace({
   const canDelete = can(PERMISSION_DELETE);
   const canReadCredentials = can(PERMISSION_CREDENTIAL_READ);
   const canWriteCredential = can(PERMISSION_CREDENTIAL_WRITE);
+  const canRevealCredential = can(PERMISSION_CREDENTIAL_REVEAL);
+  const canRevokeCredential = can(PERMISSION_CREDENTIAL_REVOKE);
 
   const allowedScopes = useMemo(
     () => readableCloudAccountScopeLevels(permissionScope, tenantId),
@@ -220,12 +246,36 @@ export function CloudRouterIamCloudAccountsWorkspace({
     () => emptyCloudAccountCredentialDraft(),
   );
   const [formError, setFormError] = useState('');
+  /**
+   * The plaintext read-back of the account being edited, and its state.
+   *
+   * `unavailable` answers three different refusals — no reveal permission, a
+   * backend build without the route, a transport failure — with one outcome: the
+   * operator keeps every account field and may still type a replacement, but the
+   * form will not pretend to know what is stored.
+   */
+  const [editReveal, setEditReveal] = useState<CloudAccountRevealedCredential | undefined>();
+  const [revealStatus, setRevealStatus] = useState<
+    'idle' | 'loading' | 'ready' | 'empty' | 'unavailable'
+  >('idle');
+  const [editCredentialDraft, setEditCredentialDraft] = useState<CloudAccountCredentialDraft>(
+    () => emptyCloudAccountCredentialDraft(),
+  );
+  /** Secret inputs stay masked until the operator asks to read them. */
+  const [secretsVisible, setSecretsVisible] = useState(false);
 
   const [credentialTarget, setCredentialTarget] = useState<CloudAccountRecord | undefined>();
   const [rotateDraft, setRotateDraft] = useState<CloudAccountCredentialDraft>(
     () => emptyCloudAccountCredentialDraft(),
   );
   const [credentialError, setCredentialError] = useState('');
+  const [rotateReveal, setRotateReveal] = useState<CloudAccountRevealedCredential | undefined>();
+  const [rotateRevealStatus, setRotateRevealStatus] = useState<
+    'idle' | 'loading' | 'ready' | 'empty' | 'unavailable'
+  >('idle');
+  const [rotateSecretsVisible, setRotateSecretsVisible] = useState(false);
+  /** Drops a reveal response that belongs to an account the dialog left. */
+  const rotateRevealRequest = useRef(0);
   const [deleteTarget, setDeleteTarget] = useState<CloudAccountRecord | undefined>();
 
   const formatTimestamp = useCallback(
@@ -361,6 +411,64 @@ export function CloudRouterIamCloudAccountsWorkspace({
     setAppliedQuery(queryInput);
   };
 
+  /**
+   * Read the edit target's stored credential back into the form.
+   *
+   * The echo is what turns "edit" into an edit instead of a blind rotation: an
+   * operator asked to correct a key has to see the one that is stored. The route
+   * is fenced on three sides server-side (the dedicated reveal permission, the
+   * account-visibility walk, and an audit record on every open), so the page does
+   * the one thing it owns: it only asks when the caller holds that permission,
+   * and it degrades to blank fields — never to a page-level error — when the
+   * read-back is refused. A refused read must not lock the operator out of the
+   * account fields the same form is allowed to save.
+   */
+  useEffect(() => {
+    if (editorMode !== 'edit' || !editing) {
+      setEditReveal(undefined);
+      setRevealStatus('idle');
+      return;
+    }
+    const accountType = editing.accountType ?? DEFAULT_ACCOUNT_TYPE;
+    setEditCredentialDraft(cloudAccountCredentialDraftFromReveal(undefined, accountType));
+    setEditReveal(undefined);
+    if (!canRevealCredential) {
+      setRevealStatus('unavailable');
+      return;
+    }
+    const credentials = service.iam.providerAccounts.credentials;
+    const reveal = credentials.reveal;
+    if (typeof reveal !== 'function') {
+      setRevealStatus('unavailable');
+      return;
+    }
+    let active = true;
+    setRevealStatus('loading');
+    reveal
+      .call(credentials, editing.id)
+      .then((payload) => {
+        if (!active) {
+          return;
+        }
+        const revealed = toCloudAccountRevealedCredential(payload);
+        if (revealed === undefined) {
+          setRevealStatus('unavailable');
+          return;
+        }
+        setEditReveal(revealed);
+        setRevealStatus(revealed.configured ? 'ready' : 'empty');
+        setEditCredentialDraft(cloudAccountCredentialDraftFromReveal(revealed, accountType));
+      })
+      .catch(() => {
+        if (active) {
+          setRevealStatus('unavailable');
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [canRevealCredential, editing, editorMode, service]);
+
   const resetFilters = () => {
     setQueryInput('');
     setAppliedQuery('');
@@ -437,6 +545,7 @@ export function CloudRouterIamCloudAccountsWorkspace({
     setEditing(undefined);
     setDraft(emptyDraft(allowedScopes[0] ?? 'user'));
     setWriteCredential(true);
+    setSecretsVisible(false);
     setCreateCredentialDraft(
       emptyCloudAccountCredentialDraft(cloudAccountCredentialKindForType(DEFAULT_ACCOUNT_TYPE)),
     );
@@ -447,6 +556,7 @@ export function CloudRouterIamCloudAccountsWorkspace({
     setFormError('');
     setEditing(account);
     setDraft(toDraft(account));
+    setSecretsVisible(false);
     setEditorMode('edit');
   };
 
@@ -457,14 +567,53 @@ export function CloudRouterIamCloudAccountsWorkspace({
     setEditorMode(undefined);
     setEditing(undefined);
     setFormError('');
+    setSecretsVisible(false);
+    setEditReveal(undefined);
+    setRevealStatus('idle');
   }, [busy]);
 
   const openCreateCredential = (account: CloudAccountRecord) => {
     setCredentialError('');
     setCredentialTarget(account);
+    setRotateSecretsVisible(false);
+    setRotateReveal(undefined);
+    const accountType = account.accountType ?? '';
     setRotateDraft(
-      emptyCloudAccountCredentialDraft(cloudAccountCredentialKindForType(account.accountType ?? '')),
+      emptyCloudAccountCredentialDraft(cloudAccountCredentialKindForType(accountType)),
     );
+    const request = rotateRevealRequest.current + 1;
+    rotateRevealRequest.current = request;
+    if (!canRevealCredential) {
+      setRotateRevealStatus('unavailable');
+      return;
+    }
+    const credentials = service.iam.providerAccounts.credentials;
+    const reveal = credentials.reveal;
+    if (typeof reveal !== 'function') {
+      setRotateRevealStatus('unavailable');
+      return;
+    }
+    setRotateRevealStatus('loading');
+    reveal
+      .call(credentials, account.id)
+      .then((payload) => {
+        if (rotateRevealRequest.current !== request) {
+          return;
+        }
+        const revealed = toCloudAccountRevealedCredential(payload);
+        if (revealed === undefined) {
+          setRotateRevealStatus('unavailable');
+          return;
+        }
+        setRotateReveal(revealed);
+        setRotateRevealStatus(revealed.configured ? 'ready' : 'empty');
+        setRotateDraft(cloudAccountCredentialDraftFromReveal(revealed, accountType));
+      })
+      .catch(() => {
+        if (rotateRevealRequest.current === request) {
+          setRotateRevealStatus('unavailable');
+        }
+      });
   };
 
   const validateDraft = (): boolean => {
@@ -479,6 +628,19 @@ export function CloudRouterIamCloudAccountsWorkspace({
         t(
           'admin.iam.cloudAccounts.form.invalidCode',
           'The account code or display name does not match the required format.',
+        ),
+      );
+      return false;
+    }
+    // A filled account identity must match the shape its provider uses: saving
+    // a Tencent APPID that is not numeric is saving a value that can never
+    // address a COS bucket, and the failure would surface far from this form.
+    if (!isCloudAccountExternalAccountIdValid(draft.vendorCode, draft.externalAccountId)) {
+      setFormError(
+        t(
+          cloudAccountExternalAccountIdInvalidKey(draft.vendorCode)
+            ?? 'admin.iam.cloudAccounts.form.invalidExternalAccountId',
+          { defaultValue: 'The account identity does not match the shape this provider uses.' },
         ),
       );
       return false;
@@ -506,10 +668,61 @@ export function CloudRouterIamCloudAccountsWorkspace({
           setFormError(t('admin.iam.cloudAccounts.error.action', 'Action failed'));
           return;
         }
+        const credentialFields = cloudAccountRequiredCredentialFields(draft.accountType);
+        const credentialKind =
+          cloudAccountCredentialKindForType(draft.accountType) ?? editCredentialDraft.credentialKind;
+        const credentialChanged =
+          canWriteCredential
+          && cloudAccountCredentialDraftDiffers(editCredentialDraft, editReveal, draft.accountType);
+        if (
+          credentialChanged
+          && credentialFields.length > 0
+          && !isCloudAccountCredentialDraftComplete(editCredentialDraft, draft.accountType)
+        ) {
+          setFormError(
+            t(
+              'admin.iam.cloudAccounts.form.credentialIncomplete',
+              'Fill in every credential field, or clear them all to leave the stored credential untouched.',
+            ),
+          );
+          return;
+        }
+        const activeCredentialId =
+          editReveal && editReveal.configured ? editReveal.credentialId : undefined;
         await service.iam.providerAccounts.update(editing.id, buildCloudAccountUpdateBody(draft));
+        if (credentialChanged && credentialFields.length > 0) {
+          await service.iam.providerAccounts.credentials.create(
+            editing.id,
+            buildCloudAccountCredentialBody({ ...editCredentialDraft, credentialKind }),
+          );
+          if (
+            canRevokeCredential
+            && activeCredentialId !== undefined
+            && editReveal?.credentialKind !== undefined
+            && editReveal.credentialKind !== credentialKind
+          ) {
+            // Rotation supersedes the slot it lands in, so a shape change that
+            // changed the kind would leave the old slot active as well.
+            await service.iam.providerCredentials.revoke(activeCredentialId);
+          }
+        }
+        if (canUpdate && !editing.isDefault && draft.isDefault) {
+          // The dedicated command is the same transaction the list row's action
+          // uses: it demotes the previous default of the same provider, scope
+          // and environment before promoting this one. Sent after the PATCH so
+          // the promotion lands on the environment the form just saved.
+          await service.iam.providerAccounts.default(editing.id, {});
+        }
         setEditorMode(undefined);
         setEditing(undefined);
-        setNotice(t('admin.iam.cloudAccounts.notice.updated', 'The cloud account was saved.'));
+        setNotice(
+          credentialChanged && credentialFields.length > 0
+            ? t(
+                'admin.iam.cloudAccounts.notice.updatedWithCredential',
+                'The cloud account was saved and its credential rotated.',
+              )
+            : t('admin.iam.cloudAccounts.notice.updated', 'The cloud account was saved.'),
+        );
         reload();
         return;
       }
@@ -648,6 +861,25 @@ export function CloudRouterIamCloudAccountsWorkspace({
   const rotateCredentialFields = useMemo(
     () => cloudAccountCredentialKindFields(rotateDraft.credentialKind),
     [rotateDraft.credentialKind],
+  );
+
+  /**
+   * One credential field's label for the rotation dialog.
+   *
+   * Same resolution as the editor: provider + kind + field, then provider +
+   * field, then the platform's neutral wording.
+   */
+  const rotateCredentialFieldLabel = useCallback(
+    (kind: string | undefined, field: IamCloudAccountCredentialField): string => {
+      const vendorCode = credentialTarget?.vendorCode ?? '';
+      for (const key of cloudAccountCredentialFieldLabelKeys(vendorCode, kind, field)) {
+        if (i18n.exists(key)) {
+          return String(t(key));
+        }
+      }
+      return labelFor(`admin.iam.cloudAccounts.credentialFields.${field}`, field);
+    },
+    [credentialTarget, i18n, labelFor, t],
   );
 
   const hasNext = pageInfo?.hasMore === true || page * PAGE_SIZE < total;
@@ -938,13 +1170,21 @@ export function CloudRouterIamCloudAccountsWorkspace({
         </div>
       </div>
 
+      {/*
+        The record dialog owns 70% of the viewport in both directions: wide
+        enough for the six-column credential table, tall enough for the facts
+        grid, and it never scrolls itself — the header stays at the top, the
+        close action stays on the bottom edge, and long values wrap instead of
+        pushing a horizontal scrollbar through the panel.
+      */}
       {detailAccount ? (
         <AdminModalShell
+          heightClass="h-[70vh]"
           labelledBy="cloud-account-detail-title"
           onClose={() => setDetailId('')}
-          widthClass="max-w-3xl"
+          widthClass="w-[70vw] max-w-[70vw]"
         >
-          <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex shrink-0 flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <h2 className="text-base font-semibold" id="cloud-account-detail-title">
                 {detailAccount.displayName || detailAccount.accountCode}
@@ -1008,7 +1248,7 @@ export function CloudRouterIamCloudAccountsWorkspace({
           <h3 className={`mt-5 ${ADMIN_SECTION_TITLE_CLASS}`}>
             {t('admin.iam.cloudAccounts.detail.facts', 'Account facts')}
           </h3>
-          <dl className="mt-2 grid gap-x-8 gap-y-2 text-sm md:grid-cols-2">
+          <dl className="mt-2 grid shrink-0 gap-x-8 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
             <Fact label={t('admin.iam.cloudAccounts.columns.accountCode', 'Account code')}>
               <span className="font-mono text-xs">{detailAccount.accountCode}</span>
             </Fact>
@@ -1021,7 +1261,13 @@ export function CloudRouterIamCloudAccountsWorkspace({
             <Fact label={t('admin.iam.cloudAccounts.columns.region', 'Region')}>
               {detailAccount.regionCode ? <span className="font-mono text-xs">{detailAccount.regionCode}</span> : '—'}
             </Fact>
-            <Fact label={t('admin.iam.cloudAccounts.detail.externalAccountId', 'Provider account ID')}>
+            <Fact
+              label={labelFor(
+                cloudAccountExternalIdentity(detailAccount.vendorCode)?.labelKey
+                  ?? 'admin.iam.cloudAccounts.detail.externalAccountId',
+                'Provider account ID',
+              )}
+            >
               {detailAccount.externalAccountId ?? '—'}
             </Fact>
             <Fact label={t('admin.iam.cloudAccounts.detail.owner', 'Owner')}>
@@ -1054,7 +1300,7 @@ export function CloudRouterIamCloudAccountsWorkspace({
             </Fact>
           </dl>
 
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+          <div className="mt-4 flex shrink-0 flex-wrap items-center justify-between gap-2">
             <h3 className={ADMIN_SECTION_TITLE_CLASS}>
               {t('admin.iam.cloudAccounts.detail.credentials', 'Credentials')}
             </h3>
@@ -1072,6 +1318,9 @@ export function CloudRouterIamCloudAccountsWorkspace({
               </button>
             ) : null}
           </div>
+          {/* The credential frame hugs its rows and never scrolls: `min-h-0`
+              lets the flex column clip an unusually long credential history at
+              the dialog's bottom edge instead of growing a scrollbar. */}
           {!canReadCredentials ? (
             <p className={`mt-2 text-xs ${ADMIN_MUTED_TEXT_CLASS}`}>
               {t(
@@ -1091,7 +1340,7 @@ export function CloudRouterIamCloudAccountsWorkspace({
               )}
             </p>
           ) : (
-            <div className={`mt-2 ${ADMIN_MODAL_SURFACE_CLASS}`}>
+            <div className={`mt-2 min-h-0 ${ADMIN_MODAL_SURFACE_CLASS}`}>
               <table className="admin-list-table">
                 <thead>
                   <tr>
@@ -1125,8 +1374,8 @@ export function CloudRouterIamCloudAccountsWorkspace({
                         )}
                       </td>
                       <td>{credential.credentialName ?? '—'}</td>
-                      <td className="font-mono text-xs">{credential.maskedLabel ?? '—'}</td>
-                      <td className="font-mono text-xs">{credential.secretFingerprint ?? '—'}</td>
+                      <td className="break-all font-mono text-xs">{credential.maskedLabel ?? '—'}</td>
+                      <td className="break-all font-mono text-xs">{credential.secretFingerprint ?? '—'}</td>
                       <td>
                         <span className={statusBadgeClass(credential.status)}>
                           {labelFor(
@@ -1145,7 +1394,9 @@ export function CloudRouterIamCloudAccountsWorkspace({
             </div>
           )}
 
-          <div className="mt-5 flex justify-end">
+          {/* `mt-auto` keeps the close action on the dialog's bottom edge when
+              the credential region has no table to absorb the free height. */}
+          <div className="mt-auto flex shrink-0 justify-end pt-4">
             <button className={ADMIN_BUTTON_SECONDARY} onClick={() => setDetailId('')} type="button">
               {t('admin.iam.cloudAccounts.close', 'Close')}
             </button>
@@ -1154,289 +1405,31 @@ export function CloudRouterIamCloudAccountsWorkspace({
       ) : null}
 
       {editorMode ? (
-        <AdminModalShell
-          labelledBy="cloud-account-editor-title"
+        <CloudAccountEditorDialog
+          busy={busy}
+          canRevealCredential={canRevealCredential}
+          canWriteCredential={canWriteCredential}
+          createCredentialDraft={createCredentialDraft}
+          draft={draft}
+          editing={editing}
+          editCredentialDraft={editCredentialDraft}
+          formError={formError}
+          formatTimestamp={formatTimestamp}
+          mode={editorMode}
           onClose={closeEditor}
-        >
-          <h2 className="text-base font-semibold" id="cloud-account-editor-title">
-            {editorMode === 'edit'
-              ? t('admin.iam.cloudAccounts.form.editTitle', 'Edit cloud account')
-              : t('admin.iam.cloudAccounts.form.createTitle', 'New cloud account')}
-            {editorMode === 'edit' && editing ? (
-              <span className={`ml-2 text-xs font-normal ${ADMIN_MUTED_TEXT_CLASS}`}>
-                {editing.displayName || editing.accountCode}
-              </span>
-            ) : null}
-          </h2>
-          <form
-            className="mt-4 space-y-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void submitDraft();
-            }}
-          >
-            {editorMode === 'create' ? (
-              <div className="grid gap-4 sm:grid-cols-2">
-                <label className="admin-field">
-                  <span className={ADMIN_FIELD_LABEL_CLASS}>{t('admin.iam.cloudAccounts.form.vendor', 'Provider')} *</span>
-                  <select
-                    autoFocus
-                    className={ADMIN_CONTROL_CLASS}
-                    onChange={(event) => {
-                      const vendorCode = event.target.value;
-                      setDraft((current) => ({ ...current, vendorCode }));
-                    }}
-                    value={draft.vendorCode}
-                  >
-                    {IAM_CLOUD_ACCOUNT_KNOWN_VENDOR_CODES.map((code) => (
-                      <option key={code} value={code}>
-                        {vendorLabel(code)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="admin-field">
-                  <span className={ADMIN_FIELD_LABEL_CLASS}>{t('admin.iam.cloudAccounts.form.scope', 'Ownership level')} *</span>
-                  <select
-                    className={ADMIN_CONTROL_CLASS}
-                    onChange={(event) => {
-                      const scopeType = event.target.value as CloudAccountDraft['scopeType'];
-                      setDraft((current) => ({ ...current, scopeType }));
-                    }}
-                    value={draft.scopeType}
-                  >
-                    {scopeOptions.map((scope) => (
-                      <option key={scope} value={scope}>
-                        {labelFor(cloudAccountScopeLabelKey(scope), scope)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="admin-field">
-                  <span className={ADMIN_FIELD_LABEL_CLASS}>{t('admin.iam.cloudAccounts.form.accountCode', 'Account code')} *</span>
-                  <input
-                    className={ADMIN_CONTROL_CLASS}
-                    maxLength={64}
-                    onChange={(event) => {
-                      const accountCode = event.target.value.toLowerCase();
-                      setDraft((current) => ({ ...current, accountCode }));
-                    }}
-                    value={draft.accountCode}
-                  />
-                  <span className={`text-[11px] leading-4 ${ADMIN_MUTED_TEXT_CLASS}`}>
-                    {t(
-                      'admin.iam.cloudAccounts.form.accountCodeHint',
-                      'Lowercase letters, digits, dot, hyphen, or underscore; 2-64 characters.',
-                    )}
-                  </span>
-                </label>
-                <label className="admin-field">
-                  <span className={ADMIN_FIELD_LABEL_CLASS}>{t('admin.iam.cloudAccounts.form.displayName', 'Display name')} *</span>
-                  <input
-                    className={ADMIN_CONTROL_CLASS}
-                    maxLength={128}
-                    onChange={(event) => {
-                      const displayName = event.target.value;
-                      setDraft((current) => ({ ...current, displayName }));
-                    }}
-                    value={draft.displayName}
-                  />
-                </label>
-              </div>
-            ) : (
-              <label className="admin-field">
-                <span className={ADMIN_FIELD_LABEL_CLASS}>{t('admin.iam.cloudAccounts.form.displayName', 'Display name')} *</span>
-                <input
-                  autoFocus
-                  className={ADMIN_CONTROL_CLASS}
-                  maxLength={128}
-                  onChange={(event) => {
-                    const displayName = event.target.value;
-                    setDraft((current) => ({ ...current, displayName }));
-                  }}
-                  value={draft.displayName}
-                />
-              </label>
-            )}
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="admin-field">
-                <span className={ADMIN_FIELD_LABEL_CLASS}>{t('admin.iam.cloudAccounts.form.accountType', 'Identity shape')}</span>
-                <select
-                  className={ADMIN_CONTROL_CLASS}
-                  onChange={(event) => {
-                    const accountType = event.target.value;
-                    setDraft((current) => ({ ...current, accountType }));
-                    if (editorMode === 'create') {
-                      setCreateCredentialDraft(
-                        emptyCloudAccountCredentialDraft(cloudAccountCredentialKindForType(accountType)),
-                      );
-                    }
-                  }}
-                  value={draft.accountType}
-                >
-                  {IAM_CLOUD_ACCOUNT_TYPES.map((type) => (
-                    <option key={type} value={type}>
-                      {labelFor(cloudAccountTypeLabelKey(type), type)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="admin-field">
-                <span className={ADMIN_FIELD_LABEL_CLASS}>{t('admin.iam.cloudAccounts.form.environment', 'Environment')}</span>
-                <select
-                  className={ADMIN_CONTROL_CLASS}
-                  onChange={(event) => {
-                    const environment = event.target.value;
-                    setDraft((current) => ({ ...current, environment }));
-                  }}
-                  value={draft.environment}
-                >
-                  {IAM_CLOUD_ACCOUNT_ENVIRONMENTS.map((environment) => (
-                    <option key={environment} value={environment}>
-                      {labelFor(cloudAccountEnvironmentLabelKey(environment), environment)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="admin-field">
-                <span className={ADMIN_FIELD_LABEL_CLASS}>{t('admin.iam.cloudAccounts.form.region', 'Region (optional)')}</span>
-                <input
-                  className={ADMIN_CONTROL_CLASS}
-                  onChange={(event) => {
-                    const regionCode = event.target.value;
-                    setDraft((current) => ({ ...current, regionCode }));
-                  }}
-                  value={draft.regionCode}
-                />
-              </label>
-              <label className="admin-field">
-                <span className={ADMIN_FIELD_LABEL_CLASS}>
-                  {t('admin.iam.cloudAccounts.form.externalAccountId', 'Provider account ID (optional)')}
-                </span>
-                <input
-                  className={ADMIN_CONTROL_CLASS}
-                  onChange={(event) => {
-                    const externalAccountId = event.target.value;
-                    setDraft((current) => ({ ...current, externalAccountId }));
-                  }}
-                  value={draft.externalAccountId}
-                />
-              </label>
-            </div>
-
-            <fieldset>
-              <legend className={ADMIN_FIELD_LABEL_CLASS}>
-                {t('admin.iam.cloudAccounts.form.capabilities', 'Capabilities (optional)')}
-              </legend>
-              <div className="mt-1 grid gap-1 sm:grid-cols-2">
-                {IAM_CLOUD_ACCOUNT_KNOWN_CAPABILITY_CODES.map((code) => (
-                  <label className="flex items-center gap-2 text-sm" key={code}>
-                    <input
-                      checked={draft.capabilityCodes.includes(code)}
-                      onChange={() => toggleCapability(code)}
-                      type="checkbox"
-                    />
-                    <span>{labelFor(cloudAccountCapabilityLabelKey(code), code)}</span>
-                  </label>
-                ))}
-              </div>
-              <p className={`mt-1 text-[11px] leading-4 ${ADMIN_MUTED_TEXT_CLASS}`}>
-                {t(
-                  'admin.iam.cloudAccounts.form.capabilitiesHint',
-                  'Leave every capability unchecked to let the account serve every capability of its provider.',
-                )}
-              </p>
-            </fieldset>
-
-            {editorMode === 'create' ? (
-              <>
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    checked={draft.isDefault}
-                    onChange={(event) => {
-                      const isDefault = event.target.checked;
-                      setDraft((current) => ({ ...current, isDefault }));
-                    }}
-                    type="checkbox"
-                  />
-                  <span>{t('admin.iam.cloudAccounts.form.isDefault', 'Make it the default for this provider')}</span>
-                </label>
-
-                <div className="rounded-lg border border-slate-200 p-3 dark:border-white/10">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className={`text-xs font-semibold ${ADMIN_MUTED_TEXT_CLASS}`}>
-                      {t('admin.iam.cloudAccounts.form.credentialSection', 'Credential')}
-                    </span>
-                    {createCredentialKind ? (
-                      <label className="flex items-center gap-2 text-xs">
-                        <input
-                          checked={writeCredential}
-                          onChange={(event) => setWriteCredential(event.target.checked)}
-                          type="checkbox"
-                        />
-                        <span>{t('admin.iam.cloudAccounts.form.writeCredential', 'Write the credential now')}</span>
-                      </label>
-                    ) : null}
-                  </div>
-                  <p className={`mt-1 text-[11px] leading-4 ${ADMIN_MUTED_TEXT_CLASS}`}>
-                    {t(
-                      'admin.iam.cloudAccounts.credentialHint',
-                      'IAM seals credentials with AES-256-GCM; after a write only the masked label and fingerprint are readable. Writing again rotates the credential.',
-                    )}
-                  </p>
-                  {createCredentialFields.length === 0 ? (
-                    <p className={`mt-2 text-xs ${ADMIN_MUTED_TEXT_CLASS}`}>
-                      {t(
-                        'admin.iam.cloudAccounts.credentialSecretless',
-                        'This identity shape resolves out of band on the provider side; no secret is stored here.',
-                      )}
-                    </p>
-                  ) : writeCredential ? (
-                    <div className="mt-2 grid gap-3 sm:grid-cols-2">
-                      {createCredentialFields.map((field) => (
-                        <label className="admin-field" key={field}>
-                          <span className={ADMIN_FIELD_LABEL_CLASS}>{labelFor(cloudAccountCredentialFieldLabelKey(field), field)} *</span>
-                          <input
-                            autoComplete="off"
-                            className={ADMIN_CONTROL_CLASS}
-                            onChange={(event) => {
-                              const value = event.target.value;
-                              setCreateCredentialDraft((current) => credentialDraftWithField(current, field, value));
-                            }}
-                            type="password"
-                            value={credentialDraftFieldValue(createCredentialDraft, field)}
-                          />
-                        </label>
-                      ))}
-                    </div>
-                  ) : null}
-                </div>
-              </>
-            ) : null}
-
-            {formError ? (
-              <p className="text-xs text-red-600 dark:text-red-400" role="alert">
-                {formError}
-              </p>
-            ) : null}
-            <div className="flex justify-end gap-2 pt-1">
-              <button
-                className={ADMIN_BUTTON_SECONDARY}
-                disabled={busy}
-                onClick={closeEditor}
-                type="button"
-              >
-                {t('admin.iam.cloudAccounts.cancel', 'Cancel')}
-              </button>
-              <button className={ADMIN_BUTTON_PRIMARY} disabled={busy} type="submit">
-                {editorMode === 'edit'
-                  ? t('admin.iam.cloudAccounts.form.saveChanges', 'Save changes')
-                  : t('admin.iam.cloudAccounts.create', 'New account')}
-              </button>
-            </div>
-          </form>
-        </AdminModalShell>
+          onCommit={() => void submitDraft()}
+          onCreateCredentialDraftChange={setCreateCredentialDraft}
+          onDraftChange={setDraft}
+          onEditCredentialDraftChange={setEditCredentialDraft}
+          onToggleCapability={toggleCapability}
+          onToggleSecrets={() => setSecretsVisible((current) => !current)}
+          onWriteCredentialChange={setWriteCredential}
+          reveal={editReveal}
+          revealStatus={revealStatus}
+          scopeOptions={scopeOptions}
+          secretsVisible={secretsVisible}
+          writeCredential={writeCredential}
+        />
       ) : null}
 
       {credentialTarget ? (
@@ -1445,18 +1438,50 @@ export function CloudRouterIamCloudAccountsWorkspace({
           onClose={() => {
             if (!busy) setCredentialTarget(undefined);
           }}
+          widthClass="max-w-3xl"
         >
           <h2 className="text-base font-semibold" id="cloud-account-credential-title">
             {t('admin.iam.cloudAccounts.credentialTitle', 'Cloud account credential')}
             {' · '}
             {credentialTarget.displayName || credentialTarget.accountCode}
           </h2>
-          <p className={`mt-1 text-xs leading-5 ${ADMIN_MUTED_TEXT_CLASS}`}>
-            {t(
-              'admin.iam.cloudAccounts.credentialHint',
-              'IAM seals credentials with AES-256-GCM; after a write only the masked label and fingerprint are readable. Writing again rotates the credential.',
-            )}
-          </p>
+          <div className="mt-1 flex flex-wrap items-start justify-between gap-2">
+            <p className={`max-w-[42rem] text-xs leading-5 ${ADMIN_MUTED_TEXT_CLASS}`}>
+              {rotateRevealStatus === 'loading'
+                ? t('admin.iam.cloudAccounts.reveal.loading', 'Reading the stored credential…')
+                : rotateRevealStatus === 'unavailable'
+                  ? t(
+                      'admin.iam.cloudAccounts.reveal.unavailable',
+                      'The stored credential could not be read back (iam.provider_credentials.reveal is required). The fields below start empty; type a replacement and save to rotate it.',
+                    )
+                  : rotateRevealStatus === 'empty'
+                    ? t(
+                        'admin.iam.cloudAccounts.reveal.empty',
+                        'This account has no active credential yet. Fill the fields below and save to write one.',
+                      )
+                    : rotateReveal?.configured
+                      ? t(
+                          'admin.iam.cloudAccounts.reveal.rotateReady',
+                          'The stored credential is filled in (version {{version}}). Change it and write to rotate; the masked label and fingerprint are the only facts a listing exposes afterwards.',
+                          { version: rotateReveal.credentialVersion ?? '—' },
+                        )
+                      : t(
+                          'admin.iam.cloudAccounts.credentialHint',
+                          'IAM seals credentials with AES-256-GCM; after a write only the masked label and fingerprint are readable. Writing again rotates the credential.',
+                        )}
+            </p>
+            {rotateCredentialFields.length > 0 && canRevealCredential ? (
+              <button
+                className={ADMIN_BUTTON_GHOST}
+                onClick={() => setRotateSecretsVisible((current) => !current)}
+                type="button"
+              >
+                {rotateSecretsVisible
+                  ? t('admin.iam.cloudAccounts.reveal.hide', 'Hide keys')
+                  : t('admin.iam.cloudAccounts.reveal.show', 'Show keys')}
+              </button>
+            ) : null}
+          </div>
           <form
             className="mt-4 space-y-4"
             onSubmit={(event) => {
@@ -1464,7 +1489,7 @@ export function CloudRouterIamCloudAccountsWorkspace({
               void submitCredential();
             }}
           >
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid items-start gap-4 sm:grid-cols-2">
               <label className="admin-field">
                 <span className={ADMIN_FIELD_LABEL_CLASS}>{t('admin.iam.cloudAccounts.credentialKind', 'Credential kind')}</span>
                 <select
@@ -1496,21 +1521,22 @@ export function CloudRouterIamCloudAccountsWorkspace({
                 />
               </label>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid items-start gap-4 sm:grid-cols-2">
               {rotateCredentialFields.map((field) => (
-                <label className="admin-field" key={field}>
-                  <span className={ADMIN_FIELD_LABEL_CLASS}>{labelFor(cloudAccountCredentialFieldLabelKey(field), field)} *</span>
-                  <input
-                    autoComplete="off"
-                    className={ADMIN_CONTROL_CLASS}
-                    onChange={(event) => {
-                      const value = event.target.value;
-                      setRotateDraft((current) => credentialDraftWithField(current, field, value));
-                    }}
-                    type="password"
-                    value={credentialDraftFieldValue(rotateDraft, field)}
-                  />
-                </label>
+                <CredentialFieldInput
+                  field={field}
+                  key={field}
+                  label={rotateCredentialFieldLabel(rotateDraft.credentialKind, field)}
+                  onChange={(value) =>
+                    setRotateDraft((current) =>
+                      cloudAccountCredentialDraftWithField(current, field, value),
+                    )
+                  }
+                  onToggleVisibility={() => setRotateSecretsVisible((current) => !current)}
+                  value={cloudAccountCredentialDraftFieldValue(rotateDraft, field)}
+                  visible={rotateSecretsVisible}
+                  wide={field === 'secret_text' || field === 'session_token'}
+                />
               ))}
             </div>
             <label className="admin-field">
@@ -1596,41 +1622,4 @@ function Fact({ children, label }: { children: ReactNode; label: string }) {
       <dd className="mt-0.5 min-w-0 break-words text-sm">{children}</dd>
     </div>
   );
-}
-
-function credentialDraftFieldValue(
-  draft: CloudAccountCredentialDraft,
-  field: string,
-): string {
-  switch (field) {
-    case 'key_id':
-      return draft.accessKeyId;
-    case 'key_secret':
-      return draft.secretAccessKey;
-    case 'secret_text':
-      return draft.secretText;
-    case 'session_token':
-      return draft.sessionToken;
-    default:
-      return '';
-  }
-}
-
-function credentialDraftWithField(
-  draft: CloudAccountCredentialDraft,
-  field: string,
-  value: string,
-): CloudAccountCredentialDraft {
-  switch (field) {
-    case 'key_id':
-      return { ...draft, accessKeyId: value };
-    case 'key_secret':
-      return { ...draft, secretAccessKey: value };
-    case 'secret_text':
-      return { ...draft, secretText: value };
-    case 'session_token':
-      return { ...draft, sessionToken: value };
-    default:
-      return draft;
-  }
 }

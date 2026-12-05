@@ -8,7 +8,7 @@
  * what was given back.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import {
@@ -48,6 +48,10 @@ export function IntentDetailDrawer({ intentId, onClose }: IntentDetailDrawerProp
   const [intent, setIntent] = useState<PaymentIntent | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [related, setRelated] = useState<RelatedState>(EMPTY_RELATED);
+  // Keep the loader independent of the translator identity: a language switch
+  // must not refetch the intent (and flash back to loading) while it is open.
+  const tRef = useRef(t);
+  tRef.current = t;
 
   useEffect(() => {
     if (!intentId) {
@@ -68,7 +72,11 @@ export function IntentDetailDrawer({ intentId, onClose }: IntentDetailDrawerProp
       })
       .catch((loadError: unknown) => {
         if (!cancelled) {
-          setError(resolveProblemMessage(loadError, t, t('admin.commerce.payments.intents.detail.loadError', 'Failed to load payment intent')));
+          setError(resolveProblemMessage(
+            loadError,
+            tRef.current,
+            tRef.current('admin.commerce.payments.intents.detail.loadError', 'Failed to load payment intent'),
+          ));
         }
       });
     // 关联记录（尝试 / 退款）失败不阻断主记录展示，只在抽屉内提示。
@@ -92,14 +100,14 @@ export function IntentDetailDrawer({ intentId, onClose }: IntentDetailDrawerProp
             attempts: [],
             refunds: [],
             loading: false,
-            error: t('admin.commerce.payments.intents.detail.relatedError', 'Related attempts and refunds could not be loaded.'),
+            error: tRef.current('admin.commerce.payments.intents.detail.relatedError', 'Related attempts and refunds could not be loaded.'),
           });
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [intentId, t]);
+  }, [intentId]);
 
   if (!intentId) {
     return null;
@@ -212,6 +220,8 @@ export function IntentDetailDrawer({ intentId, onClose }: IntentDetailDrawerProp
                 </h3>
                 {related.loading ? (
                   <p className="text-xs text-slate-500 dark:text-slate-400">{t('admin.commerce.payments.intents.detail.relatedLoading', 'Loading related records...')}</p>
+                ) : related.error ? (
+                  <p className="text-xs text-amber-700 dark:text-amber-300">{related.error}</p>
                 ) : related.refunds.length === 0 ? (
                   <p className="text-xs text-slate-500 dark:text-slate-400">{t('admin.commerce.payments.intents.detail.noRefunds', 'No refunds recorded.')}</p>
                 ) : (

@@ -141,14 +141,14 @@ export function methodFormValuesFromRecord(record: AdminResourceRecord): Payment
     scope: readText(record.scope) || 'global',
     currencyCode: readText(record.currencyCode),
     countryCode: readText(record.countryCode),
-    sortOrder: record.sortOrder === undefined ? '' : String(record.sortOrder),
+    sortOrder: record.sortOrder === undefined || record.sortOrder === null ? '' : String(record.sortOrder),
   };
 }
 
 export function routeRuleFormValuesFromRecord(record: AdminResourceRecord): RouteRuleFormValues {
   return {
     ruleNo: readText(record.ruleNo ?? record.id),
-    priority: record.priority === undefined ? '' : String(record.priority),
+    priority: record.priority === undefined || record.priority === null ? '' : String(record.priority),
     purchaseType: readText(record.purchaseType),
     countryCode: readText(record.countryCode),
     currencyCode: readText(record.currencyCode),
@@ -882,6 +882,20 @@ export function ChannelFormDialog({ mode = 'create', initial, saving, onClose, o
       setError(t('admin.commerce.payments.channels.form.methodRequired', 'Payment method is required.'));
       return;
     }
+    if (values.channelNo.trim().length > 64) {
+      setError(t('admin.commerce.payments.channels.form.channelNoTooLong', 'Channel no must be at most 64 characters.'));
+      return;
+    }
+    // Both codes are required by the channel command; sending "CNY"/"CN"
+    // placeholders avoids a 400 the operator cannot see inside the dialog.
+    if (!/^[A-Za-z]{3}$/u.test(values.currencyCode.trim())) {
+      setError(t('admin.commerce.payments.channels.form.currencyRequired', 'Currency code must be a 3-letter ISO code.'));
+      return;
+    }
+    if (!/^[A-Za-z]{2}$/u.test(values.countryCode.trim())) {
+      setError(t('admin.commerce.payments.channels.form.countryRequired', 'Country code must be a 2-letter ISO code.'));
+      return;
+    }
     onSubmit(values);
   }
 
@@ -959,6 +973,30 @@ export function RouteRuleFormDialog({ mode, initial, saving, onClose, onSubmit }
     if (!values.channelId.trim()) {
       setError(t('admin.commerce.payments.routeRules.form.channelRequired', 'Channel is required.'));
       return;
+    }
+    // The amount bounds are integer minor units ("1250" = 12.50), not decimal
+    // major units; the backend rejects anything else.
+    const amountMin = values.amountMin.trim();
+    const amountMax = values.amountMax.trim();
+    if (amountMin && !/^\d+$/u.test(amountMin)) {
+      setError(t('admin.commerce.payments.routeRules.form.amountMinInvalid', 'Amount min must be an integer in minor units.'));
+      return;
+    }
+    if (amountMax && !/^\d+$/u.test(amountMax)) {
+      setError(t('admin.commerce.payments.routeRules.form.amountMaxInvalid', 'Amount max must be an integer in minor units.'));
+      return;
+    }
+    if (amountMin && amountMax && BigInt(amountMin) > BigInt(amountMax)) {
+      setError(t('admin.commerce.payments.routeRules.form.amountRangeInvalid', 'Amount min must not be greater than amount max.'));
+      return;
+    }
+    if (values.startsAt && values.endsAt) {
+      const startsAt = Date.parse(values.startsAt);
+      const endsAt = Date.parse(values.endsAt);
+      if (Number.isFinite(startsAt) && Number.isFinite(endsAt) && startsAt >= endsAt) {
+        setError(t('admin.commerce.payments.routeRules.form.periodInvalid', 'Ends at must be later than starts at.'));
+        return;
+      }
     }
     onSubmit(values);
   }
@@ -1089,8 +1127,8 @@ export function channelFormValuesFromRecord(record: AdminResourceRecord): Paymen
     sceneCode: readText(record.sceneCode),
     currencyCode: readText(record.currencyCode),
     countryCode: readText(record.countryCode),
-    priority: record.priority === undefined ? '' : String(record.priority),
-    sortOrder: record.sortOrder === undefined ? '' : String(record.sortOrder),
+    priority: record.priority === undefined || record.priority === null ? '' : String(record.priority),
+    sortOrder: record.sortOrder === undefined || record.sortOrder === null ? '' : String(record.sortOrder),
     status: readText(record.status) || 'active',
   };
 }

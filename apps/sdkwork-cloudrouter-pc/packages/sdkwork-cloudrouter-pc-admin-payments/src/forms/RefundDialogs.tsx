@@ -17,7 +17,7 @@ import {
   type AdminResourceRecord,
 } from '@sdkwork/cloudroutes-pc-commons';
 import { createClientOperationToken } from '@sdkwork/cloudroutes-pc-commons/idempotency';
-import { formatPaymentAmount } from '../paymentMoney';
+import { currencyMinorUnitExponent, formatPaymentAmount } from '../paymentMoney';
 import type {
   CreateRefundCommand,
   RetryRefundCommand,
@@ -33,8 +33,10 @@ import {
 
 export interface RefundCreateFormValues {
   paymentIntentId: string;
-  /** Refund amount in yuan with up to two decimals; empty means full refund. */
+  /** Refund amount in major units; empty means the full refund. */
   amount: string;
+  /** ISO currency of the refunded intent — decides the minor-unit exponent. */
+  currencyCode: string;
   reasonCode: string;
   confirmPaymentIntentNo: string;
   /**
@@ -83,17 +85,21 @@ export function translateEnumValue(t: ReturnType<typeof useTranslation>['t'], gr
  * integer smallest-unit string ("1250", "1200", "1") using string arithmetic.
  * Returns `null` when the input is empty (full refund) or malformed.
  */
-export function yuanToMinorUnitsString(input: string): string | null {
+export function yuanToMinorUnitsString(input: string, exponent = 2): string | null {
   const trimmed = input.trim();
   if (!trimmed) {
     return null;
   }
-  if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) {
+  const safeExponent = Number.isInteger(exponent) && exponent >= 0 && exponent <= 6 ? exponent : 2;
+  const pattern = safeExponent === 0
+    ? /^\d+$/
+    : new RegExp(`^\\d+(\\.\\d{1,${safeExponent}})?$`);
+  if (!pattern.test(trimmed)) {
     return null;
   }
   const [yuanPart, decimalPart = ''] = trimmed.split('.');
-  const cents = decimalPart.padEnd(2, '0');
-  const minor = `${yuanPart}${cents}`.replace(/^0+(?=\d)/, '');
+  const fraction = decimalPart.padEnd(safeExponent, '0');
+  const minor = `${yuanPart}${fraction}`.replace(/^0+(?=\d)/, '');
   return minor === '' ? '0' : minor;
 }
 
@@ -107,7 +113,10 @@ export function formatRefundAmount(value: unknown, currencyCode?: string): strin
 }
 
 export function buildRefundCreateCommand(values: RefundCreateFormValues): CreateRefundCommand {
-  const amount = yuanToMinorUnitsString(values.amount);
+  const amount = yuanToMinorUnitsString(
+    values.amount,
+    currencyMinorUnitExponent(values.currencyCode),
+  );
   return {
     paymentIntentId: values.paymentIntentId.trim(),
     ...(amount === null ? {} : { amount }),
@@ -176,6 +185,7 @@ export function RefundCreateDialog({ initialRecord, saving, onClose, onSubmit }:
   const [values, setValues] = useState<RefundCreateFormValues>(() => ({
     paymentIntentId: initialIntentId ?? '',
     amount: '',
+    currencyCode: initialRecord ? String(initialRecord.currencyCode ?? '') : '',
     reasonCode: 'customer_request',
     confirmPaymentIntentNo: '',
     idempotencyKey: createClientOperationToken('payment-refund'),
@@ -203,9 +213,14 @@ export function RefundCreateDialog({ initialRecord, saving, onClose, onSubmit }:
       return;
     }
     const amount = values.amount.trim();
-    const minor = yuanToMinorUnitsString(amount);
+    const exponent = currencyMinorUnitExponent(availableCurrency || values.currencyCode);
+    const minor = yuanToMinorUnitsString(amount, exponent);
     if (amount && minor === null) {
-      setError(t('admin.commerce.payments.refunds.create.form.amountMalformed', 'Enter a valid refund amount with up to two decimals.'));
+      setError(t(
+        'admin.commerce.payments.refunds.create.form.amountMalformed',
+        'Enter a valid refund amount with at most {{decimals}} decimal places.',
+        { decimals: exponent },
+      ));
       return;
     }
     if (minor !== null && minor === '0') {
@@ -259,7 +274,15 @@ export function RefundCreateDialog({ initialRecord, saving, onClose, onSubmit }:
             <select
               className="mt-1.5 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-lobster-500 disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/10 dark:bg-[#202020] dark:text-white"
               disabled={saving}
-              onChange={(event) => set('paymentIntentId', event.target.value)}
+              onChange={(event) => {
+                const nextId = event.target.value;
+                const next = intents.find((intent) => String(intent.id ?? '') === nextId);
+                setValues((prev) => ({
+                  ...prev,
+                  paymentIntentId: nextId,
+                  currencyCode: next ? String(next.currencyCode ?? '') : '',
+                }));
+              }}
               value={values.paymentIntentId}
             >
               <option value="">{t('admin.commerce.payments.refunds.create.form.paymentIntentEmpty', 'Select a succeeded payment intent')}</option>
@@ -276,16 +299,23 @@ export function RefundCreateDialog({ initialRecord, saving, onClose, onSubmit }:
         <div className="md:col-span-2">
           <FieldLabel label={t('admin.commerce.payments.refunds.create.form.originalAmount', 'Original payment amount')}>
             <div className="mt-1.5 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-200">
-              <span className="font-mono text-xs">{formatRefundAmount(availableAmountMinor, availableCurrency)} {availableCurrency}</span>
+              <span className="font-mono text-xs">{formatRefundAmount(availableAmountMinor, availableCurrency)}</span>
             </div>
           </FieldLabel>
         </div>
       ) : null}
       <TextField
-        description={t('admin.commerce.payments.refunds.create.form.amountHint', 'Leave empty to refund the full payment amount.')}
+        description={t(
+          'admin.commerce.payments.refunds.create.form.amountHint',
+          'Leave empty to refund the full payment amount.',
+        )}
         inputMode="decimal"
-        label={t('admin.commerce.payments.refunds.create.form.amount', 'Refund amount (yuan)')}
-        placeholder="12.50"
+        label={t(
+          'admin.commerce.payments.refunds.create.form.amount',
+          'Refund amount ({{currencyCode}})',
+          { currencyCode: availableCurrency || 'CNY' },
+        )}
+        placeholder={availableCurrency === 'JPY' ? '100' : '12.50'}
         value={values.amount}
         onChange={(value) => set('amount', value)}
       />
@@ -359,7 +389,7 @@ export function RefundRetryDialog({ record, saving, onClose, onSubmit }: RefundR
         </div>
         <div className="flex items-start justify-between gap-4 py-1">
           <span>{t('admin.col.amount', 'Amount')}</span>
-          <span className="font-mono text-xs">{formatRefundAmount(record.amount, String(record.currencyCode ?? ''))} {String(record.currencyCode ?? '')}</span>
+          <span className="font-mono text-xs">{formatRefundAmount(record.amount, String(record.currencyCode ?? ''))}</span>
         </div>
         <div className="flex items-start justify-between gap-4 py-1">
           <span>{t('admin.col.status', 'Status')}</span>

@@ -470,6 +470,35 @@ export const adminDomainCenterMessages: I18nMessageBundle = {
     'admin.domainCenter.certificates.renewalDialog.failed':
       'The renewal failed. Check the renewal history for the reason before trying again.',
     'admin.domainCenter.certificates.actions.edit': 'Edit renewal settings',
+    'admin.domainCenter.certificates.actions.revoke': 'Revoke at the authority',
+    'admin.domainCenter.certificates.revoke.title': 'Revoke this certificate?',
+    'admin.domainCenter.certificates.revoke.description':
+      'The authority is asked first. If it refuses, nothing changes and the certificate keeps serving. Once revoked, the name is withdrawn from the edge and the record stays for audit.',
+    'admin.domainCenter.certificates.revoke.reason.label':
+      'Reason recorded at the authority',
+    'admin.domainCenter.certificates.revoke.reason.keyCompromise': 'Key compromise',
+    'admin.domainCenter.certificates.revoke.reason.affiliationChanged':
+      'Affiliation changed',
+    'admin.domainCenter.certificates.revoke.reason.superseded': 'Superseded',
+    'admin.domainCenter.certificates.revoke.reason.cessation':
+      'Cessation of operation',
+    'admin.domainCenter.certificates.revoke.reason.privilegeWithdrawn':
+      'Privilege withdrawn',
+    'admin.domainCenter.certificates.revoke.submit': 'Revoke',
+    'admin.domainCenter.certificates.revoke.submitting': 'Revoking…',
+    'admin.domainCenter.certificates.revoke.errors.failed':
+      'The authority refused the revocation; the certificate is still in service',
+    'admin.domainCenter.certificates.revoke.errors.unsupported':
+      'This API version cannot revoke certificates. Update the control plane first.',
+    'admin.domainCenter.certificates.revoked.title': 'Revoked certificates',
+    'admin.domainCenter.certificates.revoked.count': '{{count}} record(s)',
+    'admin.domainCenter.certificates.revoked.empty':
+      'No certificate has been revoked on this tenant.',
+    'admin.domainCenter.certificates.revoked.timeUnknown': 'time not recorded',
+    'admin.domainCenter.certificates.revoked.errors.load':
+      'Revoked certificates could not be read',
+    'admin.domainCenter.certificates.revoked.errors.unsupported':
+      'This API version cannot list revoked certificates. Update the control plane first.',
     'admin.domainCenter.certificates.edit.title': 'Edit {{name}}',
     'admin.domainCenter.certificates.edit.description':
       'These settings change how the certificate is renewed. They take effect from the next renewal; the current version stays valid until then.',
@@ -491,6 +520,53 @@ export const adminDomainCenterMessages: I18nMessageBundle = {
       'Certificate resolution could not be changed',
     'admin.domainCenter.certificates.activation.unsupported':
       'This API version cannot switch certificate resolution. Update the control plane first.',
+    'admin.domainCenter.acmeAccounts.title': 'Certificate authority account',
+    'admin.domainCenter.acmeAccounts.description':
+      'Shared by every certificate and every user of this tenant: one active account per authority is what opens certificate orders. Creating a certificate before this exists fails with “no certificate authority account”.',
+    'admin.domainCenter.acmeAccounts.refresh': 'Refresh',
+    'admin.domainCenter.acmeAccounts.add': 'Add account',
+    'admin.domainCenter.acmeAccounts.loading': 'Loading accounts…',
+    'admin.domainCenter.acmeAccounts.missing':
+      'No certificate authority account yet. Certificates cannot be issued until one is added.',
+    'admin.domainCenter.acmeAccounts.inactive':
+      'Every account on this tenant is inactive, so no order can be opened. Add an active account.',
+    'admin.domainCenter.acmeAccounts.created':
+      'Account for {{profile}} is now in effect. Certificates can be issued from now on.',
+    'admin.domainCenter.acmeAccounts.profile.production': "Let's Encrypt",
+    'admin.domainCenter.acmeAccounts.profile.staging': "Let's Encrypt staging",
+    'admin.domainCenter.acmeAccounts.status.active': 'Active',
+    'admin.domainCenter.acmeAccounts.status.disabled': 'Disabled',
+    'admin.domainCenter.acmeAccounts.status.invalid': 'Invalid',
+    'admin.domainCenter.acmeAccounts.errors.load':
+      'Certificate authority accounts could not be read',
+    'admin.domainCenter.acmeAccounts.errors.create': 'The account could not be registered',
+    'admin.domainCenter.acmeAccounts.errors.update': 'The account could not be updated',
+    'admin.domainCenter.acmeAccounts.retire': 'Retire',
+    'admin.domainCenter.acmeAccounts.reactivate': 'Activate',
+    'admin.domainCenter.acmeAccounts.retired':
+      'The account is retired. Certificates bound to it will fail to renew until it is re-activated or they are re-issued.',
+    'admin.domainCenter.acmeAccounts.reactivated':
+      'The account is active again. Certificates can be issued under it.',
+    'admin.domainCenter.acmeAccounts.errors.unsupported':
+      'This API version cannot manage certificate authority accounts. Update the control plane first.',
+    'admin.domainCenter.acmeAccounts.environment.default':
+      'Deployment default authority: {{directory}}',
+    'admin.domainCenter.acmeAccounts.environment.noEngine':
+      'This deployment does not issue certificates itself.',
+    'admin.domainCenter.acmeAccounts.environment.notPersisted':
+      'Account credentials are not persisted: every restart registers a new account with the authority.',
+    'admin.domainCenter.acmeAccounts.dialog.title': 'Add certificate authority account',
+    'admin.domainCenter.acmeAccounts.dialog.description':
+      'This authorizes the tenant to request certificates from one authority. It is shared by every user and every certificate of the tenant.',
+    'admin.domainCenter.acmeAccounts.dialog.profile': 'Authority',
+    'admin.domainCenter.acmeAccounts.dialog.contact': 'Contact email',
+    'admin.domainCenter.acmeAccounts.dialog.contactHint':
+      'The authority sends expiry notices here.',
+    'admin.domainCenter.acmeAccounts.dialog.directory': 'Directory',
+    'admin.domainCenter.acmeAccounts.dialog.alreadyActive':
+      'This tenant already has an active account for this authority. One active account per authority keeps the effective one unambiguous — retire the current one before adding another.',
+    'admin.domainCenter.acmeAccounts.dialog.saving': 'Registering…',
+    'admin.domainCenter.acmeAccounts.dialog.submit': 'Register account',
     'admin.domainCenter.certificates.submitting': 'Requesting...',
     'admin.domainCenter.certificates.loadingHostnames': 'Loading hostnames...',
     'admin.domainCenter.certificates.hostnamesError': 'Hostnames could not be loaded',
@@ -1282,6 +1358,29 @@ export const adminDomainCenterMessages: I18nMessageBundle = {
     'admin.domainCenter.certificates.renewalDialog.failed':
       '续期失败。请先查看续期历史了解原因，再重试。',
     'admin.domainCenter.certificates.actions.edit': '编辑续期设置',
+    'admin.domainCenter.certificates.actions.revoke': '在颁发机构吊销',
+    'admin.domainCenter.certificates.revoke.title': '确认吊销该证书？',
+    'admin.domainCenter.certificates.revoke.description':
+      '先请求颁发机构。若被拒绝，不会发生任何变更，证书继续服务。吊销成功后域名从边缘撤下，记录保留用于审计。',
+    'admin.domainCenter.certificates.revoke.reason.label': '颁发机构记录的原因',
+    'admin.domainCenter.certificates.revoke.reason.keyCompromise': '密钥泄露',
+    'admin.domainCenter.certificates.revoke.reason.affiliationChanged': '归属变更',
+    'admin.domainCenter.certificates.revoke.reason.superseded': '已被替代',
+    'admin.domainCenter.certificates.revoke.reason.cessation': '停止运营',
+    'admin.domainCenter.certificates.revoke.reason.privilegeWithdrawn': '权限撤回',
+    'admin.domainCenter.certificates.revoke.submit': '吊销',
+    'admin.domainCenter.certificates.revoke.submitting': '正在吊销…',
+    'admin.domainCenter.certificates.revoke.errors.failed':
+      '颁发机构拒绝了吊销，证书仍在服务中',
+    'admin.domainCenter.certificates.revoke.errors.unsupported':
+      '当前 API 版本不支持吊销证书，请先升级控制面。',
+    'admin.domainCenter.certificates.revoked.title': '已吊销证书',
+    'admin.domainCenter.certificates.revoked.count': '{{count}} 条记录',
+    'admin.domainCenter.certificates.revoked.empty': '该租户尚无被吊销的证书。',
+    'admin.domainCenter.certificates.revoked.timeUnknown': '未记录时间',
+    'admin.domainCenter.certificates.revoked.errors.load': '已吊销证书读取失败',
+    'admin.domainCenter.certificates.revoked.errors.unsupported':
+      '当前 API 版本不支持列出已吊销证书，请先升级控制面。',
     'admin.domainCenter.certificates.edit.title': '编辑 {{name}}',
     'admin.domainCenter.certificates.edit.description':
       '这些设置决定证书如何续期，从下一次续期开始生效；当前版本在此之前一直有效。',
@@ -1302,6 +1401,50 @@ export const adminDomainCenterMessages: I18nMessageBundle = {
     'admin.domainCenter.certificates.activation.error': '证书解析开关修改失败',
     'admin.domainCenter.certificates.activation.unsupported':
       '当前 API 版本不支持切换证书解析，请先升级控制面。',
+    'admin.domainCenter.acmeAccounts.title': '证书颁发机构账号',
+    'admin.domainCenter.acmeAccounts.description':
+      '该租户的所有证书与所有用户共用：每个颁发机构有一个活动账号，才能开出证书订单。未添加就申请证书，会以“没有证书颁发机构账号”失败。',
+    'admin.domainCenter.acmeAccounts.refresh': '刷新',
+    'admin.domainCenter.acmeAccounts.add': '添加账号',
+    'admin.domainCenter.acmeAccounts.loading': '正在加载账号…',
+    'admin.domainCenter.acmeAccounts.missing':
+      '还没有证书颁发机构账号。在添加之前无法签发证书。',
+    'admin.domainCenter.acmeAccounts.inactive':
+      '该租户的所有账号均已停用，无法开出订单。请添加一个活动账号。',
+    'admin.domainCenter.acmeAccounts.created':
+      '{{profile}} 账号已生效，现在可以签发证书。',
+    'admin.domainCenter.acmeAccounts.profile.production': 'Let’s Encrypt',
+    'admin.domainCenter.acmeAccounts.profile.staging': 'Let’s Encrypt 测试环境',
+    'admin.domainCenter.acmeAccounts.status.active': '活动',
+    'admin.domainCenter.acmeAccounts.status.disabled': '已停用',
+    'admin.domainCenter.acmeAccounts.status.invalid': '无效',
+    'admin.domainCenter.acmeAccounts.errors.load': '证书颁发机构账号读取失败',
+    'admin.domainCenter.acmeAccounts.errors.create': '账号登记失败',
+    'admin.domainCenter.acmeAccounts.errors.update': '账号更新失败',
+    'admin.domainCenter.acmeAccounts.retire': '停用',
+    'admin.domainCenter.acmeAccounts.reactivate': '启用',
+    'admin.domainCenter.acmeAccounts.retired':
+      '账号已停用。固定引用它的证书在重新启用或重新签发之前，续期会失败。',
+    'admin.domainCenter.acmeAccounts.reactivated': '账号已重新启用，可以继续签发证书。',
+    'admin.domainCenter.acmeAccounts.errors.unsupported':
+      '当前 API 版本不支持管理证书颁发机构账号，请先升级控制面。',
+    'admin.domainCenter.acmeAccounts.environment.default':
+      '部署默认颁发机构：{{directory}}',
+    'admin.domainCenter.acmeAccounts.environment.noEngine':
+      '该部署未托管证书签发。',
+    'admin.domainCenter.acmeAccounts.environment.notPersisted':
+      '账号凭据未持久化：每次重启都会向颁发机构注册新账号。',
+    'admin.domainCenter.acmeAccounts.dialog.title': '添加证书颁发机构账号',
+    'admin.domainCenter.acmeAccounts.dialog.description':
+      '该操作授权本租户向某个颁发机构申请证书。租户内所有用户与所有证书共用它。',
+    'admin.domainCenter.acmeAccounts.dialog.profile': '颁发机构',
+    'admin.domainCenter.acmeAccounts.dialog.contact': '联系邮箱',
+    'admin.domainCenter.acmeAccounts.dialog.contactHint': '颁发机构会把到期提醒发到这里。',
+    'admin.domainCenter.acmeAccounts.dialog.directory': 'Directory',
+    'admin.domainCenter.acmeAccounts.dialog.alreadyActive':
+      '该租户已有此颁发机构的活动账号。每个颁发机构只保留一个活动账号，才能确定实际生效的是哪一个——请先停用现有账号再添加。',
+    'admin.domainCenter.acmeAccounts.dialog.saving': '正在登记…',
+    'admin.domainCenter.acmeAccounts.dialog.submit': '登记账号',
     'admin.domainCenter.certificates.submitting': '正在申请...',
     'admin.domainCenter.certificates.loadingHostnames': '正在加载主机名...',
     'admin.domainCenter.certificates.hostnamesError': '主机名加载失败',

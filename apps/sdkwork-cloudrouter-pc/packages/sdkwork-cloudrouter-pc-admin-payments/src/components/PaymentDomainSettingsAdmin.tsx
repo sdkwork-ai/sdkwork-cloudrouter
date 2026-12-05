@@ -225,6 +225,9 @@ export function PaymentDomainSettingsAdmin() {
   const [callbackSaving, setCallbackSaving] = useState(false);
   const [callbackError, setCallbackError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<NotifyDomain | null>(null);
+  /** Row whose PATCH is in flight; blocks concurrent edits of the same row. */
+  const [patchingDomainId, setPatchingDomainId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     const sync = () => setPermissionScope(readPortalPermissionScope());
@@ -243,6 +246,12 @@ export function PaymentDomainSettingsAdmin() {
       setSetting(nextSetting);
       setH5Form(h5FormFromSetting(nextSetting));
       setNotifyDomains(page.items);
+      // Adding another default silently demotes the current one, so only
+      // pre-check "set as default" when the scope has no default yet.
+      setCallbackForm((current) => ({
+        ...current,
+        isDefault: !page.items.some((domain) => domain.isDefault),
+      }));
     } catch (error) {
       setLoadError(resolveProblemMessage(
         error,
@@ -367,8 +376,23 @@ export function PaymentDomainSettingsAdmin() {
   };
 
   const patchNotifyDomain = async (domain: NotifyDomain, patch: { isDefault?: boolean; status?: SettingStatus }) => {
+    if (patchingDomainId) {
+      return;
+    }
+    setPatchingDomainId(domain.id);
     try {
-      const updated = await backendPaymentNotifyDomainUpdate(domain.id, patch);
+      // The backend PATCH is a full-row upsert (every field falls back to a
+      // default when omitted), so a half body such as `{ isDefault: true }`
+      // would blank the hostname and be rejected. Send the whole row and apply
+      // only the requested change on top of it.
+      const updated = await backendPaymentNotifyDomainUpdate(domain.id, {
+        protocol: domain.protocol,
+        hostname: domain.hostname,
+        port: domain.port ?? null,
+        isDefault: patch.isDefault ?? domain.isDefault,
+        status: patch.status ?? domain.status,
+        sortOrder: domain.sortOrder ?? 0,
+      });
       setNotifyDomains((current) => current.map((item) => {
         if (item.id === updated.id) {
           return updated;
@@ -388,10 +412,16 @@ export function PaymentDomainSettingsAdmin() {
           t('admin.commerce.payments.domainSettings.callback.updateError', 'Callback domain could not be updated.'),
         ),
       });
+    } finally {
+      setPatchingDomainId(null);
     }
   };
 
   const deleteNotifyDomain = async (domain: NotifyDomain) => {
+    if (deleting) {
+      return;
+    }
+    setDeleting(true);
     try {
       await backendPaymentNotifyDomainDelete(domain.id);
       setNotifyDomains((current) => current.filter((item) => item.id !== domain.id));
@@ -409,6 +439,7 @@ export function PaymentDomainSettingsAdmin() {
         ),
       });
     } finally {
+      setDeleting(false);
       setPendingDelete(null);
     }
   };
@@ -544,11 +575,12 @@ export function PaymentDomainSettingsAdmin() {
             {h5Saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
             {t('admin.commerce.payments.domainSettings.h5.save', 'Save domain settings')}
           </button>
-          <button
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/5"
-            onClick={fillFromCurrentHost}
-            type="button"
-          >
+            <button
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/5"
+              disabled={!canUpdate}
+              onClick={fillFromCurrentHost}
+              type="button"
+            >
             <Globe2 className="h-4 w-4" />
             {t('admin.commerce.payments.domainSettings.useCurrentHost', 'Use current host')}
           </button>
@@ -601,7 +633,7 @@ export function PaymentDomainSettingsAdmin() {
                   {!domain.isDefault && domain.status === 'active' ? (
                     <button
                       className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-600 hover:bg-slate-50 disabled:opacity-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/5"
-                      disabled={!canUpdate}
+                      disabled={!canUpdate || patchingDomainId === domain.id}
                       onClick={() => void patchNotifyDomain(domain, { isDefault: true })}
                       type="button"
                     >
@@ -612,7 +644,7 @@ export function PaymentDomainSettingsAdmin() {
                   {domain.status === 'active' ? (
                     <button
                       className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-600 hover:bg-slate-50 disabled:opacity-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/5"
-                      disabled={!canUpdate}
+                      disabled={!canUpdate || patchingDomainId === domain.id}
                       onClick={() => void patchNotifyDomain(domain, { status: 'inactive' })}
                       type="button"
                     >
@@ -622,7 +654,7 @@ export function PaymentDomainSettingsAdmin() {
                   ) : (
                     <button
                       className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-600 hover:bg-slate-50 disabled:opacity-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/5"
-                      disabled={!canUpdate}
+                      disabled={!canUpdate || patchingDomainId === domain.id}
                       onClick={() => void patchNotifyDomain(domain, { status: 'active' })}
                       type="button"
                     >
@@ -632,7 +664,7 @@ export function PaymentDomainSettingsAdmin() {
                   )}
                   <button
                     className="inline-flex items-center gap-1 rounded-md border border-red-200 px-2 py-1 text-xs text-red-600 hover:bg-red-50 disabled:opacity-50 dark:border-red-500/30 dark:text-red-300 dark:hover:bg-red-500/10"
-                    disabled={!canUpdate}
+                    disabled={!canUpdate || patchingDomainId === domain.id}
                     onClick={() => setPendingDelete(domain)}
                     type="button"
                   >
@@ -697,7 +729,8 @@ export function PaymentDomainSettingsAdmin() {
               {t('admin.commerce.payments.domainSettings.callback.add', 'Add callback domain')}
             </button>
             <button
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/5"
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/5"
+              disabled={!canUpdate}
               onClick={fillCallbackFromCurrentHost}
               type="button"
             >
@@ -718,7 +751,7 @@ export function PaymentDomainSettingsAdmin() {
           )}
           onClose={() => setPendingDelete(null)}
           onConfirm={() => void deleteNotifyDomain(pendingDelete)}
-          processing={false}
+          processing={deleting}
           title={t('admin.commerce.payments.domainSettings.callback.delete', 'Delete')}
         />
       ) : null}

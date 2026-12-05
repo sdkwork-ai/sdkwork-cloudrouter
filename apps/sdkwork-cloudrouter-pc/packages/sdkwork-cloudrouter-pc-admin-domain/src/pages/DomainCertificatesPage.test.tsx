@@ -74,6 +74,12 @@ vi.mock('../domainService', () => ({
     listCertificateRenewals: vi.fn(),
     renewCertificate: vi.fn(),
     updateCertificate: vi.fn(),
+    listAcmeAccounts: vi.fn(),
+    createAcmeAccount: vi.fn(),
+    updateAcmeAccount: vi.fn(),
+    readAcmeAccountEnvironment: vi.fn(),
+    revokeCertificate: vi.fn(),
+    listRevokedCertificates: vi.fn(),
   },
 }));
 
@@ -115,6 +121,41 @@ beforeEach(() => {
   } as never);
   vi.mocked(domainCenterService.listAllCertificates).mockResolvedValue([]);
   vi.mocked(domainCenterService.listAllHostnames).mockResolvedValue([] as never);
+  vi.mocked(domainCenterService.createCertificate).mockResolvedValue({
+    id: 'certificate-1',
+    certName: 'birdcoder.cn-wildcard',
+    identifiers: ['*.birdcoder.cn'],
+    status: 'PENDING',
+    presentationMode: 'MANUAL',
+    certificateSource: 'MANAGED',
+  } as never);
+  vi.mocked(domainCenterService.listAcmeAccounts).mockResolvedValue({
+    items: [
+      {
+        id: 'account-1',
+        tenantId: '100001',
+        caProfile: 'LETS_ENCRYPT_STAGING',
+        directoryUrl: 'https://acme-staging-v02.api.letsencrypt.org/directory',
+        contactEmail: 'ops@example.com',
+        status: 'ACTIVE',
+        createdAt: '2026-12-05T00:00:00Z',
+        updatedAt: '2026-12-05T00:00:00Z',
+        version: '1',
+      },
+    ],
+    pageInfo: { mode: 'offset', page: 1, pageSize: 20, totalItems: '1', totalPages: 1, hasMore: false },
+  } as never);
+  vi.mocked(domainCenterService.createAcmeAccount).mockResolvedValue({
+    id: 'account-2',
+    tenantId: '100001',
+    caProfile: 'LETS_ENCRYPT_PRODUCTION',
+    directoryUrl: 'https://acme-v02.api.letsencrypt.org/directory',
+    contactEmail: 'ops@example.com',
+    status: 'ACTIVE',
+    createdAt: '2026-12-05T00:00:00Z',
+    updatedAt: '2026-12-05T00:00:00Z',
+    version: '1',
+  } as never);
   vi.mocked(domainCenterService.createCertificate).mockResolvedValue({
     id: 'certificate-1',
     certName: 'birdcoder.cn-wildcard',

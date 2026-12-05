@@ -258,6 +258,13 @@ type PaymentDialogState =
 const PENDING_PAYMENT_STATUSES = new Set(['created', 'pending', 'processing']);
 
 /**
+ * Provider inventory uses `disabled` (not the channel/method `deprecated`) as
+ * its off state; filtering with the wrong enum sends a contract-outside value
+ * and can never match.
+ */
+const PROVIDER_STATUS_OPTIONS = ['active', 'inactive', 'disabled'] as const;
+
+/**
  * Route rules only carry a `channelId`. Enriching each record with the resolved
  * channel keeps the search box honest: an operator who types a channel name
  * expects the rule that targets it, and the table cell reads the same fields.
@@ -388,12 +395,12 @@ function PaymentResourceAdmin({ activeSectionId }: { activeSectionId: PaymentRes
       ),
       icon: <CreditCard className="h-4 w-4" />,
       group: t('admin.commerce.payments.group.providerSetup', 'Provider Setup'),
-      load: (params) => backendPaymentsProvidersListFiltered(params?.filters),
+      load: (params) => backendPaymentsProvidersListFiltered(params),
       filters: [{
         key: 'status',
         label: t('admin.commerce.payments.providers.filter.status', 'Status'),
         placeholder: t('admin.commerce.payments.providers.filter.allStatuses', 'All statuses'),
-        options: STATUS_OPTIONS.map((code) => ({
+        options: PROVIDER_STATUS_OPTIONS.map((code) => ({
           value: code,
           label: t(`admin.commerce.payments.value.status.${code}`, code),
         })),
@@ -441,7 +448,8 @@ function PaymentResourceAdmin({ activeSectionId }: { activeSectionId: PaymentRes
       }, {
         label: t('admin.commerce.payments.methods.testPayment.action', 'One-cent test'),
         icon: <QrCode className="h-3.5 w-3.5" />,
-        isVisible: (record) => QR_TEST_METHOD_KEYS.has(String(record.methodKey ?? ''))
+        isVisible: (record) => capabilities.canCreateTestPayment
+          && QR_TEST_METHOD_KEYS.has(String(record.methodKey ?? ''))
           && String(record.status ?? '') === 'active',
         onClick: (record) => setDialog({ kind: 'method-test-payment', record }),
       }],
@@ -456,7 +464,8 @@ function PaymentResourceAdmin({ activeSectionId }: { activeSectionId: PaymentRes
       description: t('admin.commerce.payments.channels.desc', 'Country, currency, scene, and provider-account routing channels.'),
       icon: <CreditCard className="h-4 w-4" />,
       group: t('admin.commerce.payments.group.providerSetup', 'Provider Setup'),
-      load: (params) => backendPaymentsChannelsListFiltered((params as { filters?: Record<string, string> } | undefined)?.filters),
+      load: (params) => backendPaymentsChannelsListFiltered(params),
+      searchMode: 'server',
       filters: [
         {
           key: 'providerCode',
@@ -604,7 +613,7 @@ function PaymentResourceAdmin({ activeSectionId }: { activeSectionId: PaymentRes
         icon: <Download className="h-4 w-4" />,
         onClick: () => void runRecordExport('paymentRecords', query),
       }],
-      renderSummary: (query) => <PaymentRecordsSummary kind="paymentRecords" query={query} />,
+      renderSummary: (query) => <PaymentRecordsSummary kind="paymentRecords" query={query} refreshKey={refreshKey} />,
       rowActions: [{
         label: t('admin.commerce.payments.intents.detail.open', 'Details'),
         icon: <Eye className="h-3.5 w-3.5" />,
@@ -652,7 +661,8 @@ function PaymentResourceAdmin({ activeSectionId }: { activeSectionId: PaymentRes
       description: t('admin.commerce.payments.attempts.desc', 'Provider request attempts, external trade numbers, and payment result lifecycle.'),
       icon: <Receipt className="h-4 w-4" />,
       group: t('admin.commerce.payments.group.paymentRuntime', 'Payment Runtime'),
-      load: (params) => backendPaymentsAttemptsListFiltered(params?.filters),
+      load: (params) => backendPaymentsAttemptsListFiltered(params),
+      searchMode: 'server',
       filters: [
         {
           key: 'status',
@@ -682,7 +692,8 @@ function PaymentResourceAdmin({ activeSectionId }: { activeSectionId: PaymentRes
       rowActions: [{
         label: t('admin.commerce.payments.sandboxTrigger.action', 'Simulate success callback'),
         icon: <RotateCcw className="h-3.5 w-3.5" />,
-        isVisible: (record) => PENDING_PAYMENT_STATUSES.has(String(record.status ?? '')),
+        isVisible: (record) => capabilities.canTriggerSandbox
+          && PENDING_PAYMENT_STATUSES.has(String(record.status ?? '')),
         onClick: (record) => setDialog({ kind: 'sandbox-trigger-attempt', record }),
       }],
       columns: [
@@ -712,7 +723,8 @@ function PaymentResourceAdmin({ activeSectionId }: { activeSectionId: PaymentRes
       description: t('admin.commerce.payments.webhookEvents.desc', 'Inbound payment webhook events and idempotent processing state.'),
       icon: <ShieldCheck className="h-4 w-4" />,
       group: t('admin.commerce.payments.group.riskReconciliation', 'Risk & Reconciliation'),
-      load: (params) => backendPaymentsWebhookEventsListFiltered(params?.filters),
+      load: (params) => backendPaymentsWebhookEventsListFiltered(params),
+      searchMode: 'server',
       filters: [
         {
           key: 'status',
@@ -742,6 +754,7 @@ function PaymentResourceAdmin({ activeSectionId }: { activeSectionId: PaymentRes
       rowActions: [{
         label: t('admin.commerce.payments.webhookEvents.replay', 'Replay'),
         icon: <RotateCcw className="h-3.5 w-3.5" />,
+        isVisible: () => capabilities.canReplayWebhookEvent,
         onClick: (record) => setDialog({ kind: 'webhook-replay', record }),
       }],
       columns: [
@@ -764,7 +777,8 @@ function PaymentResourceAdmin({ activeSectionId }: { activeSectionId: PaymentRes
       description: t('admin.commerce.payments.reconciliationRuns.desc', 'Payment reconciliation batches, statement imports, and discrepancy tracking.'),
       icon: <BarChart3 className="h-4 w-4" />,
       group: t('admin.commerce.payments.group.riskReconciliation', 'Risk & Reconciliation'),
-      load: (params) => backendPaymentsReconciliationRunsListFiltered(params?.filters),
+      load: (params) => backendPaymentsReconciliationRunsListFiltered(params),
+      searchMode: 'server',
       filters: [
         {
           key: 'status',
@@ -882,7 +896,7 @@ function PaymentResourceAdmin({ activeSectionId }: { activeSectionId: PaymentRes
         icon: <Download className="h-4 w-4" />,
         onClick: () => void runRecordExport('refunds', query),
       }],
-      renderSummary: (query) => <PaymentRecordsSummary kind="refunds" query={query} />,
+      renderSummary: (query) => <PaymentRecordsSummary kind="refunds" query={query} refreshKey={refreshKey} />,
       action: capabilities.canCreateRefund ? {
         label: t('admin.commerce.payments.refunds.create.action', 'Create refund'),
         icon: <Plus className="h-4 w-4" />,
@@ -926,7 +940,7 @@ function PaymentResourceAdmin({ activeSectionId }: { activeSectionId: PaymentRes
       help: sectionHelp(t, 'refunds', 5, 3),
     }),
     ];
-  }, [t, i18n, capabilities, methodOptions, methodById, channelById]);
+  }, [t, i18n, capabilities, methodOptions, methodById, channelById, refreshKey]);
 
   async function submitMethodForm(values: PaymentMethodFormValues, state: Extract<PaymentDialogState, { kind: 'method-create' } | { kind: 'method-edit' }>) {
     if (state.kind === 'method-create') {
@@ -1090,10 +1104,14 @@ function PaymentResourceAdmin({ activeSectionId }: { activeSectionId: PaymentRes
   return (
     <div className="flex h-full min-h-0 w-full flex-col gap-3 overflow-hidden" data-admin-payments-layout>
       {message ? (
-        <div className={message.kind === 'success'
+        <div className={(message.kind === 'success'
           ? 'flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200'
-          : 'flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200'}
-          role="status"
+          : 'flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200')
+          // A failed dialog action must still be readable: dialogs render above
+          // the page, so lift the failure banner above the overlay instead of
+          // leaving the operator with a dialog that appears to do nothing.
+          + (dialog ? ' fixed left-1/2 top-4 z-[70] w-[min(30rem,calc(100vw-2rem))] -translate-x-1/2 shadow-lg' : '')}
+          role={message.kind === 'error' ? 'alert' : 'status'}
         >
           {message.kind === 'success' ? <CheckCircle2 className="h-4 w-4" /> : <Activity className="h-4 w-4" />}
           <span>{message.text}</span>
@@ -1180,6 +1198,7 @@ function PaymentResourceAdmin({ activeSectionId }: { activeSectionId: PaymentRes
       ) : null}
       {dialog?.kind === 'method-test-payment' ? (
         <PaymentTestDialog
+          canTriggerSandbox={capabilities.canTriggerSandbox}
           onClose={() => setDialog(null)}
           record={dialog.record}
         />
@@ -1363,11 +1382,15 @@ type PaymentMaintenanceCapabilities = {
   canCreateRouteRule: boolean;
   canUpdateRouteRule: boolean;
   canDeleteRouteRule: boolean;
-  canCreateRefund: boolean;
-  canRetryRefund: boolean;
-  canCreateReconciliationRun: boolean;
-  canTriggerSandbox: boolean;
-  canTestWebhookSignature: boolean;
+    canCreateRefund: boolean;
+    canRetryRefund: boolean;
+    canCreateReconciliationRun: boolean;
+    /** `commerce.payments.dev.test_payments` — one-cent test entry point. */
+    canCreateTestPayment: boolean;
+    /** `commerce.payments.webhook_events.replay` — webhook replay action. */
+    canReplayWebhookEvent: boolean;
+    canTriggerSandbox: boolean;
+    canTestWebhookSignature: boolean;
 };
 
 function usePaymentProviderAdminCapabilities(): PaymentProviderAdminCapabilities & PaymentMaintenanceCapabilities {
@@ -1463,6 +1486,14 @@ function usePaymentProviderAdminCapabilities(): PaymentProviderAdminCapabilities
       'commerce.payments.reconciliation_runs.create',
       permissionScope,
     ),
+    canCreateTestPayment: hasPortalPermission(
+      'commerce.payments.dev.test_payments',
+      permissionScope,
+    ),
+    canReplayWebhookEvent: hasPortalPermission(
+      'commerce.payments.webhook_events.replay',
+      permissionScope,
+    ),
     canTriggerSandbox: hasPortalPermission(
       'commerce.payments.dev.sandbox_trigger',
       permissionScope,
@@ -1496,6 +1527,8 @@ function usePaymentMaintenanceCapabilities(): PaymentMaintenanceCapabilities {
     canCreateRefund: hasPortalPermission('commerce.payments.refunds.create', permissionScope),
     canRetryRefund: hasPortalPermission('commerce.payments.refunds.retry', permissionScope),
     canCreateReconciliationRun: hasPortalPermission('commerce.payments.reconciliation_runs.create', permissionScope),
+    canCreateTestPayment: hasPortalPermission('commerce.payments.dev.test_payments', permissionScope),
+    canReplayWebhookEvent: hasPortalPermission('commerce.payments.webhook_events.replay', permissionScope),
     canTriggerSandbox: hasPortalPermission('commerce.payments.dev.sandbox_trigger', permissionScope),
     canTestWebhookSignature: hasPortalPermission('commerce.payments.dev.webhook_signature_test', permissionScope),
   }), [permissionScope]);
@@ -1559,10 +1592,12 @@ function exportResultMessage(
 ): { kind: 'error' | 'success'; text: string } {
   return truncated
     ? {
-      kind: 'error',
+      // The file was downloaded; only the remaining rows were capped, so a red
+      // "failed" banner would be wrong.
+      kind: 'success',
       text: t(
         'admin.commerce.payments.export.limit',
-        'Export is capped at {{limit}} rows. Narrow the filters and export again.',
+        'Downloaded the first {{limit}} rows (export cap). Narrow the filters to export the rest.',
         { limit: PAYMENT_RECORD_EXPORT_LIMIT },
       ),
     }
@@ -1589,4 +1624,3 @@ function sectionHelp(t: PaymentTranslate, prefix: string, stepCount: number, not
     notes: Array.from({ length: noteCount }, (_, index) => t(`admin.commerce.payments.help.${prefix}.note${index + 1}`)),
   };
 }
-

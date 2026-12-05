@@ -34,6 +34,9 @@ const ZERO_DECIMAL_CURRENCIES = new Set([
 /** Currencies with three decimal digits per major unit. */
 const THREE_DECIMAL_CURRENCIES = new Set(['BHD', 'IQD', 'JOD', 'KWD', 'LYD', 'OMR', 'TND']);
 
+/** ISO 4217 currencies with four decimal digits per major unit. */
+const FOUR_DECIMAL_CURRENCIES = new Set(['CLF', 'UYW']);
+
 /** Minor-unit exponent (decimal digits) of an ISO 4217 currency code. */
 export function currencyMinorUnitExponent(currencyCode: unknown): number {
   const code = typeof currencyCode === 'string' ? currencyCode.trim().toUpperCase() : '';
@@ -45,6 +48,9 @@ export function currencyMinorUnitExponent(currencyCode: unknown): number {
   }
   if (THREE_DECIMAL_CURRENCIES.has(code)) {
     return 3;
+  }
+  if (FOUR_DECIMAL_CURRENCIES.has(code)) {
+    return 4;
   }
   return 2;
 }
