@@ -115,3 +115,20 @@ export function formatPaymentAmount(
   });
   return formatted ?? `${major} ${currency}`;
 }
+
+/**
+ * Machine-readable amount for CSV export: the exact major-unit decimal string
+ * (`12.50`), without a currency symbol, group separators, or locale-specific
+ * decimal comma. The export already carries a Currency column, so a finance
+ * tool can import the number directly.
+ */
+export function formatPaymentAmountDecimal(value: unknown, currencyCode: unknown): string {
+  const raw = value === null || value === undefined ? '' : String(value).trim();
+  if (!raw) {
+    return '';
+  }
+  if (!/^-?\d+$/.test(raw)) {
+    return raw;
+  }
+  return minorUnitsToDecimalString(raw, currencyMinorUnitExponent(currencyCode)) ?? raw;
+}

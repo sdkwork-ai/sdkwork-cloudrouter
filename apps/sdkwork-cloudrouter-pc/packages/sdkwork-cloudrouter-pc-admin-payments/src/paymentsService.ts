@@ -68,17 +68,19 @@ export type PaymentListLoadParams = {
   filters?: Record<string, string>;
 };
 
-function toListPage(params?: PaymentListLoadParams) {
+/** Paging fields forwarded to a list API (exported for regression tests). */
+export function toPaymentListPaging(params?: PaymentListLoadParams) {
   return {
     ...(params?.page ? { page: params.page } : {}),
     ...(params?.pageSize ? { pageSize: params.pageSize } : {}),
   };
 }
 
-function toListQuery(params?: PaymentListLoadParams) {
+/** Paging + committed server search forwarded to a list API. */
+export function toPaymentListQuery(params?: PaymentListLoadParams) {
   const q = params?.search?.trim();
   return {
-    ...toListPage(params),
+    ...toPaymentListPaging(params),
     ...(q ? { q } : {}),
   };
 }
@@ -136,7 +138,7 @@ export async function backendPaymentsProvidersList(params?: Parameters<CloudBack
 export async function backendPaymentsProvidersListFiltered(params?: PaymentListLoadParams) {
   const status = params?.filters?.status;
   return getCloudRouterBackendSdkClient().payments.providers.list({
-    ...toListPage(params),
+    ...toPaymentListPaging(params),
     status: status ? (status as 'active' | 'inactive' | 'disabled') : undefined,
   });
 }
@@ -169,7 +171,7 @@ export async function backendPaymentsChannelsListFiltered(params?: PaymentListLo
     return value ? String(value) : undefined;
   };
   return getSdkworkPaymentBackendSdkClient().payments.channels.list({
-    ...toListQuery(params),
+    ...toPaymentListQuery(params),
     providerCode: active('providerCode'),
     methodId: active('methodId'),
     sceneCode: active('sceneCode') as 'app' | 'web' | 'mini_program' | 'api' | undefined,
@@ -241,7 +243,7 @@ export async function backendPaymentsAttemptsListFiltered(params?: PaymentListLo
     return current ? current : undefined;
   };
   return getSdkworkPaymentBackendSdkClient().payments.attempts.list({
-    ...toListQuery(params),
+    ...toPaymentListQuery(params),
     status: value('status') as NonNullable<PaymentAttemptListQuery>['status'],
     providerCode: value('providerCode'),
     paymentIntentId: value('paymentIntentId'),
@@ -260,7 +262,7 @@ export async function backendPaymentsWebhookEventsListFiltered(params?: PaymentL
     return current ? current : undefined;
   };
   return getSdkworkPaymentBackendSdkClient().payments.webhookEvents.list({
-    ...toListQuery(params),
+    ...toPaymentListQuery(params),
     status: value('status') as NonNullable<WebhookEventListQuery>['status'],
     providerCode: value('providerCode'),
     eventType: value('eventType'),
@@ -285,7 +287,7 @@ export async function backendPaymentsReconciliationRunsListFiltered(params?: Pay
     return current ? current : undefined;
   };
   return getSdkworkPaymentBackendSdkClient().payments.reconciliationRuns.list({
-    ...toListQuery(params),
+    ...toPaymentListQuery(params),
     status: value('status') as NonNullable<ReconciliationRunListQuery>['status'],
     providerCode: value('providerCode'),
     providerAccountId: value('providerAccountId'),

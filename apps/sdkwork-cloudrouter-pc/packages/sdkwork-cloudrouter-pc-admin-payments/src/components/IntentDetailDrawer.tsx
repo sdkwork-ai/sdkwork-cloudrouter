@@ -26,6 +26,7 @@ import { formatPaymentDateTime, formatPaymentEnumValue } from '../paymentFormat'
 import { formatPaymentAmount } from '../paymentMoney';
 import { DetailRow } from './DetailRow';
 import { PaymentStatusPill } from './PaymentStatusPill';
+import { useModalDialogA11y } from './useModalDialogA11y';
 
 interface IntentDetailDrawerProps {
   intentId: string | null;
@@ -48,6 +49,8 @@ export function IntentDetailDrawer({ intentId, onClose }: IntentDetailDrawerProp
   const [intent, setIntent] = useState<PaymentIntent | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [related, setRelated] = useState<RelatedState>(EMPTY_RELATED);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useModalDialogA11y(dialogRef, onClose, Boolean(intentId));
   // Keep the loader independent of the translator identity: a language switch
   // must not refetch the intent (and flash back to loading) while it is open.
   const tRef = useRef(t);
@@ -127,7 +130,9 @@ export function IntentDetailDrawer({ intentId, onClose }: IntentDetailDrawerProp
         aria-labelledby="payment-intent-detail-title"
         aria-modal="true"
         className="flex h-full w-full max-w-xl flex-col overflow-hidden bg-white shadow-2xl dark:bg-[#181818]"
+        ref={dialogRef}
         role="dialog"
+        tabIndex={-1}
       >
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-white/10">
           <div className="min-w-0">

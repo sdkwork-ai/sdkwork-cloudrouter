@@ -14,6 +14,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import {
+  AdminResourceHelpButton,
   copyTextToClipboard,
   resolveProblemMessage,
 } from '@sdkwork/cloudroutes-pc-commons';
@@ -35,6 +36,8 @@ import {
   backendPaymentNotifyDomainUpdate,
 } from '../paymentsService';
 import { resolvePublicApiHostname } from '../services/payment-domain-defaults';
+import { buildNotifyDomainUpdateRequest } from '../services/paymentDomainPatch';
+import { sectionHelp } from '../paymentHelp';
 import {
   FormError,
   PaymentConfirmDialog,
@@ -404,18 +407,10 @@ export function PaymentDomainSettingsAdmin() {
     }
     setPatchingDomainId(domain.id);
     try {
-      // The backend PATCH is a full-row upsert (every field falls back to a
-      // default when omitted), so a half body such as `{ isDefault: true }`
-      // would blank the hostname and be rejected. Send the whole row and apply
-      // only the requested change on top of it.
-      const updated = await backendPaymentNotifyDomainUpdate(domain.id, {
-        protocol: domain.protocol,
-        hostname: domain.hostname,
-        port: domain.port ?? null,
-        isDefault: patch.isDefault ?? domain.isDefault,
-        status: patch.status ?? domain.status,
-        sortOrder: domain.sortOrder ?? 0,
-      });
+      const updated = await backendPaymentNotifyDomainUpdate(
+        domain.id,
+        buildNotifyDomainUpdateRequest(domain, patch),
+      );
       setNotifyDomains((current) => current.map((item) => {
         if (item.id === updated.id) {
           return updated;
@@ -485,11 +480,19 @@ export function PaymentDomainSettingsAdmin() {
   return (
     <div className="flex h-full min-h-0 w-full flex-col gap-4 overflow-auto p-1" data-admin-payment-domain-settings>
       <header className="flex flex-col gap-1">
-        <div className="flex items-center gap-2">
-          <Globe2 className="h-5 w-5 text-lobster-500" />
-          <h1 className="text-lg font-semibold text-slate-900 dark:text-white">
-            {t('admin.commerce.payments.domainSettings.title', 'Domain Settings')}
-          </h1>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Globe2 className="h-5 w-5 text-lobster-500" />
+            <h1 className="text-lg font-semibold text-slate-900 dark:text-white">
+              {t('admin.commerce.payments.domainSettings.title', 'Domain Settings')}
+            </h1>
+          </div>
+          <AdminResourceHelpButton
+            closeLabel={t('admin.commerce.payments.help.close', 'Close')}
+            content={sectionHelp(t, 'domainSettings', 4, 3)}
+            label={t('admin.commerce.payments.help.label', 'How to use')}
+            notesLabel={t('admin.commerce.payments.help.notes', 'Notes')}
+          />
         </div>
         <p className="text-sm text-slate-500 dark:text-slate-400">
           {t('admin.commerce.payments.domainSettings.desc', 'Configure the H5 payment domain used to build cashier links / QR codes and the callback (notify) domains PSPs call back on.')}
@@ -501,7 +504,7 @@ export function PaymentDomainSettingsAdmin() {
           className={message.kind === 'success'
             ? 'flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200'
             : 'flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200'}
-          role="status"
+          role={message.kind === 'error' ? 'alert' : 'status'}
         >
           {message.kind === 'success' ? <CheckCircle2 className="h-4 w-4" /> : <Activity className="h-4 w-4" />}
           <span>{message.text}</span>

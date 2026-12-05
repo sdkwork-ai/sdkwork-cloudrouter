@@ -63,3 +63,15 @@ export function formatPaymentDateTime(value: unknown): string {
     hour: '2-digit', minute: '2-digit',
   });
 }
+
+/**
+ * RFC 3339 timestamp for CSV export. Machine-readable and timezone-exact,
+ * unlike the locale-formatted display value.
+ */
+export function formatPaymentDateTimeRfc3339(value: unknown): string {
+  if (typeof value !== 'string' || !value) {
+    return value === null || value === undefined ? '' : String(value);
+  }
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toISOString();
+}

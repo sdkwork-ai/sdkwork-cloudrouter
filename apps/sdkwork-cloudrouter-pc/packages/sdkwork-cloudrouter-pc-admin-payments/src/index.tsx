@@ -6,7 +6,6 @@ import {
   AdminResourceHelpButton,
   readAdminResourceRecordList,
   resolveProblemMessage,
-  type AdminResourceHelpContent,
   type AdminResourceListQuery,
   type AdminResourceLoadParams,
   type AdminResourceRecord,
@@ -65,10 +64,11 @@ import {
 import {
   formatLocalizedName,
   formatPaymentDateTime as formatDateTime,
+  formatPaymentDateTimeRfc3339,
   formatPaymentEnumValue,
   type PaymentTranslate,
 } from './paymentFormat';
-import { formatPaymentAmount } from './paymentMoney';
+import { formatPaymentAmount, formatPaymentAmountDecimal } from './paymentMoney';
 import {
   buildPaymentRecordListQuery,
   buildRefundListQuery,
@@ -132,6 +132,7 @@ import { PaymentRecordsSummary } from './components/PaymentRecordsSummary';
 import { PaymentTestDialog } from './components/PaymentTestDialog';
 import { PaymentDomainSettingsAdmin } from './components/PaymentDomainSettingsAdmin';
 import { CashierTokenSettingsAdmin } from './CashierTokenSettingsAdmin';
+import { sectionHelp } from './paymentHelp';
 
 type PaymentsAdminTab =
   | 'providers'
@@ -997,8 +998,10 @@ function PaymentResourceAdmin({ activeSectionId }: { activeSectionId: PaymentRes
   const exportingRef = useRef(false);
 
   const exportFormatting = useMemo<PaymentRecordRowFormatting>(() => ({
-    formatAmount: (value, currencyCode) => formatPaymentAmount(value, currencyCode, i18n.language),
-    formatDateTime: (value) => formatDateTime(value),
+    // CSV must stay machine-readable for finance import: plain decimal major
+    // units and RFC 3339 timestamps, independent of the UI locale.
+    formatAmount: (value, currencyCode) => formatPaymentAmountDecimal(value, currencyCode),
+    formatDateTime: (value) => formatPaymentDateTimeRfc3339(value),
     translateStatus: (value) => formatPaymentEnumValue(t, 'admin.commerce.payments.value.status', value),
     translateReason: (value) => formatPaymentEnumValue(t, 'admin.commerce.payments.value.reasonCode', value),
     translateRequestedBy: (value) => formatPaymentEnumValue(t, 'admin.commerce.payments.value.requestedByType', value),
@@ -1615,14 +1618,5 @@ function formatEnumArrayCell(t: PaymentTranslate, keyPrefix: string): (value: un
       return formatPaymentEnumValue(t, keyPrefix, value);
     }
     return value.map((item) => formatPaymentEnumValue(t, keyPrefix, item)).join(', ');
-  };
-}
-
-function sectionHelp(t: PaymentTranslate, prefix: string, stepCount: number, noteCount: number): AdminResourceHelpContent {
-  return {
-    title: t(`admin.commerce.payments.help.${prefix}.title`),
-    description: t(`admin.commerce.payments.help.${prefix}.desc`),
-    steps: Array.from({ length: stepCount }, (_, index) => t(`admin.commerce.payments.help.${prefix}.step${index + 1}`)),
-    notes: Array.from({ length: noteCount }, (_, index) => t(`admin.commerce.payments.help.${prefix}.note${index + 1}`)),
   };
 }

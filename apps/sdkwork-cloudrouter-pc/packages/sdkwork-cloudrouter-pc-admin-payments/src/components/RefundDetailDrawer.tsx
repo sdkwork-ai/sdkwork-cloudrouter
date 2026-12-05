@@ -16,6 +16,7 @@ import { formatPaymentDateTime, formatPaymentEnumValue } from '../paymentFormat'
 import { formatPaymentAmount } from '../paymentMoney';
 import { DetailRow } from './DetailRow';
 import { PaymentStatusPill } from './PaymentStatusPill';
+import { useModalDialogA11y } from './useModalDialogA11y';
 
 interface RefundDetailDrawerProps {
   refundId: string | null;
@@ -26,6 +27,8 @@ export function RefundDetailDrawer({ refundId, onClose }: RefundDetailDrawerProp
   const { t, i18n } = useTranslation();
   const [refund, setRefund] = useState<Refund | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useModalDialogA11y(dialogRef, onClose, Boolean(refundId));
   // A language switch must not refetch the refund and flash back to loading.
   const tRef = useRef(t);
   tRef.current = t;
@@ -77,7 +80,9 @@ export function RefundDetailDrawer({ refundId, onClose }: RefundDetailDrawerProp
         aria-label={t('admin.commerce.payments.refunds.detail.title', 'Refund details')}
         aria-modal="true"
         className="flex h-full w-full max-w-md flex-col overflow-hidden border-l border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-[#181818]"
+        ref={dialogRef}
         role="dialog"
+        tabIndex={-1}
       >
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-white/10">
           <div className="min-w-0">

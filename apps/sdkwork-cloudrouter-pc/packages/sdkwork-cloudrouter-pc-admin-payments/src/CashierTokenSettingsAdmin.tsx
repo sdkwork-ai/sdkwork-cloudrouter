@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KeyRound } from 'lucide-react';
+import { AdminResourceHelpButton } from '@sdkwork/cloudroutes-pc-commons';
 import {
   hasPortalPermission,
   readPortalPermissionScope,
@@ -8,6 +9,7 @@ import {
 } from '@sdkwork/cloudroutes-pc-commons/runtime';
 
 import { CashierTokenSettingsPanel } from './components/CashierTokenSettingsPanel';
+import { sectionHelp } from './paymentHelp';
 
 /**
  * Payment center → 支付设置 → 收银台密钥 page.
@@ -34,11 +36,19 @@ export function CashierTokenSettingsAdmin() {
   return (
     <div className="flex h-full min-h-0 w-full flex-col gap-4 overflow-auto p-1" data-admin-payment-cashier-token>
       <header className="flex flex-col gap-1">
-        <div className="flex items-center gap-2">
-          <KeyRound className="h-5 w-5 text-lobster-500" />
-          <h1 className="text-lg font-semibold text-slate-900 dark:text-white">
-            {t('admin.commerce.payments.cashierToken.pageTitle', '收银台密钥')}
-          </h1>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <KeyRound className="h-5 w-5 text-lobster-500" />
+            <h1 className="text-lg font-semibold text-slate-900 dark:text-white">
+              {t('admin.commerce.payments.cashierToken.pageTitle', '收银台密钥')}
+            </h1>
+          </div>
+          <AdminResourceHelpButton
+            closeLabel={t('admin.commerce.payments.help.close', 'Close')}
+            content={sectionHelp(t, 'cashierToken', 4, 3)}
+            label={t('admin.commerce.payments.help.label', 'How to use')}
+            notesLabel={t('admin.commerce.payments.help.notes', 'Notes')}
+          />
         </div>
         <p className="text-sm text-slate-500 dark:text-slate-400">
           {t(

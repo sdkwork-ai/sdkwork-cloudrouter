@@ -20,6 +20,7 @@ import {
   backendPaymentsAttemptsList,
 } from '../paymentsService';
 import { formatPaymentAmount, currencyMinorUnitExponent, minorUnitsToDecimalString } from '../paymentMoney';
+import { buildCreateTestPaymentCommand } from '../services/testPaymentCommand';
 
 export interface PaymentTestDialogProps {
   record: AdminResourceRecord;
@@ -145,22 +146,11 @@ export function PaymentTestDialog({ record, onClose, canTriggerSandbox = true }:
     setRefundNotice(null);
     setRemainingSeconds(null);
 
-    // `1` is one minor unit (0.01 in a two-decimal currency). The command takes
-    // an integer minor-unit string; `0.01` is rejected by the backend pattern.
-    void backendPaymentDevTestPayment({
+    void backendPaymentDevTestPayment(buildCreateTestPaymentCommand({
       methodKey,
-      amount: '1',
       currencyCode,
-      ...(Object.keys(payerIdentity).length > 0
-        ? {
-            payerIdentity: {
-              openid: payerIdentity.openid || undefined,
-              clientIp: payerIdentity.client_ip || undefined,
-              buyerId: payerIdentity.buyer_id || undefined,
-            },
-          }
-        : {}),
-    })
+      payerIdentity,
+    }))
       .then((payment) => {
         if (!mounted || createSequenceRef.current !== sequence) {
           return;
