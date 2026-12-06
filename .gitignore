@@ -268,3 +268,12 @@ apps/sdkwork-cloudrouter-pc/shots-storage-center/
 # Local WorkBuddy scratch dir and temp collision backups (never commit)
 .workbuddy-ai/
 *.bak-*
+
+# Previous production build snapshots kept for local rollback comparison
+# (packaged Vite output, tens of MB). Never commit them.
+/.build-prev/
+
+# Sandbox-only Vite wrappers used by local WorkBuddy production builds; the
+# canonical build uses apps/*/vite.config.ts.
+apps/sdkwork-cloudrouter-h5/vite.config.prod-wrapper.mts
+apps/sdkwork-cloudrouter-pc/vite.config.prod-wrapper.mts
