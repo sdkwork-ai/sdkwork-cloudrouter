@@ -424,7 +424,9 @@ mod tests {
     fn is_anonymous_reachable(auth: &RouteAuth) -> bool {
         matches!(
             auth,
-            RouteAuth::Public | RouteAuth::DualTokenOrAnonymous
+            RouteAuth::Public
+                | RouteAuth::DualTokenOrAnonymous
+                | RouteAuth::CredentialEntryBootstrap
         )
     }
 

@@ -118,24 +118,6 @@ const HTTP_ROUTES: &[HttpRoute] = &[
         "iam",
         "auth.runtime.retrieve",
     ),
-    HttpRoute::public(
-        HttpMethod::Get,
-        "/app/v3/api/iam/invite/policy",
-        "iam",
-        "invite.policy.retrieve",
-    ),
-    HttpRoute::dual_token(
-        HttpMethod::Post,
-        "/app/v3/api/iam/invites/claim",
-        "iam",
-        "invites.claim.create",
-    ),
-    HttpRoute::public(
-        HttpMethod::Post,
-        "/app/v3/api/iam/invites/validate",
-        "iam",
-        "invites.validate.create",
-    ),
     HttpRoute::dual_token(
         HttpMethod::Get,
         "/app/v3/api/iam/users/settings",
