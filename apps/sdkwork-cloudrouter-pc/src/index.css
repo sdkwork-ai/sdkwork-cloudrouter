@@ -84,6 +84,8 @@
    that module's Tailwind utilities must be generated for this app as well.
    Tailwind v4 does not scan outside the project root on its own. */
 @source "../../../../sdkwork-drive/apps/sdkwork-drive-pc/packages/sdkwork-drive-pc-admin-storage-providers/src";
+@source "../../../../sdkwork-drive/apps/sdkwork-drive-pc/packages/sdkwork-drive-pc-admin-storage-buckets/src";
+@source "../../../../sdkwork-drive/apps/sdkwork-drive-pc/packages/sdkwork-drive-pc-file-preview/src";
 /* Space and file governance screens are mounted from the drive operations
    package, so their responsive field widths and one-row filter utilities must
    be generated here as well. */
@@ -6598,6 +6600,8 @@ html.dark .sdkwork-model-picker-menu {
 .sdkwork-console-shell {
   --admin-control-height: 2.25rem;
   --admin-control-radius: 0.5rem;
+  /* Leading label column of every inline admin field. */
+  --admin-field-label-width: 7.5rem;
   --admin-accent: rgb(var(--sdkwork-sidebar-accent-rgb, 37 99 235));
   --admin-accent-hover: rgb(var(--sdkwork-sidebar-accent-hover-rgb, 29 78 216));
   --admin-accent-soft: rgb(var(--sdkwork-sidebar-accent-rgb, 37 99 235) / 0.12);
@@ -6701,6 +6705,137 @@ html.dark,
   gap: 0.75rem 1rem;
 }
 
+/* Page tab strip: section tabs on the left, the active section's primary action
+   on the right. This replaces a title/description header on a page whose own
+   menu entry and breadcrumb already name it: the header repeated the menu label
+   and cost a full band of vertical space above the data table. */
+.admin-page-tabs {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--admin-surface-border);
+}
+
+.admin-page-tabs__list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.admin-page-tabs__tab {
+  display: inline-flex;
+  align-items: center;
+  height: var(--admin-control-height);
+  padding: 0 0.875rem;
+  border: 0;
+  border-radius: var(--admin-control-radius);
+  background: transparent;
+  color: var(--admin-surface-text-muted);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.admin-page-tabs__tab:hover:not([aria-selected='true']) {
+  background: var(--admin-surface-bg-hover);
+  color: var(--admin-surface-text);
+}
+
+.admin-page-tabs__tab[aria-selected='true'] {
+  background: var(--admin-accent);
+  color: #ffffff;
+}
+
+.admin-page-tabs__tab:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--admin-accent-soft);
+}
+
+.admin-page-tabs__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Active section of the tab strip: the fill page's scrolling area. Making the
+   region a flex column of normal (not sticky) children keeps the card its own
+   scroll container instead of stretching the whole page. */
+.admin-page-tabs__panel {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* The tab strip wraps the active section in a panel, so a list card is one
+   level deeper than the fill page. Give it the same stretch the direct-child
+   rule above grants, otherwise an empty catalog stops at its content height and
+   leaves the rest of the page blank. */
+.admin-page-tabs__panel > .data-surface {
+  margin-top: 0;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Governance toggle sitting at the right end of a list card's header band.
+   It is one switch, so it shares the band with the filters instead of owning a
+   column of its own; the current state rides on the label and the full rule
+   text stays available on hover. */
+.admin-policy-toggle {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: var(--admin-control-height);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--admin-surface-text);
+  cursor: pointer;
+}
+
+.admin-policy-toggle input {
+  margin: 0;
+  accent-color: var(--admin-accent);
+}
+
+.admin-policy-toggle__label {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.admin-policy-toggle__state {
+  padding: 0.0625rem 0.375rem;
+  border-radius: 999px;
+  background: var(--admin-accent-soft);
+  color: var(--admin-accent);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.admin-policy-toggle__hint {
+  flex: 1 1 100%;
+  max-width: 22rem;
+  color: var(--admin-surface-text-muted);
+  font-size: 0.6875rem;
+  line-height: 1.4;
+}
+
 /* Table card ------------------------------------------------------------- */
 .data-surface {
   display: flex;
@@ -6724,6 +6859,18 @@ html.dark,
   overflow: auto;
 }
 
+/* An empty or failed list still has to read as the table's own area. Without
+   this the frame's only child is a flex item whose `flex: 1` has no flex parent
+   to resolve against, so the empty state collapsed to its text height and the
+   card left a blank band underneath. As a column that stretches its single
+   child, the state fills whatever the card has left, so every catalog page has
+   the same empty geometry whether or not its rows exist. */
+.table-frame:has(> .admin-list-state),
+.table-frame:has(> .empty-state) {
+  display: flex;
+  flex-direction: column;
+}
+
 /* Query toolbar: the header band of the table card ----------------------- */
 .admin-list-toolbar {
   display: flex;
@@ -6745,6 +6892,52 @@ html.dark,
   align-items: flex-end;
   gap: 0.75rem;
   min-width: 0;
+}
+
+/*
+ * Filter fields in a list toolbar keep their label beside the control instead
+ * of above it. The toolbar is one row of controls at a fixed height; a label
+ * stacked on top doubles that row and puts the controls a label-height below
+ * the card's top edge, next to a policy switch that is already centre-aligned.
+ */
+.admin-list-toolbar__filters > .admin-field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  /* Let the control keep its own width; only the search field grows. */
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 0;
+}
+
+.admin-list-toolbar__filters > .admin-field--search {
+  flex: 1 1 16rem;
+  max-width: 24rem;
+}
+
+.admin-list-toolbar__filters > .admin-field--compact {
+  flex: 0 0 auto;
+  width: auto;
+}
+
+.admin-list-toolbar__filters > .admin-field > :not(.admin-field__label) {
+  flex: 0 1 auto;
+  min-width: 11rem;
+}
+
+.admin-list-toolbar__filters > .admin-field--search > :not(.admin-field__label) {
+  flex: 1 1 auto;
+  min-width: 12rem;
+}
+
+.admin-list-toolbar__filters > .admin-field > select.admin-control {
+  width: 11rem;
+}
+
+.admin-list-toolbar__filters > .admin-field > .admin-field__label {
+  align-self: center;
+  white-space: nowrap;
+  font-size: 0.75rem;
 }
 
 .admin-list-toolbar__actions {
@@ -6781,6 +6974,64 @@ label.grid {
   font-weight: 500;
   line-height: 1rem;
   color: var(--admin-surface-text-muted);
+}
+
+/*
+ * Inline (label-left) field layout.
+ *
+ * Every admin form is a vertical stack of fields inside a drawer or a toolbar.
+ * Stacking the label above the control doubles the row height for no benefit
+ * and leaves every input the full pane width — a 631px one-line text input in a
+ * drawer reads as a blank bar rather than a form. With the label in a fixed
+ * leading column, a column of fields reads as one aligned form, the inputs sit
+ * on a single left edge, and a whole drawer fits without scrolling.
+ *
+ * Usage: the field element carries `admin-field--inline`. Its first child is the
+ * label, everything else (control, then hint) goes in the trailing column. A
+ * hint that follows the control wraps under it inside that same column rather
+ * than pushing the label column wider.
+ *
+ * The `:not()` guards keep opt-outs working: `--stacked` returns to the classic
+ * label-above layout for a control that genuinely needs the whole width (a
+ * textarea or a rich editor), and a nested `label.grid` (an upload well, a
+ * role matrix) is never treated as the field's own label.
+ */
+.admin-field--inline {
+  display: grid;
+  grid-template-columns: var(--admin-field-label-width) minmax(0, 1fr);
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+  min-width: 0;
+  align-content: start;
+}
+
+.admin-field--inline > :first-child:not(label.grid) {
+  min-width: 0;
+  align-self: center;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--admin-surface-text-muted);
+  text-align: right;
+}
+
+/* A drag-and-drop upload well, a role matrix or a chip list needs the row. */
+.admin-field--inline > label.grid,
+.admin-field--inline > fieldset,
+.admin-field--inline > .admin-field-full {
+  grid-column: 1 / -1;
+}
+
+.admin-field--stacked {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.375rem;
+  min-width: 0;
+  align-content: start;
+}
+
+.admin-field--stacked > :first-child {
+  text-align: left;
 }
 
 .admin-field--search {

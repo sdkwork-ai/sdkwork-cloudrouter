@@ -41,6 +41,8 @@ import {
   type AdminResourceSection,
 } from '@sdkwork/cloudroutes-pc-commons';
 import { BucketManagerSection } from './buckets/BucketManagerSection';
+import { createSpaceBrowserActions } from './spaceBrowserActions';
+import { createSpaceBrowserUploader } from './spaceBrowserUploader';
 import { createStorageProviderColumns } from './components/StorageProviderCells';
 import {
   backendStorageDefaultBucketsList,
@@ -186,6 +188,13 @@ const SECTION_IDS: readonly StorageAdminSectionId[] = [
   'reconciliation',
   'garbageCollection',
 ];
+
+/**
+ * Stateless upload port for the space file browser. Cloud Router's unified
+ * upload entry owns the SDK/profile/slot resolution; the page only forwards it.
+ */
+const spaceBrowserUploader = createSpaceBrowserUploader();
+const spaceBrowserActions = createSpaceBrowserActions();
 
 export function StorageAdmin({ sectionId, onSectionChange }: StorageAdminProps = {}) {
   return (
@@ -793,10 +802,12 @@ function StorageAdminSections({ sectionId, onSectionChange }: StorageAdminProps 
             />
           ) : (
             <FilesAdminPage
+              actions={spaceBrowserActions}
               key={filesSpaceId ?? 'all-files'}
               backendSdkClient={getDriveAdminBackendSdkClient()}
               getSession={getDriveAdminSession()}
               initialSpaceId={filesSpaceId}
+              uploader={spaceBrowserUploader}
             />
           )}
         </div>

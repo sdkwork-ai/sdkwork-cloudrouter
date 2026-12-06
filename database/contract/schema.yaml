@@ -1520,6 +1520,16 @@ tables:
         required: true
         postgres_type: VARCHAR(512)
         constraints: NOT NULL DEFAULT ''
+      cover_ref:
+        type: string(512)
+        required: true
+        postgres_type: VARCHAR(512)
+        constraints: NOT NULL DEFAULT ''
+      screenshot_refs:
+        type: json
+        required: true
+        postgres_type: JSONB
+        constraints: NOT NULL DEFAULT '[]'::jsonb
       collection_kind:
         type: string(32)
         required: true
@@ -1627,6 +1637,10 @@ tables:
         type: check
         columns: []
         expression: jsonb_typeof(tags) = 'array'
+      - name: ck_ai_collection_screenshot_refs_array
+        type: check
+        columns: []
+        expression: jsonb_typeof(screenshot_refs) = 'array'
     indexes:
       - name: uk_ai_collection_scope_key
         columns: *id022

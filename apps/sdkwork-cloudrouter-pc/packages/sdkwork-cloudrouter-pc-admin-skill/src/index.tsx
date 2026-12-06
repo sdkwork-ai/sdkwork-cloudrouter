@@ -166,6 +166,14 @@ export function SkillsAdminPage({
             }}
           />
         )}
+        /*
+         * Host action region of the tab strip. The console draws the page frame
+         * and the tab strip here; the create action belongs to whichever tab is
+         * in front of the operator, so the slot receives that tab's descriptor
+         * and renders it through `node` unless the console adds actions of its
+         * own beside it.
+         */
+        actionsSlot={(action) => action.node}
       />
     </SkillsAdminClientsProvider>
   );

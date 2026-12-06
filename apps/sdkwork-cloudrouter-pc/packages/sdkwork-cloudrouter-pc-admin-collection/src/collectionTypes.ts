@@ -51,11 +51,23 @@ export const COLLECTION_KEY_PATTERN = /^[a-z0-9][a-z0-9._-]{0,127}$/u;
 export const COLLECTION_CATEGORY_CODE_PATTERN = /^[a-z0-9][a-z0-9_-]{0,127}$/u;
 export const COLLECTION_MAX_ITEMS = 200;
 export const COLLECTION_MAX_TAGS = 20;
+/** Maximum number of catalog screenshots one collection can carry. */
+export const COLLECTION_MAX_SCREENSHOTS = 8;
 
 export type AdminCollectionCategory = AiCollectionCategory;
 export type AdminCollectionCapabilityCounts = AiCollection['capabilityCounts'];
 export type AdminCollectionItem = AiCollectionItem;
-export type AdminCollection = AiCollection;
+/**
+ * One collection as the admin console consumes it.
+ *
+ * The generated backend SDK snapshot in this workspace predates the catalog
+ * media contract, so the cover and screenshot fields are carried here as a
+ * typed extension while the handler and database already persist them.
+ */
+export type AdminCollection = AiCollection & {
+  coverRef: string;
+  screenshotRefs: string[];
+};
 export type AdminCollectionRelease = AiCollectionRelease;
 
 export interface CollectionPageInfo {
@@ -138,6 +150,10 @@ export interface CollectionInput {
   summary?: string;
   description?: string;
   iconRef?: string;
+  /** Catalog cover image reference (sdkwork-drive URI or absolute URL). */
+  coverRef?: string;
+  /** Full replacement list of ordered catalog screenshot references. */
+  screenshotRefs?: string[];
   /** Create-only; the collection kind decides which capability types are legal. */
   collectionKind?: CollectionKind;
   categoryId?: string | null;

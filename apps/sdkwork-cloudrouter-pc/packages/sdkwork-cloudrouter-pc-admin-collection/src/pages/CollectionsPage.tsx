@@ -21,6 +21,7 @@ import {
   ConfirmDialog,
   resolveProblemMessage,
 } from '@sdkwork/cloudroutes-pc-commons';
+import { getCloudRouterDriveImageService } from '@sdkwork/cloudroutes-pc-commons/runtime';
 import {
   COLLECTION_CAPABILITY_TYPES,
   CollectionService,
@@ -38,6 +39,7 @@ import {
   capabilityTypeLabel,
   collectionCategoryLabel,
   CollectionKindBadge,
+  CollectionThumbnail,
   formatDateTime,
   IconButton,
   kindOptions,
@@ -49,6 +51,12 @@ import {
   recordStatusOptions,
 } from '../collectionUi';
 import { CollectionEditorDrawer, type CollectionEditorState } from '../components/CollectionEditorDrawer';
+
+/** Lazily bound catalog preview resolver for the list thumbnails. */
+let cachedCollectionImageService: ReturnType<typeof getCloudRouterDriveImageService> | null = null;
+function collectionImageService(): ReturnType<typeof getCloudRouterDriveImageService> {
+  return (cachedCollectionImageService ??= getCloudRouterDriveImageService('admin-product-media'));
+}
 
 interface CollectionFilters {
   search: string;
@@ -576,9 +584,16 @@ export function CollectionsAdminPage() {
               >
                 <td className="px-5 py-3">
                   <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-lobster-50 text-lobster-600 dark:bg-lobster-500/10 dark:text-lobster-300">
-                      <Layers3 className="h-4 w-4" />
-                    </div>
+                    <CollectionThumbnail
+                      fallback={(
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-lobster-50 text-lobster-600 dark:bg-lobster-500/10 dark:text-lobster-300">
+                          <Layers3 className="h-4 w-4" />
+                        </div>
+                      )}
+                      imageUri={collection.coverRef || collection.screenshotRefs[0]}
+                      name={collection.name}
+                      service={collectionImageService()}
+                    />
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
                         <span className="truncate font-semibold text-slate-900 dark:text-white">{collection.name}</span>
@@ -591,6 +606,13 @@ export function CollectionsAdminPage() {
                       </div>
                       <div className="mt-0.5 max-w-[260px] truncate font-mono text-[11px] text-slate-500 dark:text-slate-400">
                         {collection.collectionKey}
+                        {collection.screenshotRefs.length > 0 ? (
+                          <span className="ml-1.5 inline-flex rounded-full bg-slate-100 px-1.5 py-0.5 font-sans text-[10px] text-slate-600 dark:bg-white/10 dark:text-slate-300">
+                            {t('admin.collections.labels.screenshots', '{{count}} screenshots', {
+                              count: collection.screenshotRefs.length,
+                            })}
+                          </span>
+                        ) : null}
                       </div>
                     </div>
                   </div>
@@ -829,4 +851,3 @@ export function CollectionsAdminPage() {
     </div>
   );
 }
-

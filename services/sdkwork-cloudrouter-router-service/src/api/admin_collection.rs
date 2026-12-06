@@ -124,6 +124,8 @@ struct AdminCollectionCreateRequest {
     summary: Option<String>,
     description: Option<String>,
     icon_ref: Option<String>,
+    cover_ref: Option<String>,
+    screenshot_refs: Option<Vec<String>>,
     collection_kind: String,
     #[serde(default, deserialize_with = "deserialize_nullable_id")]
     category_id: Option<Option<String>>,
@@ -141,6 +143,8 @@ struct AdminCollectionUpdateRequest {
     summary: Option<String>,
     description: Option<String>,
     icon_ref: Option<String>,
+    cover_ref: Option<String>,
+    screenshot_refs: Option<Vec<String>>,
     /// Absent leaves the category unchanged; `null` unfiles the collection.
     #[serde(default, deserialize_with = "deserialize_nullable_id")]
     category_id: Option<Option<String>>,
@@ -237,6 +241,8 @@ struct AdminCollectionResponse {
     summary: String,
     description: String,
     icon_ref: String,
+    cover_ref: String,
+    screenshot_refs: Vec<String>,
     collection_kind: String,
     category_id: Option<String>,
     category_name: Option<String>,
@@ -774,6 +780,9 @@ fn build_create_collection(
         description: optional_text(request.description, "description", MAX_DESCRIPTION_LEN)?
             .unwrap_or_default(),
         icon_ref: optional_text(request.icon_ref, "iconRef", MAX_ICON_REF_LEN)?.unwrap_or_default(),
+        cover_ref: optional_text(request.cover_ref, "coverRef", MAX_ICON_REF_LEN)?
+            .unwrap_or_default(),
+        screenshot_refs: optional_image_refs(request.screenshot_refs, "screenshotRefs")?,
         collection_kind,
         category_id: validate_nullable_id(request.category_id, "categoryId")?.flatten(),
         visibility: optional_enum(request.visibility, "visibility", VALID_VISIBILITIES)?
@@ -798,6 +807,11 @@ fn build_update_collection(
         summary: optional_text(request.summary, "summary", MAX_SUMMARY_LEN)?,
         description: optional_text(request.description, "description", MAX_DESCRIPTION_LEN)?,
         icon_ref: optional_text(request.icon_ref, "iconRef", MAX_ICON_REF_LEN)?,
+        cover_ref: optional_text(request.cover_ref, "coverRef", MAX_ICON_REF_LEN)?,
+        screenshot_refs: match request.screenshot_refs {
+            Some(values) => Some(validate_image_refs(values, "screenshotRefs")?),
+            None => None,
+        },
         category_id: validate_nullable_id(request.category_id, "categoryId")?,
         visibility: optional_enum(request.visibility, "visibility", VALID_VISIBILITIES)?,
         tags: match request.tags {
@@ -812,6 +826,8 @@ fn build_update_collection(
         && command.summary.is_none()
         && command.description.is_none()
         && command.icon_ref.is_none()
+        && command.cover_ref.is_none()
+        && command.screenshot_refs.is_none()
         && command.category_id.is_none()
         && command.visibility.is_none()
         && command.tags.is_none()
@@ -985,6 +1001,8 @@ impl From<AdminCollectionRecord> for AdminCollectionResponse {
             summary: item.summary,
             description: item.description,
             icon_ref: item.icon_ref,
+            cover_ref: item.cover_ref,
+            screenshot_refs: item.screenshot_refs,
             collection_kind: item.collection_kind,
             category_id: item.category_id,
             category_name: item.category_name,
@@ -1240,6 +1258,66 @@ fn optional_tags(value: Option<Vec<String>>) -> Result<Vec<String>, ApiResponseE
         Some(tags) => validate_tags(tags),
         None => Ok(Vec::new()),
     }
+}
+
+/// Maximum number of catalog screenshots one collection can carry.
+const MAX_SCREENSHOTS: usize = 8;
+
+/// Optional ordered image-reference list; an omitted list means "no images".
+fn optional_image_refs(
+    value: Option<Vec<String>>,
+    field_name: &str,
+) -> Result<Vec<String>, ApiResponseError> {
+    match value {
+        Some(values) => validate_image_refs(values, field_name),
+        None => Ok(Vec::new()),
+    }
+}
+
+/// Validates an ordered catalog image-reference list.
+///
+/// A reference is a canonical `drive://` URI or an absolute `http(s)`/
+/// root-relative URL, so a screenshot list can never carry an opaque blob.
+fn validate_image_refs(
+    values: Vec<String>,
+    field_name: &str,
+) -> Result<Vec<String>, ApiResponseError> {
+    if values.len() > MAX_SCREENSHOTS {
+        return Err(bad_request(format!(
+            "{field_name} must contain at most {MAX_SCREENSHOTS} entries"
+        ))
+        .into());
+    }
+    let mut normalized = Vec::with_capacity(values.len());
+    for (index, value) in values.into_iter().enumerate() {
+        let trimmed = value.trim();
+        if trimmed.is_empty() {
+            return Err(bad_request(format!("{field_name}[{index}] is required")).into());
+        }
+        if trimmed.chars().count() > MAX_ICON_REF_LEN {
+            return Err(bad_request(format!(
+                "{field_name}[{index}] must be at most {MAX_ICON_REF_LEN} characters"
+            ))
+            .into());
+        }
+        if !is_catalog_image_reference(trimmed) {
+            return Err(bad_request(format!(
+                "{field_name}[{index}] must be a drive://, http(s) or root-relative image reference"
+            ))
+            .into());
+        }
+        if !normalized.iter().any(|existing: &String| existing == trimmed) {
+            normalized.push(trimmed.to_owned());
+        }
+    }
+    Ok(normalized)
+}
+
+fn is_catalog_image_reference(value: &str) -> bool {
+    value.starts_with("drive://")
+        || value.starts_with("https://")
+        || value.starts_with("http://")
+        || value.starts_with('/')
 }
 
 fn validate_tags(tags: Vec<String>) -> Result<Vec<String>, ApiResponseError> {

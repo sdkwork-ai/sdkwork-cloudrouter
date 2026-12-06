@@ -10,7 +10,8 @@
   },
   "dependencies": {
     "@sdkwork/cloudrouter-backend-sdk": "workspace:*",
-    "@sdkwork/cloudroutes-pc-commons": "workspace:*"
+    "@sdkwork/cloudroutes-pc-commons": "workspace:*",
+    "sdkwork-drive-pc-upload-image": "workspace:*"
   },
   "exports": {
     ".": {

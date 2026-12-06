@@ -123,6 +123,15 @@ describe('storage center workspace governance', () => {
     // initial filter instead of being dropped and re-typed.
     expect(hoisted.filesProps?.initialSpaceId).toBe('space-001');
     expect(typeof hoisted.filesProps?.getSession).toBe('function');
+    // The storage center supplies the unified Cloud Router uploader so the
+    // space browser can offer upload into the opened space/folder.
+    expect(hoisted.filesProps?.uploader).toBeTruthy();
+    expect(
+      typeof (hoisted.filesProps?.uploader as { uploadFile?: unknown })?.uploadFile,
+    ).toBe('function');
+    expect(
+      typeof (hoisted.filesProps?.actions as { createFolder?: unknown })?.createFolder,
+    ).toBe('function');
 
     cleanup();
   });

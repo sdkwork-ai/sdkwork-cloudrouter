@@ -43,6 +43,12 @@
       "require": "./src/sdk-clients.ts",
       "default": "./src/sdk-clients.ts"
     },
+    "./file-upload": {
+      "types": "./src/file-upload/index.ts",
+      "import": "./src/file-upload/index.ts",
+      "require": "./src/file-upload/index.ts",
+      "default": "./src/file-upload/index.ts"
+    },
     "./enterprise-certification": {
       "types": "./src/enterprise-certification-adapter.ts",
       "import": "./src/enterprise-certification-adapter.ts",

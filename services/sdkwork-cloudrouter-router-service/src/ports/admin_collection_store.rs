@@ -151,6 +151,10 @@ pub struct AdminCollectionRecord {
     pub summary: String,
     pub description: String,
     pub icon_ref: String,
+    /// Catalog cover reference (sdkwork-drive URI or absolute URL).
+    pub cover_ref: String,
+    /// Ordered catalog screenshot references (App Store style).
+    pub screenshot_refs: Vec<String>,
     pub collection_kind: String,
     pub category_id: Option<String>,
     pub category_name: Option<String>,
@@ -220,6 +224,8 @@ pub struct CreateAdminCollectionCommand {
     pub summary: String,
     pub description: String,
     pub icon_ref: String,
+    pub cover_ref: String,
+    pub screenshot_refs: Vec<String>,
     pub collection_kind: String,
     pub category_id: Option<String>,
     pub visibility: String,
@@ -239,6 +245,9 @@ pub struct UpdateAdminCollectionCommand {
     pub summary: Option<String>,
     pub description: Option<String>,
     pub icon_ref: Option<String>,
+    pub cover_ref: Option<String>,
+    /// Full replacement list; `None` leaves the stored screenshots unchanged.
+    pub screenshot_refs: Option<Vec<String>>,
     pub category_id: Option<Option<String>>,
     pub visibility: Option<String>,
     pub tags: Option<Vec<String>>,

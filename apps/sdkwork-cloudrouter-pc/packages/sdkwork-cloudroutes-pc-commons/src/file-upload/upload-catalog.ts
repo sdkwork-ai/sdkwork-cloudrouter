@@ -121,8 +121,10 @@ export const CLOUDROUTER_UPLOAD_CATEGORIES: readonly CloudRouterUploadCategory[]
 
 /** 上传用途标识。每个用户可达的文件选择入口都必须登记一个 slot。 */
 export type CloudRouterUploadSlotCode =
-  | 'admin-category-icon'
-  | 'admin-course-instructor-avatar'
+    | 'admin-category-icon'
+    | 'admin-collection-media'
+    | 'admin-course-instructor-avatar'
+    | 'admin-drive-space-file'
   | 'admin-membership-icon'
   | 'admin-oauth-account-logo'
   | 'admin-organization-logo'
@@ -135,10 +137,11 @@ export type CloudRouterUploadSlotCode =
   | 'ai-audio'
   | 'ai-image'
   | 'ai-video'
-  | 'community-circle-avatar'
-  | 'community-circle-cover'
-  | 'community-group-qr-code'
-  | 'site-download-installer'
+    | 'community-circle-avatar'
+    | 'community-circle-cover'
+    | 'community-group-qr-code'
+    | 'community-post-media'
+    | 'site-download-installer'
   | 'site-favicon'
   | 'site-icon'
   | 'site-logo'
@@ -342,6 +345,23 @@ const SLOTS: readonly CloudRouterUploadSlot[] = [
     mediaKind: 'image',
   },
   {
+    code: 'admin-drive-space-file',
+    category: 'admin_asset',
+    label: '空间文件',
+    description: '存储中心「文件管理」中直接上传到选定 Drive 空间目录的文件。',
+    // 管理端可能上传任意业务载体（文档、安装包、素材包），MIME 不可靠，准入
+    // 以体积上限约束；document profile 走分片上传，避免大文件一次性进内存。
+    uploadProfileCode: 'document',
+    scene: 'admin-drive-space-file',
+    appResourceType: 'drive.admin_space_file',
+    appResourceId: 'admin-drive-space-file',
+    source: `${SOURCE_PREFIX}-admin-drive-space-file-upload`,
+    accept: ['*'],
+    maxSizeBytes: 2 * 1024 * 1024 * 1024,
+    shareLink: 'none',
+    mediaKind: 'document',
+  },
+  {
     code: 'admin-course-instructor-avatar',
     category: 'admin_asset',
     label: '讲师头像',
@@ -511,6 +531,36 @@ const SLOTS: readonly CloudRouterUploadSlot[] = [
     appResourceType: 'commerce.product_media',
     appResourceId: 'product-media',
     source: `${SOURCE_PREFIX}-admin-product-media-upload`,
+    accept: ['image/'],
+    maxSizeBytes: 5 * 1024 * 1024,
+    shareLink: 'reader',
+    mediaKind: 'image',
+  },
+  {
+    code: 'community-post-media',
+    category: 'public_asset',
+    label: '社区帖子媒体',
+    description: '社区帖子图片，公开展示。',
+    uploadProfileCode: 'image',
+    scene: 'community-post',
+    appResourceType: 'community.post_media',
+    appResourceId: 'community-post',
+    source: `${SOURCE_PREFIX}-community-post-upload`,
+    accept: ['image/'],
+    maxSizeBytes: 5 * 1024 * 1024,
+    shareLink: 'reader',
+    mediaKind: 'image',
+  },
+  {
+    code: 'admin-collection-media',
+    category: 'public_asset',
+    label: '合集媒体',
+    description: 'AI 能力合集目录的封面与效果图，公开展示。',
+    uploadProfileCode: 'image',
+    scene: 'collection-catalog-media',
+    appResourceType: 'ai.collection_catalog_media',
+    appResourceId: 'collection-catalog-media',
+    source: `${SOURCE_PREFIX}-admin-collection-media-upload`,
     accept: ['image/'],
     maxSizeBytes: 5 * 1024 * 1024,
     shareLink: 'reader',

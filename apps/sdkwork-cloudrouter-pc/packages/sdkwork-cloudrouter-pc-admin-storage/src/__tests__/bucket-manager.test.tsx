@@ -12,7 +12,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import React, { type ReactNode } from 'react';
 
 const hoisted = vi.hoisted(() => ({
   calls: [] as string[],
@@ -25,6 +25,8 @@ const hoisted = vi.hoisted(() => ({
     initializeProvider: vi.fn(),
     headBucket: vi.fn(),
     deleteBucket: vi.fn(),
+    getBucketCors: vi.fn(),
+    setBucketCors: vi.fn(),
   },
 }));
 
@@ -47,6 +49,15 @@ vi.mock('sdkwork-drive-pc-admin-storage-providers', () => ({
     `browser:${provider.id}` as unknown as ReactNode,
   providerDisplayName: (_translate: unknown, provider: { displayName?: string; id?: string }) =>
     provider.displayName ?? provider.id ?? '',
+}));
+
+vi.mock('sdkwork-drive-pc-admin-storage-buckets', () => ({
+  BucketObjectManagerDialog: (props: { bucket: string; size?: string; open?: boolean }) =>
+    React.createElement('div', {
+      'data-bucket': props.bucket,
+      'data-size': props.size,
+      'data-testid': 'bucket-dialog',
+    }),
 }));
 
 import { BucketManagerSection } from '../buckets/BucketManagerSection';
@@ -108,6 +119,8 @@ function service(): StorageProviderAdminService {
     initializeProvider: hoisted.service.initializeProvider,
     headBucket: hoisted.service.headBucket,
     deleteBucket: hoisted.service.deleteBucket,
+    getBucketCors: hoisted.service.getBucketCors,
+    setBucketCors: hoisted.service.setBucketCors,
   } as unknown as StorageProviderAdminService;
 }
 
@@ -150,6 +163,18 @@ describe('BucketManagerSection', () => {
       exists: true,
     });
     hoisted.service.deleteBucket.mockResolvedValue(true);
+    hoisted.service.getBucketCors.mockResolvedValue({
+      providerId: 'provider-cos',
+      bucket: 'sdkwork-drive-cos-1250000000',
+      rules: [],
+    });
+    hoisted.service.setBucketCors.mockImplementation(
+      async (_providerId: string, input: { bucket?: string; rules: unknown[] }) => ({
+        providerId: 'provider-cos',
+        bucket: input.bucket ?? '',
+        rules: input.rules,
+      }),
+    );
   });
 
   it('lists every provider through listAllProviders and shows account buckets', async () => {
@@ -207,6 +232,18 @@ describe('BucketManagerSection', () => {
 
     fireEvent.click(browseButtons[0]!);
     expect(await screen.findByTestId('object-browser')).toBeTruthy();
+    cleanup();
+  });
+
+  it('opens drive\'s bucket object manager fullscreen from Browse files', async () => {
+    render(<BucketManagerSection service={service()} />);
+
+    const browseButtons = await screen.findAllByText('Browse files');
+    fireEvent.click(browseButtons[0]!);
+
+    const dialog = await screen.findByTestId('bucket-dialog');
+    expect(dialog.getAttribute('data-size')).toBe('fullscreen');
+    expect(dialog.getAttribute('data-bucket')).toBe('sdkwork-drive-cos-1250000000');
     cleanup();
   });
 
@@ -316,6 +353,211 @@ describe('BucketManagerSection', () => {
     expect(await screen.findByText('Pending initialization')).toBeTruthy();
     expect(screen.getAllByText('sdkwork-drive-cos-1250000000').length).toBeGreaterThan(0);
     expect(screen.getAllByRole('alert').length).toBeGreaterThan(0);
+    cleanup();
+  });
+
+  it('edits and saves the bucket CORS policy from the row action', async () => {
+    hoisted.service.getBucketCors.mockResolvedValue({
+      providerId: 'provider-cos',
+      bucket: 'sdkwork-drive-cos-1250000000',
+      rules: [
+        {
+          id: 'desktop-upload',
+          allowedOrigins: ['dsh-app://app'],
+          allowedMethods: ['PUT', 'GET'],
+          allowedHeaders: ['*'],
+          exposeHeaders: ['ETag'],
+          maxAgeSeconds: 3600,
+        },
+      ],
+    });
+
+    render(
+      <BucketManagerSection
+        service={service()}
+        renderObjectBrowser={() => <div data-testid="object-browser" />}
+      />,
+    );
+
+    const corsButtons = await screen.findAllByRole('button', { name: 'CORS' });
+    fireEvent.click(corsButtons[0]!);
+
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+    // The row's own bucket and region travel with the request: the inventory
+    // spans regions, and the clicked bucket is not necessarily the configured one.
+    await waitFor(() => {
+      expect(hoisted.service.getBucketCors).toHaveBeenCalledWith('provider-cos', {
+        bucket: 'sdkwork-drive-cos-1250000000',
+        region: 'ap-guangzhou',
+      });
+    });
+    expect((screen.getByDisplayValue('dsh-app://app') as HTMLInputElement).value).toBe(
+      'dsh-app://app',
+    );
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'POST' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save CORS settings' }));
+
+    await waitFor(() => {
+      expect(hoisted.service.setBucketCors).toHaveBeenCalledWith(
+        'provider-cos',
+        expect.objectContaining({
+          bucket: 'sdkwork-drive-cos-1250000000',
+          region: 'ap-guangzhou',
+          rules: [
+            expect.objectContaining({
+              id: 'desktop-upload',
+              allowedOrigins: ['dsh-app://app'],
+              allowedMethods: expect.arrayContaining(['PUT', 'GET', 'POST']),
+              maxAgeSeconds: 3600,
+            }),
+          ],
+        }),
+      );
+    });
+    expect(await screen.findByText(/CORS settings saved/)).toBeTruthy();
+    cleanup();
+  });
+
+  it('offers the recommended origin rule when the bucket has no CORS configuration', async () => {
+    render(
+      <BucketManagerSection
+        service={service()}
+        renderObjectBrowser={() => <div data-testid="object-browser" />}
+      />,
+    );
+
+    const corsButtons = await screen.findAllByRole('button', { name: 'CORS' });
+    fireEvent.click(corsButtons[0]!);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Add the recommended rule' }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Save CORS settings' }));
+
+    await waitFor(() => {
+      expect(hoisted.service.setBucketCors).toHaveBeenCalledWith(
+        'provider-cos',
+        expect.objectContaining({
+          rules: [
+            expect.objectContaining({
+              allowedOrigins: ['*'],
+              allowedMethods: expect.arrayContaining(['PUT', 'POST']),
+            }),
+          ],
+        }),
+      );
+    });
+    cleanup();
+  });
+
+  it('closes the file browser when the configured bucket is deleted', async () => {
+    render(
+      <BucketManagerSection
+        service={service()}
+        renderObjectBrowser={() => <div data-testid="object-browser" />}
+      />,
+    );
+
+    fireEvent.click((await screen.findAllByText('Browse files'))[0]!);
+    expect(await screen.findByTestId('object-browser')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete bucket' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirm' }));
+
+    await waitFor(() => {
+      expect(hoisted.service.deleteBucket).toHaveBeenCalledWith('provider-cos');
+    });
+    // The panel addressed a bucket that no longer exists; leaving it open shows
+    // an empty list labelled with a deleted bucket.
+    await waitFor(() => {
+      expect(screen.queryByTestId('object-browser')).toBeNull();
+    });
+    cleanup();
+  });
+
+  it('keeps the selection and reports only a failed vendor verification', async () => {
+    hoisted.service.initializeBucket.mockRejectedValueOnce(new Error('Access Denied.'));
+
+    render(
+      <BucketManagerSection
+        service={service()}
+        renderObjectBrowser={() => <div data-testid="object-browser" />}
+      />,
+    );
+
+    fireEvent.click(await screen.findByText('Use this bucket'));
+
+    await waitFor(() => {
+      expect(hoisted.service.updateProvider).toHaveBeenCalledWith(
+        'provider-cos',
+        { bucket: 'sdkwork-drive-cos-archive' },
+      );
+    });
+    // The write succeeded; claiming "could not be selected" would send the
+    // operator to repeat a switch that is already persisted.
+    expect(
+      await screen.findByText(/The bucket was selected, but it could not be verified/),
+    ).toBeTruthy();
+    cleanup();
+  });
+
+  it('hides the CORS action for a local filesystem provider', async () => {
+    hoisted.service.listAllProviders.mockResolvedValueOnce([
+      {
+        ...providers[0],
+        id: 'provider-local',
+        providerKind: 'local_filesystem',
+        displayName: 'Local filesystem',
+        bucket: 'local-bucket',
+        region: undefined,
+      },
+    ]);
+    hoisted.service.listBuckets.mockResolvedValueOnce([
+      { bucket: 'local-bucket', configured: true, exists: true },
+    ]);
+
+    render(
+      <BucketManagerSection
+        service={service()}
+        renderObjectBrowser={() => <div data-testid="object-browser" />}
+      />,
+    );
+
+    expect(await screen.findByText('local-bucket')).toBeTruthy();
+    // A local store has no vendor bucket policy; offering the action would only
+    // produce a 409 dead end.
+    expect(screen.queryByRole('button', { name: 'CORS' })).toBeNull();
+    cleanup();
+  });
+
+  it('refuses to replace a CORS policy it could not read', async () => {
+    hoisted.service.getBucketCors.mockRejectedValueOnce(new Error('Access Denied.'));
+
+    render(
+      <BucketManagerSection
+        service={service()}
+        renderObjectBrowser={() => <div data-testid="object-browser" />}
+      />,
+    );
+
+    fireEvent.click((await screen.findAllByRole('button', { name: 'CORS' }))[0]!);
+    expect(await screen.findByText(/CORS settings could not be loaded/)).toBeTruthy();
+    // PUT replaces the whole document, so an unknown current policy must not be
+    // offered for editing: saving would drop rules the operator cannot see.
+    expect(screen.queryByRole('button', { name: 'Add the recommended rule' })).toBeNull();
+    expect(
+      (screen.getByRole('button', { name: 'Save CORS settings' }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+
+    hoisted.service.getBucketCors.mockResolvedValueOnce({
+      providerId: 'provider-cos',
+      bucket: 'sdkwork-drive-cos-1253947560',
+      rules: [],
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(await screen.findByRole('button', { name: 'Add the recommended rule' })).toBeTruthy();
+    expect(hoisted.service.getBucketCors).toHaveBeenCalledTimes(2);
     cleanup();
   });
 });

@@ -201,17 +201,26 @@
       "purpose": "Temporary asset uploaded from the console and not meant to be retained.",
       "retentionTtlSeconds": 86400
     },
-    {
-      "appResourceType": "commerce.product_media",
-      "appResourceIdKind": "entity",
-      "scene": "product-media",
-      "source": "cloudrouter-pc-admin-product-media-upload",
-      "uploadProfileCode": "image",
-      "retention": "long_term",
-      "purpose": "Product catalog main image or gallery image uploaded from the Product Center."
-    },
-    {
-      "appResourceType": "commerce.product_media",
+      {
+        "appResourceType": "commerce.product_media",
+        "appResourceIdKind": "entity",
+        "scene": "product-media",
+        "source": "cloudrouter-pc-admin-product-media-upload",
+        "uploadProfileCode": "image",
+        "retention": "long_term",
+        "purpose": "Product catalog main image or gallery image uploaded from the Product Center."
+      },
+      {
+        "appResourceType": "ai.collection_catalog_media",
+        "appResourceIdKind": "entity",
+        "scene": "collection-catalog-media",
+        "source": "cloudrouter-pc-admin-collection-media-upload",
+        "uploadProfileCode": "image",
+        "retention": "long_term",
+        "purpose": "AI capability collection catalog cover and ordered preview screenshots."
+      },
+      {
+        "appResourceType": "commerce.product_media",
       "appResourceIdKind": "entity",
       "scene": "product-media-video",
       "source": "cloudrouter-pc-admin-product-video-upload",
@@ -227,6 +236,15 @@
       "uploadProfileCode": "document",
       "retention": "long_term",
       "purpose": "Product manual, certificate or specification document uploaded from the Product Center."
+    },
+    {
+      "appResourceType": "drive.admin_space_file",
+      "appResourceIdKind": "entity",
+      "scene": "admin-drive-space-file",
+      "source": "cloudrouter-pc-admin-drive-space-file-upload",
+      "uploadProfileCode": "document",
+      "retention": "long_term",
+      "purpose": "Operator upload into a selected Drive space folder from the storage center file manager."
     }
   ]
 }

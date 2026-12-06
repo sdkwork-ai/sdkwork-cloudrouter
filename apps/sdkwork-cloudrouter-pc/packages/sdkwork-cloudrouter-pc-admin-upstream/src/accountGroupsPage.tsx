@@ -6,6 +6,7 @@ import { normalizeBillingPolicy, type BillingPolicy } from './billingPolicy';
 import { useTranslation } from 'react-i18next';
 import type {
   CreateUpstreamAccountGroupRequest,
+  UpdateUpstreamAccountGroupRequest,
   UpstreamAccountGroup,
   UpstreamAccountGroupModelListEntry,
   UpstreamResourceCatalogResponse,
@@ -147,7 +148,12 @@ export function AccountGroupAdminPanel() {
       const pricesDirty = String(form.get('groupPricesDirty') ?? '') === '1';
       const priceItems = pricesDirty ? parseGroupPriceDrafts(form.get('groupPrices')) : [];
       if (editing) {
-        const updated = await upstreamService.accountGroups.update(editing, input);
+        // The tag dictionary makes `tags` free-form; the generated contract still
+        // narrows the write model to the legacy built-in vocabulary.
+        const updated = await upstreamService.accountGroups.update(
+          editing,
+          input as UpdateUpstreamAccountGroupRequest,
+        );
         if (pricesDirty) {
           try {
             await upstreamService.accountGroups.replacePrices(updated.id, { items: priceItems }, String(updated.version ?? ''));
@@ -629,7 +635,9 @@ function GroupTagsModal({ group, tags, onSaved, onClose }: { group: UpstreamAcco
     setSaving(true);
     setError(null);
     try {
-      const updated = await upstreamService.accountGroups.update(group, { tags: selectedTags as UpstreamAccountGroup['tags'] });
+      const updated = await upstreamService.accountGroups.update(group, {
+        tags: selectedTags as UpdateUpstreamAccountGroupRequest['tags'],
+      });
       onSaved(updated);
       onClose();
     } catch (cause) {

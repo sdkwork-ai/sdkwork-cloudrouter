@@ -14716,6 +14716,10 @@ frontend_operations:
                 description: { maxLength: 8000, type: string }
                 featured: { type: boolean }
                 iconRef: { maxLength: 512, type: string }
+                coverRef:
+                  description: Catalog cover image reference resolved through SDKWork media.
+                  maxLength: 512
+                  type: string
                 id:
                   description: Collection identifier; an int64 decimal string on the wire.
                   format: int64
@@ -14776,6 +14780,11 @@ frontend_operations:
                   x-sdkwork-rust-type: i64
                 publishStatus: { enum: [draft, published, archived], type: string }
                 publishedAt: { nullable: true, type: string }
+                screenshotRefs:
+                  description: Ordered catalog screenshot references (App Store style).
+                  items: { maxLength: 512, type: string }
+                  maxItems: 8
+                  type: array
                 sortOrder: { format: int32, minimum: 0, type: integer }
                 status: { enum: [enabled, disabled], type: string }
                 summary: { maxLength: 1024, type: string }
@@ -14791,7 +14800,7 @@ frontend_operations:
                   x-sdkwork-int64-string: true
                   x-sdkwork-rust-type: i64
                 visibility: { enum: [private, organization, public], type: string }
-              required: [id, collectionKey, name, summary, description, iconRef, collectionKind, categoryId, categoryName, visibility, publishStatus, publishedAt, itemCount, capabilityCounts, tags, featured, sortOrder, ownerUserId, createdBy, updatedBy, status, latestReleaseNo, items, createdAt, updatedAt]
+              required: [id, collectionKey, name, summary, description, iconRef, coverRef, screenshotRefs, collectionKind, categoryId, categoryName, visibility, publishStatus, publishedAt, itemCount, capabilityCounts, tags, featured, sortOrder, ownerUserId, createdBy, updatedBy, status, latestReleaseNo, items, createdAt, updatedAt]
               type: object
             type: array
           pageInfo:
@@ -14856,6 +14865,13 @@ frontend_operations:
           description: { maxLength: 8000, nullable: true, type: string }
           featured: { nullable: true, type: boolean }
           iconRef: { maxLength: 512, nullable: true, type: string }
+          coverRef: { maxLength: 512, nullable: true, type: string }
+          screenshotRefs:
+            description: Ordered catalog screenshot references (App Store style).
+            items: { maxLength: 512, type: string }
+            maxItems: 8
+            nullable: true
+            type: array
           items:
             items:
               $ref: '#/components/schemas/AiCollectionItemInput'
@@ -14940,6 +14956,13 @@ frontend_operations:
           description: { maxLength: 8000, nullable: true, type: string }
           featured: { nullable: true, type: boolean }
           iconRef: { maxLength: 512, nullable: true, type: string }
+          coverRef: { maxLength: 512, nullable: true, type: string }
+          screenshotRefs:
+            description: Full replacement list of ordered catalog screenshot references.
+            items: { maxLength: 512, type: string }
+            maxItems: 8
+            nullable: true
+            type: array
           name: { maxLength: 255, nullable: true, type: string }
           sortOrder: { format: int32, minimum: 0, nullable: true, type: integer }
           status: { enum: [enabled, disabled], nullable: true, type: string }

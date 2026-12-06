@@ -3,8 +3,18 @@ import { AlertTriangle, Layers3, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ConfirmDialog, resolveProblemMessage } from '@sdkwork/cloudroutes-pc-commons';
 import {
+  getCloudRouterDriveImageService,
+} from '@sdkwork/cloudroutes-pc-commons/runtime';
+import {
+  DriveUploadImage,
+  DriveUploadImageList,
+  useDriveUploadImageController,
+  useDriveUploadImageSnapshot,
+} from 'sdkwork-drive-pc-upload-image';
+import {
   COLLECTION_KEY_PATTERN,
   COLLECTION_MAX_TAGS,
+  COLLECTION_MAX_SCREENSHOTS,
   CollectionService,
   sameCollectionItemDrafts,
   toCollectionItemDrafts,
@@ -48,6 +58,8 @@ interface CollectionFormFields {
   summary: string;
   description: string;
   iconRef: string;
+  coverRef: string;
+  screenshotRefs: string[];
   collectionKind: CollectionKind;
   categoryId: string;
   visibility: CollectionVisibility;
@@ -62,8 +74,46 @@ const TEXT_LIMITS = {
   summary: 1024,
   description: 8000,
   iconRef: 512,
+  coverRef: 512,
   sortOrder: 10,
 } as const;
+
+/**
+ * Catalog media slot for collection cover and screenshot images.
+ *
+ * Reuses the public catalog-media slot so the uploaded images are readable by
+ * the storefront the same way product gallery images are.
+ */
+const CATALOG_IMAGE_SLOT = 'admin-collection-media';
+
+let cachedCatalogImageService: ReturnType<typeof getCloudRouterDriveImageService> | null = null;
+function catalogImageService(): ReturnType<typeof getCloudRouterDriveImageService> {
+  return (cachedCatalogImageService ??= getCloudRouterDriveImageService(CATALOG_IMAGE_SLOT));
+}
+
+type CatalogImageValue = {
+  uri: string;
+  source: 'drive' | 'external';
+  metadata: Record<string, unknown>;
+};
+
+function toCatalogImageValue(uri: string): CatalogImageValue | null {
+  const trimmed = uri.trim();
+  if (!trimmed) {
+    return null;
+  }
+  return {
+    uri: trimmed,
+    source: trimmed.startsWith('drive://') ? 'drive' : 'external',
+    metadata: {},
+  };
+}
+
+function toCatalogImageValues(uris: readonly string[]): CatalogImageValue[] {
+  return uris
+    .map(toCatalogImageValue)
+    .filter((value): value is CatalogImageValue => value !== null);
+}
 
 function initialFields(state: CollectionEditorState): CollectionFormFields {
   if (state.mode === 'create') {
@@ -73,6 +123,8 @@ function initialFields(state: CollectionEditorState): CollectionFormFields {
       summary: '',
       description: '',
       iconRef: '',
+      coverRef: '',
+      screenshotRefs: [],
       collectionKind: 'mixed',
       categoryId: '',
       visibility: 'organization',
@@ -89,6 +141,8 @@ function initialFields(state: CollectionEditorState): CollectionFormFields {
     summary: collection.summary,
     description: collection.description,
     iconRef: collection.iconRef,
+    coverRef: collection.coverRef,
+    screenshotRefs: collection.screenshotRefs,
     collectionKind: collection.collectionKind,
     categoryId: collection.categoryId ?? '',
     visibility: collection.visibility,
@@ -156,6 +210,26 @@ export function CollectionEditorDrawer({ state, categories, onClose, onSaved }: 
   const [sortOrderError, setSortOrderError] = useState<string | null>(null);
   const [discardOpen, setDiscardOpen] = useState(false);
   const [itemFormOpen, setItemFormOpen] = useState(false);
+  const [coverUploading, setCoverUploading] = useState(false);
+  /**
+   * Gallery controller owned by the drawer so Save can observe an in-flight
+   * upload. Saving mid-upload would persist the previous gallery and leave the
+   * freshly uploaded node orphaned in Drive.
+   */
+  const screenshotController = useDriveUploadImageController({
+    service: catalogImageService(),
+    maxFiles: COLLECTION_MAX_SCREENSHOTS,
+    replaceOnMax: false,
+    accept: ['image/*'],
+    resolveAppResourceId: () => (state.mode === 'edit' ? state.collection.id : null),
+    onUploaded: (values) =>
+      setFields((current) => ({
+        ...current,
+        screenshotRefs: values.map((value) => value.uri),
+      })),
+  });
+  const screenshotSnapshot = useDriveUploadImageSnapshot(screenshotController);
+  const uploading = coverUploading || screenshotSnapshot.isUploading;
 
   const creating = state.mode === 'create';
   const collectionKind = fields.collectionKind;
@@ -172,7 +246,7 @@ export function CollectionEditorDrawer({ state, categories, onClose, onSaved }: 
   }, []);
 
   const requestClose = () => {
-    if (saving) {
+    if (saving || uploading) {
       return;
     }
     if (dirty) {
@@ -219,6 +293,9 @@ export function CollectionEditorDrawer({ state, categories, onClose, onSaved }: 
   }, [categories, collectionKind, currentCategoryId, state, t]);
 
   const save = async () => {
+    if (saving || uploading) {
+      return;
+    }
     const name = fields.name.trim();
     if (!name) {
       setError(t('admin.collections.validation.nameRequired', 'Name is required.'));
@@ -262,6 +339,8 @@ export function CollectionEditorDrawer({ state, categories, onClose, onSaved }: 
           summary: fields.summary,
           description: fields.description,
           iconRef: fields.iconRef,
+          coverRef: fields.coverRef,
+          screenshotRefs: fields.screenshotRefs,
           collectionKind: fields.collectionKind,
           categoryId: fields.categoryId === '' ? undefined : fields.categoryId,
           visibility: fields.visibility,
@@ -287,6 +366,12 @@ export function CollectionEditorDrawer({ state, categories, onClose, onSaved }: 
       }
       if (fields.iconRef !== collection.iconRef) {
         updates.iconRef = fields.iconRef;
+      }
+      if (fields.coverRef !== collection.coverRef) {
+        updates.coverRef = fields.coverRef;
+      }
+      if (!sameStringArray(fields.screenshotRefs, collection.screenshotRefs)) {
+        updates.screenshotRefs = fields.screenshotRefs;
       }
       const nextCategoryId = fields.categoryId === '' ? null : fields.categoryId;
       if (nextCategoryId !== collection.categoryId) {
@@ -446,6 +531,65 @@ export function CollectionEditorDrawer({ state, categories, onClose, onSaved }: 
               value={fields.iconRef}
               onChange={(value) => setFields((current) => ({ ...current, iconRef: value }))}
             />
+            <div className="md:col-span-2">
+              <span className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
+                {t('admin.collections.fields.coverRef', 'Cover image')}
+              </span>
+              <div className="flex flex-wrap items-start gap-4">
+                <DriveUploadImage
+                  appResourceId={creating ? undefined : state.collection.id}
+                  disabled={creating}
+                  onChange={(value) =>
+                    setFields((current) => ({ ...current, coverRef: value?.uri ?? '' }))
+                  }
+                  onUploadingChange={setCoverUploading}
+                  service={catalogImageService()}
+                  shape="rounded"
+                  sizePx={72}
+                  value={toCatalogImageValue(fields.coverRef)}
+                />
+                <input
+                  className="h-10 min-w-64 flex-1 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none transition focus:border-lobster-500 focus:ring-2 focus:ring-lobster-500/15 dark:border-white/10 dark:bg-[#121212] dark:text-white"
+                  maxLength={TEXT_LIMITS.coverRef}
+                  onChange={(event) =>
+                    setFields((current) => ({ ...current, coverRef: event.target.value }))
+                  }
+                  placeholder="drive://spaces/…/nodes/… or https://…"
+                  value={fields.coverRef}
+                />
+              </div>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                {creating
+                  ? t(
+                    'admin.collections.fields.mediaCreateHint',
+                    'Save the collection first, then upload its cover and screenshots from the edit drawer.',
+                  )
+                  : t(
+                    'admin.collections.fields.coverRefHint',
+                    'Cover displayed on the collection card. Upload through sdkwork-drive or paste a public image URL.',
+                  )}
+              </p>
+            </div>
+            <div className="md:col-span-2">
+              <span className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
+                {t('admin.collections.fields.screenshotRefs', 'Screenshots')}
+              </span>
+              <DriveUploadImageList
+                appResourceId={creating ? undefined : state.collection.id}
+                controller={screenshotController}
+                disabled={creating}
+                maxFiles={COLLECTION_MAX_SCREENSHOTS}
+                service={catalogImageService()}
+                value={toCatalogImageValues(fields.screenshotRefs)}
+                itemSizePx={80}
+              />
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                {t(
+                  'admin.collections.fields.screenshotRefsHint',
+                  'Up to 8 ordered preview images shown like App Store screenshots.',
+                )}
+              </p>
+            </div>
             {creating ? (
               <SelectField
                 label={t('admin.collections.fields.collectionKind', 'Collection kind')}
@@ -588,7 +732,7 @@ export function CollectionEditorDrawer({ state, categories, onClose, onSaved }: 
             <button
               type="button"
               data-admin-collection-save
-              disabled={saving || itemFormOpen || (!creating && !dirty)}
+              disabled={saving || uploading || itemFormOpen || (!creating && !dirty)}
               aria-busy={saving}
               onClick={() => { void save(); }}
               className="rounded-lg bg-lobster-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-lobster-600 disabled:cursor-not-allowed disabled:opacity-60"

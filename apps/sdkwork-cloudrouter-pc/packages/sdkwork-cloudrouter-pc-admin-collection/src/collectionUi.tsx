@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   COLLECTION_CAPABILITY_TYPES,
@@ -23,6 +23,85 @@ import {
  */
 
 export type Translate = (key: string, fallback: string) => string;
+
+/** Minimal preview resolver the catalog thumbnail needs from the upload service. */
+export interface CollectionImagePreviewResolver {
+  resolvePreview(input: { uri: string }): Promise<string | null>;
+}
+
+function isDirectImageReference(uri: string | undefined): uri is string {
+  if (!uri) {
+    return false;
+  }
+  return uri.startsWith('http://') || uri.startsWith('https://') || uri.startsWith('/');
+}
+
+/**
+ * Catalog thumbnail of one collection.
+ *
+ * Direct `http(s)` references render immediately; a canonical `drive://`
+ * reference is resolved through the injected upload service so the list never
+ * renders a broken image for a Drive-backed cover.
+ */
+export function CollectionThumbnail({
+  imageUri,
+  name,
+  service,
+  fallback,
+}: {
+  imageUri?: string;
+  name: string;
+  service: CollectionImagePreviewResolver;
+  fallback: ReactNode;
+}) {
+  const [preview, setPreview] = useState<string | null>(() =>
+    isDirectImageReference(imageUri) ? imageUri : null,
+  );
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+    if (!imageUri) {
+      setPreview(null);
+      return;
+    }
+    if (isDirectImageReference(imageUri)) {
+      setPreview(imageUri);
+      return;
+    }
+    let active = true;
+    service
+      .resolvePreview({ uri: imageUri })
+      .then((url) => {
+        if (active) setPreview(url);
+      })
+      .catch(() => {
+        if (active) {
+          setPreview(null);
+          setFailed(true);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [imageUri, service]);
+
+  if (preview && !failed) {
+    return (
+      <span
+        className="group relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100 ring-1 ring-transparent transition-shadow hover:ring-lobster-400/60 dark:bg-white/5 dark:hover:ring-lobster-400/60"
+        title={name}
+      >
+        <img
+          alt={name}
+          className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-110"
+          src={preview}
+        />
+      </span>
+    );
+  }
+  return <>{fallback}</>;
+}
 
 export const KIND_BADGE_STYLES: Record<CollectionKind, string> = {
   mixed: 'bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300',
@@ -417,4 +496,3 @@ export function parseTagText(value: string): string[] {
 export function formatTagText(tags: readonly string[]): string {
   return tags.join(', ');
 }
-

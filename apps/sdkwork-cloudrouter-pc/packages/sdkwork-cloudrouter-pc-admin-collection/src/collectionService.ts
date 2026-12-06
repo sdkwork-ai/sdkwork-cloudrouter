@@ -24,6 +24,7 @@ import { getCloudRouterBackendSdkClient } from '@sdkwork/cloudroutes-pc-commons/
 import {
   COLLECTION_CAPABILITY_TYPES,
   COLLECTION_MAX_ITEMS,
+  COLLECTION_MAX_SCREENSHOTS,
   COLLECTION_MAX_TAGS,
   COLLECTION_CATEGORY_CODE_PATTERN,
   COLLECTION_KEY_PATTERN,
@@ -72,6 +73,7 @@ const TEXT_LIMITS = {
   summary: 1024,
   description: 8000,
   iconRef: 512,
+  coverRef: 512,
   tag: 64,
   categoryCode: 128,
   categoryDescription: 4000,
@@ -83,6 +85,22 @@ const TEXT_LIMITS = {
 } as const;
 
 type BackendSdkClient = ReturnType<typeof getCloudRouterBackendSdkClient>;
+
+/**
+ * Catalog media fields carried by the collection write contract.
+ *
+ * The generated SDK snapshot lags the handler/database contract in this
+ * workspace, so the typed extension keeps the console sending the fields the
+ * backend already accepts without widening the whole request model.
+ */
+type AiCollectionCreateRequestWithMedia = AiCollectionCreateRequest & {
+  coverRef?: string;
+  screenshotRefs?: string[];
+};
+type AiCollectionUpdateRequestWithMedia = AiCollectionUpdateRequest & {
+  coverRef?: string;
+  screenshotRefs?: string[];
+};
 type CategoryListSdkParams = NonNullable<
   Parameters<BackendSdkClient['ai']['collectionCategories']['list']>[0]
 >;
@@ -443,9 +461,9 @@ function toCategoryUpdateRequest(input: CollectionCategoryInput): AiCollectionCa
   return request;
 }
 
-function toCollectionCreateRequest(input: CollectionInput): AiCollectionCreateRequest {
+function toCollectionCreateRequest(input: CollectionInput): AiCollectionCreateRequestWithMedia {
   const collectionKind = normalizeCollectionKind(input.collectionKind);
-  const request: AiCollectionCreateRequest = {
+  const request: AiCollectionCreateRequestWithMedia = {
     name: requiredText(input.name, 'name', TEXT_LIMITS.name),
     collectionKind,
   };
@@ -463,6 +481,14 @@ function toCollectionCreateRequest(input: CollectionInput): AiCollectionCreateRe
   const iconRef = normalizeVisibleText(input.iconRef, 'icon reference', TEXT_LIMITS.iconRef);
   if (iconRef) {
     request.iconRef = iconRef;
+  }
+  const coverRef = normalizeVisibleText(input.coverRef, 'cover reference', TEXT_LIMITS.coverRef);
+  if (coverRef) {
+    request.coverRef = coverRef;
+  }
+  const screenshotRefs = normalizeImageRefs(input.screenshotRefs);
+  if (screenshotRefs) {
+    request.screenshotRefs = screenshotRefs;
   }
   const categoryId = normalizeNullableId(input.categoryId, 'category id');
   if (categoryId !== undefined) {
@@ -487,8 +513,8 @@ function toCollectionCreateRequest(input: CollectionInput): AiCollectionCreateRe
   return request;
 }
 
-function toCollectionUpdateRequest(input: CollectionInput): AiCollectionUpdateRequest {
-  const request: AiCollectionUpdateRequest = {};
+function toCollectionUpdateRequest(input: CollectionInput): AiCollectionUpdateRequestWithMedia {
+  const request: AiCollectionUpdateRequestWithMedia = {};
   if (input.name !== undefined) {
     request.name = requiredText(input.name, 'name', TEXT_LIMITS.name);
   }
@@ -500,6 +526,12 @@ function toCollectionUpdateRequest(input: CollectionInput): AiCollectionUpdateRe
   }
   if (input.iconRef !== undefined) {
     request.iconRef = editableText(input.iconRef, 'icon reference', TEXT_LIMITS.iconRef);
+  }
+  if (input.coverRef !== undefined) {
+    request.coverRef = editableText(input.coverRef, 'cover reference', TEXT_LIMITS.coverRef);
+  }
+  if (input.screenshotRefs !== undefined) {
+    request.screenshotRefs = normalizeImageRefs(input.screenshotRefs) ?? [];
   }
   const categoryId = normalizeNullableId(input.categoryId, 'category id');
   if (categoryId !== undefined) {
@@ -613,6 +645,8 @@ function normalizeCollection(value: unknown): AdminCollection {
     summary: readString(item, 'summary'),
     description: readString(item, 'description'),
     iconRef: readString(item, 'iconRef'),
+    coverRef: readString(item, 'coverRef'),
+    screenshotRefs: readStringArray(item, 'screenshotRefs'),
     collectionKind: normalizeCollectionKind(readString(item, 'collectionKind')),
     categoryId: readNullableInt64String(item, 'categoryId'),
     categoryName: readNullableText(item, 'categoryName'),
@@ -870,6 +904,50 @@ function normalizeTags(values: readonly string[] | undefined): string[] | undefi
   return tags;
 }
 
+/**
+ * Normalizes an ordered catalog image-reference list.
+ *
+ * Every entry must be a canonical `drive://` URI or an absolute `http(s)`/
+ * root-relative URL; duplicates and blanks are dropped so a reorder cannot
+ * persist a list the server would reject.
+ */
+function normalizeImageRefs(
+  values: readonly string[] | undefined,
+): string[] | undefined {
+  if (values === undefined) {
+    return undefined;
+  }
+  if (values.length > COLLECTION_MAX_SCREENSHOTS) {
+    throw new Error(
+      `screenshots must contain at most ${COLLECTION_MAX_SCREENSHOTS} entries`,
+    );
+  }
+  const refs: string[] = [];
+  for (const value of values) {
+    const ref = value.trim();
+    if (!ref) {
+      continue;
+    }
+    if (ref.length > TEXT_LIMITS.coverRef) {
+      throw new Error(
+        `screenshot reference must be at most ${TEXT_LIMITS.coverRef} characters`,
+      );
+    }
+    if (
+      !ref.startsWith('drive://')
+      && !ref.startsWith('https://')
+      && !ref.startsWith('http://')
+      && !ref.startsWith('/')
+    ) {
+      throw new Error('screenshot reference must be a drive://, http(s) or root-relative image reference');
+    }
+    if (!refs.includes(ref)) {
+      refs.push(ref);
+    }
+  }
+  return refs;
+}
+
 function normalizeCollectionKind(value: string | undefined): CollectionKind {
   if (value === 'mixed' || value === 'skill' || value === 'mcp' || value === 'agent' || value === 'plugin') {
     return value;
@@ -939,4 +1017,3 @@ function isJsonValue(value: unknown): value is JsonValue {
   }
   return isJsonObject(value);
 }
-

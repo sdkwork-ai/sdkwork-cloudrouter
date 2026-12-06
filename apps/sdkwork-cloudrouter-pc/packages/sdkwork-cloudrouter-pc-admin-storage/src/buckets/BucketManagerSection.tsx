@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { getLoadErrorMessage } from '@sdkwork/cloudroutes-pc-commons/runtime';
 import {
   CircleAlert,
-  FolderOpen,
   LoaderCircle,
   RefreshCw,
   Settings2,
@@ -11,12 +10,14 @@ import {
   Trash2,
 } from 'lucide-react';
 import {
-  StorageObjectBrowser,
   providerDisplayName,
   type StorageProviderAdminService,
   type StorageProviderBucketListItemView,
   type StorageProviderView,
 } from 'sdkwork-drive-pc-admin-storage-providers';
+import { BucketObjectManagerDialog } from 'sdkwork-drive-pc-admin-storage-buckets';
+import { BucketCorsDialog } from './BucketCorsDialog';
+import { BucketInventoryPanel } from './BucketInventoryPanel';
 
 /**
  * Cloud Router 存储中心的「存储桶管理」区段。
@@ -48,20 +49,12 @@ type Notice = { readonly kind: 'success' | 'error'; readonly text: string };
 
 const CARD_CLASS =
   'rounded-xl border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-[#1a1a1a]';
-const TABLE_SHELL_CLASS =
-  'flex min-h-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-[#171717]';
 const PRIMARY_BUTTON_CLASS =
   'inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-lobster-500 px-4 text-sm font-medium text-white shadow-sm transition-colors hover:bg-lobster-600 disabled:cursor-not-allowed disabled:opacity-50';
 const SECONDARY_BUTTON_CLASS =
   'inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10';
 const SELECT_CLASS =
   'h-9 shrink-0 rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-700 shadow-sm outline-none transition-colors focus:border-lobster-500 dark:border-white/10 dark:bg-[#1e1e1e] dark:text-slate-200';
-const ROW_ACTION_CLASS =
-  'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10';
-const ROW_ACTION_PRIMARY_CLASS =
-  'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md bg-lobster-500 px-2.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-lobster-600 disabled:cursor-not-allowed disabled:opacity-50';
-const BADGE_CLASS =
-  'inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300';
 
 /**
  * Localized headline plus the backend's actionable detail.
@@ -100,6 +93,7 @@ export function BucketManagerSection({
   const [notice, setNotice] = useState<Notice | null>(null);
   const [pendingDelete, setPendingDelete] = useState(false);
   const [browsingProvider, setBrowsingProvider] = useState<StorageProviderView | null>(null);
+  const [corsBucket, setCorsBucket] = useState<StorageProviderBucketListItemView | null>(null);
 
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en-US';
   const dateFormatter = useMemo(
@@ -233,16 +227,32 @@ export function BucketManagerSection({
     setNotice(null);
     try {
       await service.updateProvider(selectedProvider.id, { bucket });
-      // 切桶后立即幂等确保该桶存在：厂商侧已存在则 changed=false，不重复创建。
-      await service.initializeBucket(selectedProvider.id);
       await loadProviders();
-      setNotice({ kind: 'success', text: t('admin.storage.bucketsAdmin.useSuccess', 'Bucket selected and verified.') });
     } catch (error) {
       setNotice({
         kind: 'error',
         text: withErrorDetail(
           error,
           t('admin.storage.bucketsAdmin.useError', 'The bucket could not be selected.'),
+        ),
+      });
+      setBusy(null);
+      return;
+    }
+    try {
+      // 切桶后立即幂等确保该桶存在：厂商侧已存在则 changed=false，不重复创建。
+      await service.initializeBucket(selectedProvider.id);
+      setNotice({ kind: 'success', text: t('admin.storage.bucketsAdmin.useSuccess', 'Bucket selected and verified.') });
+    } catch (error) {
+      // 选择已写入：此时再报「未能选择」会让用户重复一次已生效的切换。
+      setNotice({
+        kind: 'error',
+        text: withErrorDetail(
+          error,
+          t(
+            'admin.storage.bucketsAdmin.useSelectedButUnverified',
+            'The bucket was selected, but it could not be verified on the vendor.',
+          ),
         ),
       });
     } finally {
@@ -335,6 +345,9 @@ export function BucketManagerSection({
     try {
       await service.deleteBucket(selectedProvider.id);
       setPendingDelete(false);
+      // The deleted bucket is the one the browser may have open; leaving it
+      // mounted would keep listing a bucket that no longer exists.
+      setBrowsingProvider(null);
       await loadProviders();
       setNotice({ kind: 'success', text: t('admin.storage.bucketsAdmin.deleteSuccess', 'The configured bucket was removed.') });
     } catch (error) {
@@ -355,6 +368,13 @@ export function BucketManagerSection({
 
   const disabled = busy !== null || loadingProviders || loadingBuckets;
   const configuredBucket = selectedProvider?.bucket ?? '';
+  /**
+   * CORS is a policy on the vendor bucket. A host filesystem has no vendor
+   * bucket policy, so offering the action would only produce a dead end.
+   */
+  const corsSupported = Boolean(
+    selectedProvider && selectedProvider.providerKind !== 'local_filesystem',
+  );
 
   return (
     <div className={`${CARD_CLASS} flex h-full min-h-0 w-full flex-col overflow-hidden`}>
@@ -485,135 +505,68 @@ export function BucketManagerSection({
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col">
-        <div className={`${TABLE_SHELL_CLASS} m-5 mt-4 ${browsingProvider ? 'flex-[2]' : 'flex-1'}`}>
-          <div className="min-h-0 flex-1 overflow-auto custom-scrollbar">
-          {loadError ? (
-            <div
-              className="flex items-start gap-2 border-b border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200"
-              role="alert"
-            >
-              <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>
-                {t('admin.storage.bucketsAdmin.loadError', 'Bucket data could not be loaded. Check the provider credentials and endpoint; the configured bucket stays listed so you can retry initialization.')}
-                {loadErrorDetail ? (
-                  <span className="mt-1 block break-words font-mono text-xs opacity-80">
-                    {loadErrorDetail}
-                  </span>
-                ) : null}
-              </span>
-            </div>
-          ) : null}
-          {loadingBuckets ? (
-            <div className="flex min-h-[320px] items-center justify-center gap-2 p-6 text-sm text-slate-500 dark:text-slate-400">
-              <LoaderCircle className="h-4 w-4 animate-spin" />
-              {t('admin.storage.form.bucketLoading', 'Loading buckets...')}
-            </div>
-          ) : buckets.length === 0 ? (
-            <div className="flex min-h-[320px] flex-col items-center justify-center gap-2 p-6 text-center text-sm text-slate-500 dark:text-slate-400">
-              <FolderOpen className="h-5 w-5" />
-              {t('admin.storage.bucketsAdmin.empty', 'No bucket is visible to this account yet. Configure the cloud account, then click “Initialize provider” to create the configured bucket and business routes.')}
-            </div>
-          ) : (
-            <table className="w-full min-w-[760px] text-left text-sm text-slate-600 dark:text-slate-400">
-              <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500 dark:border-white/10 dark:bg-[#121212] dark:text-slate-400">
-                <tr>
-                  <th className="px-6 py-4 font-semibold">{t('admin.storage.col.bucket', 'Bucket')}</th>
-                  <th className="px-6 py-4 font-semibold">{t('admin.storage.col.region', 'Region')}</th>
-                  <th className="px-6 py-4 font-semibold">{t('admin.storage.bucketsAdmin.createdAt', 'Created')}</th>
-                  <th className="px-6 py-4 font-semibold">{t('admin.storage.col.status', 'Status')}</th>
-                  <th className="px-6 py-4 text-right font-semibold">{t('admin.storage.action', 'Action')}</th>
-                </tr>
-              </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-white/5">
-              {buckets.map((bucket) => {
-                const isConfigured = bucket.configured || bucket.bucket === configuredBucket;
-                const exists = bucket.exists !== false;
-                return (
-                  <tr
-                    key={bucket.bucket}
-                    className="transition-colors hover:bg-slate-50 dark:hover:bg-white/5"
-                  >
-                    <td className="px-6 py-4 font-mono text-xs text-slate-900 dark:text-white">{bucket.bucket}</td>
-                    <td className="px-6 py-4 text-slate-600 dark:text-slate-300">{bucket.region || '-'}</td>
-                    <td className="px-6 py-4 text-slate-600 dark:text-slate-300">
-                      {bucket.creationDateIso ? dateFormatter.format(new Date(bucket.creationDateIso)) : '-'}
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className={`${BADGE_CLASS} ${isConfigured && !exists ? 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300' : ''}`}>
-                        {isConfigured && !exists
-                          ? t('admin.storage.bucketsAdmin.pendingInitialize', 'Pending initialization')
-                          : isConfigured
-                            ? t('admin.storage.bucketsAdmin.configured', 'Configured')
-                            : t('admin.storage.bucketsAdmin.available', 'Available')}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex justify-end gap-2">
-                        <button
-                          className={ROW_ACTION_CLASS}
-                          disabled={disabled}
-                          type="button"
-                          onClick={() => void (isConfigured && !exists ? initializeProviderContent() : useBucket(bucket.bucket))}
-                        >
-                          {isConfigured && !exists
-                            ? t('admin.storage.bucketsAdmin.initialize', 'Initialize provider')
-                            : isConfigured
-                              ? t('admin.storage.bucketsAdmin.reuse', 'Re-verify')
-                              : t('admin.storage.bucketsAdmin.useBucket', 'Use this bucket')}
-                        </button>
-                        <button
-                          className={ROW_ACTION_PRIMARY_CLASS}
-                          disabled={!isConfigured || !exists || disabled}
-                          type="button"
-                          onClick={() => setBrowsingProvider(
-                            selectedProvider
-                              ? {
-                                  ...selectedProvider,
-                                  bucket: bucket.bucket,
-                                  // The inventory row knows the bucket's own
-                                  // region; the provider configuration may point
-                                  // at another one. Object requests must follow
-                                  // the bucket, not the configuration.
-                                  region: bucket.region ?? selectedProvider.region,
-                                }
-                              : null,
-                          )}
-                        >
-                          <FolderOpen className="h-4 w-4" />
-                          {t('admin.storage.buckets.files', 'Browse files')}
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-          </div>
-        </div>
+        <BucketInventoryPanel
+          buckets={buckets}
+          busy={busy !== null}
+          configuredBucket={configuredBucket}
+          corsSupported={corsSupported}
+          dateFormatter={dateFormatter}
+          loadError={loadError}
+          loadErrorDetail={loadErrorDetail}
+          loading={loadingBuckets}
+          onBrowse={(bucket) => {
+            setBrowsingProvider(
+              selectedProvider
+                ? {
+                    ...selectedProvider,
+                    bucket: bucket.bucket,
+                    region: bucket.region ?? selectedProvider.region,
+                  }
+                : null,
+            );
+          }}
+          onCors={(bucket) => setCorsBucket(bucket)}
+          onPrimaryAction={(bucket) => {
+            const isConfigured = bucket.configured || bucket.bucket === configuredBucket;
+            const exists = bucket.exists !== false;
+            if (isConfigured && !exists) {
+              void initializeProviderContent();
+              return;
+            }
+            void useBucket(bucket.bucket);
+          }}
+          t={t}
+        />
       </div>
 
       {browsingProvider ? (
-        <div className={`${TABLE_SHELL_CLASS} mx-5 mb-5 mt-0 flex-[3]`}>
-          <div className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 py-3 dark:border-white/10 dark:bg-[#171717]">
-            <p className="text-sm font-medium text-slate-900 dark:text-white">
-              {providerDisplayName(t, browsingProvider)} · <span className="font-mono text-xs">{browsingProvider.bucket}</span>
-            </p>
-            <button
-              className={SECONDARY_BUTTON_CLASS}
-              type="button"
-              onClick={() => setBrowsingProvider(null)}
-            >
-              {t('admin.storage.dialog.close', 'Close')}
-            </button>
-          </div>
-          <div className="min-h-0 flex-1 overflow-auto p-4">
-            {renderObjectBrowser
-              ? renderObjectBrowser(browsingProvider, service)
-              : <StorageObjectBrowser provider={browsingProvider} service={service} />}
-          </div>
-        </div>
+        renderObjectBrowser ? (
+          renderObjectBrowser(browsingProvider, service)
+        ) : (
+          <BucketObjectManagerDialog
+            key={`${browsingProvider.id}-${browsingProvider.bucket}`}
+            bucket={browsingProvider.bucket}
+            onOpenChange={(open) => {
+              if (!open) {
+                setBrowsingProvider(null);
+              }
+            }}
+            open
+            provider={browsingProvider}
+            region={browsingProvider.region}
+            service={service}
+            size="fullscreen"
+          />
+        )
+      ) : null}
+
+      {corsBucket && selectedProvider ? (
+        <BucketCorsDialog
+          bucket={corsBucket}
+          provider={selectedProvider}
+          service={service}
+          onClose={() => setCorsBucket(null)}
+        />
       ) : null}
     </div>
   );

@@ -641,6 +641,8 @@ SELECT
     c.summary,
     c.description,
     c.icon_ref,
+    c.cover_ref,
+    c.screenshot_refs::text AS screenshot_refs,
     c.collection_kind,
     c.category_id::text AS category_id,
     cat.name AS category_name,
@@ -706,6 +708,8 @@ SELECT
     c.summary,
     c.description,
     c.icon_ref,
+    c.cover_ref,
+    c.screenshot_refs::text AS screenshot_refs,
     c.collection_kind,
     c.category_id::text AS category_id,
     cat.name AS category_name,
@@ -799,6 +803,11 @@ fn collection_from_row(
         summary: cell::<String>(&row, "summary")?,
         description: cell::<String>(&row, "description")?,
         icon_ref: cell::<String>(&row, "icon_ref")?,
+        cover_ref: cell::<String>(&row, "cover_ref")?,
+        screenshot_refs: parse_string_array(
+            &cell::<String>(&row, "screenshot_refs")?,
+            "collection screenshots",
+        )?,
         collection_kind: cell::<String>(&row, "collection_kind")?,
         category_id: optional_cell::<String>(&row, "category_id")?,
         category_name: optional_cell::<String>(&row, "category_name")?,
@@ -879,6 +888,9 @@ async fn create_collection(
     };
     let tags = serde_json::to_string(&command.tags)
         .map_err(|error| DomainError::new(format!("collection tags are invalid: {error}")))?;
+    let screenshot_refs_json = serde_json::to_string(&command.screenshot_refs).map_err(|error| {
+        DomainError::new(format!("collection screenshots are invalid: {error}"))
+    })?;
     let mut transaction = pool
         .begin()
         .await
@@ -898,14 +910,16 @@ async fn create_collection(
         INSERT INTO ai_collection (
             id, uuid, tenant_id, organization_id, data_scope, status, created_at, updated_at,
             version, deleted_at, deleted_by, metadata, collection_key, name, summary, description,
-            icon_ref, collection_kind, category_id, visibility, publish_status, published_at,
-            item_count, tags, featured, sort_order, owner_user_id, created_by, updated_by
+            icon_ref, cover_ref, screenshot_refs, collection_kind, category_id, visibility,
+            publish_status, published_at, item_count, tags, featured, sort_order,
+            owner_user_id, created_by, updated_by
         )
         VALUES (
             $1, $2, $3, $4, 1, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP,
             1, NULL, NULL, '{}'::jsonb, $5, $6, $7, $8,
-            $9, $10, $11, $12, 'draft', NULL,
-            $13, $14::jsonb, $15, $16, $17, $17, $17
+            $9, $10, $11::jsonb, $12, $13, $14,
+            'draft', NULL, $15, $16::jsonb, $17, $18,
+            $19, $19, $19
         )
         "#,
     )
@@ -918,6 +932,8 @@ async fn create_collection(
     .bind(&command.summary)
     .bind(&command.description)
     .bind(&command.icon_ref)
+    .bind(&command.cover_ref)
+    .bind(screenshot_refs_json)
     .bind(&command.collection_kind)
     .bind(category_id)
     .bind(&command.visibility)
@@ -985,6 +1001,14 @@ async fn update_collection(
             .as_deref()
             .is_some_and(|value| value != locked.icon_ref)
         || command
+            .cover_ref
+            .as_deref()
+            .is_some_and(|value| value != locked.cover_ref)
+        || command
+            .screenshot_refs
+            .as_ref()
+            .is_some_and(|value| value != &locked.screenshot_refs)
+        || command
             .tags
             .as_ref()
             .is_some_and(|value| value != &locked.tags);
@@ -995,6 +1019,12 @@ async fn update_collection(
         .map(|tags| serde_json::to_string(tags))
         .transpose()
         .map_err(|error| DomainError::new(format!("collection tags are invalid: {error}")))?;
+    let screenshot_refs = command
+        .screenshot_refs
+        .as_ref()
+        .map(|values| serde_json::to_string(values))
+        .transpose()
+        .map_err(|error| DomainError::new(format!("collection screenshots are invalid: {error}")))?;
     let (update_category, category_value) = match category_id {
         Some(value) => (true, value),
         None => (false, None),
@@ -1015,14 +1045,16 @@ async fn update_collection(
             summary = COALESCE($4, summary),
             description = COALESCE($5, description),
             icon_ref = COALESCE($6, icon_ref),
-            category_id = CASE WHEN $7::boolean THEN $8::bigint ELSE category_id END,
-            visibility = COALESCE($9, visibility),
-            tags = COALESCE($10::jsonb, tags),
-            featured = COALESCE($11, featured),
-            sort_order = COALESCE($12, sort_order),
-            status = COALESCE($13, status),
-            updated_by = $14,
-            publish_status = CASE WHEN $15::boolean THEN 'draft' ELSE publish_status END,
+            cover_ref = COALESCE($7, cover_ref),
+            screenshot_refs = COALESCE($8::jsonb, screenshot_refs),
+            category_id = CASE WHEN $9::boolean THEN $10::bigint ELSE category_id END,
+            visibility = COALESCE($11, visibility),
+            tags = COALESCE($12::jsonb, tags),
+            featured = COALESCE($13, featured),
+            sort_order = COALESCE($14, sort_order),
+            status = COALESCE($15, status),
+            updated_by = $16,
+            publish_status = CASE WHEN $17::boolean THEN 'draft' ELSE publish_status END,
             updated_at = CURRENT_TIMESTAMP,
             version = version + 1
         WHERE id = $1
@@ -1036,6 +1068,8 @@ async fn update_collection(
     .bind(command.summary)
     .bind(command.description)
     .bind(command.icon_ref)
+    .bind(command.cover_ref)
+    .bind(screenshot_refs)
     .bind(update_category)
     .bind(category_value)
     .bind(command.visibility)
@@ -1546,6 +1580,7 @@ async fn load_collection_scope_for_update(
     let row = sqlx::query(
         r#"
         SELECT collection_kind, category_id, name, summary, description, icon_ref,
+               cover_ref, screenshot_refs::text AS screenshot_refs,
                tags::text AS tags, publish_status, status
         FROM ai_collection
         WHERE id = $1
@@ -1579,6 +1614,15 @@ async fn load_collection_scope_for_update(
         icon_ref: row
             .try_get::<String, _>("icon_ref")
             .map_err(|error| redacted_store_error("failed to decode collection icon", error))?,
+        cover_ref: row
+            .try_get::<String, _>("cover_ref")
+            .map_err(|error| redacted_store_error("failed to decode collection cover", error))?,
+        screenshot_refs: parse_string_array(
+            &row.try_get::<String, _>("screenshot_refs").map_err(|error| {
+                redacted_store_error("failed to decode collection screenshots", error)
+            })?,
+            "collection screenshots",
+        )?,
         tags: parse_tags(
             &row.try_get::<String, _>("tags")
                 .map_err(|error| redacted_store_error("failed to decode collection tags", error))?,
@@ -1601,6 +1645,8 @@ struct LockedCollection {
     summary: String,
     description: String,
     icon_ref: String,
+    cover_ref: String,
+    screenshot_refs: Vec<String>,
     tags: Vec<String>,
     publish_status: String,
     status: i64,
@@ -1678,12 +1724,16 @@ fn parse_id(value: &str, field_name: &str) -> DomainResult<i64> {
 }
 
 fn parse_tags(value: &str) -> DomainResult<Vec<String>> {
+    parse_string_array(value, "collection tags")
+}
+
+fn parse_string_array(value: &str, label: &str) -> DomainResult<Vec<String>> {
     if value.trim().is_empty() {
         return Ok(Vec::new());
     }
     serde_json::from_str::<Vec<String>>(value).map_err(|error| {
-        tracing::error!(error = %error, "collection tags are not valid JSON");
-        DomainError::new("collection tags could not be decoded")
+        tracing::error!(error = %error, label, "collection array column is not valid JSON");
+        DomainError::new(format!("{label} could not be decoded"))
     })
 }
 

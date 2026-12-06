@@ -797,6 +797,8 @@ fn collection_record() -> AdminCollectionRecord {
         summary: "Everything a new workspace needs".to_owned(),
         description: String::new(),
         icon_ref: String::new(),
+        cover_ref: String::new(),
+        screenshot_refs: Vec::new(),
         collection_kind: "mixed".to_owned(),
         category_id: Some("11".to_owned()),
         category_name: Some("General".to_owned()),
