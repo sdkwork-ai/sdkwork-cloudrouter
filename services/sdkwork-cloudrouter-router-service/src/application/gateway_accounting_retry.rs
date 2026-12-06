@@ -95,19 +95,35 @@ impl GatewayAccountingRetryHealth {
     }
 
     fn mark_queue_unavailable(&self) {
-        self.queue_unavailable.store(true, Ordering::Relaxed);
+        // Readiness degradation is otherwise invisible: the composite check
+        // only reports a boolean and the probe surface masks the reason, so
+        // the transition itself has to name the cause. Logging on the edge
+        // (not every poll) keeps the worker's 500ms loop from flooding logs.
+        if !self.queue_unavailable.swap(true, Ordering::Relaxed) {
+            tracing::warn!(
+                "gateway accounting retry queue unavailable: /readyz reports not ready until a claim succeeds"
+            );
+        }
         self.refresh_gauge();
     }
 
     fn mark_dual_failure(&self) {
-        self.unreconciled_failure.store(true, Ordering::Relaxed);
+        if !self.unreconciled_failure.swap(true, Ordering::Relaxed) {
+            tracing::error!(
+                "gateway accounting record lost: primary write and durable retry both failed; /readyz stays not ready until the process restarts"
+            );
+        }
         self.dual_failure_count.fetch_add(1, Ordering::Relaxed);
         self.refresh_gauge();
     }
 
     /// Registers that at least one record is waiting in the dead-letter queue.
     fn mark_dead_letter_backlog(&self) {
-        self.dead_letter_backlog.store(true, Ordering::Relaxed);
+        if !self.dead_letter_backlog.swap(true, Ordering::Relaxed) {
+            tracing::warn!(
+                "gateway accounting retry dead-letter backlog is not empty: /readyz reports not ready until every dead-lettered record is replayed or reconciled by an operator"
+            );
+        }
         self.refresh_gauge();
     }
 
