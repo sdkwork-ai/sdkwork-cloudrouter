@@ -32,7 +32,7 @@ use sdkwork_cloudrouter_router_service::infrastructure::sql::installer::{
 use sdkwork_cloudrouter_router_service::infrastructure::sql::pool::connect_standard_database_pool;
 use sdkwork_cloudrouter_router_service::infrastructure::sql::postgres::{
     PostgresAdminAuthSettingsStore, PostgresAdminStorageStore, PostgresAdminTransactionCenterStore,
-    PostgresAppGatewayTracesReadStore, PostgresAppInviteStore, PostgresAppModelGroupStore,
+    PostgresAppGatewayTracesReadStore, PostgresAppModelGroupStore,
     PostgresAppNotificationStore, PostgresAppRoutingReadStore, PostgresAppRuntimeStore,
     PostgresCatalogLoadError, PostgresDashboardOverviewReadStore,
     PostgresGatewayApiKeyCommandStore, PostgresOfficialPricingCatalogReadStore,
@@ -46,7 +46,7 @@ use sdkwork_cloudrouter_router_service::ports::AdminTransactionCenterSubject;
 use sdkwork_cloudrouter_router_service::ports::ChatCompletionStreamRelay;
 use sdkwork_cloudrouter_router_service::ports::UpstreamAccountRouteCatalog;
 use sdkwork_cloudrouter_router_service::ports::{
-    AdminAuthSettingsStore, AdminStorageStore, AppGatewayTracesReadStore, AppInviteStore,
+    AdminAuthSettingsStore, AdminStorageStore, AppGatewayTracesReadStore,
     AppModelGroupStore, AppNotificationStore, AppRoutingReadStore, AppRuntimeStore,
     DashboardOverviewReadStore, GatewayApiKeyCommandStore, GatewayApiKeyManagementReadStore,
     ModelRankingRefreshOutcome, ModelRankingRefreshRunStatus, ModelRankingRefreshStore,
@@ -92,7 +92,6 @@ pub struct RouterApiRouteModule {
 pub const SERVICE_NAME: &str = "sdkwork-cloudrouter-standalone-gateway";
 const DEFAULT_APP_RUNTIME_CATALOG_REFRESH_INTERVAL_MILLIS: u64 = 60_000;
 type CredentialCodec = Arc<dyn UpstreamCredentialSecretCodec + Send + Sync>;
-type AppInviteRuntimeStore = Arc<dyn AppInviteStore + Send + Sync>;
 type AdminAuthSettingsRuntimeStore = Arc<dyn AdminAuthSettingsStore + Send + Sync>;
 
 struct AppApiKeyRuntimeDeps {
@@ -441,7 +440,6 @@ async fn finalize_product_router_with_federated_capabilities(
 
 struct AppRouterRuntime<'a> {
     app_site_settings_store: Option<AppSiteSettingsRuntimeStore>,
-    app_invite_store: Option<AppInviteRuntimeStore>,
     auth_settings_store: Option<AdminAuthSettingsRuntimeStore>,
     entity_uuid_generator: EntityUuidGen,
     trusted_subject_config: TrustedSubjectConfig,
@@ -474,7 +472,6 @@ struct AppRouterRuntime<'a> {
 fn router_with_runtime_stores_and_database_status(runtime: AppRouterRuntime<'_>) -> Router {
     let AppRouterRuntime {
         app_site_settings_store,
-        app_invite_store,
         auth_settings_store,
         entity_uuid_generator,
         trusted_subject_config,
@@ -512,20 +509,12 @@ fn router_with_runtime_stores_and_database_status(runtime: AppRouterRuntime<'_>)
         ),
         None => router.merge(sdkwork_cloudrouter_router_service::api::app_site_settings_router()),
     };
-    if let (Some(invite_store), Some(auth_settings_store)) = (app_invite_store, auth_settings_store)
-    {
-        router = router
-            .merge(
-                sdkwork_cloudrouter_router_service::api::app_invite_router_with_store(
-                    invite_store,
-                    Arc::clone(&auth_settings_store),
-                ),
-            )
-            .merge(
-                sdkwork_cloudrouter_router_service::api::app_auth_runtime_router_with_store(
-                    auth_settings_store,
-                ),
-            );
+    if let Some(auth_settings_store) = auth_settings_store {
+        router = router.merge(
+            sdkwork_cloudrouter_router_service::api::app_auth_runtime_router_with_store(
+                auth_settings_store,
+            ),
+        );
     }
     if let Some(model_catalog_router) = model_catalog_router {
         router = router.merge(model_catalog_router);
@@ -748,7 +737,6 @@ pub async fn router_with_postgres_product_catalog(
     // its process-local snapshot tier and decays to origin on the local ttl.
     let app_site_settings_store =
         cached_site_settings_store(Arc::new(PostgresSiteSettingsStore::new(pool.clone())), None);
-    let app_invite_store = Arc::new(PostgresAppInviteStore::new(pool.clone()));
     let auth_settings_store = Arc::new(PostgresAdminAuthSettingsStore::new(pool.clone()));
     let api_key_runtime = Some(app_api_key_runtime_deps_for_postgres(
         pool.clone(),
@@ -761,7 +749,6 @@ pub async fn router_with_postgres_product_catalog(
     finalize_product_router_with_federated_capabilities(
         router_with_runtime_stores_and_database_status(AppRouterRuntime {
             app_site_settings_store: Some(app_site_settings_store),
-            app_invite_store: Some(app_invite_store),
             auth_settings_store: Some(auth_settings_store),
             entity_uuid_generator,
             trusted_subject_config,
@@ -914,7 +901,6 @@ pub async fn router_with_postgres_shared_runtime(
                 Arc::new(PostgresSiteSettingsStore::new(pool.clone())),
                 cache_manager.clone(),
             )),
-            app_invite_store: Some(Arc::new(PostgresAppInviteStore::new(pool.clone()))),
             auth_settings_store: Some(Arc::new(PostgresAdminAuthSettingsStore::new(pool.clone()))),
             entity_uuid_generator,
             trusted_subject_config,
@@ -1181,7 +1167,6 @@ async fn router_with_database_config_api_key_trusted_subject_app_session_and_sta
                 Arc::new(PostgresSiteSettingsStore::new(pool.clone())),
                 None,
             )),
-            app_invite_store: Some(Arc::new(PostgresAppInviteStore::new(pool.clone()))),
             auth_settings_store: Some(Arc::new(PostgresAdminAuthSettingsStore::new(pool.clone()))),
             entity_uuid_generator,
             trusted_subject_config,
