@@ -281,6 +281,23 @@ export type {
   AppStoreReleaseService,
   AppStoreRolloutInput,
 } from "./types/appstore-releases";
+
+export {
+  AppStoreOperatorAnalyticsError,
+  createAppStoreOperatorAnalyticsService,
+  getAppStoreOperatorAnalyticsService,
+  isAppStoreOperatorAnalyticsForbidden,
+  isAppStoreOperatorAnalyticsUnavailable,
+} from "./services/appstore-operator-analytics";
+export type {
+  AppStoreOperatorAnalyticsQuery,
+  AppStoreOperatorAnalyticsService,
+  AppStoreOperatorAnalyticsTransport,
+  AppStoreOperatorDashboard,
+  AppStoreOperatorSearchAnalytics,
+  AppStoreRecentSearch,
+  AppStoreTrendingTerm,
+} from "./services/appstore-operator-analytics";
 export { ApplicationScaffoldCategoryPage } from "./pages/ApplicationScaffoldCategoryPage";
 export { ApplicationScaffoldManagementPage } from "./pages/ApplicationScaffoldManagementPage";
 export { ScaffoldReviewQueuePage } from "./pages/ScaffoldReviewQueuePage";

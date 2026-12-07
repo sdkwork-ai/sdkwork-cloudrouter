@@ -1029,22 +1029,40 @@ export interface ApplicationCatalogMessages {
     loading: string;
     loadError: string;
     inaccessible: string;
+    /** Rendered when the backend did not report a count. */
+    unknownValue: string;
     kpi: {
-      pendingScaffolds: string;
-      pendingModeration: string;
-      publishers: string;
       listings: string;
-      collections: string;
+      publishers: string;
+      pendingReviews: string;
+      scaffoldsPending: string;
+      scaffoldsTotal: string;
       scaffoldCategories: string;
+    };
+    storeTitle: string;
+    scaffoldsTitle: string;
+    searchTitle: string;
+    searchDescription: string;
+    searchEmpty: string;
+    trendingTitle: string;
+    trendingEmpty: string;
+    recentTitle: string;
+    recentEmpty: string;
+    searchColumns: {
+      term: string;
+      rank: string;
+      score: string;
+      locale: string;
+      query: string;
+      results: string;
+      searchedAt: string;
     };
     structureTitle: string;
     quickTitle: string;
     failureSource: {
+      dashboard: string;
+      search: string;
       scaffolds: string;
-      moderation: string;
-      publishers: string;
-      listings: string;
-      collections: string;
       scaffoldCategories: string;
     };
   };
@@ -1176,17 +1194,19 @@ export interface ApplicationCatalogMessages {
     loadError: string;
     unavailable: string;
     kpi: {
-      applications: string;
+      deployments: string;
+      storeListings: string;
       scaffolds: string;
-      categories: string;
-      storeCategories: string;
+      pendingReviews: string;
     };
     kpiHint: {
-      applications: string;
+      deployments: string;
+      storeListings: string;
       scaffolds: string;
-      categories: string;
-      storeCategories: string;
+      pendingReviews: string;
     };
+    /** Rendered when the backend did not report a count. */
+    unknownValue: string;
     quickTitle: string;
     quickDescription: string;
     quick: {

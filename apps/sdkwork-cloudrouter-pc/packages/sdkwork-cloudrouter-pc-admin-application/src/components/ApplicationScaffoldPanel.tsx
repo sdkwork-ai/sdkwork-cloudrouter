@@ -171,7 +171,13 @@ export function ApplicationScaffoldPanel({
   }, [reloadToken, service]);
 
   const items = state.page?.items ?? [];
-  const total = state.page?.total ?? 0;
+  // A total the backend did not report stays unknown; the footer then falls
+  // back to the has-more signal instead of printing a fabricated page size.
+  const total = state.page?.total;
+  const hasMore = state.page?.hasMore ?? false;
+  const countText = total === undefined
+    ? templateMessage(messages.pagination.loadedTemplate, { count: String(items.length) })
+    : templateMessage(copy.countTemplate, { count: String(total) });
   const busy = state.status === "loading";
   const loadFailure = state.error ? resolveLoadFailure(state.error, messages) : undefined;
 
@@ -394,7 +400,7 @@ export function ApplicationScaffoldPanel({
           <BottomPagination
             className="w-full"
             disabled={busy}
-            hasNextPage={page * pageSize < total}
+            hasNextPage={hasMore || (total !== undefined && page * pageSize < total)}
             itemCount={items.length}
             nextLabel={messages.pagination.next}
             onNextPage={() => setPage(page + 1)}
@@ -406,18 +412,16 @@ export function ApplicationScaffoldPanel({
             page={page}
             pageLabel={templateMessage(messages.pagination.pageOfTemplate, {
               page: String(page),
-              total: String(Math.max(1, Math.ceil(total / pageSize))),
+              total: String(
+                total === undefined ? page + 1 : Math.max(1, Math.ceil(total / pageSize)),
+              ),
             })}
             pageSize={pageSize}
             pageSizeLabel={messages.pagination.pageSizeLabel}
             pageSizeOptions={[...PAGE_SIZE_OPTIONS]}
             previousLabel={messages.pagination.previous}
             showingLabel={messages.pagination.showing}
-            summary={(
-              <AppCenterCountLabel
-                text={templateMessage(copy.countTemplate, { count: String(total) })}
-              />
-            )}
+            summary={<AppCenterCountLabel text={countText} />}
           />
         )}
         getRowId={(item) => item.id}

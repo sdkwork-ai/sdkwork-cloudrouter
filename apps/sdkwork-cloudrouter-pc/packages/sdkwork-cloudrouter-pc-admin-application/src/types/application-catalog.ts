@@ -113,6 +113,8 @@ export interface ApplicationCatalogQuery {
   page?: number;
   /** Rows per page; omitted lets the loader apply the catalog default. */
   pageSize?: number;
+  /** Keyset cursor for a cursor-paginated group (the App Store catalogue). */
+  cursor?: string;
 }
 
 /**
@@ -129,6 +131,8 @@ export interface ApplicationCatalogPageInfo {
   totalItems?: number;
   /** Whether the backend has another page after this one. */
   hasMore: boolean;
+  /** Cursor of the next page for cursor-paginated groups. */
+  nextCursor?: string;
 }
 
 /** One server page of a group that does not fit in a single response. */

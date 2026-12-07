@@ -48,6 +48,9 @@ export function AppFeaturedSlotsPanel({
     [injectedService],
   );
   const [state, setState] = useState<LoadState>({ status: "loading", items: [] });
+  // Whether the backend reported another page. Only then is the loaded row count
+  // a truncated view instead of the whole slot list.
+  const [hasMore, setHasMore] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
   const [editTarget, setEditTarget] = useState<AppStoreFeaturedSlot>();
   const [createOpen, setCreateOpen] = useState(false);
@@ -69,6 +72,7 @@ export function AppFeaturedSlotsPanel({
       (page) => {
         if (!cancelled) {
           setState({ status: "ready", items: page.items });
+          setHasMore(page.hasMore);
         }
       },
       (error: unknown) => {
@@ -170,9 +174,10 @@ export function AppFeaturedSlotsPanel({
         emptyTitle={copy.emptyTitle}
         footer={(
           <AppCenterSummaryFooter
-            countText={templateMessage(messages.pagination.totalTemplate, {
-              count: String(state.items.length),
-            })}
+            countText={templateMessage(
+              hasMore ? messages.pagination.loadedTemplate : messages.pagination.totalTemplate,
+              { count: String(state.items.length) },
+            )}
           />
         )}
         getRowId={(slot) => slot.slotCode}
@@ -249,4 +254,3 @@ function errorMessage(error: unknown, copy: ApplicationCatalogMessages["featured
   }
   return copy.loadError;
 }
-

@@ -1,39 +1,58 @@
 import type { ApplicationScaffoldService } from "../types/application-scaffolds";
-import type { ApplicationScaffoldAdminService } from "./application-scaffold-admin";
-import type { AppStoreModerationService } from "../types/appstore-moderation";
-import type { AppStorePublisherService } from "../types/appstore-publishers";
-import type { AppStoreListingService } from "../types/appstore-listings";
-import type { AppStoreCollectionService } from "../types/appstore-collections";
 import type { ApplicationScaffoldStatus } from "../types/application-scaffolds";
+import type { ApplicationScaffoldAdminService } from "./application-scaffold-admin";
+import type {
+  AppStoreOperatorAnalyticsService,
+  AppStoreRecentSearch,
+  AppStoreTrendingTerm,
+} from "./appstore-operator-analytics";
 
 /**
  * Read-only App Center operations snapshot.
  *
- * Every metric is an exact backend total (list `total` or status-filtered
- * totals), never an estimate from a truncated page. Sources are loaded
- * independently so one failing backend degrades one card instead of the page.
+ * Every figure is a server answer, never a browser estimate:
+ *
+ * - store counts come from `analytics.operator.dashboard.retrieve`, which
+ *   aggregates them in SQL. A field the backend did not report stays `undefined`
+ *   so the card renders "unknown" instead of a fabricated zero.
+ * - storefront search analytics come from `analytics.operator.search.retrieve`.
+ * - deploy scaffold counts come from the deploy list's own `total` per status,
+ *   so a status card is a filtered server total, not the size of a loaded page.
+ *
+ * There is deliberately no "count the items I fetched" path: the App Store
+ * backend's lists are cursor pages without a total, so counting a page would
+ * report the page size as if it were the collection size.
  */
 export interface AppCenterAnalyticsSnapshot {
-  scaffoldsByStatus: Record<ApplicationScaffoldStatus, number>;
-  scaffoldsTotal: number;
-  moderationPending: number;
-  publishersTotal: number;
-  listingsTotal: number;
-  collectionsTotal: number;
-  scaffoldCategoriesTotal: number;
+  store: {
+    listingCount?: number;
+    publisherCount?: number;
+    pendingReviewCount?: number;
+  };
+  scaffoldsByStatus: Record<ApplicationScaffoldStatus, number | undefined>;
+  /** Sum of the reported status totals; absent when the backend reported none. */
+  scaffoldsTotal?: number;
+  scaffoldCategoriesTotal?: number;
+  search: {
+    trendingTerms: readonly AppStoreTrendingTerm[];
+    recentSearches: readonly AppStoreRecentSearch[];
+  };
 }
 
 export interface AppCenterAnalyticsDependencies {
+  analytics: AppStoreOperatorAnalyticsService;
   scaffolds: Pick<ApplicationScaffoldService, "list">;
   scaffoldAdmin: Pick<ApplicationScaffoldAdminService, "listCategories">;
-  moderation: Pick<AppStoreModerationService, "listQueue">;
-  publishers: Pick<AppStorePublisherService, "list">;
-  listings: Pick<AppStoreListingService, "list">;
-  collections: Pick<AppStoreCollectionService, "list">;
 }
 
+export type AppCenterAnalyticsSource =
+  | "dashboard"
+  | "search"
+  | "scaffolds"
+  | "scaffoldCategories";
+
 export interface AppCenterAnalyticsFailure {
-  source: "scaffolds" | "moderation" | "publishers" | "listings" | "collections" | "scaffoldCategories";
+  source: AppCenterAnalyticsSource;
   error: unknown;
 }
 
@@ -51,19 +70,16 @@ const SCAFFOLD_STATUSES: readonly ApplicationScaffoldStatus[] = [
 ];
 
 const EMPTY_SNAPSHOT: AppCenterAnalyticsSnapshot = {
+  store: {},
   scaffoldsByStatus: {
-    DRAFT: 0,
-    PENDING_REVIEW: 0,
-    PUBLISHED: 0,
-    REJECTED: 0,
-    DISABLED: 0,
+    DRAFT: undefined,
+    PENDING_REVIEW: undefined,
+    PUBLISHED: undefined,
+    REJECTED: undefined,
+    DISABLED: undefined,
   },
-  scaffoldsTotal: 0,
-  moderationPending: 0,
-  publishersTotal: 0,
-  listingsTotal: 0,
-  collectionsTotal: 0,
-  scaffoldCategoriesTotal: 0,
+  scaffoldsTotal: undefined,
+  search: { trendingTerms: [], recentSearches: [] },
 };
 
 export async function loadAppCenterAnalytics(
@@ -72,54 +88,51 @@ export async function loadAppCenterAnalytics(
   const failures: AppCenterAnalyticsFailure[] = [];
   const snapshot: AppCenterAnalyticsSnapshot = {
     ...EMPTY_SNAPSHOT,
+    store: {},
     scaffoldsByStatus: { ...EMPTY_SNAPSHOT.scaffoldsByStatus },
+    search: { trendingTerms: [], recentSearches: [] },
   };
 
-  const [scaffoldResults, moderation, publishers, listings, collections, scaffoldCategories] = await Promise.all([
-    Promise.allSettled(SCAFFOLD_STATUSES.map((status) =>
-      deps.scaffolds.list({ page: 1, pageSize: 1, status }))),
-    settle("moderation", () => deps.moderation.listQueue({ reviewStatus: "PENDING", pageSize: 50 })),
-    settle("publishers", () => deps.publishers.list({ pageSize: 50 })),
-    settle("listings", () => deps.listings.list({ pageSize: 50 })),
-    settle("collections", () => deps.collections.list({ pageSize: 50 })),
+  const [dashboard, search, scaffoldResults, scaffoldCategories] = await Promise.all([
+    settle("dashboard", () => deps.analytics.getDashboard()),
+    settle("search", () => deps.analytics.getSearchAnalytics()),
+    Promise.allSettled(
+      SCAFFOLD_STATUSES.map((status) =>
+        deps.scaffolds.list({ page: 1, pageSize: 1, status }),
+      ),
+    ),
     settle("scaffoldCategories", () => deps.scaffoldAdmin.listCategories()),
   ]);
+
+  if (dashboard.ok) {
+    snapshot.store = dashboard.value;
+  } else {
+    failures.push({ source: "dashboard", error: dashboard.error });
+  }
+
+  if (search.ok) {
+    snapshot.search = {
+      trendingTerms: search.value.trendingTerms,
+      recentSearches: search.value.recentSearches,
+    };
+  } else {
+    failures.push({ source: "search", error: search.error });
+  }
 
   let scaffoldFailureRecorded = false;
   SCAFFOLD_STATUSES.forEach((status, index) => {
     const result = scaffoldResults[index];
     if (result?.status === "fulfilled") {
-      snapshot.scaffoldsByStatus[status] = result.value.total;
-      snapshot.scaffoldsTotal += result.value.total;
+      const total = result.value.total;
+      snapshot.scaffoldsByStatus[status] = total;
+      if (total !== undefined) {
+        snapshot.scaffoldsTotal = (snapshot.scaffoldsTotal ?? 0) + total;
+      }
     } else if (result?.status === "rejected" && !scaffoldFailureRecorded) {
       scaffoldFailureRecorded = true;
       failures.push({ source: "scaffolds", error: result.reason });
     }
   });
-
-  if (moderation.ok) {
-    snapshot.moderationPending = moderation.value.total ?? moderation.value.items.length;
-  } else {
-    failures.push({ source: "moderation", error: moderation.error });
-  }
-
-  if (publishers.ok) {
-    snapshot.publishersTotal = publishers.value.total ?? publishers.value.items.length;
-  } else {
-    failures.push({ source: "publishers", error: publishers.error });
-  }
-
-  if (listings.ok) {
-    snapshot.listingsTotal = listings.value.total ?? listings.value.items.length;
-  } else {
-    failures.push({ source: "listings", error: listings.error });
-  }
-
-  if (collections.ok) {
-    snapshot.collectionsTotal = collections.value.total ?? collections.value.items.length;
-  } else {
-    failures.push({ source: "collections", error: collections.error });
-  }
 
   if (scaffoldCategories.ok) {
     snapshot.scaffoldCategoriesTotal = scaffoldCategories.value.length;
@@ -135,7 +148,7 @@ type SettleResult<T> =
   | { ok: false; error: unknown };
 
 async function settle<T>(
-  _source: AppCenterAnalyticsFailure["source"],
+  _source: AppCenterAnalyticsSource,
   load: () => Promise<T>,
 ): Promise<SettleResult<T>> {
   try {

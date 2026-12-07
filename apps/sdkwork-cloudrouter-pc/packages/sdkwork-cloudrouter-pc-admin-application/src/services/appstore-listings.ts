@@ -17,6 +17,8 @@ export interface AppStoreListingTransport {
           list(params?: {
             statusFilter?: string;
             reviewStatusFilter?: string;
+            q?: string;
+            publisherId?: string;
             cursor?: string;
             pageSize?: number;
           }): Promise<unknown>;
@@ -67,6 +69,8 @@ export function createAppStoreListingService(
         admin.list({
           ...(query?.statusFilter ? { statusFilter: query.statusFilter } : {}),
           ...(query?.reviewStatusFilter ? { reviewStatusFilter: query.reviewStatusFilter } : {}),
+          ...(query?.keyword?.trim() ? { q: query.keyword.trim() } : {}),
+          ...(query?.publisherId?.trim() ? { publisherId: query.publisherId.trim() } : {}),
           ...(query?.cursor ? { cursor: query.cursor } : {}),
           pageSize: query?.pageSize ?? PAGE_SIZE,
         }),

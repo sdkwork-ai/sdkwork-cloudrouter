@@ -343,12 +343,14 @@ export function mapScaffoldPage(payload: unknown): ApplicationScaffoldPage {
     .map(mapScaffold)
     .filter((item): item is ApplicationScaffold => item !== undefined);
   const pageInfo = asRecord(record.pageInfo);
-  const total = readNumber(pageInfo, "totalItems") ?? readNumber(pageInfo, "total") ?? items.length;
+  // Only a server-reported total is a total. Falling back to the row count
+  // would publish the page size as the collection size.
+  const total = readNumber(pageInfo, "totalItems") ?? readNumber(pageInfo, "total");
   return {
     items,
     page: readNumber(pageInfo, "page") ?? 1,
     pageSize: readNumber(pageInfo, "pageSize") ?? (items.length || SCAFFOLD_PAGE_SIZE),
-    total,
+    ...(total === undefined ? {} : { total }),
     hasMore: readBoolean(pageInfo, "hasMore") ?? false,
   };
 }

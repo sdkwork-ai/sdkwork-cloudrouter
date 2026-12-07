@@ -804,12 +804,16 @@ export function mapSummary(value: unknown, fallbackAppId: string): AppUpdateAppS
   const missing = readItems(record.missingPlatforms)
     .map((entry) => (typeof entry === "string" ? normalizePlatform(entry) : undefined))
     .filter(isDefined);
+  // Counts the backend did not report stay absent: deriving them from the rows
+  // on screen would publish a page size (or a zero) as a coverage figure.
+  const publishedCount = readNumber(record, "publishedCount");
+  const targetCount = readNumber(record, "targetCount");
   return {
     appId: readString(record, "appId") || fallbackAppId,
     missingPlatforms: missing,
     platforms,
-    publishedCount: readNumber(record, "publishedCount") ?? 0,
-    targetCount: readNumber(record, "targetCount") ?? platforms.length,
+    ...(publishedCount === undefined ? {} : { publishedCount }),
+    ...(targetCount === undefined ? {} : { targetCount }),
   };
 }
 

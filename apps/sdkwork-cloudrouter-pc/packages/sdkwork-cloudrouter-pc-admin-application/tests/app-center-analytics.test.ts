@@ -14,6 +14,17 @@ function createDeps(): AppCenterAnalyticsDependencies {
     DISABLED: 3,
   };
   return {
+    analytics: {
+      getDashboard: vi.fn(async () => ({
+        listingCount: 20,
+        publisherCount: 10,
+        pendingReviewCount: 3,
+      })),
+      getSearchAnalytics: vi.fn(async () => ({
+        trendingTerms: [{ term: "notes", rank: 1, score: 0.91 }],
+        recentSearches: [{ queryText: "notes", resultCount: 4 }],
+      })),
+    },
     scaffolds: {
       list: vi.fn(async (query?: { status?: string }) => ({
         items: [],
@@ -28,26 +39,19 @@ function createDeps(): AppCenterAnalyticsDependencies {
         { id: "cat-1", categoryKey: "a", displayName: "A", sortOrder: 0, status: "ACTIVE" },
       ]),
     } as unknown as AppCenterAnalyticsDependencies["scaffoldAdmin"],
-    moderation: {
-      listQueue: vi.fn(async () => ({ items: [], hasMore: false, total: 3 })),
-    } as unknown as AppCenterAnalyticsDependencies["moderation"],
-    publishers: {
-      list: vi.fn(async () => ({ items: [], hasMore: false, total: 10 })),
-    } as unknown as AppCenterAnalyticsDependencies["publishers"],
-    listings: {
-      list: vi.fn(async () => ({ items: [], hasMore: false, total: 20 })),
-    } as unknown as AppCenterAnalyticsDependencies["listings"],
-    collections: {
-      list: vi.fn(async () => ({ items: [], hasMore: false, total: 2 })),
-    } as unknown as AppCenterAnalyticsDependencies["collections"],
   };
 }
 
 describe("App Center analytics", () => {
-  it("aggregates exact status totals and content counts", async () => {
+  it("uses the backend aggregates and the filtered scaffold totals", async () => {
     const result = await loadAppCenterAnalytics(createDeps());
 
     expect(result.failures).toEqual([]);
+    expect(result.snapshot.store).toEqual({
+      listingCount: 20,
+      publisherCount: 10,
+      pendingReviewCount: 3,
+    });
     expect(result.snapshot.scaffoldsByStatus).toEqual({
       DRAFT: 2,
       PENDING_REVIEW: 4,
@@ -56,22 +60,46 @@ describe("App Center analytics", () => {
       DISABLED: 3,
     });
     expect(result.snapshot.scaffoldsTotal).toBe(20);
-    expect(result.snapshot.moderationPending).toBe(3);
-    expect(result.snapshot.publishersTotal).toBe(10);
-    expect(result.snapshot.listingsTotal).toBe(20);
-    expect(result.snapshot.collectionsTotal).toBe(2);
     expect(result.snapshot.scaffoldCategoriesTotal).toBe(1);
+    expect(result.snapshot.search.trendingTerms).toHaveLength(1);
+    expect(result.snapshot.search.recentSearches).toHaveLength(1);
+  });
+
+  it("keeps a store count the backend did not report unknown", async () => {
+    const deps = createDeps();
+    deps.analytics.getDashboard = vi.fn(async () => ({ listingCount: 7 }));
+
+    const result = await loadAppCenterAnalytics(deps);
+
+    expect(result.snapshot.store.listingCount).toBe(7);
+    expect(result.snapshot.store.publisherCount).toBeUndefined();
+    expect(result.snapshot.store.pendingReviewCount).toBeUndefined();
+  });
+
+  it("keeps a scaffold total the backend did not report unknown", async () => {
+    const deps = createDeps();
+    deps.scaffolds.list = vi.fn(async () => ({
+      items: [],
+      page: 1,
+      pageSize: 1,
+      hasMore: false,
+    })) as unknown as AppCenterAnalyticsDependencies["scaffolds"]["list"];
+
+    const result = await loadAppCenterAnalytics(deps);
+
+    expect(result.snapshot.scaffoldsByStatus.PUBLISHED).toBeUndefined();
+    expect(result.snapshot.scaffoldsTotal).toBeUndefined();
   });
 
   it("degrades one failing source without blanking the snapshot", async () => {
     const deps = createDeps();
-    deps.moderation.listQueue = vi.fn(async () => {
-      throw new Error("moderation unavailable");
+    deps.analytics.getDashboard = vi.fn(async () => {
+      throw new Error("dashboard unavailable");
     });
 
     const result = await loadAppCenterAnalytics(deps);
     expect(result.snapshot.scaffoldsTotal).toBe(20);
-    expect(result.snapshot.publishersTotal).toBe(10);
-    expect(result.failures.map((failure) => failure.source)).toEqual(["moderation"]);
+    expect(result.snapshot.search.trendingTerms).toHaveLength(1);
+    expect(result.failures.map((failure) => failure.source)).toEqual(["dashboard"]);
   });
 });

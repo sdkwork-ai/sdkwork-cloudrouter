@@ -42,6 +42,10 @@ export interface AppStoreListingDetail extends AppStoreListing {
 export interface AppStoreListingQuery {
   statusFilter?: string;
   reviewStatusFilter?: string;
+  /** Case-insensitive keyword over listing slug, listing number, and app key. */
+  keyword?: string;
+  /** Only listings owned by this publisher. */
+  publisherId?: string;
   cursor?: string;
   pageSize?: number;
 }

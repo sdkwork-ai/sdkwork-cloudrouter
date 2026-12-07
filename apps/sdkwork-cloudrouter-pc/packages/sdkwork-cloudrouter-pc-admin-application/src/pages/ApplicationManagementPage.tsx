@@ -47,6 +47,7 @@ import {
   AppCenterCountLabel,
   AppCenterListHeader,
   AppCenterSummaryFooter,
+  AppCenterCursorFooter,
   appCenterTableSlots,
 } from "../components/AppCenterListShell";
 import { ApplicationIntegrationDrawer } from "../components/ApplicationIntegrationDrawer";
@@ -72,7 +73,8 @@ import {
   isApplicationTokenForbidden,
   isApplicationTokenUnavailable,
   issueApplicationAccessToken,
-  loadAppStoreApplications,
+  loadAppStoreApplicationPage,
+  APP_STORE_PAGE_SIZE,
   loadDeployApplicationPage,
   loadDeployOrganizationOptions,
   resolveApplicationCatalogContext,
@@ -131,7 +133,7 @@ interface ApplicationGroupDefinition {
 
 const APPLICATION_GROUPS: readonly ApplicationGroupDefinition[] = [
   { id: "deploy", icon: Layers, loader: loadDeployApplicationPage, messageKey: "deploy" },
-  { id: "app-store", icon: Store, loader: loadAppStoreApplications, messageKey: "appStore" },
+  { id: "app-store", icon: Store, loader: loadAppStoreApplicationPage, messageKey: "appStore" },
 ];
 
 /**
@@ -324,6 +326,9 @@ export function ApplicationManagementPage({
   const [deployPage, setDeployPage] = useState(1);
   const [deployPageSize, setDeployPageSize] = useState<number>(DEFAULT_DEPLOY_APP_PAGE_SIZE);
   const deploySearch = query.trim();
+  // The App Store catalogue is cursor-paginated on the server: the cursor and
+  // the keyword are query inputs, and "load more" appends the next page.
+  const [appStoreCursor, setAppStoreCursor] = useState<string>();
   const [reloadToken, setReloadToken] = useState(0);
   const [tokenTarget, setTokenTarget] = useState<ApplicationRecord>();
   const [tokenState, setTokenState] = useState<
@@ -413,8 +418,9 @@ export function ApplicationManagementPage({
   useEffect(() => {
     let cancelled = false;
     setContext(undefined);
-    // Deploy is re-queried by its own effect (filters are server-side); reset
-    // only the groups that the context owns.
+    // Deploy and the App Store catalogue are re-queried by their own effects
+    // (their filters, keyword, and page window are server-side); reset only the
+    // groups that the context owns.
     setGroupStates((current) => ({
       ...current,
       "app-store": { items: [], status: "loading" },
@@ -426,7 +432,7 @@ export function ApplicationManagementPage({
         return;
       }
       setContext(resolved);
-      await Promise.all(APPLICATION_GROUPS.filter((group) => group.id !== "deploy").map(async (group) => {
+      await Promise.all(APPLICATION_GROUPS.filter((group) => group.id === "iam").map(async (group) => {
         try {
           const loader = loadersRef.current?.[group.id] ?? group.loader;
           const items = await loader(resolved);
@@ -492,6 +498,54 @@ export function ApplicationManagementPage({
       cancelled = true;
     };
   }, [context, deployFilterKey, deployPage, deployPageSize, deploySearch, reloadToken]);
+
+  // App Store catalogue: one server page per (context, keyword, cursor, refresh)
+  // change. The keyword is a backend facet and "load more" appends the next
+  // cursor page, so the table never pretends a loaded window is the catalogue.
+  useEffect(() => {
+    if (!context) {
+      return;
+    }
+    let cancelled = false;
+    setGroupStates((current) => ({
+      ...current,
+      "app-store": { ...current["app-store"], status: "loading" },
+    }));
+    void (async () => {
+      try {
+        const loader = loadersRef.current?.["app-store"] ?? loadAppStoreApplicationPage;
+        const result = await loader(context, {
+          pageSize: APP_STORE_PAGE_SIZE,
+          ...(query.trim() ? { keyword: query.trim() } : {}),
+          ...(appStoreCursor ? { cursor: appStoreCursor } : {}),
+        });
+        if (cancelled) {
+          return;
+        }
+        const page = normalizeCatalogLoaderResult(result);
+        setGroupStates((current) => ({
+          ...current,
+          "app-store": {
+            items: appStoreCursor
+              ? [...current["app-store"].items, ...page.items]
+              : page.items,
+            status: "ready",
+            ...(page.pageInfo ? { pageInfo: page.pageInfo } : {}),
+          },
+        }));
+      } catch (error) {
+        if (!cancelled) {
+          setGroupStates((current) => ({
+            ...current,
+            "app-store": { error, items: [], status: "error" },
+          }));
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [appStoreCursor, context, query, reloadToken]);
 
   // Keep the organization directory lookup lazy: it is only needed once the
   // operator picks the organization ownership filter. `status` is deliberately
@@ -595,9 +649,11 @@ export function ApplicationManagementPage({
 
   const handleSearchChange = (value: string) => {
     setQuery(value);
-    // The search is a server facet for the deploy list, so it re-queries page 1
-    // instead of trimming the rows already on screen.
+    // The search is a server facet for both the deploy list and the App Store
+    // catalogue, so each re-queries from its first page/window instead of
+    // trimming the rows already on screen.
     setDeployPage(1);
+    setAppStoreCursor(undefined);
   };
 
   const handleDeployPageChange = (nextPage: number) => {
@@ -740,14 +796,13 @@ export function ApplicationManagementPage({
     }
   };
 
-  // Deploy search is a server facet: the returned window is already the matching
-  // set, and re-filtering it locally would hide rows the backend matched on a
-  // field (slug) the local predicate does not evaluate — and would disagree with
-  // the server total the footer prints. The bounded App Store group still
-  // filters on screen because its library read has no keyword facet.
+  // Both paginated groups search on the server: the returned window is already
+  // the matching set, and re-filtering it locally would hide rows the backend
+  // matched on a field the local predicate does not evaluate — and would
+  // disagree with the server total/cursor the footer prints.
   const filteredItems = useMemo(() => {
     const items = activeState?.items ?? [];
-    if (activeGroup?.id === "deploy") {
+    if (activeGroup?.id === "deploy" || activeGroup?.id === "app-store") {
       return items;
     }
     const normalizedQuery = query.trim().toLowerCase();
@@ -1038,6 +1093,7 @@ export function ApplicationManagementPage({
     && isDeployAppListQueryInvalid(activeState?.error);
   const listNarrowed = deployFiltersActive || query.trim().length > 0;
   const deployGroupActive = activeGroup?.id === "deploy";
+  const appStoreGroupActive = activeGroup?.id === "app-store";
   const updateDialogApp = useMemo<AppUpdateDialogApp | undefined>(() => {
     if (!updateTarget) {
       return undefined;
@@ -1294,6 +1350,22 @@ export function ApplicationManagementPage({
                 previousLabel={messages.pagination.previous}
                 showingLabel={messages.pagination.showing}
                 summary={<AppCenterCountLabel text={listCountText} />}
+              />
+            ) : appStoreGroupActive ? (
+              <AppCenterCursorFooter
+                countText={template(messages.pagination.loadedTemplate, {
+                  count: String(activeState?.items.length ?? 0),
+                })}
+                hasMore={Boolean(activeState?.pageInfo?.hasMore)}
+                loadMoreLabel={messages.pagination.next}
+                loading={activeState?.status === "loading"}
+                loadingLabel={messages.analytics.loading}
+                onLoadMore={() => {
+                  const nextCursor = activeState?.pageInfo?.nextCursor;
+                  if (nextCursor) {
+                    setAppStoreCursor(nextCursor);
+                  }
+                }}
               />
             ) : (
               <AppCenterSummaryFooter countText={listCountText} />

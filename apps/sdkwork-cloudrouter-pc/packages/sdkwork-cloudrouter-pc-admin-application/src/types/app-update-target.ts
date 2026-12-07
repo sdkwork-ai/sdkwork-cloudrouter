@@ -248,8 +248,9 @@ export interface AppUpdatePlatformSummary {
 /** The application-level update coverage rollup. */
 export interface AppUpdateAppSummary {
   appId: string;
-  targetCount: number;
-  publishedCount: number;
+  /** Server-reported coverage counts; absent when the backend omitted them. */
+  targetCount?: number;
+  publishedCount?: number;
   /** Mandatory platforms with no supported target. */
   missingPlatforms: readonly AppUpdatePlatform[];
   platforms: readonly AppUpdatePlatformSummary[];

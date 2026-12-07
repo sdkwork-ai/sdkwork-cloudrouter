@@ -18,37 +18,31 @@ import {
 import { AppCenterRefreshButton } from "../components/AppCenterListShell";
 import { useApplicationCatalogMessages } from "../i18n";
 import {
-  loadAppStoreApplications,
-  loadDeployApplications,
-  loadIamApplications,
+  loadDeployApplicationTotal,
+  loadIamApplicationTotal,
   resolveApplicationCatalogContext,
 } from "../services/application-catalog";
 import { getApplicationScaffoldService } from "../services/application-scaffolds";
 import { getAppStoreCategoryService } from "../services/appstore-categories";
-import { getAppStoreModerationService } from "../services/appstore-moderation";
 import type { ApplicationScaffold } from "../types/application-scaffolds";
+import { getAppStoreOperatorAnalyticsService } from "../services/appstore-operator-analytics";
 
 interface OverviewData {
-  iam: number;
-  deploy: number;
-  appStore: number;
-  scaffolds: number;
+  /** Server-reported totals; `undefined` means "the backend did not say". */
+  iam?: number;
+  deploy?: number;
+  appStoreListings?: number;
+  scaffolds?: number;
   scaffoldCategories: number;
   storeCategories: number;
-  pendingScaffolds: number;
-  pendingModeration: number;
+  pendingScaffolds?: number;
+  pendingModeration?: number;
   recentScaffolds: readonly ApplicationScaffold[];
 }
 
 const EMPTY_DATA: OverviewData = {
-  iam: 0,
-  deploy: 0,
-  appStore: 0,
-  scaffolds: 0,
   scaffoldCategories: 0,
   storeCategories: 0,
-  pendingScaffolds: 0,
-  pendingModeration: 0,
   recentScaffolds: [],
 };
 
@@ -79,7 +73,7 @@ export function AppCenterOverviewPage() {
         scaffoldService.listCategories(),
         getAppStoreCategoryService().list({ pageSize: 100 }),
         scaffoldService.list({ page: 1, pageSize: 1, status: "PENDING_REVIEW" }),
-        getAppStoreModerationService().listQueue({ reviewStatus: "PENDING", pageSize: 50 }),
+        getAppStoreOperatorAnalyticsService().getDashboard(),
       ]);
       if (cancelled) {
         return;
@@ -90,34 +84,27 @@ export function AppCenterOverviewPage() {
         scaffoldCategoryResult,
         storeCategoryResult,
         pendingScaffoldResult,
-        pendingModerationResult,
+        dashboardResult,
       ] = results;
       let failed = 0;
       const context = contextResult.status === "fulfilled" ? contextResult.value : undefined;
-      let iam = 0;
-      let deploy = 0;
-      let appStore = 0;
+      let iam: number | undefined;
+      let deploy: number | undefined;
       if (context) {
         const groups = await Promise.allSettled([
-          loadIamApplications(context),
-          loadDeployApplications(context),
-          loadAppStoreApplications(context),
+          loadIamApplicationTotal(context),
+          loadDeployApplicationTotal(context),
         ]);
         if (cancelled) {
           return;
         }
         if (groups[0].status === "fulfilled") {
-          iam = groups[0].value.length;
+          iam = groups[0].value;
         } else {
           failed += 1;
         }
         if (groups[1].status === "fulfilled") {
-          deploy = groups[1].value.length;
-        } else {
-          failed += 1;
-        }
-        if (groups[2].status === "fulfilled") {
-          appStore = groups[2].value.length;
+          deploy = groups[1].value;
         } else {
           failed += 1;
         }
@@ -142,25 +129,28 @@ export function AppCenterOverviewPage() {
       }
       const pendingScaffolds = pendingScaffoldResult.status === "fulfilled"
         ? pendingScaffoldResult.value.total
-        : 0;
+        : undefined;
       if (pendingScaffoldResult.status !== "fulfilled") {
         failed += 1;
       }
-      const pendingModeration = pendingModerationResult.status === "fulfilled"
-        ? pendingModerationResult.value.total ?? pendingModerationResult.value.items.length
-        : 0;
-      if (pendingModerationResult.status !== "fulfilled") {
+      // The dashboard is the backend's own aggregate: `pendingReviewCount`
+      // covers pending and in-review rows, which a single queue page cannot.
+      const dashboard = dashboardResult.status === "fulfilled"
+        ? dashboardResult.value
+        : undefined;
+      const pendingModeration = dashboard?.pendingReviewCount;
+      if (dashboardResult.status !== "fulfilled") {
         failed += 1;
       }
       setData({
         iam,
         deploy,
-        appStore,
-        scaffolds: scaffoldPage?.total ?? 0,
+        appStoreListings: dashboard?.listingCount,
+        ...(scaffoldPage?.total === undefined ? {} : { scaffolds: scaffoldPage.total }),
         scaffoldCategories: scaffoldCategories?.length ?? 0,
         storeCategories: storeCategoryPage?.items.length ?? 0,
-        pendingScaffolds,
-        pendingModeration,
+        ...(pendingScaffolds === undefined ? {} : { pendingScaffolds }),
+        ...(pendingModeration === undefined ? {} : { pendingModeration }),
         recentScaffolds: scaffoldPage?.items.slice(0, 5) ?? [],
       });
       setPartialFailure(failed > 0);
@@ -171,7 +161,7 @@ export function AppCenterOverviewPage() {
     };
   }, [reloadToken]);
 
-  const totalApplications = data.iam + data.deploy + data.appStore;
+  const unknown = copy.unknownValue;
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-5 overflow-y-auto pr-1">
@@ -189,40 +179,44 @@ export function AppCenterOverviewPage() {
 
       {partialFailure ? <StatusNotice tone="warning">{copy.unavailable}</StatusNotice> : null}
 
-      <section aria-label={copy.kpi.applications} className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-label={copy.kpi.deployments} className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
-          hint={copy.kpiHint.applications}
+          hint={copy.kpiHint.deployments}
           icon={<Boxes className="h-4 w-4" />}
-          label={copy.kpi.applications}
+          label={copy.kpi.deployments}
           loading={loading}
-          value={totalApplications}
+          unknown={unknown}
+          value={data.deploy}
+        />
+        <KpiCard
+          hint={copy.kpiHint.storeListings}
+          icon={<Store className="h-4 w-4" />}
+          label={copy.kpi.storeListings}
+          loading={loading}
+          unknown={unknown}
+          value={data.appStoreListings}
         />
         <KpiCard
           hint={copy.kpiHint.scaffolds}
           icon={<Shapes className="h-4 w-4" />}
           label={copy.kpi.scaffolds}
           loading={loading}
+          unknown={unknown}
           value={data.scaffolds}
         />
         <KpiCard
-          hint={copy.kpiHint.categories}
-          icon={<FolderTree className="h-4 w-4" />}
-          label={copy.kpi.categories}
+          hint={copy.kpiHint.pendingReviews}
+          icon={<ShieldCheck className="h-4 w-4" />}
+          label={copy.kpi.pendingReviews}
           loading={loading}
-          value={data.scaffoldCategories}
-        />
-        <KpiCard
-          hint={copy.kpiHint.storeCategories}
-          icon={<Store className="h-4 w-4" />}
-          label={copy.kpi.storeCategories}
-          loading={loading}
-          value={data.storeCategories}
+          unknown={unknown}
+          value={data.pendingModeration}
         />
       </section>
 
       <section className="rounded-[var(--sdk-radius-card)] border border-[var(--sdk-color-border-default)] bg-[var(--sdk-color-surface-panel)] p-4">
         <h2 className="text-sm font-semibold text-[var(--sdk-color-text-primary)]">{copy.pendingTitle}</h2>
-        {data.pendingScaffolds + data.pendingModeration === 0 ? (
+        {(data.pendingScaffolds ?? 0) + (data.pendingModeration ?? 0) === 0 ? (
           <p className="mt-2 text-sm text-[var(--sdk-color-text-muted)]">{copy.pendingEmpty}</p>
         ) : (
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -244,7 +238,9 @@ export function AppCenterOverviewPage() {
                 <ShieldCheck className="h-4 w-4" />
                 {copy.pending.moderation}
               </span>
-              <span className="font-semibold text-[var(--sdk-color-text-primary)]">{data.pendingModeration}</span>
+              <span className="font-semibold text-[var(--sdk-color-text-primary)]">
+                {data.pendingModeration === undefined ? unknown : data.pendingModeration}
+              </span>
             </Link>
           </div>
         )}
@@ -311,6 +307,7 @@ function KpiCard({
   icon,
   label,
   loading = false,
+  unknown,
   value,
 }: {
   hint: string;
@@ -318,7 +315,9 @@ function KpiCard({
   label: string;
   /** While a read is in flight the value is unknown, never zero. */
   loading?: boolean;
-  value: number;
+  /** Rendered when the backend did not report the figure. */
+  unknown: string;
+  value: number | undefined;
 }) {
   return (
     <div className="rounded-[var(--sdk-radius-card)] border border-[var(--sdk-color-border-default)] bg-[var(--sdk-color-surface-panel)] p-4">
@@ -332,7 +331,9 @@ function KpiCard({
           <span className="inline-block h-8 w-14 animate-pulse rounded-[var(--sdk-radius-control)] bg-[var(--sdk-color-surface-panel-muted)]" />
         </p>
       ) : (
-        <p className="mt-2 text-3xl font-semibold tabular-nums text-[var(--sdk-color-text-primary)]">{value}</p>
+        <p className="mt-2 text-3xl font-semibold tabular-nums text-[var(--sdk-color-text-primary)]">
+          {value === undefined ? unknown : value}
+        </p>
       )}
       <p className="mt-1 text-xs text-[var(--sdk-color-text-muted)]">{hint}</p>
     </div>

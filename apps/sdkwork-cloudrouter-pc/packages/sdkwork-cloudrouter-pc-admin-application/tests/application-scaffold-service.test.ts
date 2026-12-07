@@ -224,7 +224,9 @@ describe("application scaffold service", () => {
   it("maps an empty page safely", () => {
     const page = mapScaffoldPage({ items: [], pageInfo: {} });
     expect(page.items).toEqual([]);
-    expect(page.total).toBe(0);
+    // No server total means unknown, not zero: a zero would claim the collection
+    // is empty when the backend simply did not report a count.
+    expect(page.total).toBeUndefined();
   });
 
   it("renders the semantic scaffold version, not the record lock revision", () => {

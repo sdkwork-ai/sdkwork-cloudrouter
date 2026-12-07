@@ -52,7 +52,8 @@ export interface ApplicationScaffoldPage {
   items: readonly ApplicationScaffold[];
   page: number;
   pageSize: number;
-  total: number;
+  /** Server-reported total; absent when the backend did not report one. */
+  total?: number;
   hasMore: boolean;
 }
 

@@ -237,8 +237,9 @@ describe("application update target mapping", () => {
 
   it("maps an unreported summary from the raw wire", () => {
     const summary = mapAppUpdateSummary({ appId: "deploy-9" }, "deploy-9");
-    expect(summary.targetCount).toBe(0);
-    expect(summary.publishedCount).toBe(0);
+    // Counts the backend did not report stay absent instead of becoming zero.
+    expect(summary.targetCount).toBeUndefined();
+    expect(summary.publishedCount).toBeUndefined();
     expect(summary.missingPlatforms).toEqual([]);
   });
 

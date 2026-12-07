@@ -164,7 +164,7 @@ describe("application list footer pagination", () => {
     await waitFor(() => expect(lastDeployQuery(loaders)).toMatchObject({ keyword: "store", page: 1 }));
   });
 
-  it("shows only the total for a bounded group that has no server page window", async () => {
+  it("shows the loaded catalogue count for the cursor-paginated store group", async () => {
     const loaders = createLoaders();
     renderPage(loaders);
 
@@ -172,7 +172,9 @@ describe("application list footer pagination", () => {
     fireEvent.click(document.querySelector('[data-application-group="app-store"]') as Element);
 
     await screen.findByText("birdcoder");
-    expect(document.querySelector("[data-app-center-count]")?.textContent).toBe("共 1 个应用");
+    // The store catalogue reports no total, so the footer prints how many rows
+    // are loaded and offers "load more" only when the backend has another page.
+    expect(document.querySelector("[data-app-center-count]")?.textContent).toBe("已加载 1 条");
     expect(screen.queryByRole("button", { name: "下一页" })).toBeNull();
   });
 });

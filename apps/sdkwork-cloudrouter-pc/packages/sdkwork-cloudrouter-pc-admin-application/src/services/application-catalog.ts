@@ -1,5 +1,4 @@
 import {
-  getSdkworkAppstoreAppSdkClient,
   getSdkworkDeploymentsAppSdkClient,
   resolveStoredPortalTenantId,
 } from "@sdkwork/cloudroutes-pc-commons/runtime";
@@ -16,6 +15,7 @@ import type {
   DeployOrganizationOption,
 } from "../types/application-catalog";
 import { getApplicationCatalogIamService } from "./iam-service";
+import { getAppStoreListingService } from "./appstore-listings";
 import {
   DEFAULT_DEPLOY_APP_LIST_FILTER,
   normalizeDeployOwnershipScope,
@@ -29,21 +29,14 @@ import {
  *   optionally narrowed to one organization).
  * - Deploy: the deploy app inventory the current tenant session may reach,
  *   narrowed to the organization when the page targets one.
- * - App Store: the current tenant user's App Store library. The store API has
- *   no tenant/administration-wide library read yet, so this group is
- *   tenant-scoped only; organization pages render the scope notice.
+ * - App Store: the tenant's store catalog (`listings.admin.list`), i.e. the
+ *   listings the operator governs. It is deliberately not the caller's own
+ *   installed library: a store operator manages the catalog, not their installs.
  */
 
 const CATALOG_PAGE_SIZE = 200;
-const APP_STORE_PAGE_SIZE = 200;
-/**
- * Upper bound on App Store library pages loaded by one catalog refresh.
- *
- * The generated app SDK exposes a cursor page, not a full collection read; an
- * unbounded loop would turn a pathological cursor into a page that never
- * settles. Five full pages cover every realistic tenant library.
- */
-const APP_STORE_MAX_PAGES = 5;
+/** Rows per App Store catalogue page; also the page the group requests. */
+export const APP_STORE_PAGE_SIZE = 200;
 
 export async function loadIamApplications(
   context: ApplicationCatalogContext,
@@ -223,33 +216,81 @@ export async function loadDeployOrganizationOptions(): Promise<readonly DeployOr
     .filter((option): option is DeployOrganizationOption => option !== undefined);
 }
 
+/**
+ * One server page of the tenant's store catalog.
+ *
+ * The store operator governs listings, so the group reads the backend-admin
+ * listing inventory every management state included. The App Store API is
+ * cursor-paginated and reports no total, so the page metadata carries only
+ * `hasMore`; the table's count is therefore a "loaded rows" figure, never a
+ * guessed collection size.
+ */
+export async function loadAppStoreApplicationPage(
+  _context: ApplicationCatalogContext,
+  query?: ApplicationCatalogQuery,
+): Promise<ApplicationCatalogPage> {
+  // The keyword and the cursor are server facets: the backend searches the whole
+  // catalogue, so a row on page 3 stays findable from page 1.
+  const page = await getAppStoreListingService().list({
+    pageSize: query?.pageSize ?? APP_STORE_PAGE_SIZE,
+    ...(query?.keyword?.trim() ? { keyword: query.keyword.trim() } : {}),
+    ...(query?.cursor ? { cursor: query.cursor } : {}),
+  });
+  const items = page.items
+    .map((item) => mapStoreListing(item))
+    .filter((item): item is ApplicationRecord => item !== undefined);
+  return {
+    items,
+    pageInfo: {
+      page: 1,
+      pageSize: APP_STORE_PAGE_SIZE,
+      hasMore: page.hasMore,
+      // The listing inventory is ordered by id, so the last returned row id is
+      // the keyset cursor the next page starts after.
+      ...(page.hasMore && items.length > 0
+        ? { nextCursor: items[items.length - 1]?.id }
+        : {}),
+    },
+  };
+}
+
+/** The App Store catalog as the flat array the group table consumes. */
 export async function loadAppStoreApplications(
   context: ApplicationCatalogContext,
 ): Promise<readonly ApplicationRecord[]> {
+  return (await loadAppStoreApplicationPage(context)).items;
+}
+
+/**
+ * Server-reported IAM installation total for the overview metric.
+ *
+ * An organization drill-down cannot use it: the installation list has no
+ * organization facet, so org rows are filtered after the read and a tenant-wide
+ * total would overstate the narrowed view. Callers get `undefined` and render
+ * "unknown" instead.
+ */
+export async function loadIamApplicationTotal(
+  context: ApplicationCatalogContext,
+): Promise<number | undefined> {
   if (context.organizationId) {
-    // The App Store library API is user/tenant scoped and carries no
-    // organization dimension; listing it under an organization would mislabel
-    // tenant-wide rows as organization apps.
-    return [];
+    return undefined;
   }
-  const client = getSdkworkAppstoreAppSdkClient();
-  const rawItems: unknown[] = [];
-  let cursor: string | undefined;
-  for (let pageIndex = 0; pageIndex < APP_STORE_MAX_PAGES; pageIndex += 1) {
-    const page = await client.library.appstore.library.items.list({
-      pageSize: APP_STORE_PAGE_SIZE,
-      ...(cursor ? { cursor } : {}),
-    });
-    rawItems.push(...(page.items ?? []));
-    const nextCursor = page.pageInfo?.nextCursor;
-    if (!nextCursor) {
-      break;
-    }
-    cursor = nextCursor;
-  }
-  return rawItems
-    .map((item) => mapAppStoreApplication(item))
-    .filter((item): item is ApplicationRecord => item !== undefined);
+  const service = getApplicationCatalogIamService();
+  const payload = await service.iam.installations.list(context.tenantId, {
+    page: 1,
+    page_size: 1,
+  });
+  const record = asRecord(payload);
+  const pageInfo = asRecord(record.pageInfo ?? asRecord(record.data).pageInfo);
+  return parseCount(pageInfo.totalItems);
+}
+
+/** Server-reported deploy application total for the overview metric. */
+export async function loadDeployApplicationTotal(
+  context: ApplicationCatalogContext,
+): Promise<number | undefined> {
+  const page = await loadDeployApplicationPage(context, { page: 1, pageSize: 1 });
+  return page.pageInfo.totalItems;
 }
 
 /**
@@ -422,21 +463,43 @@ function mapDeployApplication(value: unknown): ApplicationRecord | undefined {
   };
 }
 
-function mapAppStoreApplication(value: unknown): ApplicationRecord | undefined {
-  const record = asRecord(value);
-  const id = optionalString(record.id) ?? optionalString(record.appKey);
+/** Project one store listing row into the catalog row vocabulary. */
+function mapStoreListing(value: {
+  listingId: string;
+  displayName?: string;
+  listingCode?: string;
+  publisherId?: string;
+  publisherName?: string;
+  listingStatus?: string;
+  storefrontVisibility?: string;
+  platform?: string;
+  latestReleaseVersion?: string;
+  updatedAt?: string;
+}): ApplicationRecord | undefined {
+  const id = optionalString(value.listingId);
   if (!id) {
     return undefined;
   }
   return {
     groupId: "app-store",
     id,
-    kind: optionalString(record.platform),
-    name: optionalString(record.appKey) ?? id,
-    reference: optionalString(record.listingId),
-    status: optionalString(record.libraryStatus),
-    updatedAt: optionalString(record.installedAt),
-    version: optionalString(record.installedVersionCode),
+    name: value.displayName ?? value.listingCode ?? id,
+    ...(value.listingCode ? { reference: value.listingCode } : {}),
+    ...(value.publisherId ? { organizationId: value.publisherId } : {}),
+    ...(value.listingStatus ? { status: value.listingStatus } : {}),
+    ...(value.platform ? { kind: value.platform } : {}),
+    ...(value.latestReleaseVersion ? { version: value.latestReleaseVersion } : {}),
+    ...(value.updatedAt ? { updatedAt: value.updatedAt } : {}),
+    ...(value.publisherName || value.storefrontVisibility
+      ? {
+          metadata: {
+            ...(value.publisherName ? { publisherName: value.publisherName } : {}),
+            ...(value.storefrontVisibility
+              ? { storefrontVisibility: value.storefrontVisibility }
+              : {}),
+          },
+        }
+      : {}),
   };
 }
 

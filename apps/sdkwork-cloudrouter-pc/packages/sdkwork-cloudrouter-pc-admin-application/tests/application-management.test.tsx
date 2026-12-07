@@ -212,7 +212,7 @@ describe("application management page", () => {
     expectText("billing-desktop");
   });
 
-  it("keeps the App Store group empty for organizations and explains the scope", async () => {
+  it("shows the tenant-wide store catalogue for organizations and explains the scope", async () => {
     const loaders = createLoaders();
     loaders["app-store"].mockResolvedValue([]);
     const resolveContext = vi.fn().mockResolvedValue({
@@ -225,7 +225,9 @@ describe("application management page", () => {
     await screen.findAllByText("Storefront");
     clickGroup("app-store");
 
-    await screen.findByText(/组织维度的授权清单待后端接口接入。/);
+    // Listings belong to the tenant, so the group reads the tenant-wide catalogue
+    // and tells the operator why the organization filter above does not apply.
+    await screen.findByText(/上架项属于租户，不按组织拆分/);
     expectText("暂无应用");
   });
 
