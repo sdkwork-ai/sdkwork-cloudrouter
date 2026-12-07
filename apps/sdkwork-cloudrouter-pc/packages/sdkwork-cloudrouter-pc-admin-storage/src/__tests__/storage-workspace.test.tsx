@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 const hoisted = vi.hoisted(() => ({
   spacesProps: undefined as undefined | Record<string, unknown>,
   filesProps: undefined as undefined | Record<string, unknown>,
+  filesDialogProps: undefined as undefined | Record<string, unknown>,
 }));
 
 vi.mock('react-i18next', () => ({
@@ -59,6 +60,16 @@ vi.mock('sdkwork-drive-pc-admin-operations', async () => {
       hoisted.filesProps = props;
       return React.createElement('div', { 'data-testid': 'files-page' }, 'files');
     },
+    SpaceFilesDialog: (props: Record<string, unknown>) => {
+      hoisted.filesDialogProps = props;
+      const space = props.space as { id?: string } | undefined;
+      return React.createElement(
+        'div',
+        { 'data-space': space?.id, 'data-testid': 'space-files-dialog' },
+        'dialog',
+      );
+    },
+    createSpaceBrowserDataSource: () => ({ listNodes: vi.fn() }),
   };
 });
 
@@ -95,7 +106,7 @@ vi.mock('../storageService', () => ({
 import { StorageAdmin } from '../index';
 
 describe('storage center workspace governance', () => {
-  it('renders drive space governance and hands the selected space to the file list', async () => {
+  it('opens a space\'s files in a dialog instead of leaving the spaces list', async () => {
     const onSectionChange = vi.fn();
 
     const { rerender } = render(
@@ -111,17 +122,36 @@ describe('storage center workspace governance', () => {
     expect(typeof hoisted.spacesProps?.onOpenFiles).toBe('function');
 
     act(() => {
-      (hoisted.spacesProps?.onOpenFiles as (space: { id: string }) => void)({ id: 'space-001' });
+      (hoisted.spacesProps?.onOpenFiles as (space: Record<string, string>) => void)({
+        id: 'space-001',
+        displayName: 'Team Space',
+        spaceType: 'team',
+        ownerSubjectType: 'team',
+        ownerSubjectId: 'team-001',
+        lifecycleStatus: 'active',
+      });
     });
-    expect(onSectionChange).toHaveBeenCalledWith('files');
+    // Peeking into a space must not navigate: the list stays mounted behind the
+    // dialog and closing it returns to the same scroll position.
+    expect(onSectionChange).not.toHaveBeenCalled();
+    expect(await screen.findByTestId('space-files-dialog')).toBeTruthy();
+    expect(hoisted.filesDialogProps?.space).toMatchObject({
+      id: 'space-001',
+      displayName: 'Team Space',
+    });
+    expect(
+      typeof (hoisted.filesDialogProps?.uploader as { uploadFile?: unknown })?.uploadFile,
+    ).toBe('function');
+    expect(
+      typeof (hoisted.filesDialogProps?.actions as { createFolder?: unknown })?.createFolder,
+    ).toBe('function');
 
+    // The Files section stays a separate entry point for tenant-wide browsing.
     rerender(<StorageAdmin sectionId="files" onSectionChange={onSectionChange} />);
 
     expect(await screen.findByTestId('files-page')).toBeTruthy();
     expect(screen.getByText('File Management')).toBeTruthy();
-    // The selected space survives the section change as the file list's
-    // initial filter instead of being dropped and re-typed.
-    expect(hoisted.filesProps?.initialSpaceId).toBe('space-001');
+    expect(hoisted.filesProps?.initialSpaceId).toBeUndefined();
     expect(typeof hoisted.filesProps?.getSession).toBe('function');
     // The storage center supplies the unified Cloud Router uploader so the
     // space browser can offer upload into the opened space/folder.

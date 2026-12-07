@@ -262,6 +262,7 @@ apps/sdkwork-cloudrouter-flutter-mobile/test/failures/
 apps/sdkwork-cloudrouter-pc/shots-accountgroup/
 apps/sdkwork-cloudrouter-pc/shots-storage-center/
 apps/sdkwork-cloudrouter-pc/shots-skill-admin/
+apps/sdkwork-cloudrouter-pc/shots-featured-admin/
 
 # Temporary collision-resolution backups of generated contracts (never commit)
 *.bak-collision

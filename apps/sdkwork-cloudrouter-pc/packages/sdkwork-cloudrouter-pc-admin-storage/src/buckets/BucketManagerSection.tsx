@@ -94,6 +94,16 @@ export function BucketManagerSection({
   const [pendingDelete, setPendingDelete] = useState(false);
   const [browsingProvider, setBrowsingProvider] = useState<StorageProviderView | null>(null);
   const [corsBucket, setCorsBucket] = useState<StorageProviderBucketListItemView | null>(null);
+  /**
+   * Vendor CORS capability for the selected provider.
+   *
+   * Vendors are not interchangeable: MinIO does not implement the S3 bucket
+   * CORS API at all and Google Cloud Storage only accepts CORS through its JSON
+   * API, so the action must not be offered there.
+   */
+  const [corsCapability, setCorsCapability] = useState<
+    { providerId: string; supported: boolean; maxRules: number } | null
+  >(null);
 
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en-US';
   const dateFormatter = useMemo(
@@ -190,6 +200,31 @@ export function BucketManagerSection({
     void loadBuckets(provider, controller.signal);
     return () => controller.abort();
   }, [loadBuckets, providers, selectedProviderId]);
+
+  useEffect(() => {
+    if (!selectedProviderId) {
+      setCorsCapability(null);
+      return undefined;
+    }
+    const controller = new AbortController();
+    service
+      .getCapabilities(selectedProviderId, { signal: controller.signal })
+      .then((capabilities) => {
+        if (controller.signal.aborted) return;
+        setCorsCapability({
+          providerId: selectedProviderId,
+          supported: capabilities.supportsBucketCors,
+          maxRules: capabilities.bucketCorsMaxRules,
+        });
+      })
+      .catch(() => {
+        // The capability answer is a UX hint, not the authority: the server
+        // still refuses an unsupported vendor. Keep the action visible on a
+        // failed read so a transient error does not hide a working feature.
+        if (!controller.signal.aborted) setCorsCapability(null);
+      });
+    return () => controller.abort();
+  }, [selectedProviderId, service]);
 
   const refresh = useCallback(async () => {
     setBusy('refresh');
@@ -369,11 +404,25 @@ export function BucketManagerSection({
   const disabled = busy !== null || loadingProviders || loadingBuckets;
   const configuredBucket = selectedProvider?.bucket ?? '';
   /**
-   * CORS is a policy on the vendor bucket. A host filesystem has no vendor
-   * bucket policy, so offering the action would only produce a dead end.
+   * CORS is a policy on the vendor bucket, and vendors differ: a host
+   * filesystem has no vendor policy, MinIO does not implement the S3 CORS API,
+   * and Google Cloud Storage only accepts CORS through its JSON API. The
+   * capability comes from the server (provider kind), with the historical local
+   * check as the fallback while it loads or when the read fails.
    */
-  const corsSupported = Boolean(
-    selectedProvider && selectedProvider.providerKind !== 'local_filesystem',
+  const corsCapabilityForProvider =
+    corsCapability?.providerId === selectedProviderId ? corsCapability : null;
+  const corsSupported = corsCapabilityForProvider
+    ? corsCapabilityForProvider.supported
+    : Boolean(selectedProvider && selectedProvider.providerKind !== 'local_filesystem');
+  const corsMaxRules = corsCapabilityForProvider?.maxRules ?? 100;
+  const showCorsUnsupportedHint = Boolean(
+    selectedProvider
+      && corsCapabilityForProvider
+      && !corsCapabilityForProvider.supported
+      // Local storage has no vendor policy at all; a banner explaining a
+      // missing vendor API would only confuse that deployment.
+      && selectedProvider.providerKind !== 'local_filesystem',
   );
 
   return (
@@ -502,6 +551,17 @@ export function BucketManagerSection({
             ) : null}
           </div>
         ) : null}
+        {showCorsUnsupportedHint ? (
+          <div
+            className="border-t border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-800 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-200"
+            role="note"
+          >
+            {t(
+              'admin.storage.bucketsAdmin.corsUnsupported',
+              'This storage vendor does not expose bucket CORS through the S3 API, so the action is hidden. Configure browser access in the vendor console instead.',
+            )}
+          </div>
+        ) : null}
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col">
@@ -563,6 +623,7 @@ export function BucketManagerSection({
       {corsBucket && selectedProvider ? (
         <BucketCorsDialog
           bucket={corsBucket}
+          maxRules={corsMaxRules}
           provider={selectedProvider}
           service={service}
           onClose={() => setCorsBucket(null)}

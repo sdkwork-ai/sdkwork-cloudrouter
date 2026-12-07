@@ -27,6 +27,7 @@ const hoisted = vi.hoisted(() => ({
     deleteBucket: vi.fn(),
     getBucketCors: vi.fn(),
     setBucketCors: vi.fn(),
+    getCapabilities: vi.fn(),
   },
 }));
 
@@ -121,6 +122,7 @@ function service(): StorageProviderAdminService {
     deleteBucket: hoisted.service.deleteBucket,
     getBucketCors: hoisted.service.getBucketCors,
     setBucketCors: hoisted.service.setBucketCors,
+    getCapabilities: hoisted.service.getCapabilities,
   } as unknown as StorageProviderAdminService;
 }
 
@@ -175,6 +177,12 @@ describe('BucketManagerSection', () => {
         rules: input.rules,
       }),
     );
+    hoisted.service.getCapabilities.mockResolvedValue({
+      providerId: 'provider-cos',
+      providerKind: 'tencent_cos',
+      supportsBucketCors: true,
+      bucketCorsMaxRules: 100,
+    });
   });
 
   it('lists every provider through listAllProviders and shows account buckets', async () => {
@@ -502,6 +510,12 @@ describe('BucketManagerSection', () => {
   });
 
   it('hides the CORS action for a local filesystem provider', async () => {
+    hoisted.service.getCapabilities.mockResolvedValueOnce({
+      providerId: 'provider-local',
+      providerKind: 'local_filesystem',
+      supportsBucketCors: false,
+      bucketCorsMaxRules: 0,
+    });
     hoisted.service.listAllProviders.mockResolvedValueOnce([
       {
         ...providers[0],
@@ -527,6 +541,77 @@ describe('BucketManagerSection', () => {
     // A local store has no vendor bucket policy; offering the action would only
     // produce a 409 dead end.
     expect(screen.queryByRole('button', { name: 'CORS' })).toBeNull();
+    cleanup();
+  });
+
+  it('hides CORS for a vendor whose S3 API has no bucket CORS sub-resource', async () => {
+    hoisted.service.getCapabilities.mockResolvedValueOnce({
+      providerId: 'provider-minio',
+      providerKind: 'minio',
+      supportsBucketCors: false,
+      bucketCorsMaxRules: 0,
+    });
+    hoisted.service.listAllProviders.mockResolvedValueOnce([
+      {
+        ...providers[0],
+        id: 'provider-minio',
+        providerKind: 'minio',
+        displayName: 'MinIO',
+        bucket: 'minio-bucket',
+      },
+    ]);
+    hoisted.service.listBuckets.mockResolvedValueOnce([
+      { bucket: 'minio-bucket', configured: true, exists: true },
+    ]);
+
+    render(
+      <BucketManagerSection
+        service={service()}
+        renderObjectBrowser={() => <div data-testid="object-browser" />}
+      />,
+    );
+
+    expect(await screen.findByText('minio-bucket')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'CORS' })).toBeNull();
+    // MinIO serves every origin by default, but the operator still needs to know
+    // why the action is missing instead of assuming the console is broken.
+    expect(
+      await screen.findByText(/does not expose bucket CORS through the S3 API/),
+    ).toBeTruthy();
+    cleanup();
+  });
+
+  it('stops adding CORS rules at the vendor ceiling', async () => {
+    hoisted.service.getCapabilities.mockResolvedValueOnce({
+      providerId: 'provider-cos',
+      providerKind: 'aliyun_oss',
+      supportsBucketCors: true,
+      bucketCorsMaxRules: 1,
+    });
+    hoisted.service.getBucketCors.mockResolvedValueOnce({
+      providerId: 'provider-cos',
+      bucket: 'sdkwork-drive-cos-1253947560',
+      rules: [
+        {
+          allowedOrigins: ['*'],
+          allowedMethods: ['PUT'],
+          allowedHeaders: ['*'],
+          exposeHeaders: ['ETag'],
+        },
+      ],
+    });
+
+    render(
+      <BucketManagerSection
+        service={service()}
+        renderObjectBrowser={() => <div data-testid="object-browser" />}
+      />,
+    );
+
+    fireEvent.click((await screen.findAllByRole('button', { name: 'CORS' }))[0]!);
+    const addRule = await screen.findByRole('button', { name: 'Add rule' });
+    expect((addRule as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText(/allows at most 1 rules/)).toBeTruthy();
     cleanup();
   });
 

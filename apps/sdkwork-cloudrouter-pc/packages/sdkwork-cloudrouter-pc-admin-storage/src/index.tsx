@@ -32,8 +32,11 @@ import {
 } from 'sdkwork-drive-pc-admin-storage-providers';
 import {
   FilesAdminPage,
+  SpaceFilesDialog,
   SpacesAdminPage,
+  createSpaceBrowserDataSource,
 } from 'sdkwork-drive-pc-admin-operations';
+import type { SpaceBrowserSpace } from 'sdkwork-drive-pc-admin-operations';
 import { LanguageProvider } from 'sdkwork-drive-pc-commons';
 import {
   AdminResourceCenter,
@@ -43,6 +46,7 @@ import {
 import { BucketManagerSection } from './buckets/BucketManagerSection';
 import { createSpaceBrowserActions } from './spaceBrowserActions';
 import { createSpaceBrowserUploader } from './spaceBrowserUploader';
+import type { DriveSpaceAdminView } from 'sdkwork-drive-pc-admin-operations';
 import { createStorageProviderColumns } from './components/StorageProviderCells';
 import {
   backendStorageDefaultBucketsList,
@@ -196,6 +200,36 @@ const SECTION_IDS: readonly StorageAdminSectionId[] = [
 const spaceBrowserUploader = createSpaceBrowserUploader();
 const spaceBrowserActions = createSpaceBrowserActions();
 
+/**
+ * Admin space row -> browser space projection.
+ *
+ * The backend admin space view carries governance fields the browser does not
+ * need; the browser needs the id, a display label, and the ownership that the
+ * sidebar prints. Keeping the mapping explicit means a new governance column
+ * never silently becomes a browser field.
+ */
+/**
+ * Operator id used by the browser's "uploaded by me" filter.
+ *
+ * Drive's admin session projection maps Cloud Router's `userId` onto
+ * `actorId`; reading it here keeps the filter honest instead of matching
+ * nothing.
+ */
+function resolveAdminActorId(): string | undefined {
+  return getDriveAdminSession()().context?.actorId;
+}
+
+function toBrowserSpace(space: DriveSpaceAdminView): SpaceBrowserSpace {
+  return {
+    id: space.id,
+    displayName: space.displayName,
+    spaceType: space.spaceType,
+    ownerSubjectType: space.ownerSubjectType,
+    ownerSubjectId: space.ownerSubjectId,
+    lifecycleStatus: space.lifecycleStatus,
+  };
+}
+
 export function StorageAdmin({ sectionId, onSectionChange }: StorageAdminProps = {}) {
   return (
     <DriveLanguageBridge>
@@ -292,6 +326,15 @@ function StorageAdminSections({ sectionId, onSectionChange }: StorageAdminProps 
    * space across the route change.
    */
   const [filesSpaceId, setFilesSpaceId] = useState<string | undefined>();
+  /**
+   * Space whose files are open in the full-screen inspector.
+   *
+   * "View files" on a space row used to navigate to the Files section, which
+   * lost the operator's place in the list and left the space filter behind as a
+   * stale preselection. A dialog keeps the list mounted and returns to it on
+   * close; the Files section stays the tenant-wide entry point.
+   */
+  const [filesDialogSpace, setFilesDialogSpace] = useState<DriveSpaceAdminView | null>(null);
   /**
    * Provider preselection handed from the provider table to bucket management,
    * so "Buckets" on a row opens that provider's inventory instead of the first
@@ -793,12 +836,7 @@ function StorageAdminSections({ sectionId, onSectionChange }: StorageAdminProps 
             <SpacesAdminPage
               backendSdkClient={getDriveAdminBackendSdkClient()}
               getSession={getDriveAdminSession()}
-              onOpenFiles={onSectionChange
-                ? (space) => {
-                  setFilesSpaceId(space.id);
-                  onSectionChange('files');
-                }
-                : undefined}
+              onOpenFiles={(space) => setFilesDialogSpace(space)}
             />
           ) : (
             <FilesAdminPage
@@ -811,6 +849,19 @@ function StorageAdminSections({ sectionId, onSectionChange }: StorageAdminProps 
             />
           )}
         </div>
+        {isSpaces && filesDialogSpace ? (
+          <SpaceFilesDialog
+            actions={spaceBrowserActions}
+            currentUserId={resolveAdminActorId()}
+            dataSource={createSpaceBrowserDataSource({
+              backendSdkClient: getDriveAdminBackendSdkClient(),
+            })}
+            key={filesDialogSpace.id}
+            onClose={() => setFilesDialogSpace(null)}
+            space={toBrowserSpace(filesDialogSpace)}
+            uploader={spaceBrowserUploader}
+          />
+        ) : null}
       </div>
     );
   }

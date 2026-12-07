@@ -6765,9 +6765,13 @@ html.dark,
 
 .admin-page-tabs__actions {
   display: flex;
-  flex-wrap: wrap;
+  /* The action group is one row: a tab may carry a search control next to its
+     primary action, and the group wraps under the tabs as a whole instead of
+     splitting its own controls onto two lines. */
+  flex-wrap: nowrap;
   align-items: center;
   gap: 0.5rem;
+  min-width: 0;
 }
 
 /* Active section of the tab strip: the fill page's scrolling area. Making the

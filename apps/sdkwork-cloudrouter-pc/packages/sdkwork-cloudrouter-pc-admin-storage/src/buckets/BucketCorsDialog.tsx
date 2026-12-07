@@ -23,6 +23,14 @@ export interface BucketCorsDialogProps {
   service: StorageProviderAdminService;
   provider: StorageProviderView;
   bucket: StorageProviderBucketListItemView;
+  /**
+   * Vendor-documented rule ceiling.
+   *
+   * Aliyun OSS allows 20 rules while S3/COS/OBS/TOS/BOS allow 100, so the
+   * editor stops at the vendor's number instead of failing the save with a
+   * vendor error code.
+   */
+  maxRules: number;
   onClose: () => void;
   /** Called after a successful save so the host can refresh dependent data. */
   onSaved?: () => void;
@@ -123,6 +131,7 @@ export function BucketCorsDialog({
   service,
   provider,
   bucket,
+  maxRules,
   onClose,
   onSaved,
 }: BucketCorsDialogProps) {
@@ -247,6 +256,7 @@ export function BucketCorsDialog({
 
   const busy = loading || saving;
   const loadFailed = failure?.kind === 'load';
+  const atRuleLimit = rules.length >= maxRules;
   const failureHeadline = failure?.kind === 'load'
     ? t('admin.storage.bucketsAdmin.corsLoadError', 'CORS settings could not be loaded.')
     : failure?.kind === 'save'
@@ -354,6 +364,7 @@ export function BucketCorsDialog({
               </p>
               <button
                 className={SECONDARY_BUTTON_CLASS}
+                disabled={maxRules < 1}
                 type="button"
                 onClick={() => setRules([createEditableRule('*')])}
               >
@@ -490,15 +501,24 @@ export function BucketCorsDialog({
               ))}
 
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <button
-                  className={SECONDARY_BUTTON_CLASS}
-                  disabled={saving}
-                  type="button"
-                  onClick={() => setRules((current) => [...current, createEditableRule('')])}
-                >
-                  <Plus className="h-4 w-4" />
-                  {t('admin.storage.bucketsAdmin.corsAddRule', 'Add rule')}
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    className={SECONDARY_BUTTON_CLASS}
+                    disabled={saving || atRuleLimit}
+                    type="button"
+                    onClick={() => setRules((current) => [...current, createEditableRule('')])}
+                  >
+                    <Plus className="h-4 w-4" />
+                    {t('admin.storage.bucketsAdmin.corsAddRule', 'Add rule')}
+                  </button>
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
+                    {t(
+                      'admin.storage.bucketsAdmin.corsRuleLimit',
+                      'This vendor allows at most {{max}} rules; {{count}} used.',
+                      { max: maxRules, count: rules.length },
+                    )}
+                  </span>
+                </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   {t(
                     'admin.storage.bucketsAdmin.corsRemoveAllHint',
