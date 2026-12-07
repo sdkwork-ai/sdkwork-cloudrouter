@@ -22,7 +22,6 @@ import {
   resolveApplicationCatalogContext,
 } from "../services/application-catalog";
 import { getApplicationScaffoldService } from "../services/application-scaffolds";
-import { getAppStoreCategoryService } from "../services/appstore-categories";
 import type { ApplicationScaffold } from "../types/application-scaffolds";
 import { getAppStoreOperatorAnalyticsService } from "../services/appstore-operator-analytics";
 
@@ -31,16 +30,12 @@ interface OverviewData {
   deploy?: number;
   appStoreListings?: number;
   scaffolds?: number;
-  scaffoldCategories: number;
-  storeCategories: number;
   pendingScaffolds?: number;
   pendingModeration?: number;
   recentScaffolds: readonly ApplicationScaffold[];
 }
 
 const EMPTY_DATA: OverviewData = {
-  scaffoldCategories: 0,
-  storeCategories: 0,
   recentScaffolds: [],
 };
 
@@ -68,8 +63,6 @@ export function AppCenterOverviewPage() {
       const results = await Promise.allSettled([
         resolveApplicationCatalogContext({}),
         scaffoldService.list({ page: 1, pageSize: 5 }),
-        scaffoldService.listCategories(),
-        getAppStoreCategoryService().list({ pageSize: 100 }),
         scaffoldService.list({ page: 1, pageSize: 1, status: "PENDING_REVIEW" }),
         getAppStoreOperatorAnalyticsService().getDashboard(),
       ]);
@@ -79,8 +72,6 @@ export function AppCenterOverviewPage() {
       const [
         contextResult,
         scaffoldResult,
-        scaffoldCategoryResult,
-        storeCategoryResult,
         pendingScaffoldResult,
         dashboardResult,
       ] = results;
@@ -106,18 +97,6 @@ export function AppCenterOverviewPage() {
       if (scaffoldResult.status !== "fulfilled") {
         failed += 1;
       }
-      const scaffoldCategories = scaffoldCategoryResult.status === "fulfilled"
-        ? scaffoldCategoryResult.value
-        : undefined;
-      if (scaffoldCategoryResult.status !== "fulfilled") {
-        failed += 1;
-      }
-      const storeCategoryPage = storeCategoryResult.status === "fulfilled"
-        ? storeCategoryResult.value
-        : undefined;
-      if (storeCategoryResult.status !== "fulfilled") {
-        failed += 1;
-      }
       const pendingScaffolds = pendingScaffoldResult.status === "fulfilled"
         ? pendingScaffoldResult.value.total
         : undefined;
@@ -137,8 +116,6 @@ export function AppCenterOverviewPage() {
         deploy,
         appStoreListings: dashboard?.listingCount,
         ...(scaffoldPage?.total === undefined ? {} : { scaffolds: scaffoldPage.total }),
-        scaffoldCategories: scaffoldCategories?.length ?? 0,
-        storeCategories: storeCategoryPage?.items.length ?? 0,
         ...(pendingScaffolds === undefined ? {} : { pendingScaffolds }),
         ...(pendingModeration === undefined ? {} : { pendingModeration }),
         recentScaffolds: scaffoldPage?.items.slice(0, 5) ?? [],
