@@ -253,6 +253,34 @@ export { AppPublishersPage } from "./pages/AppPublishersPage";
 export { AppFeaturedPage } from "./pages/AppFeaturedPage";
 export { AppCollectionsPage } from "./pages/AppCollectionsPage";
 export { AppListingsPage } from "./pages/AppListingsPage";
+export { AppReleasesPage } from "./pages/AppReleasesPage";
+export { AppDownloadGrantsPage } from "./pages/AppDownloadGrantsPage";
+
+export {
+  AppStoreReleaseServiceError,
+  createAppStoreDownloadGrantService,
+  createAppStoreReleaseService,
+  getAppStoreDownloadGrantService,
+  getAppStoreReleaseService,
+  isAppStoreReleaseForbidden,
+  isAppStoreReleaseUnavailable,
+} from "./services/appstore-releases";
+export type { AppStoreReleaseTransport } from "./services/appstore-releases";
+export type {
+  AppStoreDownloadGrant,
+  AppStoreDownloadGrantPage,
+  AppStoreDownloadGrantQuery,
+  AppStoreDownloadGrantService,
+  AppStoreDownloadTicket,
+  AppStoreOperatorReason,
+  AppStoreRelease,
+  AppStoreReleaseArtifact,
+  AppStoreReleasePage,
+  AppStoreReleaseQuery,
+  AppStoreReleaseRollout,
+  AppStoreReleaseService,
+  AppStoreRolloutInput,
+} from "./types/appstore-releases";
 export { ApplicationScaffoldCategoryPage } from "./pages/ApplicationScaffoldCategoryPage";
 export { ApplicationScaffoldManagementPage } from "./pages/ApplicationScaffoldManagementPage";
 export { ScaffoldReviewQueuePage } from "./pages/ScaffoldReviewQueuePage";

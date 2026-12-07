@@ -41,6 +41,7 @@ test("application center is an app-factory header module with grouped views", ()
       "/admin/applications/app-store",
       "/admin/applications/categories",
       "/admin/applications/listings",
+      "/admin/applications/releases",
       "/admin/applications/collections",
       "/admin/applications/featured",
     ],
@@ -64,6 +65,10 @@ test("application center is an app-factory header module with grouped views", ()
   assert.deepEqual(
     groups.get("admin.menu.appCenter.analyticsGroup")?.items.map((item) => item.path),
     ["/admin/applications/analytics"],
+  );
+  assert.deepEqual(
+    groups.get("admin.menu.appCenter.downloadsGroup")?.items.map((item) => item.path),
+    ["/admin/applications/download-grants", "/admin/applications/downloads"],
   );
 
   assert.deepEqual(

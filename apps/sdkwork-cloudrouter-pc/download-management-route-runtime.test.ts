@@ -60,7 +60,7 @@ test("the App Center menu exposes the download management group", () => {
   assert.ok(group, "the update & downloads group must exist");
   assert.deepEqual(
     group.items.map((item) => item.path),
-    ["/admin/applications/downloads"],
+    ["/admin/applications/download-grants", "/admin/applications/downloads"],
   );
-  assert.equal(group.items[0]?.labelKey, "admin.menu.appCenter.downloads");
+  assert.equal(group.items[1]?.labelKey, "admin.menu.appCenter.downloads");
 });

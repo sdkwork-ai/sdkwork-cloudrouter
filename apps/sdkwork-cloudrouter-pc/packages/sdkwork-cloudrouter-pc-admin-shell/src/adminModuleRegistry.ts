@@ -36,6 +36,7 @@ import {
   MessagesSquare,
   Network,
   Package,
+  PackageCheck,
   Puzzle,
   Plus,
   Radio,
@@ -401,6 +402,7 @@ export const ADMIN_MODULE_MENUS: AdminModuleMenu[] = [
         itemBlock({ path: '/admin/applications/app-store', labelKey: 'admin.menu.appCenter.appStore', icon: Store }),
         itemBlock({ path: '/admin/applications/categories', labelKey: 'admin.menu.appCenter.categories', icon: FolderTree }),
         itemBlock({ path: '/admin/applications/listings', labelKey: 'admin.menu.appCenter.listings', icon: Globe }),
+        itemBlock({ path: '/admin/applications/releases', labelKey: 'admin.menu.appCenter.releases', icon: PackageCheck }),
         itemBlock({ path: '/admin/applications/collections', labelKey: 'admin.menu.appCenter.collections', icon: FolderHeart }),
         itemBlock({ path: '/admin/applications/featured', labelKey: 'admin.menu.appCenter.featured', icon: Sparkles }),
       ]),
@@ -418,6 +420,7 @@ export const ADMIN_MODULE_MENUS: AdminModuleMenu[] = [
         itemBlock({ path: '/admin/applications/analytics', labelKey: 'admin.menu.appCenter.analytics', icon: BarChart3 }),
       ]),
       groupBlock('admin.menu.appCenter.downloadsGroup', [
+        itemBlock({ path: '/admin/applications/download-grants', labelKey: 'admin.menu.appCenter.downloadGrants', icon: KeyRound }),
         itemBlock({ path: '/admin/applications/downloads', labelKey: 'admin.menu.appCenter.downloads', icon: Download }),
       ]),
     ],

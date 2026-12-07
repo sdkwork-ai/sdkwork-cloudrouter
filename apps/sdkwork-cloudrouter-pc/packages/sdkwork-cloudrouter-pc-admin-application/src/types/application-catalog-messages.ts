@@ -40,6 +40,146 @@ export interface ApplicationCatalogMessages {
     unavailable: string;
   };
   back: string;
+  /** Operator release inventory, installers, retirement, and rollout copy. */
+  appStoreReleases: {
+    title: string;
+    description: string;
+    loadError: string;
+    forbidden: string;
+    unavailable: string;
+    retry: string;
+    refresh: string;
+    loading: string;
+    loadMore: string;
+    filterStatus: string;
+    filterStatusAll: string;
+    search: string;
+    searchPlaceholder: string;
+    emptyTitle: string;
+    emptyDescription: string;
+    columns: {
+      version: string;
+      versionCode: string;
+      status: string;
+      listing: string;
+      updatedAt: string;
+      actions: string;
+    };
+    statuses: {
+      draft: string;
+      submitted: string;
+      approved: string;
+      published: string;
+      retired: string;
+      unknown: string;
+    };
+    actions: {
+      artifacts: string;
+      retire: string;
+      rollout: string;
+    };
+    rolloutSummary: {
+      none: string;
+      template: string;
+    };
+    artifacts: {
+      title: string;
+      description: string;
+      empty: string;
+      download: string;
+      downloading: string;
+      issued: string;
+      failed: string;
+      close: string;
+      columns: {
+        platform: string;
+        format: string;
+        size: string;
+        status: string;
+        checksum: string;
+      };
+    };
+    retire: {
+      title: string;
+      description: string;
+      reasonCode: string;
+      reasonCodePlaceholder: string;
+      reasonDetail: string;
+      reasonDetailPlaceholder: string;
+      submit: string;
+      submitting: string;
+      success: string;
+      cancel: string;
+      reasonRequired: string;
+    };
+    rollout: {
+      title: string;
+      description: string;
+      strategy: string;
+      full: string;
+      staged: string;
+      pause: string;
+      targetPercentage: string;
+      reasonCode: string;
+      reasonCodePlaceholder: string;
+      reasonDetail: string;
+      reasonDetailPlaceholder: string;
+      submit: string;
+      submitting: string;
+      success: string;
+      cancel: string;
+      pauseReasonRequired: string;
+    };
+  };
+  /** Operator download-grant inventory and revocation copy. */
+  appStoreDownloadGrants: {
+    title: string;
+    description: string;
+    loadError: string;
+    forbidden: string;
+    unavailable: string;
+    retry: string;
+    refresh: string;
+    loading: string;
+    loadMore: string;
+    filterStatus: string;
+    filterStatusAll: string;
+    filterListing: string;
+    filterRelease: string;
+    emptyTitle: string;
+    emptyDescription: string;
+    columns: {
+      grantNo: string;
+      listing: string;
+      release: string;
+      user: string;
+      status: string;
+      usage: string;
+      expiresAt: string;
+      actions: string;
+    };
+    statuses: {
+      active: string;
+      consumed: string;
+      expired: string;
+      revoked: string;
+      unknown: string;
+    };
+    revoke: {
+      action: string;
+      title: string;
+      description: string;
+      reasonCode: string;
+      reasonCodePlaceholder: string;
+      reasonDetail: string;
+      reasonDetailPlaceholder: string;
+      submit: string;
+      submitting: string;
+      success: string;
+      cancel: string;
+      reasonRequired: string;
+    };
+  };
   categories: {
     actions: {
       activate: string;
