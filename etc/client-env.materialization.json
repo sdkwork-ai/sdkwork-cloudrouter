@@ -53,6 +53,13 @@
           ],
           "required": false
         },
+        "VITE_SDKWORK_APPSTORE_BACKEND_API_BASE_URL": {
+          "sources": [
+            "VITE_SDKWORK_APPSTORE_BACKEND_API_BASE_URL",
+            "SDKWORK_CLOUDROUTER_ROUTER_APPSTORE_BACKEND_API_HTTP_URL"
+          ],
+          "required": false
+        },
         "VITE_CLOUDROUTER_APP_API_BASE_URL": {
           "sources": [
             "VITE_CLOUDROUTER_APP_API_BASE_URL",

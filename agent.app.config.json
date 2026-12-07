@@ -64,7 +64,20 @@
       "community.groups.read",
       "community.groups.write",
       "community.tiers.read",
-      "community.tiers.write"
+      "community.tiers.write",
+      "appstore.catalog.admin",
+      "appstore.listings.admin",
+      "appstore.listings.admin.read",
+      "appstore.metrics.read",
+      "appstore.publishers.admin",
+      "appstore.moderation.read",
+      "appstore.moderation.assign",
+      "appstore.moderation.decide",
+      "appstore.moderation.appeal",
+      "appstore.market_channels.read",
+      "appstore.market_channels.write",
+      "appstore.market_releases.read",
+      "appstore.market_releases.sync"
     ]
   },
   "runtime": {
