@@ -77,7 +77,8 @@
       "appstore.market_channels.read",
       "appstore.market_channels.write",
       "appstore.market_releases.read",
-      "appstore.market_releases.sync"
+      "appstore.market_releases.sync",
+      "appstore.analytics.operator"
     ]
   },
   "runtime": {

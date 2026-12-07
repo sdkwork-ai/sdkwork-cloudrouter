@@ -19,7 +19,6 @@ import { AppCenterRefreshButton } from "../components/AppCenterListShell";
 import { useApplicationCatalogMessages } from "../i18n";
 import {
   loadDeployApplicationTotal,
-  loadIamApplicationTotal,
   resolveApplicationCatalogContext,
 } from "../services/application-catalog";
 import { getApplicationScaffoldService } from "../services/application-scaffolds";
@@ -29,7 +28,6 @@ import { getAppStoreOperatorAnalyticsService } from "../services/appstore-operat
 
 interface OverviewData {
   /** Server-reported totals; `undefined` means "the backend did not say". */
-  iam?: number;
   deploy?: number;
   appStoreListings?: number;
   scaffolds?: number;
@@ -88,23 +86,16 @@ export function AppCenterOverviewPage() {
       ] = results;
       let failed = 0;
       const context = contextResult.status === "fulfilled" ? contextResult.value : undefined;
-      let iam: number | undefined;
       let deploy: number | undefined;
       if (context) {
         const groups = await Promise.allSettled([
-          loadIamApplicationTotal(context),
           loadDeployApplicationTotal(context),
         ]);
         if (cancelled) {
           return;
         }
         if (groups[0].status === "fulfilled") {
-          iam = groups[0].value;
-        } else {
-          failed += 1;
-        }
-        if (groups[1].status === "fulfilled") {
-          deploy = groups[1].value;
+          deploy = groups[0].value;
         } else {
           failed += 1;
         }
@@ -143,7 +134,6 @@ export function AppCenterOverviewPage() {
         failed += 1;
       }
       setData({
-        iam,
         deploy,
         appStoreListings: dashboard?.listingCount,
         ...(scaffoldPage?.total === undefined ? {} : { scaffolds: scaffoldPage.total }),

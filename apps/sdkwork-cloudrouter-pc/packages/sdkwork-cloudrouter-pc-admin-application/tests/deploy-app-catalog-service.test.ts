@@ -48,7 +48,7 @@ describe("deploy application list query", () => {
   it("sends kind, ownership, and organization filters to the generated SDK", async () => {
     await loadDeployApplications(
       { tenantId: "tenant-1" },
-      { deploy: { kindTab: "miniProgram", ownership: "ORGANIZATION", organizationId: "42" } },
+      { deploy: { category: "miniProgram", ownership: "ORGANIZATION", organizationId: "42" } },
     );
 
     expect(mocks.app.list).toHaveBeenCalledTimes(1);

@@ -151,7 +151,7 @@ describe("app center category management", () => {
     await findCategoryName("AI 助手");
     fireEvent.click(screen.getByRole("button", { name: /新建一级分类/ }));
 
-    const nameInputs = screen.getAllByPlaceholderText("例如 AI 助手与对话");
+    const nameInputs = await screen.findAllByPlaceholderText("例如 AI 助手与对话");
     fireEvent.change(nameInputs[0] as HTMLElement, { target: { value: "游戏" } });
     fireEvent.click(screen.getByRole("button", { name: "保存" }));
 
@@ -176,7 +176,7 @@ describe("app center category management", () => {
     fireEvent.click(screen.getAllByText("AI 助手")[0] as HTMLElement);
     await chooseCategoryAction("AI 助手", "新建下级分类");
 
-    const nameInputs = screen.getAllByPlaceholderText("例如 AI 助手与对话");
+    const nameInputs = await screen.findAllByPlaceholderText("例如 AI 助手与对话");
     fireEvent.change(nameInputs[0] as HTMLElement, { target: { value: "子分类" } });
     fireEvent.click(screen.getByRole("button", { name: "保存" }));
 
@@ -212,7 +212,7 @@ describe("app center category management", () => {
     fireEvent.click(screen.getAllByText("AI 助手")[0] as HTMLElement);
     await chooseCategoryAction("AI 助手", "新建下级分类");
 
-    const nameInputs = screen.getAllByPlaceholderText("例如 AI 助手与对话");
+    const nameInputs = await screen.findAllByPlaceholderText("例如 AI 助手与对话");
     fireEvent.change(nameInputs[0] as HTMLElement, { target: { value: "新增子分类" } });
     fireEvent.click(screen.getByRole("button", { name: "保存" }));
 

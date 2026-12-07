@@ -245,11 +245,13 @@ export async function loadAppStoreApplicationPage(
       page: 1,
       pageSize: APP_STORE_PAGE_SIZE,
       hasMore: page.hasMore,
-      // The listing inventory is ordered by id, so the last returned row id is
-      // the keyset cursor the next page starts after.
-      ...(page.hasMore && items.length > 0
-        ? { nextCursor: items[items.length - 1]?.id }
-        : {}),
+      // Prefer the backend's cursor; the last row id is only a fallback for a
+      // host that reports `hasMore` without the cursor value.
+      ...(page.nextCursor
+        ? { nextCursor: page.nextCursor }
+        : page.hasMore && items.length > 0
+          ? { nextCursor: items[items.length - 1]?.id }
+          : {}),
     },
   };
 }
@@ -259,30 +261,6 @@ export async function loadAppStoreApplications(
   context: ApplicationCatalogContext,
 ): Promise<readonly ApplicationRecord[]> {
   return (await loadAppStoreApplicationPage(context)).items;
-}
-
-/**
- * Server-reported IAM installation total for the overview metric.
- *
- * An organization drill-down cannot use it: the installation list has no
- * organization facet, so org rows are filtered after the read and a tenant-wide
- * total would overstate the narrowed view. Callers get `undefined` and render
- * "unknown" instead.
- */
-export async function loadIamApplicationTotal(
-  context: ApplicationCatalogContext,
-): Promise<number | undefined> {
-  if (context.organizationId) {
-    return undefined;
-  }
-  const service = getApplicationCatalogIamService();
-  const payload = await service.iam.installations.list(context.tenantId, {
-    page: 1,
-    page_size: 1,
-  });
-  const record = asRecord(payload);
-  const pageInfo = asRecord(record.pageInfo ?? asRecord(record.data).pageInfo);
-  return parseCount(pageInfo.totalItems);
 }
 
 /** Server-reported deploy application total for the overview metric. */
@@ -355,7 +333,9 @@ export async function issueApplicationAccessToken(
   if (application.groupId === "iam") {
     body.installationId = application.id;
   } else if (application.groupId === "app-store") {
-    body.instanceKey = application.name;
+    // Store rows are listings: their stable key is the listing code (falling back
+    // to the listing id), never the localized display name.
+    body.instanceKey = application.reference ?? application.id;
   } else {
     body.instanceKey = application.reference ?? application.id;
   }
