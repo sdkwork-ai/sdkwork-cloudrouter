@@ -27,7 +27,7 @@ export interface DomainCenterAdminProps {
  * Domain Center shell.
  *
  * Navigation lives in the admin sidebar (`adminModuleRegistry.ts`) and nowhere
- * else: a second tab strip inside the module would show the same six entries
+ * else: a second tab strip inside the module would show the same seven entries
  * twice and make the active section ambiguous. Cross-section handoffs (for
  * example "Manage hostnames" on a root-domain row) still call
  * `onSectionChange`, which the host turns into a real route change.

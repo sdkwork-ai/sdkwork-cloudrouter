@@ -478,15 +478,21 @@ export const CLOUDROUTER_ADMIN_ROUTE_CONTRIBUTIONS: readonly CloudRouterAdminRou
   route('partner/:sectionId?', 'sdkwork-partner', '@sdkwork/cloudrouter-pc-admin-partner', ['sdkwork-partner-backend-sdk', 'cloudrouter-backend-sdk'], 'cloudrouter.admin.access', <AdminSectionRoute component={PartnerAdmin} />),
   route('payments/:sectionId?', 'sdkwork-cloudrouter', '@sdkwork/cloudrouter-pc-admin-payments', ['sdkwork-payment-backend-sdk', 'cloudrouter-backend-sdk'], 'cloudrouter.admin.access', <AdminSectionRoute component={PaymentsAdmin} />),
   route('storage/:sectionId?', 'sdkwork-cloudrouter', '@sdkwork/cloudrouter-pc-admin-storage', ['cloudrouter-backend-sdk', 'sdkwork-drive-admin-storage-sdk', 'drive-backend-sdk'], 'cloudrouter.admin.access', <StorageAdminRoute />),
-  // Domain Center: one module, six operator surfaces. Every operation is owned
+  // Domain Center: one module, seven operator surfaces. Every operation is owned
   // by the deployments domain control plane (`sdkwork-deployments-app-sdk`), so
   // the admin surface can never drift from what the deployment engine enforces.
+  // Every section in `DOMAIN_CENTER_SECTIONS` and every admin menu entry under
+  // `/admin/domains` must be listed here: an unregistered section falls through
+  // to the `/admin/*` catch-all and silently redirects to the dashboard.
   route('domains', 'sdkwork-cloudrouter', '@sdkwork/cloudrouter-pc-admin-domain', ['sdkwork-deployments-app-sdk'], 'cloudrouter.admin.access', <DomainCenterRoute sectionId="overview" />),
   route('domains/zones', 'sdkwork-cloudrouter', '@sdkwork/cloudrouter-pc-admin-domain', ['sdkwork-deployments-app-sdk'], 'cloudrouter.admin.access', <DomainCenterRoute sectionId="zones" />),
   route('domains/hostnames', 'sdkwork-cloudrouter', '@sdkwork/cloudrouter-pc-admin-domain', ['sdkwork-deployments-app-sdk'], 'cloudrouter.admin.access', <DomainCenterRoute sectionId="hostnames" />),
   route('domains/dns', 'sdkwork-cloudrouter', '@sdkwork/cloudrouter-pc-admin-domain', ['sdkwork-deployments-app-sdk'], 'cloudrouter.admin.access', <DomainCenterRoute sectionId="dns" />),
   route('domains/certificates', 'sdkwork-cloudrouter', '@sdkwork/cloudrouter-pc-admin-domain', ['sdkwork-deployments-app-sdk'], 'cloudrouter.admin.access', <DomainCenterRoute sectionId="certificates" />),
   route('domains/accounts', 'sdkwork-cloudrouter', '@sdkwork/cloudrouter-pc-admin-domain', ['sdkwork-deployments-app-sdk'], 'cloudrouter.admin.access', <DomainCenterRoute sectionId="accounts" />),
+  // Certificate authority (ACME) accounts: the prerequisite every issued
+  // certificate depends on, so it keeps its own route and sidebar entry.
+  route('domains/acme', 'sdkwork-cloudrouter', '@sdkwork/cloudrouter-pc-admin-domain', ['sdkwork-deployments-app-sdk'], 'cloudrouter.admin.access', <DomainCenterRoute sectionId="acme" />),
   // Document Center: pages and rich-text editor are owned by sdkwork-documents;
   // the portal supplies the generated documents app client through the port.
   route('documents', 'sdkwork-documents', '@sdkwork/documents-pc-admin-documents', ['sdkwork-documents-app-sdk'], 'cloudrouter.admin.access', <DocumentsAdminHostRoute />),

@@ -1,8 +1,8 @@
 # @sdkwork/cloudrouter-pc-admin-domain
 
 Domain Center for the Cloud Router admin surface: root domains, hostname
-ownership, DNS resolution records, TLS certificates, and the DNS automation
-accounts that publish them.
+ownership, DNS resolution records, TLS certificates, the certificate authority
+accounts that issue them, and the DNS automation accounts that publish them.
 
 ## Ownership
 
@@ -23,6 +23,7 @@ injects, so the management surface and the deployment engine read one contract
 | DNS resolution | `/admin/domains/dns` | Sync the provider snapshot; create, edit, pause, and delete records through the zone's account. |
 | Certificates | `/admin/domains/certificates` | Issue managed ACME certificates, renew, inspect validity/renewal state and renewal history. |
 | DNS accounts | `/admin/domains/accounts` | Register Aliyun DNS / DNSPod / Cloudflare accounts usable for DNS-01 and record sync. |
+| ACME accounts | `/admin/domains/acme` | Register the Let's Encrypt (production/staging) certificate authority accounts, pin the default per authority, and retire or reactivate them. |
 
 `/admin/domains/hostnames?zone=<zoneId>` and `/admin/domains/dns?zone=<zoneId>`
 are deep links; the selected zone travels in the query string so refresh and the

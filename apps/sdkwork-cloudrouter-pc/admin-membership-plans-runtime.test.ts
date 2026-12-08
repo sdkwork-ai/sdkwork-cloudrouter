@@ -10,8 +10,10 @@ import { resetCloudRouterSdkClients } from './packages/sdkwork-cloudroutes-pc-co
 import {
   createMembershipAdminPlan,
   disableMembershipAdminPlan,
+  fetchMembershipAdminAngelProgram,
   fetchMembershipAdminPlans,
   fetchMembershipAdminPackages,
+  updateMembershipAdminAngelProgram,
   type MembershipsAdminPlanItem,
 } from './packages/sdkwork-cloudrouter-pc-admin-memberships/src/membershipsService.ts';
 import {
@@ -293,6 +295,35 @@ test('package list requests the audience slice too', async () => {
       const url = new URL(captured[0]!.url, 'http://sdkwork.test');
       assert.equal(url.pathname, '/backend/v3/api/memberships/packages');
       assert.equal(url.searchParams.get('audience'), 'team');
+    },
+  );
+});
+
+test('angel program settings read and update through the generated membership SDK', async () => {
+  await withMembershipSdkResponder(
+    () => ({
+      enabled: true,
+      maxMembers: '120',
+      memberCount: '18',
+      updatedAt: '2026-12-08T00:00:00Z',
+    }),
+    async (captured) => {
+      const loaded = await fetchMembershipAdminAngelProgram();
+      assert.equal(loaded.enabled, true);
+      assert.equal(loaded.maxMembers, 120);
+      assert.equal(loaded.memberCount, 18);
+
+      await updateMembershipAdminAngelProgram({ enabled: false, maxMembers: 120 });
+
+      assert.equal(captured.length, 2);
+      const readUrl = new URL(captured[0]!.url, 'http://sdkwork.test');
+      assert.equal(readUrl.pathname, '/backend/v3/api/memberships/angel_program');
+      assert.equal(captured[0]!.method, 'GET');
+
+      const updateUrl = new URL(captured[1]!.url, 'http://sdkwork.test');
+      assert.equal(updateUrl.pathname, '/backend/v3/api/memberships/angel_program');
+      assert.equal(captured[1]!.method, 'PATCH');
+      assert.deepEqual(captured[1]!.body, { enabled: false, maxMembers: '120' });
     },
   );
 });

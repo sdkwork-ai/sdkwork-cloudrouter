@@ -1,6 +1,7 @@
 import {
   SdkworkSubscriptionCatalogPage,
   sdkworkSubscriptionCatalogHostComponents,
+  type SdkworkSubscriptionCatalogAngelProps,
   type SdkworkSubscriptionCatalogTeamProps,
 } from '@sdkwork/membership-pc-subscription/catalog';
 import { buildPortalAuthLoginRedirect } from '@sdkwork/cloudroutes-pc-commons';
@@ -17,6 +18,13 @@ import { useTokenPlanNotify } from './tokenPlanNotify.tsx';
 
 export interface CloudRouterTokenPlanSurfaceProps {
   /**
+   * Angel-membership capability handed to the shared catalog page.
+   *
+   * The public token-plan page supplies it so the angel tab appears whenever
+   * the operator has enabled the angel membership program.
+   */
+  angel?: SdkworkSubscriptionCatalogAngelProps;
+  /**
    * Organization (team) capability handed to the shared catalog page.
    *
    * The public token-plan page supplies the team port so the audience switch
@@ -31,13 +39,14 @@ export interface CloudRouterTokenPlanSurfaceProps {
  * Keep public and console membership entry points on this shared composition so
  * catalog behavior, host modals, notifications, and visual treatment cannot drift.
  */
-export function CloudRouterTokenPlanSurface({ team }: CloudRouterTokenPlanSurfaceProps) {
+export function CloudRouterTokenPlanSurface({ angel, team }: CloudRouterTokenPlanSurfaceProps) {
   const { memberSummary, refreshMembership, setMembershipTierKey } = useTokenPlanMemberSummary();
   const { NotifyOutlet, onNotify } = useTokenPlanNotify();
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-10 md:px-6 lg:px-8" data-token-plan-surface>
       <SdkworkSubscriptionCatalogPage
+        angel={angel}
         components={{
           ...sdkworkSubscriptionCatalogHostComponents,
           checkoutModal: CloudRouterTokenPlanCheckoutModal,

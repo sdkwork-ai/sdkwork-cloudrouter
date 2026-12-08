@@ -87,6 +87,7 @@ Behavioural rules carried over from the deployments design:
 | DNS resolution | `/admin/domains/dns` | What does the provider hold, and can I change it? |
 | Certificates | `/admin/domains/certificates` | What is covered, until when, and is renewal healthy? |
 | DNS accounts | `/admin/domains/accounts` | What may the platform publish with? |
+| ACME accounts | `/admin/domains/acme` | Which certificate authority account signs my certificates, and which one is the default? |
 
 The chain is intentional and mirrors how operators reason: **root domain →
 hostname → resolution → TLS**, with credentials as the enabling plane. The

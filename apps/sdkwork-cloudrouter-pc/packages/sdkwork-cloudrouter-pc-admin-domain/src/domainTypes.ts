@@ -202,7 +202,7 @@ export type DomainVerificationFilePlatform =
   | 'GOOGLE'
   | 'CUSTOM';
 
-/** The six operator surfaces of the Domain Center. */
+/** The seven operator surfaces of the Domain Center. */
 export type DomainCenterSectionId =
   | 'overview'
   | 'zones'

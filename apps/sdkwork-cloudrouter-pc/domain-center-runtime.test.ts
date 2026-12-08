@@ -37,7 +37,7 @@ test('domain center is its own admin module with the industry-standard chain', (
   );
   assert.deepEqual(
     groups.get('admin.menu.domains.security')?.items.map((item) => item.path),
-    ['/admin/domains/certificates', '/admin/domains/accounts'],
+    ['/admin/domains/certificates', '/admin/domains/accounts', '/admin/domains/acme'],
   );
 });
 
@@ -56,11 +56,12 @@ test('every domain center route is guarded by the admin access permission', () =
   assert.equal(resolveAdminRoutePermissionHint('/admin/domains/zones'), 'cloudrouter.admin.access');
   assert.equal(resolveAdminRoutePermissionHint('/admin/domains/dns'), 'cloudrouter.admin.access');
   assert.equal(resolveAdminRoutePermissionHint('/admin/domains/certificates'), 'cloudrouter.admin.access');
+  assert.equal(resolveAdminRoutePermissionHint('/admin/domains/acme'), 'cloudrouter.admin.access');
 });
 
-test('the host mount wires all six sections to the deployments domain SDK', () => {
+test('the host mount wires all seven sections to the deployments domain SDK', () => {
   const source = readFileSync(new URL('./src/admin/cloudRouterAdminHostMount.tsx', import.meta.url), 'utf8');
-  for (const segment of ['', '/zones', '/hostnames', '/dns', '/certificates', '/accounts']) {
+  for (const segment of ['', '/zones', '/hostnames', '/dns', '/certificates', '/accounts', '/acme']) {
     assert.match(
       source,
       new RegExp(`route\\('domains${segment}', 'sdkwork-cloudrouter', '@sdkwork/cloudrouter-pc-admin-domain'`),
@@ -68,6 +69,41 @@ test('the host mount wires all six sections to the deployments domain SDK', () =
     );
   }
   assert.match(source, /'sdkwork-deployments-app-sdk'/);
+});
+
+/**
+ * Regression guard for the reported defect: the sidebar linked to
+ * `/admin/domains/acme` while the host route table had no such route, so the
+ * `/admin/*` catch-all silently redirected the operator to the dashboard.
+ * Every menu entry is therefore checked against the registered route table, so
+ * a section added to the menu without its host route fails here and not in the
+ * browser.
+ */
+test('every domain center menu entry resolves to a host route', () => {
+  type MenuLike = { path: string };
+  type GroupLike = { items: readonly MenuLike[]; groups?: readonly GroupLike[] };
+
+  const collectGroupPaths = (group: GroupLike): string[] => [
+    ...group.items.map((item) => item.path),
+    ...(group.groups ?? []).flatMap(collectGroupPaths),
+  ];
+
+  const menu = getAdminModuleMenu('domainCenter');
+  const menuPaths = [
+    ...(menu.items ?? []).map((item) => item.path),
+    ...menu.groups.flatMap(collectGroupPaths),
+  ];
+  assert.ok(menuPaths.includes('/admin/domains/acme'), 'the ACME account entry must stay in the menu');
+
+  const source = readFileSync(new URL('./src/admin/cloudRouterAdminHostMount.tsx', import.meta.url), 'utf8');
+  for (const path of menuPaths) {
+    const segment = path.slice('/admin/domains'.length);
+    assert.match(
+      source,
+      new RegExp(`route\\('domains${segment}', 'sdkwork-cloudrouter', '@sdkwork/cloudrouter-pc-admin-domain'`),
+      `menu entry ${path} has no host route`,
+    );
+  }
 });
 
 test('root-domain filings are edited independently through the deployments zone update contract', () => {

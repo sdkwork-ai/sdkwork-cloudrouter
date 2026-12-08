@@ -1,6 +1,9 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { SdkworkSubscriptionCatalogTeamProps } from '@sdkwork/membership-pc-subscription/catalog';
+import type {
+  SdkworkSubscriptionCatalogAngelProps,
+  SdkworkSubscriptionCatalogTeamProps,
+} from '@sdkwork/membership-pc-subscription/catalog';
 
 import { CloudRouterTokenPlanSurface } from './CloudRouterTokenPlanSurface.tsx';
 import { cloudRouterTeamSubscriptionPort } from './team/cloudRouterTeamSubscriptionPort.ts';
@@ -20,6 +23,9 @@ export function CloudRouterTokenPlanPage() {
     translate: (key, defaultValue) => String(t(key, defaultValue ?? key)),
     ...(locale ? { locale } : {}),
   }), [locale, t]);
+  const angel = useMemo<SdkworkSubscriptionCatalogAngelProps>(() => ({
+    translate: (key, defaultValue) => String(t(key, defaultValue ?? key)),
+  }), [t]);
 
   return (
     <div className="w-full bg-zinc-50 dark:bg-black" data-token-plan-page>
@@ -31,7 +37,7 @@ export function CloudRouterTokenPlanPage() {
         </header>
       </div>
 
-      <CloudRouterTokenPlanSurface team={team} />
+      <CloudRouterTokenPlanSurface angel={angel} team={team} />
     </div>
   );
 }

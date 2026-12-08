@@ -93,3 +93,33 @@
 | 资格按购买快照 | grant 保存 code/type/来源订阅，后续改方案不改历史 |
 | 方案/分组/套餐受众一致 | 服务端写套餐时校验 |
 | 资格与权益分离 | 资格不写权益账户，权益仍走 entitlement account/ledger |
+
+## 6. 管理端开关与人数上限
+
+管理端 `/admin/memberships/packages` 顶部提供租户级「天使会员」设置卡：
+
+- 「开启天使会员」：对应 `membership_angel_program.enabled`。关闭后天使套餐不可购买，
+  app 目录的 `GET /app/v3/api/memberships/angel_program` 返回 `enabled=false`，
+  `/token-plan` 隐藏天使页签。
+- 「人数上限」：对应 `membership_angel_program.max_members`，`0` 表示不限制。
+  读模型同时返回 `member_count`（未过期天使订阅的去重主体数），剩余名额为
+  `max_members - member_count`。
+
+契约：
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| `GET` | `/backend/v3/api/memberships/angel_program` | 管理端读取开关、上限、已加入人数 |
+| `PATCH` | `/backend/v3/api/memberships/angel_program` | 写 `enabled`（必填）与 `maxMembers`（0 = 不限制） |
+| `GET` | `/app/v3/api/memberships/angel_program` | 购买页读取开关、上限、已加入人数与 `purchasable` |
+
+履约校验在购买事务内执行，并以租户级 advisory lock 串行化，避免并发超卖：
+
+- `enabled=false`：返回 `409 angel_program_disabled`。
+- `max_members > 0` 且已加入人数（排除购买者本人）达到上限：返回
+  `409 angel_program_full`；已持有天使订阅的用户续费不被计入新增名额。
+- 未保存过设置的租户按「开启、不限制」读取，保持既有天使目录行为。
+
+前端购买页把个人订阅、团队订阅、天使会员做成三个页签；天使页签按
+`investment` + `audience=angel` 读取目录，名额已满时按钮置为不可购买并展示
+剩余名额。

@@ -1,6 +1,6 @@
 import type { DomainCenterSectionId } from './domainTypes';
 
-/** The six operator surfaces of the Domain Center, in navigation order. */
+/** The seven operator surfaces of the Domain Center, in navigation order. */
 export const DOMAIN_CENTER_SECTIONS: readonly DomainCenterSectionId[] = [
   'overview',
   'zones',

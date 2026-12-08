@@ -73,6 +73,26 @@ export interface MembershipsAdminPackageGroup {
   packageCount: number;
 }
 
+/**
+ * Tenant-scoped angel-membership program.
+ *
+ * `enabled` is the sale switch; `maxMembers = 0` means no headcount cap and
+ * `memberCount` counts users whose non-expired angel subscription holds a
+ * place.
+ */
+export interface MembershipsAdminAngelProgram {
+  enabled: boolean;
+  maxMembers: number;
+  memberCount: number;
+  updatedAt: string;
+}
+
+export interface MembershipsAdminAngelProgramMutationInput {
+  enabled: boolean;
+  /** Headcount cap; 0 leaves the program uncapped. */
+  maxMembers: number;
+}
+
 export interface MembershipsAdminPackageItem {
   id: string;
   category: MembershipsAdminCategory;
@@ -384,6 +404,16 @@ async function backendMembershipsPackageGroupsDelete(
   return getSdkworkMembershipBackendSdkClient().memberships.packageGroups.delete(
     packageGroupId,
   );
+}
+
+async function backendMembershipsAngelProgramRetrieve() {
+  return getSdkworkMembershipBackendSdkClient().memberships.angelProgram.retrieve();
+}
+
+async function backendMembershipsAngelProgramUpdate(
+  body: Parameters<BackendMembershipsService['angelProgram']['update']>[0],
+) {
+  return getSdkworkMembershipBackendSdkClient().memberships.angelProgram.update(body);
 }
 
 async function backendMembershipsPackagesList(params?: Parameters<BackendMembershipsService['packages']['list']>[0]) {
@@ -748,6 +778,25 @@ export async function deleteMembershipAdminPackageGroup(packageGroupId: string):
   );
 }
 
+export async function fetchMembershipAdminAngelProgram(): Promise<MembershipsAdminAngelProgram> {
+  const result = await backendMembershipsAngelProgramRetrieve();
+  return normalizeAdminAngelProgram(
+    readRequiredApiItem(result, 'Angel membership program could not be loaded'),
+  );
+}
+
+export async function updateMembershipAdminAngelProgram(
+  input: MembershipsAdminAngelProgramMutationInput,
+): Promise<MembershipsAdminAngelProgram> {
+  const result = await backendMembershipsAngelProgramUpdate({
+    enabled: input.enabled,
+    maxMembers: requiredNonNegativeInt64String(input.maxMembers, 'maxMembers'),
+  });
+  return normalizeAdminAngelProgram(
+    readRequiredApiItem(result, 'Angel membership program could not be updated'),
+  );
+}
+
 export async function fetchMembershipAdminPackages(
   params: MembershipsAdminPackagesListParams,
 ): Promise<MembershipsAdminPage<MembershipsAdminPackageItem>> {
@@ -1028,6 +1077,16 @@ function normalizeAdminPackageGroup(value: unknown): MembershipsAdminPackageGrou
     sortWeight: readNumber(item, 'sortWeight', 0),
     status: readString(item, 'status').trim() || 'active',
     packageCount: readNumber(item, 'packageCount', 0),
+  };
+}
+
+function normalizeAdminAngelProgram(value: unknown): MembershipsAdminAngelProgram {
+  const item = isRecord(value) ? value as ApiRecord : {} as ApiRecord;
+  return {
+    enabled: item.enabled === true,
+    maxMembers: readNonNegativeNumber(item, 'maxMembers', 0),
+    memberCount: readNonNegativeNumber(item, 'memberCount', 0),
+    updatedAt: readString(item, 'updatedAt').trim(),
   };
 }
 
