@@ -903,8 +903,9 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
         """DashScope image/video bodies and the mandatory async header.
 
         Sources: help.aliyun.com text-to-video-api-reference,
-        image-to-video-api-reference, and text-to-image-v2-api-reference
-        (the `text2image/image-synthesis` legacy section).
+        image-to-video-api-reference, text-to-image-v2-api-reference
+        (the `text2image/image-synthesis` legacy section), and
+        happywan-video-generation-api-reference.
         """
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -936,22 +937,55 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
         video = schemas["AlibabaVideoGenerationRequest"]
         self.assertEqual(["model", "input"], video["required"])
         self.assertEqual(
-            {"prompt", "negative_prompt", "img_url", "audio_url", "template"},
+            {"prompt", "negative_prompt", "img_url", "audio_url", "template", "media"},
             set(video["properties"]["input"]["properties"]),
+        )
+        self.assertEqual(
+            "#/components/schemas/AlibabaVideoMedia",
+            video["properties"]["input"]["properties"]["media"]["items"]["$ref"],
+        )
+        media = schemas["AlibabaVideoMedia"]
+        self.assertEqual(["type", "url"], media["required"])
+        self.assertEqual(
+            ["first_frame", "last_frame", "reference_image", "reference_video", "reference_audio"],
+            media["properties"]["type"]["enum"],
         )
         parameters = video["properties"]["parameters"]
         self.assertEqual(
-            {"resolution", "ratio", "duration", "prompt_extend", "watermark", "seed"},
+            {
+                "reference_task_type",
+                "resolution",
+                "ratio",
+                "duration",
+                "audio",
+                "return_last_frame",
+                "output_format",
+                "prompt_extend",
+                "watermark",
+                "seed",
+            },
             set(parameters["properties"]),
         )
+        self.assertEqual(
+            ["auto", "reference", "edit", "extend"],
+            parameters["properties"]["reference_task_type"]["enum"],
+        )
+        self.assertEqual("auto", parameters["properties"]["reference_task_type"]["default"])
         self.assertEqual(
             ["480P", "720P", "1080P"], parameters["properties"]["resolution"]["enum"]
         )
         self.assertEqual(
-            ["16:9", "9:16", "1:1", "4:3", "3:4"], parameters["properties"]["ratio"]["enum"]
+            ["adaptive", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+            parameters["properties"]["ratio"]["enum"],
         )
-        self.assertEqual(2, parameters["properties"]["duration"]["minimum"])
-        self.assertEqual(15, parameters["properties"]["duration"]["maximum"])
+        self.assertEqual(-1, parameters["properties"]["duration"]["minimum"])
+        self.assertEqual(45, parameters["properties"]["duration"]["maximum"])
+        self.assertEqual(-1, parameters["properties"]["duration"]["default"])
+        self.assertTrue(parameters["properties"]["audio"]["default"])
+        self.assertFalse(parameters["properties"]["return_last_frame"]["default"])
+        self.assertEqual(
+            ["mp4", "mov"], parameters["properties"]["output_format"]["enum"]
+        )
 
         task = schemas["AlibabaAsyncTask"]
         self.assertEqual(

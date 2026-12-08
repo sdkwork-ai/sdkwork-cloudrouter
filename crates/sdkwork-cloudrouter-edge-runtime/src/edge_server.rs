@@ -892,16 +892,30 @@ fn edge_server_router_with_optional_in_process_upstreams(
     {
         if let Ok(handle) = tokio::runtime::Handle::try_current() {
             let policy = std::sync::Arc::clone(&cors_policy);
+            // The edge layer is the first authority a browser request meets, so
+            // it must apply an operator save on the request that follows it, not
+            // on the next TTL tick. The writer publishes
+            // `sdkwork_cors_policy_changed`; the subscription wakes this task
+            // immediately, and the TTL interval stays as the convergence
+            // fallback when the notification channel is unavailable.
+            let mut changes = sdkwork_cloudrouter_http::cors_policy_change_subscription();
             handle.spawn(async move {
                 let mut ticker = tokio::time::interval(std::time::Duration::from_secs(
                     sdkwork_cloudrouter_http::CORS_POLICY_CACHE_TTL_SECS,
                 ));
                 ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
                 loop {
-                    ticker.tick().await;
                     let effective = source.effective_policy().await;
                     if let Ok(mut guard) = policy.write() {
                         *guard = effective.apply_to(source.base_policy());
+                    }
+                    tokio::select! {
+                        _ = ticker.tick() => {}
+                        changed = changes.changed() => {
+                            if changed.is_err() {
+                                break;
+                            }
+                        }
                     }
                 }
             });

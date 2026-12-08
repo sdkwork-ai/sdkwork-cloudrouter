@@ -147,9 +147,12 @@ pub struct UpstreamRouteSelectionError {
 pub enum UpstreamRouteSelectionErrorKind {
     UpstreamRouteUnavailable,
     PricingUnavailable,
-    /// The requested model is rejected by the account group's model
-    /// blacklist/whitelist. Raised as a hard error: the group forbids the
-    /// model, so no other bound group is tried.
+    /// 没有任何绑定分组能服务请求的模型：分组黑名单命中、白名单未覆盖，或
+    /// 供应范围（`supported_vendors` / `supported_models`）未声明该模型。
+    ///
+    /// 这是**全部**绑定分组都拒绝之后才给出的结论——单个分组不服务某个模型
+    /// 只淘汰该分组，不会替其它绑定分组做拒绝决定（见
+    /// [`UpstreamRouteSelector::screen_model_supporting_contexts`]）。
     ModelForbidden,
 }
 
@@ -204,6 +207,51 @@ enum CandidateUpstreamAccountRouteEvaluation {
     NoCallableCandidate,
 }
 
+/// 一个绑定分组为什么不服务请求的模型（模型优先的分组筛选结论）。
+///
+/// 三种原因的作用域都是**单个分组**：它们回答的是"这个池子里有没有这个
+/// 模型"，而不是"这个模型在整个网关是否被允许"。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum GroupModelRejectionReason {
+    /// 分组模型黑名单显式禁止该模型。
+    Blacklisted,
+    /// 分组配置了非空白名单，但没有任何条目覆盖该模型。
+    NotWhitelisted,
+    /// 分组声明了供应范围（`supported_vendors` / `supported_models`），该模型不在其中。
+    OutsideSupportScope,
+}
+
+impl GroupModelRejectionReason {
+    /// 错误归因强弱（数值越小越强）：显式禁止 > 未允许 > 未声明。
+    ///
+    /// 全部绑定分组都拒绝时只回一条错误，必须挑最强的那条：把"黑名单禁止"
+    /// 报成"未声明供应范围"会让运营去改供应声明，而真正卡住请求的是黑名单。
+    fn severity(self) -> u8 {
+        match self {
+            Self::Blacklisted => 0,
+            Self::NotWhitelisted => 1,
+            Self::OutsideSupportScope => 2,
+        }
+    }
+
+    fn code(self) -> &'static str {
+        match self {
+            Self::Blacklisted => "blacklist",
+            Self::NotWhitelisted => "whitelist",
+            Self::OutsideSupportScope => "support_scope",
+        }
+    }
+}
+
+/// 模型优先筛选阶段淘汰的一个分组：分组身份 + 原因 + 面向运营的说明。
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct GroupModelRejection {
+    group_id: i64,
+    group_code: String,
+    reason: GroupModelRejectionReason,
+    message: String,
+}
+
 impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
     pub fn new(catalog: &'a C) -> Self {
         Self { catalog }
@@ -226,21 +274,23 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
         &self,
         query: SelectUpstreamModelRouteQuery,
     ) -> Result<SelectedUpstreamModelRoutePlan, UpstreamRouteSelectionError> {
+        // 模型优先的分组筛选：先把 api key 绑定的分组收敛成「支持该模型的
+        // 分组列表」，再逐个做账号路由。分组顺序沿用绑定优先级，因此换池
+        // 只在更高优先级的分组明确不服务该模型时发生。
+        let contexts = self.screen_model_supporting_contexts(
+            self.route_contexts(&query.context)?,
+            Some(&query.requested_model),
+            Some(&query.catalog_key),
+        )?;
         let mut last_unavailable = None;
         let mut last_pricing_unavailable = None;
-        for context in self.route_contexts(&query.context)? {
+        for context in contexts {
             let scoped_query = SelectUpstreamModelRouteQuery {
                 context,
                 ..query.clone()
             };
             match self.select_model_route_plan_for_context(scoped_query) {
                 Ok(selection) => return Ok(selection),
-                Err(error) if error.kind() == UpstreamRouteSelectionErrorKind::ModelForbidden => {
-                    // A model forbidden by a bound group is a hard rejection
-                    // of the request: the group's blacklist denies the model
-                    // for the whole group, so no other bound group is tried.
-                    return Err(error);
-                }
                 Err(error)
                     if error.kind() == UpstreamRouteSelectionErrorKind::PricingUnavailable =>
                 {
@@ -274,11 +324,11 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
     ///    snapshot, no priced account, …), retry by the bare model id
     ///    (`deepseek/deepseek-flash` → `deepseek-flash`) against the catalog.
     ///
-    /// A `ModelForbidden` result from either stage is a hard rejection by the
-    /// selected account group and is returned immediately: falling back to
-    /// another spelling must never bypass a model blacklist (the blacklist
-    /// itself matches every spelling, but the fail-closed behaviour must not
-    /// depend on that).
+    /// A `ModelForbidden` result from either stage is returned immediately:
+    /// at that point **every** bound account group has rejected the model, and
+    /// falling back to another spelling must never re-open a pool. The
+    /// blacklist itself matches every spelling, but the fail-closed behaviour
+    /// must not depend on that.
     ///
     /// The bare identity may match several catalog keys (the same model served
     /// by several vendors). Routing only takes the fallback when exactly one
@@ -327,8 +377,9 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
                     });
                 }
                 Err(error) if error.kind() == UpstreamRouteSelectionErrorKind::ModelForbidden => {
-                    // Never let the fallback spelling route around a group's
-                    // model blacklist.
+                    // The fallback spelling is a different model identity that
+                    // every bound group rejected as well; never let it re-open
+                    // a pool the group's blacklist/whitelist closed.
                     return Err(error);
                 }
                 Err(error) => {
@@ -402,6 +453,130 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
         fallback_keys
     }
 
+    /// 模型优先的分组筛选（路由第一段）：把候选分组收敛成「支持该模型的
+    /// 分组列表」，后续账号路由只在这个列表里进行。
+    ///
+    /// 分组级模型访问策略（`model_blacklist` / `model_whitelist`）与供应声明
+    /// （`supported_vendors` / `supported_models`）都是**分组作用域**的判断：
+    /// 一个分组不服务某模型，只说明它不是这次请求的候选池，不能替其它绑定
+    /// 分组做拒绝决定。因此这里淘汰分组而不短路请求；只有**全部**候选分组
+    /// 都拒绝时才返回 `ModelForbidden`，并优先给出最强的原因
+    /// （黑名单 > 白名单 > 供应范围）。
+    ///
+    /// 没有请求模型（无模型的 api 资源调用）时原样返回候选分组，保持历史
+    /// 行为。候选顺序即绑定优先级顺序，筛选不改写顺序。
+    fn screen_model_supporting_contexts(
+        &self,
+        contexts: Vec<AuthenticatedApiKeyContext>,
+        requested_model: Option<&str>,
+        catalog_key: Option<&str>,
+    ) -> Result<Vec<AuthenticatedApiKeyContext>, UpstreamRouteSelectionError> {
+        let Some(requested_model) = requested_model
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+        else {
+            return Ok(contexts);
+        };
+        let mut supporting = Vec::with_capacity(contexts.len());
+        let mut rejections: Vec<GroupModelRejection> = Vec::new();
+        for context in contexts {
+            match self.group_model_rejection(
+                context.group_id,
+                &context.group_code,
+                requested_model,
+                catalog_key,
+            ) {
+                Some(rejection) => rejections.push(rejection),
+                None => supporting.push(context),
+            }
+        }
+        if !rejections.is_empty() {
+            // 逐分组记录淘汰原因：运营排查"为什么换池/为什么拒绝"时需要看到
+            // 每个绑定分组的结论，而不只是最终那一条错误。
+            let excluded = rejections
+                .iter()
+                .map(|rejection| {
+                    format!(
+                        "{}#{}={}",
+                        rejection.group_code,
+                        rejection.group_id,
+                        rejection.reason.code()
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join(",");
+            tracing::debug!(
+                requested_model,
+                supporting_group_count = supporting.len(),
+                rejected_group_count = rejections.len(),
+                rejected_groups = %excluded,
+                "model-first account group screening excluded bound groups"
+            );
+        }
+        if supporting.is_empty() && !rejections.is_empty() {
+            let strongest = rejections
+                .iter()
+                .min_by_key(|rejection| rejection.reason.severity())
+                .expect("rejections is non-empty");
+            return Err(UpstreamRouteSelectionError::model_forbidden(
+                strongest.message.clone(),
+            ));
+        }
+        Ok(supporting)
+    }
+
+    /// 单个分组为什么不服务请求的模型；`None` 表示该分组可以服务。
+    ///
+    /// 判定顺序：黑名单/白名单（访问控制）在前，供应范围（供应声明）在后。
+    /// 这样——与路由层的错误语义一致——即便一个模型既被黑名单禁止、又不在
+    /// 供应范围内，报出的也是"被禁止"而不是"未声明"。
+    fn group_model_rejection(
+        &self,
+        group_id: i64,
+        group_code: &str,
+        requested_model: &str,
+        catalog_key: Option<&str>,
+    ) -> Option<GroupModelRejection> {
+        let catalog_key = catalog_key.map(str::trim).filter(|value| !value.is_empty());
+        let vendor_code = catalog_key
+            .and_then(|key| self.catalog.find_model(key))
+            .map(|model| model.vendor_code);
+        if let Some(access) = self.catalog.account_group_model_access(group_id) {
+            // 黑白名单按全部拼写匹配：wire 格式请求名不得绕过黑名单或被
+            // 白名单误拒。
+            let spellings = model_access_spellings(self.catalog, requested_model, catalog_key);
+            if let Some(rule) = model_access_forbidden_reason_for_spellings(
+                vendor_code.as_deref(),
+                &spellings,
+                &access,
+            ) {
+                return Some(GroupModelRejection {
+                    group_id,
+                    group_code: group_code.to_owned(),
+                    reason: if rule == "blacklist" {
+                        GroupModelRejectionReason::Blacklisted
+                    } else {
+                        GroupModelRejectionReason::NotWhitelisted
+                    },
+                    message: model_access_forbidden_message(rule, requested_model, group_code),
+                });
+            }
+        }
+        account_group_support_rejection(
+            self.catalog,
+            group_id,
+            group_code,
+            requested_model,
+            catalog_key,
+        )
+        .map(|message| GroupModelRejection {
+            group_id,
+            group_code: group_code.to_owned(),
+            reason: GroupModelRejectionReason::OutsideSupportScope,
+            message,
+        })
+    }
+
     fn select_model_route_plan_for_context(
         &self,
         query: SelectUpstreamModelRouteQuery,
@@ -420,56 +595,6 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
             &api_scope_key_refs,
             query.capability,
         );
-
-        // Group model access gate: the selected account group's blacklist
-        // forbids the whole group from serving matching models, and a
-        // non-empty whitelist restricts the group to matching models only.
-        // Checked before any account/resource resolution so a forbidden model
-        // fails fast with a model-forbidden error instead of a misleading
-        // route-unavailable one.
-        if let Some(access) = self
-            .catalog
-            .account_group_model_access(query.context.group_id)
-        {
-            let catalog_model = self.catalog.find_model(&query.catalog_key);
-            let vendor_code = catalog_model
-                .as_ref()
-                .map(|model| model.vendor_code.clone());
-            // 黑白名单按全部拼写匹配：wire 格式请求名不得绕过黑名单或被
-            // 白名单误拒。
-            let spellings = model_access_spellings(
-                self.catalog,
-                &query.requested_model,
-                Some(&query.catalog_key),
-            );
-            let reason = model_access_forbidden_reason_for_spellings(
-                vendor_code.as_deref(),
-                &spellings,
-                &access,
-            );
-            if let Some(rule) = reason {
-                return Err(UpstreamRouteSelectionError::model_forbidden(
-                    model_access_forbidden_message(
-                        rule,
-                        &query.requested_model,
-                        &query.context.group_code,
-                    ),
-                ));
-            }
-        }
-
-        // 分组支持范围门禁：分组声明了“供应哪些 vendor/模型”时，范围外的
-        // 模型不进入账号解析。放在黑白名单之后：黑名单是硬禁止，优先报
-        // “forbidden”；供应范围只回答“这个分组是否经营该模型”。
-        if let Some(message) = account_group_support_rejection(
-            self.catalog,
-            query.context.group_id,
-            &query.context.group_code,
-            &query.requested_model,
-            Some(&query.catalog_key),
-        ) {
-            return Err(UpstreamRouteSelectionError::model_forbidden(message));
-        }
 
         let model_routes = self.catalog.list_model_upstream_routes(&query.catalog_key);
         let model_routes_loaded = model_routes.len();
@@ -642,9 +767,17 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
         &self,
         query: SelectUpstreamAccountRouteQuery,
     ) -> Result<SelectedUpstreamAccountRoute, UpstreamRouteSelectionError> {
+        // 同为模型优先：携带模型的账号资源调用（provider-native 媒体等）也
+        // 只在不服务该模型的分组之外挑选，避免一条分组的白名单拒掉整单。
+        // 无模型的 api 资源调用没有模型可筛，保持原有分组顺序。
+        let contexts = self.screen_model_supporting_contexts(
+            self.route_contexts(&query.context)?,
+            query.requested_model.as_deref(),
+            query.pricing_catalog_key.as_deref(),
+        )?;
         let mut last_unavailable = None;
         let mut last_pricing_unavailable = None;
-        for context in self.route_contexts(&query.context)? {
+        for context in contexts {
             let scoped_query = SelectUpstreamAccountRouteQuery {
                 context,
                 ..query.clone()
@@ -676,43 +809,6 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
         &self,
         query: SelectUpstreamAccountRouteQuery,
     ) -> Result<SelectedUpstreamAccountRoute, UpstreamRouteSelectionError> {
-        // 账号路由（provider-native 媒体等）同样受分组模型黑白名单与供应
-        // 范围约束：在候选解析前快速失败，避免“账号不可用”掩盖“模型不
-        // 在允许/供应范围内”。
-        if let Some(requested_model) = query.requested_model.as_deref() {
-            let catalog_key = query.pricing_catalog_key.as_deref();
-            if let Some(access) = self
-                .catalog
-                .account_group_model_access(query.context.group_id)
-            {
-                let vendor_code = catalog_key
-                    .and_then(|key| self.catalog.find_model(key))
-                    .map(|model| model.vendor_code);
-                let spellings = model_access_spellings(self.catalog, requested_model, catalog_key);
-                if let Some(rule) = model_access_forbidden_reason_for_spellings(
-                    vendor_code.as_deref(),
-                    &spellings,
-                    &access,
-                ) {
-                    return Err(UpstreamRouteSelectionError::model_forbidden(
-                        model_access_forbidden_message(
-                            rule,
-                            requested_model,
-                            &query.context.group_code,
-                        ),
-                    ));
-                }
-            }
-            if let Some(message) = account_group_support_rejection(
-                self.catalog,
-                query.context.group_id,
-                &query.context.group_code,
-                requested_model,
-                catalog_key,
-            ) {
-                return Err(UpstreamRouteSelectionError::model_forbidden(message));
-            }
-        }
         let account_routes = self.catalog.shared_upstream_account_routes();
         let api_scope_keys = [query.api_code.as_str()];
         let account_group_bindings = upstream_account_group_bindings(

@@ -100,7 +100,7 @@ fn content_edits_return_a_published_collection_to_draft() {
     assert!(source
         .contains("let reset_to_draft = content_changed && locked.publish_status != \"draft\""));
     assert!(source
-        .contains("publish_status = CASE WHEN $15::boolean THEN 'draft' ELSE publish_status END"));
+        .contains("publish_status = CASE WHEN $17::boolean THEN 'draft' ELSE publish_status END"));
     assert!(source.contains("let content_changed ="));
 }
 

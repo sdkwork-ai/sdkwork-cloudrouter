@@ -535,14 +535,13 @@ where
         // CORS policy management is deliberately NOT mounted here.
         //
         // CORS is an HTTP edge concern: `sdkwork-web-framework` defines the
-        // `DynamicCorsPolicySource` SPI (EP-16) and each platform edge host
-        // implements it against its own policy store. The platform gateway owns
-        // both the management API (`cors_admin`) and the `framework_cors_policy`
-        // rows it serves. Cloud Router is a business route module and does not
-        // own the edge's CORS policy: declaring this router again registered a
-        // second `GET/PATCH /backend/v3/api/system/cors/settings` next to the
-        // gateway's `system.cors.settings.*`, and the combined API profile
-        // rejected the duplicate at boot.
+        // `DynamicCorsPolicySource` SPI (EP-16) and each edge host implements it
+        // against the one stored policy. The management API and the
+        // `stg_cors_policy` row live in `sdkwork-settings`
+        // (`/backend/v3/api/settings/system/cors/settings`); Cloud Router only
+        // reads that row at its own layers (`cors_policy_runtime`). Mounting a
+        // management router here would re-declare the endpoint and the combined
+        // API profile rejects the duplicate at boot.
         if let Some(store) = site_settings_store {
             router = router.merge(layer_with_admin_subject_boundary(
                 admin_subject_boundary_config.clone(),

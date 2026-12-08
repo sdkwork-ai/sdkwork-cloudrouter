@@ -50,6 +50,28 @@ export const adminCorsPolicyMessages: I18nMessageBundle = {
     "admin.corsPolicy.fields.allowCredentials": "Allow credentials (cookies)",
     "admin.corsPolicy.fields.origins": "Origins",
     "admin.corsPolicy.fields.allowedOrigins": "Allowed origins",
+    "admin.corsPolicy.advanced.title": "Methods, headers and preflight",
+    "admin.corsPolicy.advanced.description":
+      "Completes the CORS response contract. Every list is merged onto the deployment floor, so an entry here can extend what the edge allows but never remove a floor entry.",
+    "admin.corsPolicy.fields.allowedMethods": "Allowed methods",
+    "admin.corsPolicy.fields.allowedMethodsHint":
+      "Comma separated. Supported: GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS.",
+    "admin.corsPolicy.fields.maxAge": "Preflight max-age (seconds)",
+    "admin.corsPolicy.fields.maxAgeHint":
+      "Access-Control-Max-Age, 0–86400. Empty keeps the edge default.",
+    "admin.corsPolicy.fields.allowedHeaders": "Additional request headers",
+    "admin.corsPolicy.fields.allowedHeadersHint":
+      "One per line, merged onto the framework credential and protocol headers. '*' is a development wildcard only.",
+    "admin.corsPolicy.fields.exposeHeaders": "Exposed response headers",
+    "admin.corsPolicy.fields.exposeHeadersHint":
+      "One per line, written as Access-Control-Expose-Headers, merged onto the floor.",
+    "admin.corsPolicy.fields.allowPrivateNetwork": "Allow Private Network Access preflight",
+    "admin.corsPolicy.errors.invalidMethods":
+      "Allowed methods contain an unsupported value. Use GET, HEAD, POST, PUT, PATCH, DELETE or OPTIONS.",
+    "admin.corsPolicy.errors.invalidHeaders":
+      "Allowed/exposed headers contain an invalid HTTP header name.",
+    "admin.corsPolicy.errors.invalidMaxAge":
+      "Preflight max-age must be a number between 0 and 86400.",
     "admin.corsPolicy.fields.allowedOriginsHint":
       "One origin per line. Exact origins such as https://mall.sdkwork.com, or host wildcards: https://*.sdkwork.com (one sub-domain label) and https://**.sdkwork.com (one or more labels).",
     "admin.corsPolicy.effective.title": "Effective policy",
@@ -58,11 +80,11 @@ export const adminCorsPolicyMessages: I18nMessageBundle = {
     "admin.corsPolicy.effective.empty": "No origin is allowed for this environment.",
     "admin.corsPolicy.deployment.title": "Inherited from deployment",
     "admin.corsPolicy.deployment.description":
-      "Read-only. SDKWORK_CORS_ALLOWED_ORIGINS, the packaged TOML allowlists, and the registered first-party client origins. Edit deployment configuration to change this layer.",
+      "Every edge host unions these origins with the deployment's static allowlist (SDKWORK_CORS_ALLOWED_ORIGINS, packaged TOML and the registered client origins). A save can only extend that floor, never remove it, and takes effect on the next request.",
     "admin.corsPolicy.deployment.empty": "No deployment origin is configured for this environment.",
-    "admin.corsPolicy.defaults.title": "Platform defaults",
+    "admin.corsPolicy.defaults.title": "Stored policy",
     "admin.corsPolicy.defaults.description":
-      "Applied to every lifecycle environment. An environment inherits these origins and flags unless its override declares a value.",
+      "Stored once per deployment by the settings application. The platform gateway, the Cloud Router edge and its app/backend APIs all read this row and merge it onto their static floor.",
     "admin.corsPolicy.override.title": "{{environment}} environment override",
     "admin.corsPolicy.override.description":
       "Inherits the platform defaults, then appends its own origins and optionally overrides the two flags. Clearing the override returns this environment to pure inheritance.",
@@ -75,9 +97,13 @@ export const adminCorsPolicyMessages: I18nMessageBundle = {
     "admin.corsPolicy.override.absent":
       "This environment inherits the platform defaults unchanged.",
     "admin.corsPolicy.messages.saved":
-      "CORS policy saved. Every process applies it within {{seconds}} seconds.",
+      "CORS policy saved. Every process is notified and applies it on the next request.",
     "admin.corsPolicy.errors.load": "Failed to load the CORS policy.",
+    "admin.corsPolicy.errors.unavailable":
+      "This deployment is not connected to the settings center. The platform CORS policy is owned by sdkwork-settings; configure it from a deployment that runs that application.",
     "admin.corsPolicy.errors.save": "Failed to save the CORS policy.",
+    "admin.corsPolicy.errors.conflict":
+      "Another administrator changed the policy after you loaded it. Reload to see the current policy, then re-apply your changes.",
     "admin.corsPolicy.errors.invalidOrigins":
       "Fix the highlighted origins before saving.",
     "admin.corsPolicy.errors.invalidEntries": "{{count}} invalid origin(s):",
@@ -135,6 +161,28 @@ export const adminCorsPolicyMessages: I18nMessageBundle = {
     "admin.corsPolicy.fields.allowCredentials": "允许携带凭证（Cookie）",
     "admin.corsPolicy.fields.origins": "来源",
     "admin.corsPolicy.fields.allowedOrigins": "允许的来源",
+    "admin.corsPolicy.advanced.title": "方法、请求头与预检",
+    "admin.corsPolicy.advanced.description":
+      "补全 CORS 响应契约。所有列表都会与部署静态底线取并集：这里只能扩展边缘允许的范围，不能删除底线条目。",
+    "admin.corsPolicy.fields.allowedMethods": "允许的方法",
+    "admin.corsPolicy.fields.allowedMethodsHint":
+      "逗号分隔，支持 GET、HEAD、POST、PUT、PATCH、DELETE、OPTIONS。",
+    "admin.corsPolicy.fields.maxAge": "预检缓存时间（秒）",
+    "admin.corsPolicy.fields.maxAgeHint":
+      "Access-Control-Max-Age，0–86400；留空表示沿用边缘默认值。",
+    "admin.corsPolicy.fields.allowedHeaders": "追加的请求头",
+    "admin.corsPolicy.fields.allowedHeadersHint":
+      "每行一个，与框架的凭证/协议头白名单取并集；'*' 仅限开发环境通配。",
+    "admin.corsPolicy.fields.exposeHeaders": "暴露的响应头",
+    "admin.corsPolicy.fields.exposeHeadersHint":
+      "每行一个，写入 Access-Control-Expose-Headers，并与底线取并集。",
+    "admin.corsPolicy.fields.allowPrivateNetwork": "允许私有网络访问（PNA）预检",
+    "admin.corsPolicy.errors.invalidMethods":
+      "允许的方法包含不支持的值，请使用 GET、HEAD、POST、PUT、PATCH、DELETE、OPTIONS。",
+    "admin.corsPolicy.errors.invalidHeaders":
+      "允许/暴露的响应头包含非法 HTTP 头名称。",
+    "admin.corsPolicy.errors.invalidMaxAge":
+      "预检缓存时间必须是 0–86400 之间的数字。",
     "admin.corsPolicy.fields.allowedOriginsHint":
       "每行一个来源。可填写精确来源（如 https://mall.sdkwork.com），或泛域名：https://*.sdkwork.com（一级子域）、https://**.sdkwork.com（一级及以上子域）。",
     "admin.corsPolicy.effective.title": "当前生效策略",
@@ -143,11 +191,11 @@ export const adminCorsPolicyMessages: I18nMessageBundle = {
     "admin.corsPolicy.effective.empty": "当前环境没有任何允许来源。",
     "admin.corsPolicy.deployment.title": "部署配置继承",
     "admin.corsPolicy.deployment.description":
-      "只读层：由 SDKWORK_CORS_ALLOWED_ORIGINS、打包 TOML 白名单和已登记的一方客户端来源组成。需要修改请调整部署配置。",
+      "每个边缘宿主都会把这里保存的来源与部署静态白名单（SDKWORK_CORS_ALLOWED_ORIGINS、打包 TOML、已登记的一方客户端来源）取并集。保存只能扩展该底线、不能删除，并在下一次请求立即生效。",
     "admin.corsPolicy.deployment.empty": "当前环境没有配置部署来源。",
-    "admin.corsPolicy.defaults.title": "平台默认策略",
+    "admin.corsPolicy.defaults.title": "已保存的策略",
     "admin.corsPolicy.defaults.description":
-      "对所有生命周期环境生效。环境覆盖未显式声明的来源和开关都会继承这里。",
+      "由设置中心按部署保存一行。平台网关、Cloud Router 边缘以及 app/backend API 都读取这一行并合并到各自的静态底线。",
     "admin.corsPolicy.override.title": "{{environment}} 环境覆盖",
     "admin.corsPolicy.override.description":
       "继承平台默认策略，再追加本环境自己的来源，并可选择覆盖两个开关。移除覆盖即回到纯继承状态。",
@@ -158,9 +206,13 @@ export const adminCorsPolicyMessages: I18nMessageBundle = {
       "追加在默认策略之后。用于仅本环境存在的来源，例如预发布控制台。",
     "admin.corsPolicy.override.clear": "移除覆盖并继承默认策略",
     "admin.corsPolicy.override.absent": "当前环境完全继承平台默认策略。",
-    "admin.corsPolicy.messages.saved": "CORS 策略已保存，各进程将在 {{seconds}} 秒内应用。",
+    "admin.corsPolicy.messages.saved": "CORS 策略已保存，各进程收到通知后会在下一次请求立即应用。",
     "admin.corsPolicy.errors.load": "加载 CORS 策略失败。",
+    "admin.corsPolicy.errors.unavailable":
+      "当前部署未接入设置中心。平台 CORS 策略由 sdkwork-settings 托管，请在运行该应用的部署（云端控制台）中配置。",
     "admin.corsPolicy.errors.save": "保存 CORS 策略失败。",
+    "admin.corsPolicy.errors.conflict":
+      "你加载策略后，另一位管理员已修改该策略。请先重新加载查看当前策略，再重新应用你的修改。",
     "admin.corsPolicy.errors.invalidOrigins": "请先修正标出的来源再保存。",
     "admin.corsPolicy.errors.invalidEntries": "{{count}} 个来源不合法：",
     "admin.corsPolicy.errors.productionAllowAll":

@@ -387,7 +387,7 @@
           ],
           "description": "Additional alibaba video generation request values using the provider json value module."
         },
-        "description": "Alibaba DashScope Wan video generation request (`POST /api/v1/services/aigc/video-generation/video-synthesis`).",
+        "description": "Alibaba DashScope Wan and HappyWan video generation request (`POST /api/v1/services/aigc/video-generation/video-synthesis`).",
         "properties": {
           "input": {
             "additionalProperties": {
@@ -398,22 +398,29 @@
               ],
               "description": "Additional input values using the provider json value module."
             },
-            "description": "DashScope input envelope. `prompt` is required for text-to-video and `img_url` is required for image-to-video; reference-to-video models use `reference_urls`.",
+            "description": "DashScope input envelope. Wan uses `prompt` with `img_url` for image-to-video or reference URLs for reference-to-video; HappyWan accepts `prompt` and/or `media` and addresses media as `图1`, `视频1`, `音频1` in array order.",
             "properties": {
               "audio_url": {
                 "description": "Optional audio URL used as the soundtrack; wav or mp3, 2 to 30 seconds, at most 15 MB.",
                 "type": "string"
               },
               "img_url": {
-                "description": "First-frame image URL, OSS temporary URL, or `data:<mime>;base64,<data>` payload; required for image-to-video.",
+                "description": "First-frame image URL, OSS temporary URL, or `data:<mime>;base64,<data>` payload; required for Wan image-to-video.",
                 "type": "string"
+              },
+              "media": {
+                "description": "HappyWan media inputs. At most one `first_frame`, one `last_frame`, 50 `reference_image`, 10 `reference_video` (45 seconds combined), and 10 `reference_audio` (45 seconds combined). Frame media cannot be combined with reference media in the same request.",
+                "items": {
+                  "$ref": "#/components/schemas/AlibabaVideoMedia"
+                },
+                "type": "array"
               },
               "negative_prompt": {
                 "description": "Negative prompt; at most 500 characters.",
                 "type": "string"
               },
               "prompt": {
-                "description": "Text prompt; required for text-to-video and optional for image-to-video.",
+                "description": "Text prompt. Wan: required for text-to-video, optional for image-to-video. HappyWan: optional but at least one of `prompt` and `media` is required; at most 25000 characters and references media as `图1`, `视频1`, `音频1`.",
                 "type": "string"
               },
               "template": {
@@ -424,7 +431,7 @@
             "type": "object"
           },
           "model": {
-            "description": "Wan video model id, for example wan2.7-t2v-2026-06-12, wan2.6-i2v, or wan2.6-r2v.",
+            "description": "Alibaba video model id: Wan models such as wan2.7-t2v-2026-06-12, wan2.6-i2v, or wan2.6-r2v; HappyWan models `happywan` (standard), `happywan-prime` (faster, same capability), or `happywan-prime-us`.",
             "type": "string"
           },
           "parameters": {
@@ -438,11 +445,26 @@
             },
             "description": "DashScope video processing parameters.",
             "properties": {
+              "audio": {
+                "default": true,
+                "description": "HappyWan only: when true the generated video contains audio; disabling the audio track does not change the price.",
+                "type": "boolean"
+              },
               "duration": {
-                "description": "Output duration in whole seconds; the allowed range depends on the model version.",
-                "maximum": 15,
-                "minimum": 2,
+                "default": -1,
+                "description": "Output duration in seconds. HappyWan accepts `-1` (intelligent duration inferred from `prompt` and media) or an integer in [2, 45]; edit tasks require `-1`. Wan models allow [2, 15] seconds.",
+                "maximum": 45,
+                "minimum": -1,
                 "type": "integer"
+              },
+              "output_format": {
+                "default": "mp4",
+                "description": "HappyWan output container format.",
+                "enum": [
+                  "mp4",
+                  "mov"
+                ],
+                "type": "string"
               },
               "prompt_extend": {
                 "default": true,
@@ -450,24 +472,42 @@
                 "type": "boolean"
               },
               "ratio": {
-                "description": "Output aspect ratio for text-to-video; image-to-video keeps the input image ratio.",
+                "description": "Output aspect ratio. HappyWan defaults to `adaptive` and requires `adaptive` for edit and extend tasks; Wan text-to-video uses fixed ratios and image-to-video keeps the input image ratio.",
                 "enum": [
+                  "adaptive",
+                  "21:9",
                   "16:9",
-                  "9:16",
-                  "1:1",
                   "4:3",
-                  "3:4"
+                  "1:1",
+                  "3:4",
+                  "9:16"
+                ],
+                "type": "string"
+              },
+              "reference_task_type": {
+                "default": "auto",
+                "description": "HappyWan task type: `auto` infers from the media (required for text-to-video and image-to-video), `reference` composes reference media, `edit` edits the input video and requires `ratio=adaptive` with `duration=-1`, and `extend` extends the input video and requires `ratio=adaptive` with only `reference_video` media.",
+                "enum": [
+                  "auto",
+                  "reference",
+                  "edit",
+                  "extend"
                 ],
                 "type": "string"
               },
               "resolution": {
-                "description": "Resolution tier; the allowed tiers depend on the model version.",
+                "description": "Resolution tier; HappyWan defaults to `1080P` and the allowed tiers depend on the model version.",
                 "enum": [
                   "480P",
                   "720P",
                   "1080P"
                 ],
                 "type": "string"
+              },
+              "return_last_frame": {
+                "default": false,
+                "description": "HappyWan only: when true the vendor also returns a watermark-free JPEG of the generated video's last frame.",
+                "type": "boolean"
               },
               "seed": {
                 "description": "Random seed in [0, 2147483647]; omit to let the vendor pick one.",
@@ -564,6 +604,39 @@
             "description": "Usage counters returned once the task succeeds."
           }
         },
+        "type": "object"
+      },
+      "AlibabaVideoMedia": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional alibaba video media values using the provider json value module."
+        },
+        "description": "HappyWan media entry. Reference media are counted per type in array order, so the first `reference_image` is `图1`, the first `reference_video` is `视频1`, and the first `reference_audio` is `音频1`.",
+        "properties": {
+          "type": {
+            "description": "Media kind: `first_frame`/`last_frame` (one image each), `reference_image` (up to 50), `reference_video` (up to 10, 45 seconds combined), or `reference_audio` (up to 10, 45 seconds combined).",
+            "enum": [
+              "first_frame",
+              "last_frame",
+              "reference_image",
+              "reference_video",
+              "reference_audio"
+            ],
+            "type": "string"
+          },
+          "url": {
+            "description": "Public HTTP(S) URL, OSS temporary URL, or `data:<mime>;base64,<data>` payload. Images are at most 30 MB, videos at most 200 MB (mp4/mov, 2 to 45 seconds each), and audio at most 15 MB (wav/mp3, 2 to 45 seconds each).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "url"
+        ],
         "type": "object"
       },
       "AnthropicCacheControl": {
@@ -12799,16 +12872,16 @@
             "description": "Whether this is the group the model routes through when the caller sends no account-group override.",
             "type": "boolean"
           },
-          "saleMultiplier": {
-            "description": "The group's sale multiplier (what a caller on this group pays relative to the catalog price; 1 is list price). Omitted when the catalog carries no group rows.",
-            "type": "string"
-          },
           "id": {
             "description": "Numeric account group id as a string (wire int64 contract).",
             "type": "string"
           },
           "name": {
             "description": "Display name of the account group.",
+            "type": "string"
+          },
+          "saleMultiplier": {
+            "description": "The group's sale multiplier (what a caller on this group pays relative to the catalog price; 1 is list price). Omitted when the catalog carries no group rows.",
             "type": "string"
           }
         },
@@ -14077,6 +14150,347 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "OpenAiRechargeBalance": {
+        "additionalProperties": false,
+        "description": "OpenAI-compatible open ai recharge balance schema exposed by Cloud Router.",
+        "properties": {
+          "amount": {
+            "description": "Available balance as a decimal string in `unit`.",
+            "type": "string"
+          },
+          "checkedAt": {
+            "description": "Time the snapshot was produced (RFC 3339).",
+            "format": "date-time",
+            "type": "string"
+          },
+          "currencyCode": {
+            "description": "ISO-4217 presentation currency when known.",
+            "nullable": true,
+            "type": "string"
+          },
+          "frozen": {
+            "description": "Frozen (held) balance as a decimal string in `unit`.",
+            "type": "string"
+          },
+          "unit": {
+            "description": "Balance asset unit label, for example TOKEN_BANK.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "frozen",
+          "unit",
+          "currencyCode",
+          "checkedAt"
+        ],
+        "type": "object"
+      },
+      "OpenAiRechargeBalanceEnvelope": {
+        "additionalProperties": false,
+        "description": "OpenAI-compatible open ai recharge balance envelope schema exposed by Cloud Router.",
+        "properties": {
+          "code": {
+            "description": "SDKWork success code; always 0.",
+            "enum": [
+              0
+            ],
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OpenAiRechargeBalance"
+              }
+            ],
+            "description": "Data field on the open ai recharge balance envelope, using the open ai recharge balance module."
+          },
+          "traceId": {
+            "description": "Server trace identifier.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "traceId"
+        ],
+        "type": "object"
+      },
+      "OpenAiRechargeOption": {
+        "additionalProperties": false,
+        "description": "OpenAI-compatible open ai recharge option schema exposed by Cloud Router.",
+        "properties": {
+          "bonusPoints": {
+            "description": "Extra points granted on top of `points`.",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "currencyCode": {
+            "description": "ISO-4217 currency code of `priceAmount`.",
+            "type": "string"
+          },
+          "grantAmount": {
+            "description": "Total points granted once paid.",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "label": {
+            "description": "Display label for the package.",
+            "type": "string"
+          },
+          "packageId": {
+            "description": "Relay-owned package identifier.",
+            "type": "string"
+          },
+          "points": {
+            "description": "Base points granted by the package.",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "priceAmount": {
+            "description": "Price in major units as a decimal string.",
+            "type": "string"
+          },
+          "recommended": {
+            "description": "Whether the relay recommends this package.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "packageId",
+          "label",
+          "points",
+          "bonusPoints",
+          "grantAmount",
+          "priceAmount",
+          "currencyCode",
+          "recommended"
+        ],
+        "type": "object"
+      },
+      "OpenAiRechargeOptions": {
+        "additionalProperties": false,
+        "description": "OpenAI-compatible open ai recharge options schema exposed by Cloud Router.",
+        "properties": {
+          "agreement": {
+            "description": "Agreement copy the caller must accept before paying.",
+            "type": "string"
+          },
+          "currencyCode": {
+            "description": "Currency shared by `items`.",
+            "type": "string"
+          },
+          "customAmountSupported": {
+            "description": "Whether the relay accepts an arbitrary amount.",
+            "type": "boolean"
+          },
+          "items": {
+            "description": "Fixed recharge packages in relay display order.",
+            "items": {
+              "$ref": "#/components/schemas/OpenAiRechargeOption"
+            },
+            "type": "array"
+          },
+          "maxAmount": {
+            "description": "Highest accepted custom amount in major units.",
+            "nullable": true,
+            "type": "string"
+          },
+          "minAmount": {
+            "description": "Lowest accepted custom amount in major units.",
+            "nullable": true,
+            "type": "string"
+          },
+          "pointsUnit": {
+            "description": "Points asset label used by the relay.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "currencyCode",
+          "pointsUnit",
+          "customAmountSupported",
+          "agreement"
+        ],
+        "type": "object"
+      },
+      "OpenAiRechargeOptionsEnvelope": {
+        "additionalProperties": false,
+        "description": "OpenAI-compatible open ai recharge options envelope schema exposed by Cloud Router.",
+        "properties": {
+          "code": {
+            "description": "SDKWork success code; always 0.",
+            "enum": [
+              0
+            ],
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OpenAiRechargeOptions"
+              }
+            ],
+            "description": "Data field on the open ai recharge options envelope, using the open ai recharge options module."
+          },
+          "traceId": {
+            "description": "Server trace identifier.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "traceId"
+        ],
+        "type": "object"
+      },
+      "OpenAiRechargeOrder": {
+        "additionalProperties": false,
+        "description": "OpenAI-compatible open ai recharge order schema exposed by Cloud Router.",
+        "properties": {
+          "amount": {
+            "description": "Payable amount in major units as a decimal string.",
+            "type": "string"
+          },
+          "cashierUrl": {
+            "description": "Cashier deep link when the relay produced one.",
+            "type": "string"
+          },
+          "createdAt": {
+            "description": "Order creation time (RFC 3339).",
+            "format": "date-time",
+            "type": "string"
+          },
+          "currencyCode": {
+            "description": "ISO-4217 currency code of `amount`.",
+            "type": "string"
+          },
+          "expiresAt": {
+            "description": "Payment expiry (RFC 3339).",
+            "format": "date-time",
+            "type": "string"
+          },
+          "nextAction": {
+            "description": "Next action to render (`scan_qr`, `redirect`, `none`).",
+            "type": "string"
+          },
+          "orderId": {
+            "description": "Relay order identifier.",
+            "type": "string"
+          },
+          "orderNo": {
+            "description": "Relay order number.",
+            "type": "string"
+          },
+          "outTradeNo": {
+            "description": "Out-trade number used for payment reconciliation.",
+            "type": "string"
+          },
+          "paidAt": {
+            "description": "Payment time (RFC 3339); null while unpaid.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "points": {
+            "description": "Points granted once paid.",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "qrCodePayload": {
+            "description": "QR payload when the relay produced one.",
+            "type": "string"
+          },
+          "status": {
+            "description": "Order status (`pending`, `paid`, `failed`, `cancelled`).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "orderId",
+          "orderNo",
+          "outTradeNo",
+          "amount",
+          "currencyCode",
+          "points",
+          "status",
+          "nextAction",
+          "cashierUrl",
+          "qrCodePayload",
+          "expiresAt",
+          "paidAt",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "OpenAiRechargeOrderCreateRequest": {
+        "additionalProperties": false,
+        "description": "OpenAI-compatible open ai recharge order create request schema exposed by Cloud Router.",
+        "properties": {
+          "amount": {
+            "description": "Custom amount in major units; mutually exclusive with `packageId`.",
+            "nullable": true,
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "Caller-side idempotency key scoped to the API key owner.",
+            "nullable": true,
+            "type": "string"
+          },
+          "packageId": {
+            "description": "Fixed package id; mutually exclusive with `amount`.",
+            "nullable": true,
+            "type": "string"
+          },
+          "paymentMethod": {
+            "description": "Relay payment method key; omit to let the relay choose its default.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "OpenAiRechargeOrderEnvelope": {
+        "additionalProperties": false,
+        "description": "OpenAI-compatible open ai recharge order envelope schema exposed by Cloud Router.",
+        "properties": {
+          "code": {
+            "description": "SDKWork success code; always 0.",
+            "enum": [
+              0
+            ],
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OpenAiRechargeOrder"
+              }
+            ],
+            "description": "Data field on the open ai recharge order envelope, using the open ai recharge order module."
+          },
+          "traceId": {
+            "description": "Server trace identifier.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "traceId"
+        ],
         "type": "object"
       },
       "OpenAiResponse": {
@@ -18594,347 +19008,6 @@
         },
         "type": "object"
       },
-      "RechargeBalance": {
-        "additionalProperties": false,
-        "description": "Recharge balance schema exposed by Cloud Router.",
-        "properties": {
-          "amount": {
-            "description": "Available balance as a decimal string in `unit`.",
-            "type": "string"
-          },
-          "checkedAt": {
-            "description": "Time the snapshot was produced (RFC 3339).",
-            "format": "date-time",
-            "type": "string"
-          },
-          "currencyCode": {
-            "description": "ISO-4217 presentation currency when known.",
-            "nullable": true,
-            "type": "string"
-          },
-          "frozen": {
-            "description": "Frozen (held) balance as a decimal string in `unit`.",
-            "type": "string"
-          },
-          "unit": {
-            "description": "Balance asset unit label, for example TOKEN_BANK.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "amount",
-          "frozen",
-          "unit",
-          "currencyCode",
-          "checkedAt"
-        ],
-        "type": "object"
-      },
-      "RechargeBalanceEnvelope": {
-        "additionalProperties": false,
-        "description": "Recharge balance envelope schema exposed by Cloud Router.",
-        "properties": {
-          "code": {
-            "description": "SDKWork success code; always 0.",
-            "enum": [
-              0
-            ],
-            "format": "int32",
-            "type": "integer"
-          },
-          "data": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/RechargeBalance"
-              }
-            ],
-            "description": "Data field on the recharge balance envelope, using the recharge balance module."
-          },
-          "traceId": {
-            "description": "Server trace identifier.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "data",
-          "traceId"
-        ],
-        "type": "object"
-      },
-      "RechargeOption": {
-        "additionalProperties": false,
-        "description": "Recharge option schema exposed by Cloud Router.",
-        "properties": {
-          "bonusPoints": {
-            "description": "Extra points granted on top of `points`.",
-            "format": "int32",
-            "minimum": 0,
-            "type": "integer"
-          },
-          "currencyCode": {
-            "description": "ISO-4217 currency code of `priceAmount`.",
-            "type": "string"
-          },
-          "grantAmount": {
-            "description": "Total points granted once paid.",
-            "format": "int32",
-            "minimum": 0,
-            "type": "integer"
-          },
-          "label": {
-            "description": "Display label for the package.",
-            "type": "string"
-          },
-          "packageId": {
-            "description": "Relay-owned package identifier.",
-            "type": "string"
-          },
-          "points": {
-            "description": "Base points granted by the package.",
-            "format": "int32",
-            "minimum": 0,
-            "type": "integer"
-          },
-          "priceAmount": {
-            "description": "Price in major units as a decimal string.",
-            "type": "string"
-          },
-          "recommended": {
-            "description": "Whether the relay recommends this package.",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "packageId",
-          "label",
-          "points",
-          "bonusPoints",
-          "grantAmount",
-          "priceAmount",
-          "currencyCode",
-          "recommended"
-        ],
-        "type": "object"
-      },
-      "RechargeOptions": {
-        "additionalProperties": false,
-        "description": "Recharge options schema exposed by Cloud Router.",
-        "properties": {
-          "agreement": {
-            "description": "Agreement copy the caller must accept before paying.",
-            "type": "string"
-          },
-          "currencyCode": {
-            "description": "Currency shared by `items`.",
-            "type": "string"
-          },
-          "customAmountSupported": {
-            "description": "Whether the relay accepts an arbitrary amount.",
-            "type": "boolean"
-          },
-          "items": {
-            "description": "Fixed recharge packages in relay display order.",
-            "items": {
-              "$ref": "#/components/schemas/RechargeOption"
-            },
-            "type": "array"
-          },
-          "maxAmount": {
-            "description": "Highest accepted custom amount in major units.",
-            "nullable": true,
-            "type": "string"
-          },
-          "minAmount": {
-            "description": "Lowest accepted custom amount in major units.",
-            "nullable": true,
-            "type": "string"
-          },
-          "pointsUnit": {
-            "description": "Points asset label used by the relay.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "items",
-          "currencyCode",
-          "pointsUnit",
-          "customAmountSupported",
-          "agreement"
-        ],
-        "type": "object"
-      },
-      "RechargeOptionsEnvelope": {
-        "additionalProperties": false,
-        "description": "Recharge options envelope schema exposed by Cloud Router.",
-        "properties": {
-          "code": {
-            "description": "SDKWork success code; always 0.",
-            "enum": [
-              0
-            ],
-            "format": "int32",
-            "type": "integer"
-          },
-          "data": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/RechargeOptions"
-              }
-            ],
-            "description": "Data field on the recharge options envelope, using the recharge options module."
-          },
-          "traceId": {
-            "description": "Server trace identifier.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "data",
-          "traceId"
-        ],
-        "type": "object"
-      },
-      "RechargeOrder": {
-        "additionalProperties": false,
-        "description": "Recharge order schema exposed by Cloud Router.",
-        "properties": {
-          "amount": {
-            "description": "Payable amount in major units as a decimal string.",
-            "type": "string"
-          },
-          "cashierUrl": {
-            "description": "Cashier deep link when the relay produced one.",
-            "type": "string"
-          },
-          "createdAt": {
-            "description": "Order creation time (RFC 3339).",
-            "format": "date-time",
-            "type": "string"
-          },
-          "currencyCode": {
-            "description": "ISO-4217 currency code of `amount`.",
-            "type": "string"
-          },
-          "expiresAt": {
-            "description": "Payment expiry (RFC 3339).",
-            "format": "date-time",
-            "type": "string"
-          },
-          "nextAction": {
-            "description": "Next action to render (`scan_qr`, `redirect`, `none`).",
-            "type": "string"
-          },
-          "orderId": {
-            "description": "Relay order identifier.",
-            "type": "string"
-          },
-          "orderNo": {
-            "description": "Relay order number.",
-            "type": "string"
-          },
-          "outTradeNo": {
-            "description": "Out-trade number used for payment reconciliation.",
-            "type": "string"
-          },
-          "paidAt": {
-            "description": "Payment time (RFC 3339); null while unpaid.",
-            "format": "date-time",
-            "nullable": true,
-            "type": "string"
-          },
-          "points": {
-            "description": "Points granted once paid.",
-            "format": "int32",
-            "minimum": 0,
-            "type": "integer"
-          },
-          "qrCodePayload": {
-            "description": "QR payload when the relay produced one.",
-            "type": "string"
-          },
-          "status": {
-            "description": "Order status (`pending`, `paid`, `failed`, `cancelled`).",
-            "type": "string"
-          }
-        },
-        "required": [
-          "orderId",
-          "orderNo",
-          "outTradeNo",
-          "amount",
-          "currencyCode",
-          "points",
-          "status",
-          "nextAction",
-          "cashierUrl",
-          "qrCodePayload",
-          "expiresAt",
-          "paidAt",
-          "createdAt"
-        ],
-        "type": "object"
-      },
-      "RechargeOrderCreateRequest": {
-        "additionalProperties": false,
-        "description": "Recharge order create request schema exposed by Cloud Router.",
-        "properties": {
-          "amount": {
-            "description": "Custom amount in major units; mutually exclusive with `packageId`.",
-            "nullable": true,
-            "type": "string"
-          },
-          "idempotencyKey": {
-            "description": "Caller-side idempotency key scoped to the API key owner.",
-            "nullable": true,
-            "type": "string"
-          },
-          "packageId": {
-            "description": "Fixed package id; mutually exclusive with `amount`.",
-            "nullable": true,
-            "type": "string"
-          },
-          "paymentMethod": {
-            "description": "Relay payment method key; omit to let the relay choose its default.",
-            "nullable": true,
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "RechargeOrderEnvelope": {
-        "additionalProperties": false,
-        "description": "Recharge order envelope schema exposed by Cloud Router.",
-        "properties": {
-          "code": {
-            "description": "SDKWork success code; always 0.",
-            "enum": [
-              0
-            ],
-            "format": "int32",
-            "type": "integer"
-          },
-          "data": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/RechargeOrder"
-              }
-            ],
-            "description": "Data field on the recharge order envelope, using the recharge order module."
-          },
-          "traceId": {
-            "description": "Server trace identifier.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "data",
-          "traceId"
-        ],
-        "type": "object"
-      },
       "RunwayImageToVideoRequest": {
         "additionalProperties": {
           "allOf": [
@@ -23257,7 +23330,7 @@
     },
     "/alibaba/api/v1/services/aigc/video-generation/video-synthesis": {
       "post": {
-        "description": "Creates a DashScope Wan text-to-video, image-to-video, or reference-to-video task using the configured Alibaba provider account.",
+        "description": "Creates a DashScope Wan text-to-video, image-to-video, or reference-to-video task, or a HappyWan text/image/reference-to-video, video-edit, or video-extension task, using the configured Alibaba provider account.",
         "operationId": "alibabaCreateVideoGeneration",
         "parameters": [
           {
@@ -23557,7 +23630,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Alibaba Wan video generation",
+        "summary": "Alibaba Wan and HappyWan video generation",
         "tags": [
           "Videos/alibaba"
         ],
@@ -66606,7 +66679,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RechargeBalanceEnvelope"
+                  "$ref": "#/components/schemas/OpenAiRechargeBalanceEnvelope"
                 }
               }
             },
@@ -66632,7 +66705,57 @@
             },
             "description": "Recharge request failed; the body is an RFC 7807 problem detail."
           },
+          "402": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
           "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "408": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "413": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -66652,6 +66775,16 @@
             },
             "description": "Recharge request failed; the body is an RFC 7807 problem detail."
           },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
           "500": {
             "content": {
               "application/problem+json": {
@@ -66662,7 +66795,37 @@
             },
             "description": "Recharge request failed; the body is an RFC 7807 problem detail."
           },
+          "501": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
           "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "504": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -66701,7 +66864,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RechargeOptionsEnvelope"
+                  "$ref": "#/components/schemas/OpenAiRechargeOptionsEnvelope"
                 }
               }
             },
@@ -66727,7 +66890,57 @@
             },
             "description": "Recharge request failed; the body is an RFC 7807 problem detail."
           },
+          "402": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
           "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "408": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "413": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -66747,6 +66960,16 @@
             },
             "description": "Recharge request failed; the body is an RFC 7807 problem detail."
           },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
           "500": {
             "content": {
               "application/problem+json": {
@@ -66757,7 +66980,37 @@
             },
             "description": "Recharge request failed; the body is an RFC 7807 problem detail."
           },
+          "501": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
           "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "504": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -66795,7 +67048,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RechargeOrderCreateRequest"
+                "$ref": "#/components/schemas/OpenAiRechargeOrderCreateRequest"
               }
             }
           },
@@ -66807,7 +67060,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RechargeOrderEnvelope"
+                  "$ref": "#/components/schemas/OpenAiRechargeOrderEnvelope"
                 }
               }
             },
@@ -66833,7 +67086,57 @@
             },
             "description": "Recharge request failed; the body is an RFC 7807 problem detail."
           },
+          "402": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
           "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "408": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "413": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -66853,6 +67156,16 @@
             },
             "description": "Recharge request failed; the body is an RFC 7807 problem detail."
           },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
           "500": {
             "content": {
               "application/problem+json": {
@@ -66863,7 +67176,37 @@
             },
             "description": "Recharge request failed; the body is an RFC 7807 problem detail."
           },
+          "501": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
           "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "504": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -66912,7 +67255,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RechargeOrderEnvelope"
+                  "$ref": "#/components/schemas/OpenAiRechargeOrderEnvelope"
                 }
               }
             },
@@ -66938,7 +67281,57 @@
             },
             "description": "Recharge request failed; the body is an RFC 7807 problem detail."
           },
+          "402": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
           "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "408": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "413": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -66958,6 +67351,16 @@
             },
             "description": "Recharge request failed; the body is an RFC 7807 problem detail."
           },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
           "500": {
             "content": {
               "application/problem+json": {
@@ -66968,7 +67371,37 @@
             },
             "description": "Recharge request failed; the body is an RFC 7807 problem detail."
           },
+          "501": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
           "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "504": {
             "content": {
               "application/problem+json": {
                 "schema": {

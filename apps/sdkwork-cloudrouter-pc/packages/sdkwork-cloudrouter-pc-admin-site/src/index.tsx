@@ -134,7 +134,7 @@ export {
   updateCorsSettings,
 } from './CorsSettingsService';
 export type {
-  CorsResolvedOrigin,
+  CorsMethod,
   CorsSettings,
   CorsSettingsUpdate,
 } from './CorsSettingsService';

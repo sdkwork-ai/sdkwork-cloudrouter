@@ -11,7 +11,7 @@ import type {
   UpstreamAccountGroupModelListEntry,
   UpstreamResourceCatalogResponse,
 } from '@sdkwork/cloudrouter-pc-admin-core/sdk';
-import { upstreamService, listOfficialPricingRates, previewUpstreamAccountGroupInitialization, type OfficialPricingRateItem } from './upstreamService';
+import { upstreamService, listOfficialPricingRates, type OfficialPricingRateItem } from './upstreamService';
 import { GroupPriceTab } from './groupPriceTab';
 import { AccountGroupTagManager } from './accountGroupTagManager';
 import {
@@ -23,6 +23,8 @@ import {
 import { GroupResourcesModal, GroupRouteExplainModal } from './groupAccessModals';
 import { GroupResourcePricesModal } from './groupResourcePricesModal';
 import { GroupBillingTestPanel } from './groupBillingTestPanel';
+import { ModelWhitelistEditor } from './modelWhitelistEditor';
+import { normalizeWhitelistEntries } from './modelWhitelist';
 import {
   dangerButtonClass,
   EMPTY_MULTIPLIER_RANGE,
@@ -326,11 +328,11 @@ export function AccountGroupModal({ group, copying, busy, error: submitError, on
   const [modelWhitelist, setModelWhitelist] = useState<UpstreamAccountGroupModelListEntry[]>(() => group?.modelWhitelist ?? []);
   // 右侧模型访问控制分两个 tab：允许模型（白名单）、禁止模型（黑名单）。
   const [accessTab, setAccessTab] = useState<'allowed' | 'forbidden' | 'price'>('allowed');
+  // 白名单「允许模型」徽标：空模型条目表示该 vendor 全部模型，实际数量由编辑器
+  // 结合目录候选回填，父层只管展示。
+  const [whitelistEffectiveCount, setWhitelistEffectiveCount] = useState(0);
   // 分组类型决定白名单里能列出哪些模型（LLM 分组只列文本模型）；新建默认 LLM。
   const [groupType, setGroupType] = useState<string>(() => group?.groupType ?? 'llm');
-  /** 按 vendor + 分组类型缓存候选模型；null = 目录不可用（回退自由输入）。 */
-  const [, setModelSuggestions] = useState<Record<string, string[] | null>>({});
-  const suggestionsRef = useRef<Record<string, string[] | null>>({});
   const [saleMultiplier, setSaleMultiplier] = useState(() => formatDecimalDisplay(group?.saleMultiplier, '1'));
   const [billingPolicy, setBillingPolicy] = useState<BillingPolicy>(() =>
     normalizeBillingPolicy((group as (UpstreamAccountGroup & { billingPolicy?: BillingPolicy | null }) | null)?.billingPolicy));
@@ -355,67 +357,6 @@ export function AccountGroupModal({ group, copying, busy, error: submitError, on
       .catch(() => undefined);
     return () => { cancelled = true; };
   }, []);
-
-  // 白名单里每个已选 vendor 在该分组类型下的候选模型：服务端按 modalityCode /
-  // capabilities 过滤，前端不重复实现这套词表映射。缓存键含分组类型，切换
-  // 类型时自然失效；已选 vendor 在切换后也会按新类型重新拉取。
-  const whitelistVendors = useMemo(
-    () => [...new Set(modelWhitelist.map((entry) => entry.vendorCode.trim()).filter(Boolean))],
-    [modelWhitelist],
-  );
-  useEffect(() => {
-    if (whitelistVendors.length === 0) return undefined;
-    let cancelled = false;
-    // Bounded concurrency: a group may list many vendors, and firing one preview
-    // per vendor at once turns into a request burst against the catalog.
-    const queue = [...whitelistVendors];
-    const worker = async () => {
-      for (;;) {
-        const vendorCode = queue.shift();
-        if (vendorCode === undefined || cancelled) return;
-        const cacheKey = `${groupType}:${vendorCode}`;
-        if (cacheKey in suggestionsRef.current) continue;
-        try {
-          const preview = await previewUpstreamAccountGroupInitialization({
-            vendorCodes: [vendorCode],
-            groupType: groupType as 'mixed' | 'llm' | 'image' | 'video' | 'audio' | 'music' | 'other',
-          });
-          const models = preview.models.find((entry) => entry.vendorCode === vendorCode)?.models ?? [];
-          suggestionsRef.current[cacheKey] = models;
-        } catch {
-          // 目录不可用时回退为自由输入，不把白名单卡死。
-          suggestionsRef.current[cacheKey] = null;
-        }
-      }
-    };
-    void Promise.all(Array.from({ length: Math.min(3, whitelistVendors.length) }, worker)).then(() => {
-      if (!cancelled) setModelSuggestions({ ...suggestionsRef.current });
-    });
-    return () => { cancelled = true; };
-  }, [groupType, whitelistVendors]);
-
-  // 选中 vendor 即按当前分组类型取该 vendor 的全部模型。选择动作发生在 effect
-  // 之前（此时该 vendor 还不在白名单里），所以这里单独提供同步取候选的入口。
-  const suggestModels = useCallback((vendorCode: string): string[] | null => {
-    const cacheKey = `${groupType}:${vendorCode}`;
-    if (cacheKey in suggestionsRef.current) return suggestionsRef.current[cacheKey];
-    // 首次选择：先发起请求，拿到后写入缓存并触发重渲染；期间返回 null 让
-    // 编辑器回退为自由输入，不影响主流程。
-    void previewUpstreamAccountGroupInitialization({
-      vendorCodes: [vendorCode],
-      groupType: groupType as 'mixed' | 'llm' | 'image' | 'video' | 'audio' | 'music' | 'other',
-    })
-      .then((preview) => {
-        const models = preview.models.find((entry) => entry.vendorCode === vendorCode)?.models ?? [];
-        suggestionsRef.current[cacheKey] = models;
-        setModelSuggestions({ ...suggestionsRef.current });
-      })
-      .catch(() => {
-        suggestionsRef.current[cacheKey] = null;
-        setModelSuggestions({ ...suggestionsRef.current });
-      });
-    return null;
-  }, [groupType]);
 
   // 官方价目是价格 tab 的基准；只在弹窗打开时拉一次。
   useEffect(() => {
@@ -503,7 +444,7 @@ export function AccountGroupModal({ group, copying, busy, error: submitError, on
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">{t('admin.upstream.accountGroup.access.title')}</h3>
             <div role="tablist" aria-label={t('admin.upstream.accountGroup.access.title')} className="mt-3 flex w-full items-center gap-1 rounded-lg bg-slate-100 p-1 dark:bg-white/5">
               {([
-                { key: 'allowed' as const, label: t('admin.upstream.accountGroup.access.tabs.allowed'), count: modelWhitelist.reduce((sum, entry) => sum + entry.models.length, 0) },
+                { key: 'allowed' as const, label: t('admin.upstream.accountGroup.access.tabs.allowed'), count: whitelistEffectiveCount },
                 { key: 'forbidden' as const, label: t('admin.upstream.accountGroup.access.tabs.forbidden'), count: modelBlacklist.reduce((sum, entry) => sum + Math.max(entry.models.length, 1), 0) },
                 { key: 'price' as const, label: t('admin.upstream.accountGroup.access.tabs.price'), count: priceDrafts.filter((draft) => draft.resourceType === 'model').length },
               ]).map((tab) => {
@@ -526,9 +467,13 @@ export function AccountGroupModal({ group, copying, busy, error: submitError, on
             </div>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto p-5">
-            {/* 支持范围不再单独提交：它由白名单派生（见 groupInput）。 */}
+            {/*
+              支持范围不再单独提交：它由白名单派生（见 groupInput）。
+              白名单先把重复 vendor 合并、模型按大小写不敏感去重再提交，避免
+              历史/复制数据把同一个 vendor 存成多条、或同一模型存成两种写法。
+            */}
             <input type="hidden" name="modelBlacklist" value={JSON.stringify(normalizeModelList(modelBlacklist))} />
-            <input type="hidden" name="modelWhitelist" value={JSON.stringify(normalizeModelList(modelWhitelist))} />
+            <input type="hidden" name="modelWhitelist" value={JSON.stringify(normalizeWhitelistEntries(modelWhitelist))} />
             <input type="hidden" name="groupPrices" value={JSON.stringify(priceDrafts.map(groupPriceDraftToInput))} />
             <input type="hidden" name="groupPricesDirty" value={priceDirty ? '1' : '0'} />
             <input type="hidden" name="billingPolicy" value={JSON.stringify(billingPolicy)} />
@@ -544,16 +489,12 @@ export function AccountGroupModal({ group, copying, busy, error: submitError, on
             {submitError ? <InlineError message={submitError} /> : null}
             {accessTab === 'allowed' ? (
               <div role="tabpanel" className="grid gap-3.5">
-                <ModelAccessListEditor
-                  title={t('admin.upstream.accountGroup.whitelist.title')}
-                  hint={t('admin.upstream.accountGroup.whitelist.hint')}
+                <ModelWhitelistEditor
                   entries={modelWhitelist}
                   vendors={availableVendors}
-                  danger={false}
-                  keyPrefix="admin.upstream.accountGroup.whitelist"
-                  onEntriesChange={setModelWhitelist}
-                  t={t}
-                  suggest={suggestModels}
+                  groupType={groupType}
+                  onChange={setModelWhitelist}
+                  onModelCountChange={setWhitelistEffectiveCount}
                 />
               </div>
             ) : accessTab === 'forbidden' ? (
@@ -593,14 +534,26 @@ export function AccountGroupModal({ group, copying, busy, error: submitError, on
   );
 }
 
-/** 列表行「模型范围」摘要：运行中（供应范围）与禁止（黑名单）两个口径。 */
+/**
+ * 列表行「模型范围」摘要：允许（白名单）与禁止（黑名单）两个口径。
+ *
+ * 白名单是路由侧真正的访问控制（`model_whitelist` 落到
+ * `account_group_model_access`），供应声明 `supportedVendors` /
+ * `supportedModels` 是它的镜像：控制台保存时由白名单派生。因此摘要以白名单
+ * 为准，只有在白名单缺省（历史数据/接口只写了供应声明）时才回退到镜像，
+ * 避免两个字段不一致时列表把「已限制」显示成「不限制」。
+ */
 function GroupModelScopeCell({ group }: { group: UpstreamAccountGroup }) {
   const { t } = useTranslation();
-  const vendors = group.supportedVendors?.length ?? 0;
-  const models = group.supportedModels?.reduce((sum, entry) => sum + entry.models.length, 0) ?? 0;
-  const wholeVendors = group.supportedModels?.filter((entry) => entry.models.length === 0).length ?? 0;
+  const whitelist = group.modelWhitelist ?? [];
+  const allowEntries = whitelist.length > 0 ? whitelist : (group.supportedModels ?? []);
+  const vendors = whitelist.length > 0
+    ? new Set(whitelist.map((entry) => entry.vendorCode.trim().toLowerCase()).filter(Boolean)).size
+    : (group.supportedVendors?.length ?? 0);
+  const models = allowEntries.reduce((sum, entry) => sum + entry.models.length, 0);
+  const wholeVendors = allowEntries.filter((entry) => entry.models.length === 0).length;
   const forbidden = group.modelBlacklist?.reduce((sum, entry) => sum + Math.max(entry.models.length, 1), 0) ?? 0;
-  const restricted = vendors > 0 || (group.supportedModels?.length ?? 0) > 0;
+  const restricted = vendors > 0 || allowEntries.length > 0;
   return (
     <div
       className="grid gap-0.5 text-xs"

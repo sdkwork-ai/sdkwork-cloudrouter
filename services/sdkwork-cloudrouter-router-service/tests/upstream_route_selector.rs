@@ -5,11 +5,11 @@ use sdkwork_cloudrouter_router_service::application::{
     UpstreamRouteSelectionErrorKind, UpstreamRouteSelector,
 };
 use sdkwork_cloudrouter_router_service::domain::{
-    AiModel, BillingMeter, DecimalValue, GatewayApiKey, GatewayApiKeyAccountGroupBinding,
-    ModelPrice, ModelVendor, ModelVendorDefinition, Money, PriceSide, PricingPlan,
-    RoutingCapability, UpstreamAccountFallbackMode, UpstreamAccountGroup,
-    UpstreamAccountGroupBinding, UpstreamAccountRoute, UpstreamAccountRoutingStrategy,
-    UpstreamResourceEntitlement,
+    AccountGroupSupportScope, AiModel, BillingMeter, DecimalValue, GatewayApiKey,
+    GatewayApiKeyAccountGroupBinding, ModelPrice, ModelVendor, ModelVendorDefinition, Money,
+    PriceSide, PricingPlan, RoutingCapability, SupportedModelEntry, UpstreamAccountFallbackMode,
+    UpstreamAccountGroup, UpstreamAccountGroupBinding, UpstreamAccountRoute,
+    UpstreamAccountRoutingStrategy, UpstreamResourceEntitlement,
 };
 use sdkwork_cloudrouter_router_service::infrastructure::InMemoryPricingCatalog;
 use sdkwork_cloudrouter_router_service::ports::{AccountGroupModelAccess, VendorModelListEntry};
@@ -1592,6 +1592,205 @@ fn group_model_blacklist_wins_over_whitelist() {
         error.kind()
     );
     assert!(error.to_string().contains("model blacklist"));
+}
+
+/// Rebinds the shared api key to `bound_group_ids` in the given order (index 0
+/// has the highest binding priority). Mirrors what the console writes when one
+/// key is allowed to draw from several pools.
+fn bind_api_key_to_groups(catalog: &mut InMemoryPricingCatalog, bound_group_ids: &[i64]) {
+    catalog.add_api_key(
+        GatewayApiKey::new(API_KEY_ID, bound_group_ids[0], "sk-test", "hash:sk-test")
+            .with_owner(TENANT_ID, ORGANIZATION_ID, USER_ID)
+            .with_account_group_bindings(
+                bound_group_ids
+                    .iter()
+                    .enumerate()
+                    .map(|(index, group_id)| {
+                        GatewayApiKeyAccountGroupBinding::new(
+                            *group_id,
+                            &format!("group-{group_id}"),
+                            "standard",
+                            (index as i32 + 1) * 100,
+                            100,
+                        )
+                    })
+                    .collect(),
+            ),
+    );
+}
+
+/// Two bound groups, both with a callable priced account for the model. Only
+/// the model support declaration differs, so the selected group is decided by
+/// the model-first screening stage and nothing else.
+fn catalog_with_two_bound_groups(
+    first_group_id: i64,
+    second_group_id: i64,
+) -> InMemoryPricingCatalog {
+    let mut catalog = catalog_for_group(account_group(
+        first_group_id,
+        UpstreamAccountRoutingStrategy::Failover,
+        UpstreamAccountFallbackMode::None,
+    ));
+    catalog.add_upstream_account_group(account_group(
+        second_group_id,
+        UpstreamAccountRoutingStrategy::Failover,
+        UpstreamAccountFallbackMode::None,
+    ));
+    bind_api_key_to_groups(&mut catalog, &[first_group_id, second_group_id]);
+    add_route_and_price(
+        &mut catalog,
+        account_route(first_group_id, 4101, "supplier-a", 100, 100),
+    );
+    add_route_and_price(
+        &mut catalog,
+        account_route(second_group_id, 4102, "supplier-b", 100, 100),
+    );
+    catalog
+}
+
+fn whitelist_only(vendor_code: &str, models: &[&str]) -> AccountGroupModelAccess {
+    AccountGroupModelAccess {
+        group_id: 0,
+        blacklist: Vec::new(),
+        whitelist: vec![VendorModelListEntry {
+            vendor_code: vendor_code.to_owned(),
+            models: models.iter().map(|model| (*model).to_owned()).collect(),
+        }],
+    }
+}
+
+fn blacklist_only(vendor_code: &str, models: &[&str]) -> AccountGroupModelAccess {
+    AccountGroupModelAccess {
+        group_id: 0,
+        blacklist: vec![VendorModelListEntry {
+            vendor_code: vendor_code.to_owned(),
+            models: models.iter().map(|model| (*model).to_owned()).collect(),
+        }],
+        whitelist: Vec::new(),
+    }
+}
+
+#[test]
+fn model_not_served_by_the_first_bound_group_routes_through_the_next_supporting_group() {
+    let first_group_id = 40;
+    let second_group_id = 41;
+    let mut catalog = catalog_with_two_bound_groups(first_group_id, second_group_id);
+    // The first pool is healthy and priced, but its whitelist does not cover the
+    // requested model. That must exclude the pool, not reject the request.
+    catalog.set_account_group_model_access(AccountGroupModelAccess {
+        group_id: first_group_id,
+        ..whitelist_only("openai", &["gpt-3.5-turbo"])
+    });
+
+    let selected = UpstreamRouteSelector::new(&catalog)
+        .select_model_route(model_query(first_group_id))
+        .expect("the second bound group serves the model");
+
+    assert_eq!(second_group_id, selected.group_id);
+    assert_eq!(4102, selected.route.account_id);
+}
+
+#[test]
+fn model_blacklisted_by_one_bound_group_still_routes_through_another_group() {
+    let first_group_id = 42;
+    let second_group_id = 43;
+    let mut catalog = catalog_with_two_bound_groups(first_group_id, second_group_id);
+    // A group-level blacklist forbids the model **for that pool**. A different
+    // bound pool that allows it remains a legitimate target.
+    catalog.set_account_group_model_access(AccountGroupModelAccess {
+        group_id: first_group_id,
+        ..blacklist_only("openai", &[MODEL_ID])
+    });
+
+    let selected = UpstreamRouteSelector::new(&catalog)
+        .select_model_route(model_query(first_group_id))
+        .expect("a blacklist is scoped to its own group");
+
+    assert_eq!(second_group_id, selected.group_id);
+    assert_eq!(4102, selected.route.account_id);
+}
+
+#[test]
+fn declared_support_scope_narrows_bound_groups_before_account_routing() {
+    let first_group_id = 44;
+    let second_group_id = 45;
+    let mut catalog = catalog_with_two_bound_groups(first_group_id, second_group_id);
+    // The first pool only stocks another vendor. It is a supply declaration, so
+    // it narrows the candidate list instead of failing the request.
+    catalog.set_account_group_support_scope(
+        first_group_id,
+        AccountGroupSupportScope::new(&[], vec![SupportedModelEntry::new("anthropic", Vec::new())]),
+    );
+
+    let selected = UpstreamRouteSelector::new(&catalog)
+        .select_model_route(model_query(first_group_id))
+        .expect("the second bound group stocks the model");
+
+    assert_eq!(second_group_id, selected.group_id);
+    assert_eq!(4102, selected.route.account_id);
+}
+
+#[test]
+fn every_bound_group_rejecting_the_model_reports_the_strongest_reason() {
+    let first_group_id = 46;
+    let second_group_id = 47;
+    let mut catalog = catalog_with_two_bound_groups(first_group_id, second_group_id);
+    catalog.set_account_group_model_access(AccountGroupModelAccess {
+        group_id: first_group_id,
+        ..whitelist_only("openai", &["gpt-3.5-turbo"])
+    });
+    // One pool forbids the model outright; that is the actionable reason even
+    // though the other pool merely does not list it.
+    catalog.set_account_group_model_access(AccountGroupModelAccess {
+        group_id: second_group_id,
+        ..blacklist_only("openai", &[MODEL_ID])
+    });
+
+    let error = UpstreamRouteSelector::new(&catalog)
+        .select_model_route(model_query(first_group_id))
+        .expect_err("no bound group serves the model");
+
+    assert_eq!(
+        UpstreamRouteSelectionErrorKind::ModelForbidden,
+        error.kind()
+    );
+    assert!(
+        error.to_string().contains("model blacklist"),
+        "the strongest reason must win: {error}"
+    );
+    assert!(
+        error
+            .to_string()
+            .contains(&format!("group-{second_group_id}")),
+        "the message must name the group that forbids it: {error}"
+    );
+}
+
+#[test]
+fn a_pool_that_declares_no_support_for_the_model_never_masks_a_routable_pool() {
+    let first_group_id = 48;
+    let second_group_id = 49;
+    let mut catalog = catalog_with_two_bound_groups(first_group_id, second_group_id);
+    // First pool declares another model of the same vendor, second pool declares
+    // nothing (unconstrained). The declared pool is narrowed away, the
+    // unconstrained pool keeps routing exactly as before support scopes existed.
+    catalog.set_account_group_support_scope(
+        first_group_id,
+        AccountGroupSupportScope::new(
+            &["openai"],
+            vec![SupportedModelEntry::new(
+                "openai",
+                vec!["gpt-4o".to_owned()],
+            )],
+        ),
+    );
+
+    let selected = UpstreamRouteSelector::new(&catalog)
+        .select_model_route(model_query(first_group_id))
+        .expect("an unconstrained bound group serves every model it has an account for");
+
+    assert_eq!(second_group_id, selected.group_id);
+    assert_eq!(4102, selected.route.account_id);
 }
 
 #[test]

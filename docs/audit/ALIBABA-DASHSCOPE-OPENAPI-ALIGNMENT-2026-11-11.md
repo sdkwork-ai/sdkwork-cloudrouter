@@ -63,6 +63,33 @@ HTTP 只支持异步，缺头直接报 `current user api does not support synchr
 | `parameters.watermark` | boolean，默认 false | ❌ | ✅ |
 | `parameters.seed` | integer，[0,2147483647] | ❌ | ✅ |
 
+### 5.1 HappyWan（2026-12-08 发布，2026-12-09 补齐）
+
+官方来源：<https://help.aliyun.com/zh/model-studio/happywan-video-generation-api-reference>，
+同一 `POST /api/v1/services/aigc/video-generation/video-synthesis` 门面，按模型区分
+`happywan`、`happywan-prime`、`happywan-prime-us`。
+
+| 字段 | 官方类型 / 约束 | 现状 |
+| --- | --- | --- |
+| `model` | `happywan` / `happywan-prime` / `happywan-prime-us` | ✅ 描述覆盖 |
+| `input.prompt` | string，≤25000 字符；与 `media` 至少一个 | ✅ |
+| `input.media[]` | 数组，元素含 `type` + `url`（`AlibabaVideoMedia`） | ✅ 新增 |
+| `input.media[].type` | `first_frame` / `last_frame` / `reference_image` / `reference_video` / `reference_audio` | ✅ |
+| `input.media[].url` | HTTP(S)/OSS 临时 URL/Base64；首尾帧各 1，参考图 ≤50、参考视频 ≤10、参考音频 ≤10 | ✅ 描述覆盖 |
+| `parameters.reference_task_type` | enum `auto/reference/edit/extend`，默认 `auto` | ✅ 新增 |
+| `parameters.resolution` | `480P/720P/1080P`，默认 `1080P` | ✅ |
+| `parameters.ratio` | `adaptive/21:9/16:9/4:3/1:1/3:4/9:16`，默认 `adaptive` | ✅ 枚举扩展 |
+| `parameters.duration` | `-1`（智能时长）或 [2,45] 整数，默认 `-1` | ✅ 边界扩展 |
+| `parameters.audio` | boolean，默认 `true` | ✅ 新增 |
+| `parameters.return_last_frame` | boolean，默认 `false` | ✅ 新增 |
+| `parameters.output_format` | enum `mp4/mov`，默认 `mp4` | ✅ 新增 |
+| `parameters.watermark` | boolean，默认 `false` | ✅ |
+
+组合约束（写入字段描述）：`first_frame`/`last_frame` 不能与 `reference_*` 混用；
+`edit` 要求 `ratio=adaptive` + `duration=-1`；`extend` 要求 `ratio=adaptive` 且只能传
+`reference_video`；文生视频/图生视频必须 `reference_task_type=auto`。
+查询仍走 `GET /alibaba/api/v1/tasks/{task_id}`，成功返回 `output.video_url`。
+
 ## 6. 查询任务响应（`AlibabaAsyncTask` / `AlibabaTaskUsage`）
 
 新增/收紧：

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatOriginLines, parseOriginLines } from './CorsOriginLines';
+import { formatOriginLines, parseEntryList, parseOriginLines } from './CorsOriginLines';
 
 describe('parseOriginLines', () => {
   it('trims lines, drops blanks, and de-duplicates while preserving order', () => {
@@ -31,5 +31,20 @@ describe('formatOriginLines', () => {
 
   it('renders an empty allowlist as empty text', () => {
     expect(formatOriginLines([])).toBe('');
+  });
+});
+
+describe('parseEntryList', () => {
+  it('accepts commas and newlines, trims, and de-duplicates case-insensitively', () => {
+    expect(
+      parseEntryList(' GET, post\nPatch ,\nGET\n'),
+    ).toEqual(['GET', 'post', 'Patch']);
+    expect(
+      parseEntryList('X-Partner\nx-partner\nx-trace-id'),
+    ).toEqual(['X-Partner', 'x-trace-id']);
+  });
+
+  it('drops blank entries', () => {
+    expect(parseEntryList(', ,\n\t\n')).toEqual([]);
   });
 });

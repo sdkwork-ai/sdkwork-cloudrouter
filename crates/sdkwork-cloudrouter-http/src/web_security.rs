@@ -80,13 +80,134 @@ pub fn cloud_service_security_policy(environment: &WebEnvironment) -> SecurityPo
             .allowed_headers
             .push("x-sdkwork-account-group".to_owned());
     }
+    apply_cors_env_overrides(&mut security_policy.cors, environment, &|key| {
+        std::env::var(key).ok()
+    });
     security_policy
+}
+
+/// Static-configuration floor for the complete CORS contract.
+///
+/// The deployment profile (not the console) is the origin-set authority, but it
+/// must be able to express the same complete policy shape the stored layer can:
+/// methods, request headers, exposed headers, preflight max-age, credentials and
+/// Private Network Access. Entries are **added** to the framework defaults, so a
+/// profile can extend the gate without restating the whole allow-list.
+///
+/// Environment keys:
+///
+/// - `SDKWORK_CORS_ALLOWED_METHODS` (comma separated)
+/// - `SDKWORK_CORS_ALLOWED_HEADERS` (comma separated, additive)
+/// - `SDKWORK_CORS_EXPOSE_HEADERS` (comma separated, additive)
+/// - `SDKWORK_CORS_MAX_AGE` (seconds, 0..=86400)
+/// - `SDKWORK_CORS_ALLOW_CREDENTIALS` (`true`/`false`)
+/// - `SDKWORK_CORS_ALLOW_PRIVATE_NETWORK` (`true`/`false`)
+pub(crate) fn apply_cors_env_overrides(
+    cors: &mut CorsPolicy,
+    environment: &WebEnvironment,
+    lookup: &dyn Fn(&str) -> Option<String>,
+) {
+    let production_like = matches!(environment, WebEnvironment::Prod);
+    if let Some(methods) = lookup("SDKWORK_CORS_ALLOWED_METHODS") {
+        for method in methods.split(',') {
+            let Ok(method) = method.trim().parse::<axum::http::Method>() else {
+                continue;
+            };
+            if !cors.allowed_methods.contains(&method) {
+                cors.allowed_methods.push(method);
+            }
+        }
+    }
+    for (key, target) in [
+        ("SDKWORK_CORS_ALLOWED_HEADERS", &mut cors.allowed_headers),
+        ("SDKWORK_CORS_EXPOSE_HEADERS", &mut cors.expose_headers),
+    ] {
+        if let Some(headers) = lookup(key) {
+            for header in headers.split(',') {
+                let header = header.trim();
+                if header.is_empty() {
+                    continue;
+                }
+                if header == "*" && production_like {
+                    // `WEB_FRAMEWORK_SPEC.md` §12: production keeps an explicit
+                    // request-header allowlist; drop the dev wildcard.
+                    continue;
+                }
+                if !target
+                    .iter()
+                    .any(|known| known.eq_ignore_ascii_case(header))
+                {
+                    target.push(header.to_owned());
+                }
+            }
+        }
+    }
+    if let Some(max_age) = lookup("SDKWORK_CORS_MAX_AGE") {
+        if let Ok(seconds) = max_age.trim().parse::<u64>() {
+            cors.max_age = Some(seconds.min(86_400));
+        }
+    }
+    if let Some(credentials) = lookup("SDKWORK_CORS_ALLOW_CREDENTIALS") {
+        if let Some(value) = parse_env_bool(credentials.as_str()) {
+            cors.allow_credentials = value;
+        }
+    }
+    if let Some(private_network) = lookup("SDKWORK_CORS_ALLOW_PRIVATE_NETWORK") {
+        if let Some(value) = parse_env_bool(private_network.as_str()) {
+            cors.allow_private_network = value;
+        }
+    }
+}
+
+fn parse_env_bool(value: &str) -> Option<bool> {
+    match value.trim().to_ascii_lowercase().as_str() {
+        "1" | "true" | "yes" | "on" => Some(true),
+        "0" | "false" | "no" | "off" => Some(false),
+        _ => None,
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::{cloud_service_security_policy, resolve_cloud_web_environment_from_process_env};
+    use sdkwork_web_core::CorsPolicy;
     use sdkwork_web_core::WebEnvironment;
+    use std::collections::HashMap;
+
+    #[test]
+    fn complete_cors_floor_is_configurable_from_the_profile() {
+        let mut cors = CorsPolicy::default();
+        let values = HashMap::from([
+            ("SDKWORK_CORS_ALLOWED_METHODS", "GET,POST,PATCH"),
+            ("SDKWORK_CORS_ALLOWED_HEADERS", "x-partner,Authorization"),
+            ("SDKWORK_CORS_EXPOSE_HEADERS", "x-trace-id"),
+            ("SDKWORK_CORS_MAX_AGE", "7200"),
+            ("SDKWORK_CORS_ALLOW_CREDENTIALS", "false"),
+            ("SDKWORK_CORS_ALLOW_PRIVATE_NETWORK", "true"),
+        ]);
+        let lookup = |key: &str| values.get(key).map(|value| (*value).to_owned());
+        super::apply_cors_env_overrides(&mut cors, &WebEnvironment::Prod, &lookup);
+
+        assert!(cors.allowed_methods.contains(&axum::http::Method::PATCH));
+        assert!(cors
+            .allowed_headers
+            .iter()
+            .any(|header| header.eq_ignore_ascii_case("x-partner")));
+        assert!(cors.expose_headers.contains(&"x-trace-id".to_owned()));
+        assert_eq!(Some(7200), cors.max_age);
+        assert!(!cors.allow_credentials);
+        assert!(cors.allow_private_network);
+    }
+
+    #[test]
+    fn production_profile_drops_the_wildcard_header_from_config() {
+        let mut cors = CorsPolicy::default();
+        let values = HashMap::from([("SDKWORK_CORS_ALLOWED_HEADERS", "*")]);
+        super::apply_cors_env_overrides(&mut cors, &WebEnvironment::Prod, &|key| {
+            values.get(key).map(|value| (*value).to_owned())
+        });
+        assert!(!cors.allowed_headers.iter().any(|header| header == "*"));
+    }
 
     #[test]
     fn dev_security_policy_allows_private_network_browser_origins() {

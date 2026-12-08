@@ -192,7 +192,10 @@ test("operations owns an independent CORS policy group", () => {
     false,
     "a system-read-only operator must not see the CORS group",
   );
-  const withAdminAccess = getFilteredAdminModuleMenu("operations", ["cloudrouter.admin.access"]);
+  // The CORS policy is owned by the settings application, whose backend API
+  // requires the platform administrator grant, so the menu gates on that same
+  // permission.
+  const withAdminAccess = getFilteredAdminModuleMenu("operations", ["iam:system:admin"]);
   assert.deepEqual(
     withAdminAccess.groups
       .find((group) => group.groupKey === "admin.menu.ops.cors")

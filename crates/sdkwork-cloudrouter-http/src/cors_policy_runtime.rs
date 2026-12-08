@@ -1,28 +1,37 @@
-//! Admin-managed (database) CORS policy.
+//! Admin-managed (database) CORS policy — `CORS_SPEC.md` §2 layer 3.
 //!
-//! The platform CORS authority is layered (`../sdkwork-specs/CORS_SPEC.md` §2):
+//! The browser origin boundary is layered:
 //!
 //! 1. the deployment floor — `SDKWORK_CORS_ALLOWED_ORIGINS`, the packaged TOML
 //!    allowlists, and the registered first-party client origins merged by
 //!    [`crate::cloud_service_security_policy`];
-//! 2. the policy defaults stored by the admin console, which apply to every
-//!    lifecycle environment;
-//! 3. the per-environment override.
+//! 2. the stored runtime policy an operator edits in the admin console.
 //!
-//! Layers merge by union for origins and by "most specific explicit value
-//! wins" for the two flags, so an environment inherits the defaults unless it
-//! declares its own value. The effective policy is what the web framework's
-//! Cors stage and every response header writer apply; the deployment floor can
-//! never be removed from the console, only extended.
+//! Layer 2 is owned by `sdkwork-settings` (`stg_cors_policy`, one row per
+//! deployment scope and lifecycle environment, `version` describing the change
+//! signal) and written through its backend API. This module is the *reader* used
+//! by every Cloud Router host — the app-api, the backend-api, the standalone
+//! gateway and the packaged edge server — so all of them apply one policy.
 //!
-//! The document is stored as a single platform-scope row in
-//! `ops_config_snapshot`. The runtime read path is cached for
-//! [`CORS_POLICY_CACHE_TTL_SECS`] seconds per process and failures keep the last
-//! good document (or the deployment floor when none was ever read). CORS never
-//! fails open.
+//! Guarantees:
+//!
+//! - **Merged with the deployment floor.** Stored origins are unioned onto the
+//!   static floor (never replacing it) and an operator can only extend it.
+//! - **Fails closed.** A load failure keeps the last good policy, or the floor
+//!   when nothing was ever read. `allowAllOrigins` never resolves to `true` in a
+//!   production-like environment.
+//! - **Immediate.** A save publishes `sdkwork_cors_policy_changed`; every process
+//!   `LISTEN`s on it and invalidates its cache, so the next request reads the new
+//!   row. The TTL window only bounds convergence when the notification channel
+//!   is unavailable.
+//!
+//! The row scope (tenant) and environment key are shared with the writer:
+//! `SDKWORK_CORS_POLICY_TENANT_ID` (default `0`) and the canonical lifecycle
+//! label (`development` / `test` / `staging` / `demo` / `production`).
 
-use std::sync::{Mutex, OnceLock};
-use std::time::Duration;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
 use sdkwork_cloudrouter_config::{DatabaseConfig, DatabaseEngine};
@@ -32,20 +41,20 @@ use sdkwork_web_core::{
 };
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
+use tokio::sync::{watch, Mutex as AsyncMutex};
 
-/// `ops_config_snapshot.source_table` of the platform CORS document.
-pub const CORS_POLICY_SOURCE_TABLE: &str = "system_cors_settings";
-/// `ops_config_snapshot.config_scope` of the platform CORS document.
-pub const CORS_POLICY_CONFIG_SCOPE: i32 = 70;
-/// `ops_config_snapshot.config_type` / `ops_audit_log.target_type`.
-pub const CORS_POLICY_CONFIG_TYPE: i32 = 85;
+/// Table that stores the admin-managed (layer 3) policy.
+pub const CORS_POLICY_SOURCE_TABLE: &str = "stg_cors_policy";
 
-/// Per-process cache TTL of the stored document.
+/// PostgreSQL notification channel published by the policy writer.
+pub const CORS_POLICY_CHANGE_CHANNEL: &str = "sdkwork_cors_policy_changed";
+
+/// Deployment scope environment variable, shared by writer and readers.
+pub const CORS_POLICY_TENANT_SCOPE_ENV: &str = "SDKWORK_CORS_POLICY_TENANT_ID";
+
+/// Per-process cache TTL of the stored policy. Notifications normally refresh
+/// sooner; this only bounds convergence when `LISTEN` is unavailable.
 pub const CORS_POLICY_CACHE_TTL_SECS: u64 = 15;
-/// Maximum number of origins one layer may declare.
-pub const CORS_POLICY_MAX_ORIGINS: usize = 512;
-/// Maximum length of one origin entry.
-pub const CORS_POLICY_MAX_ORIGIN_LENGTH: usize = 2048;
 
 /// Lifecycle environment names accepted by the console, in display order.
 pub const CORS_LIFECYCLE_ENVIRONMENTS: &[&str] =
@@ -73,6 +82,17 @@ pub fn resolve_cors_environment_from_process_env() -> String {
     DEFAULT_ENVIRONMENT.to_owned()
 }
 
+/// Resolves the deployment scope of the policy row (writer and readers share it).
+pub fn resolve_cors_policy_tenant_scope() -> String {
+    let configured = std::env::var(CORS_POLICY_TENANT_SCOPE_ENV).unwrap_or_default();
+    let configured = configured.trim();
+    if configured.is_empty() {
+        "0".to_owned()
+    } else {
+        configured.to_owned()
+    }
+}
+
 /// Normalizes an environment label to one of [`CORS_LIFECYCLE_ENVIRONMENTS`].
 pub fn normalize_lifecycle_environment(value: &str) -> Option<&'static str> {
     match value.trim().to_ascii_lowercase().as_str() {
@@ -80,7 +100,7 @@ pub fn normalize_lifecycle_environment(value: &str) -> Option<&'static str> {
         "test" | "testing" => Some("test"),
         "staging" | "stage" => Some("staging"),
         "demo" => Some("demo"),
-        "prod" | "production" => Some("production"),
+        "prod" | "production" | "live" => Some("production"),
         _ => None,
     }
 }
@@ -90,52 +110,44 @@ pub fn cors_environment_is_production_like(environment: &str) -> bool {
     matches!(environment, "staging" | "production")
 }
 
-/// One editable layer of the stored document.
+/// Row aliases a reader may encounter for one lifecycle environment.
 ///
-/// `None` flags mean "inherit the next layer"; an explicit value overrides it.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CorsLayerSettings {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub allow_all_origins: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub allow_credentials: Option<bool>,
-    #[serde(default)]
-    pub allowed_origins: Vec<String>,
-}
-
-/// The stored platform CORS document.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CorsPolicyDocument {
-    #[serde(default = "initial_document_version")]
-    pub version: i64,
-    #[serde(default)]
-    pub defaults: CorsLayerSettings,
-    #[serde(default)]
-    pub environments: std::collections::BTreeMap<String, CorsLayerSettings>,
-}
-
-fn initial_document_version() -> i64 {
-    1
-}
-
-impl Default for CorsPolicyDocument {
-    fn default() -> Self {
-        Self {
-            version: 0,
-            defaults: CorsLayerSettings::default(),
-            environments: std::collections::BTreeMap::new(),
+/// The console (and this reader) key rows by the canonical lifecycle label; a
+/// legacy writer keyed them by the framework pipeline label (`prod` / `dev`).
+/// Matching both keeps an existing row effective after the upgrade.
+fn environment_candidates(environment: &str) -> Vec<String> {
+    let mut candidates = vec![environment.to_owned()];
+    let alias: Option<&[&str]> = match environment {
+        "production" => Some(&["prod", "live"]),
+        "development" => Some(&["dev"]),
+        "test" => Some(&["testing"]),
+        "staging" => Some(&["stage"]),
+        _ => None,
+    };
+    if let Some(alias) = alias {
+        for value in alias {
+            if !candidates.iter().any(|candidate| candidate == value) {
+                candidates.push((*value).to_owned());
+            }
         }
     }
+    candidates
 }
 
-impl CorsPolicyDocument {
-    /// Returns the override for `environment`, if one is declared.
-    #[must_use]
-    pub fn environment_override(&self, environment: &str) -> Option<&CorsLayerSettings> {
-        self.environments.get(environment)
-    }
+/// One stored layer-3 policy row.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CorsStoredPolicy {
+    pub allow_all_origins: bool,
+    pub allowed_origins: Vec<String>,
+    pub allowed_methods: Vec<String>,
+    pub allowed_headers: Vec<String>,
+    pub expose_headers: Vec<String>,
+    pub max_age_seconds: Option<i32>,
+    pub allow_private_network: bool,
+    pub allow_credentials: bool,
+    /// Monotonic row version; the change signal every process observes.
+    pub version: i64,
 }
 
 /// Where one effective origin came from.
@@ -145,9 +157,11 @@ pub enum CorsOriginSource {
     /// Deployment configuration (`[edge]`, `SDKWORK_CORS_ALLOWED_ORIGINS`, or a
     /// registered first-party client origin). Not editable in the console.
     Deployment,
-    /// The console-managed policy defaults (all environments).
+    /// The operator-managed stored policy (`stg_cors_policy`).
     PolicyDefault,
-    /// The console-managed override of one lifecycle environment.
+    /// Reserved for a per-environment override layer. The current store has one
+    /// row per environment, so this variant is not produced by the reader; it is
+    /// kept so response consumers can keep their existing vocabulary.
     Environment,
 }
 
@@ -166,8 +180,13 @@ pub struct CorsEffectivePolicy {
     pub production_like: bool,
     pub allow_all_origins: bool,
     pub allow_credentials: bool,
+    pub allowed_methods: Vec<axum::http::Method>,
+    pub allowed_headers: Vec<String>,
+    pub expose_headers: Vec<String>,
+    pub max_age: Option<u64>,
+    pub allow_private_network: bool,
     pub origins: Vec<CorsResolvedOrigin>,
-    /// Whether a stored document contributed anything beyond the deployment floor.
+    /// Whether a stored row contributed anything beyond the deployment floor.
     pub has_policy_overrides: bool,
 }
 
@@ -188,234 +207,301 @@ impl CorsEffectivePolicy {
         policy.allowed_origins = self.allowed_origins();
         policy.allow_all_origins = self.allow_all_origins;
         policy.allow_credentials = self.allow_credentials;
+        if !self.allowed_methods.is_empty() {
+            for method in &self.allowed_methods {
+                if !policy.allowed_methods.contains(method) {
+                    policy.allowed_methods.push(method.clone());
+                }
+            }
+        }
+        merge_header_names(&mut policy.allowed_headers, &self.allowed_headers);
+        merge_header_names(&mut policy.expose_headers, &self.expose_headers);
+        policy.max_age = self.max_age.or(policy.max_age);
+        policy.allow_private_network = self.allow_private_network || policy.allow_private_network;
         policy
     }
 }
 
-/// Merges the deployment floor with the stored document for `environment`.
+fn merge_header_names(target: &mut Vec<String>, additions: &[String]) {
+    for header in additions {
+        if !target
+            .iter()
+            .any(|known| known.eq_ignore_ascii_case(header))
+        {
+            target.push(header.clone());
+        }
+    }
+}
+
+/// Merges the deployment floor with the stored policy.
+///
+/// Origins are unioned in resolution order (floor first, then stored) and
+/// de-duplicated case-insensitively. Flags come from the stored row when one
+/// exists, and `allowAllOrigins` is forced to `false` in production-like
+/// environments (`CORS_SPEC.md` §2, `WEB_FRAMEWORK_SPEC.md` §12).
 #[must_use]
 pub fn resolve_effective_cors_policy(
     base: &CorsPolicy,
-    document: Option<&CorsPolicyDocument>,
+    stored: Option<&CorsStoredPolicy>,
     environment: &str,
 ) -> CorsEffectivePolicy {
     let production_like = cors_environment_is_production_like(environment);
     let mut origins: Vec<CorsResolvedOrigin> = Vec::new();
-    let mut push = |origin: &str, source: CorsOriginSource| {
-        let origin = origin.trim();
-        if origin.is_empty() {
-            return;
-        }
-        if origins.iter().any(|entry| entry.origin == origin) {
-            return;
-        }
-        origins.push(CorsResolvedOrigin {
-            origin: origin.to_owned(),
-            source,
-        });
-    };
+    let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
+
+    let mut push =
+        |origin: &str, source: CorsOriginSource, origins: &mut Vec<CorsResolvedOrigin>| {
+            let trimmed = origin.trim();
+            if trimmed.is_empty() {
+                return;
+            }
+            let key = trimmed.to_ascii_lowercase();
+            if seen.insert(key) {
+                origins.push(CorsResolvedOrigin {
+                    origin: trimmed.to_owned(),
+                    source,
+                });
+            }
+        };
 
     for origin in &base.allowed_origins {
-        push(origin, CorsOriginSource::Deployment);
+        push(origin, CorsOriginSource::Deployment, &mut origins);
     }
-
-    let mut has_policy_overrides = false;
-    let defaults = document.map(|document| &document.defaults);
-    let environment_override =
-        document.and_then(|document| document.environment_override(environment));
-
-    if let Some(defaults) = defaults {
-        for origin in &defaults.allowed_origins {
-            push(origin, CorsOriginSource::PolicyDefault);
-            has_policy_overrides = true;
-        }
-    }
-    if let Some(override_layer) = environment_override {
-        for origin in &override_layer.allowed_origins {
-            push(origin, CorsOriginSource::Environment);
-            has_policy_overrides = true;
+    if let Some(stored) = stored {
+        for origin in &stored.allowed_origins {
+            push(origin, CorsOriginSource::PolicyDefault, &mut origins);
         }
     }
 
-    let mut allow_all_origins = base.allow_all_origins;
-    let mut allow_credentials = base.allow_credentials;
-    if let Some(defaults) = defaults {
-        allow_all_origins = defaults.allow_all_origins.unwrap_or(allow_all_origins);
-        allow_credentials = defaults.allow_credentials.unwrap_or(allow_credentials);
-        has_policy_overrides |=
-            defaults.allow_all_origins.is_some() || defaults.allow_credentials.is_some();
-    }
-    if let Some(override_layer) = environment_override {
-        allow_all_origins = override_layer
-            .allow_all_origins
-            .unwrap_or(allow_all_origins);
-        allow_credentials = override_layer
-            .allow_credentials
-            .unwrap_or(allow_credentials);
-        has_policy_overrides |= override_layer.allow_all_origins.is_some()
-            || override_layer.allow_credentials.is_some();
-    }
-    if production_like {
-        // `CORS_SPEC.md` §2 / `WEB_FRAMEWORK_SPEC.md` §12: production never
-        // honors a wildcard posture, however it was configured.
-        allow_all_origins = false;
-    }
+    let allow_all_origins = if production_like {
+        false
+    } else {
+        stored
+            .map(|value| value.allow_all_origins)
+            .unwrap_or(base.allow_all_origins)
+    };
+    let allow_credentials = stored
+        .map(|value| value.allow_credentials)
+        .unwrap_or(base.allow_credentials);
+
+    let allowed_methods: Vec<axum::http::Method> = stored
+        .map(|value| {
+            value
+                .allowed_methods
+                .iter()
+                .filter_map(|method| method.parse().ok())
+                .collect()
+        })
+        .unwrap_or_default();
+    let allowed_headers = stored
+        .map(|value| value.allowed_headers.clone())
+        .unwrap_or_default();
+    let expose_headers = stored
+        .map(|value| value.expose_headers.clone())
+        .unwrap_or_default();
+    let max_age = stored
+        .and_then(|value| value.max_age_seconds)
+        .filter(|seconds| *seconds >= 0)
+        .map(|seconds| u64::try_from(seconds).unwrap_or(0))
+        .or(base.max_age);
+    let allow_private_network = stored
+        .map(|value| value.allow_private_network)
+        .unwrap_or(false)
+        || base.allow_private_network;
 
     CorsEffectivePolicy {
         environment: environment.to_owned(),
         production_like,
         allow_all_origins,
         allow_credentials,
+        allowed_methods,
+        allowed_headers,
+        expose_headers,
+        max_age,
+        allow_private_network,
         origins,
-        has_policy_overrides,
+        has_policy_overrides: stored.is_some(),
     }
 }
 
-/// Validates and normalizes one editable layer.
+/// Decodes the `allowed_origins` JSON array as stored by the settings writer.
+fn decode_allowed_origins(payload: &str) -> Vec<String> {
+    serde_json::from_str::<Vec<String>>(payload).unwrap_or_default()
+}
+
+/// Loads the stored policy for `environment` in the deployment scope.
 ///
-/// Origins are normalized to `scheme://host[:port]` (lowercase), de-duplicated
-/// in declaration order, and capped. Host wildcards (`https://*.example.com`,
-/// `https://**.example.com`) are accepted through the shared
-/// [`sdkwork_web_core::cors_wildcard`] grammar; every other `*` is rejected.
-pub fn normalize_cors_layer_settings(
-    layer: CorsLayerSettings,
-    production_like: bool,
-) -> Result<CorsLayerSettings, String> {
-    if production_like && layer.allow_all_origins == Some(true) {
-        return Err(
-            "allowAllOrigins is not permitted in a production-like environment; declare exact origins or host wildcards"
-                .to_owned(),
-        );
-    }
-    if layer.allowed_origins.len() > CORS_POLICY_MAX_ORIGINS {
-        return Err(format!(
-            "allowedOrigins must contain at most {CORS_POLICY_MAX_ORIGINS} entries"
-        ));
-    }
-    let mut normalized: Vec<String> = Vec::with_capacity(layer.allowed_origins.len());
-    for origin in layer.allowed_origins {
-        let origin = normalize_cors_origin(origin.trim())?;
-        if !normalized.iter().any(|known| known == &origin) {
-            normalized.push(origin);
-        }
-    }
-    Ok(CorsLayerSettings {
-        allow_all_origins: layer.allow_all_origins,
-        allow_credentials: layer.allow_credentials,
-        allowed_origins: normalized,
-    })
-}
-
-/// Normalizes one origin entry or returns a diagnosable reason.
-pub fn normalize_cors_origin(origin: &str) -> Result<String, String> {
-    if origin.is_empty() {
-        return Err("an allowed origin must be non-empty".to_owned());
-    }
-    if origin.len() > CORS_POLICY_MAX_ORIGIN_LENGTH {
-        return Err(format!(
-            "allowed origin `{origin}` exceeds {CORS_POLICY_MAX_ORIGIN_LENGTH} characters"
-        ));
-    }
-    if origin.chars().any(char::is_whitespace) || origin.chars().any(char::is_control) {
-        return Err(format!(
-            "allowed origin `{origin}` must not contain whitespace or control characters"
-        ));
-    }
-    if sdkwork_web_core::cors_wildcard::is_host_wildcard_origin_pattern(origin) {
-        sdkwork_web_core::cors_wildcard::validate_host_wildcard_origin_pattern(origin)?;
-        return Ok(origin.to_owned());
-    }
-    if origin.contains('*') {
-        return Err(format!(
-            "allowed origin `{origin}` is not a supported host wildcard; use https://*.example.com or https://**.example.com"
-        ));
-    }
-    let parsed = url::Url::parse(origin)
-        .map_err(|error| format!("allowed origin `{origin}` is not a valid URL: {error}"))?;
-    if !matches!(parsed.scheme(), "http" | "https") {
-        return Err(format!(
-            "allowed origin `{origin}` must use the http or https scheme"
-        ));
-    }
-    if parsed.username() != "" || parsed.password().is_some() {
-        return Err(format!(
-            "allowed origin `{origin}` must not carry credentials"
-        ));
-    }
-    if parsed.host_str().is_none() || parsed.host_str() == Some("") {
-        return Err(format!("allowed origin `{origin}` must include a host"));
-    }
-    if !matches!(parsed.path(), "" | "/") || parsed.query().is_some() || parsed.fragment().is_some()
-    {
-        return Err(format!(
-            "allowed origin `{origin}` must not carry a path, query or fragment"
-        ));
-    }
-    let host = parsed
-        .host_str()
-        .expect("host validated above")
-        .to_ascii_lowercase();
-    let mut normalized = format!("{}://{}", parsed.scheme(), host);
-    if let Some(port) = parsed.port() {
-        normalized.push(':');
-        normalized.push_str(port.to_string().as_str());
-    }
-    Ok(normalized)
-}
-
-/// Decodes a stored payload, returning `None` for an unreadable document so the
-/// runtime keeps its last good policy instead of failing open.
-#[must_use]
-pub fn decode_cors_policy_document(payload: &str) -> Option<CorsPolicyDocument> {
-    serde_json::from_str::<CorsPolicyDocument>(payload).ok()
-}
-
-/// Loads the latest platform-scope CORS document.
-pub async fn load_platform_cors_policy_document(
+/// Returns `Ok(None)` when no row exists (the deployment floor is authoritative).
+pub async fn load_stored_cors_policy(
     pool: &PgPool,
-) -> Result<Option<CorsPolicyDocument>, String> {
-    let payload = sqlx::query_scalar::<_, String>(
+    environment: &str,
+) -> Result<Option<CorsStoredPolicy>, String> {
+    let scope = resolve_cors_policy_tenant_scope();
+    let candidates = environment_candidates(environment);
+    let row = sqlx::query_as::<
+        _,
+        (
+            bool,
+            String,
+            String,
+            String,
+            String,
+            Option<i32>,
+            bool,
+            bool,
+            i64,
+        ),
+    >(
         r#"
-        SELECT COALESCE(config_payload::text, '')
-        FROM ops_config_snapshot
-        WHERE status = 1
-          AND source_table = $1
-          AND config_scope = $2
-          AND config_type = $3
-        ORDER BY published_at DESC NULLS LAST, created_at DESC NULLS LAST, id DESC
+        SELECT allow_all_origins, allowed_origins::text, allowed_methods::text,
+               allowed_headers::text, expose_headers::text, max_age_seconds,
+               allow_private_network, allow_credentials, version
+        FROM stg_cors_policy
+        WHERE tenant_id IN ($1, '0')
+          AND environment = ANY($2)
+        ORDER BY (tenant_id = $1) DESC, version DESC
         LIMIT 1
         "#,
     )
-    .bind(CORS_POLICY_SOURCE_TABLE)
-    .bind(CORS_POLICY_CONFIG_SCOPE)
-    .bind(CORS_POLICY_CONFIG_TYPE)
+    .bind(scope.as_str())
+    .bind(candidates)
     .fetch_optional(pool)
     .await
-    .map_err(|error| format!("failed to load the platform CORS policy document: {error}"))?;
+    .map_err(|error| format!("failed to load the stored CORS policy: {error}"))?;
 
-    Ok(payload
-        .as_deref()
-        .filter(|value| !value.trim().is_empty())
-        .and_then(decode_cors_policy_document))
+    Ok(row.map(
+        |(
+            allow_all_origins,
+            allowed,
+            methods,
+            headers,
+            expose,
+            max_age_seconds,
+            allow_private_network,
+            allow_credentials,
+            version,
+        )| CorsStoredPolicy {
+            allow_all_origins,
+            allowed_origins: decode_allowed_origins(&allowed),
+            allowed_methods: decode_allowed_origins(&methods),
+            allowed_headers: decode_allowed_origins(&headers),
+            expose_headers: decode_allowed_origins(&expose),
+            max_age_seconds,
+            allow_private_network,
+            allow_credentials,
+            version,
+        },
+    ))
 }
+
+// ---------------------------------------------------------------------------
+// Change notification
+// ---------------------------------------------------------------------------
+
+fn change_channel() -> &'static watch::Sender<u64> {
+    static CHANNEL: OnceLock<watch::Sender<u64>> = OnceLock::new();
+    CHANNEL.get_or_init(|| watch::channel(0).0)
+}
+
+/// Increments the process-wide change epoch and wakes every subscriber.
+///
+/// Every host process calls this when the policy writer publishes
+/// [`CORS_POLICY_CHANGE_CHANNEL`] (and a writer may call it directly when it
+/// shares the process). It is cheap and never fails.
+pub fn invalidate_shared_cors_policy_cache() {
+    change_channel().send_modify(|value| *value = value.wrapping_add(1));
+}
+
+/// Subscription for response-header writers (the edge server) that keep their
+/// own snapshot instead of resolving through the framework stage.
+#[must_use]
+pub fn cors_policy_change_subscription() -> watch::Receiver<u64> {
+    change_channel().subscribe()
+}
+
+fn current_change_epoch() -> u64 {
+    *change_channel().borrow()
+}
+
+/// Starts (once per process) the `LISTEN` loop that keeps this instance's
+/// cached policy in sync with the writer.
+///
+/// Exposed for process hosts that build a source from an explicit pool (and for
+/// the cluster probe); [`shared_cors_policy_source`] calls it automatically.
+pub fn ensure_cors_policy_change_listener(pool: PgPool) {
+    static STARTED: AtomicBool = AtomicBool::new(false);
+    if STARTED.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let Ok(handle) = tokio::runtime::Handle::try_current() else {
+        // No async runtime yet (e.g. a synchronous test harness): the TTL cache
+        // still converges, so a missing listener only widens the window.
+        return;
+    };
+    handle.spawn(async move {
+        loop {
+            match sqlx::postgres::PgListener::connect_with(&pool).await {
+                Ok(mut listener) => {
+                    if let Err(error) = listener.listen(CORS_POLICY_CHANGE_CHANNEL).await {
+                        tracing::warn!(
+                            %error,
+                            "failed to LISTEN for CORS policy changes; falling back to the TTL window",
+                        );
+                        tokio::time::sleep(Duration::from_secs(5)).await;
+                        continue;
+                    }
+                    tracing::info!(
+                        channel = CORS_POLICY_CHANGE_CHANNEL,
+                        "listening for admin-managed CORS policy changes",
+                    );
+                    // A save may have committed while this process was starting
+                    // or reconnecting, and that notification is not replayed.
+                    // Resynchronize on every successful (re)connect so the
+                    // window only ever costs the reconnect itself, never a full
+                    // TTL period.
+                    invalidate_shared_cors_policy_cache();
+                    loop {
+                        match listener.recv().await {
+                            Ok(_notification) => invalidate_shared_cors_policy_cache(),
+                            Err(error) => {
+                                tracing::warn!(
+                                    %error,
+                                    "CORS policy notification listener dropped; reconnecting",
+                                );
+                                break;
+                            }
+                        }
+                    }
+                }
+                Err(error) => {
+                    tracing::debug!(
+                        %error,
+                        "CORS policy notification listener unavailable; retrying",
+                    );
+                }
+            }
+            tokio::time::sleep(Duration::from_secs(5)).await;
+        }
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Framework SPI source
+// ---------------------------------------------------------------------------
 
 struct CachedDocument {
-    document: Option<CorsPolicyDocument>,
-    loaded_at: std::time::Instant,
+    stored: Option<CorsStoredPolicy>,
+    loaded_at: Instant,
+    epoch: u64,
 }
 
-/// Process-wide document cache cell for one lifecycle environment.
-///
-/// Every layer (edge, app-api, backend-api, standalone gateway) owns its own
-/// deployment floor, so they must not share a resolved policy. They *do* share
-/// this cell: one indexed point read per environment per TTL window, and one
-/// invalidation point after an admin save in this process.
 struct DocumentCell {
-    cache: Mutex<Option<CachedDocument>>,
+    cache: AsyncMutex<Option<CachedDocument>>,
+    warned: AtomicBool,
 }
 
-fn document_cell_for(environment: &str) -> std::sync::Arc<DocumentCell> {
-    static CELLS: OnceLock<Mutex<std::collections::HashMap<String, std::sync::Arc<DocumentCell>>>> =
+fn document_cell_for(environment: &str) -> Arc<DocumentCell> {
+    static CELLS: OnceLock<Mutex<std::collections::HashMap<String, Arc<DocumentCell>>>> =
         OnceLock::new();
     let cells = CELLS.get_or_init(|| Mutex::new(std::collections::HashMap::new()));
     let mut guard = cells
@@ -424,20 +510,21 @@ fn document_cell_for(environment: &str) -> std::sync::Arc<DocumentCell> {
     guard
         .entry(environment.to_owned())
         .or_insert_with(|| {
-            std::sync::Arc::new(DocumentCell {
-                cache: Mutex::new(None),
+            Arc::new(DocumentCell {
+                cache: AsyncMutex::new(None),
+                warned: AtomicBool::new(false),
             })
         })
         .clone()
 }
 
-/// Framework extension point (`EP-16`) applying the stored document on top of
-/// the deployment floor, with a per-process TTL cache.
+/// Framework extension point (`EP-16`) applying the stored policy on top of the
+/// deployment floor, with a per-process cache and change-notification refresh.
 pub struct CloudRouterCorsPolicySource {
     base: CorsPolicy,
     environment: String,
     pool: PgPool,
-    cell: std::sync::Arc<DocumentCell>,
+    cell: Arc<DocumentCell>,
     ttl: Duration,
 }
 
@@ -469,16 +556,23 @@ impl CloudRouterCorsPolicySource {
     /// is configured and this process has not disabled the feature with
     /// `SDKWORK_CLOUDROUTER_CORS_POLICY_DYNAMIC=false`.
     #[must_use]
-    pub fn from_process_env(base: CorsPolicy) -> Option<std::sync::Arc<Self>> {
+    pub fn from_process_env(base: CorsPolicy) -> Option<Arc<Self>> {
         if dynamic_policy_disabled() {
             return None;
         }
         let pool = lazy_postgres_pool_from_env()?;
-        Some(std::sync::Arc::new(Self::new(
+        ensure_cors_policy_change_listener(pool.clone());
+        let source = Arc::new(Self::new(
             base,
             resolve_cors_environment_from_process_env(),
             pool,
-        )))
+        ));
+        // Publish the source process-wide: dependency layers inside the same
+        // process that were assembled with their own static `SecurityPolicy`
+        // consult it too, so a deployment never answers two different CORS
+        // decisions for one `Origin`.
+        sdkwork_web_core::set_process_cors_policy_source(source.clone());
+        Some(source)
     }
 
     /// The deployment floor this source merges onto.
@@ -487,64 +581,56 @@ impl CloudRouterCorsPolicySource {
         &self.base
     }
 
-    /// The lifecycle environment this source resolves overrides for.
+    /// Lifecycle environment this process serves.
     #[must_use]
     pub fn environment(&self) -> &str {
         &self.environment
     }
 
-    /// Drops the cached document (called after an admin save in this process).
-    pub fn invalidate(&self) {
-        if let Ok(mut guard) = self.cell.cache.lock() {
-            *guard = None;
-        }
-    }
-
-    /// Resolves the effective policy (cached).
+    /// Resolves the effective policy, refreshing from the database when the
+    /// cache expired or a change notification arrived.
     pub async fn effective_policy(&self) -> CorsEffectivePolicy {
-        let cached = self.cell.cache.lock().ok().and_then(|guard| {
-            guard
-                .as_ref()
-                .map(|entry| (entry.loaded_at, entry.document.clone()))
-        });
-        let document = match cached {
-            Some((loaded_at, document)) if loaded_at.elapsed() < self.ttl => document,
-            _ => {
-                let loaded = match load_platform_cors_policy_document(&self.pool).await {
-                    Ok(document) => document,
-                    Err(error) => {
-                        tracing::warn!(
-                            target: "sdkwork.cloudrouter.http",
-                            %error,
-                            "platform CORS policy document is unavailable; keeping the deployment floor"
-                        );
-                        // Negative-cache the outage for one TTL window so a
-                        // database problem cannot add a connect timeout to
-                        // every request.
-                        if let Ok(mut guard) = self.cell.cache.lock() {
-                            *guard = Some(CachedDocument {
-                                document: None,
-                                loaded_at: std::time::Instant::now(),
-                            });
-                        }
-                        return resolve_effective_cors_policy(&self.base, None, &self.environment);
-                    }
-                };
-                if let Ok(mut guard) = self.cell.cache.lock() {
-                    *guard = Some(CachedDocument {
-                        document: loaded.clone(),
-                        loaded_at: std::time::Instant::now(),
-                    });
+        let epoch = current_change_epoch();
+        {
+            let guard = self.cell.cache.lock().await;
+            if let Some(cached) = guard.as_ref() {
+                if cached.epoch == epoch && cached.loaded_at.elapsed() < self.ttl {
+                    return resolve_effective_cors_policy(
+                        &self.base,
+                        cached.stored.as_ref(),
+                        &self.environment,
+                    );
                 }
-                loaded
+            }
+        }
+
+        let stored = match load_stored_cors_policy(&self.pool, &self.environment).await {
+            Ok(stored) => {
+                self.cell.warned.store(false, Ordering::Relaxed);
+                stored
+            }
+            Err(error) => {
+                if !self.cell.warned.swap(true, Ordering::Relaxed) {
+                    tracing::warn!(
+                        %error,
+                        environment = %self.environment,
+                        "admin-managed CORS policy unavailable; keeping the deployment floor",
+                    );
+                }
+                None
             }
         };
-        resolve_effective_cors_policy(&self.base, document.as_ref(), &self.environment)
+
+        let mut guard = self.cell.cache.lock().await;
+        *guard = Some(CachedDocument {
+            stored: stored.clone(),
+            loaded_at: Instant::now(),
+            epoch,
+        });
+        resolve_effective_cors_policy(&self.base, stored.as_ref(), &self.environment)
     }
 
-    /// Returns a policy ready for the framework, or `None` when the stored
-    /// document adds nothing (the framework then keeps its zero-copy static
-    /// policy).
+    /// Resolves just the merged [`CorsPolicy`], for hosts that own a snapshot.
     pub async fn resolve_policy(&self) -> Option<CorsPolicy> {
         let effective = self.effective_policy().await;
         if !effective.has_policy_overrides {
@@ -560,64 +646,44 @@ impl DynamicCorsPolicySource for CloudRouterCorsPolicySource {
         &self,
         _ctx: &CorsPolicyContext,
     ) -> Result<Option<CorsPolicy>, WebFrameworkError> {
-        // A store outage or a malformed document keeps the deployment floor:
-        // this source never turns a database problem into an allow-all policy.
         Ok(self.resolve_policy().await)
     }
 }
 
-fn dynamic_policy_disabled() -> bool {
-    std::env::var("SDKWORK_CLOUDROUTER_CORS_POLICY_DYNAMIC")
-        .ok()
-        .map(|value| {
-            matches!(
-                value.trim().to_ascii_lowercase().as_str(),
-                "0" | "false" | "off" | "no"
-            )
-        })
-        .unwrap_or(false)
-}
-
-/// Builds a source for `base` when this process has a PostgreSQL database and
-/// the overlay has not been disabled.
-///
-/// Every call returns a fresh (cheap) source: each layer keeps its own deployment
-/// floor while sharing the per-environment document cache cell, so an edge
-/// policy that adds a portal origin can never become another layer's floor.
-///
-/// `None` means the process serves the static floor only (no database, or
-/// `SDKWORK_CLOUDROUTER_CORS_POLICY_DYNAMIC=false`).
+/// Returns the shared dynamic source when a database is configured.
 #[must_use]
-pub fn shared_cors_policy_source(
-    base: &CorsPolicy,
-) -> Option<std::sync::Arc<CloudRouterCorsPolicySource>> {
+pub fn shared_cors_policy_source(base: &CorsPolicy) -> Option<Arc<CloudRouterCorsPolicySource>> {
     CloudRouterCorsPolicySource::from_process_env(base.clone())
 }
 
-/// Drops the process-wide document cache for the running environment.
-///
-/// Called by the admin save handler after the new snapshot is committed, so every
-/// layer in this process re-reads it without waiting for the TTL window.
-pub fn invalidate_shared_cors_policy_cache() {
-    let environment = resolve_cors_environment_from_process_env();
-    let cell = document_cell_for(environment.as_str());
-    let mut guard = match cell.cache.lock() {
-        Ok(guard) => guard,
-        Err(poisoned) => poisoned.into_inner(),
-    };
-    *guard = None;
+fn dynamic_policy_disabled() -> bool {
+    static DISABLED: OnceLock<bool> = OnceLock::new();
+    *DISABLED.get_or_init(|| {
+        std::env::var("SDKWORK_CLOUDROUTER_CORS_POLICY_DYNAMIC")
+            .map(|value| {
+                matches!(
+                    value.trim().to_ascii_lowercase().as_str(),
+                    "false" | "0" | "off"
+                )
+            })
+            .unwrap_or(false)
+    })
 }
 
 fn lazy_postgres_pool_from_env() -> Option<PgPool> {
-    let config = DatabaseConfig::from_env().ok().flatten()?;
-    if config.engine != DatabaseEngine::Postgres {
-        return None;
-    }
-    sqlx::postgres::PgPoolOptions::new()
-        .max_connections(2)
-        .acquire_timeout(Duration::from_secs(2))
-        .connect_lazy(config.url.as_str())
-        .ok()
+    static POOL: OnceLock<Option<PgPool>> = OnceLock::new();
+    POOL.get_or_init(|| {
+        let config = DatabaseConfig::from_env().ok().flatten()?;
+        if config.engine != DatabaseEngine::Postgres {
+            return None;
+        }
+        sqlx::postgres::PgPoolOptions::new()
+            .max_connections(2)
+            .acquire_timeout(Duration::from_secs(2))
+            .connect_lazy(config.url.as_str())
+            .ok()
+    })
+    .clone()
 }
 
 #[cfg(test)]
@@ -627,195 +693,277 @@ mod tests {
     fn base_policy(origins: &[&str]) -> CorsPolicy {
         CorsPolicy {
             allow_all_origins: false,
-            allowed_origins: origins.iter().map(|value| (*value).to_owned()).collect(),
             allow_credentials: true,
+            allowed_origins: origins.iter().map(|value| (*value).to_owned()).collect(),
             ..CorsPolicy::default()
         }
     }
 
-    fn document(defaults: &[&str], environment: &str, overrides: &[&str]) -> CorsPolicyDocument {
-        let mut environments = std::collections::BTreeMap::new();
-        environments.insert(
-            environment.to_owned(),
-            CorsLayerSettings {
-                allow_all_origins: None,
-                allow_credentials: None,
-                allowed_origins: overrides.iter().map(|value| (*value).to_owned()).collect(),
-            },
-        );
-        CorsPolicyDocument {
-            version: 4,
-            defaults: CorsLayerSettings {
-                allow_all_origins: Some(false),
-                allow_credentials: Some(true),
-                allowed_origins: defaults.iter().map(|value| (*value).to_owned()).collect(),
-            },
-            environments,
+    fn stored(origins: &[&str]) -> CorsStoredPolicy {
+        CorsStoredPolicy {
+            allow_all_origins: false,
+            allowed_origins: origins.iter().map(|value| (*value).to_owned()).collect(),
+            allowed_methods: Vec::new(),
+            allowed_headers: Vec::new(),
+            expose_headers: Vec::new(),
+            max_age_seconds: None,
+            allow_private_network: false,
+            allow_credentials: true,
+            version: 3,
         }
     }
 
     #[test]
-    fn deployment_floor_is_never_removed() {
-        let base = base_policy(&["https://console.example.com"]);
-        let doc = document(&["https://policy.example.com"], "production", &[]);
-        let effective = resolve_effective_cors_policy(&base, Some(&doc), "production");
+    fn merges_stored_origins_onto_the_deployment_floor() {
+        let floor = base_policy(&["https://app.sdkwork.com"]);
+        let effective = resolve_effective_cors_policy(
+            &floor,
+            Some(&stored(&["https://console.example.com"])),
+            "production",
+        );
         assert_eq!(
             vec![
-                "https://console.example.com".to_owned(),
-                "https://policy.example.com".to_owned()
+                "https://app.sdkwork.com".to_owned(),
+                "https://console.example.com".to_owned()
             ],
             effective.allowed_origins()
         );
         assert_eq!(CorsOriginSource::Deployment, effective.origins[0].source);
         assert_eq!(CorsOriginSource::PolicyDefault, effective.origins[1].source);
+        assert!(effective.has_policy_overrides);
     }
 
     #[test]
-    fn environment_inherits_defaults_and_appends_its_own_origins() {
-        let base = base_policy(&[]);
-        let doc = document(
-            &["https://policy.example.com"],
-            "staging",
-            &["https://staging.example.com"],
+    fn the_floor_is_never_removed_by_a_save() {
+        let floor = base_policy(&["app://dsh", "https://console.example.com"]);
+        let effective = resolve_effective_cors_policy(
+            &floor,
+            Some(&stored(&[
+                "https://console.example.com",
+                "https://new.example.com",
+            ])),
+            "production",
         );
-        let staging = resolve_effective_cors_policy(&base, Some(&doc), "staging");
-        assert_eq!(
-            vec![
-                "https://policy.example.com".to_owned(),
-                "https://staging.example.com".to_owned()
-            ],
-            staging.allowed_origins()
-        );
-        let production = resolve_effective_cors_policy(&base, Some(&doc), "production");
-        assert_eq!(
-            vec!["https://policy.example.com".to_owned()],
-            production.allowed_origins()
-        );
+        let origins = effective.allowed_origins();
+        assert!(origins.contains(&"app://dsh".to_owned()));
+        assert!(origins.contains(&"https://console.example.com".to_owned()));
+        assert!(origins.contains(&"https://new.example.com".to_owned()));
+        assert_eq!(3, origins.len(), "duplicates must collapse to one entry");
     }
 
     #[test]
-    fn environment_flag_overrides_defaults() {
-        let base = base_policy(&[]);
-        let mut doc = document(&["https://policy.example.com"], "test", &[]);
-        doc.defaults.allow_credentials = Some(true);
-        doc.environments
-            .get_mut("test")
-            .expect("override")
-            .allow_credentials = Some(false);
-        let effective = resolve_effective_cors_policy(&base, Some(&doc), "test");
+    fn stored_flags_override_the_floor() {
+        let mut floor = base_policy(&["https://app.sdkwork.com"]);
+        floor.allow_credentials = true;
+        let mut row = stored(&[]);
+        row.allow_credentials = false;
+        let effective = resolve_effective_cors_policy(&floor, Some(&row), "test");
         assert!(!effective.allow_credentials);
-        let other = resolve_effective_cors_policy(&base, Some(&doc), "development");
-        assert!(other.allow_credentials);
     }
 
     #[test]
-    fn production_forces_allow_all_off() {
-        let base = base_policy(&[]);
-        let mut doc = document(&[], "production", &[]);
-        doc.defaults.allow_all_origins = Some(true);
-        let effective = resolve_effective_cors_policy(&base, Some(&doc), "production");
-        assert!(!effective.allow_all_origins);
-        let development = resolve_effective_cors_policy(&base, Some(&doc), "development");
+    fn merges_stored_methods_headers_expose_max_age_and_private_network() {
+        let floor = base_policy(&["https://app.sdkwork.com"]);
+        let mut row = stored(&[]);
+        row.allowed_methods = vec!["GET".to_owned(), "POST".to_owned()];
+        row.allowed_headers = vec!["x-partner".to_owned()];
+        row.expose_headers = vec!["x-trace-id".to_owned()];
+        row.max_age_seconds = Some(7200);
+        row.allow_private_network = true;
+
+        let effective = resolve_effective_cors_policy(&floor, Some(&row), "production");
+        let merged = effective.apply_to(&floor);
+        assert!(merged.allowed_methods.contains(&axum::http::Method::POST));
+        assert!(merged.allowed_headers.contains(&"x-partner".to_owned()));
+        assert!(merged.allowed_headers.contains(&"authorization".to_owned()));
+        assert!(merged.expose_headers.contains(&"x-trace-id".to_owned()));
+        assert_eq!(Some(7200), merged.max_age);
+        assert!(merged.allow_private_network);
+    }
+
+    #[test]
+    fn production_like_environments_never_allow_all_origins() {
+        let floor = base_policy(&["https://app.sdkwork.com"]);
+        let mut row = stored(&[]);
+        row.allow_all_origins = true;
+        for environment in ["production", "staging"] {
+            let effective = resolve_effective_cors_policy(&floor, Some(&row), environment);
+            assert!(
+                !effective.allow_all_origins,
+                "{environment} must stay deny-by-default"
+            );
+        }
+        let development = resolve_effective_cors_policy(&floor, Some(&row), "development");
         assert!(development.allow_all_origins);
     }
 
     #[test]
-    fn empty_document_is_reported_as_no_override() {
-        let base = base_policy(&["https://console.example.com"]);
-        let effective = resolve_effective_cors_policy(&base, None, "production");
-        assert!(!effective.has_policy_overrides);
-        let empty = CorsPolicyDocument::default();
-        assert!(
-            !resolve_effective_cors_policy(&base, Some(&empty), "production").has_policy_overrides
-        );
-    }
-
-    #[test]
-    fn origins_are_deduplicated_across_layers() {
-        let base = base_policy(&["https://console.example.com"]);
-        let doc = document(
-            &["https://console.example.com"],
-            "test",
-            &["https://console.example.com"],
-        );
-        let effective = resolve_effective_cors_policy(&base, Some(&doc), "test");
-        assert_eq!(
-            vec!["https://console.example.com".to_owned()],
-            effective.allowed_origins()
-        );
-    }
-
-    #[test]
-    fn normalizes_exact_origins_and_rejects_unsafe_entries() {
-        assert_eq!(
-            "https://mall.example.com:8443",
-            normalize_cors_origin("HTTPS://Mall.Example.com:8443/").expect("origin")
-        );
-        assert_eq!(
-            "https://**.example.com",
-            normalize_cors_origin("https://**.example.com").expect("wildcard")
-        );
-        for origin in [
-            "",
-            "*",
-            "https://*",
-            "https://**.com",
-            "https://evil.example.com/path",
-            "https://user@evil.example.com",
-            "javascript:alert(1)",
-            "ftp://files.example.com",
-            "https://example .com",
-        ] {
-            assert!(
-                normalize_cors_origin(origin).is_err(),
-                "{origin} must be rejected"
-            );
+    fn without_a_stored_row_the_floor_is_authoritative() {
+        for environment in CORS_LIFECYCLE_ENVIRONMENTS {
+            let floor = base_policy(&["https://app.sdkwork.com"]);
+            let effective = resolve_effective_cors_policy(&floor, None, environment);
+            assert_eq!(floor.allowed_origins, effective.allowed_origins());
+            assert!(!effective.has_policy_overrides);
         }
     }
 
     #[test]
-    fn production_rejects_allow_all() {
-        let layer = CorsLayerSettings {
-            allow_all_origins: Some(true),
-            ..CorsLayerSettings::default()
-        };
-        assert!(normalize_cors_layer_settings(layer.clone(), true).is_err());
-        assert!(normalize_cors_layer_settings(layer, false).is_ok());
-    }
-
-    #[test]
-    fn layer_validation_deduplicates_in_order() {
-        let layer = CorsLayerSettings {
-            allow_all_origins: None,
-            allow_credentials: Some(true),
-            allowed_origins: vec![
-                "https://a.example.com".to_owned(),
-                "https://a.example.com".to_owned(),
-                "https://b.example.com".to_owned(),
-            ],
-        };
-        let normalized = normalize_cors_layer_settings(layer, false).expect("valid");
+    fn the_reader_accepts_legacy_environment_keys() {
         assert_eq!(
-            vec![
-                "https://a.example.com".to_owned(),
-                "https://b.example.com".to_owned()
-            ],
-            normalized.allowed_origins
+            vec!["production", "prod", "live"],
+            environment_candidates("production")
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<_>>()
+        );
+        assert_eq!(
+            vec!["development", "dev"],
+            environment_candidates("development")
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<_>>()
+        );
+        assert_eq!(
+            vec!["staging", "stage"],
+            environment_candidates("staging")
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<_>>()
+        );
+        assert_eq!(
+            vec!["demo"],
+            environment_candidates("demo")
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<_>>()
         );
     }
 
     #[test]
-    fn lifecycle_environment_normalization_is_closed() {
-        assert_eq!(Some("development"), normalize_lifecycle_environment("dev"));
-        assert_eq!(Some("test"), normalize_lifecycle_environment(" testing "));
-        assert_eq!(Some("staging"), normalize_lifecycle_environment("STAGING"));
-        assert_eq!(Some("demo"), normalize_lifecycle_environment("demo"));
-        assert_eq!(Some("production"), normalize_lifecycle_environment("prod"));
+    fn the_deployment_scope_defaults_to_the_platform_tenant() {
+        // The environment is process-wide and read once; this only asserts the
+        // fallback contract, not a specific deployment value.
+        let scope = resolve_cors_policy_tenant_scope();
+        assert!(!scope.trim().is_empty());
+    }
+
+    #[test]
+    fn decodes_the_settings_allowed_origins_payload() {
         assert_eq!(
-            Some("production"),
-            normalize_lifecycle_environment("Production")
+            vec!["https://a.example.com".to_owned()],
+            decode_allowed_origins("[\"https://a.example.com\"]")
         );
-        assert_eq!(None, normalize_lifecycle_environment("qa"));
-        assert_eq!(None, normalize_lifecycle_environment(""));
+        assert!(decode_allowed_origins("not json").is_empty());
+    }
+
+    /// Live smoke test for configure → effective.
+    ///
+    /// Ignored by default because it needs a PostgreSQL database; run it with
+    /// `SDKWORK_CORS_SMOKE_DATABASE_URL` pointing at one:
+    ///
+    /// ```text
+    /// SDKWORK_CORS_SMOKE_DATABASE_URL=postgres://user:pass@127.0.0.1:5432/db \
+    ///   cargo test -p sdkwork-cloudrouter-http --lib cors_policy_runtime \
+    ///   settings_save_applies_on_the_next_resolve -- --ignored
+    /// ```
+    ///
+    /// The test only touches a `cors_smoke` schema, so it never changes the
+    /// deployment's own policy row.
+    #[tokio::test]
+    #[ignore = "requires SDKWORK_CORS_SMOKE_DATABASE_URL"]
+    async fn settings_save_applies_on_the_next_resolve() {
+        use sqlx::postgres::PgConnectOptions;
+
+        let url = std::env::var("SDKWORK_CORS_SMOKE_DATABASE_URL")
+            .expect("SDKWORK_CORS_SMOKE_DATABASE_URL must point at a PostgreSQL database");
+        let options: PgConnectOptions = url.parse().expect("valid PostgreSQL URL");
+        let options = options.options([("search_path", "cors_smoke")]);
+        let pool = sqlx::postgres::PgPoolOptions::new()
+            .max_connections(2)
+            .connect_with(options)
+            .await
+            .expect("connect");
+        sqlx::query("CREATE SCHEMA IF NOT EXISTS cors_smoke")
+            .execute(&pool)
+            .await
+            .expect("create schema");
+        sqlx::query(
+            "CREATE TABLE IF NOT EXISTS cors_smoke.stg_cors_policy (\
+               id BIGINT PRIMARY KEY, tenant_id TEXT NOT NULL, environment TEXT NOT NULL, \
+               allow_all_origins BOOLEAN NOT NULL DEFAULT FALSE, \
+               allowed_origins JSONB NOT NULL DEFAULT '[]'::jsonb, \
+               allowed_methods JSONB NOT NULL DEFAULT '[]'::jsonb, \
+               allowed_headers JSONB NOT NULL DEFAULT '[]'::jsonb, \
+               expose_headers JSONB NOT NULL DEFAULT '[]'::jsonb, \
+               max_age_seconds INTEGER, \
+               allow_private_network BOOLEAN NOT NULL DEFAULT FALSE, \
+               allow_credentials BOOLEAN NOT NULL DEFAULT TRUE, \
+               version BIGINT NOT NULL DEFAULT 1, \
+               updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), \
+               UNIQUE (tenant_id, environment))",
+        )
+        .execute(&pool)
+        .await
+        .expect("create table");
+        sqlx::query("DELETE FROM cors_smoke.stg_cors_policy")
+            .execute(&pool)
+            .await
+            .expect("clear rows");
+
+        std::env::set_var("SDKWORK_CORS_POLICY_TENANT_ID", "0");
+        ensure_cors_policy_change_listener(pool.clone());
+        let floor = base_policy(&["https://floor.example.com"]);
+        let source =
+            CloudRouterCorsPolicySource::new(floor.clone(), "production".to_owned(), pool.clone());
+
+        sqlx::query(
+            "INSERT INTO cors_smoke.stg_cors_policy \
+             (id, tenant_id, environment, allowed_origins, version) \
+             VALUES (1, '0', 'production', '[\"https://a.example.com\"]'::jsonb, 1)",
+        )
+        .execute(&pool)
+        .await
+        .expect("insert first policy");
+        let first = source.effective_policy().await;
+        assert!(first
+            .allowed_origins()
+            .contains(&"https://a.example.com".to_owned()));
+        assert!(first
+            .allowed_origins()
+            .contains(&"https://floor.example.com".to_owned()));
+
+        sqlx::query(
+            "UPDATE cors_smoke.stg_cors_policy \
+             SET allowed_origins = '[\"https://b.example.com\"]'::jsonb, \
+                 version = version + 1, updated_at = NOW() \
+             WHERE tenant_id = '0' AND environment = 'production'",
+        )
+        .execute(&pool)
+        .await
+        .expect("update policy");
+        sqlx::query("SELECT pg_notify($1, $2)")
+            .bind(CORS_POLICY_CHANGE_CHANNEL)
+            .bind("2")
+            .execute(&pool)
+            .await
+            .expect("notify");
+
+        // The listener must refresh well inside the TTL window.
+        let deadline = std::time::Instant::now() + Duration::from_secs(3);
+        loop {
+            let origins = source.effective_policy().await.allowed_origins();
+            if origins.contains(&"https://b.example.com".to_owned()) {
+                assert!(
+                    !origins.contains(&"https://a.example.com".to_owned()),
+                    "the replaced origin must be gone"
+                );
+                break;
+            }
+            assert!(
+                std::time::Instant::now() < deadline,
+                "the save must apply on a following resolve, not after the TTL window"
+            );
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
     }
 }

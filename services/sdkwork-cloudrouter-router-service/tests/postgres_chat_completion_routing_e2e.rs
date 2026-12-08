@@ -735,6 +735,12 @@ async fn seed_routing_topology(
             model_blacklist: Vec::new(),
             model_whitelist: Vec::new(),
             billing_policy: None,
+            billing_schedule:
+                sdkwork_cloudrouter_router_service::ports::GroupBillingScheduleColumns {
+                    time_zone: String::new(),
+                    peak_windows: "[]".to_owned(),
+                    holiday_dates: "[]".to_owned(),
+                },
             is_default: true,
             status: 1,
             requested_at: REQUESTED_AT.to_owned(),
