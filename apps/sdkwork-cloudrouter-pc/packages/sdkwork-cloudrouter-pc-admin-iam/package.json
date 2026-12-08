@@ -64,6 +64,11 @@
       "types": "./src/i18n/index.ts",
       "import": "./src/i18n/index.ts",
       "default": "./src/i18n/index.ts"
+    },
+    "./account-binding-settings": {
+      "types": "./src/accountBinding/CloudRouterIamAccountBindingSettings.tsx",
+      "import": "./src/accountBinding/CloudRouterIamAccountBindingSettings.tsx",
+      "default": "./src/accountBinding/CloudRouterIamAccountBindingSettings.tsx"
     }
   }
 }

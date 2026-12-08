@@ -7868,6 +7868,9 @@ importers:
       '@sdkwork/cloudrouter-pc-admin-core':
         specifier: workspace:*
         version: link:../sdkwork-cloudrouter-pc-admin-core
+      '@sdkwork/cloudrouter-pc-admin-iam':
+        specifier: workspace:*
+        version: link:../sdkwork-cloudrouter-pc-admin-iam
       '@sdkwork/cloudrouter-pc-admin-invite':
         specifier: workspace:*
         version: link:../sdkwork-cloudrouter-pc-admin-invite
