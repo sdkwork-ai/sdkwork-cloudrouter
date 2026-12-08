@@ -45,6 +45,8 @@ import { adminCoreNavigationMessages } from './admin/core-navigation';
 import { adminDataCenterMessages } from './admin/data-center';
 import { adminDashboardMessages } from './admin/dashboard';
 import { adminDomainCenterMessages } from './admin/domain-center';
+import { adminDomainCenterCertificateMessages } from './admin/domain-center-certificates';
+import { adminDomainCenterVerificationMessages } from './admin/domain-center-verification';
 import { adminMarketingMessages } from './admin/marketing';
 import { adminMarketingReferralsMessages } from './admin/marketing-referrals';
 import { adminPartnerMessages as adminPartnerShellMessages } from './admin/partner';
@@ -125,6 +127,8 @@ export const resources = mergeI18nBundles([
   adminDataCenterMessages,
   adminDashboardMessages,
   adminDomainCenterMessages,
+  adminDomainCenterCertificateMessages,
+  adminDomainCenterVerificationMessages,
   adminMarketingMessages,
   adminMarketingReferralsMessages,
   adminPartnerShellMessages,

@@ -74,12 +74,18 @@ async function loadSdkSessionAuthRuntime() {
   };
 }
 
+function normalizeNewlines(value: string): string {
+  return value.replace(/\r\n/g, "\n");
+}
+
 function readPortalFile(relativePath: string): string {
-  return readFileSync(new URL(relativePath, import.meta.url), "utf8");
+  return normalizeNewlines(readFileSync(new URL(relativePath, import.meta.url), "utf8"));
 }
 
 function readRepoFile(relativePath: string): string {
-  return readFileSync(new URL(relativePath, new URL("../../", import.meta.url)), "utf8");
+  return normalizeNewlines(
+    readFileSync(new URL(relativePath, new URL("../../", import.meta.url)), "utf8"),
+  );
 }
 
 function readPortalSourceFiles(relativeDirectory: string): Array<{ relativePath: string; source: string }> {
@@ -101,7 +107,10 @@ function readPortalSourceFiles(relativeDirectory: string): Array<{ relativePath:
       }
 
       if (/\.(?:js|jsx|mjs|ts|tsx)$/.test(entry.name)) {
-        files.push({ relativePath: `${relativeDirectory}${relativePath}`, source: readFileSync(entryUrl, "utf8") });
+        files.push({
+          relativePath: `${relativeDirectory}${relativePath}`,
+          source: normalizeNewlines(readFileSync(entryUrl, "utf8")),
+        });
       }
     }
   }
@@ -144,6 +153,9 @@ function readI18nResourceSource(): string {
       .map(includeI18nLocaleContext),
     // The Smart Hardware Center owns its translation bundle in-package.
     ...readPortalSourceFiles("./packages/sdkwork-cloudrouter-pc-admin-hardware/src/i18n/")
+      .map(includeI18nLocaleContext),
+    // The invite program owns its translation bundle in-package.
+    ...readPortalSourceFiles("./packages/sdkwork-cloudrouter-pc-admin-invite/src/i18n/")
       .map(includeI18nLocaleContext),
     ...readPortalSourceFiles("./node_modules/@sdkwork/log-pc-admin-request-log/src/i18n/")
       .map(includeI18nLocaleContext),

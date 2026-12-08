@@ -1393,7 +1393,10 @@ export function getCloudRouterAppSdkClient(options: CloudRouterAppSdkClientOptio
   }
   const injected = readInjectedAppSdkClient();
   if (injected) {
-    return attachCloudRouterSdkSessionAuthBoundary(injected);
+    // The portal's own injected app client carries the platform session, so
+    // an invalid-session rejection must still clear it and redirect; only
+    // dependency clients keep the non-redirecting boundary.
+    return attachCloudRouterSdkSessionAuthBoundary(injected, { redirectOnUnauthorized: true });
   }
   if (!appClient) {
     appClient = createCloudRouterAppSdkClient();
@@ -1407,7 +1410,7 @@ export function getCloudRouterBackendSdkClient(options: CloudRouterBackendSdkCli
   }
   const injected = readInjectedBackendSdkClient();
   if (injected) {
-    return attachCloudRouterSdkSessionAuthBoundary(injected);
+    return attachCloudRouterSdkSessionAuthBoundary(injected, { redirectOnUnauthorized: true });
   }
   if (!backendClient) {
     backendClient = createCloudRouterBackendSdkClient();
