@@ -285,7 +285,7 @@ export function BucketManagerSection({
         text: withErrorDetail(
           error,
           t(
-            'admin.storage.bucketsAdmin.useSelectedButUnverified',
+            'admin.storage.bucketsAdmin.useVerifyError',
             'The bucket was selected, but it could not be verified on the vendor.',
           ),
         ),
