@@ -79,13 +79,13 @@ const MODULES = [
     copyFiles: ['sdkwork-skills-pc-admin/src/copy/skillsAdminCopy.ts'],
     pages: [
       'sdkwork-skills-pc-admin/src/index.tsx',
+      'sdkwork-skills-pc-admin/src/pages/SkillsFeaturedPage.tsx',
       'sdkwork-skills-pc-admin/src/components/RoleMultiSelect.tsx',
       'sdkwork-skills-pc-admin/src/components/SurfaceOverlay.tsx',
       'sdkwork-skills-pc-admin-skill/src/pages/SkillCategoriesPage.tsx',
       'sdkwork-skills-pc-admin-skill/src/pages/PackageArtifactsPage.tsx',
       'sdkwork-skills-pc-admin-skill/src/pages/SkillCapabilitiesPage.tsx',
       'sdkwork-skills-pc-admin-skill/src/pages/UpdateSkillPackagePage.tsx',
-      'sdkwork-skills-pc-admin-skill/src/components/SurfaceOverlay.tsx',
     ],
   },
   {
