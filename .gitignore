@@ -181,6 +181,7 @@ apps/sdkwork-cloudrouter-pc/packages/*/src/**/*.js
 apps/sdkwork-cloudrouter-pc/packages/*/src/**/*.js.map
 apps/sdkwork-cloudrouter-pc/packages/*/src/**/*.d.ts
 apps/sdkwork-cloudrouter-pc/packages/*/src/**/*.d.ts.map
+!apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-console-api-keys/src/vite-env.d.ts
 
 # Compiled facade droppings next to the composed SDK index (build output only).
 sdks/*/*-typescript/src/index.js
