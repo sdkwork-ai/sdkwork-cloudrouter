@@ -55,6 +55,7 @@ const PLAN_FAMILY_FILTERS: Array<{ value: string; labelKey: string; fallback: st
   { value: 'all', labelKey: 'admin.commerce.memberships.category.all', fallback: 'All' },
   { value: 'token', labelKey: 'admin.commerce.memberships.category.token', fallback: 'Token Plan' },
   { value: 'community', labelKey: 'admin.commerce.memberships.category.community', fallback: 'Community' },
+  { value: 'investment', labelKey: 'admin.commerce.memberships.category.investment', fallback: 'Investment' },
 ];
 
 /**
@@ -443,6 +444,8 @@ export function MembershipPlansPage() {
                   <th className="px-4 py-2.5 text-left font-medium text-slate-500">{t('admin.commerce.memberships.plans.table.billingCycles', 'Billing cycles')}</th>
                   <th className="px-4 py-2.5 text-right font-medium text-slate-500">{t('admin.commerce.memberships.plans.table.packages', 'Packages')}</th>
                   <th className="px-4 py-2.5 text-right font-medium text-slate-500">{t('admin.commerce.memberships.plans.table.benefits', 'Benefits')}</th>
+                  <th className="px-4 py-2.5 text-right font-medium text-slate-500">{t('admin.commerce.memberships.plans.table.qualifications', 'Qualifications')}</th>
+                  <th className="px-4 py-2.5 text-right font-medium text-slate-500">{t('admin.commerce.memberships.plans.table.giftQuota', 'Gift quota')}</th>
                   <th className="px-4 py-2.5 text-left font-medium text-slate-500">{t('admin.commerce.memberships.plans.table.status', 'Status')}</th>
                   <th className="px-4 py-2.5 text-left font-medium text-slate-500">{t('admin.commerce.memberships.plans.table.updated', 'Updated')}</th>
                   <th className="px-4 py-2.5 text-right font-medium text-slate-500">{t('common.actions.actions', 'Actions')}</th>
@@ -533,7 +536,7 @@ function PlanGroupRows({
     <>
       {showGroupHeader ? (
         <tr className="bg-slate-50/80 dark:bg-white/[0.03]">
-          <td colSpan={10} className="px-4 py-2">
+          <td colSpan={12} className="px-4 py-2">
             <div className="flex flex-wrap items-center gap-2">
               <MembershipAudienceBadge audience={audience} />
               <span className="text-xs text-slate-500 dark:text-slate-400">
@@ -549,7 +552,9 @@ function PlanGroupRows({
               >
                 {audience === 'team'
                   ? t('admin.commerce.memberships.plans.addTeam', 'New enterprise plan')
-                  : t('admin.commerce.memberships.plans.addPersonal', 'New personal plan')}
+                  : audience === 'angel'
+                    ? t('admin.commerce.memberships.plans.addAngel', 'New angel plan')
+                    : t('admin.commerce.memberships.plans.addPersonal', 'New personal plan')}
               </button>
             </div>
           </td>
@@ -581,6 +586,10 @@ function PlanGroupRows({
             </span>
           </td>
           <td className="px-4 py-2.5 text-right tabular-nums text-slate-600 dark:text-slate-300">{plan.benefitCount}</td>
+          <td className="px-4 py-2.5 text-right tabular-nums text-slate-600 dark:text-slate-300">{plan.qualifications.length}</td>
+          <td className="px-4 py-2.5 text-right tabular-nums text-slate-600 dark:text-slate-300">
+            {plan.giftQuota > 0 ? plan.giftQuota.toLocaleString() : '—'}
+          </td>
           <td className="px-4 py-2.5"><MembershipStatusBadge status={plan.status} /></td>
           <td className="px-4 py-2.5 text-slate-600 dark:text-slate-300">{formatMembershipDateTime(plan.updatedAt, displayLocale)}</td>
           <td className="px-4 py-2.5">

@@ -8,6 +8,7 @@ export const DOMAIN_CENTER_SECTIONS: readonly DomainCenterSectionId[] = [
   'dns',
   'certificates',
   'accounts',
+  'acme',
 ];
 
 /**

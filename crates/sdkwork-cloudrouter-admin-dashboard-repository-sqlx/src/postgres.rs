@@ -65,6 +65,11 @@ WHERE c.status = 1
   AND c.charge_status IN ('rated', 'settled')
   AND c.amount > 0
   AND c.charged_at >= now() - interval '90 days'
+  -- The CTE is inlined once per section, so the scope predicate must live in
+  -- the branch to drive the billable ledger index range instead of making
+  -- every section scan the whole tenant population.
+  AND c.tenant_id = $1
+  AND c.organization_id = $2
   AND d.status = 1
   AND d.decision_status = 'rated'
   AND d.billability = 'chargeable'
@@ -91,6 +96,8 @@ FROM ai_metering_usage legacy
 WHERE legacy.status = 1
   AND COALESCE(legacy.customer_charge_amount, 0) > 0
   AND legacy.occurred_at >= now() - interval '90 days'
+  AND legacy.tenant_id = $1
+  AND legacy.organization_id = $2
   AND NOT EXISTS (
       SELECT 1
       FROM cloudrouter_rating_decision current_decision
@@ -283,15 +290,21 @@ impl AdminDashboardReadStore for PostgresAdminDashboardReadStore {
                 // reports, so the sections run concurrently instead of as a
                 // serial chain in which the page latency is the sum of six
                 // round trips.
-                let (active_users, user_consumption, multimodal, traffic, model_distribution) = tokio::try_join!(
+                let (
+                    active_users,
+                    user_consumption,
+                    multimodal,
+                    traffic,
+                    model_distribution,
+                    recent_usage,
+                ) = tokio::try_join!(
                     load_active_users(&self.pool, tenant_id, organization_id),
                     load_user_consumption(&self.pool, tenant_id, organization_id),
                     load_multimodal(&self.pool, tenant_id, organization_id),
                     load_traffic(&self.pool, tenant_id, organization_id),
                     load_model_distribution(&self.pool, tenant_id, organization_id),
+                    load_recent_usage(&self.pool, tenant_id, organization_id),
                 )?;
-                let recent_usage =
-                    load_recent_usage(&self.pool, tenant_id, organization_id).await?;
 
                 Ok(AdminDashboardSnapshot {
                     active_users,

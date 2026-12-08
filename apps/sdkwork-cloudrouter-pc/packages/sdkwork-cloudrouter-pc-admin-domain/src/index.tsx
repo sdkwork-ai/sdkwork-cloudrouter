@@ -6,6 +6,7 @@ import { DomainHostnamesPage } from './pages/DomainHostnamesPage';
 import { DomainDnsRecordsPage } from './pages/DomainDnsRecordsPage';
 import { DomainCertificatesPage } from './pages/DomainCertificatesPage';
 import { DomainAccountsPage } from './pages/DomainAccountsPage';
+import { DomainAcmeAccountsPage } from './pages/DomainAcmeAccountsPage';
 import { normalizeDomainCenterSection } from './domainSections';
 import type { DomainCenterSectionId } from './domainTypes';
 
@@ -68,6 +69,7 @@ export function DomainCenterAdmin({ sectionId, initialZoneId, onSectionChange }:
         ) : null}
         {section === 'certificates' ? <DomainCertificatesPage onNavigate={navigate} /> : null}
         {section === 'accounts' ? <DomainAccountsPage /> : null}
+        {section === 'acme' ? <DomainAcmeAccountsPage /> : null}
       </div>
     </div>
   );

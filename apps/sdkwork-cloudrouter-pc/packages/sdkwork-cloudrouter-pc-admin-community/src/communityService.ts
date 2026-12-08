@@ -142,6 +142,14 @@ export type CommunityAdminMemberRole = 'owner' | 'admin' | 'member';
 
 export type CommunityAdminMemberStatus = 'active' | 'muted' | 'banned';
 
+/** Admin create input: one IAM account is granted a circle membership directly. */
+export interface CommunityAdminMemberCreateInput {
+  userId: string;
+  userName: string;
+  /** Granted circle role; an added member is never the circle owner. */
+  role?: 'admin' | 'member';
+}
+
 export interface CommunityAdminMemberPatchInput {
   role?: CommunityAdminMemberRole;
   status?: CommunityAdminMemberStatus;
@@ -264,6 +272,13 @@ async function backendRecommendationsRebuild() {
 
 async function backendMembersList(params: Parameters<BackendCommunityService['members']['management']['list']>[0]) {
   return getSdkworkCommunityBackendSdkClient().community.members.management.list(params);
+}
+
+async function backendMembersCreate(
+  body: Parameters<BackendCommunityService['members']['create']>[0],
+  params: Parameters<BackendCommunityService['members']['create']>[1],
+) {
+  return getSdkworkCommunityBackendSdkClient().community.members.create(body, params);
 }
 
 async function backendMembersUpdate(
@@ -453,6 +468,21 @@ export async function updateCommunityAdminMember(
     requiredCategoryParams(categoryId),
   );
   return normalizeAdminMember(readRequiredApiItem(result, 'Community member could not be updated'));
+}
+
+export async function addCommunityAdminMember(
+  categoryId: string,
+  input: CommunityAdminMemberCreateInput,
+): Promise<CommunityAdminMemberItem> {
+  const result = await backendMembersCreate(
+    {
+      userId: requiredCommunityText(input.userId, 'userId'),
+      userName: requiredCommunityText(input.userName, 'userName'),
+      role: input.role,
+    },
+    requiredCategoryParams(categoryId),
+  );
+  return normalizeAdminMember(readRequiredApiItem(result, 'Community member could not be added'));
 }
 
 export async function removeCommunityAdminMember(categoryId: string, memberId: string): Promise<void> {

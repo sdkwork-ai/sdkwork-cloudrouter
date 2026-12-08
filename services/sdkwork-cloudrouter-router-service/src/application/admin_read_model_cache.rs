@@ -20,6 +20,10 @@
 //! * **stale hits** are served immediately while exactly one background refresh
 //!   runs (`stale_ttl`, default 60s after freshness), so a TTL boundary never
 //!   becomes a latency spike for the request that observes it;
+//! * **hot scopes** are refreshed in the background every `refresh_interval`
+//!   while the scope was requested inside `hot_window` after the last request,
+//!   so a human revisiting the page after a few minutes still gets a memory hit
+//!   instead of falling through the stale-window expiry into a blocking load;
 //! * **cold reads** of one key are coalesced behind a striped async gate, so a
 //!   thundering herd produces one origin load and every waiter re-reads the
 //!   winner's snapshot;
@@ -43,6 +47,9 @@
 //! * `SDKWORK_CLOUDROUTER_ADMIN_READ_CACHE_TTL_SECONDS` (default `15`),
 //! * `SDKWORK_CLOUDROUTER_ADMIN_READ_CACHE_STALE_SECONDS` (default `60`),
 //! * `SDKWORK_CLOUDROUTER_ADMIN_READ_CACHE_MAX_ENTRIES` (default `2048`).
+//! * `SDKWORK_CLOUDROUTER_ADMIN_READ_CACHE_HOT_SECONDS` (default `600`),
+//! * `SDKWORK_CLOUDROUTER_ADMIN_READ_CACHE_REFRESH_SECONDS` (default `60`),
+//! * `SDKWORK_CLOUDROUTER_ADMIN_READ_CACHE_HOT_MAX_REFRESHES` (default `16`).
 //!
 //! Setting both TTLs to `0` disables caching entirely while still coalescing
 //! concurrent cold reads, which is the escape hatch for a deployment that must
@@ -52,7 +59,7 @@ use std::collections::hash_map::DefaultHasher;
 use std::future::Future;
 use std::hash::{Hash, Hasher};
 use std::pin::Pin;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -73,6 +80,14 @@ pub const ADMIN_READ_CACHE_STALE_ENV: &str = "SDKWORK_CLOUDROUTER_ADMIN_READ_CAC
 /// Environment variable for the upper bound on cached scopes.
 pub const ADMIN_READ_CACHE_MAX_ENTRIES_ENV: &str =
     "SDKWORK_CLOUDROUTER_ADMIN_READ_CACHE_MAX_ENTRIES";
+/// Environment variable for how long a requested scope stays hot, in seconds.
+pub const ADMIN_READ_CACHE_HOT_ENV: &str = "SDKWORK_CLOUDROUTER_ADMIN_READ_CACHE_HOT_SECONDS";
+/// Environment variable for the hot-scope background refresh interval, in seconds.
+pub const ADMIN_READ_CACHE_REFRESH_ENV: &str =
+    "SDKWORK_CLOUDROUTER_ADMIN_READ_CACHE_REFRESH_SECONDS";
+/// Environment variable for the upper bound on hot scopes refreshed per tick.
+pub const ADMIN_READ_CACHE_HOT_MAX_REFRESHES_ENV: &str =
+    "SDKWORK_CLOUDROUTER_ADMIN_READ_CACHE_HOT_MAX_REFRESHES";
 
 /// Number of striped coalescing gates.
 ///
@@ -90,6 +105,14 @@ pub struct AdminReadModelCacheConfig {
     pub stale_ttl: Duration,
     /// Upper bound on stored scopes.
     pub max_entries: usize,
+    /// How long a scope keeps its background refresh after the last request.
+    pub hot_window: Duration,
+    /// How often a hot scope is refreshed in the background.
+    pub refresh_interval: Duration,
+    /// Upper bound on hot scopes refreshed in one maintenance tick. This keeps
+    /// a busy multi-tenant deployment from turning the background refresher
+    /// into an unbounded origin-load amplifier.
+    pub max_hot_refreshes: usize,
 }
 
 impl Default for AdminReadModelCacheConfig {
@@ -98,6 +121,9 @@ impl Default for AdminReadModelCacheConfig {
             fresh_ttl: Duration::from_secs(15),
             stale_ttl: Duration::from_secs(60),
             max_entries: 2048,
+            hot_window: Duration::from_secs(600),
+            refresh_interval: Duration::from_secs(60),
+            max_hot_refreshes: 16,
         }
     }
 }
@@ -114,6 +140,12 @@ impl AdminReadModelCacheConfig {
             max_entries: read_usize_env(ADMIN_READ_CACHE_MAX_ENTRIES_ENV)
                 .filter(|value| (16..=65_536).contains(value))
                 .unwrap_or(defaults.max_entries),
+            hot_window: read_seconds_env(ADMIN_READ_CACHE_HOT_ENV).unwrap_or(defaults.hot_window),
+            refresh_interval: read_seconds_env(ADMIN_READ_CACHE_REFRESH_ENV)
+                .unwrap_or(defaults.refresh_interval),
+            max_hot_refreshes: read_usize_env(ADMIN_READ_CACHE_HOT_MAX_REFRESHES_ENV)
+                .filter(|value| *value <= 4_096)
+                .unwrap_or(defaults.max_hot_refreshes),
         }
     }
 
@@ -123,6 +155,13 @@ impl AdminReadModelCacheConfig {
 
     fn stale_window(&self) -> Duration {
         self.fresh_ttl.saturating_add(self.stale_ttl)
+    }
+
+    fn background_refresh_enabled(&self) -> bool {
+        self.caching_enabled()
+            && !self.hot_window.is_zero()
+            && !self.refresh_interval.is_zero()
+            && self.max_hot_refreshes > 0
     }
 }
 
@@ -178,6 +217,10 @@ struct CacheEntry<V> {
     value: Arc<V>,
     stored_at: Instant,
     refreshing: bool,
+    /// Monotonic millisecond timestamp of the last request for this scope,
+    /// relative to the cache epoch. Updated through a shared reference so a
+    /// cache hit never needs the map's write lock.
+    last_access_millis: AtomicU64,
 }
 
 enum CacheLookup<V> {
@@ -195,6 +238,8 @@ struct ReadModelCache<K, V> {
     loader: CacheLoader<K, V>,
     entries: DashMap<K, CacheEntry<V>>,
     gates: Box<[AsyncMutex<()>]>,
+    epoch: Instant,
+    maintenance_started: AtomicBool,
     counters: CacheCounters,
 }
 
@@ -218,6 +263,8 @@ where
             loader,
             entries: DashMap::new(),
             gates,
+            epoch: Instant::now(),
+            maintenance_started: AtomicBool::new(false),
             counters: CacheCounters::default(),
         }
     }
@@ -226,6 +273,7 @@ where
         if !self.config.caching_enabled() {
             return self.load_coalesced(key).await;
         }
+        self.ensure_maintenance();
         match self.lookup(&key) {
             Some(CacheLookup::Fresh(value)) => {
                 self.counters.hits.fetch_add(1, Ordering::Relaxed);
@@ -249,6 +297,9 @@ where
 
     fn lookup(&self, key: &K) -> Option<CacheLookup<V>> {
         let entry = self.entries.get(key)?;
+        entry
+            .last_access_millis
+            .store(self.elapsed_millis(), Ordering::Relaxed);
         let age = entry.stored_at.elapsed();
         let value = Arc::clone(&entry.value);
         drop(entry);
@@ -347,12 +398,22 @@ where
         if self.entries.len() >= self.config.max_entries && !self.entries.contains_key(&key) {
             self.evict_one();
         }
+        // A background refresh must not make an idle scope look active again:
+        // only an incoming request (which touches the entry through `lookup`)
+        // extends the hot window. On a cold load there is no entry yet, so the
+        // request that caused it becomes the access timestamp.
+        let last_access_millis = self
+            .entries
+            .get(&key)
+            .map(|entry| entry.last_access_millis.load(Ordering::Relaxed))
+            .unwrap_or_else(|| self.elapsed_millis());
         self.entries.insert(
             key,
             CacheEntry {
                 value,
                 stored_at: Instant::now(),
                 refreshing: false,
+                last_access_millis: AtomicU64::new(last_access_millis),
             },
         );
     }
@@ -386,6 +447,73 @@ where
         key.hash(&mut hasher);
         let index = (hasher.finish() as usize) % self.gates.len();
         &self.gates[index]
+    }
+
+    fn elapsed_millis(&self) -> u64 {
+        self.epoch.elapsed().as_millis().min(u64::MAX as u128) as u64
+    }
+
+    /// Starts the one background refresher that keeps requested scopes warm.
+    ///
+    /// The task holds only a `Weak` reference: when the store (and therefore the
+    /// cache) is dropped, the loop exits on its next tick instead of keeping the
+    /// cache alive. It is started lazily from the first read because the cache
+    /// is constructed while the router is assembled, not inside the runtime.
+    fn ensure_maintenance(self: &Arc<Self>) {
+        if !self.config.background_refresh_enabled() {
+            return;
+        }
+        if self.maintenance_started.swap(true, Ordering::AcqRel) {
+            return;
+        }
+        let Ok(handle) = tokio::runtime::Handle::try_current() else {
+            self.maintenance_started.store(false, Ordering::Release);
+            return;
+        };
+        let weak = Arc::downgrade(self);
+        let interval = self.config.refresh_interval;
+        // Detached on purpose: the task owns one `Weak` handle, stops when the
+        // cache is gone, and never blocks a request. It is cancelled with the
+        // runtime at process shutdown.
+        handle.spawn(async move {
+            let mut ticker = tokio::time::interval(interval);
+            ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+            loop {
+                ticker.tick().await;
+                let Some(cache) = weak.upgrade() else {
+                    return;
+                };
+                cache.refresh_hot_entries();
+            }
+        });
+    }
+
+    /// Queues a background refresh for every hot scope whose snapshot is stale.
+    ///
+    /// Entries are collected before any refresh starts so the `DashMap` iterator
+    /// is released without holding a shard guard across task spawning.
+    fn refresh_hot_entries(self: &Arc<Self>) {
+        let now = self.elapsed_millis();
+        let hot_window = self.config.hot_window.as_millis().min(u64::MAX as u128) as u64;
+        let fresh_ttl = self.config.fresh_ttl;
+        let mut due: Vec<(u64, K)> = Vec::new();
+        for entry in self.entries.iter() {
+            let last_access = entry.last_access_millis.load(Ordering::Relaxed);
+            if now.saturating_sub(last_access) >= hot_window {
+                continue;
+            }
+            if entry.stored_at.elapsed() < fresh_ttl {
+                continue;
+            }
+            due.push((last_access, entry.key().clone()));
+        }
+        // Refresh the most recently requested scopes first, and cap the work of
+        // one tick so a large hot set cannot amplify origin load without bound.
+        due.sort_unstable_by(|left, right| right.0.cmp(&left.0));
+        due.truncate(self.config.max_hot_refreshes);
+        for (_, key) in due {
+            self.refresh_in_background(&key);
+        }
     }
 
     fn snapshot(&self) -> AdminReadModelCacheSnapshot {
@@ -691,6 +819,7 @@ mod tests {
             fresh_ttl: Duration::from_secs(60),
             stale_ttl: Duration::from_secs(60),
             max_entries: 64,
+            ..AdminReadModelCacheConfig::default()
         }
     }
 
@@ -769,6 +898,7 @@ mod tests {
                 fresh_ttl: Duration::from_millis(20),
                 stale_ttl: Duration::from_secs(60),
                 max_entries: 64,
+                ..AdminReadModelCacheConfig::default()
             },
         );
 
@@ -810,6 +940,7 @@ mod tests {
                 fresh_ttl: Duration::from_millis(10),
                 stale_ttl: Duration::from_secs(60),
                 max_entries: 64,
+                ..AdminReadModelCacheConfig::default()
             },
         );
 
@@ -829,6 +960,82 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn hot_scopes_refresh_in_the_background_without_requests() {
+        let origin = Arc::new(CountingDashboardStore::new(Duration::from_millis(80)));
+        let store = CachedAdminDashboardReadStore::new(
+            origin.clone(),
+            AdminReadModelCacheConfig {
+                fresh_ttl: Duration::from_millis(10),
+                stale_ttl: Duration::from_secs(60),
+                max_entries: 8,
+                hot_window: Duration::from_secs(10),
+                refresh_interval: Duration::from_millis(20),
+                max_hot_refreshes: 8,
+            },
+        );
+
+        store
+            .load_dashboard(dashboard_query(1, 2))
+            .await
+            .expect("initial load");
+        assert_eq!(1, origin.loads());
+
+        for _ in 0..100 {
+            if origin.loads() >= 2 {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        assert!(
+            origin.loads() >= 2,
+            "a hot scope must be refreshed without an incoming request"
+        );
+
+        // A hot read is served from memory even while a background refresh is
+        // running: the origin delay must not leak into the request latency.
+        let started = Instant::now();
+        let snapshot = store
+            .load_dashboard(dashboard_query(1, 2))
+            .await
+            .expect("hot read");
+        let elapsed = started.elapsed();
+        assert_eq!(1, snapshot.active_users);
+        assert!(
+            elapsed < Duration::from_millis(40),
+            "hot read waited for the origin: {elapsed:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn inactive_scopes_stop_refreshing_after_the_hot_window() {
+        let origin = Arc::new(CountingDashboardStore::new(Duration::ZERO));
+        let store = CachedAdminDashboardReadStore::new(
+            origin.clone(),
+            AdminReadModelCacheConfig {
+                fresh_ttl: Duration::from_millis(10),
+                stale_ttl: Duration::from_secs(5),
+                max_entries: 8,
+                hot_window: Duration::from_millis(60),
+                refresh_interval: Duration::from_millis(20),
+                max_hot_refreshes: 8,
+            },
+        );
+
+        store
+            .load_dashboard(dashboard_query(1, 2))
+            .await
+            .expect("initial load");
+        tokio::time::sleep(Duration::from_millis(250)).await;
+        let settled = origin.loads();
+        tokio::time::sleep(Duration::from_millis(250)).await;
+        assert_eq!(
+            settled,
+            origin.loads(),
+            "a scope idle past the hot window must stop refreshing"
+        );
+    }
+
+    #[tokio::test]
     async fn expired_snapshot_is_not_served_after_the_stale_window() {
         let origin = Arc::new(CountingDashboardStore::new(Duration::ZERO));
         let store = CachedAdminDashboardReadStore::new(
@@ -837,6 +1044,7 @@ mod tests {
                 fresh_ttl: Duration::ZERO,
                 stale_ttl: Duration::from_millis(1),
                 max_entries: 64,
+                ..AdminReadModelCacheConfig::default()
             },
         );
 
@@ -862,6 +1070,7 @@ mod tests {
                 fresh_ttl: Duration::ZERO,
                 stale_ttl: Duration::ZERO,
                 max_entries: 64,
+                ..AdminReadModelCacheConfig::default()
             },
         );
 
@@ -884,6 +1093,7 @@ mod tests {
                 fresh_ttl: Duration::from_secs(60),
                 stale_ttl: Duration::from_secs(60),
                 max_entries: 4,
+                ..AdminReadModelCacheConfig::default()
             },
         );
 

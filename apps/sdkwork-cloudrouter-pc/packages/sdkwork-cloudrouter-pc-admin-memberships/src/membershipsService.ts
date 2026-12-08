@@ -23,17 +23,26 @@ type RechargeSettingsUpdateInput = Parameters<BackendRechargesService['settings'
 
 export type MembershipsAdminRecord = ApiRecord;
 
-/** Membership catalog classification (`token` Token Plan | `community` 圈子). */
-export type MembershipsAdminCategory = 'token' | 'community';
+/**
+ * Membership catalog classification.
+ *
+ * `token` is Token Plan compute credit, `community` is circle membership, and
+ * `investment` is the angel-investor qualification family.
+ */
+export type MembershipsAdminCategory = 'token' | 'community' | 'investment';
 
 /**
  * Membership catalog audience.
  *
  * `personal` sells to a single user; `team` sells to an organization and is
- * licensed per seat. The audience decides who can buy a plan and whether
- * fulfillment creates a user or an organization subscription.
+ * licensed per seat; `angel` sells an angel-investor qualification to a single
+ * user (never a compute membership and never licensed per seat). The audience
+ * decides who can buy a plan and what fulfillment issues.
  */
-export type MembershipsAdminAudience = 'personal' | 'team';
+export type MembershipsAdminAudience = 'personal' | 'team' | 'angel';
+
+/** Qualification families a plan can grant. */
+export type MembershipsAdminQualificationType = 'investor' | 'enterprise' | 'membership' | 'service';
 
 export interface MembershipsAdminCatalogMeta {
   categories: MembershipsAdminCategory[];
@@ -43,6 +52,7 @@ export interface MembershipsAdminCatalogMeta {
   packageGroupStatuses: string[];
   billingCycles: string[];
   benefitTypes: string[];
+  qualificationTypes: string[];
   subscriptionStatuses: string[];
 }
 
@@ -93,6 +103,16 @@ export interface MembershipsAdminPlanItem {
   status: string;
   benefitCount: number;
   benefits: MembershipsAdminPlanBenefitInput[];
+  /**
+   * Qualifications the plan grants. These are status/capability grants (for
+   * example the angel-investor qualification), not consumable balances.
+   */
+  qualifications: MembershipsAdminPlanQualificationInput[];
+  /**
+   * Platform quota gifted with a purchase. `0` means no gift, which is the
+   * default for angel plans: buying the plan only buys the qualification.
+   */
+  giftQuota: number;
   /**
    * Number of non-disabled packages that sell this plan.
    *
@@ -171,6 +191,14 @@ export interface MembershipsAdminPlanBenefitInput {
   claimed?: boolean;
 }
 
+export interface MembershipsAdminPlanQualificationInput {
+  code: string;
+  name: string;
+  qualificationType: MembershipsAdminQualificationType;
+  description?: string;
+  status: 'active' | 'inactive';
+}
+
 export interface MembershipsAdminPlanMutationInput {
   category: MembershipsAdminCategory;
   audience: MembershipsAdminAudience;
@@ -179,6 +207,9 @@ export interface MembershipsAdminPlanMutationInput {
   rank?: number;
   status?: 'active' | 'inactive' | 'disabled';
   benefits?: MembershipsAdminPlanBenefitInput[];
+  qualifications?: MembershipsAdminPlanQualificationInput[];
+  /** Gifted platform quota; non-negative, `0` means no gift. */
+  giftQuota?: number;
 }
 
 export interface MembershipsAdminPlanCreateInput {
@@ -189,6 +220,8 @@ export interface MembershipsAdminPlanCreateInput {
   rank?: number;
   status?: 'active' | 'inactive' | 'disabled';
   benefits?: MembershipsAdminPlanBenefitInput[];
+  qualifications?: MembershipsAdminPlanQualificationInput[];
+  giftQuota?: number;
 }
 
 export interface MembershipsAdminPackageGroupMutationInput {
@@ -862,6 +895,13 @@ export async function fetchMembershipAdminCatalogMeta(): Promise<MembershipsAdmi
     packageGroupStatuses: readStringArray(item, 'packageGroupStatuses'),
     billingCycles: readStringArray(item, 'billingCycles'),
     benefitTypes: readStringArray(item, 'benefitTypes'),
+    qualificationTypes: readStringArray(item, 'qualificationTypes')
+      .filter((value): value is MembershipsAdminQualificationType => (
+        value === 'investor'
+        || value === 'enterprise'
+        || value === 'membership'
+        || value === 'service'
+      )),
     subscriptionStatuses: readStringArray(item, 'subscriptionStatuses'),
   };
 }
@@ -1078,6 +1118,8 @@ function normalizeAdminPlan(value: unknown): MembershipsAdminPlanItem {
     status: readString(item, 'status') || 'active',
     benefitCount: benefits.length,
     benefits,
+    qualifications: readPlanQualificationArray(item),
+    giftQuota: readNonNegativeNumber(item, 'giftQuota', 0),
     packageCount: readNumber(item, 'packageCount', 0),
     billingCycles: readBillingCycleArray(item),
     updatedAt: readString(item, 'updatedAt').trim(),
@@ -1110,6 +1152,41 @@ function readBillingCycleArray(item: ApiRecord): string[] {
     });
 }
 
+/**
+ * Reads the plan's qualification grants.
+ *
+ * Older backends do not project the field; a missing array keeps the plan
+ * editable and simply means "no qualification" instead of failing the list.
+ */
+function readPlanQualificationArray(item: ApiRecord): MembershipsAdminPlanQualificationInput[] {
+  const value = item['qualifications'];
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value
+    .filter((entry): entry is ApiRecord => isRecord(entry))
+    .map((entry) => {
+      const qualificationType = readString(entry, 'qualificationType').trim().toLowerCase();
+      const status = readString(entry, 'status').trim().toLowerCase();
+      return {
+        code: readString(entry, 'code').trim(),
+        name: readString(entry, 'name').trim(),
+        qualificationType: (
+          qualificationType === 'investor'
+          || qualificationType === 'enterprise'
+          || qualificationType === 'service'
+            ? qualificationType
+            : 'membership'
+        ),
+        ...(readString(entry, 'description').trim()
+          ? { description: readString(entry, 'description').trim() }
+          : {}),
+        status: status === 'inactive' ? 'inactive' : 'active',
+      } satisfies MembershipsAdminPlanQualificationInput;
+    })
+    .filter((qualification) => qualification.code.length > 0 && qualification.name.length > 0);
+}
+
 /** Detects the backend auto-provisioned placeholder marker. */
 function isAutoProvisionedDescription(description: string | undefined): boolean {
   return Boolean(description && description.includes('Auto-provisioned'));
@@ -1119,6 +1196,9 @@ function readAdminCategory(item: ApiRecord): MembershipsAdminCategory {
   const raw = readString(item, 'category').trim().toLowerCase();
   if (raw === 'community') {
     return 'community';
+  }
+  if (raw === 'investment') {
+    return 'investment';
   }
   return 'token';
 }
@@ -1131,18 +1211,28 @@ function readAdminCategory(item: ApiRecord): MembershipsAdminCategory {
  */
 function readAdminAudience(item: ApiRecord): MembershipsAdminAudience {
   const raw = readString(item, 'audience').trim().toLowerCase();
-  return raw === 'team' ? 'team' : 'personal';
+  if (raw === 'team') {
+    return 'team';
+  }
+  if (raw === 'angel') {
+    return 'angel';
+  }
+  return 'personal';
 }
 
 function readAudienceArray(item: ApiRecord, key: string): MembershipsAdminAudience[] {
   return readStringArray(item, key).filter(
-    (value): value is MembershipsAdminAudience => value === 'personal' || value === 'team',
+    (value): value is MembershipsAdminAudience => (
+      value === 'personal' || value === 'team' || value === 'angel'
+    ),
   );
 }
 
 function readCategoryArray(item: ApiRecord, key: string): MembershipsAdminCategory[] {
   return readStringArray(item, key).filter(
-    (value): value is MembershipsAdminCategory => value === 'token' || value === 'community',
+    (value): value is MembershipsAdminCategory => (
+      value === 'token' || value === 'community' || value === 'investment'
+    ),
   );
 }
 
@@ -1251,18 +1341,18 @@ function requiredMembershipMemberStatus(value: string | undefined): MembershipsA
 
 function requiredMembershipCategory(value: string | undefined, fieldName: string): MembershipsAdminCategory {
   const normalized = requiredMembershipText(value, fieldName).toLowerCase();
-  if (normalized === 'token' || normalized === 'community') {
+  if (normalized === 'token' || normalized === 'community' || normalized === 'investment') {
     return normalized;
   }
-  throw new Error(`${fieldName} must be token or community`);
+  throw new Error(`${fieldName} must be token, community, or investment`);
 }
 
 function requiredMembershipAudience(value: string | undefined, fieldName: string): MembershipsAdminAudience {
   const normalized = requiredMembershipText(value, fieldName).toLowerCase();
-  if (normalized === 'personal' || normalized === 'team') {
+  if (normalized === 'personal' || normalized === 'team' || normalized === 'angel') {
     return normalized;
   }
-  throw new Error(`${fieldName} must be personal or team`);
+  throw new Error(`${fieldName} must be personal, team, or angel`);
 }
 
 function buildPlanMutationRequest(input: MembershipsAdminPlanMutationInput) {
@@ -1275,7 +1365,52 @@ function buildPlanMutationRequest(input: MembershipsAdminPlanMutationInput) {
     rank,
     status: requiredResourceStatus(input.status, 'status'),
     benefits: buildPlanBenefitMutationRequests(input.benefits ?? []),
+    qualifications: buildPlanQualificationMutationRequests(input.qualifications ?? []),
+    giftQuota: requiredNonNegativeInt64String(input.giftQuota ?? 0, 'giftQuota'),
   };
+}
+
+function buildPlanQualificationMutationRequests(
+  inputs: MembershipsAdminPlanQualificationInput[],
+): Array<{
+  code: string;
+  name: string;
+  qualificationType: MembershipsAdminQualificationType;
+  description?: string;
+  status: 'active' | 'inactive';
+}> {
+  const codes = new Set<string>();
+  return inputs.map((input) => {
+    const code = requiredMembershipCode(input.code, 'qualification code');
+    if (codes.has(code)) {
+      throw new Error(`qualification code ${code} must be unique`);
+    }
+    codes.add(code);
+    const qualificationType = requiredQualificationType(input.qualificationType);
+    const status: 'active' | 'inactive' = input.status === 'inactive' ? 'inactive' : 'active';
+    return {
+      code,
+      name: requiredMembershipText(input.name, 'qualification name'),
+      qualificationType,
+      description: optionalBoundedText(input.description),
+      status,
+    };
+  });
+}
+
+function requiredQualificationType(
+  value: string | undefined,
+): MembershipsAdminQualificationType {
+  const normalized = requiredMembershipText(value, 'qualificationType').toLowerCase();
+  if (
+    normalized === 'investor'
+    || normalized === 'enterprise'
+    || normalized === 'membership'
+    || normalized === 'service'
+  ) {
+    return normalized;
+  }
+  throw new Error('qualificationType must be investor, enterprise, membership, or service');
 }
 
 function buildPlanBenefitMutationRequests(
@@ -1419,6 +1554,12 @@ function readNumber(record: ApiRecord, key: string, fallback: number): number {
       ? Number.parseInt(raw.trim(), 10)
       : Number.NaN;
   return Number.isInteger(parsed) ? parsed : fallback;
+}
+
+/** Reads a non-negative integer, clamping negative/invalid values to the fallback. */
+function readNonNegativeNumber(record: ApiRecord, key: string, fallback: number): number {
+  const parsed = readNumber(record, key, fallback);
+  return parsed >= 0 ? parsed : fallback;
 }
 
 function requireRecordString(record: ApiRecord, key: string, message: string): string {

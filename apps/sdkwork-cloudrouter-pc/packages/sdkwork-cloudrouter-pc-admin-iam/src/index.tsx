@@ -7,6 +7,7 @@ import {
   resolveStoredPortalTenantId,
   subscribePortalSessionChange,
 } from '@sdkwork/cloudroutes-pc-commons/runtime';
+import { createAdminOfficialAccountAgentDirectory } from './officialAccountAgentDirectory';
 import { hasPermissionInScope } from '@sdkwork/iam-contracts';
 import type { SdkworkIamService } from '@sdkwork/iam-service';
 // The deploy-application mini program inventory is owned by the application
@@ -513,10 +514,14 @@ const LazyIamOauthOfficialAccountsAdmin = lazy(async () => {
         () => getCloudRouterDriveImageService('admin-oauth-account-logo'),
         [],
       );
+      // Operator authority: the backend SDK lists every managed agent of the
+      // tenant, so the association dialog can bind any of them.
+      const agentDirectory = useMemo(createAdminOfficialAccountAgentDirectory, []);
       // The custom menu manager opens as a full-screen modal inside the page;
       // the dedicated route below remains for deep links.
       return (
         <SdkworkIamOauthOfficialAccountsPage
+          agentDirectory={agentDirectory}
           controller={controller}
           driveUploadImageService={driveUploadImageService}
           loadDeployedMiniProgramApps={loadDeployedMiniProgramApps}

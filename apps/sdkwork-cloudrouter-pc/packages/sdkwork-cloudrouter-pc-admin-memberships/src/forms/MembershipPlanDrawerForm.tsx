@@ -20,6 +20,8 @@ import type {
   MembershipsAdminPlanBenefitInput,
   MembershipsAdminPlanItem,
   MembershipsAdminPlanMutationInput,
+  MembershipsAdminPlanQualificationInput,
+  MembershipsAdminQualificationType,
 } from '../membershipsService';
 
 interface MembershipPlanDrawerFormProps {
@@ -37,8 +39,20 @@ function makeBenefitRowUid(): string {
   return `benefit-row-${nextBenefitRowUid}`;
 }
 
+// Stable React keys for editable qualification rows.
+let nextQualificationRowUid = 0;
+function makeQualificationRowUid(): string {
+  nextQualificationRowUid += 1;
+  return `qualification-row-${nextQualificationRowUid}`;
+}
+
 type MembershipPlanBenefitFormValue = Omit<MembershipsAdminPlanBenefitInput, 'usageLimit'> & {
   usageLimitText: string;
+  rowUid: string;
+};
+
+type MembershipPlanQualificationFormValue = Omit<MembershipsAdminPlanQualificationInput, 'description'> & {
+  description: string;
   rowUid: string;
 };
 
@@ -59,6 +73,11 @@ const AUDIENCE_OPTIONS: Array<{ value: MembershipsAdminAudience; hintKey: string
     value: 'team',
     hintKey: 'admin.commerce.memberships.audience.teamHint',
     hintFallback: 'Organization seats',
+  },
+  {
+    value: 'angel',
+    hintKey: 'admin.commerce.memberships.audience.angelHint',
+    hintFallback: 'Investor qualification',
   },
 ];
 
@@ -82,7 +101,11 @@ export function MembershipPlanDrawerForm({
     initialValue?.audience ?? defaultAudience,
   );
   const [category, setCategory] = useState<MembershipsAdminCategory>(
-    initialValue?.category === 'community' ? 'community' : 'token',
+    initialValue?.category === 'community'
+      ? 'community'
+      : initialValue?.category === 'investment'
+        ? 'investment'
+        : 'token',
   );
   const [name, setName] = useState(initialValue?.name ?? '');
   const [code, setCode] = useState(initialValue?.planNo ?? initialValue?.levelCode ?? '');
@@ -97,6 +120,12 @@ export function MembershipPlanDrawerForm({
       ? initialValue.benefits.map(toMembershipPlanBenefitFormValue)
       : [],
   );
+  const [qualifications, setQualifications] = useState<MembershipPlanQualificationFormValue[]>(
+    initialValue?.qualifications?.length
+      ? initialValue.qualifications.map(toMembershipPlanQualificationFormValue)
+      : [],
+  );
+  const [giftQuota, setGiftQuota] = useState(String(initialValue?.giftQuota ?? 0));
   const [error, setError] = useState<string | null>(null);
 
   const isEdit = mode === 'edit';
@@ -124,6 +153,13 @@ export function MembershipPlanDrawerForm({
         benefits: benefits
           .filter((benefit) => benefit.name.trim())
           .map(toMembershipPlanBenefitInput),
+        qualifications: qualifications
+          .filter((qualification) => qualification.name.trim() && qualification.code.trim())
+          .map(toMembershipPlanQualificationInput),
+        giftQuota: parseOptionalNonNegativeIntegerField(
+          giftQuota,
+          t('admin.commerce.memberships.plans.form.giftQuota', 'Gift quota'),
+        ) ?? 0,
       });
     } catch (saveError) {
       setError(formatMembershipFormValidationError(
@@ -205,8 +241,18 @@ export function MembershipPlanDrawerForm({
         options={[
           { value: 'token', label: membershipCategoryLabel('token', t) },
           { value: 'community', label: membershipCategoryLabel('community', t) },
+          { value: 'investment', label: membershipCategoryLabel('investment', t) },
         ]}
         onChange={(value) => setCategory(value as MembershipsAdminCategory)}
+      />
+      <MembershipTextField
+        label={t('admin.commerce.memberships.plans.form.giftQuota', 'Gift quota')}
+        value={giftQuota}
+        onChange={setGiftQuota}
+        hint={t(
+          'admin.commerce.memberships.plans.form.giftQuotaHint',
+          'Platform AI quota gifted with a purchase. 0 means no gift, which is the default for angel plans.',
+        )}
       />
       <div className="grid grid-cols-2 gap-4">
         <MembershipTextField label={t('admin.commerce.memberships.plans.form.rank', 'Rank')} value={rank} onChange={setRank} placeholder="0" />
@@ -292,6 +338,89 @@ export function MembershipPlanDrawerForm({
           ))}
         </div>
       </div>
+
+      <div className="rounded-lg border border-slate-200 dark:border-white/10">
+        <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2 dark:border-white/10">
+          <span className="text-sm font-medium text-slate-700 dark:text-slate-200">
+            {t('admin.commerce.memberships.plans.form.qualifications', 'Qualifications')}
+          </span>
+          <button
+            type="button"
+            onClick={() => setQualifications((current) => [
+              ...current,
+              {
+                code: '',
+                name: '',
+                qualificationType: 'membership',
+                description: '',
+                status: 'active',
+                rowUid: makeQualificationRowUid(),
+              },
+            ])}
+            className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/5"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            {t('admin.commerce.memberships.plans.form.addQualification', 'Add')}
+          </button>
+        </div>
+        <div className="flex flex-col gap-3 p-3">
+          <p className="text-[11px] text-slate-400 dark:text-slate-500">
+            {t(
+              'admin.commerce.memberships.plans.form.qualificationsHint',
+              'Qualifications are status or capability grants issued on purchase, such as the angel-investor qualification or enterprise SSO. They are not consumable balances.',
+            )}
+          </p>
+          {qualifications.length === 0 ? (
+            <p className="text-sm text-slate-400">{t('admin.commerce.memberships.plans.form.noQualifications', 'No qualifications')}</p>
+          ) : qualifications.map((qualification, index) => (
+            <div key={qualification.rowUid} className="grid gap-2 rounded-lg border border-slate-100 p-3 dark:border-white/5">
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setQualifications((current) => current.filter((_, itemIndex) => itemIndex !== index))}
+                  aria-label={t('admin.commerce.memberships.plans.form.removeQualification', 'Remove qualification')}
+                  title={t('admin.commerce.memberships.plans.form.removeQualification', 'Remove qualification')}
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+              <MembershipTextField
+                label={t('admin.commerce.memberships.plans.form.qualificationCode', 'Qualification code')}
+                value={qualification.code}
+                onChange={(value) => updateQualification(index, { code: value })}
+              />
+              <MembershipTextField
+                label={t('admin.commerce.memberships.plans.form.qualificationName', 'Name')}
+                value={qualification.name}
+                onChange={(value) => updateQualification(index, { name: value })}
+              />
+              <MembershipSelectField
+                label={t('admin.commerce.memberships.plans.form.qualificationType', 'Type')}
+                value={qualification.qualificationType}
+                options={qualificationTypeOptions(t)}
+                onChange={(value) => updateQualification(index, {
+                  qualificationType: (value || 'membership') as MembershipsAdminQualificationType,
+                })}
+              />
+              <MembershipSelectField
+                label={t('admin.commerce.memberships.plans.form.qualificationStatus', 'Status')}
+                value={qualification.status}
+                options={[
+                  { value: 'active', label: membershipStatusLabel('active', t) },
+                  { value: 'inactive', label: membershipStatusLabel('inactive', t) },
+                ]}
+                onChange={(value) => updateQualification(index, { status: value === 'inactive' ? 'inactive' : 'active' })}
+              />
+              <MembershipTextField
+                label={t('admin.commerce.memberships.plans.form.description', 'Description')}
+                value={qualification.description}
+                onChange={(value) => updateQualification(index, { description: value })}
+              />
+            </div>
+          ))}
+        </div>
+      </div>
     </MembershipFormFrame>
   );
 
@@ -311,6 +440,22 @@ export function MembershipPlanDrawerForm({
       ),
     };
   }
+
+  function updateQualification(index: number, patch: Partial<MembershipPlanQualificationFormValue>) {
+    setQualifications((current) => current.map((qualification, itemIndex) => (
+      itemIndex === index ? { ...qualification, ...patch } : qualification
+    )));
+  }
+
+  function toMembershipPlanQualificationInput(
+    qualification: MembershipPlanQualificationFormValue,
+  ): MembershipsAdminPlanQualificationInput {
+    const { rowUid: _rowUid, description, ...input } = qualification;
+    return {
+      ...input,
+      ...(description.trim() ? { description: description.trim() } : {}),
+    };
+  }
 }
 
 function toMembershipPlanBenefitFormValue(
@@ -321,6 +466,16 @@ function toMembershipPlanBenefitFormValue(
     ...input,
     usageLimitText: usageLimit === undefined ? '' : String(usageLimit),
     rowUid: makeBenefitRowUid(),
+  };
+}
+
+function toMembershipPlanQualificationFormValue(
+  qualification: MembershipsAdminPlanQualificationInput,
+): MembershipPlanQualificationFormValue {
+  return {
+    ...qualification,
+    description: qualification.description ?? '',
+    rowUid: makeQualificationRowUid(),
   };
 }
 
@@ -349,4 +504,13 @@ function benefitTypeOptions(
     return baseOptions;
   }
   return [...baseOptions, { value: normalizedCurrentType, label: normalizedCurrentType }];
+}
+
+function qualificationTypeOptions(
+  t: (key: string, fallback: string, options?: Record<string, unknown>) => string,
+): Array<{ value: string; label: string }> {
+  return (['investor', 'enterprise', 'membership', 'service'] as const).map((value) => ({
+    value,
+    label: t(`admin.commerce.memberships.plans.form.qualificationType.${value}`, value),
+  }));
 }

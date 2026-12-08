@@ -7,6 +7,7 @@ import {
   type OfficialAccountsController,
 } from '@sdkwork/iam-pc-official-accounts';
 import { getSdkworkAppbaseAppSdkClient } from '@sdkwork/cloudroutes-pc-commons/runtime';
+import { createConsoleOfficialAccountAgentDirectory } from './consoleOfficialAccountAgentDirectory';
 
 /**
  * Console-side official-account self-service page.
@@ -42,8 +43,12 @@ export function CloudRouterConsoleIamOfficialAccountsRoute(): ReactNode {
   // One store per console session: the client is a process singleton, so the
   // controller must be too, or every navigation would rebuild the list.
   const controller = useMemo(readOfficialAccountsController, []);
+  // Self-service authority: only the caller's own and organization-visible
+  // agents are offered; the IAM transport stays the same.
+  const agentDirectory = useMemo(createConsoleOfficialAccountAgentDirectory, []);
   return (
     <SdkworkOfficialAccountsPanel
+      agentDirectory={agentDirectory}
       capabilities={DEFAULT_SELF_SERVICE_CAPABILITIES}
       controller={controller}
     />

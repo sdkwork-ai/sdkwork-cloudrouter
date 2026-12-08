@@ -387,6 +387,11 @@ function DomainAcmeAccountDialog({
     );
   });
   const [contactEmail, setContactEmail] = useState('');
+  // Who the account belongs to. The platform default answers for administration
+  // issuance; "my account" is the self-service registration an end user makes before
+  // requesting their own certificate.
+  const [ownerKind, setOwnerKind] = useState<'PLATFORM' | 'USER'>('PLATFORM');
+  const [isDefault, setIsDefault] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -403,6 +408,10 @@ function DomainAcmeAccountDialog({
         caProfile: profile as CreateDomainAcmeAccountInput['caProfile'],
         directoryUrl: directoryUrlForProfile(profile),
         contactEmail: contactEmail.trim(),
+        // The operator states who the account belongs to; the server decides which user
+        // a self-service registration belongs to, from the verified credential.
+        ownerKind: ownerKind as CreateDomainAcmeAccountInput['ownerKind'],
+        ...(ownerKind === 'PLATFORM' ? { isDefault } : {}),
       };
       onCreated(await domainCenterService.createAcmeAccount(input));
     } catch (cause) {
@@ -463,6 +472,61 @@ function DomainAcmeAccountDialog({
           }))}
         />
       </label>
+
+      {/*
+        Ownership is asked for explicitly because it decides who answers for the
+        certificate: the platform default carries the operator's address and rate-limit
+        budget, a personal account carries the user's own.
+      */}
+      <label className="flex flex-col gap-1 text-xs font-medium text-slate-600 dark:text-slate-300">
+        <span>{t('admin.domainCenter.acmeAccounts.dialog.owner', 'Account owner')}</span>
+        <DomainSelect
+          value={ownerKind}
+          disabled={busy}
+          onChange={(value) => setOwnerKind(value === 'USER' ? 'USER' : 'PLATFORM')}
+          options={[
+            {
+              value: 'PLATFORM',
+              label: t(
+                'admin.domainCenter.acmeAccounts.dialog.ownerPlatphorm',
+                'Platform default (used by administration)',
+              ),
+            },
+            {
+              value: 'USER',
+              label: t('admin.domainCenter.acmeAccounts.dialog.ownerUser', 'My own account'),
+            },
+          ]}
+        />
+        <span className="text-[11px] font-normal text-slate-400 dark:text-slate-500">
+          {ownerKind === 'PLATFORM'
+            ? t(
+                'admin.domainCenter.acmeAccounts.dialog.ownerPlatformHint',
+                'Answers for certificates issued from the administration surface.',
+              )
+            : t(
+                'admin.domainCenter.acmeAccounts.dialog.ownerUserHint',
+                'Registered to you; required before you can request certificates for your own domains.',
+              )}
+        </span>
+      </label>
+
+      {ownerKind === 'PLATFORM' ? (
+        <label className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
+          <input
+            type="checkbox"
+            checked={isDefault}
+            disabled={busy}
+            onChange={(event) => setIsDefault(event.target.checked)}
+          />
+          <span>
+            {t(
+              'admin.domainCenter.acmeAccounts.dialog.setDefault',
+              'Make this the default account for this authority',
+            )}
+          </span>
+        </label>
+      ) : null}
 
       {alreadyActive ? (
         <DomainInlineNotice

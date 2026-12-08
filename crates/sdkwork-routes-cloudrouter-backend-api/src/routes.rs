@@ -21,10 +21,12 @@ use sdkwork_cloudrouter_config::{
 use sdkwork_cloudrouter_database_host::connect_cloud_router_database;
 use sdkwork_cloudrouter_http::TrustedRequestSubject;
 use sdkwork_cloudrouter_router_service::application::{
-    cached_site_settings_store, default_desktop_cache_manager, default_service_cache_manager,
+    admin_read_model_cache_config_from_env, cached_site_settings_store,
+    default_desktop_cache_manager, default_service_cache_manager,
     AiRoutingCacheInvalidatingAdminAiResourceStore, AiRoutingCacheInvalidatingAdminModelStore,
     AiRoutingCacheInvalidatingAdminUpstreamStore, ApiKeySecretHasher, ApiKeySecretStorageConfig,
-    ModelRankingsService, RedisCacheBackend, RuntimeCacheManager, UpstreamCredentialSecretCodec,
+    CachedAdminAnalyticsReadStore, CachedAdminDashboardReadStore, ModelRankingsService,
+    RedisCacheBackend, RuntimeCacheManager, UpstreamCredentialSecretCodec,
     DEFAULT_CACHE_KEY_PREFIX, DEFAULT_REDIS_CONNECTION_PROFILE_NAME,
     DEFAULT_SERVICE_CACHE_INSTANCE_NAME,
 };
@@ -45,9 +47,8 @@ use sdkwork_cloudrouter_router_service::infrastructure::sql::postgres::{
     PostgresAdminRecordStore, PostgresAdminReferralStore, PostgresAdminServiceNodeStore,
     PostgresAdminStorageStore, PostgresAdminTransactionCenterStore,
     PostgresAdminUpstreamAccountVerifier, PostgresAdminUpstreamStore, PostgresCatalogLoadError,
-    PostgresGatewayApiKeyCommandStore,
-    PostgresOfficialPricingCatalogReadStore, PostgresPricingCatalogLoader,
-    PostgresRuntimeRegionSettingsStore, PostgresSiteSettingsStore,
+    PostgresGatewayApiKeyCommandStore, PostgresOfficialPricingCatalogReadStore,
+    PostgresPricingCatalogLoader, PostgresRuntimeRegionSettingsStore, PostgresSiteSettingsStore,
 };
 use sdkwork_cloudrouter_router_service::infrastructure::OsApiKeySecretGenerator;
 use sdkwork_cloudrouter_router_service::ports::AdminBillingDecisionStore;
@@ -57,11 +58,11 @@ use sdkwork_cloudrouter_router_service::ports::{
     AdminFinanceStore, AdminFirewallRuleStore, AdminIpRateLimitStore, AdminMarketingStore,
     AdminModelRateLimitStore, AdminModuleEntryStore, AdminMonitorReadStore, AdminPricingStore,
     AdminRecordStore, AdminReferralStore, AdminServiceNodeStore, AdminStorageStore,
-    AdminTransactionCenterStore, AdminUpstreamAccountVerifier, AdminUpstreamStore,
-    DataCenterStore, GatewayApiKeyCommandStore, ModelRankingRefreshStore,
-    ModelRankingsReadModelStore, OfficialPricingCatalogReadStore, OfficialPricingRefreshStore,
-    RuntimeRegionSettingsStore, SiteSettingsStore, UpstreamAccountRouteCatalog,
-    MAX_AUTH_SESSION_TTL_DAYS, MIN_AUTH_SESSION_TTL_DAYS,
+    AdminTransactionCenterStore, AdminUpstreamAccountVerifier, AdminUpstreamStore, DataCenterStore,
+    GatewayApiKeyCommandStore, ModelRankingRefreshStore, ModelRankingsReadModelStore,
+    OfficialPricingCatalogReadStore, OfficialPricingRefreshStore, RuntimeRegionSettingsStore,
+    SiteSettingsStore, UpstreamAccountRouteCatalog, MAX_AUTH_SESSION_TTL_DAYS,
+    MIN_AUTH_SESSION_TTL_DAYS,
 };
 use sdkwork_database_sqlx::DatabasePool;
 use sdkwork_models_catalog_repository_sqlx::{
@@ -971,10 +972,22 @@ pub async fn router_with_postgres_shared_runtime(
     // `ai_metering_*` tables co-located with the account ledger in the
     // federated commerce pool, so they use the commerce pool like the
     // promotion repositories below.
+    // The dashboard and analytics overviews are read models over the same
+    // 90-day usage window and are requested together by `/admin/dashboard`, so
+    // both sit behind the process-local read-model cache: fresh hits answer in
+    // memory, stale hits refresh in the background, and a concurrent cold herd
+    // collapses to one origin load per scope.
+    let admin_read_cache_config = admin_read_model_cache_config_from_env();
     let dashboard_read_store: AdminDashboardRuntimeReadStore =
-        Arc::new(PostgresAdminDashboardReadStore::new(commerce_pool.clone()));
+        Arc::new(CachedAdminDashboardReadStore::new(
+            Arc::new(PostgresAdminDashboardReadStore::new(commerce_pool.clone())),
+            admin_read_cache_config,
+        ));
     let analytics_read_store: AdminAnalyticsRuntimeReadStore =
-        Arc::new(PostgresAdminAnalyticsReadStore::new(commerce_pool.clone()));
+        Arc::new(CachedAdminAnalyticsReadStore::new(
+            Arc::new(PostgresAdminAnalyticsReadStore::new(commerce_pool.clone())),
+            admin_read_cache_config,
+        ));
     let monitor_read_store: AdminMonitorRuntimeReadStore =
         Arc::new(PostgresAdminMonitorReadStore::new(pool.clone()));
     let record_store: AdminRecordRuntimeStore =
@@ -1292,10 +1305,17 @@ async fn router_with_database_api_key_trusted_subject_app_session_and_startup_in
         Arc::new(PostgresAdminCollectionStore::new(pool.clone()));
     let transaction_center_store: AdminTransactionCenterRuntimeStore =
         Arc::new(PostgresAdminTransactionCenterStore::new(pool.clone()));
+    let admin_read_cache_config = admin_read_model_cache_config_from_env();
     let dashboard_read_store: AdminDashboardRuntimeReadStore =
-        Arc::new(PostgresAdminDashboardReadStore::new(pool.clone()));
+        Arc::new(CachedAdminDashboardReadStore::new(
+            Arc::new(PostgresAdminDashboardReadStore::new(pool.clone())),
+            admin_read_cache_config,
+        ));
     let analytics_read_store: AdminAnalyticsRuntimeReadStore =
-        Arc::new(PostgresAdminAnalyticsReadStore::new(pool.clone()));
+        Arc::new(CachedAdminAnalyticsReadStore::new(
+            Arc::new(PostgresAdminAnalyticsReadStore::new(pool.clone())),
+            admin_read_cache_config,
+        ));
     let monitor_read_store: AdminMonitorRuntimeReadStore =
         Arc::new(PostgresAdminMonitorReadStore::new(pool.clone()));
     let record_store: AdminRecordRuntimeStore =

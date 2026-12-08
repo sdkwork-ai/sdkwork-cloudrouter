@@ -28,11 +28,7 @@ SELECT
     CAST(COALESCE(SUM(COALESCE(debit_points, 0)), 0) AS TEXT) AS total_points,
     CAST(COALESCE(SUM(COALESCE(upstream_cost_amount, 0)), 0) AS TEXT) AS upstream_cost
 FROM billable_usage usage
-LEFT JOIN (
-    SELECT DISTINCT tenant_id, organization_id, request_id
-    FROM ai_metering_request_trace
-    WHERE {FAILED_REQUEST_SCOPE}
-) failed_request
+LEFT JOIN {FAILED_REQUEST_TEMP_TABLE} failed_request
   ON failed_request.tenant_id = usage.tenant_id
  AND failed_request.organization_id IS NOT DISTINCT FROM usage.organization_id
  AND failed_request.request_id = usage.request_id
@@ -113,6 +109,11 @@ WHERE c.status = 1
   -- scan (and the per-line trace lookup) never covers history outside it.
   AND c.charged_at >= $3::timestamptz
   AND c.charged_at <= $4::timestamptz
+  -- Scope the branch to the caller's tenant/organization. Without it the CTE
+  -- scans every tenant's ledger rows in the window and only filters afterwards
+  -- in the outer query, which no index can drive.
+  AND c.tenant_id = $1
+  AND (c.organization_id = $2 OR c.organization_id = 0)
   AND d.status = 1
   AND d.decision_status = 'rated'
   AND d.billability = 'chargeable'
@@ -142,6 +143,8 @@ WHERE legacy.status = 1
   AND COALESCE(legacy.customer_charge_amount, 0) > 0
   AND legacy.occurred_at >= $3::timestamptz
   AND legacy.occurred_at <= $4::timestamptz
+  AND legacy.tenant_id = $1
+  AND (legacy.organization_id = $2 OR legacy.organization_id = 0)
   AND NOT EXISTS (
       SELECT 1
       FROM cloudrouter_rating_decision current_decision
@@ -152,9 +155,23 @@ WHERE legacy.status = 1
   )
 "#;
 
+/// Session temporary table that carries this request's billable usage rows.
+///
+/// The overview runs seven aggregates over the same charge/legacy union. Because
+/// the union is a plain CTE, PostgreSQL inlines it into every statement, so each
+/// aggregate paid for the ledger scan and its per-line request-trace lookup
+/// again. Materialising it once per request leaves six of the seven statements
+/// reading a small temporary table instead of re-scanning the ledger.
+const BILLABLE_USAGE_TEMP_TABLE: &str = "pg_temp.cloudrouter_admin_billable_usage";
+/// Session temporary table with the failed trace requests of the same window.
+///
+/// The summary and the model ranking both join this set; materialising it once
+/// avoids scanning the trace index twice.
+const FAILED_REQUEST_TEMP_TABLE: &str = "pg_temp.cloudrouter_admin_failed_request";
+
 fn billable_usage_query(body: &str) -> sqlx::AssertSqlSafe<String> {
     sqlx::AssertSqlSafe(format!(
-        "WITH billable_usage AS ({BILLABLE_USAGE_SELECT})\n{body}"
+        "WITH billable_usage AS (SELECT * FROM {BILLABLE_USAGE_TEMP_TABLE})\n{body}"
     ))
 }
 
@@ -194,26 +211,26 @@ fn render_slots(template: &str, source: &str, extra: &[(&str, &str)]) -> String 
         ("PI_LIMIT", PI_LIMIT),
     ]
     .map(|(name, value)| (name, value.to_string()));
-    let slots: Vec<(&str, &str)> =
-        std::iter::once(("BILLABLE_USAGE_SELECT", BILLABLE_USAGE_SELECT))
-            .chain(extra.iter().copied())
-            .chain([
-                ("USER_GROUP_KEY", USER_GROUP_KEY),
-                ("USER_NAME", USER_NAME),
-                ("MODEL_NAME", MODEL_NAME),
-                ("MODEL_CATALOG_KEY", MODEL_CATALOG_KEY),
-                ("RANKING_AGGREGATES", RANKING_AGGREGATES),
-                ("FAILED_REQUEST_SCOPE", FAILED_REQUEST_SCOPE),
-                ("USAGE_SCOPE", USAGE_SCOPE),
-                ("USER_POINTS_ORDER", USER_POINTS_ORDER),
-                ("USER_TOKENS_ORDER", USER_TOKENS_ORDER),
-                ("USER_REQUESTS_ORDER", USER_REQUESTS_ORDER),
-                ("MODEL_POINTS_ORDER", MODEL_POINTS_ORDER),
-                ("MODEL_TOKENS_ORDER", MODEL_TOKENS_ORDER),
-                ("MODEL_REQUESTS_ORDER", MODEL_REQUESTS_ORDER),
-            ])
-            .chain(limits.iter().map(|(name, value)| (*name, value.as_str())))
-            .collect();
+    let slots: Vec<(&str, &str)> = extra
+        .iter()
+        .copied()
+        .chain([
+            ("USER_GROUP_KEY", USER_GROUP_KEY),
+            ("USER_NAME", USER_NAME),
+            ("MODEL_NAME", MODEL_NAME),
+            ("MODEL_CATALOG_KEY", MODEL_CATALOG_KEY),
+            ("RANKING_AGGREGATES", RANKING_AGGREGATES),
+            ("FAILED_REQUEST_TEMP_TABLE", FAILED_REQUEST_TEMP_TABLE),
+            ("USAGE_SCOPE", USAGE_SCOPE),
+            ("USER_POINTS_ORDER", USER_POINTS_ORDER),
+            ("USER_TOKENS_ORDER", USER_TOKENS_ORDER),
+            ("USER_REQUESTS_ORDER", USER_REQUESTS_ORDER),
+            ("MODEL_POINTS_ORDER", MODEL_POINTS_ORDER),
+            ("MODEL_TOKENS_ORDER", MODEL_TOKENS_ORDER),
+            ("MODEL_REQUESTS_ORDER", MODEL_REQUESTS_ORDER),
+        ])
+        .chain(limits.iter().map(|(name, value)| (*name, value.as_str())))
+        .collect();
     for (name, value) in slots {
         let slot = format!("{{{}}}", name.trim_matches(|c| c == '{' || c == '}'));
         rendered = rendered.replace(&slot, value);
@@ -243,7 +260,6 @@ fn render_model_aggregate() -> String {
             ("MODEL_CATALOG_KEY", MODEL_CATALOG_KEY),
             ("USER_GROUP_KEY", USER_GROUP_KEY),
             ("RANKING_AGGREGATES", RANKING_AGGREGATES),
-            ("FAILED_REQUEST_SCOPE", FAILED_REQUEST_SCOPE),
             ("USAGE_SCOPE", USAGE_SCOPE),
         ],
     )
@@ -261,7 +277,7 @@ fn render_model_aggregate() -> String {
 /// format syntax.
 fn ranking_query(aggregate_source: &str, rankings_source: &str) -> String {
     format!(
-        r#"WITH billable_usage AS ({BILLABLE_USAGE_SELECT})
+        r#"WITH billable_usage AS (SELECT * FROM {BILLABLE_USAGE_TEMP_TABLE})
 , agg AS MATERIALIZED ({agg})
 , ranked AS ({ranked})
 "#,
@@ -331,11 +347,7 @@ const MODEL_AGGREGATE: &str = r#"
         {RANKING_AGGREGATES},
         CAST(COALESCE(SUM(COALESCE(upstream_cost_amount, 0)), 0) AS TEXT) AS upstream_cost
     FROM billable_usage usage
-    LEFT JOIN (
-        SELECT DISTINCT tenant_id, organization_id, request_id
-        FROM ai_metering_request_trace
-        WHERE {FAILED_REQUEST_SCOPE}
-    ) failed_request
+    LEFT JOIN {FAILED_REQUEST_TEMP_TABLE} failed_request
       ON failed_request.tenant_id = usage.tenant_id
      AND failed_request.organization_id IS NOT DISTINCT FROM usage.organization_id
      AND failed_request.request_id = usage.request_id
@@ -588,7 +600,12 @@ async fn load_snapshot(
         .begin()
         .await
         .map_err(|error| store_error("admin analytics transaction begin", error))?;
-    sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+    // The snapshot is repeatable-read so every aggregate sees the same usage
+    // rows. It cannot be declared READ ONLY: PostgreSQL rejects
+    // `CREATE TEMP TABLE ... AS` inside a read-only transaction, and the request
+    // materialises its billable usage once. Only session temporary tables are
+    // written; no persistent table is touched.
+    sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
         .execute(&mut *transaction)
         .await
         .map_err(|error| store_error("admin analytics transaction configuration", error))?;
@@ -603,6 +620,23 @@ async fn load_snapshot(
         ));
     }
     let limit = query.limit;
+
+    materialize_billable_usage(
+        &mut transaction,
+        tenant_id,
+        organization_id,
+        start_time,
+        end_time,
+    )
+    .await?;
+    materialize_failed_requests(
+        &mut transaction,
+        tenant_id,
+        organization_id,
+        start_time,
+        end_time,
+    )
+    .await?;
 
     let summary_row = load_summary(
         &mut transaction,
@@ -696,6 +730,71 @@ async fn load_snapshot(
         .await
         .map_err(|error| store_error("admin analytics transaction commit", error))?;
     Ok(snapshot)
+}
+
+/// Materialises the request's billable usage rows exactly once.
+///
+/// Every overview aggregate derives from the same charge/legacy union. Running
+/// the union once into a session temporary table and letting the aggregates read
+/// it turns six redundant ledger scans (each with its per-line request-trace
+/// lookup) into plain temporary-table reads. The table is scoped to the caller's
+/// tenant/organization and bounded by the request window inside the union, and
+/// it is dropped when the surrounding read-only snapshot transaction ends.
+async fn materialize_billable_usage(
+    connection: &mut PgConnection,
+    tenant_id: i64,
+    organization_id: i64,
+    start_time: &str,
+    end_time: &str,
+) -> RepositoryResult<()> {
+    let statement = format!(
+        "CREATE TEMP TABLE cloudrouter_admin_billable_usage ON COMMIT DROP AS {BILLABLE_USAGE_SELECT}"
+    );
+    sqlx::query(sqlx::AssertSqlSafe(statement))
+        .bind(tenant_id)
+        .bind(organization_id)
+        .bind(start_time)
+        .bind(end_time)
+        .execute(&mut *connection)
+        .await
+        .map_err(|error| store_error("admin analytics billable usage materialisation", error))?;
+    // A freshly created temporary table has no statistics, so the planner
+    // estimates it from the CREATE TABLE AS plan. The aggregates join and group
+    // it, and a bad estimate turns those joins into repeated nested loops.
+    sqlx::query("ANALYZE pg_temp.cloudrouter_admin_billable_usage")
+        .execute(&mut *connection)
+        .await
+        .map_err(|error| store_error("admin analytics billable usage statistics", error))?;
+    Ok(())
+}
+
+/// Materialises the failed trace requests of the request window exactly once.
+async fn materialize_failed_requests(
+    connection: &mut PgConnection,
+    tenant_id: i64,
+    organization_id: i64,
+    start_time: &str,
+    end_time: &str,
+) -> RepositoryResult<()> {
+    let statement = format!(
+        "CREATE TEMP TABLE cloudrouter_admin_failed_request ON COMMIT DROP AS
+         SELECT DISTINCT tenant_id, organization_id, request_id
+         FROM ai_metering_request_trace
+         WHERE {FAILED_REQUEST_SCOPE}"
+    );
+    sqlx::query(sqlx::AssertSqlSafe(statement))
+        .bind(tenant_id)
+        .bind(organization_id)
+        .bind(start_time)
+        .bind(end_time)
+        .execute(&mut *connection)
+        .await
+        .map_err(|error| store_error("admin analytics failed request materialisation", error))?;
+    sqlx::query("ANALYZE pg_temp.cloudrouter_admin_failed_request")
+        .execute(&mut *connection)
+        .await
+        .map_err(|error| store_error("admin analytics failed request statistics", error))?;
+    Ok(())
 }
 
 async fn load_summary(

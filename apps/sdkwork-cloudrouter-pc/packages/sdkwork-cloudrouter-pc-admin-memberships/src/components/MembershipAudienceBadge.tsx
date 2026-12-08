@@ -3,11 +3,14 @@ import type { MembershipsAdminAudience } from '../membershipsService';
 
 type MembershipTranslate = (key: string, fallback: string) => string;
 
-/** Localized audience name (`personal` | `team`). */
+/** Localized audience name (`personal` | `team` | `angel`). */
 export function membershipAudienceLabel(audience: string, t: MembershipTranslate): string {
   const normalized = audience.trim().toLowerCase();
   if (normalized === 'team') {
     return t('admin.commerce.memberships.audience.team', 'Enterprise');
+  }
+  if (normalized === 'angel') {
+    return t('admin.commerce.memberships.audience.angel', 'Angel');
   }
   return t('admin.commerce.memberships.audience.personal', 'Personal');
 }
@@ -15,6 +18,7 @@ export function membershipAudienceLabel(audience: string, t: MembershipTranslate
 const audienceClasses: Record<MembershipsAdminAudience, string> = {
   personal: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300',
   team: 'bg-teal-50 text-teal-700 dark:bg-teal-500/10 dark:text-teal-300',
+  angel: 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300',
 };
 
 interface MembershipAudienceBadgeProps {
@@ -32,7 +36,11 @@ interface MembershipAudienceBadgeProps {
 export function MembershipAudienceBadge({ audience, hint = false }: MembershipAudienceBadgeProps) {
   const { t } = useTranslation();
   const normalized: MembershipsAdminAudience =
-    audience.trim().toLowerCase() === 'team' ? 'team' : 'personal';
+    audience.trim().toLowerCase() === 'team'
+      ? 'team'
+      : audience.trim().toLowerCase() === 'angel'
+        ? 'angel'
+        : 'personal';
   return (
     <span className="inline-flex flex-col items-start gap-0.5">
       <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${audienceClasses[normalized]}`}>
@@ -42,7 +50,9 @@ export function MembershipAudienceBadge({ audience, hint = false }: MembershipAu
         <span className="text-[10px] leading-tight text-slate-400 dark:text-slate-500">
           {normalized === 'team'
             ? t('admin.commerce.memberships.audience.teamHint', 'Organization seats')
-            : t('admin.commerce.memberships.audience.personalHint', 'Single account')}
+            : normalized === 'angel'
+              ? t('admin.commerce.memberships.audience.angelHint', 'Investor qualification')
+              : t('admin.commerce.memberships.audience.personalHint', 'Single account')}
         </span>
       ) : null}
     </span>

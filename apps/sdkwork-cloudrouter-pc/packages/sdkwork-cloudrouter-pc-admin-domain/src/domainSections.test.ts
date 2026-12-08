@@ -7,7 +7,7 @@ import {
 } from './domainSections';
 
 describe('domain center sections', () => {
-  it('lists the six operator surfaces in navigation order', () => {
+  it('lists the seven operator surfaces in navigation order', () => {
     expect([...DOMAIN_CENTER_SECTIONS]).toEqual([
       'overview',
       'zones',
@@ -15,6 +15,9 @@ describe('domain center sections', () => {
       'dns',
       'certificates',
       'accounts',
+      // The CA account surface is its own section, not a panel of the certificate
+      // page: it is the prerequisite every issuance depends on.
+      'acme',
     ]);
   });
 

@@ -58,16 +58,35 @@ fn postgres_admin_analytics_read_store_buckets_trend_by_requested_time_range() {
 }
 
 #[test]
-fn postgres_admin_analytics_read_store_uses_one_bounded_read_only_snapshot() {
+fn postgres_admin_analytics_read_store_uses_one_repeatable_read_snapshot() {
     for expected in [
         "let mut transaction = pool .begin()",
-        "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY",
+        "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ",
         "let start_time = query.start_time.as_str();",
         "let end_time = query.end_time.as_str();",
         "transaction .commit()",
     ] {
         assert_sql_contains(POSTGRES_ADMIN_ANALYTICS_READ_STORE, expected);
     }
+}
+
+#[test]
+fn postgres_admin_analytics_read_store_materialises_the_usage_union_once() {
+    let actual = compact_sql(POSTGRES_ADMIN_ANALYTICS_READ_STORE);
+    for expected in [
+        "CREATE TEMP TABLE cloudrouter_admin_billable_usage ON COMMIT DROP AS",
+        "CREATE TEMP TABLE cloudrouter_admin_failed_request ON COMMIT DROP AS",
+        "WITH billable_usage AS (SELECT * FROM {BILLABLE_USAGE_TEMP_TABLE})",
+        "LEFT JOIN {FAILED_REQUEST_TEMP_TABLE} failed_request",
+        "materialize_billable_usage(",
+        "materialize_failed_requests(",
+    ] {
+        assert_sql_contains(POSTGRES_ADMIN_ANALYTICS_READ_STORE, expected);
+    }
+    assert!(
+        !actual.contains("WITH billable_usage AS MATERIALIZED"),
+        "the union is materialised into a temporary table instead of a per-statement CTE"
+    );
 }
 
 #[test]

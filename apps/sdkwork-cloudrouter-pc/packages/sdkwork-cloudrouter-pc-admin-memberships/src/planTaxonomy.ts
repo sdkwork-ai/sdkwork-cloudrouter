@@ -26,7 +26,7 @@ export type MembershipsAdminPurchaseModelFilter = 'all' | 'subscription' | 'one_
 export type MembershipsAdminAudienceFilter = 'all' | MembershipsAdminAudience;
 
 /** Display order of the catalog audiences. */
-export const MEMBERSHIPS_ADMIN_AUDIENCES: MembershipsAdminAudience[] = ['personal', 'team'];
+export const MEMBERSHIPS_ADMIN_AUDIENCES: MembershipsAdminAudience[] = ['personal', 'team', 'angel'];
 
 /** Recurring (auto-renewing) cycles. */
 export const MEMBERSHIP_SUBSCRIPTION_CYCLES = ['month', 'quarter', 'year'] as const;
@@ -67,6 +67,7 @@ export const MEMBERSHIP_AUDIENCE_FILTERS: Array<{
   { value: 'all', labelKey: 'admin.commerce.memberships.audience.all', fallback: 'All audiences' },
   { value: 'personal', labelKey: 'admin.commerce.memberships.audience.personal', fallback: 'Personal' },
   { value: 'team', labelKey: 'admin.commerce.memberships.audience.team', fallback: 'Enterprise' },
+  { value: 'angel', labelKey: 'admin.commerce.memberships.audience.angel', fallback: 'Angel' },
 ];
 
 /** Returns true when a cycle renews without a new buying decision. */
@@ -208,12 +209,29 @@ export const MEMBERSHIP_PLAN_QUADRANTS: MembershipsPlanQuadrant[] = [
     descriptionKey: 'admin.commerce.memberships.quadrant.teamOneTimeHint',
     descriptionFallback: 'Per-seat single settlement',
   },
+  {
+    audience: 'angel',
+    purchaseModel: 'subscription',
+    labelKey: 'admin.commerce.memberships.quadrant.angelSubscription',
+    fallback: 'Angel · Subscription',
+    descriptionKey: 'admin.commerce.memberships.quadrant.angelSubscriptionHint',
+    descriptionFallback: 'Investor qualification renewed yearly',
+  },
+  {
+    audience: 'angel',
+    purchaseModel: 'one_time',
+    labelKey: 'admin.commerce.memberships.quadrant.angelOneTime',
+    fallback: 'Angel · One-time',
+    descriptionKey: 'admin.commerce.memberships.quadrant.angelOneTimeHint',
+    descriptionFallback: 'Single qualification purchase, no renewal',
+  },
 ];
 
 export interface MembershipsPlanSummary {
   total: number;
   personal: number;
   team: number;
+  angel: number;
   subscription: number;
   oneTime: number;
   unlisted: number;
@@ -237,10 +255,17 @@ export function countPlansByQuadrant(
     'personal:one_time': 0,
     'team:subscription': 0,
     'team:one_time': 0,
+    'angel:subscription': 0,
+    'angel:one_time': 0,
   };
   for (const plan of plans) {
     const model = classifyPurchaseModel(plan.billingCycles);
-    const audience = plan.audience === 'team' ? 'team' : 'personal';
+    const audience: MembershipsAdminAudience =
+      plan.audience === 'team'
+        ? 'team'
+        : plan.audience === 'angel'
+          ? 'angel'
+          : 'personal';
     if (model === 'subscription' || model === 'mixed') {
       counts[`${audience}:subscription`] += 1;
     }
@@ -259,6 +284,7 @@ export function summarizePlans(
     total: plans.length,
     personal: 0,
     team: 0,
+    angel: 0,
     subscription: 0,
     oneTime: 0,
     unlisted: 0,
@@ -266,6 +292,8 @@ export function summarizePlans(
   for (const plan of plans) {
     if (plan.audience === 'team') {
       summary.team += 1;
+    } else if (plan.audience === 'angel') {
+      summary.angel += 1;
     } else {
       summary.personal += 1;
     }

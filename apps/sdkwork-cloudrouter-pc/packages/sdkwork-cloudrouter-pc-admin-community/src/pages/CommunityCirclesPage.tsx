@@ -3,9 +3,11 @@ import { useTranslation } from 'react-i18next';
 import {
   Pencil,
   Plus,
+  QrCode,
   RefreshCw,
   Sparkles,
   Trash2,
+  UserCog,
 } from 'lucide-react';
 import { resolveProblemMessage } from '@sdkwork/cloudroutes-pc-commons';
 import {
@@ -22,6 +24,8 @@ import {
   CommunityTablePanel,
   confirmCommunityAction,
 } from '../components/CommunityPageControls';
+import { CommunityCircleMembersDialog } from '../components/CommunityCircleMembersDialog';
+import { CommunityCircleQrDialog } from '../components/CommunityCircleQrDialog';
 import { CommunityDrawer } from '../components/CommunityDrawer';
 import { CommunityFormActions } from '../components/CommunityFormControls';
 import { CircleDrawerForm } from '../forms/CircleDrawerForm';
@@ -59,6 +63,8 @@ export function CommunityCirclesPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [isRebuilding, setIsRebuilding] = useState(false);
   const [editingCircle, setEditingCircle] = useState<CommunityAdminCategoryItem | null>(null);
+  const [qrCircle, setQrCircle] = useState<CommunityAdminCategoryItem | null>(null);
+  const [membersCircle, setMembersCircle] = useState<CommunityAdminCategoryItem | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const requestIdRef = useRef(0);
@@ -123,6 +129,12 @@ export function CommunityCirclesPage() {
       t('admin.community.circles.deleteConfirm', 'Delete circle "{{name}}" and all of its content?', { name: circle.title }),
     )) {
       return;
+    }
+    if (qrCircle?.id === circle.id) {
+      setQrCircle(null);
+    }
+    if (membersCircle?.id === circle.id) {
+      setMembersCircle(null);
     }
     await deleteCommunityAdminCategory(circle.id);
     await loadCircles();
@@ -239,6 +251,16 @@ export function CommunityCirclesPage() {
                         }}
                       />
                       <CommunityIconActionButton
+                        label={t('admin.community.circles.members.action', 'Manage members')}
+                        icon={<UserCog className="h-4 w-4" />}
+                        onClick={() => setMembersCircle(circle)}
+                      />
+                      <CommunityIconActionButton
+                        label={t('admin.community.circles.qr.action', 'View QR code')}
+                        icon={<QrCode className="h-4 w-4" />}
+                        onClick={() => setQrCircle(circle)}
+                      />
+                      <CommunityIconActionButton
                         label={t('common.actions.delete', 'Delete')}
                         icon={<Trash2 className="h-4 w-4" />}
                         tone="danger"
@@ -289,6 +311,22 @@ export function CommunityCirclesPage() {
           onSubmit={(input, circle) => handleSaveCircle(input, circle)}
         />
       </CommunityDrawer>
+
+      {qrCircle ? (
+        <CommunityCircleQrDialog
+          circleId={qrCircle.id}
+          circleTitle={qrCircle.title}
+          onClose={() => setQrCircle(null)}
+        />
+      ) : null}
+
+      {membersCircle ? (
+        <CommunityCircleMembersDialog
+          circleId={membersCircle.id}
+          circleTitle={membersCircle.title}
+          onClose={() => setMembersCircle(null)}
+        />
+      ) : null}
     </CommunityAdminPageShell>
   );
 }

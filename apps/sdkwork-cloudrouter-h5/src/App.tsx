@@ -8,6 +8,8 @@ import { CLOUDROUTER_H5_ORDER_ROUTES } from '@sdkwork/cloudrouter-h5-orders/rout
 import { ConsoleRouteAssembly, MessagesDetailRoute, SettingsRoute } from './routes/consoleRoutes.js';
 import { MembershipRoute, RechargeRoute } from './routes/CommerceRoutes.js';
 import { IamOAuthCallbackRoute } from './routes/IamAuthRoutes.js';
+import { CampaignDetailRoute } from './routes/CampaignRoutes.js';
+import { PROMOTION_CAMPAIGN_ROUTE_PATH } from '@sdkwork/promotion-pc-coupon/campaign-path';
 import {
   CashierEntryRoute,
   OrderCashierRoute,
@@ -109,6 +111,10 @@ export function App() {
           {/* Settings is a stacked page reached from 我的; the shared settings
               center owns its own header/back and list/detail composition. */}
           <Route path="/settings" element={<SettingsRoute />} />
+          {/* Campaign landing page (活动详情/领券): public, reached by scanning
+              the campaign QR code generated in the marketing admin console. It
+              renders outside the tab shell and owns its bottom action bar. */}
+          <Route path={PROMOTION_CAMPAIGN_ROUTE_PATH} element={<CampaignDetailRoute />} />
           {/* Community (circles and groups) is a stacked workspace outside the
               tab shell: the community-owned mobile pages own their headers and
               flow, and the route catalog matches sdkwork-im H5. */}

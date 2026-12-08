@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Plus } from 'lucide-react';
+import { Plus, QrCode } from 'lucide-react';
 import { ConfirmDialog, resolveProblemMessage } from '@sdkwork/cloudroutes-pc-commons';
 import type { ApiRecord } from '@sdkwork/cloudroutes-pc-commons/runtime';
+import { CampaignQrDialog } from '../components/CampaignQrDialog';
 import { MarketingDrawer } from '../components/MarketingDrawer';
 import { MarketingInlineAlert } from '../components/MarketingInlineAlert';
 import { MarketingListView, type MarketingColumn } from '../components/MarketingListView';
@@ -43,6 +44,8 @@ export function CampaignsPage() {
   const [actionError, setActionError] = useState<{ message: string; traceId: string | null } | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  /** Campaign whose QR code dialog is open (null when the dialog is closed). */
+  const [qrCampaign, setQrCampaign] = useState<ApiRecord | null>(null);
 
   useEffect(() => {
     if (!successMessage) {
@@ -171,6 +174,14 @@ export function CampaignsPage() {
           <div className="flex items-center justify-end gap-1">
             <button
               type="button"
+              onClick={() => setQrCampaign(record)}
+              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-300"
+            >
+              <QrCode className="h-3 w-3" aria-hidden="true" />
+              {t('admin.marketing.campaigns.qr.action', 'Campaign QR')}
+            </button>
+            <button
+              type="button"
               onClick={() => openCreateDrawer(campaignRecordToFormValues(record), String(record['id']))}
               className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-300"
             >
@@ -238,6 +249,15 @@ export function CampaignsPage() {
           cancelLabel={t('common.actions.cancel', 'Cancel')}
           onConfirm={() => void confirmDelete()}
           onCancel={() => setPendingDelete(null)}
+        />
+      ) : null}
+
+      {qrCampaign ? (
+        <CampaignQrDialog
+          campaignId={String(qrCampaign['id'] ?? '')}
+          campaignName={readCampaignName(qrCampaign)}
+          campaignNo={String(qrCampaign['campaignNo'] ?? '')}
+          onClose={() => setQrCampaign(null)}
         />
       ) : null}
     </>

@@ -25,7 +25,7 @@ interface MembershipPlanQuadrantNavProps {
 }
 
 /**
- * The four sellable quadrants of the membership catalog.
+ * The sellable quadrants of the membership catalog.
  *
  * Audience (who buys) crossed with purchase model (how it is billed) is the
  * primary information architecture of this page: an operator picks a quadrant
@@ -43,7 +43,7 @@ export function MembershipPlanQuadrantNav({
 
   return (
     <div
-      className="grid shrink-0 gap-3 sm:grid-cols-2 xl:grid-cols-4"
+      className="grid shrink-0 gap-3 sm:grid-cols-2 xl:grid-cols-3"
       role="group"
       aria-label={t('admin.commerce.memberships.quadrant.label', 'Audience and purchase model')}
     >

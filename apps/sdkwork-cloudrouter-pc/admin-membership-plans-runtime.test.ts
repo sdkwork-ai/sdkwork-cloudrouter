@@ -92,6 +92,8 @@ function planFixture(patch: Partial<MembershipsAdminPlanItem>): MembershipsAdmin
     status: 'active',
     benefitCount: 0,
     benefits: [],
+    qualifications: [],
+    giftQuota: 0,
     packageCount: 0,
     billingCycles: [],
     updatedAt: '2026-11-01T00:00:00Z',
@@ -167,6 +169,7 @@ test('summary and audience grouping agree with the rows in view', () => {
     total: 4,
     personal: 2,
     team: 2,
+    angel: 0,
     subscription: 2,
     oneTime: 2,
     unlisted: 1,
@@ -178,7 +181,7 @@ test('summary and audience grouping agree with the rows in view', () => {
   assert.deepEqual(groups[1]?.plans.map((plan) => plan.id), ['p4', 'p3']);
 });
 
-test('the four catalog quadrants cover audience x purchase model exactly once', () => {
+test('the catalog quadrants cover every audience x purchase model exactly once', () => {
   const keys = MEMBERSHIP_PLAN_QUADRANTS.map(
     (quadrant) => `${quadrant.audience}:${quadrant.purchaseModel}`,
   );
@@ -187,6 +190,8 @@ test('the four catalog quadrants cover audience x purchase model exactly once', 
     'personal:one_time',
     'team:subscription',
     'team:one_time',
+    'angel:subscription',
+    'angel:one_time',
   ]);
 });
 
@@ -203,7 +208,38 @@ test('quadrant counts put a mixed plan in both purchase models and skip unlisted
     'personal:one_time': 2,
     'team:subscription': 1,
     'team:one_time': 1,
+    'angel:subscription': 0,
+    'angel:one_time': 0,
   });
+});
+
+test('angel plans are counted and grouped as their own audience', () => {
+  const plans = [
+    planFixture({ id: 'a-launch', audience: 'angel', category: 'investment', billingCycles: ['year'] }),
+    planFixture({ id: 'a-once', audience: 'angel', category: 'investment', billingCycles: ['once'] }),
+  ];
+  assert.deepEqual(
+    filterPlans(plans, { audience: 'angel', purchaseModel: 'all' }).map((plan) => plan.id),
+    ['a-launch', 'a-once'],
+  );
+  assert.deepEqual(countPlansByQuadrant(plans), {
+    'personal:subscription': 0,
+    'personal:one_time': 0,
+    'team:subscription': 0,
+    'team:one_time': 0,
+    'angel:subscription': 1,
+    'angel:one_time': 1,
+  });
+  assert.deepEqual(summarizePlans(plans), {
+    total: 2,
+    personal: 0,
+    team: 0,
+    angel: 2,
+    subscription: 1,
+    oneTime: 1,
+    unlisted: 0,
+  });
+  assert.deepEqual(groupPlansByAudience(plans).map((group) => group.audience), ['angel']);
 });
 
 test('plan list sends both classification filters through the generated membership SDK', async () => {
@@ -299,8 +335,65 @@ test('creating a plan always sends the audience classification', async () => {
           rank: '2',
           status: 'active',
           benefits: [],
+          qualifications: [],
+          giftQuota: '0',
         },
       );
+    },
+  );
+});
+
+test('creating an angel plan sends its qualification and gifted quota', async () => {
+  await withMembershipSdkResponder(
+    () => ({
+      id: 'plan-angel-launch',
+      code: 'angel-launch',
+      name: 'Angel Launch',
+      rank: '10',
+      status: 'active',
+      category: 'investment',
+      audience: 'angel',
+      benefits: [],
+      qualifications: [{
+        code: 'angel_investor_qualification',
+        name: 'Angel investor qualification',
+        qualificationType: 'investor',
+        status: 'active',
+      }],
+      giftQuota: '0',
+      packageCount: '0',
+      billingCycles: [],
+    }),
+    async (captured) => {
+      await createMembershipAdminPlan({
+        category: 'investment',
+        audience: 'angel',
+        code: 'angel-launch',
+        name: 'Angel Launch',
+        rank: 10,
+        status: 'active',
+        benefits: [],
+        qualifications: [{
+          code: 'angel_investor_qualification',
+          name: 'Angel investor qualification',
+          qualificationType: 'investor',
+          status: 'active',
+        }],
+        giftQuota: 0,
+      });
+
+      assert.equal(captured.length, 1);
+      assert.equal(captured[0]!.method, 'POST');
+      const body = captured[0]!.body as Record<string, unknown>;
+      assert.equal(body.category, 'investment');
+      assert.equal(body.audience, 'angel');
+      assert.equal(body.giftQuota, '0');
+      assert.deepEqual(body.qualifications, [{
+        code: 'angel_investor_qualification',
+        name: 'Angel investor qualification',
+        qualificationType: 'investor',
+        status: 'active',
+      }]);
     },
   );
 });

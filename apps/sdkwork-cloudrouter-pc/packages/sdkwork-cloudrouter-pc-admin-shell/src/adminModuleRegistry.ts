@@ -63,6 +63,7 @@ import {
   WalletCards,
   Wrench,
   type LucideIcon,
+  ShieldHalf,
 } from 'lucide-react';
 import { IAM_ADMIN_MENU, IAM_ADMIN_MODULE_DEF } from '@sdkwork/cloudrouter-pc-admin-iam/contribution';
 import { RTC_ADMIN_MENU, RTC_ADMIN_MODULE_DEF } from '@sdkwork/cloudrouter-pc-admin-rtc/contribution';
@@ -657,6 +658,10 @@ export const ADMIN_MODULE_MENUS: AdminModuleMenu[] = [
       groupBlock('admin.menu.domains.security', [
         itemBlock({ path: '/admin/domains/certificates', labelKey: 'admin.menu.domains.certificates', icon: ShieldCheck }),
         itemBlock({ path: '/admin/domains/accounts', labelKey: 'admin.menu.domains.accounts', icon: KeyRound }),
+        // The CA account every certificate is issued under. Its own entry because it is
+        // a prerequisite maintained on its own schedule, not an appendix of the
+        // certificate list.
+        itemBlock({ path: '/admin/domains/acme', labelKey: 'admin.menu.domains.acme', icon: ShieldHalf }),
       ]),
     ],
   },

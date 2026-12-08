@@ -203,7 +203,14 @@ export type DomainVerificationFilePlatform =
   | 'CUSTOM';
 
 /** The six operator surfaces of the Domain Center. */
-export type DomainCenterSectionId = 'overview' | 'zones' | 'hostnames' | 'dns' | 'certificates' | 'accounts';
+export type DomainCenterSectionId =
+  | 'overview'
+  | 'zones'
+  | 'hostnames'
+  | 'dns'
+  | 'certificates'
+  | 'accounts'
+  | 'acme';
 
 /** What the overview needs, computed once from the authoritative lists. */
 export interface DomainOverviewSummary {

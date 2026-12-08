@@ -12,6 +12,11 @@
   "dependencies": {
     "@sdkwork/appbase-pc-react": "workspace:*",
     "@sdkwork/cloudroutes-pc-commons": "workspace:*",
-    "@sdkwork/utils": "workspace:*"
+    "@sdkwork/promotion-pc-coupon": "workspace:*",
+    "@sdkwork/utils": "workspace:*",
+    "qrcode": "catalog:"
+  },
+  "devDependencies": {
+    "@types/qrcode": "catalog:"
   }
 }

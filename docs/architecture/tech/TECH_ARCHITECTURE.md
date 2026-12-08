@@ -441,9 +441,15 @@ permits 210 days; monthly defaults to 366 days and permits 731 days; yearly
 defaults to and permits 3653 days.
 
 The PostgreSQL adapter runs every aggregate for one response inside a
-`REPEATABLE READ`, `READ ONLY` transaction. Trend SQL orders buckets descending
-to select the latest 30 and then returns them ascending. Bucket formatting is
-UTC. Ranking limits are validated as `3..=50` and applied in SQL using numeric
+`REPEATABLE READ` transaction over one materialised snapshot. The adapter first
+materialises the request's tenant/organization-scoped `billable_usage` union
+into a session temporary table (and the failed-trace request set alongside it),
+then every aggregate reads that table instead of re-running the charge/legacy
+union and its per-line request-trace lookup. The transaction cannot be declared
+`READ ONLY` because PostgreSQL rejects `CREATE TEMP TABLE ... AS` there; only
+session temporary tables are written. Trend SQL orders buckets descending to
+select the latest 30 and then returns them ascending. Bucket formatting is UTC.
+Ranking limits are validated as `3..=50` and applied in SQL using numeric
 aggregate sort keys. The union of the three bounded user rankings contains at
 most 150 user identifiers; per-user model distribution SQL uses that set with
 `ANY($5::text[])` and retains five rows plus an `Others` aggregate per user.

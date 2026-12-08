@@ -20,6 +20,7 @@ export const adminDomainCenterMessages: I18nMessageBundle = {
     'admin.menu.domains.security': 'Certificates & accounts',
     'admin.menu.domains.certificates': 'Certificates',
     'admin.menu.domains.accounts': 'DNS accounts',
+    'admin.menu.domains.acme': 'ACME accounts',
 
     // Shared controls
     'admin.domainCenter.actions.refresh': 'Refresh',
@@ -521,6 +522,8 @@ export const adminDomainCenterMessages: I18nMessageBundle = {
     'admin.domainCenter.certificates.activation.unsupported':
       'This API version cannot switch certificate resolution. Update the control plane first.',
     'admin.domainCenter.acmeAccounts.title': 'Certificate authority account',
+    'admin.domainCenter.acmeAccounts.pageDescription':
+      '证书在 CA 账户下签发：平台保留一个供管理端使用的默认账户，组织保留一个成员共享的账户，每个用户保留自己的账户——完成登记才能开出证书订单。',
     'admin.domainCenter.acmeAccounts.description':
       'Shared by every certificate and every user of this tenant: one active account per authority is what opens certificate orders. Creating a certificate before this exists fails with “no certificate authority account”.',
     'admin.domainCenter.acmeAccounts.refresh': 'Refresh',
@@ -558,6 +561,16 @@ export const adminDomainCenterMessages: I18nMessageBundle = {
     'admin.domainCenter.acmeAccounts.dialog.title': 'Add certificate authority account',
     'admin.domainCenter.acmeAccounts.dialog.description':
       'This authorizes the tenant to request certificates from one authority. It is shared by every user and every certificate of the tenant.',
+        'admin.domainCenter.acmeAccounts.dialog.owner': 'Account owner',
+    'admin.domainCenter.acmeAccounts.dialog.ownerPlatphorm':
+      'Platform default (used by administration)',
+    'admin.domainCenter.acmeAccounts.dialog.ownerUser': 'My own account',
+    'admin.domainCenter.acmeAccounts.dialog.ownerPlatformHint':
+      'Answers for certificates issued from the administration surface.',
+    'admin.domainCenter.acmeAccounts.dialog.ownerUserHint':
+      'Registered to you; required before you can request certificates for your own domains.',
+    'admin.domainCenter.acmeAccounts.dialog.setDefault':
+      'Make this the default account for this authority',
     'admin.domainCenter.acmeAccounts.dialog.profile': 'Authority',
     'admin.domainCenter.acmeAccounts.dialog.contact': 'Contact email',
     'admin.domainCenter.acmeAccounts.dialog.contactHint':
@@ -932,6 +945,7 @@ export const adminDomainCenterMessages: I18nMessageBundle = {
     'admin.menu.domains.security': '证书与账号',
     'admin.menu.domains.certificates': '证书管理',
     'admin.menu.domains.accounts': 'DNS 云账号',
+    'admin.menu.domains.acme': 'ACME 账户',
 
     // Shared controls
     'admin.domainCenter.actions.refresh': '刷新',
@@ -1402,6 +1416,8 @@ export const adminDomainCenterMessages: I18nMessageBundle = {
     'admin.domainCenter.certificates.activation.unsupported':
       '当前 API 版本不支持切换证书解析，请先升级控制面。',
     'admin.domainCenter.acmeAccounts.title': '证书颁发机构账号',
+    'admin.domainCenter.acmeAccounts.pageDescription':
+      'Certificates are issued under a CA account. The platform keeps one default account for administration, an organization keeps one shared by its members, and every user keeps their own — registration is what opens certificate orders.',
     'admin.domainCenter.acmeAccounts.description':
       '该租户的所有证书与所有用户共用：每个颁发机构有一个活动账号，才能开出证书订单。未添加就申请证书，会以“没有证书颁发机构账号”失败。',
     'admin.domainCenter.acmeAccounts.refresh': '刷新',
@@ -1437,6 +1453,14 @@ export const adminDomainCenterMessages: I18nMessageBundle = {
     'admin.domainCenter.acmeAccounts.dialog.title': '添加证书颁发机构账号',
     'admin.domainCenter.acmeAccounts.dialog.description':
       '该操作授权本租户向某个颁发机构申请证书。租户内所有用户与所有证书共用它。',
+    'admin.domainCenter.acmeAccounts.dialog.owner': '账户归属',
+    'admin.domainCenter.acmeAccounts.dialog.ownerPlatphorm': '平台默认（管理端签发使用）',
+    'admin.domainCenter.acmeAccounts.dialog.ownerUser': '我的账户',
+    'admin.domainCenter.acmeAccounts.dialog.ownerPlatformHint':
+      '承接管理端发起的证书签发。',
+    'admin.domainCenter.acmeAccounts.dialog.ownerUserHint':
+      '登记在你名下；申请自己的域名证书前必须先登记。',
+    'admin.domainCenter.acmeAccounts.dialog.setDefault': '设为该颁发机构的默认账户',
     'admin.domainCenter.acmeAccounts.dialog.profile': '颁发机构',
     'admin.domainCenter.acmeAccounts.dialog.contact': '联系邮箱',
     'admin.domainCenter.acmeAccounts.dialog.contactHint': '颁发机构会把到期提醒发到这里。',

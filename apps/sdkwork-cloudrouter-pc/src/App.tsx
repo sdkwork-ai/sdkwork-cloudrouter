@@ -29,6 +29,7 @@ import { applySdkCommerceThemeVariables } from './console-business/consoleCommer
 import { CloudRouterAdminHostRoutes, CloudRouterAdminFullscreenHostRoutes } from './admin/cloudRouterAdminHostMount';
 import { CommunityPortalRoutes } from '@sdkwork/cloudrouter-pc-community';
 import { LEGAL_DOCUMENT_PATHS } from '@sdkwork/documents-pc-legal/paths';
+import { PROMOTION_CAMPAIGN_ROUTE_PATH } from '@sdkwork/promotion-pc-coupon/campaign-path';
 
 const Home = lazyRoute(() => import('@sdkwork/cloudrouter-pc-home'), 'Home');
 // Smart Hardware Market: the public storefront of the Product Center. It reads
@@ -92,6 +93,14 @@ const CloudRouterAppAuthorizeEntry = lazyRoute(
 const PartnerJoinLanding = lazyRoute(() => import('@sdkwork/cloudrouter-pc-partner-join'), 'PartnerJoinLanding');
 const PartnerJoinApply = lazyRoute(() => import('@sdkwork/cloudrouter-pc-partner-join'), 'PartnerJoinApply');
 const PartnerJoinStatus = lazyRoute(() => import('@sdkwork/cloudrouter-pc-partner-join'), 'PartnerJoinStatus');
+// Campaign landing page: a printed marketing QR code opens
+// `/campaigns/{campaignId}`. The promotion domain owns the campaign copy, the
+// coupon terms, and the claim command, so the portal mounts the shared promotion
+// page (lazy-loaded like every other portal route) instead of re-implementing it.
+const CloudRouterPromotionCampaignPage = lazyRoute(
+  () => import('./promotion/CampaignRoute'),
+  'CloudRouterPromotionCampaignPage',
+);
 
 const DashboardView = lazyRoute(() => import('@sdkwork/cloudrouter-pc-console-dashboard'), 'DashboardView');
 const UsageView = lazyRoute(() => import('@sdkwork/cloudrouter-pc-console-usage'), 'UsageView');
@@ -221,6 +230,9 @@ function MainLayout({ isDark, toggleTheme }: { isDark: boolean, toggleTheme: () 
           <Route path="/partner-join" element={<PartnerJoinLanding />} />
           <Route path="/partner-join/apply" element={<PartnerJoinApply />} />
           <Route path="/partner-join/status" element={<PartnerJoinStatus />} />
+          {/* Campaign landing page (活动详情/领券) — public, reached by scanning
+              the campaign QR code generated in the marketing admin console. */}
+          <Route path={PROMOTION_CAMPAIGN_ROUTE_PATH} element={<CloudRouterPromotionCampaignPage />} />
           {/* Community (圈子社群) — public discovery plus signed-in circle
               workspace and owner management pages. Invoked, not rendered: its
               `<Route>` children must be literal children of this `<Routes>`

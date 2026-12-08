@@ -54,9 +54,10 @@ mod wechat_pay_adapter;
 
 pub use crate::ports::ModelRankingRefreshRunStatus;
 pub use admin_read_model_cache::{
-    admin_read_model_cache_config_from_env, AdminReadModelCacheConfig,
-    AdminReadModelCacheSnapshot, CachedAdminAnalyticsReadStore, CachedAdminDashboardReadStore,
-    ADMIN_READ_CACHE_MAX_ENTRIES_ENV, ADMIN_READ_CACHE_STALE_ENV, ADMIN_READ_CACHE_TTL_ENV,
+    admin_read_model_cache_config_from_env, AdminReadModelCacheConfig, AdminReadModelCacheSnapshot,
+    CachedAdminAnalyticsReadStore, CachedAdminDashboardReadStore, ADMIN_READ_CACHE_HOT_ENV,
+    ADMIN_READ_CACHE_HOT_MAX_REFRESHES_ENV, ADMIN_READ_CACHE_MAX_ENTRIES_ENV,
+    ADMIN_READ_CACHE_REFRESH_ENV, ADMIN_READ_CACHE_STALE_ENV, ADMIN_READ_CACHE_TTL_ENV,
 };
 pub use ai_route_taxonomy::{
     builtin_ai_route_taxonomy, find_builtin_ai_route, AiRouteTaxonomyEntry, AiRoutingIndex,

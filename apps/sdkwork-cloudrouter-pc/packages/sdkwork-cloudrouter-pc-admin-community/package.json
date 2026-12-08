@@ -6,16 +6,19 @@
   "type": "module",
   "main": "src/index.tsx",
   "scripts": {
-    "test": "vitest run src/communityService.test.ts --config ../../vite.config.ts --configLoader native --pool vmThreads",
+    "test": "node ../../node_modules/vitest/vitest.mjs run --config vitest.config.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@sdkwork/appbase-pc-react": "workspace:*",
     "@sdkwork/cloudroutes-pc-commons": "workspace:*",
+    "@sdkwork/iam-pc-admin-core": "workspace:*",
     "@sdkwork/ui-pc-react": "workspace:*",
+    "qrcode": "catalog:",
     "sdkwork-drive-pc-upload-image": "workspace:*"
   },
   "devDependencies": {
+    "@types/qrcode": "catalog:",
     "vitest": "^4.1.10"
   }
 }

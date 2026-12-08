@@ -25,7 +25,6 @@ import { useTranslation } from 'react-i18next';
 import { AdminTableShell, ConfirmDialog } from '@sdkwork/cloudroutes-pc-commons';
 
 import { DomainCertificateIssueDialog } from '../components/DomainCertificateIssueDialog';
-import { DomainAcmeAccountsPanel } from '../components/DomainAcmeAccountsPanel';
 import { DomainCertificateEditDialog } from '../components/DomainCertificateEditDialog';
 import { DomainCertificateTable } from '../components/DomainCertificateTable';
 import { DomainCertificateRenewDialog } from '../components/DomainCertificateRenewDialog';
@@ -297,8 +296,6 @@ export function DomainCertificatesPage({
           has never added one would otherwise meet "no certificate authority
           account" only after typing a domain and pressing the first button.
         */}
-        <DomainAcmeAccountsPanel onChanged={reloadPage} />
-
         <DomainCertificateTable
           items={rows}
           status={certificates.status}

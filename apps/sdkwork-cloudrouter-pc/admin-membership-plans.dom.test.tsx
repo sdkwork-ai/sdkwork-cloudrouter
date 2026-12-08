@@ -18,16 +18,35 @@ vi.mock('react-i18next', () => {
     'admin.commerce.memberships.quadrant.personalOneTime': 'Personal · One-time',
     'admin.commerce.memberships.quadrant.teamSubscription': 'Enterprise · Subscription',
     'admin.commerce.memberships.quadrant.teamOneTime': 'Enterprise · One-time',
+    'admin.commerce.memberships.quadrant.angelSubscription': 'Angel · Subscription',
+    'admin.commerce.memberships.quadrant.angelOneTime': 'Angel · One-time',
     'admin.commerce.memberships.audience.personal': 'Personal',
     'admin.commerce.memberships.audience.team': 'Enterprise',
+    'admin.commerce.memberships.audience.angel': 'Angel',
     'admin.commerce.memberships.purchaseModel.subscription': 'Subscription',
     'admin.commerce.memberships.purchaseModel.oneTime': 'One-time',
     'admin.commerce.memberships.purchaseModel.mixed': 'Subscription + One-time',
     'admin.commerce.memberships.purchaseModel.unlisted': 'Not on sale',
     'admin.commerce.memberships.category.token': 'Token Plan',
     'admin.commerce.memberships.category.community': 'Community',
+    'admin.commerce.memberships.category.investment': 'Investment',
     'admin.commerce.memberships.status.active': 'Active',
     'admin.commerce.memberships.status.disabled': 'Disabled',
+    'admin.commerce.memberships.plans.form.giftQuota': 'Gift quota',
+    'admin.commerce.memberships.plans.form.giftQuotaHint': '0 means no gift.',
+    'admin.commerce.memberships.plans.form.qualifications': 'Qualifications',
+    'admin.commerce.memberships.plans.form.addQualification': 'Add',
+    'admin.commerce.memberships.plans.form.noQualifications': 'No qualifications',
+    'admin.commerce.memberships.plans.form.removeQualification': 'Remove qualification',
+    'admin.commerce.memberships.plans.form.qualificationsHint': 'Status or capability grants.',
+    'admin.commerce.memberships.plans.form.qualificationCode': 'Qualification code',
+    'admin.commerce.memberships.plans.form.qualificationName': 'Name',
+    'admin.commerce.memberships.plans.form.qualificationType': 'Type',
+    'admin.commerce.memberships.plans.form.qualificationType.investor': 'Investor',
+    'admin.commerce.memberships.plans.form.qualificationType.enterprise': 'Enterprise',
+    'admin.commerce.memberships.plans.form.qualificationType.membership': 'Membership',
+    'admin.commerce.memberships.plans.form.qualificationType.service': 'Service',
+    'admin.commerce.memberships.plans.form.qualificationStatus': 'Status',
   }
   return {
     useTranslation: () => ({
@@ -84,6 +103,26 @@ const planRows = [
     billingCycles: ['once'],
     updatedAt: '2026-11-02T00:00:00Z',
   },
+  {
+    id: 'plan-angel-observer',
+    code: 'angel-observer',
+    name: 'Angel Observer',
+    rank: '10',
+    status: 'active',
+    category: 'investment',
+    audience: 'angel',
+    benefits: [],
+    qualifications: [{
+      code: 'angel_investor_qualification',
+      name: 'Angel investor qualification',
+      qualificationType: 'investor',
+      status: 'active',
+    }],
+    giftQuota: '0',
+    packageCount: '2',
+    billingCycles: ['once', 'year'],
+    updatedAt: '2026-11-03T00:00:00Z',
+  },
 ]
 
 function installBackendMock(): void {
@@ -95,7 +134,7 @@ function installBackendMock(): void {
         code: 0,
         data: {
           items: planRows,
-          pageInfo: { mode: 'offset', page: 1, pageSize: 20, totalItems: '2', totalPages: 1, hasMore: false },
+          pageInfo: { mode: 'offset', page: 1, pageSize: 20, totalItems: '3', totalPages: 1, hasMore: false },
         },
         traceId: 'test-trace',
       }), { status: 200, headers: { 'content-type': 'application/json' } })
@@ -144,6 +183,8 @@ describe('admin membership plans console', () => {
       'Personal · One-time',
       'Enterprise · Subscription',
       'Enterprise · One-time',
+      'Angel · Subscription',
+      'Angel · One-time',
     ]) {
       expect(screen.getByText(label)).toBeTruthy()
     }
@@ -158,6 +199,7 @@ describe('admin membership plans console', () => {
     // Two rows: a personal subscription plan and an enterprise one-time plan.
     expect(within(table).getByText('Basic')).toBeTruthy()
     expect(within(table).getByText('Team Starter')).toBeTruthy()
+    expect(within(table).getByText('Angel Observer')).toBeTruthy()
     expect(within(table).getByText('Subscription')).toBeTruthy()
     expect(within(table).getByText('One-time')).toBeTruthy()
     // Audience appears in the group header and again in each row's audience cell.
@@ -199,7 +241,7 @@ describe('admin membership plans console', () => {
     })
 
     // Full catalog view: every quadrant carries a count.
-    expect(document.querySelectorAll('[data-quadrant-count]').length).toBe(4)
+    expect(document.querySelectorAll('[data-quadrant-count]').length).toBe(6)
 
     // Switching audience must be a server-side slice, not a client filter.
     const enterpriseRadio = screen.getAllByRole('radio', { name: 'Enterprise' })
@@ -231,5 +273,24 @@ describe('admin membership plans console', () => {
     const personalAudience = dialog.getByRole('button', { name: /Personal/ })
     expect(personalAudience).toHaveProperty('disabled', true)
     expect(dialog.getByText(/audience is locked/i)).toBeTruthy()
+  })
+
+  it('shows the angel qualification and gifted quota in the plan drawer', async () => {
+    render(<MembershipPlansPage />)
+    await waitFor(() => {
+      expect(screen.getByText('Angel Observer')).toBeTruthy()
+    })
+
+    // Angel is the third audience group, so its row is the third Edit button.
+    fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[2]!)
+    await waitFor(() => {
+      expect(screen.getByRole('dialog')).toBeTruthy()
+    })
+
+    const dialog = within(screen.getByRole('dialog'))
+    expect(dialog.getByText('Qualifications')).toBeTruthy()
+    expect(dialog.getByDisplayValue('angel_investor_qualification')).toBeTruthy()
+    expect(dialog.getByText('Gift quota')).toBeTruthy()
+    expect(dialog.getByText(/0 means no gift/i)).toBeTruthy()
   })
 })
