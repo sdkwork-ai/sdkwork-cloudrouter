@@ -12,6 +12,7 @@ import {
   parsePriority,
   parseTtlSeconds,
   toCreateCertificateInput,
+  toCreateSingleCertificateInput,
   toCreateZoneInput,
   toDnsRecordInput,
   toUpdateCloudAccountInput,
@@ -396,5 +397,28 @@ describe('form validation', () => {
     expect(
       validateVerificationFileForm({ ...validVerificationFile, fileName: '../secret.txt' }).fileName,
     ).toBe('admin.domainCenter.validation.invalidVerificationFileName');
+  });
+
+  it('sends the picked CA account and omits the field when none was picked', () => {
+    const form = {
+      domain: '*.birdcoder.com',
+      caProfile: 'LETS_ENCRYPT_PRODUCTION' as const,
+      acmeAccountId: '83ac3580-30b3-4a79-a661-56457571f260',
+      preferredKeyAlgorithm: 'RSA' as const,
+      autoRenew: true,
+      renewBeforeDays: '30',
+    };
+    const input = toCreateSingleCertificateInput(form, { certName: 'birdcoder.com-wildcard' });
+    expect(input.acmeAccountId).toBe('83ac3580-30b3-4a79-a661-56457571f260');
+    expect(input.certificateScope).toBe('WILDCARD');
+    expect(input.validationMethod).toBe('DNS_01');
+    expect(input.challengePresentation).toBe('MANUAL');
+    // Omitting the pick must leave the field absent, not empty: the service then
+    // resolves the account from the caller's identity instead of failing on `""`.
+    const automatic = toCreateSingleCertificateInput(
+      { ...form, acmeAccountId: '' },
+      { certName: 'birdcoder.com-wildcard' },
+    );
+    expect('acmeAccountId' in automatic).toBe(false);
   });
 });

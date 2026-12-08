@@ -30,6 +30,83 @@ import type {
 } from './domainTypes';
 import type { DomainTone } from './components/domainUi';
 
+// ---- Actionable refusals ---------------------------------------------------
+
+/**
+ * Backend refusal codes the operator can act on, mapped to their catalog key.
+ *
+ * The problem envelope reports every validation as `errors.result.40001` —
+ * "Validation failed" — which tells an operator nothing. The backend names the
+ * real cause in `detail` as a stable `CERTIFICATE_*` code, so this maps that
+ * code to the instruction the console must show. Unknown codes stay unmapped so
+ * the caller falls back to the generic problem message rather than inventing one.
+ */
+export const CERTIFICATE_PROBLEM_MESSAGE_KEYS: Readonly<Record<string, string>> = {
+  CERTIFICATE_ACME_USER_ACCOUNT_REQUIRED:
+    'admin.domainCenter.certificates.errors.acmeUserAccountRequired',
+  CERTIFICATE_ACME_DEFAULT_ACCOUNT_REQUIRED:
+    'admin.domainCenter.certificates.errors.acmeDefaultAccountRequired',
+  CERTIFICATE_ACME_ORGANIZATION_ACCOUNT_REQUIRED:
+    'admin.domainCenter.certificates.errors.acmeOrganizationAccountRequired',
+  CERTIFICATE_ACME_ACCOUNT_INACTIVE:
+    'admin.domainCenter.certificates.errors.acmeAccountInactive',
+  CERTIFICATE_ACME_ACCOUNT_FORBIDDEN:
+    'admin.domainCenter.certificates.errors.acmeAccountForbidden',
+  CERTIFICATE_ACME_ACCOUNT_NOT_FOUND:
+    'admin.domainCenter.certificates.errors.acmeAccountNotFound',
+  CERTIFICATE_ACME_ACCOUNT_PROFILE_MISMATCH:
+    'admin.domainCenter.certificates.errors.acmeAccountProfileMismatch',
+  CERTIFICATE_ACME_DIRECTORY_MISMATCH:
+    'admin.domainCenter.certificates.errors.acmeDirectoryMismatch',
+  CERTIFICATE_IDENTIFIER_NOT_VERIFIED:
+    'admin.domainCenter.certificates.errors.identifierNotVerified',
+  CERTIFICATE_IDENTIFIER_SOURCE_CONFLICT:
+    'admin.domainCenter.certificates.errors.identifierSourceConflict',
+  CERTIFICATE_REVOKED_CANNOT_RENEW:
+    'admin.domainCenter.certificates.errors.revokedCannotRenew',
+  CERTIFICATE_RENEWAL_IN_PROGRESS:
+    'admin.domainCenter.certificates.errors.renewalInProgress',
+};
+
+/**
+ * The catalog key for the actionable code carried by a failed certificate call.
+ *
+ * Reads the `detail` text because that is where the wire envelope keeps the
+ * stable code (`validation: CERTIFICATE_…: explanation`); the numeric platform
+ * code is deliberately not used, since one number covers every validation.
+ */
+export function certificateProblemI18nKey(cause: unknown): string | undefined {
+  const detail = certificateProblemDetail(cause);
+  if (detail === undefined) {
+    return undefined;
+  }
+  const match = /CERTIFICATE_[A-Z0-9_]+/.exec(detail);
+  if (match === null) {
+    return undefined;
+  }
+  return CERTIFICATE_PROBLEM_MESSAGE_KEYS[match[0]];
+}
+
+function certificateProblemDetail(cause: unknown): string | undefined {
+  if (cause === null || typeof cause !== 'object') {
+    return undefined;
+  }
+  const record = cause as Record<string, unknown>;
+  const problem = record.problem;
+  const fromProblem =
+    problem !== null && typeof problem === 'object'
+      ? (problem as Record<string, unknown>).detail
+      : undefined;
+  if (typeof fromProblem === 'string' && fromProblem.trim() !== '') {
+    return fromProblem;
+  }
+  const direct = record.detail;
+  if (typeof direct === 'string' && direct.trim() !== '') {
+    return direct;
+  }
+  return typeof record.message === 'string' ? record.message : undefined;
+}
+
 // ---- Wire vocabulary -------------------------------------------------------
 
 /** Who publishes the ACME challenge response. */

@@ -355,12 +355,19 @@
     }
   },
   "release": {
-    "currentVersion": "0.4.13",
+    "currentVersion": "0.4.14",
     "defaultChannel": "STABLE",
     "latest": {
-      "STABLE": "0.4.13"
+      "STABLE": "0.4.14"
     },
     "notes": [
+      {
+        "version": "0.4.14",
+        "releaseChannel": "STABLE",
+        "title": "SDKWork Cloud Router 0.4.14",
+        "summary": "The Domain Center certificate dialog now shows and lets the operator choose the CA account a certificate is issued under, and explains the backend's certificate refusals in actionable terms instead of \"Validation failed\".",
+        "content": "Issuing a Let's Encrypt certificate could fail with a 400 whose only visible message was the platform-wide errors.result.40001 \"Validation failed\", while the real refusal (CERTIFICATE_ACME_USER_ACCOUNT_REQUIRED, CERTIFICATE_ACME_ACCOUNT_INACTIVE, a foreign account, an unverified domain) was buried in the problem detail. The issue dialog's advanced settings now include a CA account selector populated from acmeAccounts.list, filtered to ACTIVE accounts of the selected certificate authority; picking one sends the new acmeAccountId field, an empty selection keeps the server-side \"this caller's account\" rule, and switching the authority clears a pin that no longer matches it. The dialog also maps the stable CERTIFICATE_* codes to localized instructions, so \"register a CA account first\", \"the selected account belongs to someone else\", and \"reactivate the account\" read as instructions rather than as a generic validation error."
+      },
       {
         "version": "0.4.13",
         "releaseChannel": "STABLE",

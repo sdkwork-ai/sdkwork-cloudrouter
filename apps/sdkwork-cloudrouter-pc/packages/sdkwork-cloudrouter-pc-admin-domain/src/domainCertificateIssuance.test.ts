@@ -7,6 +7,7 @@ import {
   certificateArchiveTone,
   certificateMayAwaitPresentation,
   certificatePollStop,
+  certificateProblemI18nKey,
   certificateRenewAvailability,
   challengeNeedsOperatorAction,
   certificateDomainSuggestions,
@@ -511,5 +512,28 @@ describe('certificateMayAwaitPresentation', () => {
     // Settled statuses have no order left to release.
     expect(certificateMayAwaitPresentation({ ...manualPending, status: 'ACTIVE' } as DomainCertificate)).toBe(false);
     expect(certificateMayAwaitPresentation({ ...manualPending, status: 'FAILED' } as DomainCertificate)).toBe(false);
+  });
+
+  it('names the actionable backend refusal instead of the generic validation message', () => {
+    // The live failure this console had to explain: a tenant with an ACTIVE
+    // default account still reported "no active CA account" because the caller
+    // resolved to user scope.
+    expect(
+      certificateProblemI18nKey({
+        problem: {
+          code: 40001,
+          detail:
+            'validation: CERTIFICATE_ACME_USER_ACCOUNT_REQUIRED: you have no active CA account; enter your own CA account details before requesting a certificate',
+        },
+      }),
+    ).toBe('admin.domainCenter.certificates.errors.acmeUserAccountRequired');
+    expect(
+      certificateProblemI18nKey({
+        message: 'validation: CERTIFICATE_ACME_ACCOUNT_FORBIDDEN: this CA account belongs to another user',
+      }),
+    ).toBe('admin.domainCenter.certificates.errors.acmeAccountForbidden');
+    // Unknown causes keep the generic problem path.
+    expect(certificateProblemI18nKey({ problem: { detail: 'validation: OTHER_CODE: nope' } })).toBeUndefined();
+    expect(certificateProblemI18nKey(new Error('network'))).toBeUndefined();
   });
 });

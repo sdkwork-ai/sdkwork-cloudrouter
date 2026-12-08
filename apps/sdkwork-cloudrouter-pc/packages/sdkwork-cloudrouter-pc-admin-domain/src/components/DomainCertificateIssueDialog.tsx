@@ -22,7 +22,7 @@
  * command itself goes through `domainCenterService`.
  */
 
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Download,
   ExternalLink,
@@ -43,6 +43,7 @@ import {
   buildManualTxtRows,
   certificateArchiveState,
   certificateDomainSuggestions,
+  certificateProblemI18nKey,
   domainAuthorizationState,
   driveSpaceHref,
   formatCountdown,
@@ -65,6 +66,7 @@ import { domainCenterService } from '../domainService';
 import { formatDomainDateTime } from '../domainFormat';
 import { archiveStatusLabel, translateDomainLabel } from '../domainLabels';
 import type {
+  DomainAcmeAccount,
   DomainCertificate,
   DomainCertificateStatus,
   DomainHostname,
@@ -102,6 +104,7 @@ const DOMAIN_SUGGESTION_LIMIT = 4;
 const EMPTY_FORM: DomainSingleCertificateForm = {
   domain: '',
   caProfile: 'LETS_ENCRYPT_PRODUCTION',
+  acmeAccountId: '',
   preferredKeyAlgorithm: 'RSA',
   autoRenew: true,
   renewBeforeDays: '30',
@@ -180,8 +183,52 @@ export function DomainCertificateIssueDialog({
   const [requested, setRequested] = useState<DomainCertificate | null>(null);
   const [presentationRevision, setPresentationRevision] = useState(0);
   const [downloading, setDownloading] = useState(false);
+  const [acmeAccounts, setAcmeAccounts] = useState<readonly DomainAcmeAccount[]>([]);
+  const [acmeAccountsLoading, setAcmeAccountsLoading] = useState(true);
+  const [acmeAccountsError, setAcmeAccountsError] = useState<string | null>(null);
   const now = useCountdownClock();
   const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  // The account list is what lets the operator see which CA identity the
+  // certificate will be issued under. It is read once per dialog: the set
+  // changes only by an administrative act on the CA accounts page, and a failed
+  // read must not block issuance (the service still resolves a default).
+  useEffect(() => {
+    let cancelled = false;
+    setAcmeAccountsLoading(true);
+    setAcmeAccountsError(null);
+    domainCenterService
+      .listAcmeAccounts({ pageSize: 50 })
+      .then((page) => {
+        if (cancelled) {
+          return;
+        }
+        setAcmeAccounts(page.items ?? []);
+      })
+      .catch((cause: unknown) => {
+        if (cancelled) {
+          return;
+        }
+        setAcmeAccountsError(
+          resolveProblemMessage(
+            cause,
+            t,
+            t('admin.domainCenter.certificates.issue.accountsUnavailable', 'CA accounts could not be read'),
+          ),
+        );
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setAcmeAccountsLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+    // `t` is intentionally excluded: the read happens once per dialog, and
+    // `t` changing identity (locale switch) must not refetch the account list.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const entry = useMemo(() => resolveCertificateDomainEntry(form.domain), [form.domain]);
   const domainTyped = form.domain.trim().length > 0;
@@ -247,12 +294,18 @@ export function DomainCertificateIssueDialog({
         ),
       );
     } catch (cause) {
+      // A refusal the operator can act on (no CA account, a foreign account, a
+      // domain that belongs to someone else) is named by the backend's own code;
+      // the generic `errors.result.40001` translation would hide the instruction.
+      const problemKey = certificateProblemI18nKey(cause);
       setActionError(
-        resolveProblemMessage(
-          cause,
-          t,
-          t('admin.domainCenter.certificates.errors.issue', 'Certificate could not be requested'),
-        ),
+        problemKey === undefined
+          ? resolveProblemMessage(
+              cause,
+              t,
+              t('admin.domainCenter.certificates.errors.issue', 'Certificate could not be requested'),
+            )
+          : t(problemKey),
       );
     } finally {
       setBusy(false);
@@ -427,12 +480,26 @@ export function DomainCertificateIssueDialog({
         domainTyped={domainTyped}
         suggestions={suggestions}
         hostnameHintsLoading={hostnameHintsLoading}
+        acmeAccounts={acmeAccounts}
+        acmeAccountsLoading={acmeAccountsLoading}
+        acmeAccountsError={acmeAccountsError}
         onDomainChange={(value) => {
           setForm((current) => ({ ...current, domain: value }));
           setErrors((current) => ({ ...current, domain: '' }));
         }}
         onDomainPick={(domain) => setForm((current) => ({ ...current, domain }))}
-        onSettingsChange={(patch) => setForm((current) => ({ ...current, ...patch }))}
+        onSettingsChange={(patch) => {
+          setForm((current) => {
+            const next = { ...current, ...patch };
+            // A selected account belongs to one CA profile. Switching the authority
+            // must not leave a pin that names an account of the other directory —
+            // the order would be refused after the operator believed it was placed.
+            if (patch.caProfile !== undefined && patch.caProfile !== current.caProfile) {
+              next.acmeAccountId = '';
+            }
+            return next;
+          });
+        }}
       />
 
       {actionError ? <DomainInlineNotice tone="danger" title={actionError} /> : null}
@@ -496,6 +563,9 @@ function DomainInputSection({
   domainTyped,
   suggestions,
   hostnameHintsLoading,
+  acmeAccounts,
+  acmeAccountsLoading,
+  acmeAccountsError,
   onDomainChange,
   onDomainPick,
   onSettingsChange,
@@ -508,11 +578,24 @@ function DomainInputSection({
   domainTyped: boolean;
   suggestions: readonly CertificateHostnameSuggestion[];
   hostnameHintsLoading: boolean;
+  acmeAccounts: readonly DomainAcmeAccount[];
+  acmeAccountsLoading: boolean;
+  acmeAccountsError: string | null;
   onDomainChange: (value: string) => void;
   onDomainPick: (value: string) => void;
   onSettingsChange: (patch: Partial<DomainSingleCertificateForm>) => void;
 }) {
   const { t } = useTranslation();
+  // Only an ACTIVE account of the authority being requested can answer the
+  // order: offering a staging account while production is selected would let the
+  // operator pick a pin the service refuses.
+  const matchingAccounts = useMemo(
+    () =>
+      acmeAccounts.filter(
+        (account) => account.status === 'ACTIVE' && account.caProfile === form.caProfile,
+      ),
+    [acmeAccounts, form.caProfile],
+  );
   return (
     <section className="flex flex-col gap-3 rounded-lg border border-slate-200 p-3 dark:border-white/10">
       <header className="flex items-start gap-2">
@@ -643,6 +726,39 @@ function DomainInputSection({
                     value: 'LETS_ENCRYPT_STAGING',
                     label: t('admin.domainCenter.status.caStaging', "Let's Encrypt staging"),
                   },
+                ]}
+              />
+            </AdvancedSetting>
+            <AdvancedSetting
+              label={t('admin.domainCenter.certificates.fields.acmeAccount', 'CA account')}
+              hint={
+                acmeAccountsError ??
+                (acmeAccountsLoading
+                  ? t('admin.domainCenter.certificates.issue.accountsLoading', 'Reading CA accounts…')
+                  : matchingAccounts.length === 0
+                    ? t(
+                        'admin.domainCenter.certificates.issue.accountsMissing',
+                        'No account is registered for this authority. Certificate issuance will be refused until one is added on the CA accounts page.',
+                      )
+                    : t(
+                        'admin.domainCenter.certificates.fields.acmeAccountHint',
+                        'The CA identity that signs this certificate; shared by every certificate it issues.',
+                      ))
+              }
+            >
+              <DomainSelect
+                value={matchingAccounts.some((account) => account.id === form.acmeAccountId) ? form.acmeAccountId : ''}
+                disabled={busy || acmeAccountsLoading || matchingAccounts.length === 0}
+                onChange={(value) => onSettingsChange({ acmeAccountId: value })}
+                options={[
+                  {
+                    value: '',
+                    label: t('admin.domainCenter.certificates.issue.accountsAutomatic', 'Automatic (this caller’s account)'),
+                  },
+                  ...matchingAccounts.map((account) => ({
+                    value: account.id,
+                    label: `${account.contactEmail}${account.isDefault ? ` · ${t('admin.domainCenter.acmeAccounts.defaultBadge', 'default')}` : ''}${account.ownerKind === 'PLATFORM' ? ` · ${t('admin.domainCenter.acmeAccounts.ownerPlatform', 'platform')}` : ''}`,
+                  })),
                 ]}
               />
             </AdvancedSetting>

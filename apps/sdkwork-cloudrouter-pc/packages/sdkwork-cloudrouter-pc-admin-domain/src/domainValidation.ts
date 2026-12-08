@@ -569,6 +569,15 @@ export interface DomainSingleCertificateForm {
   /** The domain as typed, including an optional leading `*.`. */
   domain: string;
   caProfile: 'LETS_ENCRYPT_STAGING' | 'LETS_ENCRYPT_PRODUCTION';
+  /**
+   * The CA account the certificate is issued under, as picked in the dialog.
+   *
+   * Empty means "let the service decide from the caller's identity": the
+   * platform default for an administrator, the organization's account for an
+   * organization caller, otherwise the caller's own. A named id is verified
+   * server-side before the certificate row is written.
+   */
+  acmeAccountId: string;
   preferredKeyAlgorithm: 'RSA' | 'ECDSA';
   autoRenew: boolean;
   renewBeforeDays: string;
@@ -578,6 +587,7 @@ export interface DomainSingleCertificateForm {
 export const SINGLE_CERTIFICATE_FORM_FIELD_ORDER: readonly (keyof DomainSingleCertificateForm)[] = [
   'domain',
   'caProfile',
+  'acmeAccountId',
   'preferredKeyAlgorithm',
   'renewBeforeDays',
 ];
@@ -626,6 +636,7 @@ export function toCreateSingleCertificateInput(
     validationMethod: 'DNS_01',
     challengePresentation: 'MANUAL',
     caProfile: form.caProfile,
+    ...(isBlank(form.acmeAccountId) ? {} : { acmeAccountId: form.acmeAccountId.trim() }),
     preferredKeyAlgorithm: form.preferredKeyAlgorithm,
     autoRenew: form.autoRenew,
     ...(form.renewBeforeDays.trim().length > 0

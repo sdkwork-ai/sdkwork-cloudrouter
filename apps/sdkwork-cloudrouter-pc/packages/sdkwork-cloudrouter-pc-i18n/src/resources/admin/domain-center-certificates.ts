@@ -130,6 +130,8 @@ export const adminDomainCenterCertificateMessages: I18nMessageBundle = {
       'Account for {{profile}} is now in effect. Certificates can be issued from now on.',
     'admin.domainCenter.acmeAccounts.profile.production': "Let's Encrypt",
     'admin.domainCenter.acmeAccounts.profile.staging': "Let's Encrypt staging",
+    'admin.domainCenter.acmeAccounts.defaultBadge': 'default',
+    'admin.domainCenter.acmeAccounts.ownerPlatform': 'platform',
     'admin.domainCenter.acmeAccounts.status.active': 'Active',
     'admin.domainCenter.acmeAccounts.status.disabled': 'Disabled',
     'admin.domainCenter.acmeAccounts.status.invalid': 'Invalid',
@@ -180,6 +182,30 @@ export const adminDomainCenterCertificateMessages: I18nMessageBundle = {
     'admin.domainCenter.certificates.errors.renew': 'Renewal could not be planned',
     'admin.domainCenter.certificates.errors.delete': 'Certificate could not be removed',
     'admin.domainCenter.certificates.errors.issue': 'Certificate could not be requested',
+    'admin.domainCenter.certificates.errors.acmeUserAccountRequired':
+      'You have no active CA account. Register one on the CA accounts page, or pick an existing account, before requesting a certificate.',
+    'admin.domainCenter.certificates.errors.acmeDefaultAccountRequired':
+      'This tenant has no active default CA account. Register a platform CA account on the CA accounts page first.',
+    'admin.domainCenter.certificates.errors.acmeOrganizationAccountRequired':
+      'This organization has no active CA account. Register one before requesting a certificate.',
+    'admin.domainCenter.certificates.errors.acmeAccountInactive':
+      'The selected CA account is not active. Reactivate it or choose another account.',
+    'admin.domainCenter.certificates.errors.acmeAccountForbidden':
+      'The selected CA account belongs to someone else. Choose an account you may issue under.',
+    'admin.domainCenter.certificates.errors.acmeAccountNotFound':
+      'The selected CA account no longer exists. Refresh the list and choose again.',
+    'admin.domainCenter.certificates.errors.acmeAccountProfileMismatch':
+      'The selected CA account belongs to a different certificate authority. Pick an account of the chosen authority.',
+    'admin.domainCenter.certificates.errors.acmeDirectoryMismatch':
+      'The certificate authority and the selected CA account point at different ACME directories. Match them and try again.',
+    'admin.domainCenter.certificates.errors.identifierNotVerified':
+      'One of the domains is not verified for this tenant. Verify ownership of the domain first.',
+    'admin.domainCenter.certificates.errors.identifierSourceConflict':
+      'Send either registered hostname ids or typed domains, not both.',
+    'admin.domainCenter.certificates.errors.revokedCannotRenew':
+      'This certificate was revoked and cannot be renewed; request a new certificate.',
+    'admin.domainCenter.certificates.errors.renewalInProgress':
+      'A renewal is already in progress for this certificate. Wait for it to finish.',
     'admin.domainCenter.certificates.delete.title': 'Delete certificate',
     'admin.domainCenter.certificates.delete.description':
       'Remove {{name}} and every stored version? Remove it from listeners and certificates first; an active TLS listener referencing it will stop being served.',
@@ -190,6 +216,9 @@ export const adminDomainCenterCertificateMessages: I18nMessageBundle = {
       'Enter any domain you control. We generate the DNS-01 TXT records; no hostname pre-verification or DNS cloud account is required.',
     'admin.domainCenter.certificates.fields.certName': 'Certificate name',
     'admin.domainCenter.certificates.fields.caProfile': 'Certificate authority',
+    'admin.domainCenter.certificates.fields.acmeAccount': 'CA account',
+    'admin.domainCenter.certificates.fields.acmeAccountHint':
+      'The CA identity that signs this certificate; it is shared by every certificate it issues.',
     'admin.domainCenter.certificates.fields.scope': 'Certificate scope',
     'admin.domainCenter.certificates.fields.validationMethod': 'Validation method',
     'admin.domainCenter.certificates.fields.keyAlgorithm': 'Key algorithm',
@@ -335,6 +364,11 @@ export const adminDomainCenterCertificateMessages: I18nMessageBundle = {
     'admin.domainCenter.certificates.issue.planMethodValue':
       'DNS-01 — you publish the TXT record at your DNS provider',
     'admin.domainCenter.certificates.issue.advanced': 'Advanced settings',
+    'admin.domainCenter.certificates.issue.accountsAutomatic': 'Automatic (this caller’s account)',
+    'admin.domainCenter.certificates.issue.accountsLoading': 'Reading CA accounts…',
+    'admin.domainCenter.certificates.issue.accountsMissing':
+      'No account is registered for this authority. Issuance is refused until one is added on the CA accounts page.',
+    'admin.domainCenter.certificates.issue.accountsUnavailable': 'CA accounts could not be read',
     'admin.domainCenter.certificates.issue.startOver': 'Certify a different domain instead',
     'admin.domainCenter.certificates.authorize.action': 'Get the TXT authorization',
     'admin.domainCenter.certificates.authorize.created':
@@ -524,6 +558,8 @@ export const adminDomainCenterCertificateMessages: I18nMessageBundle = {
       '{{profile}} 账号已生效，现在可以签发证书。',
     'admin.domainCenter.acmeAccounts.profile.production': 'Let’s Encrypt',
     'admin.domainCenter.acmeAccounts.profile.staging': 'Let’s Encrypt 测试环境',
+    'admin.domainCenter.acmeAccounts.defaultBadge': '默认',
+    'admin.domainCenter.acmeAccounts.ownerPlatform': '平台',
     'admin.domainCenter.acmeAccounts.status.active': '活动',
     'admin.domainCenter.acmeAccounts.status.disabled': '已停用',
     'admin.domainCenter.acmeAccounts.status.invalid': '无效',
@@ -569,6 +605,30 @@ export const adminDomainCenterCertificateMessages: I18nMessageBundle = {
     'admin.domainCenter.certificates.errors.renew': '续期安排失败',
     'admin.domainCenter.certificates.errors.delete': '证书移除失败',
     'admin.domainCenter.certificates.errors.issue': '证书申请失败',
+    'admin.domainCenter.certificates.errors.acmeUserAccountRequired':
+      '你还没有可用的 CA 账号。请先在“证书颁发机构账号”页面登记账号，或在签发弹窗中选择已有账号。',
+    'admin.domainCenter.certificates.errors.acmeDefaultAccountRequired':
+      '本租户还没有可用的默认 CA 账号。请先在“证书颁发机构账号”页面登记平台账号。',
+    'admin.domainCenter.certificates.errors.acmeOrganizationAccountRequired':
+      '本组织还没有可用的 CA 账号。请先登记账号再申请证书。',
+    'admin.domainCenter.certificates.errors.acmeAccountInactive':
+      '所选 CA 账号未处于活动状态。请重新启用该账号或改选其他账号。',
+    'admin.domainCenter.certificates.errors.acmeAccountForbidden':
+      '所选 CA 账号属于其他主体，你无权使用。请改选你有权使用的账号。',
+    'admin.domainCenter.certificates.errors.acmeAccountNotFound':
+      '所选 CA 账号已不存在。请刷新列表后重新选择。',
+    'admin.domainCenter.certificates.errors.acmeAccountProfileMismatch':
+      '所选 CA 账号属于另一个颁发机构。请选择与所选颁发机构一致的账号。',
+    'admin.domainCenter.certificates.errors.acmeDirectoryMismatch':
+      '证书颁发机构与所选 CA 账号指向不同的 ACME 目录。请统一后再试。',
+    'admin.domainCenter.certificates.errors.identifierNotVerified':
+      '其中有域名尚未在该租户下完成验证。请先完成域名归属验证。',
+    'admin.domainCenter.certificates.errors.identifierSourceConflict':
+      '主机名 id 与手填域名只能二选一，不能同时提交。',
+    'admin.domainCenter.certificates.errors.revokedCannotRenew':
+      '该证书已被吊销，无法续期；请重新申请新证书。',
+    'admin.domainCenter.certificates.errors.renewalInProgress':
+      '该证书已有续期正在进行，请等待完成。',
     'admin.domainCenter.certificates.delete.title': '删除证书',
     'admin.domainCenter.certificates.delete.description':
       '删除 {{name}} 及其全部历史版本？请先从监听器与证书引用中移除；仍引用该证书的 TLS 监听将停止服务。',
@@ -579,6 +639,9 @@ export const adminDomainCenterCertificateMessages: I18nMessageBundle = {
       '输入你控制的任意域名。系统会生成 DNS-01 TXT 记录，无需预先验证主机名，也无需配置 DNS 云账号。',
     'admin.domainCenter.certificates.fields.certName': '证书名称',
     'admin.domainCenter.certificates.fields.caProfile': '证书颁发机构',
+    'admin.domainCenter.certificates.fields.acmeAccount': 'CA 账号',
+    'admin.domainCenter.certificates.fields.acmeAccountHint':
+      '签发本证书使用的 CA 身份；该账号下签发的所有证书共用它。',
     'admin.domainCenter.certificates.fields.scope': '证书范围',
     'admin.domainCenter.certificates.fields.validationMethod': '验证方式',
     'admin.domainCenter.certificates.fields.keyAlgorithm': '密钥算法',
@@ -695,6 +758,11 @@ export const adminDomainCenterCertificateMessages: I18nMessageBundle = {
     'admin.domainCenter.certificates.issue.planMethod': '验证方式',
     'admin.domainCenter.certificates.issue.planMethodValue': 'DNS-01 —— 由你在 DNS 服务商处发布 TXT 记录',
     'admin.domainCenter.certificates.issue.advanced': '高级设置',
+    'admin.domainCenter.certificates.issue.accountsAutomatic': '自动（按当前调用者选择）',
+    'admin.domainCenter.certificates.issue.accountsLoading': '正在读取 CA 账号…',
+    'admin.domainCenter.certificates.issue.accountsMissing':
+      '该颁发机构下还没有可用账号。完成登记前，证书签发会被拒绝。',
+    'admin.domainCenter.certificates.issue.accountsUnavailable': 'CA 账号读取失败',
     'admin.domainCenter.certificates.issue.startOver': '改为签发其他域名',
     'admin.domainCenter.certificates.authorize.action': '获取 TXT 授权信息',
     'admin.domainCenter.certificates.authorize.created':
