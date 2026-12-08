@@ -4,9 +4,10 @@ use std::time::{Duration, Instant};
 use dashmap::DashMap;
 use prometheus::{IntGauge, Opts};
 use sdkwork_cloudrouter_config::RedisConfig;
-use sdkwork_web_core::RateLimitStore;
+use sdkwork_web_core::{RateLimitStore, WebFrameworkErrorKind};
 
 const ONE_SECOND: Duration = Duration::from_secs(1);
+const ONE_MINUTE: Duration = Duration::from_secs(60);
 const ONE_DAY: Duration = Duration::from_secs(24 * 60 * 60);
 const DEFAULT_ESTIMATED_INSTANCE_COUNT: u32 = 1;
 
@@ -32,12 +33,17 @@ struct SlidingWindow {
 #[derive(Debug, Default)]
 struct LocalGatewayInvocationRateLimiter {
     per_second: DashMap<String, SlidingWindow>,
+    per_minute: DashMap<String, SlidingWindow>,
     per_day: DashMap<String, SlidingWindow>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GatewayRateLimitSpec {
     pub requests_per_second: Option<i64>,
+    /// Per-minute quota. A risk rule's `requests_per_minute` lands here; it must
+    /// never be folded into the per-day window, which would silently cut the
+    /// operator's allowance by a factor of 1440.
+    pub requests_per_minute: Option<i64>,
     pub requests_per_day: Option<i64>,
     pub burst_limit: Option<i64>,
 }
@@ -181,6 +187,16 @@ impl GatewayInvocationRateLimiter {
             .await?
         }
 
+        if let Some(limit) = spec.requests_per_minute.filter(|value| *value > 0) {
+            self.check_window(
+                scope_key,
+                "rpm",
+                ONE_MINUTE,
+                u32::try_from(limit).unwrap_or(u32::MAX),
+            )
+            .await?
+        }
+
         if let Some(limit) = spec.requests_per_day.filter(|value| *value > 0) {
             self.check_window(
                 scope_key,
@@ -203,14 +219,43 @@ impl GatewayInvocationRateLimiter {
     ) -> Result<(), u64> {
         if let Some(store) = self.distributed.as_ref() {
             let key = format!("{scope_key}:{window_suffix}");
-            return store
-                .check_and_record(&key, max_requests, window)
-                .await
-                .map_err(|_| window.as_secs().max(1));
+            match store.check_and_record(&key, max_requests, window).await {
+                Ok(()) => {
+                    // The distributed decision is authoritative again: clear a
+                    // degraded marker left by an earlier transient outage so the
+                    // alert does not stay latched after recovery.
+                    redis_degraded_gauge().set(0);
+                    return Ok(());
+                }
+                Err(error) if error.kind == WebFrameworkErrorKind::RateLimitExceeded => {
+                    return Err(window.as_secs().max(1));
+                }
+                Err(error) => {
+                    // An infrastructure failure (Redis refused, timed out, or
+                    // answered MISCONF because it cannot persist) is NOT a quota
+                    // breach. Reporting it as one told callers "slow down" when
+                    // the truth was "the limiter cannot decide", and the 429
+                    // travelled up the agent turn path as a false provider
+                    // throttle. Degrade to the local per-node window instead:
+                    // the request still gets bounded, and the degradation is
+                    // visible in the log and the Prometheus gauge.
+                    tracing::warn!(
+                        scope = %scope_key,
+                        window = window_suffix,
+                        retry_window_secs = window.as_secs().max(1),
+                        error = %error.message,
+                        rate_limit_redis_degraded = 1,
+                        "gateway rate-limit store unavailable; enforcing the local \
+                         per-node window instead of rejecting the invocation"
+                    );
+                    redis_degraded_gauge().set(1);
+                }
+            }
         }
 
         let buckets = match window_suffix {
             "rps" => &self.local.per_second,
+            "rpm" => &self.local.per_minute,
             "rpd" => &self.local.per_day,
             _ => &self.local.per_second,
         };
@@ -276,12 +321,83 @@ mod tests {
         let limiter = GatewayInvocationRateLimiter::new();
         let spec = GatewayRateLimitSpec {
             requests_per_second: Some(2),
+            requests_per_minute: None,
             requests_per_day: None,
             burst_limit: None,
         };
         assert!(limiter.check_and_record("api-key:1", &spec).await.is_ok());
         assert!(limiter.check_and_record("api-key:1", &spec).await.is_ok());
         assert!(limiter.check_and_record("api-key:1", &spec).await.is_err());
+    }
+
+    /// A Redis failure must never be reported as a quota breach.
+    ///
+    /// The production incident: a transient store error surfaced as
+    /// `429 gateway invocation rate limit exceeded` while the caller had made a
+    /// single request that second. The degraded path must admit the invocation
+    /// under the local per-node window and keep bounding it there.
+    #[tokio::test]
+    async fn store_failure_enforces_the_local_window_instead_of_rate_limiting() {
+        struct FailingRateLimitStore;
+
+        #[async_trait::async_trait]
+        impl sdkwork_web_core::RateLimitStore for FailingRateLimitStore {
+            fn is_distributed_ha(&self) -> bool {
+                true
+            }
+
+            async fn check_and_record(
+                &self,
+                _key: &str,
+                _max_requests: u32,
+                _window: Duration,
+            ) -> Result<(), sdkwork_web_core::WebFrameworkError> {
+                Err(sdkwork_web_core::WebFrameworkError::dependency_unavailable(
+                    "redis is unavailable",
+                ))
+            }
+        }
+
+        let limiter = GatewayInvocationRateLimiter {
+            local: LocalGatewayInvocationRateLimiter::default(),
+            distributed: Some(Arc::new(FailingRateLimitStore)),
+            estimated_instance_count: 1,
+        };
+        let spec = GatewayRateLimitSpec {
+            requests_per_second: Some(2),
+            requests_per_minute: None,
+            requests_per_day: None,
+            burst_limit: None,
+        };
+
+        // The store errors on every call; the local window still admits two
+        // requests and bounds the third.
+        assert!(limiter
+            .check_and_record("auth-token:1:2", &spec)
+            .await
+            .is_ok());
+        assert!(limiter
+            .check_and_record("auth-token:1:2", &spec)
+            .await
+            .is_ok());
+        assert!(limiter
+            .check_and_record("auth-token:1:2", &spec)
+            .await
+            .is_err());
+    }
+
+    /// A per-minute rule must use a minute window, not the daily one.
+    #[tokio::test]
+    async fn per_minute_quota_is_enforced_on_a_minute_window() {
+        let limiter = GatewayInvocationRateLimiter::new();
+        let spec = GatewayRateLimitSpec {
+            requests_per_second: None,
+            requests_per_minute: Some(1),
+            requests_per_day: None,
+            burst_limit: None,
+        };
+        assert!(limiter.check_and_record("api-key:rpm", &spec).await.is_ok());
+        assert!(limiter.check_and_record("api-key:rpm", &spec).await.is_err());
     }
 
     #[test]
@@ -307,6 +423,7 @@ mod tests {
         let limiter = GatewayInvocationRateLimiter::try_with_redis_config_and_instances(None, 2);
         let spec = GatewayRateLimitSpec {
             requests_per_second: Some(4),
+            requests_per_minute: None,
             requests_per_day: None,
             burst_limit: None,
         };
@@ -326,6 +443,7 @@ mod tests {
         let limiter = Arc::new(GatewayInvocationRateLimiter::new());
         let spec = Arc::new(GatewayRateLimitSpec {
             requests_per_second: Some(2),
+            requests_per_minute: None,
             requests_per_day: None,
             burst_limit: None,
         });

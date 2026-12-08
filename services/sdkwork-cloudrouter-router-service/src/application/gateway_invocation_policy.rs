@@ -127,6 +127,7 @@ impl GatewayInvocationPolicyGuard {
 
         let mut rate_spec = GatewayRateLimitSpec {
             requests_per_second: None,
+            requests_per_minute: None,
             requests_per_day: None,
             burst_limit: None,
         };
@@ -195,8 +196,15 @@ fn merge_rate_limit_spec_from_rule(target: &mut GatewayRateLimitSpec, rule: &Gat
     if target.requests_per_second.is_none() {
         target.requests_per_second = rule.requests_per_second;
     }
+    // A per-minute rule keeps its own minute window. Folding it into the
+    // per-day field applied the operator's minute allowance once per DAY,
+    // shrinking it by 1440x and throttling callers the rule never intended to
+    // throttle.
+    if target.requests_per_minute.is_none() {
+        target.requests_per_minute = rule.requests_per_minute;
+    }
     if target.requests_per_day.is_none() {
-        target.requests_per_day = rule.requests_per_day.or(rule.requests_per_minute);
+        target.requests_per_day = rule.requests_per_day;
     }
     if target.burst_limit.is_none() {
         target.burst_limit = decimal_to_i64(rule.burst_limit.as_ref());
