@@ -39,7 +39,7 @@ export type MembershipsAdminCategory = 'token' | 'community' | 'investment';
  * user (never a compute membership and never licensed per seat). The audience
  * decides who can buy a plan and what fulfillment issues.
  */
-export type MembershipsAdminAudience = 'personal' | 'team' | 'angel';
+export type MembershipsAdminAudience = 'personal' | 'team' | 'angel' | 'board';
 
 /** Qualification families a plan can grant. */
 export type MembershipsAdminQualificationType = 'investor' | 'enterprise' | 'membership' | 'service';
@@ -73,13 +73,23 @@ export interface MembershipsAdminPackageGroup {
   packageCount: number;
 }
 
+/** Qualification program audiences managed by the admin console. */
+export type MembershipsAdminProgramAudience = 'angel' | 'board';
+
+/** Enterprise WeChat contact shown on the qualification purchase surface. */
+export interface MembershipsAdminProgramContact {
+  wecomQrUrl?: string;
+  wecomId?: string;
+  note?: string;
+}
+
 /**
- * One angel tier with its own headcount cap and joined count.
+ * One tier with its own headcount cap and joined count.
  *
  * `maxMembers = 0` means no cap for this tier. Counts are per tier, so one full
  * tier never blocks another.
  */
-export interface MembershipsAdminAngelProgramTier {
+export interface MembershipsAdminProgramTier {
   planId: string;
   planCode: string;
   name: string;
@@ -88,22 +98,26 @@ export interface MembershipsAdminAngelProgramTier {
   memberCount: number;
 }
 
-/** Tenant-scoped angel-membership program: the sale switch plus every tier. */
-export interface MembershipsAdminAngelProgram {
+/** Tenant-scoped qualification program: switch, tiers, and enterprise WeChat contact. */
+export interface MembershipsAdminProgram {
+  audience: MembershipsAdminProgramAudience;
   enabled: boolean;
-  tiers: MembershipsAdminAngelProgramTier[];
+  tiers: MembershipsAdminProgramTier[];
+  contact: MembershipsAdminProgramContact;
   updatedAt: string;
 }
 
-export interface MembershipsAdminAngelProgramTierMutationInput {
+export interface MembershipsAdminProgramTierMutationInput {
   planId: string;
   /** Headcount cap for this tier; 0 leaves it uncapped. */
   maxMembers: number;
 }
 
-export interface MembershipsAdminAngelProgramMutationInput {
+export interface MembershipsAdminProgramMutationInput {
   enabled: boolean;
-  tiers: MembershipsAdminAngelProgramTierMutationInput[];
+  tiers: MembershipsAdminProgramTierMutationInput[];
+  /** Omit to keep the saved contact; empty fields clear that channel. */
+  contact?: MembershipsAdminProgramContact;
 }
 
 export interface MembershipsAdminPackageItem {
@@ -419,14 +433,17 @@ async function backendMembershipsPackageGroupsDelete(
   );
 }
 
-async function backendMembershipsAngelProgramRetrieve() {
-  return getSdkworkMembershipBackendSdkClient().memberships.angelProgram.retrieve();
+async function backendMembershipsProgramRetrieve(
+  audience: MembershipsAdminProgramAudience,
+) {
+  return getSdkworkMembershipBackendSdkClient().memberships.programs.retrieve(audience);
 }
 
-async function backendMembershipsAngelProgramUpdate(
-  body: Parameters<BackendMembershipsService['angelProgram']['update']>[0],
+async function backendMembershipsProgramUpdate(
+  audience: MembershipsAdminProgramAudience,
+  body: Parameters<BackendMembershipsService['programs']['update']>[1],
 ) {
-  return getSdkworkMembershipBackendSdkClient().memberships.angelProgram.update(body);
+  return getSdkworkMembershipBackendSdkClient().memberships.programs.update(audience, body);
 }
 
 async function backendMembershipsPackagesList(params?: Parameters<BackendMembershipsService['packages']['list']>[0]) {
@@ -791,25 +808,37 @@ export async function deleteMembershipAdminPackageGroup(packageGroupId: string):
   );
 }
 
-export async function fetchMembershipAdminAngelProgram(): Promise<MembershipsAdminAngelProgram> {
-  const result = await backendMembershipsAngelProgramRetrieve();
-  return normalizeAdminAngelProgram(
-    readRequiredApiItem(result, 'Angel membership program could not be loaded'),
+export async function fetchMembershipAdminProgram(
+  audience: MembershipsAdminProgramAudience,
+): Promise<MembershipsAdminProgram> {
+  const result = await backendMembershipsProgramRetrieve(audience);
+  return normalizeAdminProgram(
+    readRequiredApiItem(result, 'Membership program could not be loaded'),
   );
 }
 
-export async function updateMembershipAdminAngelProgram(
-  input: MembershipsAdminAngelProgramMutationInput,
-): Promise<MembershipsAdminAngelProgram> {
-  const result = await backendMembershipsAngelProgramUpdate({
+export async function updateMembershipAdminProgram(
+  audience: MembershipsAdminProgramAudience,
+  input: MembershipsAdminProgramMutationInput,
+): Promise<MembershipsAdminProgram> {
+  const result = await backendMembershipsProgramUpdate(audience, {
     enabled: input.enabled,
     tiers: input.tiers.map((tier) => ({
       planId: requiredMembershipText(tier.planId, 'planId'),
       maxMembers: requiredNonNegativeInt64String(tier.maxMembers, 'maxMembers'),
     })),
+    ...(input.contact
+      ? {
+        contact: {
+          wecomQrUrl: input.contact.wecomQrUrl ?? '',
+          wecomId: input.contact.wecomId ?? '',
+          note: input.contact.note ?? '',
+        },
+      }
+      : {}),
   });
-  return normalizeAdminAngelProgram(
-    readRequiredApiItem(result, 'Angel membership program could not be updated'),
+  return normalizeAdminProgram(
+    readRequiredApiItem(result, 'Membership program could not be updated'),
   );
 }
 
@@ -1096,10 +1125,15 @@ function normalizeAdminPackageGroup(value: unknown): MembershipsAdminPackageGrou
   };
 }
 
-function normalizeAdminAngelProgram(value: unknown): MembershipsAdminAngelProgram {
+function normalizeAdminProgram(value: unknown): MembershipsAdminProgram {
   const item = isRecord(value) ? value as ApiRecord : {} as ApiRecord;
   const tiers = Array.isArray(item.tiers) ? item.tiers : [];
+  const contact = isRecord(item.contact) ? item.contact as ApiRecord : {} as ApiRecord;
+  const wecomQrUrl = readString(contact, 'wecomQrUrl').trim();
+  const wecomId = readString(contact, 'wecomId').trim();
+  const note = readString(contact, 'note').trim();
   return {
+    audience: readString(item, 'audience').trim() === 'board' ? 'board' : 'angel',
     enabled: item.enabled === true,
     tiers: tiers
       .filter((tier): tier is ApiRecord => isRecord(tier))
@@ -1113,6 +1147,11 @@ function normalizeAdminAngelProgram(value: unknown): MembershipsAdminAngelProgra
       }))
       .filter((tier) => tier.planId.length > 0)
       .sort((left, right) => left.rank - right.rank || left.planId.localeCompare(right.planId)),
+    contact: {
+      ...(wecomQrUrl ? { wecomQrUrl } : {}),
+      ...(wecomId ? { wecomId } : {}),
+      ...(note ? { note } : {}),
+    },
     updatedAt: readString(item, 'updatedAt').trim(),
   };
 }
@@ -1303,13 +1342,16 @@ function readAdminAudience(item: ApiRecord): MembershipsAdminAudience {
   if (raw === 'angel') {
     return 'angel';
   }
+  if (raw === 'board') {
+    return 'board';
+  }
   return 'personal';
 }
 
 function readAudienceArray(item: ApiRecord, key: string): MembershipsAdminAudience[] {
   return readStringArray(item, key).filter(
     (value): value is MembershipsAdminAudience => (
-      value === 'personal' || value === 'team' || value === 'angel'
+      value === 'personal' || value === 'team' || value === 'angel' || value === 'board'
     ),
   );
 }
@@ -1435,10 +1477,10 @@ function requiredMembershipCategory(value: string | undefined, fieldName: string
 
 function requiredMembershipAudience(value: string | undefined, fieldName: string): MembershipsAdminAudience {
   const normalized = requiredMembershipText(value, fieldName).toLowerCase();
-  if (normalized === 'personal' || normalized === 'team' || normalized === 'angel') {
+  if (normalized === 'personal' || normalized === 'team' || normalized === 'angel' || normalized === 'board') {
     return normalized;
   }
-  throw new Error(`${fieldName} must be personal, team, or angel`);
+  throw new Error(`${fieldName} must be personal, team, angel, or board`);
 }
 
 function buildPlanMutationRequest(input: MembershipsAdminPlanMutationInput) {

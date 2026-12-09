@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type {
   SdkworkSubscriptionCatalogAngelProps,
+  SdkworkSubscriptionCatalogBoardProps,
   SdkworkSubscriptionCatalogTeamProps,
 } from '@sdkwork/membership-pc-subscription/catalog';
 
@@ -26,6 +27,9 @@ export function CloudRouterTokenPlanPage() {
   const angel = useMemo<SdkworkSubscriptionCatalogAngelProps>(() => ({
     translate: (key, defaultValue) => String(t(key, defaultValue ?? key)),
   }), [t]);
+  const board = useMemo<SdkworkSubscriptionCatalogBoardProps>(() => ({
+    translate: (key, defaultValue) => String(t(key, defaultValue ?? key)),
+  }), [t]);
 
   return (
     <div className="w-full bg-zinc-50 dark:bg-black" data-token-plan-page>
@@ -37,7 +41,7 @@ export function CloudRouterTokenPlanPage() {
         </header>
       </div>
 
-      <CloudRouterTokenPlanSurface angel={angel} team={team} />
+      <CloudRouterTokenPlanSurface angel={angel} board={board} team={team} />
     </div>
   );
 }

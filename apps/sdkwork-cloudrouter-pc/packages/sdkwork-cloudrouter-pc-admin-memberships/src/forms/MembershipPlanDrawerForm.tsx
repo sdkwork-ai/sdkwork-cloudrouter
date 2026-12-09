@@ -79,6 +79,11 @@ const AUDIENCE_OPTIONS: Array<{ value: MembershipsAdminAudience; hintKey: string
     hintKey: 'admin.commerce.memberships.audience.angelHint',
     hintFallback: 'Investor qualification',
   },
+  {
+    value: 'board',
+    hintKey: 'admin.commerce.memberships.audience.boardHint',
+    hintFallback: 'Private board community membership',
+  },
 ];
 
 /**

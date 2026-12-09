@@ -10,10 +10,10 @@ import { resetCloudRouterSdkClients } from './packages/sdkwork-cloudroutes-pc-co
 import {
   createMembershipAdminPlan,
   disableMembershipAdminPlan,
-  fetchMembershipAdminAngelProgram,
+  fetchMembershipAdminProgram,
   fetchMembershipAdminPlans,
   fetchMembershipAdminPackages,
-  updateMembershipAdminAngelProgram,
+  updateMembershipAdminProgram,
   type MembershipsAdminPlanItem,
 } from './packages/sdkwork-cloudrouter-pc-admin-memberships/src/membershipsService.ts';
 import {
@@ -172,6 +172,7 @@ test('summary and audience grouping agree with the rows in view', () => {
     personal: 2,
     team: 2,
     angel: 0,
+    board: 0,
     subscription: 2,
     oneTime: 2,
     unlisted: 1,
@@ -194,6 +195,7 @@ test('the catalog quadrants cover every audience x purchase model exactly once',
     'team:one_time',
     'angel:subscription',
     'angel:one_time',
+    'board:one_time',
   ]);
 });
 
@@ -212,6 +214,8 @@ test('quadrant counts put a mixed plan in both purchase models and skip unlisted
     'team:one_time': 1,
     'angel:subscription': 0,
     'angel:one_time': 0,
+    'board:subscription': 0,
+    'board:one_time': 0,
   });
 });
 
@@ -231,17 +235,32 @@ test('angel plans are counted and grouped as their own audience', () => {
     'team:one_time': 0,
     'angel:subscription': 1,
     'angel:one_time': 1,
+    'board:subscription': 0,
+    'board:one_time': 0,
   });
   assert.deepEqual(summarizePlans(plans), {
     total: 2,
     personal: 0,
     team: 0,
     angel: 2,
+    board: 0,
     subscription: 1,
     oneTime: 1,
     unlisted: 0,
   });
   assert.deepEqual(groupPlansByAudience(plans).map((group) => group.audience), ['angel']);
+});
+
+test('private board plans are grouped as their own audience', () => {
+  const plans = [
+    planFixture({ id: 'b-once', audience: 'board', category: 'community', billingCycles: ['once'] }),
+  ];
+  assert.deepEqual(
+    groupPlansByAudience(plans).map((group) => group.audience),
+    ['board'],
+  );
+  assert.equal(countPlansByQuadrant(plans)['board:one_time'], 1);
+  assert.equal(summarizePlans(plans).board, 1);
 });
 
 test('plan list sends both classification filters through the generated membership SDK', async () => {
@@ -299,20 +318,24 @@ test('package list requests the audience slice too', async () => {
   );
 });
 
-test('angel program settings read and update through the generated membership SDK', async () => {
+test('membership program settings read and update through the generated membership SDK', async () => {
   await withMembershipSdkResponder(
     () => ({
+      audience: 'angel',
       enabled: true,
       tiers: [
         { planId: 'plan-angel-observer', planCode: 'angel-standard', name: 'Angel Standard', rank: '10', maxMembers: '100', memberCount: '40' },
         { planId: 'plan-angel-lead', planCode: 'angel-gold', name: 'Angel Gold', rank: '11', maxMembers: '50', memberCount: '18' },
         { planId: 'plan-angel-partner', planCode: 'angel-diamond', name: 'Angel Diamond', rank: '12', maxMembers: '20', memberCount: '5' },
       ],
+      contact: { wecomQrUrl: 'https://example.com/angel-qr.png', wecomId: 'sdkwork-angel' },
       updatedAt: '2026-12-08T00:00:00Z',
     }),
     async (captured) => {
-      const loaded = await fetchMembershipAdminAngelProgram();
+      const loaded = await fetchMembershipAdminProgram('angel');
       assert.equal(loaded.enabled, true);
+      assert.equal(loaded.audience, 'angel');
+      assert.equal(loaded.contact.wecomId, 'sdkwork-angel');
       assert.deepEqual(
         loaded.tiers.map((tier) => [tier.planCode, tier.maxMembers, tier.memberCount]),
         [
@@ -322,22 +345,23 @@ test('angel program settings read and update through the generated membership SD
         ],
       );
 
-      await updateMembershipAdminAngelProgram({
+      await updateMembershipAdminProgram('angel', {
         enabled: false,
         tiers: [
           { planId: 'plan-angel-observer', maxMembers: 100 },
           { planId: 'plan-angel-lead', maxMembers: 50 },
           { planId: 'plan-angel-partner', maxMembers: 20 },
         ],
+        contact: { wecomId: 'sdkwork-angel' },
       });
 
       assert.equal(captured.length, 2);
       const readUrl = new URL(captured[0]!.url, 'http://sdkwork.test');
-      assert.equal(readUrl.pathname, '/backend/v3/api/memberships/angel_program');
+      assert.equal(readUrl.pathname, '/backend/v3/api/memberships/programs/angel');
       assert.equal(captured[0]!.method, 'GET');
 
       const updateUrl = new URL(captured[1]!.url, 'http://sdkwork.test');
-      assert.equal(updateUrl.pathname, '/backend/v3/api/memberships/angel_program');
+      assert.equal(updateUrl.pathname, '/backend/v3/api/memberships/programs/angel');
       assert.equal(captured[1]!.method, 'PATCH');
       assert.deepEqual(captured[1]!.body, {
         enabled: false,
@@ -346,7 +370,30 @@ test('angel program settings read and update through the generated membership SD
           { planId: 'plan-angel-lead', maxMembers: '50' },
           { planId: 'plan-angel-partner', maxMembers: '20' },
         ],
+        contact: { wecomQrUrl: '', wecomId: 'sdkwork-angel', note: '' },
       });
+    },
+  );
+});
+
+test('private board program reads its own switch, cap, and enterprise WeChat contact', async () => {
+  await withMembershipSdkResponder(
+    () => ({
+      audience: 'board',
+      enabled: true,
+      tiers: [
+        { planId: 'plan-board', planCode: 'board-member', name: 'Private Board Member', rank: '20', maxMembers: '50', memberCount: '12' },
+      ],
+      contact: { wecomId: 'sdkwork-board' },
+      updatedAt: '2026-12-09T00:00:00Z',
+    }),
+    async (captured) => {
+      const loaded = await fetchMembershipAdminProgram('board');
+      assert.equal(loaded.audience, 'board');
+      assert.equal(loaded.tiers[0]?.maxMembers, 50);
+      assert.equal(loaded.contact.wecomId, 'sdkwork-board');
+      const readUrl = new URL(captured[0]!.url, 'http://sdkwork.test');
+      assert.equal(readUrl.pathname, '/backend/v3/api/memberships/programs/board');
     },
   );
 });

@@ -8,6 +8,7 @@ import {
 import { membershipStatusLabel } from '../components/MembershipStatusBadge';
 import { membershipCategoryLabel } from '../components/MembershipCategoryBadge';
 import { membershipAudienceLabel } from '../components/MembershipAudienceBadge';
+import { MEMBERSHIPS_ADMIN_AUDIENCES } from '../planTaxonomy';
 import {
   formatMembershipFormValidationError,
   parseOptionalNonNegativeIntegerField,
@@ -49,7 +50,7 @@ export function MembershipPackageGroupDrawerForm({
     initialValue?.category === 'community' ? 'community' : 'token',
   );
   const [audience, setAudience] = useState<MembershipsAdminAudience>(
-    initialValue?.audience === 'team' ? 'team' : 'personal',
+    initialValue?.audience ?? 'personal',
   );
   const [name, setName] = useState(initialValue?.name ?? '');
   const [description, setDescription] = useState(initialValue?.description ?? '');
@@ -115,17 +116,18 @@ export function MembershipPackageGroupDrawerForm({
         options={[
           { value: 'token', label: membershipCategoryLabel('token', t) },
           { value: 'community', label: membershipCategoryLabel('community', t) },
+          { value: 'investment', label: membershipCategoryLabel('investment', t) },
         ]}
         onChange={(value) => setCategory(value as MembershipsAdminCategory)}
       />
       <MembershipSelectField
         label={t('admin.commerce.memberships.audience.label', 'Audience')}
         value={audience}
-        options={[
-          { value: 'personal', label: membershipAudienceLabel('personal', t) },
-          { value: 'team', label: membershipAudienceLabel('team', t) },
-        ]}
-        onChange={(value) => setAudience(value === 'team' ? 'team' : 'personal')}
+        options={MEMBERSHIPS_ADMIN_AUDIENCES.map((value) => ({
+          value,
+          label: membershipAudienceLabel(value, t),
+        }))}
+        onChange={(value) => setAudience(value as MembershipsAdminAudience)}
       />
       <p className="-mt-2 text-[11px] text-slate-400 dark:text-slate-500">
         {t(

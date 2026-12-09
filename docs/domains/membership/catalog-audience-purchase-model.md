@@ -35,6 +35,7 @@ membership 后台管理接口的读模型与写入契约、以及方案购买方
 | `personal` | 个人会员 | `membership_subscription.subject_type='user'`，隐含 1 个许可 |
 | `team` | 企业会员 | `subject_type='organization'`，按坐席授权（`membership_seat_assignment`） |
 | `angel` | 天使会员 | `subject_type='user'`，不出售算力会员，只授予天使投资人出资资格（见 `angel-membership.md`） |
+| `board` | 私董会会员 | `subject_type='user'`，出售私董会社群会员，不进入算力会员（见 `private-board-membership.md`） |
 
 受众是**方案（plan）的属性**：一个方案只卖给一种受众。包分组（package group）与套餐
 （package）继承该受众，服务端在写套餐时以分组为权威并校验与方案一致。
@@ -70,8 +71,9 @@ membership 后台管理接口的读模型与写入契约、以及方案购买方
 | **个人** | 个人订阅（按月/季/年续费） | 个人一次性购买（单次结算） |
 | **企业** | 企业订阅（按坐席续费） | 企业一次性购买（按坐席单次结算） |
 | **天使** | 天使订阅（按年续费出资资格） | 天使一次性购买（单次出资资格） |
+| **私董会会员** | — | 私董会会员一次性购买（一年期社群会员） |
 
-六个象限与 `plan.audience` + 推导出的购买方式一一对应；`mixed` 方案同时出现在订阅与
+七个可用象限与 `plan.audience` + 推导出的购买方式一一对应；`mixed` 方案同时出现在订阅与
 一次性两个视图中（隐藏任一侧都会让目录看起来缺失）。
 
 ## 3. 数据模型映射

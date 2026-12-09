@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Award, ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react';
 import { BottomPagination, resolveProblemMessage } from '@sdkwork/cloudroutes-pc-commons';
 import { computeDiscountedAmount } from '@sdkwork/cloudroutes-pc-commons/runtime';
 import { formatMoney } from '@sdkwork/cloudroutes-pc-commons/sdkwork-utils';
@@ -9,6 +9,7 @@ import { MembershipDialog } from '../components/MembershipDialog';
 import { MembershipDrawer } from '../components/MembershipDrawer';
 import { MembershipEmptyState } from '../components/MembershipEmptyState';
 import { MembershipFormActions, MembershipFormError } from '../components/MembershipFormControls';
+import { MembershipProgramAdminCard } from '../components/MembershipProgramAdminCard';
 import {
   MembershipIconActionButton,
   MembershipTableActions,
@@ -37,14 +38,16 @@ import {
   createMembershipAdminPackageGroup,
   deleteMembershipAdminPackage,
   deleteMembershipAdminPackageGroup,
-  fetchMembershipAdminAngelProgram,
+  fetchMembershipAdminProgram,
   fetchMembershipAdminPackageGroups,
   fetchMembershipAdminPackages,
   fetchMembershipAdminPlans,
-  updateMembershipAdminAngelProgram,
+  updateMembershipAdminProgram,
   updateMembershipAdminPackage,
   updateMembershipAdminPackageGroup,
-  type MembershipsAdminAngelProgram,
+  type MembershipsAdminProgram,
+  type MembershipsAdminProgramAudience,
+  type MembershipsAdminProgramContact,
   type MembershipsAdminPackageGroup,
   type MembershipsAdminPackageGroupMutationInput,
   type MembershipsAdminPackageItem,
@@ -52,6 +55,8 @@ import {
   type MembershipsAdminPageInfo,
   type MembershipsAdminPlanItem,
 } from '../membershipsService';
+
+const PROGRAM_AUDIENCES: MembershipsAdminProgramAudience[] = ['angel', 'board'];
 
 export function MembershipPackagesPage() {
   const { t, i18n } = useTranslation();
@@ -78,67 +83,133 @@ export function MembershipPackagesPage() {
   const [packagePageInfo, setPackagePageInfo] = useState<MembershipsAdminPageInfo | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<MembershipCategoryFilterValue>('all');
   const [audienceFilter, setAudienceFilter] = useState<MembershipsAdminAudienceFilter>('all');
-  const [angelProgram, setAngelProgram] = useState<MembershipsAdminAngelProgram | null>(null);
-  const [angelEnabled, setAngelEnabled] = useState(true);
-  const [angelTierCaps, setAngelTierCaps] = useState<Record<string, string>>({});
-  const [angelError, setAngelError] = useState<string | null>(null);
-  const [isAngelSaving, setIsAngelSaving] = useState(false);
+  const [programs, setPrograms] = useState<Record<
+    MembershipsAdminProgramAudience,
+    MembershipsAdminProgram | null
+  >>({ angel: null, board: null });
+  const [programEnabled, setProgramEnabled] = useState<Record<
+    MembershipsAdminProgramAudience,
+    boolean
+  >>({ angel: true, board: true });
+  const [programCaps, setProgramCaps] = useState<Record<
+    MembershipsAdminProgramAudience,
+    Record<string, string>
+  >>({ angel: {}, board: {} });
+  const [programContacts, setProgramContacts] = useState<Record<
+    MembershipsAdminProgramAudience,
+    Required<MembershipsAdminProgramContact>
+  >>({
+    angel: { wecomQrUrl: '', wecomId: '', note: '' },
+    board: { wecomQrUrl: '', wecomId: '', note: '' },
+  });
+  const [programErrors, setProgramErrors] = useState<Record<
+    MembershipsAdminProgramAudience,
+    string | null
+  >>({ angel: null, board: null });
+  const [programSaving, setProgramSaving] = useState<Record<
+    MembershipsAdminProgramAudience,
+    boolean
+  >>({ angel: false, board: false });
   const referenceRequestIdRef = useRef(0);
   const packageRequestIdRef = useRef(0);
   const referencePageSize = 20;
 
-  const loadAngelProgram = useCallback(async () => {
+  const loadProgram = useCallback(async (audience: MembershipsAdminProgramAudience) => {
     try {
-      const program = await fetchMembershipAdminAngelProgram();
-      setAngelProgram(program);
-      setAngelEnabled(program.enabled);
-      setAngelTierCaps(Object.fromEntries(
-        program.tiers.map((tier) => [tier.planId, String(tier.maxMembers)]),
-      ));
-      setAngelError(null);
-    } catch (loadError) {
-      setAngelError(resolveProblemMessage(
-        loadError,
-        t,
-        t(
-          'admin.commerce.memberships.angel.error',
-          'Angel membership settings could not be loaded',
+      const program = await fetchMembershipAdminProgram(audience);
+      setPrograms((current) => ({ ...current, [audience]: program }));
+      setProgramEnabled((current) => ({ ...current, [audience]: program.enabled }));
+      setProgramCaps((current) => ({
+        ...current,
+        [audience]: Object.fromEntries(
+          program.tiers.map((tier) => [tier.planId, String(tier.maxMembers)]),
         ),
-      ));
+      }));
+      setProgramContacts((current) => ({
+        ...current,
+        [audience]: {
+          wecomQrUrl: program.contact.wecomQrUrl ?? '',
+          wecomId: program.contact.wecomId ?? '',
+          note: program.contact.note ?? '',
+        },
+      }));
+      setProgramErrors((current) => ({ ...current, [audience]: null }));
+    } catch (loadError) {
+      setProgramErrors((current) => ({
+        ...current,
+        [audience]: resolveProblemMessage(
+          loadError,
+          t,
+          t(
+            `admin.commerce.memberships.${audience}.error`,
+            'Membership program settings could not be loaded',
+          ),
+        ),
+      }));
     }
   }, [t]);
 
-  const handleSaveAngelProgram = async () => {
-    setAngelError(null);
+  const loadPrograms = useCallback(async () => {
+    await Promise.all(PROGRAM_AUDIENCES.map((audience) => loadProgram(audience)));
+  }, [loadProgram]);
+
+  const handleSaveProgram = async (audience: MembershipsAdminProgramAudience) => {
+    setProgramErrors((current) => ({ ...current, [audience]: null }));
+    const program = programs[audience];
+    const caps = programCaps[audience];
     const tiers: Array<{ planId: string; maxMembers: number }> = [];
-    for (const tier of angelProgram?.tiers ?? []) {
-      const maxMembers = Number.parseInt((angelTierCaps[tier.planId] ?? '').trim(), 10);
+    for (const tier of program?.tiers ?? []) {
+      const maxMembers = Number.parseInt((caps[tier.planId] ?? '').trim(), 10);
       if (!Number.isInteger(maxMembers) || maxMembers < 0) {
-        setAngelError(t(
-          'admin.commerce.memberships.angel.invalidCapNamed',
-          '{{name}} member cap must be a non-negative integer; 0 means unlimited.',
-          { name: tier.name },
-        ));
+        setProgramErrors((current) => ({
+          ...current,
+          [audience]: t(
+            'admin.commerce.memberships.program.invalidCapNamed',
+            '{{name}} member cap must be a non-negative integer; 0 means unlimited.',
+            { name: tier.name },
+          ),
+        }));
         return;
       }
       tiers.push({ planId: tier.planId, maxMembers });
     }
-    setIsAngelSaving(true);
+    setProgramSaving((current) => ({ ...current, [audience]: true }));
     try {
-      const saved = await updateMembershipAdminAngelProgram({ enabled: angelEnabled, tiers });
-      setAngelProgram(saved);
-      setAngelEnabled(saved.enabled);
-      setAngelTierCaps(Object.fromEntries(
-        saved.tiers.map((tier) => [tier.planId, String(tier.maxMembers)]),
-      ));
+      const saved = await updateMembershipAdminProgram(audience, {
+        enabled: programEnabled[audience],
+        tiers,
+        contact: programContacts[audience],
+      });
+      setPrograms((current) => ({ ...current, [audience]: saved }));
+      setProgramEnabled((current) => ({ ...current, [audience]: saved.enabled }));
+      setProgramCaps((current) => ({
+        ...current,
+        [audience]: Object.fromEntries(
+          saved.tiers.map((tier) => [tier.planId, String(tier.maxMembers)]),
+        ),
+      }));
+      setProgramContacts((current) => ({
+        ...current,
+        [audience]: {
+          wecomQrUrl: saved.contact.wecomQrUrl ?? '',
+          wecomId: saved.contact.wecomId ?? '',
+          note: saved.contact.note ?? '',
+        },
+      }));
     } catch (saveError) {
-      setAngelError(resolveProblemMessage(
-        saveError,
-        t,
-        t('admin.commerce.memberships.angel.saveError', 'Angel membership settings could not be saved'),
-      ));
+      setProgramErrors((current) => ({
+        ...current,
+        [audience]: resolveProblemMessage(
+          saveError,
+          t,
+          t(
+            `admin.commerce.memberships.${audience}.saveError`,
+            'Membership program settings could not be saved',
+          ),
+        ),
+      }));
     } finally {
-      setIsAngelSaving(false);
+      setProgramSaving((current) => ({ ...current, [audience]: false }));
     }
   };
 
@@ -228,9 +299,9 @@ export function MembershipPackagesPage() {
     await Promise.all([
       loadReferenceData(groupPage, planPage, undefined, categoryFilter, audienceFilter),
       loadPackages(packagePage, selectedGroupId, categoryFilter, audienceFilter),
-      loadAngelProgram(),
+      loadPrograms(),
     ]);
-  }, [audienceFilter, categoryFilter, groupPage, loadAngelProgram, loadPackages, loadReferenceData, packagePage, planPage, selectedGroupId]);
+  }, [audienceFilter, categoryFilter, groupPage, loadPackages, loadPrograms, loadReferenceData, packagePage, planPage, selectedGroupId]);
 
   useEffect(() => {
     void loadReferenceData(groupPage, planPage, undefined, categoryFilter, audienceFilter);
@@ -247,8 +318,8 @@ export function MembershipPackagesPage() {
   }, [audienceFilter, categoryFilter, loadPackages, packagePage, selectedGroupId]);
 
   useEffect(() => {
-    void loadAngelProgram();
-  }, [loadAngelProgram]);
+    void loadPrograms();
+  }, [loadPrograms]);
 
   const handleCategoryFilterChange = (nextCategory: MembershipCategoryFilterValue) => {
     if (nextCategory === categoryFilter) {
@@ -385,92 +456,64 @@ export function MembershipPackagesPage() {
           </button>
         )}
       >
-        <div
-          className="flex shrink-0 flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 dark:border-amber-500/20 dark:bg-amber-500/5"
-          data-admin-angel-membership-program
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
-                <Award aria-hidden="true" className="h-4 w-4" />
-              </span>
-              <div>
-                <div className="text-sm font-semibold text-slate-900 dark:text-white">
-                  {t('admin.commerce.memberships.angel.title', 'Angel membership')}
-                </div>
-                <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                  {t(
-                    'admin.commerce.memberships.angel.desc',
-                    'Controls whether angel packages can be purchased and caps how many members may join each tier.',
-                  )}
-                </div>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
-                <input
-                  checked={angelEnabled}
-                  className="h-4 w-4 rounded border-slate-300 text-lobster-600 focus:ring-lobster-500"
-                  data-admin-angel-membership-enabled
-                  onChange={(event) => setAngelEnabled(event.target.checked)}
-                  type="checkbox"
-                />
-                {t('admin.commerce.memberships.angel.enabled', 'Enable angel membership')}
-              </label>
-              <button
-                className="inline-flex items-center gap-1 rounded-md bg-lobster-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-lobster-700 disabled:cursor-not-allowed disabled:opacity-60"
-                data-admin-angel-membership-save
-                disabled={isAngelSaving}
-                onClick={() => void handleSaveAngelProgram()}
-                type="button"
-              >
-                {isAngelSaving
-                  ? t('admin.commerce.memberships.angel.saving', 'Saving…')
-                  : t('admin.commerce.memberships.angel.save', 'Save')}
-              </button>
-            </div>
-          </div>
-          <div className="grid gap-2 md:grid-cols-3">
-            {angelProgram?.tiers.map((tier) => (
-              <label
-                className="flex flex-col gap-1 rounded-lg border border-amber-100 bg-white/70 px-3 py-2 text-xs dark:border-amber-500/10 dark:bg-white/5"
-                data-admin-angel-membership-tier={tier.planId}
-                key={tier.planId}
-              >
-                <span className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-slate-800 dark:text-slate-200">{tier.name || tier.planCode}</span>
-                  <span className="text-slate-500 dark:text-slate-400">
-                    {t('admin.commerce.memberships.angel.joined', 'Joined')} {tier.memberCount}
-                  </span>
-                </span>
-                <span className="flex items-center gap-2 text-slate-600 dark:text-slate-300">
-                  {t('admin.commerce.memberships.angel.maxMembers', 'Member cap')}
-                  <input
-                    className="w-24 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 focus:border-lobster-500 focus:outline-none focus:ring-1 focus:ring-lobster-500 dark:border-white/10 dark:bg-white/5 dark:text-white"
-                    data-admin-angel-membership-cap={tier.planId}
-                    min={0}
-                    onChange={(event) => {
-                      const value = event.target.value;
-                      setAngelTierCaps((current) => ({ ...current, [tier.planId]: value }));
-                    }}
-                    step={1}
-                    type="number"
-                    value={angelTierCaps[tier.planId] ?? ''}
-                  />
-                  <span className="text-[11px] text-slate-400 dark:text-slate-500">
-                    {t('admin.commerce.memberships.angel.capHint', '0 = unlimited')}
-                  </span>
-                </span>
-              </label>
-            ))}
-            {angelProgram === null ? (
-              <span className="text-xs text-slate-500 dark:text-slate-400 md:col-span-3">
-                {t('admin.commerce.memberships.angel.loading', 'Loading tiers…')}
-              </span>
-            ) : null}
-          </div>
-        </div>
-        {angelError ? <MembershipFormError message={angelError} /> : null}
+        {PROGRAM_AUDIENCES.map((audience) => (
+          <MembershipProgramAdminCard
+            audience={audience}
+            caps={programCaps[audience]}
+            contact={programContacts[audience]}
+            description={t(
+              `admin.commerce.memberships.${audience}.desc`,
+              audience === 'board'
+                ? 'Controls whether private board membership can be purchased and caps how many members may join.'
+                : 'Controls whether angel packages can be purchased and caps how many members may join each tier.',
+            )}
+            enabled={programEnabled[audience]}
+            error={programErrors[audience]}
+            key={audience}
+            labels={{
+              enabled: t('admin.commerce.memberships.program.enabled', 'Enable'),
+              joined: t('admin.commerce.memberships.program.joined', 'Joined'),
+              maxMembers: t('admin.commerce.memberships.program.maxMembers', 'Member cap'),
+              capHint: t('admin.commerce.memberships.program.capHint', '0 = unlimited'),
+              save: t('admin.commerce.memberships.program.save', 'Save'),
+              saving: t('admin.commerce.memberships.program.saving', 'Saving…'),
+              contactTitle: t(
+                'admin.commerce.memberships.program.contactTitle',
+                'Enterprise WeChat contact',
+              ),
+              contactQr: t('admin.commerce.memberships.program.contactQr', 'WeCom QR code URL'),
+              contactWecomId: t('admin.commerce.memberships.program.contactWecomId', 'WeCom ID'),
+              contactNote: t('admin.commerce.memberships.program.contactNote', 'Contact note'),
+              contactHint: t(
+                'admin.commerce.memberships.program.contactHint',
+                'Shown on the purchase page so buyers can add the advisor directly.',
+              ),
+              loading: t('admin.commerce.memberships.program.loading', 'Loading…'),
+            }}
+            onCapChange={(planId, value) => {
+              setProgramCaps((current) => ({
+                ...current,
+                [audience]: { ...current[audience], [planId]: value },
+              }));
+            }}
+            onContactChange={(field, value) => {
+              setProgramContacts((current) => ({
+                ...current,
+                [audience]: { ...current[audience], [field]: value },
+              }));
+            }}
+            onEnabledChange={(enabled) => {
+              setProgramEnabled((current) => ({ ...current, [audience]: enabled }));
+            }}
+            onSave={() => void handleSaveProgram(audience)}
+            program={programs[audience]}
+            saving={programSaving[audience]}
+            title={t(
+              `admin.commerce.memberships.${audience}.title`,
+              audience === 'board' ? 'Private board membership' : 'Angel membership',
+            )}
+          />
+        ))}
 
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">

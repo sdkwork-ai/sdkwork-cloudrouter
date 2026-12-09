@@ -554,7 +554,9 @@ function PlanGroupRows({
                   ? t('admin.commerce.memberships.plans.addTeam', 'New enterprise plan')
                   : audience === 'angel'
                     ? t('admin.commerce.memberships.plans.addAngel', 'New angel plan')
-                    : t('admin.commerce.memberships.plans.addPersonal', 'New personal plan')}
+                    : audience === 'board'
+                      ? t('admin.commerce.memberships.plans.addBoard', 'New private board membership plan')
+                      : t('admin.commerce.memberships.plans.addPersonal', 'New personal plan')}
               </button>
             </div>
           </td>
