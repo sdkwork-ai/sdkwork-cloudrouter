@@ -251,6 +251,9 @@ describe('manual DNS-01 presentation', () => {
   it('knows which challenge states still need the operator', () => {
     expect(challengeNeedsOperatorAction('PENDING')).toBe(true);
     expect(challengeNeedsOperatorAction('PROCESSING')).toBe(true);
+    // A prepared manual order reports PRESENTING while it waits for the release;
+    // it is the operator's move, not "already validated".
+    expect(challengeNeedsOperatorAction('PRESENTING')).toBe(true);
     expect(challengeNeedsOperatorAction(undefined)).toBe(true);
     expect(challengeNeedsOperatorAction('VALID')).toBe(false);
   });
@@ -258,6 +261,9 @@ describe('manual DNS-01 presentation', () => {
   it('aggregates wildcard and apex challenge states without hiding a failure', () => {
     const rows = buildManualTxtRows(manual);
     expect(manualChallengeActionState(rows)).toBe('pending');
+    expect(
+      manualChallengeActionState(rows.map((row) => ({ ...row, status: 'PRESENTING' }))),
+    ).toBe('pending');
     expect(manualChallengeActionState(rows.map((row) => ({ ...row, status: 'VALID' })))).toBe('valid');
     expect(
       manualChallengeActionState(rows.map((row, index) => ({

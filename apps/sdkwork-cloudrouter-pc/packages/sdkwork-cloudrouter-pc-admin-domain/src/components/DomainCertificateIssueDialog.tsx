@@ -475,6 +475,31 @@ export function DomainCertificateIssueDialog({
     && challengeActionState === 'pending'
     && !recordsExpired
     && phase === 'issuing';
+  // A disabled primary button with no explanation is indistinguishable from a
+  // broken one: the operator sees a successful DNS check and a button that does
+  // nothing. Say which condition is missing.
+  const generateBlockedReason =
+    requested === null || canGenerate || phase === 'issued'
+      ? null
+      : authorizationState === 'released'
+        ? t(
+            'admin.domainCenter.certificates.authorize.blockedReleased',
+            'Validation has been released — waiting for the certificate authority to check the TXT record.',
+          )
+        : recordsExpired
+          ? t(
+              'admin.domainCenter.certificates.authorize.blockedExpired',
+              'The TXT records have expired. Start a new order for this domain.',
+            )
+          : challengeActionState === 'invalid'
+            ? t(
+                'admin.domainCenter.certificates.authorize.blockedInvalid',
+                'The challenge was rejected. Start a new order for this domain.',
+              )
+            : t(
+                'admin.domainCenter.certificates.authorize.blockedPreparing',
+                'Preparing the challenge… the issue button unlocks when the TXT record is ready.',
+              );
   const domainError = errors.domain
     ? t(errors.domain, 'Enter a domain you control, for example app.example.com or *.example.com')
     : undefined;
@@ -491,6 +516,11 @@ export function DomainCertificateIssueDialog({
       )}
       footer={
         <>
+          {generateBlockedReason ? (
+            <span className="mr-auto max-w-[30rem] text-[11px] leading-4 text-slate-500 dark:text-slate-400">
+              {generateBlockedReason}
+            </span>
+          ) : null}
           {requested === null ? (
             <DomainSecondaryButton onClick={onClose} disabled={busy}>
               {t('common.actions.cancel', 'Cancel')}

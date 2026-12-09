@@ -389,6 +389,14 @@ export const adminDomainCenterCertificateMessages: I18nMessageBundle = {
       'Checked {{count}} TXT value(s) at {{time}}.',
     'admin.domainCenter.certificates.authorize.checkMissing':
       'DNS check did not find {{count}} of {{total}} TXT value(s) yet. DNS may still be propagating; check again in a few minutes.',
+    'admin.domainCenter.certificates.authorize.blockedReleased':
+      'Validation has been released — waiting for the certificate authority to check the TXT record.',
+    'admin.domainCenter.certificates.authorize.blockedExpired':
+      'The TXT records have expired. Start a new order for this domain.',
+    'admin.domainCenter.certificates.authorize.blockedInvalid':
+      'The challenge was rejected. Start a new order for this domain.',
+    'admin.domainCenter.certificates.authorize.blockedPreparing':
+      'Preparing the challenge… the issue button unlocks when the TXT record is ready.',
     'admin.domainCenter.certificates.authorize.sharedRecordHint':
       'A wildcard certificate covers both “{{wildcard}}” and “{{apex}}”. Both values use the same TXT record name “{{recordName}}” and must exist at the same time — this is one DNS record with two values, not a duplicate.',
     'admin.domainCenter.certificates.authorize.preparing':
@@ -796,6 +804,14 @@ export const adminDomainCenterCertificateMessages: I18nMessageBundle = {
       '已校验 {{count}} 条 TXT 值（{{time}}）。',
     'admin.domainCenter.certificates.authorize.checkMissing':
       '解析校验未找到 {{total}} 条中的 {{count}} 条 TXT 值。DNS 可能仍在传播，请几分钟后再试。',
+    'admin.domainCenter.certificates.authorize.blockedReleased':
+      '已放行校验，正在等待证书颁发机构检查 TXT 记录。',
+    'admin.domainCenter.certificates.authorize.blockedExpired':
+      'TXT 记录已过期，请为该域名重新创建订单。',
+    'admin.domainCenter.certificates.authorize.blockedInvalid':
+      '挑战已被拒绝，请为该域名重新创建订单。',
+    'admin.domainCenter.certificates.authorize.blockedPreparing':
+      '正在准备挑战……TXT 记录就绪后“生成证书”按钮会自动可用。',
     'admin.domainCenter.certificates.authorize.sharedRecordHint':
       '泛域名证书同时覆盖“{{wildcard}}”与“{{apex}}”。两条 TXT 值使用同一个记录名“{{recordName}}”，必须同时存在——这是同一条 DNS 记录的两个值，不是重复。',
     'admin.domainCenter.certificates.authorize.preparing': '正在准备挑战… 订单建好后记录会出现在这里（通常只需几秒）。',

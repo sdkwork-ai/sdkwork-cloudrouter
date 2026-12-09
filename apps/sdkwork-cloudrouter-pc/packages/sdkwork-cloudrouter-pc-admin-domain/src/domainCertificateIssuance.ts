@@ -147,8 +147,19 @@ const TERMINAL_CERTIFICATE_STATUSES: readonly DomainCertificate['status'][] = [
   'REVOKED',
 ];
 
-/** Manual-challenge states that still wait on the operator. */
-const OPERATOR_ACTION_CHALLENGE_STATUSES: readonly string[] = ['PENDING', 'PROCESSING'];
+/**
+ * Manual-challenge states that still wait on the operator.
+ *
+ * `PRESENTING` is the state a prepared manual order actually reports: the worker
+ * has published the TXT instruction and parked the order until the operator
+ * releases it. Treating it as "already validated" disabled the issue button on a
+ * record the customer had just published successfully.
+ */
+const OPERATOR_ACTION_CHALLENGE_STATUSES: readonly string[] = [
+  'PENDING',
+  'PROCESSING',
+  'PRESENTING',
+];
 
 // ---- Mode / scope / validation consistency --------------------------------
 
