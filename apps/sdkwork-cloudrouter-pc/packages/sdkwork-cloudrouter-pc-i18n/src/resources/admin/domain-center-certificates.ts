@@ -319,6 +319,8 @@ export const adminDomainCenterCertificateMessages: I18nMessageBundle = {
     'admin.domainCenter.certificates.manual.statusProcessing': 'Validating',
     'admin.domainCenter.certificates.manual.statusValid': 'Valid',
     'admin.domainCenter.certificates.manual.statusInvalid': 'Invalid',
+    'admin.domainCenter.certificates.manual.statusValid':
+      'The challenge has already been validated. Press “Issue the certificate” to finish.',
     'admin.domainCenter.certificates.result.title': 'Certificate issued',
     'admin.domainCenter.certificates.result.description': '{{name}} is active and served by the deployment engine.',
     'admin.domainCenter.certificates.result.issuer': 'Issuer',
@@ -737,6 +739,7 @@ export const adminDomainCenterCertificateMessages: I18nMessageBundle = {
     'admin.domainCenter.certificates.manual.statusProcessing': '校验中',
     'admin.domainCenter.certificates.manual.statusValid': '已通过',
     'admin.domainCenter.certificates.manual.statusInvalid': '未通过',
+    'admin.domainCenter.certificates.manual.statusValid': '挑战已通过校验，点击“生成证书”完成签发。',
     'admin.domainCenter.certificates.result.title': '证书已签发',
     'admin.domainCenter.certificates.result.description': '{{name}} 已生效，并由部署引擎提供服务。',
     'admin.domainCenter.certificates.result.issuer': '签发机构',

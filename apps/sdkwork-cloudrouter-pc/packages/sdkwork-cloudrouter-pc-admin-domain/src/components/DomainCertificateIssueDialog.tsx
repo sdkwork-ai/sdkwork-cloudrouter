@@ -1067,7 +1067,12 @@ function AuthorizationSection({
                 'admin.domainCenter.certificates.authorize.pendingHint',
                 'Published? Press “Issue the certificate”. If the record is not visible yet, the platform tells you before asking the CA.',
               )
-            : t('admin.domainCenter.certificates.manual.statusInvalid', 'The challenge is invalid.')}
+            : challengeActionState === 'valid'
+              ? t(
+                  'admin.domainCenter.certificates.manual.statusValid',
+                  'The challenge has already been validated. Press “Issue the certificate” to finish.',
+                )
+              : t('admin.domainCenter.certificates.manual.statusInvalid', 'The challenge is invalid.')}
         </p>
       ) : null}
 
