@@ -303,17 +303,33 @@ test('angel program settings read and update through the generated membership SD
   await withMembershipSdkResponder(
     () => ({
       enabled: true,
-      maxMembers: '120',
-      memberCount: '18',
+      tiers: [
+        { planId: 'plan-angel-observer', planCode: 'angel-standard', name: 'Angel Standard', rank: '10', maxMembers: '100', memberCount: '40' },
+        { planId: 'plan-angel-lead', planCode: 'angel-gold', name: 'Angel Gold', rank: '11', maxMembers: '50', memberCount: '18' },
+        { planId: 'plan-angel-partner', planCode: 'angel-diamond', name: 'Angel Diamond', rank: '12', maxMembers: '20', memberCount: '5' },
+      ],
       updatedAt: '2026-12-08T00:00:00Z',
     }),
     async (captured) => {
       const loaded = await fetchMembershipAdminAngelProgram();
       assert.equal(loaded.enabled, true);
-      assert.equal(loaded.maxMembers, 120);
-      assert.equal(loaded.memberCount, 18);
+      assert.deepEqual(
+        loaded.tiers.map((tier) => [tier.planCode, tier.maxMembers, tier.memberCount]),
+        [
+          ['angel-standard', 100, 40],
+          ['angel-gold', 50, 18],
+          ['angel-diamond', 20, 5],
+        ],
+      );
 
-      await updateMembershipAdminAngelProgram({ enabled: false, maxMembers: 120 });
+      await updateMembershipAdminAngelProgram({
+        enabled: false,
+        tiers: [
+          { planId: 'plan-angel-observer', maxMembers: 100 },
+          { planId: 'plan-angel-lead', maxMembers: 50 },
+          { planId: 'plan-angel-partner', maxMembers: 20 },
+        ],
+      });
 
       assert.equal(captured.length, 2);
       const readUrl = new URL(captured[0]!.url, 'http://sdkwork.test');
@@ -323,7 +339,14 @@ test('angel program settings read and update through the generated membership SD
       const updateUrl = new URL(captured[1]!.url, 'http://sdkwork.test');
       assert.equal(updateUrl.pathname, '/backend/v3/api/memberships/angel_program');
       assert.equal(captured[1]!.method, 'PATCH');
-      assert.deepEqual(captured[1]!.body, { enabled: false, maxMembers: '120' });
+      assert.deepEqual(captured[1]!.body, {
+        enabled: false,
+        tiers: [
+          { planId: 'plan-angel-observer', maxMembers: '100' },
+          { planId: 'plan-angel-lead', maxMembers: '50' },
+          { planId: 'plan-angel-partner', maxMembers: '20' },
+        ],
+      });
     },
   );
 });

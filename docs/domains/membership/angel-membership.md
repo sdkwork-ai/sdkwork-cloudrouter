@@ -1,14 +1,15 @@
-# 天使会员（投资资格）订阅体系设计
+# 天使会员（出资资格）等级与权益体系设计
 
-状态：已实现（membership `0008_membership_angel_qualification` + 管理端 `/admin/memberships/plans`）
+状态：已实现（membership `0008_membership_angel_qualification` + `0009_membership_angel_program` + `0010_membership_angel_tiers`；管理端 `/admin/memberships/packages`）
 
 本文是天使会员的权威设计说明，补充 [`catalog-audience-purchase-model.md`](catalog-audience-purchase-model.md)
 中「受众 × 购买方式」的分类模型。个人订阅与企业订阅仍按原文执行；本文只定义第三种受众
-`angel` 的领域语义、权益/资格模型与履约规则。
+`angel` 的等级、权益、限员与履约规则。
 
 ## 1. 领域定位
 
-天使会员不是算力会员，也不按坐席授权。它售卖的是**天使投资人的出资资格**：
+天使会员不是算力会员，也不按坐席授权。它售卖的是**天使投资人的出资资格**，并按等级
+约定可退出轮次与跟投/回购权益：
 
 | 维度 | 个人订阅 | 企业订阅 | 天使会员 |
 | --- | --- | --- | --- |
@@ -16,51 +17,67 @@
 | `category` | `token` / `community` | `token` | `investment` |
 | 订阅主体 | `subject_type='user'` | `subject_type='organization'` | `subject_type='user'` |
 | 坐席 | 隐含 1 | 显式 `membership_seat_assignment` | 无 |
-| 核心交付 | 算力/功能权益 | 组织算力 + 企业能力 | 出资资格（+ 可选赠送额度） |
+| 核心交付 | 算力/功能权益 | 组织算力 + 企业能力 | 出资资格 + 等级权益 |
 | 是否进入「当前算力会员」 | 是 | 组织维度 | **否** |
 
 `angel` 订阅不会成为 `GET /app/v3/api/memberships/current` 的当前算力会员，也不会解锁
 `check_feature_access` 的等级门槛；否则一次出资资格购买会意外覆盖用户的个人算力会员。
 
-## 2. 数据模型
+## 2. 等级（方案）
 
-### 2.1 方案（plan）
+天使会员只有**一次性购买**，没有「单次 / 连续包年」的购买方式之分。等级由方案
+（`membership_plan`）表达，`rank` 决定从低到高：
 
-- `membership_plan.audience = 'angel'`、`category = 'investment'`。
-- `gift_quota_amount BIGINT NOT NULL DEFAULT 0`：随购买赠送的平台 AI 额度。
-  `0` 表示不赠送，是天使会员的默认值。
-- 多档套餐由多个 plan 表达（等级仍用 `rank` 排序），每个 plan 可挂多个
-  `membership_package`（年度续费 / 单次购买）。
-- 套餐分组与套餐的 `audience` 必须与方案一致，服务端写入时校验。
+| 等级 | `plan_no` | rank | 可退出轮次 | 下一轮跟投资格 | 公司优先回购权 | 赠送额度（默认） | 名额（默认） |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 普通天使会员 | `angel-standard` | 10 | 可在 A 轮退出（非强制） | 无 | 无 | 0 | 100 |
+| 黄金天使会员 | `angel-gold` | 11 | 可在 B 轮退出（非强制） | 无 | **有** | 20,000 | 50 |
+| 钻石天使会员 | `angel-diamond` | 12 | 可在 C 轮退出（非强制） | **有** | **有** | 100,000 | 20 |
 
-### 2.2 资格（qualification）
+> A/B/C 轮是**允许退出的窗口，不是强制退出**。持有人可以选择在对应轮次退出，也可以按
+> 约定继续持有；公司优先回购权（黄金/钻石）是退出时的公司权利，不等于强制赎回。
 
-资格是「状态/能力授予」，不是可消耗余额。三层模型：
+> 需求只显式给出普通/黄金两档；钻石档作为最高等级，继承「更长退出窗口」并增加
+> 「下一轮跟投资格」与「公司优先回购权」。名额、价格、有效期均为可配置默认值，
+> 由管理端按批次调整。
 
-| 表 | 作用 |
+- 每个等级只对应一个方案；每个方案只挂一个一次性套餐（`recurrence_cycle='once'`）。
+- 套餐有效期是**最长持有窗口**（默认 1095 / 1460 / 1825 天），权益正文以可退出轮次为准，
+  由运营按批次调整。
+- 套餐分组只有一个「天使会员」分组，购买页不再显示年度/单次周期切换。
+
+### 2.1 资格（qualification）
+
+资格是「状态/能力授予」，不是可消耗余额：
+
+| 资格 | 等级 |
 | --- | --- |
-| `membership_qualification_definition` | 资格字典：`code`、名称、类型、描述、状态 |
-| `membership_plan_qualification` | 方案版本授予哪些资格（版本化，随方案编辑整体替换） |
-| `membership_qualification_grant` | 购买后发给主体的资格快照：主体、来源订阅、生效/到期、状态 |
+| `angel_investor_qualification` | 全部 |
+| `angel_company_priority_repurchase` | 黄金、钻石 |
+| `angel_next_round_co_invest_right` | 钻石 |
 
-资格类型：`investor`（投资资格）、`enterprise`（企业能力）、`membership`（会员资格）、
-`service`（服务资格）。
+旧的 `angel_co_invest_right` / `angel_lead_invest_right` 仅保留历史定义；历史资格发放
+按购买快照保留，不因等级调整而改写。
 
-天使三档默认授予：
+### 2.2 权益（benefit）
 
-| 方案 | 资格 |
-| --- | --- |
-| 天使会员·启航 | `angel_investor_qualification` |
-| 天使会员·领投 | 天使投资人资格 + `angel_co_invest_right` |
-| 天使会员·合伙人 | 天使投资人资格 + 跟投资格 + `angel_lead_invest_right` |
+等级差异同时以方案权益展示，购买页直接读取：
 
-企业订阅同时补齐企业资格：`enterprise_workspace_admin`、`enterprise_invoice`、
-`enterprise_sso`、`enterprise_audit_log`、`enterprise_dedicated_support`。
+| `benefit_code` | 值 | 展示 |
+| --- | --- | --- |
+| `angel_exit_round` | `A` / `B` / `C` | 可在 A 轮退出 / 可在 B 轮退出 / 可在 C 轮退出 |
+| `angel_next_round_co_invest` | `none` / `included` | 无下一轮跟投资格 / 可跟投下一轮 |
+| `angel_priority_repurchase` | `none` / `included` | 无优先回购权 / 公司优先回购权 |
 
-### 2.3 权益（benefit）
+`gift_quota_amount` 仍由方案列承载，独立于以上展示权益。
 
-既有 `membership_plan_benefit` 继续承载可展示、可发放的权益；企业方案新增
-`ai_quota` 与 `priority_speed_up` 实际额度（履约时按坐席数放大）。
+### 2.3 各等级限员
+
+- 每个方案在 `membership_plan.max_members` 上配置人数上限；`0` 表示该等级不限。
+- `member_count` = 该方案下未过期的天使订阅去重主体数（`pending` / `pending_activation`
+  / `active` / `grace_period`）。
+- 某档满员只关闭该档，不阻塞其他等级。
+- 全局开关在 `membership_angel_program.enabled`；关闭后所有等级不可购买，购买页隐藏天使页签。
 
 ## 3. 履约规则
 
@@ -71,55 +88,48 @@
    `status='pending'`；订阅激活时同步转为 `active`，到期扫描时转为 `expired`。
 3. `gift_quota_amount > 0` 时，额外写入一笔 `ai_quota` 权益发放（独立 slot
    `gift_quota`，不会与方案自身的 `ai_quota` 权益冲突）；默认 0 时不产生任何额度。
-4. 续费/升级必须与当前订阅处于**同一受众**，且仍按 `rank` 校验；天使方案不能续费/升级
+4. 购买校验在事务内执行，并按「租户 + 等级」加 advisory lock：
+   - 全局关闭：`409 angel_program_disabled`。
+   - 该等级人数（排除购买者本人）达到 `max_members`：`409 angel_tier_full`。
+   - 已持有该等级订阅的用户续费/升级不计新增名额。
+5. 续费/升级必须与当前订阅处于**同一受众**，且仍按 `rank` 校验；天使方案不能续费/升级
    成个人或企业方案。
 
 ## 4. 管理端信息架构
 
-`/admin/memberships/plans` 保持「受众 × 购买方式」主轴，扩展为 3 × 2 = 6 个象限：
+`/admin/memberships/packages` 保持「受众 × 购买方式」主轴，并新增天使会员设置卡：
 
-- 受众筛选：全部 / 个人 / 企业 / 天使。
-- 方案表新增「资格数」「赠送额度」两列；0 额度显示为 `—`。
-- 抽屉表单新增受众卡片「天使（出资人资格）」、方案体系「投资业务」、
-  「赠送额度」（0 = 不赠送）与可增删的资格编辑器。
-- 天使方案复用既有套餐页面维护年度/单次价格，不新增菜单入口。
-
-## 5. 不变量
-
-| 不变量 | 保障方式 |
-| --- | --- |
-| 天使会员默认不赠送额度 | 列默认 0；未配置时不写额度发放 |
-| 天使订阅不污染算力会员 | 当前会员查询排除 `angel`；续费/升级按受众隔离 |
-| 资格按购买快照 | grant 保存 code/type/来源订阅，后续改方案不改历史 |
-| 方案/分组/套餐受众一致 | 服务端写套餐时校验 |
-| 资格与权益分离 | 资格不写权益账户，权益仍走 entitlement account/ledger |
-
-## 6. 管理端开关与人数上限
-
-管理端 `/admin/memberships/packages` 顶部提供租户级「天使会员」设置卡：
-
-- 「开启天使会员」：对应 `membership_angel_program.enabled`。关闭后天使套餐不可购买，
-  app 目录的 `GET /app/v3/api/memberships/angel_program` 返回 `enabled=false`，
-  `/token-plan` 隐藏天使页签。
-- 「人数上限」：对应 `membership_angel_program.max_members`，`0` 表示不限制。
-  读模型同时返回 `member_count`（未过期天使订阅的去重主体数），剩余名额为
-  `max_members - member_count`。
+- 「开启天使会员」：全局开关。
+- 按等级列出「已加入 / 人数上限」：每个等级独立输入上限，`0` = 不限制，一次保存写入
+  所有等级。
+- 方案表继续展示「资格数」「赠送额度」；套餐表维护各等级的一次性价格与有效期。
+- 购买页不再需要维护年度/单次两个分组，只保留一个「天使会员」分组。
 
 契约：
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| `GET` | `/backend/v3/api/memberships/angel_program` | 管理端读取开关、上限、已加入人数 |
-| `PATCH` | `/backend/v3/api/memberships/angel_program` | 写 `enabled`（必填）与 `maxMembers`（0 = 不限制） |
-| `GET` | `/app/v3/api/memberships/angel_program` | 购买页读取开关、上限、已加入人数与 `purchasable` |
+| `GET` | `/backend/v3/api/memberships/angel_program` | 读取开关 + 每个等级的 `maxMembers` / `memberCount` |
+| `PATCH` | `/backend/v3/api/memberships/angel_program` | 写 `enabled` 与 `tiers[{planId,maxMembers}]` |
+| `GET` | `/app/v3/api/memberships/angel_program` | 读取开关 + 每个等级的 `planRank` / `maxMembers` / `memberCount` / `purchasable` |
 
-履约校验在购买事务内执行，并以租户级 advisory lock 串行化，避免并发超卖：
+## 5. 购买页信息架构
 
-- `enabled=false`：返回 `409 angel_program_disabled`。
-- `max_members > 0` 且已加入人数（排除购买者本人）达到上限：返回
-  `409 angel_program_full`；已持有天使订阅的用户续费不被计入新增名额。
-- 未保存过设置的租户按「开启、不限制」读取，保持既有天使目录行为。
+`/token-plan` 的「天使会员」页签：
 
-前端购买页把个人订阅、团队订阅、天使会员做成三个页签；天使页签按
-`investment` + `audience=angel` 读取目录，名额已满时按钮置为不可购买并展示
-剩余名额。
+- 三个等级卡片一次展示，不再有年度/单次周期切换。
+- 每张卡片展示：等级名称、价格、该等级剩余名额/上限、可退出轮次、下一轮跟投资格、
+  公司优先回购权、赠送额度与「立即购买」。
+- 某档满员时该卡片按钮变为「名额已满」，其他等级仍可购买；全局关闭时整页隐藏。
+
+## 6. 不变量
+
+| 不变量 | 保障方式 |
+| --- | --- |
+| 天使会员默认不赠送额度 | 普通档默认 0；未配置时不写额度发放 |
+| 天使订阅不污染算力会员 | 当前会员查询排除 `angel`；续费/升级按受众隔离 |
+| 资格按购买快照 | grant 保存 code/type/来源订阅，后续改方案不改历史 |
+| 方案/分组/套餐受众一致 | 服务端写套餐时校验 |
+| 资格与权益分离 | 资格不写权益账户，权益仍走 entitlement account/ledger |
+| 等级限员互不影响 | 上限在方案级；购买校验按「租户 + 等级」加锁与计数 |
+| 天使不按年度续费 | 套餐统一 `recurrence_cycle='once'`，页面无周期切换 |

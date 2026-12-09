@@ -74,23 +74,36 @@ export interface MembershipsAdminPackageGroup {
 }
 
 /**
- * Tenant-scoped angel-membership program.
+ * One angel tier with its own headcount cap and joined count.
  *
- * `enabled` is the sale switch; `maxMembers = 0` means no headcount cap and
- * `memberCount` counts users whose non-expired angel subscription holds a
- * place.
+ * `maxMembers = 0` means no cap for this tier. Counts are per tier, so one full
+ * tier never blocks another.
  */
-export interface MembershipsAdminAngelProgram {
-  enabled: boolean;
+export interface MembershipsAdminAngelProgramTier {
+  planId: string;
+  planCode: string;
+  name: string;
+  rank: number;
   maxMembers: number;
   memberCount: number;
+}
+
+/** Tenant-scoped angel-membership program: the sale switch plus every tier. */
+export interface MembershipsAdminAngelProgram {
+  enabled: boolean;
+  tiers: MembershipsAdminAngelProgramTier[];
   updatedAt: string;
+}
+
+export interface MembershipsAdminAngelProgramTierMutationInput {
+  planId: string;
+  /** Headcount cap for this tier; 0 leaves it uncapped. */
+  maxMembers: number;
 }
 
 export interface MembershipsAdminAngelProgramMutationInput {
   enabled: boolean;
-  /** Headcount cap; 0 leaves the program uncapped. */
-  maxMembers: number;
+  tiers: MembershipsAdminAngelProgramTierMutationInput[];
 }
 
 export interface MembershipsAdminPackageItem {
@@ -790,7 +803,10 @@ export async function updateMembershipAdminAngelProgram(
 ): Promise<MembershipsAdminAngelProgram> {
   const result = await backendMembershipsAngelProgramUpdate({
     enabled: input.enabled,
-    maxMembers: requiredNonNegativeInt64String(input.maxMembers, 'maxMembers'),
+    tiers: input.tiers.map((tier) => ({
+      planId: requiredMembershipText(tier.planId, 'planId'),
+      maxMembers: requiredNonNegativeInt64String(tier.maxMembers, 'maxMembers'),
+    })),
   });
   return normalizeAdminAngelProgram(
     readRequiredApiItem(result, 'Angel membership program could not be updated'),
@@ -1082,10 +1098,21 @@ function normalizeAdminPackageGroup(value: unknown): MembershipsAdminPackageGrou
 
 function normalizeAdminAngelProgram(value: unknown): MembershipsAdminAngelProgram {
   const item = isRecord(value) ? value as ApiRecord : {} as ApiRecord;
+  const tiers = Array.isArray(item.tiers) ? item.tiers : [];
   return {
     enabled: item.enabled === true,
-    maxMembers: readNonNegativeNumber(item, 'maxMembers', 0),
-    memberCount: readNonNegativeNumber(item, 'memberCount', 0),
+    tiers: tiers
+      .filter((tier): tier is ApiRecord => isRecord(tier))
+      .map((tier) => ({
+        planId: readString(tier, 'planId').trim(),
+        planCode: readString(tier, 'planCode').trim(),
+        name: readString(tier, 'name').trim(),
+        rank: readNumber(tier, 'rank', 0),
+        maxMembers: readNonNegativeNumber(tier, 'maxMembers', 0),
+        memberCount: readNonNegativeNumber(tier, 'memberCount', 0),
+      }))
+      .filter((tier) => tier.planId.length > 0)
+      .sort((left, right) => left.rank - right.rank || left.planId.localeCompare(right.planId)),
     updatedAt: readString(item, 'updatedAt').trim(),
   };
 }
