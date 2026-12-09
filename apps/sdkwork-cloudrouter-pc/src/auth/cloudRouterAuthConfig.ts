@@ -23,6 +23,15 @@ const OAUTH_REGIONS = ['mainland', 'overseas'] as const satisfies readonly OAuth
 const BACKEND_QR_LOGIN_TYPES = ['web', 'official', 'mini'] as const satisfies readonly BackendQrLoginType[];
 
 export const DEFAULT_CLOUD_ROUTER_AUTH_RUNTIME_CONFIG: SdkworkAuthRuntimeConfig = {
+  // A runtime document that cannot be read must not advertise an account type
+  // the deployment may have switched off; the read model below fills this from
+  // the saved policy, and this default only covers the first paint.
+  accountScopePolicy: {
+    personalLoginEnabled: true,
+    enterpriseLoginEnabled: true,
+    personalRegistrationEnabled: true,
+    enterpriseRegistrationEnabled: false,
+  },
   leftRailMode: 'highlights-only',
   loginMethods: ['password'],
   oauthLoginEnabled: false,
@@ -95,6 +104,7 @@ export function mergeCloudRouterAuthRuntimeConfig(record: ApiRecord): SdkworkAut
 
   return {
     ...DEFAULT_CLOUD_ROUTER_AUTH_RUNTIME_CONFIG,
+    accountScopePolicy: readAccountScopePolicy(record.accountScopePolicy),
     leftRailMode: readRequiredEnum(record, 'leftRailMode', LEFT_RAIL_MODES, 'Auth leftRailMode is required', 'Unsupported auth leftRailMode'),
     loginMethods: readRequiredEnumArray(record, 'loginMethods', LOGIN_METHODS, 'Auth loginMethods are required', 'Unsupported auth loginMethods'),
     oauthLoginEnabled: readRequiredBoolean(record, 'oauthLoginEnabled', 'Auth oauthLoginEnabled flag is required'),
@@ -104,6 +114,26 @@ export function mergeCloudRouterAuthRuntimeConfig(record: ApiRecord): SdkworkAut
     recoveryMethods: readRequiredEnumArray(record, 'recoveryMethods', RECOVERY_METHODS, 'Auth recoveryMethods are required', 'Unsupported auth recoveryMethods', true),
     registerMethods: readRequiredEnumArray(record, 'registerMethods', REGISTER_METHODS, 'Auth registerMethods are required', 'Unsupported auth registerMethods', true),
     verificationPolicy: readVerificationPolicy(record.verificationPolicy),
+  };
+}
+
+/**
+ * Reads the personal/enterprise switches from the runtime document.
+ *
+ * The four fields are authoritative once the deployment saved its policy, so a
+ * malformed value fails the whole read instead of silently rendering the
+ * closed default: a login page that shows an account type the server refuses
+ * is worse than an explicit load error.
+ */
+function readAccountScopePolicy(value: unknown) {
+  if (!isRecord(value)) {
+    throw new Error('Auth accountScopePolicy is required');
+  }
+  return {
+    personalLoginEnabled: readRequiredBoolean(value, 'personalLoginEnabled', 'Auth personalLoginEnabled flag is required'),
+    enterpriseLoginEnabled: readRequiredBoolean(value, 'enterpriseLoginEnabled', 'Auth enterpriseLoginEnabled flag is required'),
+    personalRegistrationEnabled: readRequiredBoolean(value, 'personalRegistrationEnabled', 'Auth personalRegistrationEnabled flag is required'),
+    enterpriseRegistrationEnabled: readRequiredBoolean(value, 'enterpriseRegistrationEnabled', 'Auth enterpriseRegistrationEnabled flag is required'),
   };
 }
 

@@ -46,6 +46,60 @@ pub struct AdminAuthInviteCodePolicy {
     pub login_required: bool,
 }
 
+/// Which account types the deployment's authentication surface offers.
+///
+/// "Personal" is the platform (tenant-level) account: one person signing in to
+/// the deployment. "Enterprise" is an organization-scoped account: a person
+/// signing in as a member of a verified organization. The two switches are
+/// independent because a deployment may be personal-only, enterprise-only, or
+/// offer both, and the same applies to self-service registration.
+///
+/// The defaults keep every existing installation working unchanged: personal
+/// login, personal registration, and enterprise login stay available, while
+/// enterprise self-service registration is opt-in (an operator decides whether
+/// employees may create an organization without an invitation).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AdminAuthAccountScopePolicy {
+    pub personal_login_enabled: bool,
+    pub enterprise_login_enabled: bool,
+    pub personal_registration_enabled: bool,
+    pub enterprise_registration_enabled: bool,
+}
+
+impl Default for AdminAuthAccountScopePolicy {
+    fn default() -> Self {
+        Self {
+            personal_login_enabled: true,
+            enterprise_login_enabled: true,
+            personal_registration_enabled: true,
+            enterprise_registration_enabled: false,
+        }
+    }
+}
+
+impl AdminAuthAccountScopePolicy {
+    /// Restores the personal channel when a stored snapshot disables both
+    /// account types.
+    ///
+    /// Leaving both login switches off would make the login page unreachable
+    /// for every account, which is a configuration dead end rather than a
+    /// policy. The personal channel is the always-available fallback the
+    /// platform started with, so an invalid combination self-heals to it.
+    pub fn normalized(mut self) -> Self {
+        if !self.personal_login_enabled && !self.enterprise_login_enabled {
+            self.personal_login_enabled = true;
+        }
+        // Registration may be fully disabled (both switches off); only a
+        // login-less combination is a dead end, and that one self-heals above.
+        self
+    }
+
+    /// True when at least one account type may sign in.
+    pub fn any_login_enabled(&self) -> bool {
+        self.personal_login_enabled || self.enterprise_login_enabled
+    }
+}
+
 /// Scan-login association with one OAuth-managed WeChat official account.
 ///
 /// The authoritative account record lives in the IAM OAuth data plane
@@ -116,6 +170,7 @@ pub struct AdminAuthSettings {
     pub register_methods: Vec<String>,
     pub verification_policy: AdminAuthVerificationPolicy,
     pub invite_code_policy: AdminAuthInviteCodePolicy,
+    pub account_scope_policy: AdminAuthAccountScopePolicy,
     pub wechat: AdminAuthWechatSettings,
 }
 
@@ -138,6 +193,7 @@ impl Default for AdminAuthSettings {
             ],
             verification_policy: AdminAuthVerificationPolicy::default(),
             invite_code_policy: AdminAuthInviteCodePolicy::default(),
+            account_scope_policy: AdminAuthAccountScopePolicy::default(),
             wechat: AdminAuthWechatSettings::default(),
         }
     }
@@ -195,6 +251,7 @@ impl AdminAuthSettings {
         self.recovery_methods = ordered_values(&self.recovery_methods, &["email", "phone"]);
         self.register_methods =
             ordered_values(&self.register_methods, &["username", "email", "phone"]);
+        self.account_scope_policy = self.account_scope_policy.normalized();
 
         if !self.qr_login_enabled && self.left_rail_mode == "qr-only" {
             self.left_rail_mode = "highlights-only".to_owned();

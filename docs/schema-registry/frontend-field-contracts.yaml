@@ -3684,6 +3684,19 @@ frontend_operations:
         additionalProperties: false
         name: AppAuthRuntimeSettingsResponse
         properties:
+          accountScopePolicy:
+            additionalProperties: false
+            type: object
+            properties:
+              personalLoginEnabled: { type: boolean }
+              enterpriseLoginEnabled: { type: boolean }
+              personalRegistrationEnabled: { type: boolean }
+              enterpriseRegistrationEnabled: { type: boolean }
+            required:
+              - personalLoginEnabled
+              - enterpriseLoginEnabled
+              - personalRegistrationEnabled
+              - enterpriseRegistrationEnabled
           leftRailMode:
             type: string
             enum: [auto, highlights-only, qr-only]
@@ -10252,6 +10265,19 @@ frontend_operations:
         additionalProperties: false
         description: AdminAuthSettingsResponse contract.
         properties:
+          accountScopePolicy:
+            additionalProperties: false
+            type: object
+            properties:
+              personalLoginEnabled: { type: boolean }
+              enterpriseLoginEnabled: { type: boolean }
+              personalRegistrationEnabled: { type: boolean }
+              enterpriseRegistrationEnabled: { type: boolean }
+            required:
+              - personalLoginEnabled
+              - enterpriseLoginEnabled
+              - personalRegistrationEnabled
+              - enterpriseRegistrationEnabled
           inviteCodePolicy:
             allOf:
               - $ref: '#/components/schemas/AdminAuthInviteCodePolicy'
@@ -10311,7 +10337,7 @@ frontend_operations:
             additionalProperties: true
             description: wechat field on AdminAuthSettingsResponse.
             type: object
-        required: [leftRailMode, loginMethods, oauthLoginEnabled, oauthProviders, oauthRegion, qrLoginEnabled, qrLoginType, recoveryMethods, registerMethods, sessionTtlDays, sessionTtlDaysMax, verificationPolicy, wechat, inviteCodePolicy]
+        required: [accountScopePolicy, leftRailMode, loginMethods, oauthLoginEnabled, oauthProviders, oauthRegion, qrLoginEnabled, qrLoginType, recoveryMethods, registerMethods, sessionTtlDays, sessionTtlDaysMax, verificationPolicy, wechat, inviteCodePolicy]
         type: object
     query_parameters: []
   - route: /admin/iam/auth-settings
@@ -10331,6 +10357,19 @@ frontend_operations:
         additionalProperties: false
         description: AdminAuthSettingsResponse contract.
         properties:
+          accountScopePolicy:
+            additionalProperties: false
+            type: object
+            properties:
+              personalLoginEnabled: { type: boolean }
+              enterpriseLoginEnabled: { type: boolean }
+              personalRegistrationEnabled: { type: boolean }
+              enterpriseRegistrationEnabled: { type: boolean }
+            required:
+              - personalLoginEnabled
+              - enterpriseLoginEnabled
+              - personalRegistrationEnabled
+              - enterpriseRegistrationEnabled
           inviteCodePolicy:
             allOf:
               - $ref: '#/components/schemas/AdminAuthInviteCodePolicy'
@@ -10390,7 +10429,7 @@ frontend_operations:
             additionalProperties: true
             description: wechat field on AdminAuthSettingsResponse.
             type: object
-        required: [leftRailMode, loginMethods, oauthLoginEnabled, oauthProviders, oauthRegion, qrLoginEnabled, qrLoginType, recoveryMethods, registerMethods, sessionTtlDays, sessionTtlDaysMax, verificationPolicy, wechat, inviteCodePolicy]
+        required: [accountScopePolicy, leftRailMode, loginMethods, oauthLoginEnabled, oauthProviders, oauthRegion, qrLoginEnabled, qrLoginType, recoveryMethods, registerMethods, sessionTtlDays, sessionTtlDaysMax, verificationPolicy, wechat, inviteCodePolicy]
         type: object
     request_body_required: false
     write_tables:
@@ -10402,6 +10441,14 @@ frontend_operations:
         additionalProperties: false
         description: AdminAuthSettingsUpdateRequest contract.
         properties:
+          accountScopePolicy:
+            additionalProperties: false
+            type: object
+            properties:
+              personalLoginEnabled: { type: boolean }
+              enterpriseLoginEnabled: { type: boolean }
+              personalRegistrationEnabled: { type: boolean }
+              enterpriseRegistrationEnabled: { type: boolean }
           inviteCodePolicy:
             allOf:
               - $ref: '#/components/schemas/AdminAuthInviteCodePolicyUpdateRequest'

@@ -17,10 +17,11 @@ use crate::api::response::{bad_request, success_envelope};
 use crate::api::text_normalization::parse_json_body;
 use crate::application::EntityUuidGenerator;
 use crate::ports::{
-    AdminAuthInviteCodePolicy, AdminAuthSettings, AdminAuthSettingsStore, AdminAuthSettingsSubject,
-    AdminAuthVerificationPolicy, AdminAuthWechatMiniProgram, AdminAuthWechatOfficialAccount,
-    AdminAuthWechatSettings, GetAdminAuthSettingsQuery, UpdateAdminAuthSettingsCommand,
-    MAX_AUTH_SESSION_TTL_DAYS, MIN_AUTH_SESSION_TTL_DAYS,
+    AdminAuthAccountScopePolicy, AdminAuthInviteCodePolicy, AdminAuthSettings,
+    AdminAuthSettingsStore, AdminAuthSettingsSubject, AdminAuthVerificationPolicy,
+    AdminAuthWechatMiniProgram, AdminAuthWechatOfficialAccount, AdminAuthWechatSettings,
+    GetAdminAuthSettingsQuery, UpdateAdminAuthSettingsCommand, MAX_AUTH_SESSION_TTL_DAYS,
+    MIN_AUTH_SESSION_TTL_DAYS,
 };
 use sdkwork_utils_rust::datetime::current_timestamp_string;
 
@@ -48,6 +49,7 @@ struct AdminAuthSettingsUpdateRequest {
     register_methods: Option<Vec<String>>,
     verification_policy: Option<AdminAuthVerificationPolicyUpdateRequest>,
     invite_code_policy: Option<AdminAuthInviteCodePolicyUpdateRequest>,
+    account_scope_policy: Option<AdminAuthAccountScopePolicyUpdateRequest>,
     wechat: Option<AdminAuthWechatUpdateRequest>,
 }
 
@@ -56,6 +58,15 @@ struct AdminAuthSettingsUpdateRequest {
 struct AdminAuthInviteCodePolicyUpdateRequest {
     register_required: Option<bool>,
     login_required: Option<bool>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct AdminAuthAccountScopePolicyUpdateRequest {
+    personal_login_enabled: Option<bool>,
+    enterprise_login_enabled: Option<bool>,
+    personal_registration_enabled: Option<bool>,
+    enterprise_registration_enabled: Option<bool>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -133,6 +144,7 @@ struct AdminAuthSettingsResponse {
     register_methods: Vec<String>,
     verification_policy: AdminAuthVerificationPolicyResponse,
     invite_code_policy: AdminAuthInviteCodePolicyResponse,
+    account_scope_policy: AdminAuthAccountScopePolicyResponse,
     wechat: AdminAuthWechatResponse,
 }
 
@@ -141,6 +153,15 @@ struct AdminAuthSettingsResponse {
 struct AdminAuthInviteCodePolicyResponse {
     register_required: bool,
     login_required: bool,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AdminAuthAccountScopePolicyResponse {
+    personal_login_enabled: bool,
+    enterprise_login_enabled: bool,
+    personal_registration_enabled: bool,
+    enterprise_registration_enabled: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -317,6 +338,10 @@ fn merge_update_request(
     if let Some(value) = request.invite_code_policy {
         current.invite_code_policy = merge_invite_code_policy(current.invite_code_policy, value);
     }
+    if let Some(value) = request.account_scope_policy {
+        current.account_scope_policy =
+            merge_account_scope_policy(current.account_scope_policy, value);
+    }
     if let Some(value) = request.wechat {
         current.wechat = merge_wechat_settings(current.wechat, value)?;
     }
@@ -325,6 +350,15 @@ fn merge_update_request(
     // associating an account gets a precise error instead of a silent fallback
     // to the URL channel.
     validate_qr_login_channel_association(&current)?;
+    // A policy that disables every account type would make the login page
+    // unreachable. Reject it precisely instead of silently re-enabling the
+    // personal channel behind the operator's back.
+    if !current.account_scope_policy.any_login_enabled() {
+        return Err(
+            "accountScopePolicy must enable at least one of personal login or enterprise login"
+                .to_owned(),
+        );
+    }
     Ok(current.normalized())
 }
 
@@ -356,6 +390,25 @@ fn merge_invite_code_policy(
     }
     if let Some(value) = request.login_required {
         current.login_required = value;
+    }
+    current
+}
+
+fn merge_account_scope_policy(
+    mut current: AdminAuthAccountScopePolicy,
+    request: AdminAuthAccountScopePolicyUpdateRequest,
+) -> AdminAuthAccountScopePolicy {
+    if let Some(value) = request.personal_login_enabled {
+        current.personal_login_enabled = value;
+    }
+    if let Some(value) = request.enterprise_login_enabled {
+        current.enterprise_login_enabled = value;
+    }
+    if let Some(value) = request.personal_registration_enabled {
+        current.personal_registration_enabled = value;
+    }
+    if let Some(value) = request.enterprise_registration_enabled {
+        current.enterprise_registration_enabled = value;
     }
     current
 }
@@ -719,6 +772,16 @@ fn to_response(
         invite_code_policy: AdminAuthInviteCodePolicyResponse {
             register_required: settings.invite_code_policy.register_required,
             login_required: settings.invite_code_policy.login_required,
+        },
+        account_scope_policy: AdminAuthAccountScopePolicyResponse {
+            personal_login_enabled: settings.account_scope_policy.personal_login_enabled,
+            enterprise_login_enabled: settings.account_scope_policy.enterprise_login_enabled,
+            personal_registration_enabled: settings
+                .account_scope_policy
+                .personal_registration_enabled,
+            enterprise_registration_enabled: settings
+                .account_scope_policy
+                .enterprise_registration_enabled,
         },
         wechat: to_wechat_response(settings.wechat),
     }

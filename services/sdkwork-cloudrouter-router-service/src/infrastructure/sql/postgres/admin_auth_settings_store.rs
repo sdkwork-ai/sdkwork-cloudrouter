@@ -6,15 +6,15 @@ use crate::infrastructure::sql::iam_scope_resolver::{
 };
 use crate::infrastructure::sql::runtime_id::next_cloud_runtime_id;
 use crate::infrastructure::sql::sql_admin_auth_settings::{
-    session_ttl_seconds_from_payload, settings_from_payload, settings_payload,
-    settings_snapshot_payload, AUTH_SETTINGS_AUDIT_TARGET_TYPE, AUTH_SETTINGS_SOURCE_TABLE,
-    CONFIG_SCOPE_AUTH, CONFIG_TYPE_AUTH_SETTINGS,
+    account_scope_policy_from_payload, session_ttl_seconds_from_payload, settings_from_payload,
+    settings_payload, settings_snapshot_payload, AUTH_SETTINGS_AUDIT_TARGET_TYPE,
+    AUTH_SETTINGS_SOURCE_TABLE, CONFIG_SCOPE_AUTH, CONFIG_TYPE_AUTH_SETTINGS,
 };
 use crate::infrastructure::sql::sql_hash::digest_hex;
 use crate::infrastructure::sql::store_error::redacted_store_error;
 use crate::ports::{
-    AdminAuthSettings, AdminAuthSettingsFuture, AdminAuthSettingsStore, GetAdminAuthSettingsQuery,
-    GetAdminAuthSettingsScopeQuery, UpdateAdminAuthSettingsCommand,
+    AdminAuthAccountScopePolicy, AdminAuthSettings, AdminAuthSettingsFuture, AdminAuthSettingsStore,
+    GetAdminAuthSettingsQuery, GetAdminAuthSettingsScopeQuery, UpdateAdminAuthSettingsCommand,
 };
 use sdkwork_utils_rust::datetime::current_timestamp_string;
 
@@ -40,7 +40,38 @@ pub async fn resolve_tenant_auth_session_ttl_seconds(
     pool: &PgPool,
     tenant_id: i64,
 ) -> Result<Option<u64>, String> {
-    let payload = sqlx::query_scalar::<_, String>(
+    let Some(payload) = load_latest_auth_settings_payload(pool, tenant_id).await? else {
+        return Ok(None);
+    };
+    session_ttl_seconds_from_payload(&payload)
+        .map(Some)
+        .map_err(|error| error.to_string())
+}
+
+/// Resolves a tenant's personal/enterprise authentication channel policy from
+/// its newest published auth-settings snapshot.
+///
+/// Returns `Ok(None)` when the tenant never saved auth settings. The login
+/// issuer then keeps its platform default (every channel available) instead of
+/// locking a fresh installation out of its own login page.
+pub async fn resolve_tenant_auth_account_scope_policy(
+    pool: &PgPool,
+    tenant_id: i64,
+) -> Result<Option<AdminAuthAccountScopePolicy>, String> {
+    let Some(payload) = load_latest_auth_settings_payload(pool, tenant_id).await? else {
+        return Ok(None);
+    };
+    account_scope_policy_from_payload(&payload)
+        .map(Some)
+        .map_err(|error| error.to_string())
+}
+
+/// Newest published auth-settings snapshot payload for one tenant.
+async fn load_latest_auth_settings_payload(
+    pool: &PgPool,
+    tenant_id: i64,
+) -> Result<Option<String>, String> {
+    sqlx::query_scalar::<_, String>(
         r#"
         SELECT COALESCE(config_payload::text, '')
         FROM ops_config_snapshot
@@ -55,14 +86,7 @@ pub async fn resolve_tenant_auth_session_ttl_seconds(
     .bind(AUTH_SETTINGS_SOURCE_TABLE)
     .fetch_optional(pool)
     .await
-    .map_err(|error| format!("failed to load auth session TTL: {error}"))?;
-
-    let Some(payload) = payload else {
-        return Ok(None);
-    };
-    session_ttl_seconds_from_payload(&payload)
-        .map(Some)
-        .map_err(|error| error.to_string())
+    .map_err(|error| format!("failed to load auth settings snapshot: {error}"))
 }
 
 impl AdminAuthSettingsStore for PostgresAdminAuthSettingsStore {

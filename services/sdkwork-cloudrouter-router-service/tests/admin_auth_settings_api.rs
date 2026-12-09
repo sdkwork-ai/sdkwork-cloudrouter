@@ -160,6 +160,61 @@ async fn unrelated_auth_settings_update_keeps_the_login_lifetime() {
     assert_eq!(7, payload["data"]["sessionTtlDays"]);
 }
 
+/// A deployment that never saved a policy offers both login channels and keeps
+/// enterprise self-service registration opt-in.
+#[tokio::test]
+async fn auth_settings_default_account_scope_policy_offers_both_login_channels() {
+    let (status, payload) = settings_request(router_with_max(30), "GET", Body::empty()).await;
+
+    assert_eq!(StatusCode::OK, status);
+    let policy = &payload["data"]["accountScopePolicy"];
+    assert_eq!(true, policy["personalLoginEnabled"]);
+    assert_eq!(true, policy["enterpriseLoginEnabled"]);
+    assert_eq!(true, policy["personalRegistrationEnabled"]);
+    assert_eq!(false, policy["enterpriseRegistrationEnabled"]);
+}
+
+#[tokio::test]
+async fn auth_settings_update_persists_account_scope_switches() {
+    let router = router_with_max(30);
+    let (status, payload) = settings_request(
+        router.clone(),
+        "PATCH",
+        Body::from(
+            r#"{"accountScopePolicy":{"personalLoginEnabled":false,"enterpriseLoginEnabled":true,"personalRegistrationEnabled":false,"enterpriseRegistrationEnabled":true}}"#,
+        ),
+    )
+    .await;
+
+    assert_eq!(StatusCode::OK, status);
+    assert_eq!(false, payload["data"]["accountScopePolicy"]["personalLoginEnabled"]);
+    assert_eq!(true, payload["data"]["accountScopePolicy"]["enterpriseRegistrationEnabled"]);
+    // An unrelated field in the same snapshot must not be reset by the new one.
+    assert_eq!(30, payload["data"]["sessionTtlDays"]);
+
+    let (status, payload) = settings_request(router, "GET", Body::empty()).await;
+    assert_eq!(StatusCode::OK, status);
+    assert_eq!(false, payload["data"]["accountScopePolicy"]["personalLoginEnabled"]);
+    assert_eq!(true, payload["data"]["accountScopePolicy"]["enterpriseRegistrationEnabled"]);
+}
+
+/// Disabling both login channels would make the login page unreachable, so the
+/// update must fail instead of silently re-enabling one.
+#[tokio::test]
+async fn auth_settings_update_rejects_disabling_every_login_channel() {
+    let (status, payload) = settings_request(
+        router_with_max(30),
+        "PATCH",
+        Body::from(
+            r#"{"accountScopePolicy":{"personalLoginEnabled":false,"enterpriseLoginEnabled":false}}"#,
+        ),
+    )
+    .await;
+
+    assert_eq!(StatusCode::BAD_REQUEST, status);
+    assert_ne!(0, payload["code"].as_i64().unwrap());
+}
+
 async fn json_payload(response: axum::response::Response) -> Value {
     use axum::body::to_bytes;
 

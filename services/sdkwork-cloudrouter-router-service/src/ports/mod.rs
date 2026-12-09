@@ -111,8 +111,8 @@ pub use admin_api_key_rate_limit_store::{
     ListAdminApiKeyRateLimitsQuery,
 };
 pub use admin_auth_settings_store::{
-    auth_session_ttl_seconds, AdminAuthInviteCodePolicy, AdminAuthSettings,
-    AdminAuthSettingsFuture, AdminAuthSettingsStore, AdminAuthSettingsSubject,
+    auth_session_ttl_seconds, AdminAuthAccountScopePolicy, AdminAuthInviteCodePolicy,
+    AdminAuthSettings, AdminAuthSettingsFuture, AdminAuthSettingsStore, AdminAuthSettingsSubject,
     AdminAuthVerificationPolicy, AdminAuthWechatMiniProgram, AdminAuthWechatOfficialAccount,
     AdminAuthWechatSettings, GetAdminAuthSettingsQuery, GetAdminAuthSettingsScopeQuery,
     UpdateAdminAuthSettingsCommand, DEFAULT_AUTH_SESSION_TTL_DAYS, MAX_AUTH_SESSION_TTL_DAYS,

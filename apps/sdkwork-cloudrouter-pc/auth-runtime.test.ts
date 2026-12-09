@@ -303,6 +303,12 @@ function findAdminMenuGroupSource(source: string, groupKey: string): string {
 
 function authRuntimeSettingsFixture(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
+    accountScopePolicy: {
+      personalLoginEnabled: true,
+      enterpriseLoginEnabled: true,
+      personalRegistrationEnabled: true,
+      enterpriseRegistrationEnabled: false,
+    },
     leftRailMode: "auto",
     loginMethods: ["password", "emailCode"],
     oauthLoginEnabled: true,
@@ -962,6 +968,24 @@ test("auth runtime config applies backend IAM settings without tenant or organiz
   assert.equal(DEFAULT_CLOUD_ROUTER_AUTH_RUNTIME_CONFIG.verificationPolicy?.emailRegistrationVerificationRequired, false);
 });
 
+test("auth runtime config carries the personal and enterprise account switches", () => {
+  const config = mergeCloudRouterAuthRuntimeConfig(authRuntimeSettingsFixture({
+    accountScopePolicy: {
+      personalLoginEnabled: false,
+      enterpriseLoginEnabled: true,
+      personalRegistrationEnabled: false,
+      enterpriseRegistrationEnabled: true,
+    },
+  }));
+
+  assert.deepEqual(config.accountScopePolicy, {
+    personalLoginEnabled: false,
+    enterpriseLoginEnabled: true,
+    personalRegistrationEnabled: false,
+    enterpriseRegistrationEnabled: true,
+  });
+});
+
 test("auth runtime config accepts username registration and explicit flow disablement", () => {
   const config = mergeCloudRouterAuthRuntimeConfig(authRuntimeSettingsFixture({
     recoveryMethods: [],
@@ -974,6 +998,7 @@ test("auth runtime config accepts username registration and explicit flow disabl
 
 test("auth runtime config fails closed when backend omits required IAM runtime fields", () => {
   for (const [field, message] of [
+    ["accountScopePolicy", /Auth accountScopePolicy is required/],
     ["leftRailMode", /Auth leftRailMode is required/],
     ["loginMethods", /Auth loginMethods are required/],
     ["oauthLoginEnabled", /Auth oauthLoginEnabled flag is required/],
@@ -995,6 +1020,7 @@ test("auth runtime config fails closed when backend omits required IAM runtime f
 
 test("auth runtime config fails closed when backend returns unsupported IAM runtime options", () => {
   for (const [patch, message] of [
+    [{ accountScopePolicy: { personalLoginEnabled: "yes" } }, /Auth personalLoginEnabled flag is required/],
     [{ leftRailMode: "banner-only" }, /Unsupported auth leftRailMode: banner-only/],
     [{ loginMethods: ["password", "magicLink"] }, /Unsupported auth loginMethods: magicLink/],
     [{ oauthRegion: "antarctica" }, /Unsupported auth oauthRegion: antarctica/],

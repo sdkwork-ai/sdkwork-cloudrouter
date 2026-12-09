@@ -2,13 +2,15 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use axum::Router;
-use sdkwork_cloudrouter_router_service::infrastructure::sql::postgres::resolve_tenant_auth_session_ttl_seconds;
+use sdkwork_cloudrouter_router_service::infrastructure::sql::postgres::{
+    resolve_tenant_auth_account_scope_policy, resolve_tenant_auth_session_ttl_seconds,
+};
 use sdkwork_database_sqlx::DatabasePool;
 use sdkwork_iam_embedded_application_bootstrap::{
     ensure_tenant_application_from_app_root, resolve_bootstrap_environment,
     EmbeddedApplicationBootstrapOptions,
 };
-use sdkwork_routes_iam_app_api::SessionTtlPolicy;
+use sdkwork_routes_iam_app_api::{AccountScopePolicy, AuthAccountScopePolicy, SessionTtlPolicy};
 
 /// Bridges the Cloud Router admin auth-settings policy into the embedded IAM
 /// login issuer.
@@ -38,6 +40,46 @@ impl SessionTtlPolicy for CloudRouterSessionTtlPolicy {
                     "failed to resolve the configured login credential lifetime; using the platform default"
                 );
                 None
+            }
+        }
+    }
+}
+
+/// Bridges the Cloud Router admin auth-settings "personal / enterprise"
+/// switches into the embedded IAM credential-entry surface.
+///
+/// IAM asks this policy on every login/registration so a saved switch applies to
+/// the next request without restarting the process. A tenant without a snapshot
+/// (or a database read failure) yields the platform default, which keeps every
+/// channel open: a configuration read must never lock users out.
+struct CloudRouterAccountScopePolicy {
+    pool: DatabasePool,
+}
+
+#[async_trait::async_trait]
+impl AccountScopePolicy for CloudRouterAccountScopePolicy {
+    async fn account_scope_policy(&self, tenant_id: &str) -> AuthAccountScopePolicy {
+        let Ok(tenant_id) = tenant_id.trim().parse::<i64>() else {
+            return AuthAccountScopePolicy::default();
+        };
+        let Some(pg) = self.pool.as_postgres() else {
+            return AuthAccountScopePolicy::default();
+        };
+        match resolve_tenant_auth_account_scope_policy(pg, tenant_id).await {
+            Ok(Some(policy)) => AuthAccountScopePolicy {
+                personal_login_enabled: policy.personal_login_enabled,
+                enterprise_login_enabled: policy.enterprise_login_enabled,
+                personal_registration_enabled: policy.personal_registration_enabled,
+                enterprise_registration_enabled: policy.enterprise_registration_enabled,
+            },
+            Ok(None) => AuthAccountScopePolicy::default(),
+            Err(error) => {
+                tracing::warn!(
+                    %error,
+                    tenant_id,
+                    "failed to resolve the personal/enterprise auth policy; keeping every channel available"
+                );
+                AuthAccountScopePolicy::default()
             }
         }
     }
@@ -82,12 +124,16 @@ pub(super) async fn wire_iam_app_router() -> anyhow::Result<Router> {
         .map_err(anyhow::Error::msg)?;
     }
 
-    let policy = Arc::new(CloudRouterSessionTtlPolicy {
+    let session_ttl_policy = Arc::new(CloudRouterSessionTtlPolicy {
         pool: iam_database.pool().clone(),
     });
-    sdkwork_routes_iam_app_api::build_sdkwork_iam_app_api_router_with_initialized_pool_and_session_ttl_policy(
+    let account_scope_policy = Arc::new(CloudRouterAccountScopePolicy {
+        pool: iam_database.pool().clone(),
+    });
+    sdkwork_routes_iam_app_api::build_sdkwork_iam_app_api_router_with_initialized_pool_and_auth_policies(
         iam_database.pool().clone(),
-        policy,
+        Some(session_ttl_policy),
+        Some(account_scope_policy),
     )
     .await
     .map_err(anyhow::Error::msg)

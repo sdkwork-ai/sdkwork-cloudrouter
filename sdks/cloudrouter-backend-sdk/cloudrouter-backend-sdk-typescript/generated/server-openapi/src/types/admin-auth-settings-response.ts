@@ -3,6 +3,8 @@ import type { JsonValue } from './json-value';
 
 /** AdminAuthSettingsResponse contract. */
 export interface AdminAuthSettingsResponse {
+  /** accountScopePolicy field on AdminAuthSettingsResponse. */
+  accountScopePolicy: { enterpriseLoginEnabled: boolean; enterpriseRegistrationEnabled: boolean; personalLoginEnabled: boolean; personalRegistrationEnabled: boolean; };
   /** inviteCodePolicy field on AdminAuthSettingsResponse. */
   inviteCodePolicy: AdminAuthInviteCodePolicy;
   /** leftRailMode field on AdminAuthSettingsResponse. */

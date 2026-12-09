@@ -360,6 +360,35 @@
         "description": "App auth runtime settings response schema exposed by Cloud Router.",
         "name": "AppAuthRuntimeSettingsResponse",
         "properties": {
+          "accountScopePolicy": {
+            "additionalProperties": false,
+            "description": "Personal / enterprise account-type switches field on app auth runtime settings response.",
+            "properties": {
+              "enterpriseLoginEnabled": {
+                "description": "Enterprise login enabled field on app auth runtime settings response.",
+                "type": "boolean"
+              },
+              "enterpriseRegistrationEnabled": {
+                "description": "Enterprise registration enabled field on app auth runtime settings response.",
+                "type": "boolean"
+              },
+              "personalLoginEnabled": {
+                "description": "Personal login enabled field on app auth runtime settings response.",
+                "type": "boolean"
+              },
+              "personalRegistrationEnabled": {
+                "description": "Personal registration enabled field on app auth runtime settings response.",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "personalLoginEnabled",
+              "enterpriseLoginEnabled",
+              "personalRegistrationEnabled",
+              "enterpriseRegistrationEnabled"
+            ],
+            "type": "object"
+          },
           "inviteCodePolicy": {
             "additionalProperties": false,
             "description": "Invite code policy field on app auth runtime settings response.",

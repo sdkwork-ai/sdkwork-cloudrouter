@@ -52,6 +52,14 @@ type InviteCodePolicyForm = {
   loginRequired: boolean;
 };
 
+/** Personal / enterprise channel switches owned by the auth settings snapshot. */
+export type AccountScopePolicyForm = {
+  personalLoginEnabled: boolean;
+  enterpriseLoginEnabled: boolean;
+  personalRegistrationEnabled: boolean;
+  enterpriseRegistrationEnabled: boolean;
+};
+
 type AuthSettingsForm = Required<Pick<
   AdminAuthSettingsUpdateRequest,
   'leftRailMode'
@@ -65,6 +73,7 @@ type AuthSettingsForm = Required<Pick<
   | 'registerMethods'
   | 'verificationPolicy'
 >> & {
+  accountScopePolicy: AccountScopePolicyForm;
   oauthRegion: OAuthRegion;
   inviteCodePolicy: InviteCodePolicyForm;
   /** Verifier-bounded maximum the login issuer may sign for this deployment. */
@@ -135,6 +144,15 @@ const WECHAT_ENV_OPTIONS: Array<{ labelKey: string, value: WechatEnv }> = [
 ];
 
 const DEFAULT_AUTH_SETTINGS_FORM: AuthSettingsForm = {
+  // Defaults keep every existing deployment working unchanged: both login
+  // channels stay open and personal registration stays available, while
+  // enterprise self-service registration is opt-in.
+  accountScopePolicy: {
+    personalLoginEnabled: true,
+    enterpriseLoginEnabled: true,
+    personalRegistrationEnabled: true,
+    enterpriseRegistrationEnabled: false,
+  },
   leftRailMode: 'highlights-only',
   loginMethods: ['password'],
   oauthLoginEnabled: false,
@@ -279,6 +297,10 @@ export function CloudRouterAuthSettingsPage() {
       );
       return;
     }
+    if (!form.accountScopePolicy.personalLoginEnabled && !form.accountScopePolicy.enterpriseLoginEnabled) {
+      setSaveError(t('admin.authSettings.errors.accountTypesLoginRequired'));
+      return;
+    }
     const channelIssueKey = qrChannelIssueKey(form);
     if (channelIssueKey) {
       setSaveError(t(channelIssueKey));
@@ -421,6 +443,62 @@ export function CloudRouterAuthSettingsPage() {
                 onChange={(recoveryMethods) => setForm((current) => ({
                   ...current,
                   recoveryMethods,
+                }))}
+              />
+            </div>
+          </section>
+
+          <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#1a1a1a]">
+            <SectionHeader
+              icon={<ShieldCheck className="h-5 w-5 text-lobster-500" />}
+              title={t('admin.authSettings.sections.accountTypes')}
+            />
+            <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+              {t('admin.authSettings.descriptions.accountTypes')}
+            </p>
+            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <ToggleRow
+                label={t('admin.authSettings.fields.personalLogin')}
+                checked={form.accountScopePolicy.personalLoginEnabled}
+                onChange={() => setForm((current) => ({
+                  ...current,
+                  accountScopePolicy: {
+                    ...current.accountScopePolicy,
+                    personalLoginEnabled: !current.accountScopePolicy.personalLoginEnabled,
+                  },
+                }))}
+              />
+              <ToggleRow
+                label={t('admin.authSettings.fields.enterpriseLogin')}
+                checked={form.accountScopePolicy.enterpriseLoginEnabled}
+                onChange={() => setForm((current) => ({
+                  ...current,
+                  accountScopePolicy: {
+                    ...current.accountScopePolicy,
+                    enterpriseLoginEnabled: !current.accountScopePolicy.enterpriseLoginEnabled,
+                  },
+                }))}
+              />
+              <ToggleRow
+                label={t('admin.authSettings.fields.personalRegistration')}
+                checked={form.accountScopePolicy.personalRegistrationEnabled}
+                onChange={() => setForm((current) => ({
+                  ...current,
+                  accountScopePolicy: {
+                    ...current.accountScopePolicy,
+                    personalRegistrationEnabled: !current.accountScopePolicy.personalRegistrationEnabled,
+                  },
+                }))}
+              />
+              <ToggleRow
+                label={t('admin.authSettings.fields.enterpriseRegistration')}
+                checked={form.accountScopePolicy.enterpriseRegistrationEnabled}
+                onChange={() => setForm((current) => ({
+                  ...current,
+                  accountScopePolicy: {
+                    ...current.accountScopePolicy,
+                    enterpriseRegistrationEnabled: !current.accountScopePolicy.enterpriseRegistrationEnabled,
+                  },
                 }))}
               />
             </div>
@@ -1481,6 +1559,7 @@ function NumberField({
 
 export function toAuthSettingsForm(record: Record<string, unknown>): AuthSettingsForm {
   return {
+    accountScopePolicy: readAccountScopePolicy(record.accountScopePolicy),
     leftRailMode: readLeftRailMode(record.leftRailMode),
     loginMethods: loginMethods(record.loginMethods),
     oauthLoginEnabled: readBooleanSetting(record.oauthLoginEnabled, DEFAULT_AUTH_SETTINGS_FORM.oauthLoginEnabled, 'oauthLoginEnabled'),
@@ -1504,7 +1583,11 @@ export function toAuthSettingsRequest(form: AuthSettingsForm): AdminAuthSettings
   const oauthRegion = readRequiredOAuthRegion(form.oauthRegion);
   const wechat = normalizeWechatSettings(form.wechat);
   validateQrLoginChannelAssociation(qrLoginEnabled, qrLoginType, wechat);
+  if (!form.accountScopePolicy.personalLoginEnabled && !form.accountScopePolicy.enterpriseLoginEnabled) {
+    throw new Error('accountScopePolicy must enable at least one login channel');
+  }
   return {
+    accountScopePolicy: { ...form.accountScopePolicy },
     leftRailMode: qrLoginEnabled ? form.leftRailMode : form.leftRailMode === 'qr-only' ? 'highlights-only' : form.leftRailMode,
     loginMethods: effectiveLoginMethods(form),
     oauthLoginEnabled: form.oauthLoginEnabled,
@@ -1927,6 +2010,35 @@ function readInviteCodePolicy(value: unknown): AuthSettingsForm['inviteCodePolic
   return {
     registerRequired: readBooleanSetting(value.registerRequired, false, 'inviteCodePolicy.registerRequired'),
     loginRequired: readBooleanSetting(value.loginRequired, false, 'inviteCodePolicy.loginRequired'),
+  };
+}
+
+function readAccountScopePolicy(value: unknown): AccountScopePolicyForm {
+  const fallback = DEFAULT_AUTH_SETTINGS_FORM.accountScopePolicy;
+  if (!isRecord(value)) {
+    return { ...fallback };
+  }
+  return {
+    personalLoginEnabled: readBooleanSetting(
+      value.personalLoginEnabled,
+      fallback.personalLoginEnabled,
+      'accountScopePolicy.personalLoginEnabled',
+    ),
+    enterpriseLoginEnabled: readBooleanSetting(
+      value.enterpriseLoginEnabled,
+      fallback.enterpriseLoginEnabled,
+      'accountScopePolicy.enterpriseLoginEnabled',
+    ),
+    personalRegistrationEnabled: readBooleanSetting(
+      value.personalRegistrationEnabled,
+      fallback.personalRegistrationEnabled,
+      'accountScopePolicy.personalRegistrationEnabled',
+    ),
+    enterpriseRegistrationEnabled: readBooleanSetting(
+      value.enterpriseRegistrationEnabled,
+      fallback.enterpriseRegistrationEnabled,
+      'accountScopePolicy.enterpriseRegistrationEnabled',
+    ),
   };
 }
 

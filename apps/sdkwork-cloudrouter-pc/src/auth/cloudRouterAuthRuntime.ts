@@ -75,11 +75,18 @@ function toIamRegistrationInput(body: Record<string, unknown>): IamCreateRegistr
   const phone = readOptionalString(body, 'phone');
   const verificationCode = readOptionalString(body, 'verificationCode');
   const tenantId = readOptionalString(body, 'tenantId');
+  // Account type and the enterprise display name are part of the same
+  // registration command: dropping them here silently turned an enterprise
+  // registration into a personal one before it reached IAM.
+  const accountType = readOptionalString(body, 'accountType');
+  const organizationName = readOptionalString(body, 'organizationName');
 
   return {
+    ...(accountType ? { accountType } : {}),
     ...(channel ? { channel } : {}),
     confirmPassword,
     ...(email ? { email } : {}),
+    ...(organizationName ? { organizationName } : {}),
     password,
     ...(phone ? { phone } : {}),
     ...(tenantId ? { tenantId } : {}),

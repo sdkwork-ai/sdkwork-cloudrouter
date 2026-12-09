@@ -153,6 +153,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "accountScopePolicy",
         "leftRailMode",
         "loginMethods",
         "oauthLoginEnabled",
@@ -169,6 +170,35 @@
         "inviteCodePolicy"
       ],
       "properties": {
+        "accountScopePolicy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "personalLoginEnabled",
+            "enterpriseLoginEnabled",
+            "personalRegistrationEnabled",
+            "enterpriseRegistrationEnabled"
+          ],
+          "properties": {
+            "personalLoginEnabled": {
+              "type": "boolean",
+              "description": "personalLoginEnabled field on AdminAuthAccountScopePolicy."
+            },
+            "enterpriseLoginEnabled": {
+              "type": "boolean",
+              "description": "enterpriseLoginEnabled field on AdminAuthAccountScopePolicy."
+            },
+            "personalRegistrationEnabled": {
+              "type": "boolean",
+              "description": "personalRegistrationEnabled field on AdminAuthAccountScopePolicy."
+            },
+            "enterpriseRegistrationEnabled": {
+              "type": "boolean",
+              "description": "enterpriseRegistrationEnabled field on AdminAuthAccountScopePolicy."
+            }
+          },
+          "description": "accountScopePolicy field on AdminAuthSettingsResponse."
+        },
         "leftRailMode": {
           "type": "string",
           "enum": [
@@ -286,6 +316,29 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "accountScopePolicy": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "personalLoginEnabled": {
+              "type": "boolean",
+              "description": "personalLoginEnabled field on AdminAuthAccountScopePolicyUpdateRequest."
+            },
+            "enterpriseLoginEnabled": {
+              "type": "boolean",
+              "description": "enterpriseLoginEnabled field on AdminAuthAccountScopePolicyUpdateRequest."
+            },
+            "personalRegistrationEnabled": {
+              "type": "boolean",
+              "description": "personalRegistrationEnabled field on AdminAuthAccountScopePolicyUpdateRequest."
+            },
+            "enterpriseRegistrationEnabled": {
+              "type": "boolean",
+              "description": "enterpriseRegistrationEnabled field on AdminAuthAccountScopePolicyUpdateRequest."
+            }
+          },
+          "description": "accountScopePolicy field on AdminAuthSettingsUpdateRequest."
+        },
         "leftRailMode": {
           "type": "string",
           "enum": [

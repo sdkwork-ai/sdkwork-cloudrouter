@@ -2,9 +2,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::domain::{DomainError, DomainResult};
 use crate::ports::{
-    auth_session_ttl_seconds, AdminAuthInviteCodePolicy, AdminAuthSettings,
-    AdminAuthVerificationPolicy, AdminAuthWechatMiniProgram, AdminAuthWechatOfficialAccount,
-    AdminAuthWechatSettings,
+    auth_session_ttl_seconds, AdminAuthAccountScopePolicy, AdminAuthInviteCodePolicy,
+    AdminAuthSettings, AdminAuthVerificationPolicy, AdminAuthWechatMiniProgram,
+    AdminAuthWechatOfficialAccount, AdminAuthWechatSettings,
 };
 
 pub(crate) const AUTH_SETTINGS_SOURCE_TABLE: &str = "iam_auth_runtime_settings";
@@ -28,6 +28,7 @@ pub(crate) struct StoredAuthSettings {
     pub register_methods: Vec<String>,
     pub verification_policy: StoredAuthVerificationPolicy,
     pub invite_code_policy: StoredAuthInviteCodePolicy,
+    pub account_scope_policy: StoredAuthAccountScopePolicy,
     pub wechat: StoredAuthWechatSettings,
 }
 
@@ -48,6 +49,27 @@ pub(crate) struct StoredAuthInviteCodePolicy {
 impl Default for StoredAuthInviteCodePolicy {
     fn default() -> Self {
         AdminAuthInviteCodePolicy::default().into()
+    }
+}
+
+/// Persisted "personal / enterprise" channel switches.
+///
+/// Every field carries `#[serde(default)]` through the container attribute, so a
+/// snapshot written before this policy existed resolves to
+/// [`AdminAuthAccountScopePolicy::default`] instead of failing the whole read.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[serde(default)]
+pub(crate) struct StoredAuthAccountScopePolicy {
+    pub personal_login_enabled: bool,
+    pub enterprise_login_enabled: bool,
+    pub personal_registration_enabled: bool,
+    pub enterprise_registration_enabled: bool,
+}
+
+impl Default for StoredAuthAccountScopePolicy {
+    fn default() -> Self {
+        AdminAuthAccountScopePolicy::default().into()
     }
 }
 
@@ -150,6 +172,7 @@ impl From<AdminAuthSettings> for StoredAuthSettings {
             register_methods: value.register_methods,
             verification_policy: value.verification_policy.into(),
             invite_code_policy: value.invite_code_policy.into(),
+            account_scope_policy: value.account_scope_policy.into(),
             wechat: value.wechat.into(),
         }
     }
@@ -170,6 +193,7 @@ impl From<StoredAuthSettings> for AdminAuthSettings {
             register_methods: value.register_methods,
             verification_policy: value.verification_policy.into(),
             invite_code_policy: value.invite_code_policy.into(),
+            account_scope_policy: value.account_scope_policy.into(),
             wechat: value.wechat.into(),
         }
     }
@@ -189,6 +213,28 @@ impl From<StoredAuthInviteCodePolicy> for AdminAuthInviteCodePolicy {
         Self {
             register_required: value.register_required,
             login_required: value.login_required,
+        }
+    }
+}
+
+impl From<AdminAuthAccountScopePolicy> for StoredAuthAccountScopePolicy {
+    fn from(value: AdminAuthAccountScopePolicy) -> Self {
+        Self {
+            personal_login_enabled: value.personal_login_enabled,
+            enterprise_login_enabled: value.enterprise_login_enabled,
+            personal_registration_enabled: value.personal_registration_enabled,
+            enterprise_registration_enabled: value.enterprise_registration_enabled,
+        }
+    }
+}
+
+impl From<StoredAuthAccountScopePolicy> for AdminAuthAccountScopePolicy {
+    fn from(value: StoredAuthAccountScopePolicy) -> Self {
+        Self {
+            personal_login_enabled: value.personal_login_enabled,
+            enterprise_login_enabled: value.enterprise_login_enabled,
+            personal_registration_enabled: value.personal_registration_enabled,
+            enterprise_registration_enabled: value.enterprise_registration_enabled,
         }
     }
 }
@@ -321,6 +367,19 @@ pub(crate) fn settings_from_payload(payload: &str) -> DomainResult<AdminAuthSett
 pub(crate) fn session_ttl_seconds_from_payload(payload: &str) -> DomainResult<u64> {
     let settings = settings_from_payload(payload)?;
     Ok(auth_session_ttl_seconds(settings.session_ttl_days))
+}
+
+/// Reads the effective personal/enterprise channel policy from a snapshot.
+///
+/// A legacy payload written before the policy existed resolves to the platform
+/// defaults through `serde(default)`, so a deployment that never opened the
+/// settings page keeps both personal and enterprise login working exactly as
+/// before.
+pub(crate) fn account_scope_policy_from_payload(
+    payload: &str,
+) -> DomainResult<AdminAuthAccountScopePolicy> {
+    let settings = settings_from_payload(payload)?;
+    Ok(settings.account_scope_policy)
 }
 
 #[cfg(test)]

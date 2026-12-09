@@ -1,5 +1,7 @@
 /** App auth runtime settings response schema exposed by Cloud Router. */
 export interface AppAuthRuntimeSettingsResponse {
+  /** Account scope policy field on app auth runtime settings response. */
+  accountScopePolicy?: { enterpriseLoginEnabled: boolean; enterpriseRegistrationEnabled: boolean; personalLoginEnabled: boolean; personalRegistrationEnabled: boolean; };
   /** Invite code policy field on app auth runtime settings response. */
   inviteCodePolicy: { loginRequired: boolean; registerRequired: boolean; };
   /** Left rail mode field on app auth runtime settings response. */

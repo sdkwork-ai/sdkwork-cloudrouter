@@ -45,11 +45,15 @@ function toIamRegistrationInput(body: RegistrationBody): Record<string, unknown>
   const phone = readOptionalString(body, 'phone');
   const verificationCode = readOptionalString(body, 'verificationCode');
   const tenantId = readOptionalString(body, 'tenantId');
+  const accountType = readOptionalString(body, 'accountType');
+  const organizationName = readOptionalString(body, 'organizationName');
 
   return {
+    ...(accountType ? { accountType } : {}),
     ...(channel ? { channel } : {}),
     confirmPassword,
     ...(email ? { email } : {}),
+    ...(organizationName ? { organizationName } : {}),
     password,
     ...(phone ? { phone } : {}),
     ...(tenantId ? { tenantId } : {}),
@@ -111,6 +115,33 @@ test('an explicit username wins over the channel target', () => {
   });
   assert.equal(projection.username, 'alice');
   assert.equal(projection.email, 'alice@example.com');
+});
+
+/**
+ * Regression: the bridge used to drop `accountType` and `organizationName`, so
+ * an enterprise registration reached IAM as a personal one and no organization
+ * was created.
+ */
+test('an enterprise registration carries its account type and organization name', () => {
+  const projection = toIamRegistrationInput({
+    accountType: 'enterprise',
+    confirmPassword: 'Secret123',
+    organizationName: 'Acme Works',
+    password: 'Secret123',
+    username: 'owner',
+  });
+  assert.equal(projection.accountType, 'enterprise');
+  assert.equal(projection.organizationName, 'Acme Works');
+});
+
+test('a personal or untyped registration sends no account type', () => {
+  const projection = toIamRegistrationInput({
+    confirmPassword: 'Secret123',
+    password: 'Secret123',
+    username: 'alice',
+  });
+  assert.equal('accountType' in projection, false);
+  assert.equal('organizationName' in projection, false);
 });
 
 test('blank and whitespace-only fields are dropped, never sent empty', () => {

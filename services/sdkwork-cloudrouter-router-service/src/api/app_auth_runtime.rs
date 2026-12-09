@@ -41,6 +41,15 @@ struct AppAuthInviteCodePolicyResponse {
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
+struct AppAuthAccountScopePolicyResponse {
+    personal_login_enabled: bool,
+    enterprise_login_enabled: bool,
+    personal_registration_enabled: bool,
+    enterprise_registration_enabled: bool,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 struct AppAuthRuntimeSettingsResponse {
     left_rail_mode: String,
     login_methods: Vec<String>,
@@ -53,6 +62,7 @@ struct AppAuthRuntimeSettingsResponse {
     qr_login_enabled: bool,
     qr_login_type: String,
     invite_code_policy: AppAuthInviteCodePolicyResponse,
+    account_scope_policy: AppAuthAccountScopePolicyResponse,
 }
 
 pub fn app_auth_runtime_router_with_store(
@@ -132,6 +142,16 @@ fn to_response(settings: AdminAuthSettings) -> AppAuthRuntimeSettingsResponse {
         invite_code_policy: AppAuthInviteCodePolicyResponse {
             register_required: settings.invite_code_policy.register_required,
             login_required: settings.invite_code_policy.login_required,
+        },
+        account_scope_policy: AppAuthAccountScopePolicyResponse {
+            personal_login_enabled: settings.account_scope_policy.personal_login_enabled,
+            enterprise_login_enabled: settings.account_scope_policy.enterprise_login_enabled,
+            personal_registration_enabled: settings
+                .account_scope_policy
+                .personal_registration_enabled,
+            enterprise_registration_enabled: settings
+                .account_scope_policy
+                .enterprise_registration_enabled,
         },
     }
 }
