@@ -598,6 +598,7 @@ export function DomainCertificateIssueDialog({
            checkError={checkError}
            onCheck={() => void checkDns()}
            presentationError={presentationRead.error}
+           orderError={presentation?.error}
            onRefresh={() => void refreshAuthorization()}
            onStartOver={startOver}
         />
@@ -918,6 +919,7 @@ function AuthorizationSection({
   checkError,
   onCheck,
   presentationError,
+  orderError,
   onRefresh,
   onStartOver,
 }: {
@@ -936,6 +938,8 @@ function AuthorizationSection({
   checkError: string | null;
   onCheck: () => void;
   presentationError: unknown;
+  /** A failure code recorded on the order or challenge, when there is one. */
+  orderError: string | undefined;
   onRefresh: () => void;
   onStartOver: () => void;
 }) {
@@ -1004,6 +1008,16 @@ function AuthorizationSection({
       ) : null}
 
       {checkError ? <DomainInlineNotice tone="danger" title={checkError} /> : null}
+      {orderError ? (
+        <DomainInlineNotice
+          tone="danger"
+          title={t(
+            'admin.domainCenter.certificates.authorize.orderFailed',
+            'This order failed: {{code}}. Start a new order for this domain.',
+            { code: orderError },
+          )}
+        />
+      ) : null}
       {checkResult ? (
         checkResult.allVisible ? (
           <DomainInlineNotice

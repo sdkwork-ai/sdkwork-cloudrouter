@@ -208,6 +208,19 @@ export function DomainCertificateTxtAuthorization({
         </div>
       ) : null}
 
+      {read.presentation?.error ? (
+        <div className="mt-2">
+          <DomainInlineNotice
+            tone="danger"
+            title={t(
+              'admin.domainCenter.certificates.authorize.orderFailed',
+              'This order failed: {{code}}. Start a new order for this domain.',
+              { code: read.presentation.error },
+            )}
+          />
+        </div>
+      ) : null}
+
       {!read.error && rows.length === 0 ? (
         <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
           {t(

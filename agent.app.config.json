@@ -355,12 +355,19 @@
     }
   },
   "release": {
-    "currentVersion": "0.4.18",
+    "currentVersion": "0.4.19",
     "defaultChannel": "STABLE",
     "latest": {
-      "STABLE": "0.4.18"
+      "STABLE": "0.4.19"
     },
     "notes": [
+      {
+        "version": "0.4.19",
+        "releaseChannel": "STABLE",
+        "title": "SDKWork Cloud Router 0.4.19",
+        "summary": "A cached CA authorization no longer leaves an empty TXT panel, and order failures are shown.",
+        "content": "When the CA has a valid cached authorization for a name, the order is prepared with zero challenges: there is no TXT record to publish. The console showed the identifier with no record and the issue button never unlocked — it looked like a slow preparation that never finished. The control plane now releases such an order itself and finalizes it; the console repeats the order error code when one is recorded, instead of an empty panel."
+      },
       {
         "version": "0.4.18",
         "releaseChannel": "STABLE",

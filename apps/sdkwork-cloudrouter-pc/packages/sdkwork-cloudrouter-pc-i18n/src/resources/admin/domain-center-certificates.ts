@@ -408,6 +408,8 @@ export const adminDomainCenterCertificateMessages: I18nMessageBundle = {
       'DNS check did not find {{count}} of {{total}} TXT value(s) yet. DNS may still be propagating; check again in a few minutes.',
     'admin.domainCenter.certificates.authorize.blockedReleased':
       'Validation has been released — waiting for the certificate authority to check the TXT record.',
+    'admin.domainCenter.certificates.authorize.orderFailed':
+      'This order failed: {{code}}. Start a new order for this domain.',
     'admin.domainCenter.certificates.authorize.blockedExpired':
       'The TXT records have expired. Start a new order for this domain.',
     'admin.domainCenter.certificates.authorize.blockedInvalid':
@@ -837,6 +839,8 @@ export const adminDomainCenterCertificateMessages: I18nMessageBundle = {
       '解析校验未找到 {{total}} 条中的 {{count}} 条 TXT 值。DNS 可能仍在传播，请几分钟后再试。',
     'admin.domainCenter.certificates.authorize.blockedReleased':
       '已放行校验，正在等待证书颁发机构检查 TXT 记录。',
+    'admin.domainCenter.certificates.authorize.orderFailed':
+      '该订单已失败：{{code}}。请为该域名重新创建订单。',
     'admin.domainCenter.certificates.authorize.blockedExpired':
       'TXT 记录已过期，请为该域名重新创建订单。',
     'admin.domainCenter.certificates.authorize.blockedInvalid':
