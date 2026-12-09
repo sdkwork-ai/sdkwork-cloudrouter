@@ -359,7 +359,9 @@ pub async fn load_stored_cors_policy(
         FROM stg_cors_policy
         WHERE tenant_id IN ($1, '0')
           AND environment = ANY($2)
-        ORDER BY (tenant_id = $1) DESC, version DESC
+        ORDER BY (tenant_id = $1) DESC,
+                 array_position($2::text[], environment),
+                 version DESC
         LIMIT 1
         "#,
     )
@@ -965,5 +967,33 @@ mod tests {
             );
             tokio::time::sleep(Duration::from_millis(50)).await;
         }
+
+        // An alias row with a higher version must never outrank the canonical
+        // lifecycle label: `prod`/`live` exist for old deployments, not to let
+        // an alias overwrite the `production` row an operator edited.
+        sqlx::query(
+            "INSERT INTO cors_smoke.stg_cors_policy \
+             (id, tenant_id, environment, allowed_origins, version) \
+             VALUES (2, '0', 'prod', '[\"https://alias.example.com\"]'::jsonb, 99)",
+        )
+        .execute(&pool)
+        .await
+        .expect("insert alias row");
+        let stored = load_stored_cors_policy(&pool, "production")
+            .await
+            .expect("load stored policy")
+            .expect("row");
+        assert!(
+            stored
+                .allowed_origins
+                .contains(&"https://b.example.com".to_owned()),
+            "the canonical production row must win over its alias"
+        );
+        assert!(
+            !stored
+                .allowed_origins
+                .contains(&"https://alias.example.com".to_owned()),
+            "a `prod` alias with a higher version must not override production"
+        );
     }
 }

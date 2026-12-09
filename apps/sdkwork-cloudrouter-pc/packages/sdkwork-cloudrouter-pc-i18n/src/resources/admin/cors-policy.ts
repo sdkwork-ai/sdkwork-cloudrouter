@@ -102,6 +102,10 @@ export const adminCorsPolicyMessages: I18nMessageBundle = {
     "admin.corsPolicy.errors.unavailable":
       "This deployment is not connected to the settings center. The platform CORS policy is owned by sdkwork-settings; configure it from a deployment that runs that application.",
     "admin.corsPolicy.errors.save": "Failed to save the CORS policy.",
+    "admin.corsPolicy.errors.forbidden":
+      "You do not have permission to change the platform CORS policy. A system administrator (Platform Super Admin) must make this change.",
+    "admin.corsPolicy.notice.loadFailed":
+      "The current policy could not be loaded. Saving replaces the stored policy for this deployment; use Reload first if you are unsure.",
     "admin.corsPolicy.errors.conflict":
       "Another administrator changed the policy after you loaded it. Reload to see the current policy, then re-apply your changes.",
     "admin.corsPolicy.errors.invalidOrigins":
@@ -211,6 +215,10 @@ export const adminCorsPolicyMessages: I18nMessageBundle = {
     "admin.corsPolicy.errors.unavailable":
       "当前部署未接入设置中心。平台 CORS 策略由 sdkwork-settings 托管，请在运行该应用的部署（云端控制台）中配置。",
     "admin.corsPolicy.errors.save": "保存 CORS 策略失败。",
+    "admin.corsPolicy.errors.forbidden":
+      "你没有修改平台 CORS 策略的权限，需要系统管理员（Platform Super Admin）执行该操作。",
+    "admin.corsPolicy.notice.loadFailed":
+      "当前策略未能加载。保存将覆盖本部署已存储的策略；如不确定，请先点击“重新加载”。",
     "admin.corsPolicy.errors.conflict":
       "你加载策略后，另一位管理员已修改该策略。请先重新加载查看当前策略，再重新应用你的修改。",
     "admin.corsPolicy.errors.invalidOrigins": "请先修正标出的来源再保存。",

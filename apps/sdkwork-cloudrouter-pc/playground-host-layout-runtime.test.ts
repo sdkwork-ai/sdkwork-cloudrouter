@@ -12,6 +12,19 @@ const appShellSource = readFileSync(
   'utf8',
 );
 
+const playgroundPathsSource = readFileSync(
+  new URL('./packages/sdkwork-cloudrouter-pc-shell/src/playgroundPaths.ts', import.meta.url),
+  'utf8',
+);
+
+const playgroundTabNavigationSource = readFileSync(
+  new URL(
+    './packages/sdkwork-cloudrouter-pc-playground/src/playgroundTabNavigation.ts',
+    import.meta.url,
+  ),
+  'utf8',
+);
+
 const portalStyles = readFileSync(new URL('./src/index.css', import.meta.url), 'utf8');
 
 test('configures Agents overlays below the Playground host header', () => {
@@ -136,6 +149,32 @@ test('registers one route per Playground sidebar surface instead of one shared s
 test('binds the workbench navigation port to the router', () => {
   // Without the port the workbench keeps 对话/生成/… in component state and every
   // sidebar click would stay on one history entry.
-  assert.match(playgroundSource, /bindPlaygroundTabNavigation\(\{ navigate, pathname, search, hash \}\)/);
-  assert.match(playgroundSource, /useEffect\(\s*\(\) => bindPlaygroundTabNavigation/);
+  assert.match(
+    playgroundSource,
+    /bindPlaygroundTabNavigation\(\s*\{ navigate, pathname, search, hash \},\s*\{ announceHostLocationChange \},?\s*\)/,
+  );
+});
+
+test('announces the committed location so the workbench follows the URL', () => {
+  // A router push is `history.pushState`, which never dispatches `popstate`,
+  // and the workbench re-resolves the host location only on `popstate`. Without
+  // the announce a rail click moves the URL and leaves the surface behind.
+  assert.match(playgroundTabNavigationSource, /new PopStateEvent\('popstate'\)/);
+  assert.match(playgroundTabNavigationSource, /window\.dispatchEvent\(/);
+  // The announce has to run after binding and before paint, and the workbench
+  // must mount only once the port exists (it seeds its tab while rendering).
+  assert.match(playgroundSource, /useLayoutEffect\(\(\) => \{\s*const announceHostLocationChange/);
+  assert.match(playgroundSource, /setWorkbenchMounted\(true\)/);
+  assert.match(playgroundSource, /workbenchMounted && \(/);
+  assert.doesNotMatch(playgroundSource, /useEffect\(/);
+});
+
+test('hides the 发现 surface the portal publishes no route for', () => {
+  // `PLAYGROUND_TAB_PATHS` declares six surfaces and the shell mounts one route
+  // per surface; the workbench rail additionally offers 发现 (`discover`). The
+  // host must hide it, or the rail ships a button that can neither change the
+  // URL nor the rendered surface.
+  assert.match(playgroundSource, /HIDDEN_WORKBENCH_TABS[^=]*= \['discover'\]/);
+  assert.match(playgroundSource, /hiddenTabs=\{HIDDEN_WORKBENCH_TABS\}/);
+  assert.doesNotMatch(playgroundPathsSource, /discover:/);
 });

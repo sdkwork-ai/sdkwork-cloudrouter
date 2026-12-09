@@ -11,8 +11,8 @@ import {
   resolvePlaygroundCreationModePathname,
   resolvePlaygroundLocation,
   resolvePlaygroundTabPathname,
-} from './packages/sdkwork-cloudrouter-pc-shell/src/playgroundPaths';
-import { createPlaygroundNavigationPort } from './packages/sdkwork-cloudrouter-pc-playground/src/playgroundTabRouteMapping';
+} from './packages/sdkwork-cloudrouter-pc-shell/src/playgroundPaths.ts';
+import { createPlaygroundNavigationPort } from './packages/sdkwork-cloudrouter-pc-playground/src/playgroundTabRouteMapping.ts';
 
 test('every playground sidebar surface owns an independent path', () => {
   // 对话 / 生成 / 灵感 / 资产 / 画布 / Agent — one URL each, never a shared

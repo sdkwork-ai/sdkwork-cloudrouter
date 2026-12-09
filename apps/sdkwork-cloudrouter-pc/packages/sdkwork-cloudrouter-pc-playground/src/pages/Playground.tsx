@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   AgentsPlayground,
   configureAgentsPlaygroundRuntime,
+  type AgentsPlaygroundProps,
 } from '@sdkwork/agents-pc-playground';
 import {
   getSdkworkAgentAppSdkClient,
@@ -58,6 +59,18 @@ const DEFAULT_PLAYGROUND_OVERLAY_TOP_INSET = 'var(--sdkwork-portal-navbar-height
 const WORKBENCH_THEME_STORAGE_KEY = 'sdkwork-agents-theme';
 
 /**
+ * Sidebar surfaces this portal deliberately does not publish.
+ *
+ * The workbench rail also offers 发现 (`discover`), but `PLAYGROUND_TAB_PATHS`
+ * declares six surfaces and the portal mounts a route for each of them only.
+ * Leaving the tab visible gave the rail a button that could neither change the
+ * URL nor the rendered surface, so it is hidden instead of shipping a dead
+ * entry. Publishing it later means adding its path + route, then removing it
+ * from this list.
+ */
+const HIDDEN_WORKBENCH_TABS: NonNullable<AgentsPlaygroundProps['hiddenTabs']> = ['discover'];
+
+/**
  * Keeps the embedded workbench on the portal's color scheme.
  *
  * `@sdkwork/agents-pc` wraps the workbench in its own `ThemeProvider`, which
@@ -106,12 +119,34 @@ export function Playground({
   // and a rail click pushes the tab's path. Re-binding on every location change
   // keeps the captured search/hash current; unmounting restores the in-memory
   // behaviour so a detached workbench can never drive the router.
+  //
+  // The workbench resolves its sidebar tab through the port while it renders,
+  // and only re-resolves afterwards on `popstate` — which a router push never
+  // emits. Two rules follow:
+  //
+  // 1. The workbench mounts one commit *after* the port is bound (the
+  //    `workbenchMounted` gate below). An effect always runs after children
+  //    render, so mounting it immediately would seed the default surface and a
+  //    deep link such as `/playground/assets` would show 对话. Deferring one
+  //    layout-effect commit still paints before the browser and keeps the
+  //    workbench mounted from then on, so no surface state is thrown away.
+  // 2. Every committed *pathname* is announced after binding, which is what
+  //    makes a rail click reach the workbench. A query-only change keeps the
+  //    surface, its creation mode, and an open overlay untouched.
   const navigate = useNavigate();
   const { pathname, search, hash } = useLocation();
-  useEffect(
-    () => bindPlaygroundTabNavigation({ navigate, pathname, search, hash }),
-    [navigate, pathname, search, hash],
-  );
+  const announcedPathname = useRef<string | null>(null);
+  const [workbenchMounted, setWorkbenchMounted] = useState(false);
+  useLayoutEffect(() => {
+    const announceHostLocationChange = announcedPathname.current !== pathname;
+    announcedPathname.current = pathname;
+    const unbind = bindPlaygroundTabNavigation(
+      { navigate, pathname, search, hash },
+      { announceHostLocationChange },
+    );
+    setWorkbenchMounted(true);
+    return unbind;
+  }, [navigate, pathname, search, hash]);
 
   return (
     <div className="sdkwork-playground-host flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden">
@@ -119,7 +154,9 @@ export function Playground({
           creative sidebar session list, and generation history) via @sdkwork/agents-pc-creative.
           It stays visible so inspiration submit routes to the creative generation
           page; the workbench tab registry owns the rest of the composition. */}
-      <AgentsPlayground overlayTopInset={overlayTopInset} />
+      {workbenchMounted && (
+        <AgentsPlayground hiddenTabs={HIDDEN_WORKBENCH_TABS} overlayTopInset={overlayTopInset} />
+      )}
     </div>
   );
 }

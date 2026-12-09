@@ -25,6 +25,20 @@ export type PlaygroundTabKey = keyof typeof PLAYGROUND_TAB_PATHS;
 /** The 生成 creation sub-surfaces this mapping understands. */
 export type PlaygroundCreationMode = keyof typeof PLAYGROUND_CREATION_PATHS;
 
+/**
+ * Whether `tab` is a surface this host can address with a URL.
+ *
+ * The workbench sidebar also carries surfaces the portal does not publish
+ * (发现 / `discover` has no `PLAYGROUND_TAB_PATHS` entry). A rail click on one
+ * of those must be dropped explicitly instead of being cast to
+ * {@link PlaygroundTabKey}: the cast would silently forward an unknown tab to a
+ * path lookup that resolves to `undefined`, and the click would neither change
+ * the URL nor the rendered surface.
+ */
+export function isPlaygroundTab(tab: string): tab is PlaygroundTabKey {
+  return Object.prototype.hasOwnProperty.call(PLAYGROUND_TAB_PATHS, tab);
+}
+
 /** A location the workbench renders: a tab, optionally pinned to a creation mode. */
 export interface PlaygroundLocation {
   tab: PlaygroundTabKey;

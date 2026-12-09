@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Globe2, Loader2, RefreshCw, Save, ShieldCheck } from 'lucide-react';
 import { formatOriginLines, parseEntryList, parseOriginLines } from './CorsOriginLines';
+import { validateCorsForm } from './CorsFormValidation';
 import { validateCorsOrigin } from './CorsPolicyMerge';
 import {
   fetchCorsSettings,
@@ -134,37 +135,24 @@ export function CorsSettingsPanel() {
     });
   }, [allowAllOrigins, origins]);
 
-  const productionLike = settings?.productionLike === true;
+  // Unknown environment (the policy could not be loaded) is treated as
+  // production-like so the console never offers allow-all as a safe default.
+  const productionLike = settings ? settings.productionLike : true;
 
   const save = useCallback(async () => {
     setError(null);
     setSuccess(null);
-    if (!settings) {
-      setError(t('admin.corsPolicy.errors.load'));
-      return;
-    }
-    if (invalidEntries.length > 0) {
-      setError(t('admin.corsPolicy.errors.invalidOrigins'));
-      return;
-    }
-    if (!allowAllOrigins && origins.length === 0) {
-      setError(t('admin.corsPolicy.errors.originsRequired'));
-      return;
-    }
-    if (allowAllOrigins && productionLike) {
-      setError(t('admin.corsPolicy.errors.productionAllowAll'));
-      return;
-    }
-    if (invalidMethods.length > 0) {
-      setError(t('admin.corsPolicy.errors.invalidMethods'));
-      return;
-    }
-    if (invalidHeaders.length > 0) {
-      setError(t('admin.corsPolicy.errors.invalidHeaders'));
-      return;
-    }
-    if (Number.isNaN(maxAgeSeconds)) {
-      setError(t('admin.corsPolicy.errors.invalidMaxAge'));
+    const validation = validateCorsForm({
+      allowAllOrigins,
+      productionLike,
+      origins,
+      invalidEntries: invalidEntries.length,
+      invalidMethods: invalidMethods.length,
+      invalidHeaders: invalidHeaders.length,
+      maxAgeSeconds,
+    });
+    if (validation) {
+      setError(t(`admin.corsPolicy.errors.${validation}`));
       return;
     }
     setSaving(true);
@@ -182,16 +170,22 @@ export function CorsSettingsPanel() {
         allowPrivateNetwork,
         // Two administrators on different instances must not silently
         // overwrite each other; the server rejects a stale base version.
-        expectedVersion: settings.version,
+        expectedVersion: settings?.version,
       });
       applySettings(next);
       setSuccess(t('admin.corsPolicy.messages.saved'));
     } catch (saveError) {
       const message = saveError instanceof Error ? saveError.message : '';
       const conflict = /\b409\b|conflict/iu.test(message);
+      const forbidden = /\b403\b|forbidden/iu.test(message);
+      const unavailable = /\b404\b|not found|Failed to fetch/iu.test(message);
       setError(
         conflict
           ? t('admin.corsPolicy.errors.conflict')
+          : forbidden
+            ? t('admin.corsPolicy.errors.forbidden')
+            : unavailable
+              ? t('admin.corsPolicy.errors.unavailable')
           : message || t('admin.corsPolicy.errors.save'),
       );
     } finally {
@@ -263,7 +257,10 @@ export function CorsSettingsPanel() {
             <button
               type="button"
               onClick={() => void save()}
-              disabled={saving || loading || !settings || invalidEntries.length > 0}
+              // Only the in-flight states disable the button. A failed load
+              // must not dead-end the form: clicking Save surfaces the real
+              // problem (validation, 403, 404) instead of a disabled control.
+              disabled={saving || loading}
               className="inline-flex items-center gap-2 rounded-lg bg-lobster-500 px-3 py-1.5 text-xs font-medium text-white shadow-sm transition-colors hover:bg-lobster-600 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
@@ -292,6 +289,11 @@ export function CorsSettingsPanel() {
         {error ? (
           <div role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300">
             {error}
+          </div>
+        ) : null}
+        {!settings ? (
+          <div role="status" className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300">
+            {t('admin.corsPolicy.notice.loadFailed')}
           </div>
         ) : null}
         {success ? (
@@ -396,6 +398,11 @@ export function CorsSettingsPanel() {
             <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
               {t('admin.corsPolicy.fields.allowedMethodsHint')}
             </p>
+            {invalidMethods.length > 0 ? (
+              <p role="alert" className="mt-1 text-[11px] text-red-600 dark:text-red-400">
+                {t('admin.corsPolicy.errors.invalidMethods')}
+              </p>
+            ) : null}
           </div>
           <div>
             <label htmlFor="cors-max-age" className="block text-xs font-medium text-slate-600 dark:text-slate-300">
@@ -412,6 +419,11 @@ export function CorsSettingsPanel() {
             <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
               {t('admin.corsPolicy.fields.maxAgeHint')}
             </p>
+            {Number.isNaN(maxAgeSeconds) ? (
+              <p role="alert" className="mt-1 text-[11px] text-red-600 dark:text-red-400">
+                {t('admin.corsPolicy.errors.invalidMaxAge')}
+              </p>
+            ) : null}
           </div>
           <div>
             <label htmlFor="cors-allowed-headers" className="block text-xs font-medium text-slate-600 dark:text-slate-300">
@@ -429,6 +441,11 @@ export function CorsSettingsPanel() {
             <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
               {t('admin.corsPolicy.fields.allowedHeadersHint')}
             </p>
+            {invalidHeaders.length > 0 ? (
+              <p role="alert" className="mt-1 text-[11px] text-red-600 dark:text-red-400">
+                {t('admin.corsPolicy.errors.invalidHeaders')}
+              </p>
+            ) : null}
           </div>
           <div>
             <label htmlFor="cors-expose-headers" className="block text-xs font-medium text-slate-600 dark:text-slate-300">

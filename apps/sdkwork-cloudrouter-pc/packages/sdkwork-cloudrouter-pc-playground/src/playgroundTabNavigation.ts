@@ -4,17 +4,18 @@
  * The workbench keeps its sidebar tabs in component state. Mounted inside the
  * portal that would make 对话 / 生成 / 灵感 / 资产 / 画布 / Agent share a single
  * `/playground` history entry: no deep link, no bookmark, no Back/Forward. This
- * module is the one place where a sidebar tab becomes a URL and a URL becomes a
- * sidebar tab; the pure mapping lives in `playgroundTabRouteMapping.ts`.
+ * module is the adapter between the router and the pure binding contract in
+ * `playgroundHostBinding.ts`; the tab <-> URL mapping lives in
+ * `playgroundTabRouteMapping.ts`.
  */
 
 import type { NavigateFunction } from 'react-router-dom';
 import { configureAgentsPlaygroundNavigation } from '@sdkwork/agents-pc-playground';
 import {
-  createPlaygroundNavigationPort,
-  type PlaygroundNavigationBinding,
-  type PlaygroundTabKey,
-} from './playgroundTabRouteMapping';
+  bindPlaygroundWorkbenchNavigation,
+  type BindPlaygroundWorkbenchNavigationOptions,
+} from './playgroundHostBinding';
+import type { PlaygroundNavigationBinding } from './playgroundTabRouteMapping';
 
 /**
  * Router facilities the Playground needs to keep the sidebar and URL in sync.
@@ -31,35 +32,46 @@ export interface PlaygroundRouterBinding extends PlaygroundNavigationBinding {
  * Installs the router-backed port and returns the removal callback.
  *
  * The caller re-binds on every location change (the search string and hash are
- * captured by value), and MUST call the returned function on unmount so a
- * stale router cannot be driven from a detached workbench.
+ * captured by value) and MUST call the returned function on unmount so a stale
+ * router cannot be driven from a detached workbench. The caller also decides
+ * whether this location must be announced to the workbench — see
+ * {@link BindPlaygroundWorkbenchNavigationOptions.announceHostLocationChange}.
  */
 export function bindPlaygroundTabNavigation(
   binding: PlaygroundRouterBinding,
+  options: BindPlaygroundWorkbenchNavigationOptions = {},
 ): () => void {
-  const port = createPlaygroundNavigationPort({
-    pathname: binding.pathname,
-    search: binding.search,
-    hash: binding.hash,
-    navigate: (to: string) => {
-      void binding.navigate(to);
+  return bindPlaygroundWorkbenchNavigation(
+    {
+      pathname: binding.pathname,
+      search: binding.search,
+      hash: binding.hash,
+      navigate: (to: string) => {
+        void binding.navigate(to);
+      },
     },
-  });
-
-  configureAgentsPlaygroundNavigation({
-    // The mapping is keyed by the workbench tab union, so the cast is the
-    // identity: `PlaygroundTabKey` and `WorkbenchTab` list the same surfaces.
-    // `creationMode` narrows to the creation-type ids the creative page accepts.
-    resolveLocation: () => {
-      const location = port.resolveLocation();
-      return location
-        ? { tab: location.tab as PlaygroundTabKey, creationMode: location.creationMode }
-        : undefined;
+    {
+      configure: (port) => {
+        configureAgentsPlaygroundNavigation(port);
+      },
+      notifyHostLocationChange: notifyEmbeddedWorkbenchOfHostLocation,
     },
-    navigateToTab: (tab) => port.navigateToTab(tab as PlaygroundTabKey),
-  });
+    options,
+  );
+}
 
-  return () => {
-    configureAgentsPlaygroundNavigation(null);
-  };
+/**
+ * Tells the embedded workbench to re-resolve the host URL.
+ *
+ * The workbench listens for `popstate` (its only host-location input), but a
+ * router push calls `history.pushState`, which does not dispatch `popstate`.
+ * The port is already rebound for the committed location when this runs, so the
+ * dispatched event resolves the new pathname. Back/Forward already deliver a
+ * native `popstate`; the extra announce is idempotent.
+ */
+function notifyEmbeddedWorkbenchOfHostLocation(): void {
+  if (typeof window === 'undefined') {
+    return;
+  }
+  window.dispatchEvent(new PopStateEvent('popstate'));
 }
