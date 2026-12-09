@@ -657,7 +657,7 @@ function DomainInputSection({
           <p className="text-[11px] text-slate-500 dark:text-slate-400">
             {t(
               'admin.domainCenter.certificates.issue.domainStepHint',
-              'One hostname per certificate. A leading *. issues a wildcard, which always covers its apex through DNS-01.',
+              'One hostname per certificate. A leading *. covers that domain\'s subdomains through DNS-01; the bare domain is a separate certificate.',
             )}
           </p>
         </div>
@@ -694,7 +694,7 @@ function DomainInputSection({
           <span className="text-[11px] font-normal text-slate-400 dark:text-slate-500">
             {t(
               'admin.domainCenter.certificates.issue.wildcardHint',
-              'Wildcard: the certificate covers {{apex}} and every one-level subdomain.',
+              'Wildcard: covers every one-level subdomain of {{apex}}. The bare domain itself is not included — request a separate certificate if you need it.',
               { apex: entry.apexHostname || '…' },
             )}
           </span>
@@ -738,7 +738,7 @@ function DomainInputSection({
             {t('admin.domainCenter.certificates.issue.planIdentifier', 'Certificate covers')}
           </dt>
           <dd className="break-all font-mono text-slate-800 dark:text-slate-100">
-            {entry.wildcard ? `${entry.identifier}, ${entry.apexHostname}` : entry.identifier}
+            {entry.identifier}
           </dd>
           <dt className="text-slate-500 dark:text-slate-400">
             {t('admin.domainCenter.certificates.issue.planName', 'Certificate name')}

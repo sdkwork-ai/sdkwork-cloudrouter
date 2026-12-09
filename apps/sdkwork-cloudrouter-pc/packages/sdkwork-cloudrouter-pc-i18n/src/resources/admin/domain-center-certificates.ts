@@ -211,7 +211,7 @@ export const adminDomainCenterCertificateMessages: I18nMessageBundle = {
       'Remove {{name}} and every stored version? Remove it from listeners and certificates first; an active TLS listener referencing it will stop being served.',
     'admin.domainCenter.certificates.dialog.issueTitle': 'Issue certificate',
     'admin.domainCenter.certificates.dialog.issueDesc':
-      'Select verified hostnames as identifiers. A wildcard scope also plans the apex of each wildcard and always validates through DNS-01.',
+      'Select verified hostnames as identifiers. A wildcard covers only the wildcard itself; add the bare domain as a separate identifier or certificate, and it always validates through DNS-01.',
     'admin.domainCenter.certificates.dialog.issueManualDesc':
       'Enter any domain you control. We generate the DNS-01 TXT records; no hostname pre-verification or DNS cloud account is required.',
     'admin.domainCenter.certificates.fields.certName': 'Certificate name',
@@ -355,10 +355,10 @@ export const adminDomainCenterCertificateMessages: I18nMessageBundle = {
       'One domain at a time. Add the TXT record we generate at your DNS provider, then issue the certificate — no DNS cloud account is needed.',
     'admin.domainCenter.certificates.issue.domainStep': 'Enter the domain to certify',
     'admin.domainCenter.certificates.issue.domainStepHint':
-      'One hostname per certificate. A leading *. issues a wildcard, which always covers its apex through DNS-01.',
+      "One hostname per certificate. A leading *. covers that domain's subdomains through DNS-01; the bare domain is a separate certificate.",
     'admin.domainCenter.certificates.issue.domainLabel': 'Domain',
     'admin.domainCenter.certificates.issue.wildcardHint':
-      'Wildcard: the certificate covers {{apex}} and every one-level subdomain.',
+      'Wildcard: covers every one-level subdomain of {{apex}}. The bare domain itself is not included — request a separate certificate if you need it.',
     'admin.domainCenter.certificates.issue.registered': 'Registered:',
     'admin.domainCenter.certificates.issue.planIdentifier': 'Certificate covers',
     'admin.domainCenter.certificates.issue.planName': 'Certificate name',
@@ -648,7 +648,7 @@ export const adminDomainCenterCertificateMessages: I18nMessageBundle = {
       '删除 {{name}} 及其全部历史版本？请先从监听器与证书引用中移除；仍引用该证书的 TLS 监听将停止服务。',
     'admin.domainCenter.certificates.dialog.issueTitle': '签发证书',
     'admin.domainCenter.certificates.dialog.issueDesc':
-      '选择已验证的主机名作为标识。通配符范围还会同时包含各通配符的顶点，并始终使用 DNS-01 验证。',
+      '选择已验证的主机名作为标识。通配符只覆盖通配符本身；裸域名需要单独作为标识或单独申请证书。通配符始终使用 DNS-01 验证。',
     'admin.domainCenter.certificates.dialog.issueManualDesc':
       '输入你控制的任意域名。系统会生成 DNS-01 TXT 记录，无需预先验证主机名，也无需配置 DNS 云账号。',
     'admin.domainCenter.certificates.fields.certName': '证书名称',
@@ -764,9 +764,10 @@ export const adminDomainCenterCertificateMessages: I18nMessageBundle = {
       '一次只为一个域名签发。把系统生成的 TXT 记录添加到你的 DNS 服务商，然后生成证书 —— 无需配置 DNS 云账号。',
     'admin.domainCenter.certificates.issue.domainStep': '输入要签发的域名',
     'admin.domainCenter.certificates.issue.domainStepHint':
-      '一张证书对应一个主机名。以 *. 开头表示通配符证书，始终通过 DNS-01 同时覆盖其顶点域名。',
+      '一张证书对应一个主机名。以 *. 开头表示通配符证书，通过 DNS-01 覆盖该域名的一级子域名；裸域名需要单独申请一张证书。',
     'admin.domainCenter.certificates.issue.domainLabel': '域名',
-    'admin.domainCenter.certificates.issue.wildcardHint': '通配符：证书覆盖 {{apex}} 及其所有一级子域名。',
+    'admin.domainCenter.certificates.issue.wildcardHint':
+      '通配符：覆盖 {{apex}} 的所有一级子域名。不包含裸域名 {{apex}} 本身——如需裸域名，请单独申请证书。',
     'admin.domainCenter.certificates.issue.registered': '已注册：',
     'admin.domainCenter.certificates.issue.planIdentifier': '证书覆盖',
     'admin.domainCenter.certificates.issue.planName': '证书名称',

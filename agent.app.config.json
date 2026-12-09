@@ -355,12 +355,19 @@
     }
   },
   "release": {
-    "currentVersion": "0.4.15",
+    "currentVersion": "0.4.16",
     "defaultChannel": "STABLE",
     "latest": {
-      "STABLE": "0.4.15"
+      "STABLE": "0.4.16"
     },
     "notes": [
+      {
+        "version": "0.4.16",
+        "releaseChannel": "STABLE",
+        "title": "SDKWork Cloud Router 0.4.16",
+        "summary": "A wildcard certificate now covers only the wildcard; the bare domain is a separate certificate, so a wildcard order produces one TXT record instead of two.",
+        "content": "The server used to add every wildcard's apex as a second SAN. That made '*.birdcoder.com' silently cover 'birdcoder.com' as well, which opened a second CA authorization and required a second TXT value at the same _acme-challenge owner — routinely mistaken for a duplicate record. A wildcard SAN does not cover the bare domain (RFC 6125, and Let's Encrypt's DNS-01 wildcard rules), so the two are separate names. The plan is now exactly the requested hostname: '*.birdcoder.com' yields one identifier and one TXT record, and 'birdcoder.com' is requested separately when needed. The dialog copy, coverage line and wildcard hint all say so; there is no apex checkbox because the form issues one certificate per hostname."
+      },
       {
         "version": "0.4.15",
         "releaseChannel": "STABLE",
