@@ -540,6 +540,16 @@ describe('certificateMayAwaitPresentation', () => {
         message: 'validation: CERTIFICATE_ACME_ACCOUNT_FORBIDDEN: this CA account belongs to another user',
       }),
     ).toBe('admin.domainCenter.certificates.errors.acmeAccountForbidden');
+    // The CA reuses one pending order for the same names, so a second live
+    // order is refused with a code the console must explain instead of a 409.
+    expect(
+      certificateProblemI18nKey({
+        problem: {
+          detail:
+            'conflict: CERTIFICATE_ORDER_IN_PROGRESS: order 0ec5c66e for certificate 538dccd6 already covers these names on this account',
+        },
+      }),
+    ).toBe('admin.domainCenter.certificates.errors.orderInProgress');
     // Unknown causes keep the generic problem path.
     expect(certificateProblemI18nKey({ problem: { detail: 'validation: OTHER_CODE: nope' } })).toBeUndefined();
     expect(certificateProblemI18nKey(new Error('network'))).toBeUndefined();

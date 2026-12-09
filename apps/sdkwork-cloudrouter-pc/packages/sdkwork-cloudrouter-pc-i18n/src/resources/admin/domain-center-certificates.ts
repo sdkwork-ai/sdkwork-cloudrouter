@@ -219,6 +219,8 @@ export const adminDomainCenterCertificateMessages: I18nMessageBundle = {
       'One of the domains is not verified for this tenant. Verify ownership of the domain first.',
     'admin.domainCenter.certificates.errors.identifierSourceConflict':
       'Send either registered hostname ids or typed domains, not both.',
+    'admin.domainCenter.certificates.errors.orderInProgress':
+      'An order for these names is already in progress on this CA account. Finish or cancel it before opening another — the CA reuses one pending order for the same names, so two orders cannot both complete.',
     'admin.domainCenter.certificates.errors.revokedCannotRenew':
       'This certificate was revoked and cannot be renewed; request a new certificate.',
     'admin.domainCenter.certificates.errors.renewalInProgress':
@@ -680,6 +682,8 @@ export const adminDomainCenterCertificateMessages: I18nMessageBundle = {
       '其中有域名尚未在该租户下完成验证。请先完成域名归属验证。',
     'admin.domainCenter.certificates.errors.identifierSourceConflict':
       '主机名 id 与手填域名只能二选一，不能同时提交。',
+    'admin.domainCenter.certificates.errors.orderInProgress':
+      '该 CA 账户下已有针对这些域名的进行中订单。请先完成或取消该订单——CA 对相同域名会复用同一个待处理订单，两个订单无法同时完成。',
     'admin.domainCenter.certificates.errors.revokedCannotRenew':
       '该证书已被吊销，无法续期；请重新申请新证书。',
     'admin.domainCenter.certificates.errors.renewalInProgress':

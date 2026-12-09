@@ -62,6 +62,8 @@ export const CERTIFICATE_PROBLEM_MESSAGE_KEYS: Readonly<Record<string, string>> 
     'admin.domainCenter.certificates.errors.identifierNotVerified',
   CERTIFICATE_IDENTIFIER_SOURCE_CONFLICT:
     'admin.domainCenter.certificates.errors.identifierSourceConflict',
+  CERTIFICATE_ORDER_IN_PROGRESS:
+    'admin.domainCenter.certificates.errors.orderInProgress',
   CERTIFICATE_REVOKED_CANNOT_RENEW:
     'admin.domainCenter.certificates.errors.revokedCannotRenew',
   CERTIFICATE_RENEWAL_IN_PROGRESS:
