@@ -20,6 +20,7 @@ import {
   isWildcardCertificateIdentifier,
   manualChallengeActionState,
   manualTxtCopyAllPayload,
+  multiValueRecordNames,
   normalizeCertificateIdentifier,
   normalizePresentationMode,
   parseArchiveStatus,
@@ -535,5 +536,33 @@ describe('certificateMayAwaitPresentation', () => {
     // Unknown causes keep the generic problem path.
     expect(certificateProblemI18nKey({ problem: { detail: 'validation: OTHER_CODE: nope' } })).toBeUndefined();
     expect(certificateProblemI18nKey(new Error('network'))).toBeUndefined();
+  });
+
+  it('names the owners that need several TXT values instead of calling them duplicates', () => {
+    const rows = [
+      {
+        identifier: '*.birdcoder.com',
+        recordName: '_acme-challenge.birdcoder.com',
+        recordType: 'TXT' as const,
+        recordValue: 'first',
+        status: 'PENDING',
+        key: 'a',
+        copyPayload: '',
+      },
+      {
+        identifier: 'birdcoder.com',
+        recordName: '_ACME-CHALLENGE.BIRDCODER.COM',
+        recordType: 'TXT' as const,
+        recordValue: 'second',
+        status: 'PENDING',
+        key: 'b',
+        copyPayload: '',
+      },
+    ];
+    // A wildcard and its apex share one record name with two values.
+    expect(multiValueRecordNames(rows)).toEqual(['_acme-challenge.birdcoder.com']);
+    // One value per name is the ordinary case: nothing to explain.
+    expect(multiValueRecordNames([rows[0]])).toEqual([]);
+    expect(multiValueRecordNames([])).toEqual([]);
   });
 });

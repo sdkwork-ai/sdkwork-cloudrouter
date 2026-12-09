@@ -377,6 +377,18 @@ export const adminDomainCenterCertificateMessages: I18nMessageBundle = {
     'admin.domainCenter.certificates.authorize.hint':
       'Add this record at your DNS provider exactly as shown, then press “Issue the certificate”. The platform never guesses why a check fails.',
     'admin.domainCenter.certificates.authorize.refresh': 'Refresh',
+    'admin.domainCenter.certificates.authorize.check': 'Check DNS',
+    'admin.domainCenter.certificates.authorize.checking': 'Checking DNS…',
+    'admin.domainCenter.certificates.authorize.checkFailed':
+      'The DNS check could not be completed. Try again in a moment.',
+    'admin.domainCenter.certificates.authorize.checkAllVisible':
+      'DNS check passed — every TXT value is visible. You can issue the certificate now.',
+    'admin.domainCenter.certificates.authorize.checkAllVisibleDetail':
+      'Checked {{count}} TXT value(s) at {{time}}.',
+    'admin.domainCenter.certificates.authorize.checkMissing':
+      'DNS check did not find {{count}} of {{total}} TXT value(s) yet. DNS may still be propagating; check again in a few minutes.',
+    'admin.domainCenter.certificates.authorize.sharedRecordHint':
+      'A wildcard certificate covers both “{{wildcard}}” and “{{apex}}”. Both values use the same TXT record name “{{recordName}}” and must exist at the same time — this is one DNS record with two values, not a duplicate.',
     'admin.domainCenter.certificates.authorize.preparing':
       'Preparing the challenge… the record appears here as soon as the order is placed (usually a few seconds).',
     'admin.domainCenter.certificates.authorize.noAccount':
@@ -771,6 +783,17 @@ export const adminDomainCenterCertificateMessages: I18nMessageBundle = {
     'admin.domainCenter.certificates.authorize.hint':
       '请按原样在 DNS 服务商处添加该记录，然后点击“生成证书”。校验不通过时平台会说明原因，而不是直接浪费 CA 验证次数。',
     'admin.domainCenter.certificates.authorize.refresh': '刷新',
+    'admin.domainCenter.certificates.authorize.check': '校验解析',
+    'admin.domainCenter.certificates.authorize.checking': '正在校验解析…',
+    'admin.domainCenter.certificates.authorize.checkFailed': '解析校验未能完成，请稍后重试。',
+    'admin.domainCenter.certificates.authorize.checkAllVisible':
+      '解析校验通过：全部 TXT 值均已生效，可以生成证书。',
+    'admin.domainCenter.certificates.authorize.checkAllVisibleDetail':
+      '已校验 {{count}} 条 TXT 值（{{time}}）。',
+    'admin.domainCenter.certificates.authorize.checkMissing':
+      '解析校验未找到 {{total}} 条中的 {{count}} 条 TXT 值。DNS 可能仍在传播，请几分钟后再试。',
+    'admin.domainCenter.certificates.authorize.sharedRecordHint':
+      '泛域名证书同时覆盖“{{wildcard}}”与“{{apex}}”。两条 TXT 值使用同一个记录名“{{recordName}}”，必须同时存在——这是同一条 DNS 记录的两个值，不是重复。',
     'admin.domainCenter.certificates.authorize.preparing': '正在准备挑战… 订单建好后记录会出现在这里（通常只需几秒）。',
     'admin.domainCenter.certificates.authorize.noAccount':
       '暂时无法生成 TXT 记录：当前账号还没有证书颁发机构账号。请先添加，然后点击“刷新”——订单提交后记录会出现在这里。',

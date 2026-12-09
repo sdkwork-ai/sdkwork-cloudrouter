@@ -355,12 +355,19 @@
     }
   },
   "release": {
-    "currentVersion": "0.4.14",
+    "currentVersion": "0.4.15",
     "defaultChannel": "STABLE",
     "latest": {
-      "STABLE": "0.4.14"
+      "STABLE": "0.4.15"
     },
     "notes": [
+      {
+        "version": "0.4.15",
+        "releaseChannel": "STABLE",
+        "title": "SDKWork Cloud Router 0.4.15",
+        "summary": "The certificate dialog gains a read-only “Check DNS” action and explains why a wildcard order shows two TXT values.",
+        "content": "After publishing the TXT record the operator could only refresh the row list (which never looks at DNS) or press “Issue the certificate” (which checks and releases in one step, so it cannot be repeated cheaply). The dialog now calls the new POST /certificates/{id}/challenge/check endpoint: it reports each TXT value's visibility with resolver evidence, writes nothing and never asks the CA to validate, so an operator can check while DNS propagates. The result distinguishes “all visible” from “N of M still missing”. A wildcard certificate covers the wildcard and its apex, and Let's Encrypt opens one authorization per name — both values live at the same _acme-challenge owner, so the two cards are one DNS record with two values, not a duplicate; the dialog now says so explicitly."
+      },
       {
         "version": "0.4.14",
         "releaseChannel": "STABLE",

@@ -24,6 +24,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
+  CheckCircle2,
   Download,
   ExternalLink,
   FileCheck2,
@@ -51,6 +52,7 @@ import {
   isCertificateServing,
   manualChallengeActionState,
   manualTxtValuePayload,
+  multiValueRecordNames,
   parsePresentationMode,
   parsePresentationPendingReason,
   presentationSecondsRemaining,
@@ -68,6 +70,7 @@ import { archiveStatusLabel, translateDomainLabel } from '../domainLabels';
 import type {
   DomainAcmeAccount,
   DomainCertificate,
+  DomainCertificateChallengeCheck,
   DomainCertificateStatus,
   DomainHostname,
 } from '../domainTypes';
@@ -186,6 +189,11 @@ export function DomainCertificateIssueDialog({
   const [acmeAccounts, setAcmeAccounts] = useState<readonly DomainAcmeAccount[]>([]);
   const [acmeAccountsLoading, setAcmeAccountsLoading] = useState(true);
   const [acmeAccountsError, setAcmeAccountsError] = useState<string | null>(null);
+  // Read-only DNS self-check of the published TXT values. Separate from the
+  // release command so "check my DNS" never spends a CA validation allowance.
+  const [checking, setChecking] = useState(false);
+  const [checkResult, setCheckResult] = useState<DomainCertificateChallengeCheck | null>(null);
+  const [checkError, setCheckError] = useState<string | null>(null);
   const now = useCountdownClock();
   const dialogRef = useRef<HTMLDivElement | null>(null);
 
@@ -285,6 +293,8 @@ export function DomainCertificateIssueDialog({
         toCreateSingleCertificateInput(form, { certName: entry.certName }),
       );
       setRequested(created);
+      setCheckResult(null);
+      setCheckError(null);
       setPresentationRevision((revision) => revision + 1);
       setNotice(
         t(
@@ -322,6 +332,8 @@ export function DomainCertificateIssueDialog({
     setRequested(null);
     setActionError(null);
     setNotice(null);
+    setCheckResult(null);
+    setCheckError(null);
     setPresentationRevision((revision) => revision + 1);
     dialogRef.current?.querySelector<HTMLInputElement>('[data-domain-field="domain"]')?.focus();
   };
@@ -376,6 +388,40 @@ export function DomainCertificateIssueDialog({
       presentationRead.reload();
     } catch (cause) {
       setActionError(resolveProblemMessage(cause, t, t('admin.domainCenter.errors.load', 'Request failed')));
+    }
+  };
+
+  /**
+   * Asks the platform whether the TXT values are visible yet.
+   *
+   * Never releases the order: a DNS check that has not propagated must be
+   * repeatable without spending a CA failed-validation allowance.
+   */
+  const checkDns = async () => {
+    if (!certificate) {
+      return;
+    }
+    setChecking(true);
+    setCheckError(null);
+    try {
+      setCheckResult(await domainCenterService.checkCertificateChallenges(certificate.id));
+    } catch (cause) {
+      setCheckResult(null);
+      const problemKey = certificateProblemI18nKey(cause);
+      setCheckError(
+        problemKey === undefined
+          ? resolveProblemMessage(
+              cause,
+              t,
+              t(
+                'admin.domainCenter.certificates.authorize.checkFailed',
+                'The DNS check could not be completed. Try again in a moment.',
+              ),
+            )
+          : t(problemKey),
+      );
+    } finally {
+      setChecking(false);
     }
   };
 
@@ -514,12 +560,16 @@ export function DomainCertificateIssueDialog({
           apexHostname={entry.apexHostname}
           now={now}
           attempt={follow.attempt}
-          awaitingOperator={awaitingOperator}
-          stoppedBecause={follow.stopReason}
-          busy={busy}
-          presentationError={presentationRead.error}
-          onRefresh={() => void refreshAuthorization()}
-          onStartOver={startOver}
+           awaitingOperator={awaitingOperator}
+           stoppedBecause={follow.stopReason}
+           busy={busy}
+           checking={checking}
+           checkResult={checkResult}
+           checkError={checkError}
+           onCheck={() => void checkDns()}
+           presentationError={presentationRead.error}
+           onRefresh={() => void refreshAuthorization()}
+           onStartOver={startOver}
         />
       ) : null}
 
@@ -833,6 +883,10 @@ function AuthorizationSection({
   awaitingOperator,
   stoppedBecause,
   busy,
+  checking,
+  checkResult,
+  checkError,
+  onCheck,
   presentationError,
   onRefresh,
   onStartOver,
@@ -847,13 +901,24 @@ function AuthorizationSection({
   awaitingOperator: boolean;
   stoppedBecause: 'terminal' | 'awaitingOperator' | 'exhausted' | 'hidden' | 'aborted' | undefined;
   busy: boolean;
+  checking: boolean;
+  checkResult: DomainCertificateChallengeCheck | null;
+  checkError: string | null;
+  onCheck: () => void;
   presentationError: unknown;
   onRefresh: () => void;
   onStartOver: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const released = state === 'released';
   const followMissing = !released && !awaitingOperator && stoppedBecause === 'awaitingOperator';
+  const sharedRecordNames = multiValueRecordNames(rows);
+  const wildcardIdentifier =
+    rows.find((row) => row.identifier.startsWith('*.'))?.identifier ?? rows[0]?.identifier ?? '';
+  const apexIdentifier =
+    rows.find((row) => !row.identifier.startsWith('*.'))?.identifier ??
+    rows[rows.length - 1]?.identifier ??
+    '';
   return (
     <section className="flex flex-col gap-3 rounded-lg border border-slate-200 p-3 dark:border-white/10">
       <header className="flex flex-wrap items-start justify-between gap-2">
@@ -871,18 +936,78 @@ function AuthorizationSection({
             </p>
           </div>
         </div>
-        <DomainSecondaryButton onClick={onRefresh}>
-          <RefreshCw className="h-3.5 w-3.5" />
-          {t('admin.domainCenter.certificates.authorize.refresh', 'Refresh')}
-        </DomainSecondaryButton>
+        <div className="flex flex-wrap items-center gap-2">
+          <DomainSecondaryButton onClick={onCheck} disabled={checking || busy || rows.length === 0}>
+            <CheckCircle2 className="h-3.5 w-3.5" />
+            {checking
+              ? t('admin.domainCenter.certificates.authorize.checking', 'Checking DNS…')
+              : t('admin.domainCenter.certificates.authorize.check', 'Check DNS')}
+          </DomainSecondaryButton>
+          <DomainSecondaryButton onClick={onRefresh}>
+            <RefreshCw className="h-3.5 w-3.5" />
+            {t('admin.domainCenter.certificates.authorize.refresh', 'Refresh')}
+          </DomainSecondaryButton>
+        </div>
       </header>
 
       {rows.length > 0 ? (
-        <ul className="flex flex-col gap-2">
-          {rows.map((row) => (
-            <TxtRecordCard key={row.key} row={row} apexHostname={apexHostname} now={now} />
-          ))}
-        </ul>
+        <>
+          <ul className="flex flex-col gap-2">
+            {rows.map((row) => (
+              <TxtRecordCard key={row.key} row={row} apexHostname={apexHostname} now={now} />
+            ))}
+          </ul>
+          {sharedRecordNames.length > 0 ? (
+            <SectionHint>
+              {t(
+                'admin.domainCenter.certificates.authorize.sharedRecordHint',
+                'A wildcard certificate covers both “{{wildcard}}” and “{{apex}}”. Both values use the same TXT record name “{{recordName}}” and must exist at the same time — this is one DNS record with two values, not a duplicate.',
+                {
+                  wildcard: wildcardIdentifier,
+                  apex: apexIdentifier,
+                  recordName: sharedRecordNames[0],
+                },
+              )}
+            </SectionHint>
+          ) : null}
+        </>
+      ) : null}
+
+      {checkError ? <DomainInlineNotice tone="danger" title={checkError} /> : null}
+      {checkResult ? (
+        checkResult.allVisible ? (
+          <DomainInlineNotice
+            tone="success"
+            title={t(
+              'admin.domainCenter.certificates.authorize.checkAllVisible',
+              'DNS check passed — every TXT value is visible. You can issue the certificate now.',
+            )}
+            description={t(
+              'admin.domainCenter.certificates.authorize.checkAllVisibleDetail',
+              'Checked {{count}} TXT value(s) at {{time}}.',
+              {
+                count: checkResult.items.length,
+                time: formatDomainDateTime(checkResult.checkedAt, i18n.resolvedLanguage ?? 'en-US'),
+              },
+            )}
+          />
+        ) : (
+          <DomainInlineNotice
+            tone="danger"
+            title={t(
+              'admin.domainCenter.certificates.authorize.checkMissing',
+              'DNS check did not find {{count}} of {{total}} TXT value(s) yet. DNS may still be propagating; check again in a few minutes.',
+              {
+                count: checkResult.items.filter((item) => !item.visible).length,
+                total: checkResult.items.length,
+              },
+            )}
+            description={checkResult.items
+              .filter((item) => !item.visible)
+              .map((item) => `${item.identifier} → ${item.recordName}`)
+              .join('；')}
+          />
+        )
       ) : null}
 
       {state !== 'ready' && !released ? (

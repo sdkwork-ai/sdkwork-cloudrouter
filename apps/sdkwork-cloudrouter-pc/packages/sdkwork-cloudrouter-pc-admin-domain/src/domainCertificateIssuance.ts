@@ -597,6 +597,29 @@ export interface ManualTxtRecordRow {
   copyPayload: string;
 }
 
+/**
+ * TXT owners that carry more than one value in this order.
+ *
+ * A wildcard certificate covers the wildcard **and** its apex; the CA opens one
+ * authorization per name, and both are published at the same
+ * `_acme-challenge.<apex>` owner with different values. Two cards for one owner
+ * therefore describe one DNS record with two values, not a duplicate — the UI
+ * says so explicitly instead of letting it read as a mistake.
+ */
+export function multiValueRecordNames(rows: readonly ManualTxtRecordRow[]): string[] {
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    const name = row.recordName.trim().toLowerCase();
+    if (name.length === 0) {
+      continue;
+    }
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .filter(([, count]) => count > 1)
+    .map(([name]) => name);
+}
+
 function apexCandidates(apexHostname: string | undefined): string[] {
   if (!apexHostname) {
     return [];

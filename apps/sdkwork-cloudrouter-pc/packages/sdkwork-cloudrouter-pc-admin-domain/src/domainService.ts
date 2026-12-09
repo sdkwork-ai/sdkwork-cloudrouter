@@ -29,6 +29,7 @@ import type {
   DomainCertificateActivation,
   DomainCertificateArtifact,
   DomainCertificateChallengePresentation,
+  DomainCertificateChallengeCheck,
   DomainCertificateChallengeReleaseResult,
   DomainCertificateRenewal,
   DomainCertificateResponse,
@@ -588,6 +589,20 @@ export const domainCenterService = {
       createIdempotencyParams('domain-certificate-verify'),
       requestOptionsOf(options),
     );
+  },
+
+  /**
+   * Asks the platform to check whether the published TXT values are visible.
+   *
+   * Read-only on purpose: unlike `verifyCertificateChallenges` it releases
+   * nothing and never asks the CA to validate, so the operator can press it as
+   * often as DNS needs without spending a failed-validation allowance.
+   */
+  async checkCertificateChallenges(
+    certificateId: string,
+    options: { signal?: AbortSignal } = {},
+  ): Promise<DomainCertificateChallengeCheck> {
+    return client().certificate.challenges.check(certificateId, requestOptionsOf(options));
   },
 
   /**

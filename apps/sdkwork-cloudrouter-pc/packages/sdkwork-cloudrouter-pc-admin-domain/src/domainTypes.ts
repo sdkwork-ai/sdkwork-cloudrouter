@@ -13,6 +13,7 @@
 import type {
   CertificateArchiveRetryResult,
   CertificateArtifactResponse,
+  CertificateChallengeCheckResponse,
   CertificateChallengePresentationList,
   CertificateChallengePresentationResponse,
   CertificateChallengeReleaseResult,
@@ -28,6 +29,8 @@ import type {
 
 export type {
   CertificateActivationResponse as DomainCertificateActivation,
+  CertificateChallengeCheckResponse as DomainCertificateChallengeCheck,
+  CertificateChallengeCheckItem as DomainCertificateChallengeCheckItem,
   AcmeAccountResponse as DomainAcmeAccount,
   CreateAcmeAccountRequest as CreateDomainAcmeAccountInput,
   UpdateAcmeAccountRequest as UpdateDomainAcmeAccountInput,
