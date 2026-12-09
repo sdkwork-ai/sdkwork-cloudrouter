@@ -355,12 +355,19 @@
     }
   },
   "release": {
-    "currentVersion": "0.4.16",
+    "currentVersion": "0.4.17",
     "defaultChannel": "STABLE",
     "latest": {
-      "STABLE": "0.4.16"
+      "STABLE": "0.4.17"
     },
     "notes": [
+      {
+        "version": "0.4.17",
+        "releaseChannel": "STABLE",
+        "title": "SDKWork Cloud Router 0.4.17",
+        "summary": "A passed DNS check now unlocks Issue the certificate, and a disabled button says why.",
+        "content": "A prepared manual DNS-01 order reports challenge status PRESENTING: the worker has published the TXT instruction and parked the order until the operator releases it. The dialog only counted PENDING/PROCESSING as the operator move, so it treated PRESENTING as already validated — a successful DNS check left Issue the certificate disabled with the misleading hint that the challenge had passed. PRESENTING is now pending, which enables the button. When the button is still disabled (validation already released, records expired, challenge rejected, or challenge not prepared yet), the footer states the reason instead of leaving a silent control."
+      },
       {
         "version": "0.4.16",
         "releaseChannel": "STABLE",
