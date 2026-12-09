@@ -1069,7 +1069,7 @@ function AuthorizationSection({
               )
             : challengeActionState === 'valid'
               ? t(
-                  'admin.domainCenter.certificates.manual.statusValid',
+                  'admin.domainCenter.certificates.manual.validatedHint',
                   'The challenge has already been validated. Press “Issue the certificate” to finish.',
                 )
               : t('admin.domainCenter.certificates.manual.statusInvalid', 'The challenge is invalid.')}

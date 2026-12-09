@@ -319,7 +319,7 @@ export const adminDomainCenterCertificateMessages: I18nMessageBundle = {
     'admin.domainCenter.certificates.manual.statusProcessing': 'Validating',
     'admin.domainCenter.certificates.manual.statusValid': 'Valid',
     'admin.domainCenter.certificates.manual.statusInvalid': 'Invalid',
-    'admin.domainCenter.certificates.manual.statusValid':
+    'admin.domainCenter.certificates.manual.validatedHint':
       'The challenge has already been validated. Press “Issue the certificate” to finish.',
     'admin.domainCenter.certificates.result.title': 'Certificate issued',
     'admin.domainCenter.certificates.result.description': '{{name}} is active and served by the deployment engine.',
@@ -377,7 +377,7 @@ export const adminDomainCenterCertificateMessages: I18nMessageBundle = {
       'Order created for {{domain}}. The TXT record below is the proof the CA will check.',
     'admin.domainCenter.certificates.authorize.title': 'TXT authorization',
     'admin.domainCenter.certificates.authorize.hint':
-      'Add this record at your DNS provider exactly as shown, then press “Issue the certificate”. The platform never guesses why a check fails.',
+      'Add the record(s) at your DNS provider exactly as shown, press “Check DNS” to confirm they are visible, then press “Issue the certificate”. The check is read-only and can be repeated while DNS propagates.',
     'admin.domainCenter.certificates.authorize.refresh': 'Refresh',
     'admin.domainCenter.certificates.authorize.check': 'Check DNS',
     'admin.domainCenter.certificates.authorize.checking': 'Checking DNS…',
@@ -739,7 +739,7 @@ export const adminDomainCenterCertificateMessages: I18nMessageBundle = {
     'admin.domainCenter.certificates.manual.statusProcessing': '校验中',
     'admin.domainCenter.certificates.manual.statusValid': '已通过',
     'admin.domainCenter.certificates.manual.statusInvalid': '未通过',
-    'admin.domainCenter.certificates.manual.statusValid': '挑战已通过校验，点击“生成证书”完成签发。',
+    'admin.domainCenter.certificates.manual.validatedHint': '挑战已通过校验，点击“生成证书”完成签发。',
     'admin.domainCenter.certificates.result.title': '证书已签发',
     'admin.domainCenter.certificates.result.description': '{{name}} 已生效，并由部署引擎提供服务。',
     'admin.domainCenter.certificates.result.issuer': '签发机构',
@@ -784,7 +784,7 @@ export const adminDomainCenterCertificateMessages: I18nMessageBundle = {
       '已为 {{domain}} 创建订单。下方 TXT 记录就是 CA 将要校验的授权凭据。',
     'admin.domainCenter.certificates.authorize.title': 'TXT 授权信息',
     'admin.domainCenter.certificates.authorize.hint':
-      '请按原样在 DNS 服务商处添加该记录，然后点击“生成证书”。校验不通过时平台会说明原因，而不是直接浪费 CA 验证次数。',
+      '请按原样在 DNS 服务商处添加记录，先点“校验解析”确认已生效，再点“生成证书”。校验是只读的，DNS 传播期间可以反复点击。',
     'admin.domainCenter.certificates.authorize.refresh': '刷新',
     'admin.domainCenter.certificates.authorize.check': '校验解析',
     'admin.domainCenter.certificates.authorize.checking': '正在校验解析…',
