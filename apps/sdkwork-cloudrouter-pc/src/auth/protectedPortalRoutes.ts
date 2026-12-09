@@ -2,6 +2,10 @@ import { Fragment, createElement, useEffect, useState, type ReactNode } from 're
 import { useTranslation } from 'react-i18next';
 import { Navigate, useLocation } from 'react-router-dom';
 import {
+  PortalAccessDeniedPanel,
+  PortalAccessVerifyErrorPanel,
+} from '@sdkwork/cloudroutes-pc-commons/components/PortalAccessState';
+import {
   buildPortalAuthLoginRedirect,
   isPortalAuthRoute,
   isPortalSignOutPath,
@@ -92,6 +96,9 @@ export function RequireAdminSession({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const isAuthenticated = usePortalIamSession();
   const [adminAccessState, setAdminAccessState] = useState<PortalAdminAccessState>('checking');
+  // A failed verification is retryable: the permission API may be briefly
+  // unreachable, and the visitor must not lose the page because of it.
+  const [adminAccessCheckAttempt, setAdminAccessCheckAttempt] = useState(0);
   const loginDecision = resolveProtectedPortalAccess({
     hasSession: isAuthenticated,
     location,
@@ -114,7 +121,7 @@ export function RequireAdminSession({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [location.pathname]);
+  }, [adminAccessCheckAttempt, location.pathname]);
 
   if ('redirectTo' in loginDecision) {
     return createElement(Navigate, { replace: true, to: loginDecision.redirectTo });
@@ -125,8 +132,14 @@ export function RequireAdminSession({ children }: { children: ReactNode }) {
       'div',
       {
         className:
-          'min-h-screen bg-slate-50 px-6 py-24 text-sm font-medium text-slate-600 dark:bg-[#0a0a0a] dark:text-slate-300',
+          'flex min-h-[100dvh] items-center justify-center gap-3 bg-slate-50 px-6 text-sm font-medium text-slate-600 dark:bg-[#0a0a0a] dark:text-slate-300',
+        role: 'status',
       },
+      createElement('span', {
+        'aria-hidden': 'true',
+        className:
+          'h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-transparent dark:border-slate-600 dark:border-t-transparent',
+      }),
       t('shared.auth.adminAccess.checking'),
     );
   }
@@ -140,38 +153,24 @@ export function RequireAdminSession({ children }: { children: ReactNode }) {
 
   if (adminAccessState === 'forbidden') {
     return createElement(
-      'div',
+      PortalAccessDeniedPanel,
       {
-        className:
-          'min-h-screen bg-slate-50 px-6 py-24 text-center dark:bg-[#0a0a0a]',
-        role: 'alert',
+        description: t('shared.auth.adminAccess.forbiddenDescription'),
+        layout: 'page',
+        title: t('shared.auth.adminAccess.forbiddenTitle'),
       },
-      createElement(
-        'h1',
-        {
-          className: 'text-lg font-semibold text-slate-900 dark:text-white',
-        },
-        t('shared.auth.adminAccess.forbiddenTitle'),
-      ),
-      createElement(
-        'p',
-        {
-          className: 'mt-3 text-sm text-slate-600 dark:text-slate-300',
-        },
-        t('shared.auth.adminAccess.forbiddenDescription'),
-      ),
     );
   }
 
   if (adminAccessState === 'error') {
     return createElement(
-      'div',
+      PortalAccessVerifyErrorPanel,
       {
-        className:
-          'min-h-screen bg-slate-50 px-6 py-24 text-sm font-medium text-red-600 dark:bg-[#0a0a0a] dark:text-red-400',
-        role: 'alert',
+        description: t('shared.auth.adminAccess.verifyErrorDescription'),
+        layout: 'page',
+        onRetry: () => setAdminAccessCheckAttempt((attempt) => attempt + 1),
+        title: t('shared.auth.adminAccess.verifyError'),
       },
-      t('shared.auth.adminAccess.verifyError'),
     );
   }
 

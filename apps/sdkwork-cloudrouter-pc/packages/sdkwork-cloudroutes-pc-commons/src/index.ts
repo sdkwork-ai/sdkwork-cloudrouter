@@ -17,6 +17,7 @@ export * from './components/QrCodePlaceholder.tsx';
 export * from './components/Sidebar.tsx';
 export * from './components/JsonSyntaxHighlight.tsx';
 export * from './components/BusinessState.tsx';
+export * from './components/PortalAccessState.tsx';
 export * from './components/AdminTableShell.tsx';
 export * from './components/AdminResourceCenter.tsx';
 export * from './components/AdminResourceHelp.tsx';

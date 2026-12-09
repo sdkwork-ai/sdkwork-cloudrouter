@@ -1,6 +1,7 @@
-import { createElement, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { PortalAccessDeniedPanel } from '@sdkwork/cloudroutes-pc-commons/components/PortalAccessState';
 import {
   readPortalPermissionScope,
   subscribePortalSessionChange,
@@ -31,54 +32,24 @@ export function AdminRoutePermissionGuard({ children }: { children: ReactNode })
   }, []);
 
   if (!isAdminModuleEnabled(adminModuleSettings, getActiveModuleFromPath(location.pathname))) {
-    return createElement(
-      'div',
-      {
-        className:
-          'flex min-h-full flex-col items-center justify-center gap-3 px-6 py-24 text-center',
-        role: 'alert',
-      },
-      createElement(
-        'h1',
-        {
-          className: 'text-lg font-semibold text-slate-900 dark:text-white',
-        },
-        t('admin.moduleUnavailable.title'),
-      ),
-      createElement(
-        'p',
-        {
-          className: 'max-w-md text-sm text-slate-600 dark:text-slate-300',
-        },
-        t('admin.moduleUnavailable.description'),
-      ),
+    return (
+      <PortalAccessDeniedPanel
+        description={t('admin.moduleUnavailable.description')}
+        layout="inline"
+        title={t('admin.moduleUnavailable.title')}
+      />
     );
   }
 
   if (!isAdminRouteAllowed(location.pathname, permissionScope)) {
-    return createElement(
-      'div',
-      {
-        className:
-          'flex min-h-full flex-col items-center justify-center gap-3 px-6 py-24 text-center',
-        role: 'alert',
-      },
-      createElement(
-        'h1',
-        {
-          className: 'text-lg font-semibold text-slate-900 dark:text-white',
-        },
-        t('shared.auth.adminAccess.forbiddenTitle'),
-      ),
-      createElement(
-        'p',
-        {
-          className: 'max-w-md text-sm text-slate-600 dark:text-slate-300',
-        },
-        t('shared.auth.adminAccess.forbiddenDescription'),
-      ),
+    return (
+      <PortalAccessDeniedPanel
+        description={t('shared.auth.adminAccess.forbiddenDescription')}
+        layout="inline"
+        title={t('shared.auth.adminAccess.forbiddenTitle')}
+      />
     );
   }
 
-  return createElement('div', { className: 'min-h-0 flex-1 flex flex-col overflow-hidden' }, children);
+  return <div className="min-h-0 flex-1 flex flex-col overflow-hidden">{children}</div>;
 }

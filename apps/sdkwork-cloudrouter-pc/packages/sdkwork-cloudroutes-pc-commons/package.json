@@ -85,6 +85,12 @@
       "require": "./src/components/BusinessState.tsx",
       "default": "./src/components/BusinessState.tsx"
     },
+    "./components/PortalAccessState": {
+      "types": "./src/components/PortalAccessState.tsx",
+      "import": "./src/components/PortalAccessState.tsx",
+      "require": "./src/components/PortalAccessState.tsx",
+      "default": "./src/components/PortalAccessState.tsx"
+    },
     "./components/AdminTableShell": {
       "types": "./src/components/AdminTableShell.tsx",
       "import": "./src/components/AdminTableShell.tsx",
