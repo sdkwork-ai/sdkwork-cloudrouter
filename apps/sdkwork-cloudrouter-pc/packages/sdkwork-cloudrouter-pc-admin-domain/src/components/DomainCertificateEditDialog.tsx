@@ -25,7 +25,9 @@ import { useTranslation } from 'react-i18next';
 import { resolveProblemMessage } from '@sdkwork/cloudroutes-pc-commons';
 
 import { domainCenterService, DomainSdkCapabilityError } from '../domainService';
+import { certificateHasManualAuthorization } from '../domainCertificateIssuance';
 import type { DomainCertificate, UpdateDomainCertificateInput } from '../domainTypes';
+import { DomainCertificateTxtAuthorization } from './DomainCertificateTxtAuthorization';
 import {
   DomainFormDialog,
   DomainInlineNotice,
@@ -175,6 +177,13 @@ export function DomainCertificateEditDialog({
           'The domain and its verification mode cannot be changed: listeners and the drive archive refer to them. Issue a new certificate for a different set of names.',
         )}
       </p>
+
+      {certificateHasManualAuthorization({
+        status: certificate.status,
+        presentationMode: certificate.presentationMode,
+      }) ? (
+        <DomainCertificateTxtAuthorization certificate={certificate} onSettled={onSaved} />
+      ) : null}
 
       {error ? <DomainInlineNotice tone="danger" title={error} /> : null}
 

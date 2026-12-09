@@ -355,12 +355,19 @@
     }
   },
   "release": {
-    "currentVersion": "0.4.17",
+    "currentVersion": "0.4.18",
     "defaultChannel": "STABLE",
     "latest": {
-      "STABLE": "0.4.17"
+      "STABLE": "0.4.18"
     },
     "notes": [
+      {
+        "version": "0.4.18",
+        "releaseChannel": "STABLE",
+        "title": "SDKWork Cloud Router 0.4.18",
+        "summary": "The TXT authorization is stored with the order and can be reopened from the certificate edit dialog after a refresh.",
+        "content": "Closing the issue dialog or refreshing the page used to strand a pending manual order: the TXT record existed on the order but nothing in the console showed it again. The certificate edit dialog now includes a TXT authorization panel for pending manual certificates. It re-reads the stored presentation (so a deleted DNS record can be re-added with the same value), shows the owner and value with copy actions, runs the read-only DNS check, and releases the order whenever the operator is ready — the release still verifies the record first. The panel follows the order briefly after release and reports the outcome through the certificate list."
+      },
       {
         "version": "0.4.17",
         "releaseChannel": "STABLE",

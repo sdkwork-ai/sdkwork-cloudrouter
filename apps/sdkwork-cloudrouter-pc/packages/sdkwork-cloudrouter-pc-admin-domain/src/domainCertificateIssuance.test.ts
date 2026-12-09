@@ -8,6 +8,7 @@ import {
   certificateMayAwaitPresentation,
   certificatePollStop,
   certificateProblemI18nKey,
+  certificateHasManualAuthorization,
   certificateRenewAvailability,
   challengeNeedsOperatorAction,
   certificateDomainSuggestions,
@@ -570,5 +571,27 @@ describe('certificateMayAwaitPresentation', () => {
     // One value per name is the ordinary case: nothing to explain.
     expect(multiValueRecordNames([rows[0]])).toEqual([]);
     expect(multiValueRecordNames([])).toEqual([]);
+  });
+
+  it('keeps the TXT authorization reachable until the certificate settles', () => {
+    // A pending manual order must stay open-able after a refresh, so an
+    // operator can re-read or re-add the record and release it later.
+    expect(certificateHasManualAuthorization({ status: 'PENDING', presentationMode: 'MANUAL' })).toBe(
+      true,
+    );
+    expect(
+      certificateHasManualAuthorization({ status: 'PENDING', presentationMode: 'manual' }),
+    ).toBe(true);
+    // A managed certificate has no operator records to show.
+    expect(
+      certificateHasManualAuthorization({ status: 'PENDING', presentationMode: 'MANAGED' }),
+    ).toBe(false);
+    // Settled certificates are no longer "reopen and release".
+    expect(certificateHasManualAuthorization({ status: 'ACTIVE', presentationMode: 'MANUAL' })).toBe(
+      false,
+    );
+    expect(
+      certificateHasManualAuthorization({ status: 'REVOKED', presentationMode: 'MANUAL' }),
+    ).toBe(false);
   });
 });

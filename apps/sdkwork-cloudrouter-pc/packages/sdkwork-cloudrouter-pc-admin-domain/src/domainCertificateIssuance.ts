@@ -585,6 +585,24 @@ export function manualChallengeActionState(rows: readonly ManualTxtRecordRow[]):
   return rows.some((row) => challengeNeedsOperatorAction(row.status)) ? 'pending' : 'valid';
 }
 
+/**
+ * Whether a certificate still has a manual TXT presentation to show.
+ *
+ * The records live on the order, not in the dialog: a page refresh or a closed
+ * dialog must not strand them. Any certificate that has not settled and was
+ * created for manual DNS-01 can reopen its authorization view and release it
+ * later, once the record is visible.
+ */
+export function certificateHasManualAuthorization(input: {
+  status: string;
+  presentationMode: string | undefined;
+}): boolean {
+  if (input.status === 'ACTIVE' || input.status === 'REVOKED' || input.status === 'FAILED') {
+    return false;
+  }
+  return (input.presentationMode ?? '').toUpperCase() === 'MANUAL';
+}
+
 // ---- Manual DNS-01 TXT rows ----------------------------------------------
 
 export interface ManualTxtRecordRow {

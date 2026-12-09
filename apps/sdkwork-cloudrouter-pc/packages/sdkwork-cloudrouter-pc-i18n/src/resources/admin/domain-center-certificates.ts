@@ -103,6 +103,23 @@ export const adminDomainCenterCertificateMessages: I18nMessageBundle = {
     'admin.domainCenter.certificates.edit.errors.save': 'Certificate settings could not be saved',
     'admin.domainCenter.certificates.edit.errors.unsupported':
       'This API version cannot change certificate settings. Update the control plane first.',
+    'admin.domainCenter.certificates.edit.txt.title': 'TXT authorization',
+    'admin.domainCenter.certificates.edit.txt.storedHint':
+      'The records are stored with this order. Reopen this dialog after a refresh to see them again; if they were deleted from DNS, re-add the same values.',
+    'admin.domainCenter.certificates.edit.txt.readFailed':
+      'The TXT records could not be read. Refresh and try again.',
+    'admin.domainCenter.certificates.edit.txt.empty':
+      'No TXT record is prepared yet. It appears here as soon as the order reaches the presentation step (usually a few seconds).',
+    'admin.domainCenter.certificates.edit.txt.expired':
+      'The TXT records have expired. Start a new order for this domain.',
+    'admin.domainCenter.certificates.edit.txt.released':
+      'Validation released. The certificate authority is checking the TXT record now.',
+    'admin.domainCenter.certificates.edit.txt.stillChecking':
+      'Validation was released. The certificate authority is still checking the TXT record; the list updates when it settles.',
+    'admin.domainCenter.certificates.edit.txt.checkFailed':
+      'The DNS check could not be completed. Try again in a moment.',
+    'admin.domainCenter.certificates.edit.txt.releaseFailed':
+      'The certificate could not be issued yet.',
     'admin.domainCenter.certificates.activation.label': 'Serving',
     'admin.domainCenter.certificates.activation.enable': 'Serve {{name}} for its domain names',
     'admin.domainCenter.certificates.activation.disable': 'Withdraw {{name}} from name resolution',
@@ -554,6 +571,20 @@ export const adminDomainCenterCertificateMessages: I18nMessageBundle = {
     'admin.domainCenter.certificates.edit.errors.save': '证书设置保存失败',
     'admin.domainCenter.certificates.edit.errors.unsupported':
       '当前 API 版本不支持修改证书设置，请先升级控制面。',
+    'admin.domainCenter.certificates.edit.txt.title': 'TXT 授权信息',
+    'admin.domainCenter.certificates.edit.txt.storedHint':
+      '这些记录随订单保存在平台。刷新页面后重新打开本弹窗仍可查看；若 DNS 里的记录被误删，按同样的值重新添加即可。',
+    'admin.domainCenter.certificates.edit.txt.readFailed': 'TXT 授权信息读取失败，请刷新后重试。',
+    'admin.domainCenter.certificates.edit.txt.empty':
+      'TXT 记录尚未生成。订单进入授权步骤后（通常几秒）会显示在这里。',
+    'admin.domainCenter.certificates.edit.txt.expired':
+      'TXT 记录已过期，请为该域名重新创建订单。',
+    'admin.domainCenter.certificates.edit.txt.released':
+      '已放行校验，证书颁发机构正在检查 TXT 记录。',
+    'admin.domainCenter.certificates.edit.txt.stillChecking':
+      '已放行校验，证书颁发机构仍在检查 TXT 记录；完成后列表会自动更新。',
+    'admin.domainCenter.certificates.edit.txt.checkFailed': '解析校验未能完成，请稍后重试。',
+    'admin.domainCenter.certificates.edit.txt.releaseFailed': '暂时无法完成签发。',
     'admin.domainCenter.certificates.activation.label': '对外提供',
     'admin.domainCenter.certificates.activation.enable': '用 {{name}} 提供其域名解析',
     'admin.domainCenter.certificates.activation.disable': '将 {{name}} 撤出域名解析',
