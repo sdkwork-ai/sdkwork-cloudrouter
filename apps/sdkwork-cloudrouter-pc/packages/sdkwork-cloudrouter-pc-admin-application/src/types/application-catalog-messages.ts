@@ -992,6 +992,42 @@ export interface ApplicationCatalogMessages {
     reinstateAction: string;
     /** Hint shown on the header commands while no row is selected. */
     selectOneHint: string;
+    /** Hint shown on the batch command while the selection is empty. */
+    batchSelectHint: string;
+    /** Batch selection count printed beside the header commands, e.g. "{count} selected". */
+    selectionCount: string;
+    /** Drop the current batch selection. */
+    clearSelection: string;
+    /** Delist every selected listing in one command. */
+    batchDelistAction: string;
+    /**
+     * Batch delist confirmation surface.
+     *
+     * One reason is captured once and applied to every selected listing in
+     * order; the run reports the exact success and failure split.
+     */
+    batchDelist: {
+      title: string;
+      description: string;
+      /** Names the selection, e.g. "{names} and {count} listings". */
+      subjectTemplate: string;
+      reason: string;
+      reasonPlaceholder: string;
+      reasonRequired: string;
+      /** Confirm label, e.g. "Delist {count} listings". */
+      confirm: string;
+      submitting: string;
+      /** In-flight progress, e.g. "Delisting {done}/{total}…". */
+      progressTemplate: string;
+      cancel: string;
+      /** Completed run, e.g. "{count} listings were delisted.". */
+      successTemplate: string;
+      /** Partially completed run, e.g. "{done} delisted, {failed} failed.". */
+      partialTemplate: string;
+      /** Rows already delisted that the command skipped, e.g. "{count} were skipped.". */
+      skippedTemplate: string;
+      failure: string;
+    };
     /**
      * Delist / reinstate command surface.
      *

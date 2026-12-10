@@ -55,6 +55,7 @@ import {
 import { ApplicationIntegrationDrawer } from "../components/ApplicationIntegrationDrawer";
 import { ApplicationRowActionsMenu } from "../components/ApplicationRowActionsMenu";
 import { AppListingDetailDrawer } from "../components/AppListingDetailDrawer";
+import { AppListingBatchDelistDialog } from "../components/AppListingBatchDelistDialog";
 import { AppListingStatusDialog } from "../components/AppListingStatusDialog";
 import { AppListingVisibilityDrawer } from "../components/AppListingVisibilityDrawer";
 import { StoreListingIcon } from "../components/StoreListingIcon";
@@ -358,7 +359,20 @@ export function ApplicationManagementPage({
     action: "DELIST" | "REINSTATE";
     application: ApplicationRecord;
   }>();
-  const [listingNotice, setListingNotice] = useState<string>();
+  /**
+   * The rows a batch delist run will act on.
+   *
+   * Held as the exact rows the operator checked (minus the ones already
+   * delisted) so the confirmation names its subjects and a page change cannot
+   * silently retarget it.
+   */
+  const [batchDelistTargets, setBatchDelistTargets] = useState<{
+    listings: readonly ApplicationRecord[];
+    skipped: number;
+  }>();
+  const [listingNotice, setListingNotice] = useState<
+    { text: string; tone: "danger" | "success" }
+  >();
   const [reloadToken, setReloadToken] = useState(0);
   const [tokenTarget, setTokenTarget] = useState<ApplicationRecord>();
   const [tokenState, setTokenState] = useState<
@@ -1194,13 +1208,20 @@ export function ApplicationManagementPage({
   const deployGroupActive = activeGroup?.id === "deploy";
   const appStoreGroupActive = activeGroup?.id === "app-store";
   const appStoreRows = activeState?.items ?? [];
-  // Header-list commands act on one selected row (the App Store lifecycle
-  // endpoints are per-listing), so the selection is deliberately single-row:
-  // every command stays disabled until exactly one row is checked.
+  // The App Store list is a multi-row table: the selection drives one batch
+  // command (delist), while the per-listing commands (detail, visibility, and
+  // the delist/reinstate toggle) still need exactly one checked row.
   const selectedAppStoreRows = appStoreGroupActive
     ? appStoreRows.filter((item) => appStoreSelectedRowIds.includes(rowKey(item)))
     : [];
   const selectedListing = selectedAppStoreRows.length === 1 ? selectedAppStoreRows[0] : undefined;
+  // A second delist of an already delisted listing is refused by the backend,
+  // so the batch command acts on the delistable subset and reports the rest as
+  // skipped instead of spending a round trip on each of them.
+  const delistableListings = selectedAppStoreRows.filter(
+    (item) => normalizeStatus(item.status ?? "") !== "delisted",
+  );
+  const skippedDelistedCount = selectedAppStoreRows.length - delistableListings.length;
   const selectedListingDelisted = selectedListing
     ? normalizeStatus(selectedListing.status ?? "") === "delisted"
     : false;
@@ -1269,29 +1290,66 @@ export function ApplicationManagementPage({
     }
   };
 
-  return (
-    <div className="flex h-full min-h-0 flex-col gap-5">
-      {activeView === "categories" ? null : (
-      // One line: the title and its scope sit with the action cluster. The App
-      // Center views are shell-sidebar routes, so they carry no back command;
-      // only an entity drill-down (which keeps its own view switcher) does.
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          {showViewNav ? (
-            <Button aria-label={messages.back} onClick={() => navigate(backTo)} size="sm" type="button" variant="ghost">
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-          ) : null}
-          <h1 className="shrink-0 text-xl font-semibold text-[var(--sdk-color-text-primary)]">{messages.title}</h1>
-          {subtitle ? (
-            <p className="min-w-0 truncate text-sm text-[var(--sdk-color-text-muted)]">{subtitle}</p>
-          ) : null}
-        </div>
-        <div
-          className="flex shrink-0 flex-wrap items-center gap-2"
-          data-application-center-header-actions
-        >
-          {appStoreGroupActive ? (
+  /**
+   * Batch selection readout for the App Store list.
+   *
+   * It rides in the command cluster rather than in a bar of its own so the page
+   * keeps one header row: the checked count, the way to drop it, and the
+   * commands that act on it stay together.
+   */
+  const selectionReadout = appStoreGroupActive && selectedAppStoreRows.length > 0 ? (
+    <>
+      <span
+        className="rounded-full bg-[var(--sdk-color-surface-panel-muted)] px-2.5 py-1 text-xs font-medium tabular-nums text-[var(--sdk-color-text-primary)]"
+        data-application-selection-count
+      >
+        {template(messages.listings.selectionCount, {
+          count: String(selectedAppStoreRows.length),
+        })}
+      </span>
+      <Button
+        data-application-selection-clear
+        onClick={() => setAppStoreSelectedRowIds([])}
+        size="sm"
+        type="button"
+        variant="ghost"
+      >
+        {messages.listings.clearSelection}
+      </Button>
+    </>
+  ) : null;
+
+  /**
+   * The list's command cluster.
+   *
+   * One node, so the App Center routes can render it in the same row as the
+   * filters while the entity drill-downs keep it beside their own title.
+   */
+  const listCommandCluster = (
+    <div
+      className="flex shrink-0 flex-wrap items-center gap-2"
+      data-application-center-header-actions
+    >
+      {selectionReadout}
+      {appStoreGroupActive ? (
+        <>
+          <Button
+            disabled={!selectedListing || busy}
+            onClick={() => {
+              if (!selectedListing) {
+                return;
+              }
+              setListingNotice(undefined);
+              setListingDetailTarget(selectedListing);
+            }}
+            title={selectedListing ? undefined : messages.listings.selectOneHint}
+            type="button"
+            variant="outline"
+          >
+            <FileSearch className="h-4 w-4" />
+            {messages.listings.detailAction}
+          </Button>
+          {canManageListing ? (
             <>
               <Button
                 disabled={!selectedListing || busy}
@@ -1300,76 +1358,138 @@ export function ApplicationManagementPage({
                     return;
                   }
                   setListingNotice(undefined);
-                  setListingDetailTarget(selectedListing);
+                  setListingVisibilityTarget(selectedListing);
                 }}
                 title={selectedListing ? undefined : messages.listings.selectOneHint}
                 type="button"
                 variant="outline"
               >
-                <FileSearch className="h-4 w-4" />
-                {messages.listings.detailAction}
+                <Eye className="h-4 w-4" />
+                {messages.listings.visibilityAction}
               </Button>
-              {canManageListing ? (
-                <>
-                  <Button
-                    disabled={!selectedListing || busy}
-                    onClick={() => {
-                      if (!selectedListing) {
-                        return;
-                      }
-                      setListingNotice(undefined);
-                      setListingVisibilityTarget(selectedListing);
-                    }}
-                    title={selectedListing ? undefined : messages.listings.selectOneHint}
-                    type="button"
-                    variant="outline"
-                  >
-                    <Eye className="h-4 w-4" />
-                    {messages.listings.visibilityAction}
-                  </Button>
-                  <Button
-                    disabled={!selectedListing || busy}
-                    onClick={() => {
-                      if (!selectedListing) {
-                        return;
-                      }
-                      setListingNotice(undefined);
-                      setListingStatusTarget({
-                        action: selectedListingDelisted ? "REINSTATE" : "DELIST",
-                        application: selectedListing,
-                      });
-                    }}
-                    title={selectedListing ? undefined : messages.listings.selectOneHint}
-                    type="button"
-                    variant="outline"
-                  >
-                    {selectedListingDelisted
-                      ? <RotateCcw className="h-4 w-4" />
-                      : <Trash2 className="h-4 w-4" />}
-                    {selectedListingDelisted
-                      ? messages.listings.reinstateAction
-                      : messages.listings.delistAction}
-                  </Button>
-                </>
-              ) : null}
+              <Button
+                disabled={!selectedListing || busy}
+                onClick={() => {
+                  if (!selectedListing) {
+                    return;
+                  }
+                  setListingNotice(undefined);
+                  setListingStatusTarget({
+                    action: selectedListingDelisted ? "REINSTATE" : "DELIST",
+                    application: selectedListing,
+                  });
+                }}
+                title={selectedListing ? undefined : messages.listings.selectOneHint}
+                type="button"
+                variant="outline"
+              >
+                {selectedListingDelisted
+                  ? <RotateCcw className="h-4 w-4" />
+                  : <Trash2 className="h-4 w-4" />}
+                {selectedListingDelisted
+                  ? messages.listings.reinstateAction
+                  : messages.listings.delistAction}
+              </Button>
+              <Button
+                data-application-batch-delist
+                disabled={delistableListings.length === 0 || busy}
+                onClick={() => {
+                  if (delistableListings.length === 0) {
+                    return;
+                  }
+                  setListingNotice(undefined);
+                  setBatchDelistTargets({
+                    listings: delistableListings,
+                    skipped: skippedDelistedCount,
+                  });
+                }}
+                title={delistableListings.length === 0
+                  ? messages.listings.batchSelectHint
+                  : undefined}
+                type="button"
+                variant="outline"
+              >
+                <Trash2 className="h-4 w-4" />
+                {messages.listings.batchDelistAction}
+              </Button>
             </>
           ) : null}
-          {canProvisionIdentity && identityRepairCandidates.length > 0 ? (
-            <Button
-              disabled={busy || identityBulkBusy || identityBusyId !== null}
-              onClick={() => { void retryAllIdentities(); }}
-              type="button"
-              variant="outline"
-            >
-              <ShieldCheck className={`h-4 w-4 ${identityBulkBusy ? "animate-pulse" : ""}`} />
-              {identityBulkBusy ? messages.identity.retryAllBusy : messages.identity.retryAll}
-            </Button>
-          ) : null}
-          <Button disabled={busy} onClick={() => setReloadToken((token) => token + 1)} type="button" variant="outline">
-            <RefreshCw className={`h-4 w-4 ${busy ? "animate-spin" : ""}`} />
-            {messages.refresh}
+        </>
+      ) : null}
+      {canProvisionIdentity && identityRepairCandidates.length > 0 ? (
+        <Button
+          disabled={busy || identityBulkBusy || identityBusyId !== null}
+          onClick={() => { void retryAllIdentities(); }}
+          type="button"
+          variant="outline"
+        >
+          <ShieldCheck className={`h-4 w-4 ${identityBulkBusy ? "animate-pulse" : ""}`} />
+          {identityBulkBusy ? messages.identity.retryAllBusy : messages.identity.retryAll}
+        </Button>
+      ) : null}
+      <Button disabled={busy} onClick={() => setReloadToken((token) => token + 1)} type="button" variant="outline">
+        <RefreshCw className={`h-4 w-4 ${busy ? "animate-spin" : ""}`} />
+        {messages.refresh}
+      </Button>
+    </div>
+  );
+
+  /**
+   * The active list's filter controls.
+   *
+   * One node, so the single-row App Center header and the drill-down header
+   * render exactly the same query controls: the keyword facet every list has,
+   * plus the deploy ownership filters when the deploy group is active.
+   */
+  const listFilterControls = (
+    <>
+      <label className="relative w-full min-w-0 sm:w-64">
+        <span className="sr-only">{messages.searchPlaceholder}</span>
+        <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--sdk-color-text-muted)]" />
+        <Input
+          aria-label={messages.searchPlaceholder}
+          className="pl-9"
+          onChange={(event) => handleSearchChange(event.target.value)}
+          placeholder={messages.searchPlaceholder}
+          value={query}
+        />
+      </label>
+      {deployGroupActive ? (
+        <DeployApplicationHeaderFilters
+          filter={deployFilter}
+          filtersActive={deployFiltersActive}
+          lookup={organizationLookup}
+          messages={messages}
+          onClear={clearDeployFilters}
+          onOrganizationCommit={commitOrganizationDraft}
+          onOrganizationDraftChange={handleOrganizationDraftChange}
+          onOrganizationSelect={handleOrganizationSelect}
+          onOwnershipChange={handleOwnershipChange}
+          organizationDraft={organizationDraft}
+          organizationError={organizationDraftError}
+          showOwnership={!context?.organizationId}
+        />
+      ) : null}
+    </>
+  );
+
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-4">
+      {activeView === "categories" || !showViewNav ? null : (
+      // One line: the title and its scope sit with the action cluster. The App
+      // Center views are shell-sidebar routes, so they carry no back command;
+      // only an entity drill-down (which keeps its own view switcher) does.
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <Button aria-label={messages.back} onClick={() => navigate(backTo)} size="sm" type="button" variant="ghost">
+            <ArrowLeft className="h-4 w-4" />
           </Button>
+          <h1 className="shrink-0 text-xl font-semibold text-[var(--sdk-color-text-primary)]">{messages.title}</h1>
+          {subtitle ? (
+            <p className="min-w-0 truncate text-sm text-[var(--sdk-color-text-muted)]">{subtitle}</p>
+          ) : null}
         </div>
+        {listCommandCluster}
       </header>
       )}
 
@@ -1450,43 +1570,32 @@ export function ApplicationManagementPage({
           />
         ) : (
         <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
-          {/* One header row: the group title on the left, the search box and the
-              ownership filter on the right, and the total in the footer bar. */}
-          <AppCenterListHeader
-            description={activeCopy?.description}
-            title={activeCopy?.label}
-            toolbar={(
-              <>
-                <label className="relative w-full min-w-0 sm:w-64">
-                  <span className="sr-only">{messages.searchPlaceholder}</span>
-                  <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--sdk-color-text-muted)]" />
-                  <Input
-                    aria-label={messages.searchPlaceholder}
-                    className="pl-9"
-                    onChange={(event) => handleSearchChange(event.target.value)}
-                    placeholder={messages.searchPlaceholder}
-                    value={query}
-                  />
-                </label>
-                {deployGroupActive ? (
-                  <DeployApplicationHeaderFilters
-                    filter={deployFilter}
-                    filtersActive={deployFiltersActive}
-                    lookup={organizationLookup}
-                    messages={messages}
-                    onClear={clearDeployFilters}
-                    onOrganizationCommit={commitOrganizationDraft}
-                    onOrganizationDraftChange={handleOrganizationDraftChange}
-                    onOrganizationSelect={handleOrganizationSelect}
-                    onOwnershipChange={handleOwnershipChange}
-                    organizationDraft={organizationDraft}
-                    organizationError={organizationDraftError}
-                    showOwnership={!context?.organizationId}
-                  />
-                ) : null}
-              </>
-            )}
-          />
+          {/*
+            One header row, never two.
+
+            The App Center views are shell-sidebar routes: the sidebar already
+            names the current view, so the page repeats no title, subtitle, or
+            description — the row carries the query controls and the commands
+            only. An entity drill-down keeps its title block because the shell
+            cannot name a tenant or organization scope it does not own.
+          */}
+          {showViewNav ? (
+            <AppCenterListHeader
+              description={activeCopy?.description}
+              title={activeCopy?.label}
+              toolbar={listFilterControls}
+            />
+          ) : (
+            <header
+              className="flex flex-wrap items-center justify-between gap-3"
+              data-application-center-list-header
+            >
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                {listFilterControls}
+              </div>
+              {listCommandCluster}
+            </header>
+          )}
 
           {context?.organizationId && activeGroup?.id === "app-store" ? (
             <StatusNotice tone="warning">{messages.organizationAppStoreNotice}</StatusNotice>
@@ -1525,7 +1634,7 @@ export function ApplicationManagementPage({
           ) : null}
 
           {listingNotice ? (
-            <StatusNotice tone="success">{listingNotice}</StatusNotice>
+            <StatusNotice tone={listingNotice.tone}>{listingNotice.text}</StatusNotice>
           ) : null}
 
           <DataTable
@@ -1916,7 +2025,10 @@ export function ApplicationManagementPage({
           messages={messages}
           onClose={() => setListingVisibilityTarget(undefined)}
           onSaved={() => {
-            setListingNotice(messages.listings.dialog.success);
+            setListingNotice({
+              text: messages.listings.dialog.success,
+              tone: "success",
+            });
             setReloadToken((token) => token + 1);
           }}
           service={listingServiceRef.current ?? getAppStoreListingService()}
@@ -1930,13 +2042,40 @@ export function ApplicationManagementPage({
           messages={messages}
           onClose={() => setListingStatusTarget(undefined)}
           onSaved={() => {
-            setListingNotice(
-              listingStatusTarget.action === "DELIST"
+            setListingNotice({
+              text: listingStatusTarget.action === "DELIST"
                 ? messages.listings.lifecycle.delistSuccess
                 : messages.listings.lifecycle.reinstateSuccess,
-            );
+              tone: "success",
+            });
             setListingStatusTarget(undefined);
             setReloadToken((token) => token + 1);
+          }}
+          service={listingServiceRef.current ?? getAppStoreListingService()}
+        />
+      ) : null}
+
+      {/*
+        Batch delist: one reason applied to every checked listing. The command
+        never aborts on the first refusal, so a partial run still reports the
+        exact split and leaves the selection cleared for a targeted retry.
+      */}
+      {batchDelistTargets && batchDelistTargets.listings.length > 0 ? (
+        <AppListingBatchDelistDialog
+          listings={batchDelistTargets.listings.map(toStoreListing)}
+          messages={messages}
+          onClose={() => setBatchDelistTargets(undefined)}
+          onCompleted={({ failed, succeeded }) => {
+            const skipped = batchDelistTargets.skipped;
+            setBatchDelistTargets(undefined);
+            setAppStoreSelectedRowIds([]);
+            setListingNotice({
+              text: batchDelistNoticeText(messages, { failed, skipped, succeeded }),
+              tone: failed > 0 && succeeded === 0 ? "danger" : "success",
+            });
+            if (succeeded > 0) {
+              setReloadToken((token) => token + 1);
+            }
           }}
           service={listingServiceRef.current ?? getAppStoreListingService()}
         />
@@ -2017,6 +2156,36 @@ function toStoreListing(application: ApplicationRecord): AppStoreListing {
     ...(application.version ? { latestReleaseVersion: application.version } : {}),
     ...(application.updatedAt ? { updatedAt: application.updatedAt } : {}),
   };
+}
+
+/**
+ * Outcome text for one batch delist run.
+ *
+ * The operator needs the split rather than a pass/fail: how many listings were
+ * delisted, how many were already delisted and skipped, and how many still need
+ * a retry. A run where nothing succeeded is a failure, not a success with a
+ * caveat.
+ */
+function batchDelistNoticeText(
+  messages: ApplicationCatalogMessages,
+  result: { failed: number; skipped: number; succeeded: number },
+): string {
+  const copy = messages.listings.batchDelist;
+  const parts: string[] = [];
+  if (result.failed === 0) {
+    parts.push(template(copy.successTemplate, { count: String(result.succeeded) }));
+  } else if (result.succeeded === 0) {
+    parts.push(copy.failure);
+  } else {
+    parts.push(template(copy.partialTemplate, {
+      done: String(result.succeeded),
+      failed: String(result.failed),
+    }));
+  }
+  if (result.skipped > 0) {
+    parts.push(template(copy.skippedTemplate, { count: String(result.skipped) }));
+  }
+  return parts.join(" ");
 }
 
 /**

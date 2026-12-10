@@ -434,8 +434,11 @@ describe("application management page", () => {
 
     await screen.findByText("sdkwork-birdcoder");
     // The App Center view is a shell-sidebar route, so the page header carries
-    // no back command and sits on one row with the title and the actions.
+    // no back command, no repeated title or subtitle, and sits on one row with
+    // the query controls and the actions.
     expect(screen.queryByRole("button", { name: "返回" })).toBeNull();
+    expect(screen.queryByRole("heading")).toBeNull();
+    expect(document.querySelector("[data-application-center-list-header]")).not.toBeNull();
     expect(document.querySelector("[data-application-center-header-actions]")).not.toBeNull();
 
     const details = screen.getByRole("button", { name: "详情" });
@@ -462,6 +465,61 @@ describe("application management page", () => {
       reason: "重复上架",
     }));
     await screen.findByText("应用已下架。");
+  });
+
+  it("delists a multi-row selection with one shared reason", async () => {
+    const loaders = createLoaders();
+    const listingService = createListingService();
+    loaders["app-store"].mockResolvedValue([
+      appStoreApplication,
+      { ...appStoreApplication, id: "library-2", name: "billing-desktop" },
+      { ...appStoreApplication, id: "library-3", name: "orders-desktop", status: "delisted" },
+    ]);
+    const resolveContext = vi.fn().mockResolvedValue({ tenantId: "tenant-1", tenantName: "Acme" });
+    renderPage({
+      activeView: "app-store",
+      listingService,
+      loaders,
+      permissionScope: ["cloudrouter.admin.access"],
+      resolveContext,
+      showViewNav: false,
+      tenantId: "tenant-1",
+    });
+
+    await screen.findByText("sdkwork-birdcoder");
+    const batchDelist = screen.getByRole("button", { name: "批量下架" }) as HTMLButtonElement;
+    // Nothing is checked yet, so the batch command is inert.
+    expect(batchDelist.disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole("checkbox", { name: /Select row sdkwork-birdcoder/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Select row billing-desktop/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Select row orders-desktop/ }));
+
+    // The readout prints the whole checked count, and the per-listing commands
+    // stay inert because they act on exactly one row.
+    expect(screen.getByText("已选 3 项")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "详情" }) as HTMLButtonElement).disabled).toBe(true);
+    await waitFor(() => expect(batchDelist.disabled).toBe(false));
+
+    fireEvent.click(batchDelist);
+    await screen.findByText("批量下架应用");
+    // The already delisted row is skipped rather than sent again.
+    expect(screen.getByText(/sdkwork-birdcoder, billing-desktop/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("操作原因"), { target: { value: "批量清理" } });
+    fireEvent.click(screen.getByRole("button", { name: "确认下架 2 个应用" }));
+
+    await waitFor(() => expect(listingService.updateStatus).toHaveBeenCalledTimes(2));
+    expect(listingService.updateStatus).toHaveBeenCalledWith("library-1", {
+      listingStatus: "DELISTED",
+      reason: "批量清理",
+    });
+    expect(listingService.updateStatus).toHaveBeenCalledWith("library-2", {
+      listingStatus: "DELISTED",
+      reason: "批量清理",
+    });
+    await screen.findByText(/已下架 2 个应用。/);
+    // The run clears the selection so a retry cannot inherit stale rows.
+    expect(screen.queryByText("已选 3 项")).toBeNull();
   });
 
   it("reads a listing from the header detail command", async () => {

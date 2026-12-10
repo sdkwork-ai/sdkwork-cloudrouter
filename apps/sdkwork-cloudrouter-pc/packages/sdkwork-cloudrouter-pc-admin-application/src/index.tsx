@@ -490,6 +490,8 @@ export type {
 } from "./types/appstore-collections";
 export { AppListingsPanel } from "./components/AppListingsPanel";
 export { AppListingDetailDrawer } from "./components/AppListingDetailDrawer";
+export { AppListingBatchDelistDialog } from "./components/AppListingBatchDelistDialog";
+export type { AppListingBatchDelistResult } from "./components/AppListingBatchDelistDialog";
 export { AppListingStatusDialog } from "./components/AppListingStatusDialog";
 export type { AppListingStatusAction } from "./components/AppListingStatusDialog";
 export { AppListingVisibilityDrawer } from "./components/AppListingVisibilityDrawer";
