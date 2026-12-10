@@ -459,7 +459,9 @@ pub struct GatewayApiKeyRow {
     pub key_display_masked: String,
     pub key_hash: String,
     pub key_secret_mode: String,
-    pub key_secret_plaintext: Option<String>,
+    // Deliberately no plaintext column: the catalog authenticates by hash
+    // lookup, so raw key material must never be loaded for every tenant.
+    // Owner-scoped reveal lives in `api_key_command_store` only.
     pub key_secret_ciphertext: Option<String>,
     pub key_secret_key_id: Option<String>,
     pub policy_id: Option<i64>,

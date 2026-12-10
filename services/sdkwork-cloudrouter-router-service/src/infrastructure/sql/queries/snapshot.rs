@@ -1465,7 +1465,6 @@ SELECT
     COALESCE(NULLIF(key_display_masked, ''), COALESCE(key_prefix, '') || '********') AS key_display_masked,
     COALESCE(key_hash, '') AS key_hash,
     COALESCE(key_secret_mode, 'plaintext') AS key_secret_mode,
-    key_secret_plaintext,
     key_secret_ciphertext,
     key_secret_key_id,
     policy_id,
