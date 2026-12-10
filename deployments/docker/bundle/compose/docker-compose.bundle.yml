@@ -64,6 +64,19 @@ x-cloudrouter-common: &cloudrouter-common
     SDKWORK_CLOUDROUTER_PROFILE_ID: ${SDKWORK_CLOUDROUTER_PROFILE_ID:-standalone.${SDKWORK_CLOUDROUTER_ENVIRONMENT}}
     # Unique per instance (deploy.sh sets standalone-<env>-i<index>).
     SDKWORK_CLOUDROUTER_NODE_UUID: ${SDKWORK_CLOUDROUTER_NODE_UUID:-}
+    # Generations media gateway: the composition serves the cloudrouter open-api
+    # invocation pipeline itself, so this container's media dispatch targets its
+    # own in-process listener. The value is AUTHORED here on purpose: the shared
+    # base-URL resolver never derives a loopback origin, and an explicit
+    # per-surface override is the sanctioned way to name this composed surface.
+    # Without it the generations provider registry boots empty and every
+    # image/video/music/voice/sfx command answers 50201 ("no provider
+    # registered for modality=image"). A split deployment overrides both values.
+    SDKWORK_GENERATIONS_MEDIA_GATEWAY_BASE_URL: ${SDKWORK_GENERATIONS_MEDIA_GATEWAY_BASE_URL:-http://127.0.0.1:3900}
+    # Gateway API key the dispatch authenticates with (`X-Api-Key`). The
+    # development seed creates `sk-dev-internal-media-gateway`; every other
+    # environment must create a real key through the admin surface.
+    SDKWORK_GENERATIONS_MEDIA_GATEWAY_API_KEY: ${SDKWORK_GENERATIONS_MEDIA_GATEWAY_API_KEY:-}
     # Database + Redis (per-environment values from the env file).
     SDKWORK_DATABASE_ENGINE: postgresql
     SDKWORK_DATABASE_HOST: ${SDKWORK_DATABASE_HOST:-postgres}
