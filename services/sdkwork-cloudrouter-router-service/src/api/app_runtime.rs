@@ -5372,7 +5372,7 @@ async fn next_runtime_tail_sse_chunk(
             return None;
         }
 
-        match list_runtime_events_from_event_no(
+        match list_runtime_events_page(
             state.store.as_ref(),
             state.subject,
             &state.invocation_id,
@@ -5414,6 +5414,34 @@ async fn next_runtime_tail_sse_chunk(
             sleep(RUNTIME_STREAM_TAIL_WAIT_TIMEOUT).await;
         }
     }
+}
+
+/// One bounded page of events after `next_event_no` for the streaming tail.
+/// The unfold loop fetches the next page after draining `pending`, so a
+/// reconnecting tail follower with a large backlog never buffers the whole
+/// backlog (previously up to 1000 pages × 100 events) in memory.
+async fn list_runtime_events_page(
+    store: &(dyn AppRuntimeStore + Send + Sync),
+    subject: AppRuntimeSubject,
+    invocation_id: &str,
+    next_event_no: i64,
+) -> Result<Vec<AppRuntimeEventItem>, DomainError> {
+    let after_event_no = next_event_no.saturating_sub(1).max(0);
+    let mut items = store
+        .list_events_after(
+            subject,
+            invocation_id.to_owned(),
+            after_event_no,
+            RUNTIME_EVENTS_FETCH_PAGE_SIZE,
+        )
+        .await?
+        .items;
+    items.sort_by(|left, right| {
+        left.event_no
+            .cmp(&right.event_no)
+            .then_with(|| left.id.cmp(&right.id))
+    });
+    Ok(items)
 }
 
 async fn list_runtime_events_from_event_no(

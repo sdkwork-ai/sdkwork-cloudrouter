@@ -160,12 +160,25 @@ impl AdminCollectionStore for PostgresAdminCollectionStore {
 // Categories
 // ---------------------------------------------------------------------------
 
+/// Store-level page-size bound: non-positive values normalize to 1 (unset
+/// defaults), but anything above the maximum is a contract violation the
+/// caller must surface — silently clamping it would mask handler drift
+/// (`PAGINATION_SPEC.md` §8 expects a rejection at the operation boundary).
+fn bounded_page_size(page_size: i64, max_page_size: i64) -> DomainResult<i64> {
+    if page_size > max_page_size {
+        return Err(DomainError::new(format!(
+            "page_size must not exceed {max_page_size}"
+        )));
+    }
+    Ok(page_size.clamp(1, max_page_size))
+}
+
 async fn list_categories(
     pool: &PgPool,
     query: ListAdminCollectionCategoriesQuery,
 ) -> DomainResult<AdminCollectionCategoryListPage> {
     let status = optional_status_int(query.status.as_deref())?;
-    let page_size = query.page_size.clamp(1, MAX_CATEGORY_PAGE_SIZE);
+    let page_size = bounded_page_size(query.page_size, MAX_CATEGORY_PAGE_SIZE)?;
     let rows = sqlx::query(CATEGORY_LIST_SQL)
         .bind(query.subject.tenant_id)
         .bind(query.subject.organization_id)
@@ -593,7 +606,7 @@ async fn list_collections(
         Some(value) => Some(parse_id(value, "categoryId")?),
         None => None,
     };
-    let page_size = query.page_size.clamp(1, MAX_LIST_PAGE_SIZE);
+    let page_size = bounded_page_size(query.page_size, MAX_LIST_PAGE_SIZE)?;
     let rows = sqlx::query(COLLECTION_LIST_SQL)
         .bind(query.subject.tenant_id)
         .bind(query.subject.organization_id)
@@ -1308,7 +1321,7 @@ async fn list_collection_releases(
     query: ListAdminCollectionReleasesQuery,
 ) -> DomainResult<AdminCollectionReleaseListPage> {
     let collection_id = parse_id(&query.collection_id, "collectionId")?;
-    let page_size = query.page_size.clamp(1, MAX_LIST_PAGE_SIZE);
+    let page_size = bounded_page_size(query.page_size, MAX_LIST_PAGE_SIZE)?;
     let collection_exists = sqlx::query_scalar::<_, bool>(
         r#"
         SELECT EXISTS (

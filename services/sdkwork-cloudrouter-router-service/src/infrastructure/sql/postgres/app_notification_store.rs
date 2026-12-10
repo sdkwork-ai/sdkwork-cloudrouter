@@ -212,6 +212,11 @@ impl AppNotificationStore for PostgresAppNotificationStore {
         query: AppNotificationQuery,
     ) -> AppNotificationFuture<'a, AppNotificationItems> {
         Box::pin(async move {
+            // Reject over-max instead of silently clamping (handler drift
+            // must surface); non-positive values normalize to 1.
+            if query.page_size > 200 {
+                return Err(DomainError::new("page_size must not exceed 200"));
+            }
             let page = query.page.max(1);
             let page_size = query.page_size.clamp(1, 200);
             let offset = (page - 1) * page_size;

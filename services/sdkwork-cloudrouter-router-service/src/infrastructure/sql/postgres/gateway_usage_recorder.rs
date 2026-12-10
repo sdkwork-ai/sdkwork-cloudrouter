@@ -604,14 +604,17 @@ impl GatewayUsageRecorder for PostgresGatewayUsageRecorder {
                 records.push((command, context));
             }
 
-            let mut transaction = self.pool.begin().await.map_err(|error| {
-                store_error("failed to begin gateway usage batch transaction", error)
-            })?;
             // Resolve the configured cash→Token-Bank exchange rate before the
             // first fact is written: facts recorded outside the settlement
             // allocation path must convert their cash amount with the same rate
-            // the wallet uses, not a hardcoded default.
+            // the wallet uses, not a hardcoded default. Loaded BEFORE `begin()`
+            // so the transaction never holds one pooled connection while a
+            // settings query occupies a second (doubled connection occupancy
+            // per concurrent recording under pool pressure).
             let points_settings = self.load_points_settings().await;
+            let mut transaction = self.pool.begin().await.map_err(|error| {
+                store_error("failed to begin gateway usage batch transaction", error)
+            })?;
             for (trace_command, context) in aggregate_batch_traces(&records)? {
                 upsert_trace(&mut transaction, &trace_command, &context).await?;
             }
@@ -672,11 +675,13 @@ impl GatewayUsageRecorder for PostgresGatewayUsageRecorder {
             command.validate()?;
             context.validate()?;
             let trace_command = command.trace_command();
+            // Loaded before `begin()` for the same single-connection reason
+            // as the batch path above.
+            let points_settings = self.load_points_settings().await;
             let mut transaction =
                 self.pool.begin().await.map_err(|error| {
                     store_error("failed to begin gateway usage transaction", error)
                 })?;
-            let points_settings = self.load_points_settings().await;
             upsert_trace(&mut transaction, &trace_command, &context).await?;
             if !usage_fact_is_frozen(&mut transaction, &command, &context).await? {
                 let chargeable = upsert_billing_ledger(

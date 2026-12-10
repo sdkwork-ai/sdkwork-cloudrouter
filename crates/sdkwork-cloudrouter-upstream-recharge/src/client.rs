@@ -16,6 +16,12 @@ use crate::error::RechargeClientError;
 /// Default per-request timeout for relay recharge calls.
 pub const DEFAULT_RECHARGE_TIMEOUT: Duration = Duration::from_secs(15);
 
+/// Hard ceiling for a relay response body. Envelope payloads are small JSON
+/// documents; the timeout bounds *time*, not bytes, so an unbounded read
+/// (`Response::text`) would let a hostile or broken relay exhaust gateway
+/// memory with an endless body.
+const MAX_RECHARGE_RESPONSE_BYTES: usize = 4 * 1024 * 1024;
+
 /// Everything the client needs to talk to one relay: origin plus API key.
 ///
 /// The connection is built by the management layer from a supplier's account
@@ -247,9 +253,23 @@ impl HttpUpstreamRechargeClient {
             }
         })?;
         let status = response.status();
-        let body = response.text().await.map_err(|error| {
-            RechargeClientError::Transport(format!("failed to read the response body: {error}"))
-        })?;
+        let body = {
+            let mut response = response;
+            let mut bytes = Vec::new();
+            while let Some(chunk) = response.chunk().await.map_err(|error| {
+                RechargeClientError::Transport(format!(
+                    "failed to read the response body: {error}"
+                ))
+            })? {
+                if bytes.len() + chunk.len() > MAX_RECHARGE_RESPONSE_BYTES {
+                    return Err(RechargeClientError::Transport(format!(
+                        "relay response body exceeds the {MAX_RECHARGE_RESPONSE_BYTES}-byte ceiling"
+                    )));
+                }
+                bytes.extend_from_slice(&chunk);
+            }
+            String::from_utf8_lossy(&bytes).into_owned()
+        };
         if status == reqwest::StatusCode::UNAUTHORIZED || status == reqwest::StatusCode::FORBIDDEN {
             return Err(RechargeClientError::Unauthorized(problem_detail(&body)));
         }

@@ -61,6 +61,17 @@ function applyDatabaseSettings(settings) {
     settings.database === 'sqlite'
     && !hasPassthroughFlag(settings.passthrough, '--database-url')
   ) {
+    // Client-local only: the desktop target never starts a server process
+    // in this workspace (the portal talks to the remote PostgreSQL-backed
+    // gateway), so the URL is carried for client-local consumers and does
+    // NOT start or validate any SQLite server path. Say so loudly instead
+    // of letting the flag imply a dual-database dev mode (there is none:
+    // PostgreSQL is the sole server authority, PRD §3/TECH_ARCH §2).
+    console.warn(
+      '[cloud-router-dev] --database sqlite is a client-local overlay only: '
+      + 'no SQLite server is started; the desktop portal still uses the '
+      + 'remote PostgreSQL-backed gateway.',
+    );
     settings.passthrough.push('--database-url', DEFAULT_SQLITE_DATABASE_URL);
   }
 }
@@ -190,7 +201,7 @@ Options:
   --target <browser|browser-only|desktop|plan|service>
                                                     Default: browser (integrated product server)
   --runtime-target <browser|desktop|server>           sdkwork-app lifecycle alias for --target
-  --database <postgres|sqlite>                      Optional database overlay
+  --database <postgres|sqlite>                      Optional database overlay (sqlite = client-local desktop overlay only; never a server database)
   --dev-env-file <path>                             Optional dotenv overlay (overrides --database postgres)
   --dry-run                                         Print resolved topology only
   --help, -h

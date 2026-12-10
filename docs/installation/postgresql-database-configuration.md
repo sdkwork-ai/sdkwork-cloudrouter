@@ -50,14 +50,18 @@ Guides:
 - [Production PostgreSQL configuration](./postgresql-production.md)
 
 Desktop/runtime local user data remains SQLite by default. Use desktop packages
-or explicit product server SQLite dev entrypoints when validating
-single-machine local data behavior.
+when validating single-machine local data behavior; there is no product-server
+SQLite entrypoint — every server runtime is PostgreSQL-only and fails closed
+on a `sqlite:` URL (PRD §3, TECH_ARCHITECTURE §2).
 
 Configuration precedence in development:
 
 1. `SDKWORK_DATABASE_URL`
 2. Split fields: `SDKWORK_DATABASE_ENGINE`, `SDKWORK_DATABASE_HOST`, `SDKWORK_DATABASE_PORT`, `SDKWORK_DATABASE_NAME`, `SDKWORK_DATABASE_USERNAME`, `SDKWORK_DATABASE_PASSWORD`, and `SDKWORK_DATABASE_SSL_MODE`
 3. Default local PostgreSQL dev database
-4. Explicit SQLite entrypoints, which pass `--database-url sqlite://target/dev/cloudrouter.sqlite`
+4. The client-local desktop overlay (`pnpm dev:desktop:sqlite`), which passes
+   `--database-url sqlite://target/dev/cloudrouter.sqlite` to the desktop
+   workspace only; it never starts a server process and never substitutes for
+   the PostgreSQL server authority
 
 Use the default local PostgreSQL profile for normal development, and use split fields for customized `config/host/postgres.env` files. Use `SDKWORK_DATABASE_URL` only as an explicit temporary override.
