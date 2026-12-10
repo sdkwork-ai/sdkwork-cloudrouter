@@ -621,21 +621,34 @@ mod tests {
 
     #[test]
     fn usage_logs_queries_scope_trace_and_usage_rows_to_app_subject() {
-        let sql = LOAD_USAGE_LOGS;
+        // Trace scoping now lives in the bounded candidate scan; usage
+        // aggregation scoping stays in the page query.
         for predicate in [
             "t.tenant_id = $1",
             "COALESCE(t.authorization_organization_id, t.organization_id) = $2",
             "t.user_id = $3",
+        ] {
+            assert!(
+                LIST_USAGE_LOG_CANDIDATES.contains(predicate),
+                "candidate scan must include subject predicate {predicate}"
+            );
+        }
+        for predicate in [
             "tenant_id = $1",
             "COALESCE(authorization_organization_id, organization_id) = $2",
             "user_id = $3",
+            "request_id = ANY($13::text[])",
             "GROUP BY tenant_id, organization_id, authorization_organization_id, request_id",
         ] {
             assert!(
-                sql.contains(predicate),
+                LOAD_USAGE_LOGS.contains(predicate),
                 "usage logs Postgres SQL must include subject predicate {predicate}"
             );
         }
+        assert!(
+            LOAD_USAGE_LOGS.contains("t.id = ANY($12::bigint[])"),
+            "page query must run only over candidate-selected trace ids"
+        );
     }
 
     #[test]
@@ -694,14 +707,17 @@ mod tests {
     #[test]
     fn usage_logs_queries_apply_time_keyword_and_status_filters_and_keyset_seek() {
         let page_sql = LOAD_USAGE_LOGS;
+        // Time-range predicates moved to the candidate scan (same binds).
         for predicate in [
             "$4::text IS NULL OR t.started_at >=",
             "$5::text IS NULL OR t.started_at <=",
-            "$6::text IS NULL",
-            "$7 = 0",
-            "$7 = 1",
-            "$7 = 2",
         ] {
+            assert!(
+                LIST_USAGE_LOG_CANDIDATES.contains(predicate),
+                "candidate scan must include time predicate {predicate}"
+            );
+        }
+        for predicate in ["$6::text IS NULL", "$7 = 0", "$7 = 1", "$7 = 2"] {
             assert!(
                 page_sql.contains(predicate),
                 "usage logs Postgres page SQL must include filter predicate {predicate}"
