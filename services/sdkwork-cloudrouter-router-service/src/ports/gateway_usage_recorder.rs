@@ -286,9 +286,7 @@ impl GatewayUsageAttribution {
                 ("seat_id", self.seat_id.as_deref()),
                 (
                     "seat_assigned_at_epoch_millis",
-                    self.seat_assigned_at_epoch_millis
-                        .map(|_| "present")
-                        .as_deref(),
+                    self.seat_assigned_at_epoch_millis.is_some().then_some("present"),
                 ),
                 (
                     "seat_allocation_method",

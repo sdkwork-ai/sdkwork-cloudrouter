@@ -501,6 +501,7 @@ struct PersistedRatingDecisionRow {
     /// persisted and the usage fact dead-lettered. No writer reads the value
     /// back, so it is retained here only to keep the `RETURNING` projection and
     /// this row struct in step for the column-name contract test.
+    #[allow(dead_code)]
     pricing_layer: Option<String>,
     billability: String,
 }

@@ -775,7 +775,7 @@ mod tests {
     #[tokio::test]
     async fn oversized_problem_body_is_left_untouched() {
         let mut payload = b"{\"title\":\"".to_vec();
-        payload.extend(std::iter::repeat(b'x').take(PROBLEM_LOCALIZATION_MAX_BYTES));
+        payload.extend(std::iter::repeat_n(b'x', PROBLEM_LOCALIZATION_MAX_BYTES));
         payload.extend_from_slice(b"\"}");
         let mut response = Response::builder()
             .status(StatusCode::BAD_REQUEST)

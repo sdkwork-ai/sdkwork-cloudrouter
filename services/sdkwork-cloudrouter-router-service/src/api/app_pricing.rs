@@ -16,9 +16,8 @@ use crate::api::response::{
 };
 use crate::ports::{
     OfficialPricingCatalogQuery, OfficialPricingCatalogReadFuture, OfficialPricingCatalogReadStore,
-    OfficialPricingCatalogSnapshot, OfficialPricingGroupFacet, OfficialPricingMeterFacet,
-    OfficialPricingProductCatalogQuery, OfficialPricingProductCatalogReadFuture,
-    OfficialPricingProductCatalogSnapshot, OfficialPricingProductGroup, OfficialPricingRate,
+    OfficialPricingGroupFacet, OfficialPricingMeterFacet, OfficialPricingProductCatalogQuery,
+    OfficialPricingProductCatalogReadFuture, OfficialPricingProductGroup, OfficialPricingRate,
     OfficialPricingValueFacet,
 };
 

@@ -7,8 +7,8 @@ use crate::api::response::{
 };
 use crate::domain::DomainError;
 use crate::ports::{
-    UsageLogsCursor, UsageLogsPage, UsageLogsQuery, UsageLogsReadFuture, UsageLogsReadStore,
-    UsageLogsStatus, UsageLogsSubject,
+    UsageLogsCursor, UsageLogsQuery, UsageLogsReadFuture, UsageLogsReadStore, UsageLogsStatus,
+    UsageLogsSubject,
 };
 use axum::extract::{Extension, Query, State};
 use axum::response::{IntoResponse, Response};

@@ -688,9 +688,12 @@ impl AppRoutingReadStore for PostgresAppRoutingReadStore {
             let mut selected_ids: Vec<i64> = Vec::new();
             let mut selected_keys: Vec<String> = Vec::new();
             let mut exhausted = false;
-            let mut force_fetch = true;
+            let mut last_page_len: Option<usize> = None;
             let rows = loop {
-                if force_fetch && !exhausted {
+                let need_fetch = last_page_len
+                    .is_none_or(|len| (len as i64) <= query.page_size)
+                    && !exhausted;
+                if need_fetch {
                     let batch = sqlx::query(LIST_ROUTING_TRACE_CANDIDATES)
                         .bind(subject.tenant_id)
                         .bind(subject.organization_id)
@@ -708,13 +711,13 @@ impl AppRoutingReadStore for PostgresAppRoutingReadStore {
                         for row in &batch {
                             let id: i64 = row
                                 .try_get("id")
-                                .map_err(|error| sql_error(error))?;
+                                .map_err(sql_error)?;
                             let rk: String = row
                                 .try_get("rk")
-                                .map_err(|error| sql_error(error))?;
+                                .map_err(sql_error)?;
                             let started_at: Option<chrono::DateTime<chrono::Utc>> = row
                                 .try_get("started_at")
-                                .map_err(|error| sql_error(error))?;
+                                .map_err(sql_error)?;
                             scan_cursor = Some((
                                 started_at.map(|value| value.timestamp_micros()),
                                 id,
@@ -729,7 +732,6 @@ impl AppRoutingReadStore for PostgresAppRoutingReadStore {
                             exhausted = true;
                         }
                     }
-                    force_fetch = false;
                 }
                 let page_rows = sqlx::query(LOAD_ROUTING_REQUEST_TRACES)
                     .bind(subject.tenant_id)
@@ -745,10 +747,10 @@ impl AppRoutingReadStore for PostgresAppRoutingReadStore {
                     .fetch_all(&self.pool)
                     .await
                     .map_err(sql_error)?;
+                last_page_len = Some(page_rows.len());
                 if exhausted || page_rows.len() as i64 > query.page_size {
                     break page_rows;
                 }
-                force_fetch = true;
             };
 
             let page_size = usize::try_from(query.page_size)

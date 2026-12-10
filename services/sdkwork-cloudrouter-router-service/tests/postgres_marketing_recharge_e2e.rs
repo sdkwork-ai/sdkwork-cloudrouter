@@ -449,29 +449,6 @@ async fn seed_platform_catalog(pool: &PgPool) {
     .expect("seed platform exchange currency rates");
 }
 
-fn split_statements(baseline: &str) -> Vec<String> {
-    let without_comments = baseline
-        .lines()
-        .filter(|line| !line.trim_start().starts_with("--"))
-        .collect::<Vec<_>>()
-        .join("\n");
-    without_comments
-        .split(';')
-        .map(str::trim)
-        .filter(|statement| !statement.is_empty())
-        .filter(|statement| {
-            // Baselines embed BEGIN/COMMIT blocks; each statement commits
-            // independently here, so transaction-control markers must not
-            // leave a dangling transaction on a pooled connection.
-            !matches!(
-                statement.to_ascii_uppercase().as_str(),
-                "BEGIN" | "COMMIT" | "START TRANSACTION" | "ROLLBACK" | "END"
-            )
-        })
-        .map(str::to_owned)
-        .collect()
-}
-
 fn quote_identifier(identifier: &str) -> String {
     format!("\"{}\"", identifier.replace('"', "\"\""))
 }

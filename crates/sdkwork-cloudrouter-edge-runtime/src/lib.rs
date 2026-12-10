@@ -1,3 +1,18 @@
+//! Clippy waivers, crate-wide with reasoning (release-notes 0.4.12):
+//! - `result_large_err`: axum `Response` values are inherent to route
+//!   handlers returning `Result<_, GatewayAuthError>`; boxing the error
+//!   variant would churn every signature for no runtime benefit.
+//! - `too_many_arguments`: route assembly and relay dependency injection
+//!   pass many same-typed collaborators; a config struct would obscure
+//!   the wiring without changing behavior.
+//! - `large_enum_variant`: `GatewayIdentity::Forward(Response)` vs token
+//!   variants — the enum is constructed once per request on the auth path.
+#![allow(
+    clippy::result_large_err,
+    clippy::too_many_arguments,
+    clippy::large_enum_variant
+)]
+
 mod async_usage_wiring;
 mod call_chain;
 pub mod edge_server;

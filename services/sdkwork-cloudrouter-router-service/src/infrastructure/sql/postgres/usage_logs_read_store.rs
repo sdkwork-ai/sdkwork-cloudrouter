@@ -241,9 +241,14 @@ impl UsageLogsReadStore for PostgresUsageLogsReadStore {
             let mut selected_ids: Vec<i64> = Vec::new();
             let mut selected_keys: Vec<String> = Vec::new();
             let mut exhausted = false;
-            let mut force_fetch = true;
+            let mut last_page_len: Option<usize> = None;
             let rows = loop {
-                if force_fetch && !exhausted {
+                // Fetch a batch when there is no page yet, or the previous
+                // joined page came back short/exactly full without overflow.
+                let need_fetch = last_page_len
+                    .is_none_or(|len| (len as i64) <= query.page_size)
+                    && !exhausted;
+                if need_fetch {
                     let batch = sqlx::query(LIST_USAGE_LOG_CANDIDATES)
                         .bind(subject.tenant_id)
                         .bind(subject.organization_id)
@@ -262,13 +267,13 @@ impl UsageLogsReadStore for PostgresUsageLogsReadStore {
                         for row in &batch {
                             let id: i64 = row
                                 .try_get("id")
-                                .map_err(|error| sql_error(error))?;
+                                .map_err(sql_error)?;
                             let rk: String = row
                                 .try_get("rk")
-                                .map_err(|error| sql_error(error))?;
+                                .map_err(sql_error)?;
                             let started_at: chrono::DateTime<chrono::Utc> = row
                                 .try_get("started_at")
-                                .map_err(|error| sql_error(error))?;
+                                .map_err(sql_error)?;
                             scan_cursor = Some((started_at.timestamp_micros(), id));
                             if seen_keys.insert(rk.clone()) {
                                 selected_ids.push(id);
@@ -279,7 +284,6 @@ impl UsageLogsReadStore for PostgresUsageLogsReadStore {
                             exhausted = true;
                         }
                     }
-                    force_fetch = false;
                 }
                 let page_rows = sqlx::query(with_billable_usage(&sql))
                     .bind(subject.tenant_id)
@@ -298,14 +302,14 @@ impl UsageLogsReadStore for PostgresUsageLogsReadStore {
                     .fetch_all(&self.pool)
                     .await
                     .map_err(sql_error)?;
+                last_page_len = Some(page_rows.len());
                 if exhausted || page_rows.len() as i64 > query.page_size {
                     break page_rows;
                 }
-                // Joined filters left the page short: scan the next
-                // candidate batch (scan cursor advanced past the last row
-                // of the previous batch, so this always progresses; an
-                // empty batch flips `exhausted` and ends the loop above).
-                force_fetch = true;
+                // Otherwise joined filters left the page short: loop to
+                // scan the next candidate batch (scan cursor advanced past
+                // the last row of the previous batch, so this progresses;
+                // an empty batch flips `exhausted` and ends the loop).
             };
 
             let has_more = rows.len() as i64 > query.page_size;

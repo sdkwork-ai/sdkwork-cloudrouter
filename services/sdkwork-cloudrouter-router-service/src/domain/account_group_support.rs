@@ -54,9 +54,22 @@ impl SupportedModelEntry {
     /// True when `model` is one of the models this entry lists. A whole-vendor
     /// entry never matches here; callers use [`Self::covers_whole_vendor`] for
     /// that so the two cases stay distinguishable.
+    ///
+    /// Comparison also matches on the bare segment: operators (and the
+    /// catalog-preview candidates) variously write `gpt-4o` and the qualified
+    /// `openai/gpt-4o`, and both spellings name the same model **within this
+    /// vendor's entry** — the caller has already selected the entry by vendor,
+    /// so basename equivalence cannot leak across vendors.
     pub fn lists_model(&self, model: &str) -> bool {
         let model = model.trim();
-        !model.is_empty() && self.models.iter().any(|listed| listed.eq_ignore_ascii_case(model))
+        if model.is_empty() {
+            return false;
+        }
+        let bare = model_basename(model);
+        self.models.iter().any(|listed| {
+            listed.eq_ignore_ascii_case(model)
+                || model_basename(listed).eq_ignore_ascii_case(bare)
+        })
     }
 }
 
@@ -177,6 +190,11 @@ fn normalize_vendor(value: &str) -> String {
     value.trim().to_ascii_lowercase()
 }
 
+/// Last `/`-separated segment of a model spelling (`openai/gpt-4o` → `gpt-4o`).
+fn model_basename(value: &str) -> &str {
+    value.trim().rsplit('/').next().unwrap_or(value.trim())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -202,7 +220,7 @@ mod tests {
     #[test]
     fn vendor_without_model_entry_covers_every_model_of_the_vendor() {
         let scope = AccountGroupSupportScope::new(&["openai"], Vec::new());
-        assert!(scope.is_unconstrained() == false);
+        assert!(!scope.is_unconstrained());
         assert_eq!(Some(true), scope.supports("openai", "gpt-4o"));
         assert_eq!(Some(true), scope.supports("OPENAI", "gpt-4.1-mini"));
         assert_eq!(Some(false), scope.supports("anthropic", "claude-3"));
@@ -261,6 +279,26 @@ mod tests {
         let scope = AccountGroupSupportScope::new(&["", "  "], vec![entry("openai", &["gpt-4o"])]);
         assert_eq!(Some(false), scope.supports("", "gpt-4o"));
         assert_eq!(Some(false), scope.supports("   ", "gpt-4o"));
+    }
+
+    #[test]
+    fn qualified_and_bare_spellings_match_within_a_vendor_entry() {
+        // Operators write the qualified catalog key, requests arrive with the
+        // bare id (and vice versa); within the entry's vendor both spellings
+        // name the same model, so the declaration must match either way.
+        let qualified = AccountGroupSupportScope::new(
+            &[],
+            vec![entry("openai", &["openai/gpt-4o"])],
+        );
+        assert_eq!(Some(true), qualified.supports("openai", "gpt-4o"));
+        assert_eq!(Some(true), qualified.supports("openai", "openai/gpt-4o"));
+        assert_eq!(Some(false), qualified.supports("openai", "gpt-4o-mini"));
+
+        let bare = AccountGroupSupportScope::new(&[], vec![entry("openai", &["gpt-4o"])]);
+        assert_eq!(Some(true), bare.supports("openai", "openai/gpt-4o"));
+        // Basename equivalence stays inside the entry's vendor: the same bare
+        // model under another vendor is still not declared.
+        assert_eq!(Some(false), bare.supports("anthropic", "gpt-4o"));
     }
 
     #[test]

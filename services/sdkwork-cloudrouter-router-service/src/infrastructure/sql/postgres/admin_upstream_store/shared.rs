@@ -331,7 +331,6 @@ mod base_url_validation_tests {
     }
 
     #[test]
-    #[test]
     fn rejects_urls_that_breach_the_egress_boundary() {
         for value in [
             "http://api.deepseek.com/v1",

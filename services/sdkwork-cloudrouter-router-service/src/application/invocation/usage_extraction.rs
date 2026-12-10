@@ -3697,7 +3697,8 @@ mod tests {
     }
 
     /// A WAV upload states its own duration; multipart keeps the file bytes
-    /// verbatim, so the container can be measured without decoding audio.    #[test]
+    /// verbatim, so the container can be measured without decoding audio.
+    #[test]
     fn wav_upload_states_its_audio_length() {
         let byte_rate: u32 = 16_000;
         let data_len: u32 = byte_rate * 7; // seven seconds of payload

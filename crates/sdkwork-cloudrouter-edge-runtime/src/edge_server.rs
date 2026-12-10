@@ -2950,7 +2950,7 @@ async fn check_in_process_health(
                 "status": "unavailable",
                 "service": name,
                 "mode": "in-process",
-                "error": error.to_string(),
+                "error": format!("{error}"),
             }),
         },
         Err(_) => ReadinessCheck {

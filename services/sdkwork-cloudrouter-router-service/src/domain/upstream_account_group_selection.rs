@@ -345,7 +345,7 @@ pub fn select_default_session_account_group(
 
     if let Some(group) = in_scope.iter().find(|group| {
         group.group.code == DEFAULT_ACCOUNT_GROUP_CODE
-            && modality.map_or(true, |modality| {
+            && modality.is_none_or( |modality| {
                 group.modality_scope.serves(modality) || group.modality_scope.is_mixed()
             })
     }) {
@@ -360,7 +360,7 @@ pub fn select_default_session_account_group(
         // (for example a text-only LLM pool serving a video request) must fail
         // closed here instead of being picked and failing later at the resource
         // gate; a mixed / unscoped single group still serves every modality.
-        let covers_modality = modality.map_or(true, |modality| {
+        let covers_modality = modality.is_none_or( |modality| {
             group.modality_scope.serves(modality) || group.modality_scope.is_mixed()
         });
         if covers_modality {

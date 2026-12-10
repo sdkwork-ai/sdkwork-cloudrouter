@@ -13,8 +13,10 @@
 //!
 //! > A group **supports** a model when the group has at least one callable
 //! > upstream account (bound to the group, base URL + credential, healthy), an
-//! > upstream model route for that model lands on one of those accounts, and
-//! > the group's model access policy does not forbid it.
+//! > upstream model route for that model lands on one of those accounts, the
+//! > group's model access policy does not forbid it, and its declared support
+//! > scope covers the model (the same conditions the route selector screens
+//! > at dispatch time, so listings never promise a group routing cannot use).
 //!
 //! [`ModelGroupRoutingIndex`] pre-computes the callable accounts per group once
 //! so listing a whole catalog does not rescan every route for every model.
@@ -38,6 +40,10 @@ pub struct ModelGroupRoutingIndex {
     /// `group id → indices into `routes` of callable accounts for the group.
     callable_accounts: HashMap<i64, Vec<usize>>,
     model_access: HashMap<i64, AccountGroupModelAccess>,
+    /// Per-group support declaration (`supported_vendors`/`supported_models`),
+    /// precomputed like `model_access` so membership checks stay hash lookups.
+    /// A group absent here declared nothing (unconstrained).
+    support_scopes: HashMap<i64, crate::domain::AccountGroupSupportScope>,
     user_routes: Vec<UserAccountGroupRoute>,
 }
 
@@ -80,11 +86,20 @@ impl ModelGroupRoutingIndex {
                     .map(|access| (group.group.id, access))
             })
             .collect();
+        let support_scopes = groups
+            .iter()
+            .filter_map(|group| {
+                catalog
+                    .account_group_support_scope(group.group.id)
+                    .map(|scope| (group.group.id, scope))
+            })
+            .collect();
         Self {
             groups,
             routes,
             callable_accounts,
             model_access,
+            support_scopes,
             user_routes,
         }
     }
@@ -129,7 +144,7 @@ impl ModelGroupRoutingIndex {
                 )
             })
             .filter(|group| {
-                modality.map_or(true, |modality| {
+                modality.is_none_or( |modality| {
                     account_group_can_serve_modality(&group.modality_scope, modality)
                 })
             })
@@ -149,8 +164,13 @@ impl ModelGroupRoutingIndex {
             .collect()
     }
 
-    /// True when the group has a callable account that can reach the model and
-    /// no model access policy forbids it.
+    /// True when the group has a callable account that can reach the model,
+    /// no model access policy forbids it, and its declared support scope
+    /// (`supported_vendors`/`supported_models`) covers the model. The scope
+    /// check is what keeps the picker/console membership identical to the
+    /// routing-time screening: a group that does not declare the model would
+    /// be rejected by the selector, so it must not be listed as serving it
+    /// (nor marked as the model's default) here either.
     pub fn group_supports_model<C>(
         &self,
         catalog: &C,
@@ -169,6 +189,13 @@ impl ModelGroupRoutingIndex {
         }
         if group_model_access_forbids(self.model_access.get(&group.group.id), model) {
             return false;
+        }
+        if let Some(scope) = self.support_scopes.get(&group.group.id) {
+            if !scope.allows(&model.vendor_code, &model.model)
+                && !scope.allows(&model.vendor_code, &model.catalog_key)
+            {
+                return false;
+            }
         }
         let Some(indices) = self.callable_accounts.get(&group.group.id) else {
             return false;
@@ -364,7 +391,7 @@ where
                         entitlement
                             .route_kind
                             .as_deref()
-                            .map_or(true, |kind| kind.eq_ignore_ascii_case("model"))
+                            .is_none_or( |kind| kind.eq_ignore_ascii_case("model"))
                             && model_keys.iter().any(|key| {
                                 entitlement
                                     .catalog_key
@@ -443,7 +470,7 @@ where
     if !bare_model.is_empty() {
         let mut matches = Vec::new();
         catalog.visit_models(None, &mut |model| {
-            let vendor_matches = vendor_hint.map_or(true, |vendor| {
+            let vendor_matches = vendor_hint.is_none_or( |vendor| {
                 model.vendor_code.eq_ignore_ascii_case(vendor)
             });
             if vendor_matches
@@ -744,6 +771,51 @@ where
     groups
 }
 
+/// Resolves the catalog model a request actually routes to, applying model
+/// mappings first (global, then vendor-scoped — the same precedence the
+/// open-api runtime uses in `openai_runtime.rs`).
+///
+/// Session group selection and model lookup previously resolved the wire
+/// name directly against the catalog, so an alias that exists only as a
+/// mapping (or an ambiguous bare name a mapping disambiguates) selected the
+/// group for the *unmapped* identity — and since a session has exactly one
+/// selected group, the mapped model could then be forbidden with no other
+/// candidate group to fall through to. Returns `None` when neither mapping
+/// nor name resolution identifies a catalog model; callers keep their
+/// existing fallback behaviour in that case.
+pub fn resolve_effective_catalog_model<C>(catalog: &C, requested: &str) -> Option<AiModel>
+where
+    C: UpstreamAccountRouteCatalog + ?Sized,
+{
+    let normalized = crate::domain::normalize_wire_model_id(requested);
+    if normalized.trim().is_empty() {
+        return None;
+    }
+    let global = catalog.resolve_model_mapping(
+        &normalized,
+        &crate::domain::ResolveModelMappingContext::new(),
+    );
+    let global_effective = global
+        .as_ref()
+        .map(|mapping| mapping.effective_catalog_key())
+        .unwrap_or(normalized.as_str());
+    let global_model = resolve_catalog_model(catalog, global_effective)?;
+    let vendor_mapping = catalog.resolve_model_mapping(
+        &normalized,
+        &crate::domain::ResolveModelMappingContext::new()
+            .with_vendor_code(global_model.vendor_code.as_str()),
+    );
+    let effective = vendor_mapping
+        .as_ref()
+        .or(global.as_ref())
+        .map(|mapping| mapping.effective_catalog_key())
+        .unwrap_or(global_effective);
+    if effective == global_model.catalog_key || effective == global_model.model {
+        return Some(global_model);
+    }
+    resolve_catalog_model(catalog, effective).or(Some(global_model))
+}
+
 /// Ids of the groups that can serve `model` inside `(tenant, organization)`.
 ///
 /// This is the per-request variant of [`ModelGroupRoutingIndex::groups_for_model`]:
@@ -761,6 +833,28 @@ where
 {
     let routes = catalog.list_upstream_account_routes();
     let modalities = model_modalities(model);
+    // 可调用路由按分组各算一次即可：此前在每个分组的过滤里对全量路由
+    // 重新过滤并收集，整体复杂度是 O(分组数 × 路由数 × 可调用判定)，且
+    // `account_route_is_callable_for_group_with_mock` 还要逐路由查分组绑定。
+    // 分组先行收集后按组分桶，判定只跑一遍。
+    let mut callable_by_group: std::collections::HashMap<i64, Vec<&crate::domain::UpstreamAccountRoute>> =
+        std::collections::HashMap::new();
+    for route in &routes {
+        // 可调用性与分组无关（绑定关系在分桶时满足），每条路由只判一次。
+        if !route_is_callable_with_mock(
+            route,
+            catalog.account_mock_enabled(route.account_id),
+        ) {
+            continue;
+        }
+        for group_id in route
+            .account_group_bindings
+            .iter()
+            .map(|binding| binding.account_group_id)
+        {
+            callable_by_group.entry(group_id).or_default().push(route);
+        }
+    }
     catalog
         .list_session_account_groups()
         .into_iter()
@@ -783,17 +877,9 @@ where
             )
         })
         .filter(|group| {
-            let callable = routes
-                .iter()
-                .filter(|route| {
-                    account_route_is_callable_for_group_with_mock(
-                        route,
-                        group.group.id,
-                        catalog.account_mock_enabled(route.account_id),
-                    )
-                })
-                .collect::<Vec<_>>();
-            model_reachable_via_routes(catalog, model, &callable)
+            let empty: Vec<&crate::domain::UpstreamAccountRoute> = Vec::new();
+            let callable = callable_by_group.get(&group.group.id).unwrap_or(&empty);
+            model_reachable_via_routes(catalog, model, callable)
         })
         .map(|group| group.group.id)
         .collect()
@@ -986,6 +1072,34 @@ mod tests {
                 .iter()
                 .map(|group| group.group_id)
                 .collect::<Vec<_>>()
+        );
+    }
+
+    #[test]
+    fn declared_support_scope_excludes_groups_from_model_membership() {
+        // 回归：展示面曾只看可达性与黑白名单、列出声明不支持该模型的组，
+        // 用户在选择器里选中后实际路由被选路筛选拒绝。
+        let (mut catalog, model) = catalog();
+        catalog.set_account_group_support_scope(
+            20,
+            AccountGroupSupportScope::new(
+                &[],
+                vec![SupportedModelEntry::new("anthropic", Vec::new())],
+            ),
+        );
+        catalog.set_account_group_support_scope(
+            10,
+            AccountGroupSupportScope::new(&["openai"], Vec::new()),
+        );
+        let index = ModelGroupRoutingIndex::build(&catalog);
+        let groups = index.groups_for_model(&catalog, &model, TENANT_ID, 0, None, None);
+        assert_eq!(
+            vec![10],
+            groups
+                .iter()
+                .map(|group| group.group_id)
+                .collect::<Vec<_>>(),
+            "group 20 declares a different vendor; group 10 declares the whole vendor"
         );
     }
 

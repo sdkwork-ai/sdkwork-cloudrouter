@@ -110,10 +110,9 @@ pub(crate) use response_normalization::{
 };
 pub use route_planning::RoutePlanningInterceptor;
 pub use routing::{
-    mock_dispatch_allowed, mock_dispatch_allowed_for_environment, mock_enabled_for_dispatch,
-    InvocationRouteAttempt, InvocationRouteCandidate, InvocationRouteCandidateKind,
-    InvocationRoutePlan, InvocationRouting, StickyMode, StickyRouteConstraint, StickyRouting,
-    StickyScope,
+    mock_enabled_for_dispatch, InvocationRouteAttempt, InvocationRouteCandidate,
+    InvocationRouteCandidateKind, InvocationRoutePlan, InvocationRouting, StickyMode,
+    StickyRouteConstraint, StickyRouting, StickyScope,
 };
 pub use routing_filter::{routing_filter_context, FilterRejectionKind, RoutingFilterChain};
 pub use routing_pipeline::{RouteKind, RoutingPipeline};

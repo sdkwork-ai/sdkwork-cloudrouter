@@ -42,10 +42,6 @@ const PRICING_MIGRATIONS: [&str; 2] = [
         "../../../database/modules/pricing/migrations/postgres/0015_pricing_rate_composite_reference_restore.up.sql"
     ),
 ];
-const CLOUDROUTER_BILLING_BASELINE: &str = include_str!(
-    "../../../database/modules/cloudrouter-billing/ddl/baseline/postgres/0001_cloudrouter_billing_baseline.sql"
-);
-
 #[tokio::test]
 async fn baselines_build_on_a_fresh_schema() {
     // Every generated baseline must be valid against an empty database. Two of
@@ -696,13 +692,6 @@ fn normalize_decimal(value: &str) -> String {
         integer,
         fraction
     )
-}
-
-fn split_statements(baseline: &str) -> Vec<String> {
-    split_statements_ordered(baseline)
-        .into_iter()
-        .map(|(statement, _line)| statement)
-        .collect()
 }
 
 /// Splits a schema script into statements, pairing each with the 1-based line

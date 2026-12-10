@@ -805,7 +805,6 @@ async fn openai_more_endpoints_claims_every_published_recharge_operation() {
 #[tokio::test]
 async fn every_published_vendor_namespace_is_mounted_for_passthrough() {
     use sdkwork_cloudrouter_edge_runtime::gateway_passthrough_router;
-    use serde_json::Value;
 
     // Namespaces, not paths: each entry is one operation the contract publishes
     // for that namespace, with concrete values substituted for its path

@@ -297,7 +297,7 @@ fn parse_list_page_window(request: DataCenterListQuery) -> Result<ListWindow, St
         }
     }
     let pagination = parse_offset_list_query(request.page, request.page_size)?;
-    let page_size = pagination.page_size.min(MAX_LIST_PAGE_SIZE).max(1);
+    let page_size = pagination.page_size.clamp(1, MAX_LIST_PAGE_SIZE);
     let offset = pagination
         .page_no
         .saturating_sub(1)

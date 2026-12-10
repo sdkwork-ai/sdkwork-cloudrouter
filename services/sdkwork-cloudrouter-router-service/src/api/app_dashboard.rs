@@ -7,7 +7,7 @@ use crate::api::response::{
 };
 use crate::ports::{
     DashboardOverviewQuery, DashboardOverviewReadFuture, DashboardOverviewReadStore,
-    DashboardOverviewSnapshot, DashboardOverviewSubject,
+    DashboardOverviewSubject,
 };
 use axum::extract::{Extension, Query, State};
 use axum::response::{IntoResponse, Response};

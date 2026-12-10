@@ -1446,9 +1446,11 @@ mod tests {
 
     #[tokio::test]
     async fn a_contended_same_key_request_waits_and_replays_instead_of_failing() {
-        let mut config = IdempotencyConfig::default();
-        config.wait_retry_delay = Duration::from_millis(5);
-        config.wait_timeout = Duration::from_secs(2);
+        let config = IdempotencyConfig {
+            wait_retry_delay: Duration::from_millis(5),
+            wait_timeout: Duration::from_secs(2),
+            ..IdempotencyConfig::default()
+        };
         let interceptor = IdempotencyInterceptor::new(config);
         let mut first = invocation(
             "req-wait-first",
@@ -1500,9 +1502,11 @@ mod tests {
 
     #[tokio::test]
     async fn a_waiter_that_outlives_the_wait_window_gets_a_conflict() {
-        let mut config = IdempotencyConfig::default();
-        config.wait_retry_delay = Duration::from_millis(5);
-        config.wait_timeout = Duration::from_millis(40);
+        let config = IdempotencyConfig {
+            wait_retry_delay: Duration::from_millis(5),
+            wait_timeout: Duration::from_millis(40),
+            ..IdempotencyConfig::default()
+        };
         let interceptor = IdempotencyInterceptor::new(config);
         let mut first = invocation(
             "req-stuck-first",

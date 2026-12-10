@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::sync::OnceLock;
 
-use axum::http::{HeaderMap, StatusCode, Uri};
+use axum::http::StatusCode;
 use serde_json::Value;
 
 use crate::api::openai_invocation::{
@@ -17,9 +17,9 @@ use crate::domain::{
     DomainResult, ResourceDefinition,
 };
 use crate::ports::{
-    now_epoch_millis, GatewayRequestTraceCommand, GatewaySeatAttributionStatus,
-    GatewayUsageAttribution, GatewayUsageAttributionStatus, GatewayUsageQuantity,
-    GatewayUsageRecordCommand, GatewayUsageRecorder, PricingCatalog, PricingDefaultRegionProvider,
+    now_epoch_millis, GatewayRequestTraceCommand, GatewayUsageAttribution,
+    GatewayUsageAttributionStatus, GatewayUsageQuantity, GatewayUsageRecordCommand,
+    GatewayUsageRecorder, PricingCatalog, PricingDefaultRegionProvider,
 };
 
 const MODALITY_TEXT: i64 = 1;
@@ -1191,7 +1191,8 @@ fn endpoint_label(endpoint: OpenAiInvocationEndpoint) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ports::{BillingSubjectSource, ResolvedBillingSubject};
+    use axum::http::{HeaderMap, Uri};
+    use crate::ports::{BillingSubjectSource, GatewaySeatAttributionStatus, ResolvedBillingSubject};
     use crate::infrastructure::InMemoryPricingCatalog;
 
     fn context(tenant_id: i64, organization_id: i64) -> AuthenticatedApiKeyContext {

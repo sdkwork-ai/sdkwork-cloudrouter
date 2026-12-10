@@ -104,7 +104,7 @@ impl Default for StoredAuthWechatSettings {
     }
 }
 
-#[derive(Debug, Clone, Deserialize, Serialize)]
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[serde(default)]
 pub(crate) struct StoredAuthWechatOfficialAccount {
@@ -113,18 +113,6 @@ pub(crate) struct StoredAuthWechatOfficialAccount {
     pub app_id: String,
     pub original_id: String,
     pub scene: String,
-}
-
-impl Default for StoredAuthWechatOfficialAccount {
-    fn default() -> Self {
-        Self {
-            account_id: String::new(),
-            display_name: String::new(),
-            app_id: String::new(),
-            original_id: String::new(),
-            scene: String::new(),
-        }
-    }
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]

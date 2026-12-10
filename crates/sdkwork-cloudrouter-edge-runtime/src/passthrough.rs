@@ -20,7 +20,7 @@ use crate::request_identity::generate_server_request_id;
 use axum::body::Body;
 use axum::extract::Request;
 use axum::extract::State;
-use axum::http::header::{HeaderName, HeaderValue, USER_AGENT};
+use axum::http::header::{HeaderValue, USER_AGENT};
 use axum::http::HeaderMap;
 use axum::http::{StatusCode, Uri};
 use axum::middleware::{self, Next};

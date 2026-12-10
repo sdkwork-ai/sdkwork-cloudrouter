@@ -650,8 +650,9 @@ async fn synthetic_local_response_never_reserves_or_settles() {
         !invocation.charging.settled,
         "a replay must not book a second settlement"
     );
+}
 
-    /// 准入被账户侧拒绝时，请求以 402 的欠费类错误失败，且不产生任何冻结。
+/// 准入被账户侧拒绝时，请求以 402 的欠费类错误失败，且不产生任何冻结。
     #[tokio::test]
     async fn an_admission_rejection_reaches_the_client_as_insufficient_balance() {
         let mut invocation = invocation_with_quote(
@@ -752,4 +753,3 @@ async fn synthetic_local_response_never_reserves_or_settles() {
         let reserved = reserved_amount_with(store, &mut invocation).await;
         assert_micro("8192", &reserved);
     }
-}

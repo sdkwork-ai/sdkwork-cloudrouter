@@ -63,7 +63,7 @@ impl ProviderRequestBuilder {
             account.provider_model.as_deref(),
             supplier_type,
             (!relay_supplier)
-                .then(|| invocation.resource.requested_model_catalog_key.as_deref())
+                .then_some(invocation.resource.requested_model_catalog_key.as_deref())
                 .flatten(),
             invocation.resource.requested_model.as_deref(),
         );

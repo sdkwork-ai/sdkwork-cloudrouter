@@ -5,6 +5,21 @@ use std::time::Duration;
 use prometheus::{IntCounterVec, IntGauge};
 use sdkwork_cloudrouter_security::redact_error_message;
 
+/// Error returned when neither the primary write nor the durable retry path
+/// accepted an accounting record.
+///
+/// Returning `Ok(())` here told the caller the fact was durable: the
+/// usage-recording interceptor only counts `Err` outcomes, and billing
+/// settlement keeps a reservation only while that count is non-zero. Swallowing
+/// the failure therefore captured the precharge and flipped the usage row to
+/// settled while no usage fact existed anywhere — a charged call with no
+/// business record to reconcile against.
+fn unrecorded_accounting_error(record_type: &'static str) -> DomainError {
+    DomainError::new(format!(
+        "gateway accounting record ({record_type}) was neither written nor accepted by the durable retry queue"
+    ))
+}
+
 #[cfg(test)]
 use crate::domain::BillingOwnerKind;
 
@@ -1529,19 +1544,4 @@ mod tests {
         assert_eq!(first.event_id, deliveries[0].envelope.event_id);
         assert_eq!(first_context, deliveries[0].envelope.context);
     }
-}
-
-/// Error returned when neither the primary write nor the durable retry path
-/// accepted an accounting record.
-///
-/// Returning `Ok(())` here told the caller the fact was durable: the
-/// usage-recording interceptor only counts `Err` outcomes, and billing
-/// settlement keeps a reservation only while that count is non-zero. Swallowing
-/// the failure therefore captured the precharge and flipped the usage row to
-/// settled while no usage fact existed anywhere — a charged call with no
-/// business record to reconcile against.
-fn unrecorded_accounting_error(record_type: &'static str) -> DomainError {
-    DomainError::new(format!(
-        "gateway accounting record ({record_type}) was neither written nor accepted by the durable retry queue"
-    ))
 }

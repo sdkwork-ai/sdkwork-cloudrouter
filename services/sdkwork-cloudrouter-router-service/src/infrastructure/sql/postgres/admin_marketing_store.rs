@@ -1499,12 +1499,6 @@ fn payment_status_label(value: &str) -> DomainResult<&'static str> {
     }
 }
 
-fn canonical_money_string(value: &str, field_name: &str) -> DomainResult<String> {
-    let cents = money_cents(value)
-        .map_err(|_| DomainError::new(format!("invalid {field_name}: {value}")))?;
-    Ok(format!("{}.{:02}", cents / 100, cents.rem_euclid(100)))
-}
-
 fn exchange_rule_id(command: &UpdateAdminExchangeRuleCommand) -> String {
     format!(
         "exchange-rule-{}-{}-{}-{}",
@@ -1533,42 +1527,6 @@ fn display_asset_type(value: &str) -> DomainResult<String> {
             "unsupported exchange rule asset type: {value}"
         ))),
     }
-}
-
-fn money_cents(amount: &str) -> DomainResult<i64> {
-    let amount = amount.trim().trim_start_matches('$').replace(',', "");
-    if amount.is_empty() || amount.starts_with('-') {
-        return Err(DomainError::new("invalid money amount"));
-    }
-    let mut parts = amount.split('.');
-    let whole = parts
-        .next()
-        .unwrap_or_default()
-        .parse::<i64>()
-        .map_err(|_| DomainError::new("invalid money amount"))?;
-    let fraction = parts.next().unwrap_or_default();
-    if parts.next().is_some() || fraction.len() > 2 {
-        return Err(DomainError::new("invalid money amount"));
-    }
-    let mut padded = fraction.to_owned();
-    while padded.len() < 2 {
-        padded.push('0');
-    }
-    let cents = if padded.is_empty() {
-        0
-    } else {
-        padded
-            .parse::<i64>()
-            .map_err(|_| DomainError::new("invalid money amount"))?
-    };
-    let total = whole
-        .checked_mul(100)
-        .and_then(|value| value.checked_add(cents))
-        .ok_or_else(|| DomainError::new("invalid money amount"))?;
-    if total <= 0 {
-        return Err(DomainError::new("invalid money amount"));
-    }
-    Ok(total)
 }
 
 fn recharge_package_id(tenant_id: i64, organization_id: i64, sequence: i64) -> String {

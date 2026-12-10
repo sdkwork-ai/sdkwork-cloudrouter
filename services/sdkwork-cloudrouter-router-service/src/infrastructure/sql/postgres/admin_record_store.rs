@@ -693,7 +693,7 @@ impl AdminRecordStore for PostgresAdminRecordStore {
                 .fetch_one(&self.pool)
                 .await
                 .map_err(sql_error)?;
-            Ok(row_to_summary(&row, seat_id, enterprise_order_id)?)
+            row_to_summary(&row, seat_id, enterprise_order_id)
         })
     }
 }

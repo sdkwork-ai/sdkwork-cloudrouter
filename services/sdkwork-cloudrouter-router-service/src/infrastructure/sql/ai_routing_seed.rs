@@ -272,6 +272,9 @@ struct ResourceGroupBundle {
 #[serde(rename_all = "camelCase")]
 struct ResourceGroupSeed {
     group_code: String,
+    /// Seed-file fidelity only: grouping keys off `group_code`; the display
+    /// name is not consumed by the seed applier.
+    #[allow(dead_code)]
     group_name: String,
     group_type: String,
     selection_mode: String,
@@ -322,6 +325,8 @@ struct DefaultAdminUpstreamAccountSeed {
 #[derive(Debug, Clone)]
 struct DefaultAdminUpstreamAccountGroupSeed {
     group_code: String,
+    /// Display name asserted by seed tests; inserts use the i18n JSON.
+    #[allow(dead_code)]
     group_name: String,
     group_name_i18n: String,
     group_type: &'static str,
@@ -6600,7 +6605,7 @@ mod tests {
             let mut guard_condition: Option<&str> = None;
             for (offset, _) in source.match_indices(needle) {
                 let body = &source[offset..];
-                let Some(body) = body.strip_prefix(&needle) else {
+                let Some(body) = body.strip_prefix(needle) else {
                     continue;
                 };
                 let condition = body

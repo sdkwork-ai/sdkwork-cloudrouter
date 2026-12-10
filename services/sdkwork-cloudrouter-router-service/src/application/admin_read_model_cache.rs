@@ -226,7 +226,7 @@ struct CacheEntry<V> {
 enum CacheLookup<V> {
     Fresh(Arc<V>),
     Stale(Arc<V>),
-    Expired(Arc<V>),
+    Expired,
 }
 
 type CacheLoader<K, V> =
@@ -284,7 +284,7 @@ where
                 self.refresh_in_background(&key);
                 Ok((*value).clone())
             }
-            Some(CacheLookup::Expired(_)) => {
+            Some(CacheLookup::Expired) => {
                 // Past the stale window the snapshot is no longer a valid
                 // answer; drop it and pay for a real load so an outage never
                 // masquerades as fresh data indefinitely.
@@ -308,7 +308,7 @@ where
         } else if age < self.config.stale_window() {
             Some(CacheLookup::Stale(value))
         } else {
-            Some(CacheLookup::Expired(value))
+            Some(CacheLookup::Expired)
         }
     }
 
@@ -509,7 +509,7 @@ where
         }
         // Refresh the most recently requested scopes first, and cap the work of
         // one tick so a large hot set cannot amplify origin load without bound.
-        due.sort_unstable_by(|left, right| right.0.cmp(&left.0));
+        due.sort_unstable_by_key(|entry| std::cmp::Reverse(entry.0));
         due.truncate(self.config.max_hot_refreshes);
         for (_, key) in due {
             self.refresh_in_background(&key);

@@ -49,8 +49,7 @@ impl UpstreamHealthRecorder for PostgresUpstreamHealthRecorder {
 }
 
 fn threshold_i64(outcome: &UpstreamHealthOutcome) -> DomainResult<i64> {
-    i64::try_from(outcome.failure_threshold.max(1))
-        .map_err(|_| DomainError::new("invalid upstream circuit failure threshold"))
+    Ok(i64::from(outcome.failure_threshold.max(1)))
 }
 
 async fn record_account_fault(

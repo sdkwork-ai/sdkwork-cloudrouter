@@ -142,9 +142,7 @@ pub fn major_decimal_to_minor(amount: &str, currency: &str) -> Result<i64, Payme
 
     let whole: i128 = whole.parse().map_err(|_| PaymentMoneyError::Overflow)?;
     let divisor = 10_i128.pow(exponent);
-    let fraction: i128 = if exponent == 0 {
-        0
-    } else if fraction.is_empty() {
+    let fraction: i128 = if exponent == 0 || fraction.is_empty() {
         0
     } else {
         // Exact left padding: "9.9" CNY is 9.90 -> 990 minor units.

@@ -5,7 +5,7 @@ use crate::domain::DomainError;
 use crate::api::response::{problem_from_wire_code, success_envelope};
 use crate::ports::{
     SettlementsDashboardQuery, SettlementsDashboardReadFuture, SettlementsDashboardReadStore,
-    SettlementsDashboardSnapshot, SettlementsDashboardSubject,
+    SettlementsDashboardSubject,
 };
 use axum::extract::{Query, State};
 use axum::response::{IntoResponse, Response};

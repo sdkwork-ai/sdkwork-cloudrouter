@@ -39,7 +39,6 @@ struct BalanceSubject {
     tenant_id: i64,
     organization_id: i64,
     user_id: i64,
-    api_key_id: Option<i64>,
 }
 
 /// Token bank balance snapshot for the authenticated relay key owner.
@@ -289,7 +288,6 @@ where
                 tenant_id: identity.tenant_id,
                 organization_id: identity.organization_id,
                 user_id: identity.user_id,
-                api_key_id: None,
             })
         }
     }
@@ -310,7 +308,6 @@ where
             tenant_id: context.tenant_id,
             organization_id: context.organization_id,
             user_id: context.user_id,
-            api_key_id: Some(context.api_key_id),
         })
         .map_err(|_| {
             Box::new(openai_error(

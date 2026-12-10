@@ -1029,13 +1029,13 @@ async fn update_collection(
     let tags = command
         .tags
         .as_ref()
-        .map(|tags| serde_json::to_string(tags))
+        .map(serde_json::to_string)
         .transpose()
         .map_err(|error| DomainError::new(format!("collection tags are invalid: {error}")))?;
     let screenshot_refs = command
         .screenshot_refs
         .as_ref()
-        .map(|values| serde_json::to_string(values))
+        .map(serde_json::to_string)
         .transpose()
         .map_err(|error| DomainError::new(format!("collection screenshots are invalid: {error}")))?;
     let (update_category, category_value) = match category_id {
@@ -1571,16 +1571,15 @@ fn validate_items_for_kind(
     collection_kind: &str,
     items: &[AdminCollectionItemInput],
 ) -> DomainResult<()> {
-    if collection_kind != "mixed" {
-        if items
+    if collection_kind != "mixed"
+        && items
             .iter()
             .any(|item| item.capability_type != collection_kind)
-        {
-            return Err(DomainError::bad_request(format!(
-                "a {} collection can only contain {} capabilities",
-                collection_kind, collection_kind
-            )));
-        }
+    {
+        return Err(DomainError::bad_request(format!(
+            "a {} collection can only contain {} capabilities",
+            collection_kind, collection_kind
+        )));
     }
     Ok(())
 }

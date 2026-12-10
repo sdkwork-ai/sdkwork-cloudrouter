@@ -97,7 +97,7 @@ fn admin_record_summary_separates_cost_currencies_without_duplicating_tokens() {
     );
     // The final projection shifts as the summary grows, so the cost CTE is
     // bounded by the CTE that follows it rather than by a projection fragment.
-    let costs = function_block(&summary, ", usage_by_request AS (", "cost_totals");
+    let costs = function_block(summary, ", usage_by_request AS (", "cost_totals");
     assert!(costs.contains("b.currency,"));
     assert!(!costs.contains("MAX(b.currency)"));
     assert!(costs.contains(
@@ -791,7 +791,7 @@ fn usage_fact_column_list() -> Vec<String> {
         "const UPSERT_USAGE_FACT: &str = r#\"",
         "\"#;",
     );
-    let insert = function_block(&sql, "INSERT INTO ai_metering_usage", "VALUES");
+    let insert = function_block(sql, "INSERT INTO ai_metering_usage", "VALUES");
     let columns = insert
         .trim_end()
         .trim_end_matches(')')
@@ -814,7 +814,7 @@ fn gateway_usage_fact_values_cover_every_declared_column() {
         "\"#;",
     );
     let columns = usage_fact_column_list();
-    let expressions = values_expressions(&sql);
+    let expressions = values_expressions(sql);
     assert_eq!(
         columns.len(),
         expressions.len(),
@@ -840,7 +840,7 @@ fn gateway_usage_fact_casts_every_numeric_target_exactly_once() {
         "\"#;",
     );
     let columns = usage_fact_column_list();
-    let expressions = values_expressions(&sql);
+    let expressions = values_expressions(sql);
     let numeric_columns = numeric_columns_of_ai_metering_usage();
     assert!(
         numeric_columns.contains(&"billable_quantity".to_owned()),
@@ -909,7 +909,7 @@ fn gateway_usage_fact_casts_every_jsonb_target() {
         "\"#;",
     );
     let columns = usage_fact_column_list();
-    let expressions = values_expressions(&sql);
+    let expressions = values_expressions(sql);
     let jsonb_columns = columns_of_ai_metering_usage("JSONB");
     assert!(
         jsonb_columns
@@ -943,7 +943,7 @@ fn gateway_usage_fact_placeholders_are_sequential_without_gaps_or_duplicates() {
         "const UPSERT_USAGE_FACT: &str = r#\"",
         "\"#;",
     );
-    let values = function_block(&sql, "VALUES", "ON CONFLICT");
+    let values = function_block(sql, "VALUES", "ON CONFLICT");
 
     let mut seen = Vec::new();
     let mut remaining = values;

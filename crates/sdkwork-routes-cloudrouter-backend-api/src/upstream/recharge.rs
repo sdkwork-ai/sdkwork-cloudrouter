@@ -21,7 +21,7 @@ use sdkwork_cloudrouter_router_service::api::admin_sql_subject::RequiredAdminSql
 use sdkwork_cloudrouter_router_service::ports::AdminUpstreamSupplierItem;
 use sdkwork_cloudrouter_upstream_recharge::{
     normalize_origin, RechargeBalance, RechargeClientError, RechargeConnection, RechargeOptions,
-    RechargeOrder, RechargeOrderRequest, UpstreamRechargeClient,
+    RechargeOrder, RechargeOrderRequest,
 };
 use sdkwork_utils_rust::SdkWorkResultCode;
 use serde::{Deserialize, Serialize};

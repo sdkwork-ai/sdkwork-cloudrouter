@@ -453,28 +453,28 @@ impl AdminCollectionStore for RejectingCollectionStore {
         &'a self,
         _query: ListAdminCollectionCategoriesQuery,
     ) -> AdminCollectionFuture<'a, AdminCollectionCategoryListPage> {
-        unimplemented!("not used by the rejection test")
+        panic!("not used by the rejection test")
     }
 
     fn initialize_categories<'a>(
         &'a self,
         _subject: AdminCollectionSubject,
     ) -> AdminCollectionFuture<'a, AdminCollectionCategoryListPage> {
-        unimplemented!("not used by the rejection test")
+        panic!("not used by the rejection test")
     }
 
     fn create_category<'a>(
         &'a self,
         _command: CreateAdminCollectionCategoryCommand,
     ) -> AdminCollectionFuture<'a, AdminCollectionCategoryItem> {
-        unimplemented!("not used by the rejection test")
+        panic!("not used by the rejection test")
     }
 
     fn update_category<'a>(
         &'a self,
         _command: UpdateAdminCollectionCategoryCommand,
     ) -> AdminCollectionFuture<'a, AdminCollectionCategoryItem> {
-        unimplemented!("not used by the rejection test")
+        panic!("not used by the rejection test")
     }
 
     fn delete_category<'a>(
@@ -492,7 +492,7 @@ impl AdminCollectionStore for RejectingCollectionStore {
         &'a self,
         _query: ListAdminCollectionsQuery,
     ) -> AdminCollectionFuture<'a, AdminCollectionListPage> {
-        unimplemented!("not used by the rejection test")
+        panic!("not used by the rejection test")
     }
 
     fn get_collection<'a>(
@@ -500,35 +500,35 @@ impl AdminCollectionStore for RejectingCollectionStore {
         _subject: AdminCollectionSubject,
         _collection_id: String,
     ) -> AdminCollectionFuture<'a, AdminCollectionRecord> {
-        unimplemented!("not used by the rejection test")
+        panic!("not used by the rejection test")
     }
 
     fn create_collection<'a>(
         &'a self,
         _command: CreateAdminCollectionCommand,
     ) -> AdminCollectionFuture<'a, AdminCollectionRecord> {
-        unimplemented!("not used by the rejection test")
+        panic!("not used by the rejection test")
     }
 
     fn update_collection<'a>(
         &'a self,
         _command: UpdateAdminCollectionCommand,
     ) -> AdminCollectionFuture<'a, AdminCollectionRecord> {
-        unimplemented!("not used by the rejection test")
+        panic!("not used by the rejection test")
     }
 
     fn delete_collection<'a>(
         &'a self,
         _command: DeleteAdminCollectionCommand,
     ) -> AdminCollectionFuture<'a, AdminCollectionDeleteOutcome> {
-        unimplemented!("not used by the rejection test")
+        panic!("not used by the rejection test")
     }
 
     fn replace_collection_items<'a>(
         &'a self,
         _command: ReplaceAdminCollectionItemsCommand,
     ) -> AdminCollectionFuture<'a, AdminCollectionRecord> {
-        unimplemented!("not used by the rejection test")
+        panic!("not used by the rejection test")
     }
 
     fn update_collection_status<'a>(
@@ -546,7 +546,7 @@ impl AdminCollectionStore for RejectingCollectionStore {
         &'a self,
         _query: ListAdminCollectionReleasesQuery,
     ) -> AdminCollectionFuture<'a, AdminCollectionReleaseListPage> {
-        unimplemented!("not used by the rejection test")
+        panic!("not used by the rejection test")
     }
 }
 

@@ -389,6 +389,14 @@ impl PostgresPricingCatalogLoader {
                 SELECT 'group-resource-price:' || COALESCE(MAX(updated_at)::text, '')
                 FROM cloudrouter_group_resource_price
                 WHERE deleted_at IS NULL
+                UNION ALL
+                SELECT 'model-video-profile:' || COALESCE(MAX(updated_at)::text, '')
+                FROM ai_model_video_profile
+                WHERE deleted_at IS NULL
+                UNION ALL
+                SELECT 'model-api-endpoint:' || COALESCE(MAX(updated_at)::text, '')
+                FROM ai_model_api_endpoint
+                WHERE deleted_at IS NULL
             ) fingerprint_parts
             "#,
         )

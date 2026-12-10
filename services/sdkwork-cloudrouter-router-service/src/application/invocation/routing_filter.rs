@@ -685,7 +685,7 @@ mod tests {
             }],
             whitelist: Vec::new(),
         });
-        let mut blocked = candidate(1, None, InvocationRouteCandidateKind::Model);
+        let blocked = candidate(1, None, InvocationRouteCandidateKind::Model);
         let mut allowed = candidate(2, None, InvocationRouteCandidateKind::Model);
         allowed.supplier_code = "anthropic".to_owned();
         let chain = RoutingFilterChain::new();

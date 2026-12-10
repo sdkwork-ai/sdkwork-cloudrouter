@@ -150,6 +150,10 @@ pub fn preserve_adapter_response_headers(
     preserve_safe_upstream_response_headers(&source)
 }
 
+pub fn redact_http_header(name: &str, value: impl AsRef<str>) -> String {
+    sdkwork_cloudrouter_security::redact_header_value(name, value)
+}
+
 #[cfg(test)]
 mod tests {
     use axum::http::{header, HeaderMap, HeaderValue};
@@ -247,8 +251,4 @@ mod tests {
 
         assert_eq!(vec!["request-1", "request-2"], request_ids);
     }
-}
-
-pub fn redact_http_header(name: &str, value: impl AsRef<str>) -> String {
-    sdkwork_cloudrouter_security::redact_header_value(name, value)
 }

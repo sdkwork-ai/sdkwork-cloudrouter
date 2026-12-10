@@ -198,7 +198,7 @@ pub fn select_session_account_group_with_user_routing_and_support(
     supported_group_ids: Option<&[i64]>,
 ) -> Option<SessionAccountGroupRoutingSelection> {
     let supported = |group: &UpstreamAccountGroup| {
-        supported_group_ids.map_or(true, |ids| ids.contains(&group.id))
+        supported_group_ids.is_none_or( |ids| ids.contains(&group.id))
     };
     let in_scope = in_scope_groups(groups, tenant_id, organization_id)
         .into_iter()
@@ -324,7 +324,7 @@ fn group_serves_modality(
     group: &SessionAccountGroup,
     modality: Option<SessionAccountGroupModality>,
 ) -> bool {
-    modality.map_or(true, |modality| {
+    modality.is_none_or( |modality| {
         group.modality_scope.serves(modality) || group.modality_scope.is_mixed()
     })
 }
@@ -446,18 +446,16 @@ fn model_basename(value: &str) -> &str {
 }
 
 fn rule_specificity(rule: &UserAccountGroupRoute, requested_vendor_codes: &[String]) -> (u8, i64) {
-    let vendor_specific = rule
-        .vendor_code
-        .trim()
-        .is_empty()
-        .then_some(1u8)
-        .unwrap_or_else(|| {
-            requested_vendor_codes
-                .iter()
-                .any(|vendor| vendor.trim().eq_ignore_ascii_case(rule.vendor_code.trim()))
-                .then_some(0)
-                .unwrap_or(1)
-        });
+    let vendor_specific = if rule.vendor_code.trim().is_empty() {
+        1u8
+    } else if requested_vendor_codes
+        .iter()
+        .any(|vendor| vendor.trim().eq_ignore_ascii_case(rule.vendor_code.trim()))
+    {
+        0
+    } else {
+        1
+    };
     (vendor_specific, rule.account_group_id)
 }
 

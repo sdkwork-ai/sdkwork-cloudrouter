@@ -1081,7 +1081,7 @@ fn rate_id_offset(meter: &str) -> i64 {
 async fn build_router(
     context: &PostgresTestContext,
     codec: Arc<RingAeadCredentialSecretCodec>,
-    group_id: i64,
+    _group_id: i64,
 ) -> axum::Router {
     let loader =
         PostgresPricingCatalogLoader::with_credential_secret_codec(context.pool.clone(), codec);
