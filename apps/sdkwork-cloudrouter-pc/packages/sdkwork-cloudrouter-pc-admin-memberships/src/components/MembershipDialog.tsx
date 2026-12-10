@@ -12,6 +12,8 @@ interface MembershipDialogProps {
   footer?: ReactNode;
   /** 点击遮罩（弹窗外）时是否关闭；默认 true */
   closeOnClickOutside?: boolean;
+  /** Dialog width utility class; defaults to `max-w-[560px]`. */
+  widthClassName?: string;
 }
 
 export function MembershipDialog({
@@ -22,6 +24,7 @@ export function MembershipDialog({
   children,
   footer,
   closeOnClickOutside = true,
+  widthClassName = 'max-w-[560px]',
 }: MembershipDialogProps) {
   const { t } = useTranslation();
 
@@ -42,7 +45,7 @@ export function MembershipDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="membership-dialog-title"
-        className="flex max-h-full w-full max-w-[560px] flex-col overflow-hidden rounded-xl bg-white shadow-2xl dark:bg-slate-950"
+        className={`flex max-h-full w-full ${widthClassName} flex-col overflow-hidden rounded-xl bg-white shadow-2xl dark:bg-slate-950`}
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between border-b border-slate-200 px-6 py-5 dark:border-white/10">

@@ -354,6 +354,7 @@ export {
 export type {
   ApplicationAccessToken,
   ApplicationAccessTokenIssuer,
+  ApplicationCategoryReference,
   ApplicationCatalogContext,
   ApplicationCatalogLoaderResult,
   ApplicationCatalogPage,
@@ -489,7 +490,10 @@ export type {
 } from "./types/appstore-collections";
 export { AppListingsPanel } from "./components/AppListingsPanel";
 export { AppListingDetailDrawer } from "./components/AppListingDetailDrawer";
+export { AppListingStatusDialog } from "./components/AppListingStatusDialog";
+export type { AppListingStatusAction } from "./components/AppListingStatusDialog";
 export { AppListingVisibilityDrawer } from "./components/AppListingVisibilityDrawer";
+export { StoreListingIcon } from "./components/StoreListingIcon";
 export {
   createAppStoreListingService,
   getAppStoreListingService,
@@ -500,10 +504,13 @@ export {
 export type { AppStoreListingTransport } from "./services/appstore-listings";
 export type {
   AppStoreListing,
+  AppStoreListingCategory,
   AppStoreListingDetail,
   AppStoreListingPage,
   AppStoreListingQuery,
   AppStoreListingService,
+  AppStoreListingStatus,
+  AppStoreListingStatusInput,
   AppStoreListingVisibility,
   AppStoreListingVisibilityInput,
 } from "./types/appstore-listings";

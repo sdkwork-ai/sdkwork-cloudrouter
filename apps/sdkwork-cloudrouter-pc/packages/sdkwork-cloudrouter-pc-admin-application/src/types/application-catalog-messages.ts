@@ -324,6 +324,8 @@ export interface ApplicationCatalogMessages {
   columns: {
     actions: string;
     application: string;
+    /** Catalogue categories an App Store listing is filed under. */
+    categories: string;
     /**
      * Header of the column that prints a Deploy application's snowflake id
      * (`deployApplicationId`) as the decimal string the wire carried.
@@ -984,6 +986,37 @@ export interface ApplicationCatalogMessages {
     loadMore: string;
     visibilityAction: string;
     detailAction: string;
+    /** Delist the selected listing (operator soft delete). */
+    delistAction: string;
+    /** Reinstate the selected delisted listing. */
+    reinstateAction: string;
+    /** Hint shown on the header commands while no row is selected. */
+    selectOneHint: string;
+    /**
+     * Delist / reinstate command surface.
+     *
+     * Delisting is the soft delete the operator action ledger records; the
+     * reason is mandatory for it, while a reinstatement only clears the marker.
+     */
+    lifecycle: {
+      delistTitle: string;
+      delistDescription: string;
+      reinstateTitle: string;
+      reinstateDescription: string;
+      reason: string;
+      reasonPlaceholder: string;
+      reasonRequired: string;
+      confirmDelist: string;
+      confirmReinstate: string;
+      submitting: string;
+      cancel: string;
+      delistSuccess: string;
+      reinstateSuccess: string;
+      error: string;
+      forbidden: string;
+      conflict: string;
+      notFound: string;
+    };
     detail: {
       title: string;
       description: string;
@@ -996,6 +1029,7 @@ export interface ApplicationCatalogMessages {
     statuses: {
       ACTIVE: string;
       ARCHIVED: string;
+      DELISTED: string;
       DRAFT: string;
       PUBLISHED: string;
       SUSPENDED: string;
@@ -1072,6 +1106,8 @@ export interface ApplicationCatalogMessages {
   pagination: {
     /** Page ordinal with the known page count, e.g. "Page {page} / {total}". */
     pageOfTemplate: string;
+    /** Page ordinal of a cursor list whose page count is unknown, e.g. "Page {page}". */
+    pageTemplate: string;
     pageSizeLabel: string;
     previous: string;
     next: string;
@@ -1175,12 +1211,15 @@ export interface ApplicationCatalogMessages {
   statuses: {
     active: string;
     archived: string;
+    delisted: string;
     disabled: string;
     draft: string;
     enabled: string;
     installed: string;
     paused: string;
     pending_config: string;
+    published: string;
+    suspended: string;
     terminated: string;
     unknown: string;
   };

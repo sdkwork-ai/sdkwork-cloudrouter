@@ -2,9 +2,12 @@ import { getSdkworkAppstoreBackendSdkClient } from "@sdkwork/cloudroutes-pc-comm
 
 import type {
   AppStoreListing,
+  AppStoreListingCategory,
   AppStoreListingPage,
   AppStoreListingQuery,
   AppStoreListingService,
+  AppStoreListingStatus,
+  AppStoreListingStatusInput,
   AppStoreListingVisibilityInput,
 } from "../types/appstore-listings";
 
@@ -25,6 +28,13 @@ export interface AppStoreListingTransport {
           retrieve(listingId: string): Promise<unknown>;
           visibility: {
             update(listingId: string, body: Record<string, unknown>): Promise<unknown>;
+          };
+          status: {
+            update(
+              listingId: string,
+              body: Record<string, unknown>,
+              params: { idempotencyKey: string },
+            ): Promise<unknown>;
           };
         };
       };
@@ -57,6 +67,7 @@ export class AppStoreListingServiceError extends Error {
 
 const PAGE_SIZE = 50;
 const VISIBILITY_STATES = new Set(["VISIBLE", "HIDDEN", "DELISTED", "REGION_RESTRICTED"]);
+const STATUS_STATES = new Set<AppStoreListingStatus>(["ACTIVE", "SUSPENDED", "DELISTED"]);
 
 export function createAppStoreListingService(
   transport: AppStoreListingTransport,
@@ -93,6 +104,28 @@ export function createAppStoreListingService(
       );
     },
 
+    async updateStatus(listingId, input) {
+      if (!listingId.trim()) {
+        throw new AppStoreListingServiceError("validation", "listingId is required");
+      }
+      if (!STATUS_STATES.has(input.listingStatus)) {
+        throw new AppStoreListingServiceError("validation", "unsupported listing status");
+      }
+      const reason = input.reason?.trim();
+      await call("status.update", () =>
+        admin.status.update(
+          listingId,
+          {
+            // The authority declares the lifecycle enum in lower case; the admin
+            // UI keeps the upper-case vocabulary used by every listing badge.
+            listingStatus: input.listingStatus.toLowerCase(),
+            ...(reason ? { reasonDetail: reason } : {}),
+          },
+          { idempotencyKey: createIdempotencyKey() },
+        ),
+      );
+    },
+
     async getListing(listingId) {
       if (!listingId.trim()) {
         throw new AppStoreListingServiceError("validation", "listingId is required");
@@ -109,6 +142,20 @@ export function createAppStoreListingService(
       return base ? { ...base, attributes: source } : undefined;
     },
   };
+}
+
+/**
+ * Idempotency key for one lifecycle command.
+ *
+ * The status endpoint is declared idempotent, so a retried command must reuse
+ * the same key; the dialog therefore mints one per submit.
+ */
+function createIdempotencyKey(): string {
+  const cryptoApi = globalThis.crypto;
+  if (cryptoApi && typeof cryptoApi.randomUUID === "function") {
+    return cryptoApi.randomUUID();
+  }
+  return `listing-status-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 let defaultService: AppStoreListingService | null = null;
@@ -166,6 +213,12 @@ function mapListing(value: unknown): AppStoreListing | undefined {
   }
   const displayName = readString(record.displayName ?? record.display_name ?? record.name ?? record.title);
   const listingCode = readString(record.listingCode ?? record.listing_code ?? record.code);
+  const iconMediaResourceId = readString(
+    record.iconMediaResourceId ?? record.icon_media_resource_id,
+  );
+  const categories = mapCategories(
+    record.categories ?? record.categoryList ?? record.category_list,
+  );
   const publisherId = readString(record.publisherId ?? record.publisher_id);
   const publisherName = readString(
     record.publisherName ?? record.publisher_name ?? record.developerName ?? record.developer_name,
@@ -184,6 +237,8 @@ function mapListing(value: unknown): AppStoreListing | undefined {
     listingId,
     ...(listingCode ? { listingCode } : {}),
     displayName: displayName ?? listingCode ?? listingId,
+    ...(iconMediaResourceId ? { iconMediaResourceId } : {}),
+    ...(categories.length > 0 ? { categories } : {}),
     ...(publisherId ? { publisherId } : {}),
     ...(publisherName ? { publisherName } : {}),
     listingStatus: normalizeToken(listingStatus, "UNKNOWN"),
@@ -193,6 +248,40 @@ function mapListing(value: unknown): AppStoreListing | undefined {
     ...(latestReleaseVersion ? { latestReleaseVersion } : {}),
     ...(updatedAt ? { updatedAt } : {}),
   };
+}
+
+/**
+ * Project the operator inventory's category list.
+ *
+ * A category is identified by its id; the code and localized display name are
+ * presentation fields the admin backend resolves from the listing's default
+ * locale, so a row never guesses a category name from a code.
+ */
+function mapCategories(value: unknown): readonly AppStoreListingCategory[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  const categories: AppStoreListingCategory[] = [];
+  for (const candidate of value) {
+    const record = asRecord(candidate);
+    const categoryId = readString(
+      record.categoryId ?? record.category_id ?? record.id ?? record.code,
+    );
+    if (!categoryId) {
+      continue;
+    }
+    const categoryCode = readString(record.categoryCode ?? record.category_code ?? record.code);
+    const displayName = readString(record.displayName ?? record.display_name ?? record.name);
+    categories.push({
+      categoryId,
+      ...(categoryCode ? { categoryCode } : {}),
+      displayName: displayName ?? categoryCode ?? categoryId,
+      ...(record.isPrimary === true || record.is_primary === true
+        ? { isPrimary: true }
+        : {}),
+    });
+  }
+  return categories;
 }
 
 async function call<T>(operation: string, run: () => Promise<T>): Promise<T> {

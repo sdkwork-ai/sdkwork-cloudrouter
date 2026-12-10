@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pencil, Plus, Settings2, Trash2 } from 'lucide-react';
 import { BottomPagination, resolveProblemMessage } from '@sdkwork/cloudroutes-pc-commons';
 import { computeDiscountedAmount } from '@sdkwork/cloudroutes-pc-commons/runtime';
 import { formatMoney } from '@sdkwork/cloudroutes-pc-commons/sdkwork-utils';
@@ -8,8 +8,8 @@ import { MembershipAdminPageShell } from '../components/MembershipAdminPageShell
 import { MembershipDialog } from '../components/MembershipDialog';
 import { MembershipDrawer } from '../components/MembershipDrawer';
 import { MembershipEmptyState } from '../components/MembershipEmptyState';
-import { MembershipFormActions, MembershipFormError } from '../components/MembershipFormControls';
-import { MembershipProgramAdminCard } from '../components/MembershipProgramAdminCard';
+import { MembershipFormActions } from '../components/MembershipFormControls';
+import { MembershipProgramSettingsDialog } from '../components/MembershipProgramSettingsDialog';
 import {
   MembershipIconActionButton,
   MembershipTableActions,
@@ -38,16 +38,11 @@ import {
   createMembershipAdminPackageGroup,
   deleteMembershipAdminPackage,
   deleteMembershipAdminPackageGroup,
-  fetchMembershipAdminProgram,
   fetchMembershipAdminPackageGroups,
   fetchMembershipAdminPackages,
   fetchMembershipAdminPlans,
-  updateMembershipAdminProgram,
   updateMembershipAdminPackage,
   updateMembershipAdminPackageGroup,
-  type MembershipsAdminProgram,
-  type MembershipsAdminProgramAudience,
-  type MembershipsAdminProgramContact,
   type MembershipsAdminPackageGroup,
   type MembershipsAdminPackageGroupMutationInput,
   type MembershipsAdminPackageItem,
@@ -55,8 +50,6 @@ import {
   type MembershipsAdminPageInfo,
   type MembershipsAdminPlanItem,
 } from '../membershipsService';
-
-const PROGRAM_AUDIENCES: MembershipsAdminProgramAudience[] = ['angel', 'board'];
 
 export function MembershipPackagesPage() {
   const { t, i18n } = useTranslation();
@@ -83,135 +76,11 @@ export function MembershipPackagesPage() {
   const [packagePageInfo, setPackagePageInfo] = useState<MembershipsAdminPageInfo | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<MembershipCategoryFilterValue>('all');
   const [audienceFilter, setAudienceFilter] = useState<MembershipsAdminAudienceFilter>('all');
-  const [programs, setPrograms] = useState<Record<
-    MembershipsAdminProgramAudience,
-    MembershipsAdminProgram | null
-  >>({ angel: null, board: null });
-  const [programEnabled, setProgramEnabled] = useState<Record<
-    MembershipsAdminProgramAudience,
-    boolean
-  >>({ angel: true, board: true });
-  const [programCaps, setProgramCaps] = useState<Record<
-    MembershipsAdminProgramAudience,
-    Record<string, string>
-  >>({ angel: {}, board: {} });
-  const [programContacts, setProgramContacts] = useState<Record<
-    MembershipsAdminProgramAudience,
-    Required<MembershipsAdminProgramContact>
-  >>({
-    angel: { wecomQrUrl: '', wecomId: '', note: '' },
-    board: { wecomQrUrl: '', wecomId: '', note: '' },
-  });
-  const [programErrors, setProgramErrors] = useState<Record<
-    MembershipsAdminProgramAudience,
-    string | null
-  >>({ angel: null, board: null });
-  const [programSaving, setProgramSaving] = useState<Record<
-    MembershipsAdminProgramAudience,
-    boolean
-  >>({ angel: false, board: false });
+  const [isProgramDialogOpen, setIsProgramDialogOpen] = useState(false);
   const referenceRequestIdRef = useRef(0);
   const packageRequestIdRef = useRef(0);
   const referencePageSize = 20;
 
-  const loadProgram = useCallback(async (audience: MembershipsAdminProgramAudience) => {
-    try {
-      const program = await fetchMembershipAdminProgram(audience);
-      setPrograms((current) => ({ ...current, [audience]: program }));
-      setProgramEnabled((current) => ({ ...current, [audience]: program.enabled }));
-      setProgramCaps((current) => ({
-        ...current,
-        [audience]: Object.fromEntries(
-          program.tiers.map((tier) => [tier.planId, String(tier.maxMembers)]),
-        ),
-      }));
-      setProgramContacts((current) => ({
-        ...current,
-        [audience]: {
-          wecomQrUrl: program.contact.wecomQrUrl ?? '',
-          wecomId: program.contact.wecomId ?? '',
-          note: program.contact.note ?? '',
-        },
-      }));
-      setProgramErrors((current) => ({ ...current, [audience]: null }));
-    } catch (loadError) {
-      setProgramErrors((current) => ({
-        ...current,
-        [audience]: resolveProblemMessage(
-          loadError,
-          t,
-          t(
-            `admin.commerce.memberships.${audience}.error`,
-            'Membership program settings could not be loaded',
-          ),
-        ),
-      }));
-    }
-  }, [t]);
-
-  const loadPrograms = useCallback(async () => {
-    await Promise.all(PROGRAM_AUDIENCES.map((audience) => loadProgram(audience)));
-  }, [loadProgram]);
-
-  const handleSaveProgram = async (audience: MembershipsAdminProgramAudience) => {
-    setProgramErrors((current) => ({ ...current, [audience]: null }));
-    const program = programs[audience];
-    const caps = programCaps[audience];
-    const tiers: Array<{ planId: string; maxMembers: number }> = [];
-    for (const tier of program?.tiers ?? []) {
-      const maxMembers = Number.parseInt((caps[tier.planId] ?? '').trim(), 10);
-      if (!Number.isInteger(maxMembers) || maxMembers < 0) {
-        setProgramErrors((current) => ({
-          ...current,
-          [audience]: t(
-            'admin.commerce.memberships.program.invalidCapNamed',
-            '{{name}} member cap must be a non-negative integer; 0 means unlimited.',
-            { name: tier.name },
-          ),
-        }));
-        return;
-      }
-      tiers.push({ planId: tier.planId, maxMembers });
-    }
-    setProgramSaving((current) => ({ ...current, [audience]: true }));
-    try {
-      const saved = await updateMembershipAdminProgram(audience, {
-        enabled: programEnabled[audience],
-        tiers,
-        contact: programContacts[audience],
-      });
-      setPrograms((current) => ({ ...current, [audience]: saved }));
-      setProgramEnabled((current) => ({ ...current, [audience]: saved.enabled }));
-      setProgramCaps((current) => ({
-        ...current,
-        [audience]: Object.fromEntries(
-          saved.tiers.map((tier) => [tier.planId, String(tier.maxMembers)]),
-        ),
-      }));
-      setProgramContacts((current) => ({
-        ...current,
-        [audience]: {
-          wecomQrUrl: saved.contact.wecomQrUrl ?? '',
-          wecomId: saved.contact.wecomId ?? '',
-          note: saved.contact.note ?? '',
-        },
-      }));
-    } catch (saveError) {
-      setProgramErrors((current) => ({
-        ...current,
-        [audience]: resolveProblemMessage(
-          saveError,
-          t,
-          t(
-            `admin.commerce.memberships.${audience}.saveError`,
-            'Membership program settings could not be saved',
-          ),
-        ),
-      }));
-    } finally {
-      setProgramSaving((current) => ({ ...current, [audience]: false }));
-    }
-  };
 
   const loadReferenceData = useCallback(async (
     requestedGroupPage: number,
@@ -299,9 +168,8 @@ export function MembershipPackagesPage() {
     await Promise.all([
       loadReferenceData(groupPage, planPage, undefined, categoryFilter, audienceFilter),
       loadPackages(packagePage, selectedGroupId, categoryFilter, audienceFilter),
-      loadPrograms(),
     ]);
-  }, [audienceFilter, categoryFilter, groupPage, loadPackages, loadPrograms, loadReferenceData, packagePage, planPage, selectedGroupId]);
+  }, [audienceFilter, categoryFilter, groupPage, loadPackages, loadReferenceData, packagePage, planPage, selectedGroupId]);
 
   useEffect(() => {
     void loadReferenceData(groupPage, planPage, undefined, categoryFilter, audienceFilter);
@@ -317,9 +185,6 @@ export function MembershipPackagesPage() {
     };
   }, [audienceFilter, categoryFilter, loadPackages, packagePage, selectedGroupId]);
 
-  useEffect(() => {
-    void loadPrograms();
-  }, [loadPrograms]);
 
   const handleCategoryFilterChange = (nextCategory: MembershipCategoryFilterValue) => {
     if (nextCategory === categoryFilter) {
@@ -446,75 +311,27 @@ export function MembershipPackagesPage() {
         error={packageError ?? referenceError}
         onRefresh={refreshPage}
         actions={(
-          <button
-            type="button"
-            onClick={openCreateDrawer}
-            className="inline-flex items-center gap-1 rounded-md bg-lobster-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-lobster-700"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            {t('admin.commerce.memberships.packages.add', 'Add Package')}
-          </button>
+          <>
+            <button
+              type="button"
+              onClick={() => setIsProgramDialogOpen(true)}
+              className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
+              data-admin-membership-programs-settings
+            >
+              <Settings2 className="h-3.5 w-3.5" />
+              {t('admin.commerce.memberships.programs.settings', '设置会员开启')}
+            </button>
+            <button
+              type="button"
+              onClick={openCreateDrawer}
+              className="inline-flex items-center gap-1 rounded-md bg-lobster-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-lobster-700"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              {t('admin.commerce.memberships.packages.add', 'Add Package')}
+            </button>
+          </>
         )}
       >
-        {PROGRAM_AUDIENCES.map((audience) => (
-          <MembershipProgramAdminCard
-            audience={audience}
-            caps={programCaps[audience]}
-            contact={programContacts[audience]}
-            description={t(
-              `admin.commerce.memberships.${audience}.desc`,
-              audience === 'board'
-                ? 'Controls whether private board membership can be purchased and caps how many members may join.'
-                : 'Controls whether angel packages can be purchased and caps how many members may join each tier.',
-            )}
-            enabled={programEnabled[audience]}
-            error={programErrors[audience]}
-            key={audience}
-            labels={{
-              enabled: t('admin.commerce.memberships.program.enabled', 'Enable'),
-              joined: t('admin.commerce.memberships.program.joined', 'Joined'),
-              maxMembers: t('admin.commerce.memberships.program.maxMembers', 'Member cap'),
-              capHint: t('admin.commerce.memberships.program.capHint', '0 = unlimited'),
-              save: t('admin.commerce.memberships.program.save', 'Save'),
-              saving: t('admin.commerce.memberships.program.saving', 'Saving…'),
-              contactTitle: t(
-                'admin.commerce.memberships.program.contactTitle',
-                'Enterprise WeChat contact',
-              ),
-              contactQr: t('admin.commerce.memberships.program.contactQr', 'WeCom QR code URL'),
-              contactWecomId: t('admin.commerce.memberships.program.contactWecomId', 'WeCom ID'),
-              contactNote: t('admin.commerce.memberships.program.contactNote', 'Contact note'),
-              contactHint: t(
-                'admin.commerce.memberships.program.contactHint',
-                'Shown on the purchase page so buyers can add the advisor directly.',
-              ),
-              loading: t('admin.commerce.memberships.program.loading', 'Loading…'),
-            }}
-            onCapChange={(planId, value) => {
-              setProgramCaps((current) => ({
-                ...current,
-                [audience]: { ...current[audience], [planId]: value },
-              }));
-            }}
-            onContactChange={(field, value) => {
-              setProgramContacts((current) => ({
-                ...current,
-                [audience]: { ...current[audience], [field]: value },
-              }));
-            }}
-            onEnabledChange={(enabled) => {
-              setProgramEnabled((current) => ({ ...current, [audience]: enabled }));
-            }}
-            onSave={() => void handleSaveProgram(audience)}
-            program={programs[audience]}
-            saving={programSaving[audience]}
-            title={t(
-              `admin.commerce.memberships.${audience}.title`,
-              audience === 'board' ? 'Private board membership' : 'Angel membership',
-            )}
-          />
-        ))}
-
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <MembershipSegmentedFilter
@@ -759,6 +576,11 @@ export function MembershipPackagesPage() {
           onSubmit={handleSaveGroup}
         />
       </MembershipDialog>
+
+      <MembershipProgramSettingsDialog
+        isOpen={isProgramDialogOpen}
+        onClose={() => setIsProgramDialogOpen(false)}
+      />
     </>
   );
 }

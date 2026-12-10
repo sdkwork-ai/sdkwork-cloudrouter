@@ -35,8 +35,10 @@ import {
  */
 
 const CATALOG_PAGE_SIZE = 200;
-/** Rows per App Store catalogue page; also the page the group requests. */
-export const APP_STORE_PAGE_SIZE = 200;
+/** Default rows per App Store catalogue page (the interactive table's first page). */
+export const APP_STORE_PAGE_SIZE = 20;
+/** Page sizes the App Store catalogue footer offers. */
+export const APP_STORE_PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const;
 
 export async function loadIamApplications(
   context: ApplicationCatalogContext,
@@ -221,8 +223,8 @@ export async function loadDeployOrganizationOptions(): Promise<readonly DeployOr
  *
  * The store operator governs listings, so the group reads the backend-admin
  * listing inventory every management state included. The App Store API is
- * cursor-paginated and reports no total, so the page metadata carries only
- * `hasMore`; the table's count is therefore a "loaded rows" figure, never a
+ * cursor-paginated: the footer walks the pages with `nextCursor`/`hasMore` and
+ * prints `totalItems` only when the backend actually reports it, never a
  * guessed collection size.
  */
 export async function loadAppStoreApplicationPage(
@@ -243,8 +245,9 @@ export async function loadAppStoreApplicationPage(
     items,
     pageInfo: {
       page: 1,
-      pageSize: APP_STORE_PAGE_SIZE,
+      pageSize: query?.pageSize ?? APP_STORE_PAGE_SIZE,
       hasMore: page.hasMore,
+      ...(page.total !== undefined ? { totalItems: page.total } : {}),
       // Prefer the backend's cursor; the last row id is only a fallback for a
       // host that reports `hasMore` without the cursor value.
       ...(page.nextCursor
@@ -256,7 +259,13 @@ export async function loadAppStoreApplicationPage(
   };
 }
 
-/** The App Store catalog as the flat array the group table consumes. */
+/**
+ * One App Store catalog window as a flat array.
+ *
+ * Only for callers that summarize a bounded window; an interactive table must
+ * page through {@link loadAppStoreApplicationPage} with `nextCursor` so the
+ * browser never grows the list page by page.
+ */
 export async function loadAppStoreApplications(
   context: ApplicationCatalogContext,
 ): Promise<readonly ApplicationRecord[]> {
@@ -448,6 +457,13 @@ function mapStoreListing(value: {
   listingId: string;
   displayName?: string;
   listingCode?: string;
+  iconMediaResourceId?: string;
+  categories?: readonly {
+    categoryId: string;
+    categoryCode?: string;
+    displayName: string;
+    isPrimary?: boolean;
+  }[];
   publisherId?: string;
   publisherName?: string;
   listingStatus?: string;
@@ -465,6 +481,17 @@ function mapStoreListing(value: {
     id,
     name: value.displayName ?? value.listingCode ?? id,
     ...(value.listingCode ? { reference: value.listingCode } : {}),
+    ...(value.iconMediaResourceId ? { iconMediaResourceId: value.iconMediaResourceId } : {}),
+    ...(value.categories && value.categories.length > 0
+      ? {
+          categories: value.categories.map((category) => ({
+            categoryId: category.categoryId,
+            ...(category.categoryCode ? { categoryCode: category.categoryCode } : {}),
+            displayName: category.displayName,
+            ...(category.isPrimary ? { isPrimary: true } : {}),
+          })),
+        }
+      : {}),
     ...(value.publisherId ? { organizationId: value.publisherId } : {}),
     ...(value.listingStatus ? { status: value.listingStatus } : {}),
     ...(value.platform ? { kind: value.platform } : {}),

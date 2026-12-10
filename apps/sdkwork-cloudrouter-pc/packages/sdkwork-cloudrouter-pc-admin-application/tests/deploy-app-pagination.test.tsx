@@ -164,7 +164,7 @@ describe("application list footer pagination", () => {
     await waitFor(() => expect(lastDeployQuery(loaders)).toMatchObject({ keyword: "store", page: 1 }));
   });
 
-  it("shows the loaded catalogue count for the cursor-paginated store group", async () => {
+  it("shows the cursor page bar for the store group instead of a load-more footer", async () => {
     const loaders = createLoaders();
     renderPage(loaders);
 
@@ -173,8 +173,11 @@ describe("application list footer pagination", () => {
 
     await screen.findByText("birdcoder");
     // The store catalogue reports no total, so the footer prints how many rows
-    // are loaded and offers "load more" only when the backend has another page.
+    // are loaded and pages with Previous/Next driven by `nextCursor`/`hasMore`.
     expect(document.querySelector("[data-app-center-count]")?.textContent).toBe("已加载 1 条");
-    expect(screen.queryByRole("button", { name: "下一页" })).toBeNull();
+    expect(screen.getByText("第 1 页")).toBeTruthy();
+    const next = screen.getByRole("button", { name: "下一页" }) as HTMLButtonElement;
+    expect(next.disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "上一页" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

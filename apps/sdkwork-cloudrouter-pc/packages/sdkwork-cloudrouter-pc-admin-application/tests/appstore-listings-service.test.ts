@@ -8,6 +8,7 @@ import {
 } from "../src/services/appstore-listings";
 
 const list = vi.fn();
+const updateStatus = vi.fn();
 const updateVisibility = vi.fn();
 const retrieve = vi.fn();
 
@@ -18,6 +19,7 @@ const transport: AppStoreListingTransport = {
         admin: {
           list,
           retrieve,
+          status: { update: updateStatus },
           visibility: { update: updateVisibility },
         },
       },
@@ -37,6 +39,11 @@ describe("App Store listing service", () => {
           listing_id: "listing-1",
           listing_code: "acme-notes",
           display_name: "Acme Notes",
+          icon_media_resource_id: "asset-icon-1",
+          categories: [
+            { categoryId: "cat-1", categoryCode: "productivity", displayName: "效率", isPrimary: true },
+            { categoryId: "cat-2", categoryCode: "tools", displayName: "工具", isPrimary: false },
+          ],
           publisher_id: "pub-1",
           publisher_name: "Acme Studio",
           listing_status: "published",
@@ -57,6 +64,11 @@ describe("App Store listing service", () => {
       listingId: "listing-1",
       listingCode: "acme-notes",
       displayName: "Acme Notes",
+      iconMediaResourceId: "asset-icon-1",
+      categories: [
+        { categoryId: "cat-1", categoryCode: "productivity", displayName: "效率", isPrimary: true },
+        { categoryId: "cat-2", categoryCode: "tools", displayName: "工具" },
+      ],
       publisherId: "pub-1",
       publisherName: "Acme Studio",
       listingStatus: "PUBLISHED",

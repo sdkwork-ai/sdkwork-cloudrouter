@@ -6,7 +6,13 @@ import { SdkworkI18nProvider } from "@sdkwork/i18n-pc-react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ApplicationManagementPage } from "../src";
-import type { ApplicationCatalogContext, ApplicationGroupId, ApplicationRecord } from "../src";
+import type {
+  ApplicationCatalogContext,
+  ApplicationCatalogView,
+  ApplicationGroupId,
+  ApplicationRecord,
+  AppStoreListingService,
+} from "../src";
 
 /**
  * Unified application management regression.
@@ -68,12 +74,24 @@ function createLoaders() {
   } satisfies Partial<Record<ApplicationGroupId, () => Promise<readonly ApplicationRecord[]>>>;
 }
 
+function createListingService(): AppStoreListingService {
+  return {
+    list: vi.fn(),
+    updateStatus: vi.fn().mockResolvedValue(undefined),
+    updateVisibility: vi.fn().mockResolvedValue(undefined),
+    getListing: vi.fn().mockResolvedValue(undefined),
+  };
+}
+
 function renderPage(props: {
+  activeView?: ApplicationCatalogView;
   organizationId?: string;
   tenantId?: string;
   issueToken?: ReturnType<typeof vi.fn>;
   correctKind?: ((appId: string, kind: string) => Promise<void>) | ReturnType<typeof vi.fn>;
+  listingService?: AppStoreListingService;
   permissionScope?: readonly string[];
+  showViewNav?: boolean;
   loaders: ReturnType<typeof createLoaders>;
   resolveContext: (input: { organizationId?: string; tenantId?: string }) => Promise<ApplicationCatalogContext>;
 }) {
@@ -84,13 +102,16 @@ function renderPage(props: {
           <Route
             element={(
               <ApplicationManagementPage
+                activeView={props.activeView}
                 backTo="/admin/iam/tenants"
                 correctKind={props.correctKind as never}
                 issueToken={props.issueToken as never}
+                listingService={props.listingService}
                 loaders={props.loaders}
                 organizationId={props.organizationId}
                 permissionScope={props.permissionScope}
                 resolveContext={props.resolveContext}
+                showViewNav={props.showViewNav}
                 tenantId={props.tenantId}
               />
             )}
@@ -349,5 +370,149 @@ describe("application management page", () => {
 
     await waitFor(() => expect(correctKind).toHaveBeenCalledWith("deploy-draft-1", "FLUTTER_APP"));
     await screen.findByText(/应用类型已修正为 Flutter 应用/);
+  });
+
+  it("walks the App Store catalogue with the canonical footer instead of appending pages", async () => {
+    const loaders = createLoaders();
+    loaders["app-store"]
+      .mockResolvedValueOnce({
+        items: [appStoreApplication],
+        pageInfo: { page: 1, pageSize: 20, hasMore: true, nextCursor: "cursor-page-2", totalItems: 41 },
+      })
+      .mockResolvedValueOnce({
+        items: [{ ...appStoreApplication, id: "library-2", name: "billing-desktop" }],
+        pageInfo: { page: 2, pageSize: 20, hasMore: false },
+      });
+    const resolveContext = vi.fn().mockResolvedValue({ tenantId: "tenant-1", tenantName: "Acme" });
+    renderPage({
+      activeView: "app-store",
+      loaders,
+      resolveContext,
+      showViewNav: false,
+      tenantId: "tenant-1",
+    });
+
+    await screen.findByText("sdkwork-birdcoder");
+    // First page: the footer names the page and prints the server total.
+    expect(screen.getByText("第 1 页")).toBeTruthy();
+    expect(screen.getByText("共 41 个应用")).toBeTruthy();
+    expect(loaders["app-store"]).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ pageSize: 20 }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "下一页" }));
+
+    await screen.findByText("billing-desktop");
+    // The next page is a server cursor move: the previous window is replaced,
+    // never appended, and the cursor is the one the backend minted.
+    expect(loaders["app-store"]).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({ cursor: "cursor-page-2", pageSize: 20 }),
+    );
+    expect(screen.getByText("第 2 页")).toBeTruthy();
+    expect(screen.queryByText("sdkwork-birdcoder")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "上一页" }));
+    await screen.findByText("sdkwork-birdcoder");
+    expect(screen.getByText("第 1 页")).toBeTruthy();
+  });
+
+  it("keeps the App Center header on one line without a back command and exposes listing CRUD", async () => {
+    const loaders = createLoaders();
+    const listingService = createListingService();
+    const resolveContext = vi.fn().mockResolvedValue({ tenantId: "tenant-1", tenantName: "Acme" });
+    renderPage({
+      activeView: "app-store",
+      listingService,
+      loaders,
+      permissionScope: ["cloudrouter.admin.access"],
+      resolveContext,
+      showViewNav: false,
+      tenantId: "tenant-1",
+    });
+
+    await screen.findByText("sdkwork-birdcoder");
+    // The App Center view is a shell-sidebar route, so the page header carries
+    // no back command and sits on one row with the title and the actions.
+    expect(screen.queryByRole("button", { name: "返回" })).toBeNull();
+    expect(document.querySelector("[data-application-center-header-actions]")).not.toBeNull();
+
+    const details = screen.getByRole("button", { name: "详情" });
+    const visibility = screen.getByRole("button", { name: "调整可见性" });
+    const delist = screen.getByRole("button", { name: "下架" });
+    // The commands target one selected row, so they stay disabled until the
+    // row checkbox is checked.
+    expect((details as HTMLButtonElement).disabled).toBe(true);
+    expect((visibility as HTMLButtonElement).disabled).toBe(true);
+    expect((delist as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole("checkbox", { name: /Select row sdkwork-birdcoder/ }));
+    await waitFor(() => expect((details as HTMLButtonElement).disabled).toBe(false));
+    expect((visibility as HTMLButtonElement).disabled).toBe(false);
+    expect((delist as HTMLButtonElement).disabled).toBe(false);
+
+    fireEvent.click(delist);
+    await screen.findByText("下架应用");
+    fireEvent.change(screen.getByLabelText("操作原因"), { target: { value: "重复上架" } });
+    fireEvent.click(screen.getByRole("button", { name: "确认下架" }));
+
+    await waitFor(() => expect(listingService.updateStatus).toHaveBeenCalledWith("library-1", {
+      listingStatus: "DELISTED",
+      reason: "重复上架",
+    }));
+    await screen.findByText("应用已下架。");
+  });
+
+  it("reads a listing from the header detail command", async () => {
+    const loaders = createLoaders();
+    const listingService = createListingService();
+    const resolveContext = vi.fn().mockResolvedValue({ tenantId: "tenant-1", tenantName: "Acme" });
+    renderPage({
+      activeView: "app-store",
+      listingService,
+      loaders,
+      permissionScope: ["cloudrouter.admin.access"],
+      resolveContext,
+      showViewNav: false,
+      tenantId: "tenant-1",
+    });
+
+    await screen.findByText("sdkwork-birdcoder");
+    fireEvent.click(screen.getByRole("checkbox", { name: /Select row sdkwork-birdcoder/ }));
+    fireEvent.click(screen.getByRole("button", { name: "详情" }));
+
+    await screen.findByText("应用详情");
+    expect(listingService.getListing).toHaveBeenCalledWith("library-1");
+  });
+
+  it("shows the App Store listing name, icon tile and category list", async () => {
+    const loaders = createLoaders();
+    loaders["app-store"].mockResolvedValue([
+      {
+        ...appStoreApplication,
+        categories: [
+          { categoryId: "cat-1", categoryCode: "productivity", displayName: "效率", isPrimary: true },
+          { categoryId: "cat-2", displayName: "工具" },
+        ],
+        name: "Acme Notes",
+      },
+    ]);
+    const resolveContext = vi.fn().mockResolvedValue({ tenantId: "tenant-1", tenantName: "Acme" });
+    renderPage({
+      activeView: "app-store",
+      loaders,
+      resolveContext,
+      showViewNav: false,
+      tenantId: "tenant-1",
+    });
+
+    await screen.findByText("Acme Notes");
+    // The row keeps a visual identity even before a store icon is uploaded:
+    // the fallback tile prints the application's initial.
+    expect(document.querySelector('[data-listing-icon="fallback"]')?.textContent).toBe("A");
+    expect(screen.getByRole("columnheader", { name: "所在分类" })).toBeTruthy();
+    expect(screen.getByText("效率")).toBeTruthy();
+    expect(screen.getByText("工具")).toBeTruthy();
   });
 });

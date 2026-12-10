@@ -70,6 +70,10 @@ export const adminMembershipsMessages = {
     'admin.commerce.memberships.program.contactNote': 'Contact note',
     'admin.commerce.memberships.program.contactHint':
       'Shown on the purchase page so buyers can add the advisor directly.',
+    'admin.commerce.memberships.programs.settings': 'Membership settings',
+    'admin.commerce.memberships.programs.dialogTitle': 'Membership program settings',
+    'admin.commerce.memberships.programs.dialogDesc':
+      'Control whether angel and private board memberships can be purchased, cap each tier, and configure the enterprise WeChat contact.',
     'admin.commerce.memberships.purchaseModel.all': 'All',
     'admin.commerce.memberships.purchaseModel.subscription': 'Subscription',
     'admin.commerce.memberships.purchaseModel.oneTime': 'One-time',
@@ -456,6 +460,10 @@ export const adminMembershipsMessages = {
     'admin.commerce.memberships.program.contactWecomId': '企业微信号',
     'admin.commerce.memberships.program.contactNote': '联系备注',
     'admin.commerce.memberships.program.contactHint': '展示在购买页，方便用户直接添加企业微信联系。',
+    'admin.commerce.memberships.programs.settings': '设置会员开启',
+    'admin.commerce.memberships.programs.dialogTitle': '会员项目设置',
+    'admin.commerce.memberships.programs.dialogDesc':
+      '分别控制天使会员与私董会会员的开启、分档限员和企业微信联系方式。',
     'admin.commerce.memberships.purchaseModel.all': '全部',
     'admin.commerce.memberships.purchaseModel.subscription': '订阅',
     'admin.commerce.memberships.purchaseModel.oneTime': '一次性购买',

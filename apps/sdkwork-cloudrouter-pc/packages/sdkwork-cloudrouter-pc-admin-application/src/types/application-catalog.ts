@@ -9,6 +9,14 @@
 
 export type ApplicationGroupId = "iam" | "deploy" | "app-store";
 
+/** One catalogue category an App Store row is filed under. */
+export interface ApplicationCategoryReference {
+  categoryId: string;
+  categoryCode?: string;
+  displayName: string;
+  isPrimary?: boolean;
+}
+
 /**
  * Deploy endpoint kinds (`DeployAppKind` on the wire, `app_kind` in queries).
  *
@@ -160,6 +168,10 @@ export interface ApplicationRecord {
   name: string;
   /** Secondary identifier (app id, slug, or app key). */
   reference?: string;
+  /** Storefront icon media reference (App Store rows only, when uploaded). */
+  iconMediaResourceId?: string;
+  /** Catalogue categories filed for this row (App Store rows only). */
+  categories?: readonly ApplicationCategoryReference[];
   /** Content or application kind (pc / h5 / api / app kind / platform). */
   kind?: string;
   /**

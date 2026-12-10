@@ -109,7 +109,7 @@ export function MembershipProgramAdminCard({
         </div>
       </div>
 
-      <div className="grid gap-2 md:grid-cols-3">
+      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
         {program?.tiers.map((tier) => (
           <label
             className="flex flex-col gap-1 rounded-lg border border-slate-200 bg-white/80 px-3 py-2 text-xs dark:border-white/10 dark:bg-white/5"
@@ -124,10 +124,10 @@ export function MembershipProgramAdminCard({
                 {labels.joined} {tier.memberCount}
               </span>
             </span>
-            <span className="flex items-center gap-2 text-slate-600 dark:text-slate-300">
-              {labels.maxMembers}
+            <span className="flex flex-wrap items-center gap-2 text-slate-600 dark:text-slate-300">
+              <span className="whitespace-nowrap">{labels.maxMembers}</span>
               <input
-                className="w-24 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 focus:border-lobster-500 focus:outline-none focus:ring-1 focus:ring-lobster-500 dark:border-white/10 dark:bg-white/5 dark:text-white"
+                className="w-20 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 focus:border-lobster-500 focus:outline-none focus:ring-1 focus:ring-lobster-500 dark:border-white/10 dark:bg-white/5 dark:text-white"
                 data-admin-membership-program-cap={`${audience}:${tier.planId}`}
                 min={0}
                 onChange={(event) => onCapChange(tier.planId, event.target.value)}
@@ -135,7 +135,7 @@ export function MembershipProgramAdminCard({
                 type="number"
                 value={caps[tier.planId] ?? ''}
               />
-              <span className="text-[11px] text-slate-400 dark:text-slate-500">{labels.capHint}</span>
+              <span className="whitespace-nowrap text-[11px] text-slate-400 dark:text-slate-500">{labels.capHint}</span>
             </span>
           </label>
         ))}

@@ -7,16 +7,19 @@ import {
   CreditCard,
   Eye,
   EyeOff,
+  FileSearch,
   FolderTree,
   History,
   Layers,
   MessageCircle,
   RefreshCw,
+  RotateCcw,
   Rocket,
   Search,
   ShieldCheck,
   Smartphone,
   Store,
+  Trash2,
   type LucideIcon,
 } from "lucide-react";
 import {
@@ -47,11 +50,14 @@ import {
   AppCenterCountLabel,
   AppCenterListHeader,
   AppCenterSummaryFooter,
-  AppCenterCursorFooter,
   appCenterTableSlots,
 } from "../components/AppCenterListShell";
 import { ApplicationIntegrationDrawer } from "../components/ApplicationIntegrationDrawer";
 import { ApplicationRowActionsMenu } from "../components/ApplicationRowActionsMenu";
+import { AppListingDetailDrawer } from "../components/AppListingDetailDrawer";
+import { AppListingStatusDialog } from "../components/AppListingStatusDialog";
+import { AppListingVisibilityDrawer } from "../components/AppListingVisibilityDrawer";
+import { StoreListingIcon } from "../components/StoreListingIcon";
 import {
   ApplicationUpdateDialog,
   type AppUpdateDialogApp,
@@ -75,10 +81,14 @@ import {
   issueApplicationAccessToken,
   loadAppStoreApplicationPage,
   APP_STORE_PAGE_SIZE,
+  APP_STORE_PAGE_SIZE_OPTIONS,
   loadDeployApplicationPage,
   loadDeployOrganizationOptions,
   resolveApplicationCatalogContext,
 } from "../services/application-catalog";
+import {
+  getAppStoreListingService,
+} from "../services/appstore-listings";
 import {
   DEFAULT_DEPLOY_APP_LIST_FILTER,
   DEFAULT_DEPLOY_APP_PAGE_SIZE,
@@ -121,6 +131,7 @@ import type {
   DeployOrganizationOption,
   DeployOwnershipFilterId,
 } from "../types/application-catalog";
+import type { AppStoreListing, AppStoreListingService } from "../types/appstore-listings";
 import type { AppStoreCategoryService } from "../types/appstore-categories";
 import type { DeployAppSourceService } from "../types/deploy-app-source";
 
@@ -233,6 +244,7 @@ export function ApplicationManagementPage({
   correctKind,
   integrations,
   issueToken,
+  listingService,
   loaders,
   loadOrganizations,
   organizationId,
@@ -262,6 +274,8 @@ export function ApplicationManagementPage({
   integrations?: ApplicationIntegrationService;
   /** Test/extension seam: override access-token issuance. */
   issueToken?: ApplicationAccessTokenIssuer;
+  /** Test/extension seam: override the App Store listing transport. */
+  listingService?: AppStoreListingService;
   /** Test/extension seam: override one or more group loaders. */
   loaders?: Partial<Record<ApplicationGroupId, ApplicationGroupDefinition["loader"]>>;
   organizationId?: string;
@@ -309,6 +323,8 @@ export function ApplicationManagementPage({
   issueTokenRef.current = issueToken;
   const integrationsRef = useRef(integrations);
   integrationsRef.current = integrations;
+  const listingServiceRef = useRef(listingService);
+  listingServiceRef.current = listingService;
   const sourceServiceRef = useRef(sourceService);
   sourceServiceRef.current = sourceService;
   const organizationsRef = useRef(organizations);
@@ -326,9 +342,23 @@ export function ApplicationManagementPage({
   const [deployPage, setDeployPage] = useState(1);
   const [deployPageSize, setDeployPageSize] = useState<number>(DEFAULT_DEPLOY_APP_PAGE_SIZE);
   const deploySearch = query.trim();
-  // The App Store catalogue is cursor-paginated on the server: the cursor and
-  // the keyword are query inputs, and "load more" appends the next page.
-  const [appStoreCursor, setAppStoreCursor] = useState<string>();
+  // The App Store catalogue is cursor-paginated on the server. The footer walks
+  // the pages with a stack of visited cursors — one entry per page, the first
+  // entry being the un-cursored first page — so Previous/Next are real server
+  // page moves rather than a growing list of appended rows.
+  const [appStoreCursorStack, setAppStoreCursorStack] = useState<readonly (string | undefined)[]>([undefined]);
+  const [appStorePageSize, setAppStorePageSize] = useState<number>(APP_STORE_PAGE_SIZE);
+  const [appStoreSelectedRowIds, setAppStoreSelectedRowIds] = useState<readonly string[]>([]);
+  // Per-row App Store commands opened from the page header. Detail and
+  // visibility reuse the listing drawers the store panels already ship; the
+  // lifecycle dialog is the status (delist / reinstate) command.
+  const [listingDetailTarget, setListingDetailTarget] = useState<ApplicationRecord>();
+  const [listingVisibilityTarget, setListingVisibilityTarget] = useState<ApplicationRecord>();
+  const [listingStatusTarget, setListingStatusTarget] = useState<{
+    action: "DELIST" | "REINSTATE";
+    application: ApplicationRecord;
+  }>();
+  const [listingNotice, setListingNotice] = useState<string>();
   const [reloadToken, setReloadToken] = useState(0);
   const [tokenTarget, setTokenTarget] = useState<ApplicationRecord>();
   const [tokenState, setTokenState] = useState<
@@ -376,6 +406,11 @@ export function ApplicationManagementPage({
   const canCorrectKind = permissionScope
     ? isApplicationCenterActionAllowed("kindCorrect", permissionScope)
     : isApplicationCenterActionAllowed("kindCorrect");
+  // App Store listing lifecycle commands share the listing-visibility module
+  // gate; the App Store backend still verifies the operator's own grant.
+  const canManageListing = permissionScope
+    ? isApplicationCenterActionAllowed("listingVisibility", permissionScope)
+    : isApplicationCenterActionAllowed("listingVisibility");
   const [identityNotice, setIdentityNotice] = useState<
     { tone: "danger" | "success"; text: string } | null
   >(null);
@@ -499,9 +534,11 @@ export function ApplicationManagementPage({
     };
   }, [context, deployFilterKey, deployPage, deployPageSize, deploySearch, reloadToken]);
 
-  // App Store catalogue: one server page per (context, keyword, cursor, refresh)
-  // change. The keyword is a backend facet and "load more" appends the next
-  // cursor page, so the table never pretends a loaded window is the catalogue.
+  // App Store catalogue: one server page per (context, keyword, page cursor,
+  // page size, refresh) change. The keyword and the cursor are backend facets,
+  // and each answer replaces the window — the table never pretends a loaded
+  // range is the whole catalogue, and the footer names the page it is on.
+  const appStoreCursor = appStoreCursorStack[appStoreCursorStack.length - 1];
   useEffect(() => {
     if (!context) {
       return;
@@ -515,7 +552,7 @@ export function ApplicationManagementPage({
       try {
         const loader = loadersRef.current?.["app-store"] ?? loadAppStoreApplicationPage;
         const result = await loader(context, {
-          pageSize: APP_STORE_PAGE_SIZE,
+          pageSize: appStorePageSize,
           ...(query.trim() ? { keyword: query.trim() } : {}),
           ...(appStoreCursor ? { cursor: appStoreCursor } : {}),
         });
@@ -526,9 +563,7 @@ export function ApplicationManagementPage({
         setGroupStates((current) => ({
           ...current,
           "app-store": {
-            items: appStoreCursor
-              ? [...current["app-store"].items, ...page.items]
-              : page.items,
+            items: page.items,
             status: "ready",
             ...(page.pageInfo ? { pageInfo: page.pageInfo } : {}),
           },
@@ -545,7 +580,7 @@ export function ApplicationManagementPage({
     return () => {
       cancelled = true;
     };
-  }, [appStoreCursor, context, query, reloadToken]);
+  }, [appStoreCursor, appStorePageSize, context, query, reloadToken]);
 
   // Keep the organization directory lookup lazy: it is only needed once the
   // operator picks the organization ownership filter. `status` is deliberately
@@ -653,7 +688,41 @@ export function ApplicationManagementPage({
     // catalogue, so each re-queries from its first page/window instead of
     // trimming the rows already on screen.
     setDeployPage(1);
-    setAppStoreCursor(undefined);
+    setAppStoreCursorStack([undefined]);
+    setAppStoreSelectedRowIds([]);
+  };
+
+  /**
+   * Page-size change restarts the cursor walk.
+   *
+   * Cursor pages are relative to the page size they were minted with, so a
+   * resized page cannot reuse the visited cursors: the stack collapses back to
+   * the first page and the footer re-renders the new window.
+   */
+  const handleAppStorePageSizeChange = (nextPageSize: number) => {
+    if (!Number.isFinite(nextPageSize) || nextPageSize < 1 || nextPageSize === appStorePageSize) {
+      return;
+    }
+    setAppStorePageSize(Math.floor(nextPageSize));
+    setAppStoreCursorStack([undefined]);
+    setAppStoreSelectedRowIds([]);
+  };
+
+  const handleAppStorePreviousPage = () => {
+    if (appStoreCursorStack.length <= 1) {
+      return;
+    }
+    setAppStoreCursorStack((current) => current.slice(0, -1));
+    setAppStoreSelectedRowIds([]);
+  };
+
+  const handleAppStoreNextPage = () => {
+    const nextCursor = activeState?.pageInfo?.nextCursor;
+    if (!nextCursor || !activeState?.pageInfo?.hasMore) {
+      return;
+    }
+    setAppStoreCursorStack((current) => [...current, nextCursor]);
+    setAppStoreSelectedRowIds([]);
   };
 
   const handleDeployPageChange = (nextPage: number) => {
@@ -974,12 +1043,20 @@ export function ApplicationManagementPage({
       cell: (item) => {
         const summary = integrationSummaries.get(rowKey(item));
         return (
-          <div className="min-w-0">
-            <div className="truncate font-medium text-[var(--sdk-color-text-primary)]">{item.name}</div>
-            {item.reference ? (
-              <div className="truncate text-xs text-[var(--sdk-color-text-muted)]">{item.reference}</div>
+          <div className="flex min-w-0 items-center gap-2.5">
+            {item.groupId === "app-store" ? (
+              <StoreListingIcon
+                iconMediaResourceId={item.iconMediaResourceId}
+                name={item.name}
+              />
             ) : null}
-            {summary ? <IntegrationSummaryChips messages={messages} summary={summary} /> : null}
+            <div className="min-w-0">
+              <div className="truncate font-medium text-[var(--sdk-color-text-primary)]">{item.name}</div>
+              {item.reference ? (
+                <div className="truncate text-xs text-[var(--sdk-color-text-muted)]">{item.reference}</div>
+              ) : null}
+              {summary ? <IntegrationSummaryChips messages={messages} summary={summary} /> : null}
+            </div>
           </div>
         );
       },
@@ -1073,6 +1150,28 @@ export function ApplicationManagementPage({
     }
     return [
       identity,
+      {
+        cell: (item) => (
+          item.categories && item.categories.length > 0 ? (
+            <div className="flex flex-wrap gap-1" data-listing-categories>
+              {item.categories.map((category) => (
+                <Badge
+                  key={category.categoryId}
+                  title={category.categoryCode ?? category.categoryId}
+                  variant={category.isPrimary ? "secondary" : "outline"}
+                >
+                  {category.displayName}
+                </Badge>
+              ))}
+            </div>
+          ) : (
+            <span className="text-[var(--sdk-color-text-muted)]">-</span>
+          )
+        ),
+        header: messages.columns.categories,
+        id: "categories",
+        width: "w-56",
+      },
       { cell: (item) => item.kind || "-", header: messages.columns.platform, id: "platform" },
       status,
       { cell: (item) => item.version || "-", header: messages.columns.version, id: "version" },
@@ -1094,6 +1193,32 @@ export function ApplicationManagementPage({
   const listNarrowed = deployFiltersActive || query.trim().length > 0;
   const deployGroupActive = activeGroup?.id === "deploy";
   const appStoreGroupActive = activeGroup?.id === "app-store";
+  const appStoreRows = activeState?.items ?? [];
+  // Header-list commands act on one selected row (the App Store lifecycle
+  // endpoints are per-listing), so the selection is deliberately single-row:
+  // every command stays disabled until exactly one row is checked.
+  const selectedAppStoreRows = appStoreGroupActive
+    ? appStoreRows.filter((item) => appStoreSelectedRowIds.includes(rowKey(item)))
+    : [];
+  const selectedListing = selectedAppStoreRows.length === 1 ? selectedAppStoreRows[0] : undefined;
+  const selectedListingDelisted = selectedListing
+    ? normalizeStatus(selectedListing.status ?? "") === "delisted"
+    : false;
+  const appStorePageInfo = groupStates["app-store"].pageInfo;
+  const appStorePage = appStoreCursorStack.length;
+  const appStoreTotalItems = appStorePageInfo?.totalItems;
+  const appStoreSummaryText = appStoreTotalItems !== undefined
+    ? template(messages.countTemplate, { count: String(appStoreTotalItems) })
+    : template(messages.pagination.loadedTemplate, { count: String(appStoreRows.length) });
+
+  // A selection belongs to the window that produced it; leaving the App Store
+  // group (or narrowing its rows) must not leave commands armed for an unseen
+  // row. The page/move handlers clear it as well.
+  useEffect(() => {
+    if (!appStoreGroupActive) {
+      setAppStoreSelectedRowIds([]);
+    }
+  }, [appStoreGroupActive]);
   const updateDialogApp = useMemo<AppUpdateDialogApp | undefined>(() => {
     if (!updateTarget) {
       return undefined;
@@ -1147,17 +1272,88 @@ export function ApplicationManagementPage({
   return (
     <div className="flex h-full min-h-0 flex-col gap-5">
       {activeView === "categories" ? null : (
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 items-start gap-3">
-          <Button aria-label={messages.back} onClick={() => navigate(backTo)} size="sm" type="button" variant="ghost">
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div className="min-w-0">
-            <h1 className="text-xl font-semibold text-[var(--sdk-color-text-primary)]">{messages.title}</h1>
-            {subtitle ? <p className="truncate text-sm text-[var(--sdk-color-text-muted)]">{subtitle}</p> : null}
-          </div>
+      // One line: the title and its scope sit with the action cluster. The App
+      // Center views are shell-sidebar routes, so they carry no back command;
+      // only an entity drill-down (which keeps its own view switcher) does.
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          {showViewNav ? (
+            <Button aria-label={messages.back} onClick={() => navigate(backTo)} size="sm" type="button" variant="ghost">
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
+          ) : null}
+          <h1 className="shrink-0 text-xl font-semibold text-[var(--sdk-color-text-primary)]">{messages.title}</h1>
+          {subtitle ? (
+            <p className="min-w-0 truncate text-sm text-[var(--sdk-color-text-muted)]">{subtitle}</p>
+          ) : null}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div
+          className="flex shrink-0 flex-wrap items-center gap-2"
+          data-application-center-header-actions
+        >
+          {appStoreGroupActive ? (
+            <>
+              <Button
+                disabled={!selectedListing || busy}
+                onClick={() => {
+                  if (!selectedListing) {
+                    return;
+                  }
+                  setListingNotice(undefined);
+                  setListingDetailTarget(selectedListing);
+                }}
+                title={selectedListing ? undefined : messages.listings.selectOneHint}
+                type="button"
+                variant="outline"
+              >
+                <FileSearch className="h-4 w-4" />
+                {messages.listings.detailAction}
+              </Button>
+              {canManageListing ? (
+                <>
+                  <Button
+                    disabled={!selectedListing || busy}
+                    onClick={() => {
+                      if (!selectedListing) {
+                        return;
+                      }
+                      setListingNotice(undefined);
+                      setListingVisibilityTarget(selectedListing);
+                    }}
+                    title={selectedListing ? undefined : messages.listings.selectOneHint}
+                    type="button"
+                    variant="outline"
+                  >
+                    <Eye className="h-4 w-4" />
+                    {messages.listings.visibilityAction}
+                  </Button>
+                  <Button
+                    disabled={!selectedListing || busy}
+                    onClick={() => {
+                      if (!selectedListing) {
+                        return;
+                      }
+                      setListingNotice(undefined);
+                      setListingStatusTarget({
+                        action: selectedListingDelisted ? "REINSTATE" : "DELIST",
+                        application: selectedListing,
+                      });
+                    }}
+                    title={selectedListing ? undefined : messages.listings.selectOneHint}
+                    type="button"
+                    variant="outline"
+                  >
+                    {selectedListingDelisted
+                      ? <RotateCcw className="h-4 w-4" />
+                      : <Trash2 className="h-4 w-4" />}
+                    {selectedListingDelisted
+                      ? messages.listings.reinstateAction
+                      : messages.listings.delistAction}
+                  </Button>
+                </>
+              ) : null}
+            </>
+          ) : null}
           {canProvisionIdentity && identityRepairCandidates.length > 0 ? (
             <Button
               disabled={busy || identityBulkBusy || identityBusyId !== null}
@@ -1205,7 +1401,11 @@ export function ApplicationManagementPage({
                 <Icon className="h-4 w-4 shrink-0" />
                 <span className="min-w-0 flex-1 truncate text-sm font-medium">{copy.label}</span>
                 <span className="shrink-0 rounded-full bg-[var(--sdk-color-surface-panel-muted)] px-2 py-0.5 text-xs tabular-nums text-[var(--sdk-color-text-muted)]">
-                  {state.status === "loading" ? "…" : state.status === "error" ? "!" : state.items.length}
+                  {state.status === "loading"
+                    ? "…"
+                    : state.status === "error"
+                      ? "!"
+                      : state.pageInfo?.totalItems ?? state.items.length}
                 </span>
               </button>
             );
@@ -1324,6 +1524,10 @@ export function ApplicationManagementPage({
             <StatusNotice tone="success">{kindNotice}</StatusNotice>
           ) : null}
 
+          {listingNotice ? (
+            <StatusNotice tone="success">{listingNotice}</StatusNotice>
+          ) : null}
+
           <DataTable
             className="min-h-0 flex-1"
             columns={columns}
@@ -1352,26 +1556,38 @@ export function ApplicationManagementPage({
                 summary={<AppCenterCountLabel text={listCountText} />}
               />
             ) : appStoreGroupActive ? (
-              <AppCenterCursorFooter
-                countText={template(messages.pagination.loadedTemplate, {
-                  count: String(activeState?.items.length ?? 0),
+              // The App Store catalogue is cursor-paginated, so the bar shows
+              // the visited page ordinal and the page size, and drives
+              // Previous/Next from the backend's `nextCursor`/`hasMore`. It is
+              // the same `BottomPagination` the offset Deploy list uses, so
+              // both admin tables end in one canonical footer.
+              <BottomPagination
+                className="w-full"
+                disabled={activeState?.status === "loading"}
+                hasNextPage={Boolean(activeState?.pageInfo?.hasMore && activeState?.pageInfo?.nextCursor)}
+                itemCount={activeState?.items.length ?? 0}
+                nextLabel={messages.pagination.next}
+                onNextPage={handleAppStoreNextPage}
+                onPageSizeChange={handleAppStorePageSizeChange}
+                onPreviousPage={handleAppStorePreviousPage}
+                page={appStorePage}
+                pageLabel={template(messages.pagination.pageTemplate, {
+                  page: String(appStorePage),
                 })}
-                hasMore={Boolean(activeState?.pageInfo?.hasMore)}
-                loadMoreLabel={messages.pagination.next}
-                loading={activeState?.status === "loading"}
-                loadingLabel={messages.analytics.loading}
-                onLoadMore={() => {
-                  const nextCursor = activeState?.pageInfo?.nextCursor;
-                  if (nextCursor) {
-                    setAppStoreCursor(nextCursor);
-                  }
-                }}
+                pageSize={appStorePageSize}
+                pageSizeLabel={messages.pagination.pageSizeLabel}
+                pageSizeOptions={[...APP_STORE_PAGE_SIZE_OPTIONS]}
+                previousLabel={messages.pagination.previous}
+                showingLabel={messages.pagination.showing}
+                summary={<AppCenterCountLabel text={appStoreSummaryText} />}
               />
             ) : (
               <AppCenterSummaryFooter countText={listCountText} />
             )}
             getRowId={(item) => `${item.groupId}:${item.id}`}
+            getRowSelectionLabel={(item) => item.name}
             loading={activeState?.status === "loading"}
+            onSelectedRowIdsChange={(rowIds) => setAppStoreSelectedRowIds(rowIds.map(String))}
             rowActions={(item) => {
               const deployApplication = resolveDeployApplicationForRecord(item, deployApplications);
               const openHistory = historyRouteFor(item);
@@ -1426,6 +1642,8 @@ export function ApplicationManagementPage({
             }}
             rowActionsLabel={messages.columns.actions}
             rows={[...filteredItems]}
+            selectable={appStoreGroupActive}
+            selectedRowIds={appStoreGroupActive ? [...appStoreSelectedRowIds] : []}
             slotProps={appCenterTableSlots()}
             stickyHeader
           />
@@ -1682,6 +1900,47 @@ export function ApplicationManagementPage({
         open={releasesDrawerApp !== undefined}
         service={appUpdateServiceRef.current}
       />
+
+      {listingDetailTarget ? (
+        <AppListingDetailDrawer
+          listing={toStoreListing(listingDetailTarget)}
+          messages={messages}
+          onClose={() => setListingDetailTarget(undefined)}
+          service={listingServiceRef.current ?? getAppStoreListingService()}
+        />
+      ) : null}
+
+      {listingVisibilityTarget ? (
+        <AppListingVisibilityDrawer
+          listing={toStoreListing(listingVisibilityTarget)}
+          messages={messages}
+          onClose={() => setListingVisibilityTarget(undefined)}
+          onSaved={() => {
+            setListingNotice(messages.listings.dialog.success);
+            setReloadToken((token) => token + 1);
+          }}
+          service={listingServiceRef.current ?? getAppStoreListingService()}
+        />
+      ) : null}
+
+      {listingStatusTarget ? (
+        <AppListingStatusDialog
+          action={listingStatusTarget.action}
+          listing={toStoreListing(listingStatusTarget.application)}
+          messages={messages}
+          onClose={() => setListingStatusTarget(undefined)}
+          onSaved={() => {
+            setListingNotice(
+              listingStatusTarget.action === "DELIST"
+                ? messages.listings.lifecycle.delistSuccess
+                : messages.listings.lifecycle.reinstateSuccess,
+            );
+            setListingStatusTarget(undefined);
+            setReloadToken((token) => token + 1);
+          }}
+          service={listingServiceRef.current ?? getAppStoreListingService()}
+        />
+      ) : null}
     </div>
   );
 }
@@ -1728,6 +1987,36 @@ export const CloudRouterOrganizationApplicationsPage: ComponentType = function C
 
 function rowKey(application: ApplicationRecord): string {
   return `${application.groupId}:${application.id}`;
+}
+
+/**
+ * Project one catalog row back into the listing vocabulary the store drawers
+ * render.
+ *
+ * The App Store group lists listing rows, so the shared listing detail /
+ * visibility / lifecycle surfaces can act on them directly — the page never
+ * forks a second listing model, and the row's publisher and storefront fields
+ * survive in `metadata`.
+ */
+function toStoreListing(application: ApplicationRecord): AppStoreListing {
+  const metadata = application.metadata ?? {};
+  const publisherName = typeof metadata.publisherName === "string"
+    ? metadata.publisherName
+    : undefined;
+  const storefrontVisibility = typeof metadata.storefrontVisibility === "string"
+    ? metadata.storefrontVisibility
+    : undefined;
+  return {
+    listingId: application.id,
+    displayName: application.name,
+    listingStatus: (application.status ?? "UNKNOWN").toUpperCase(),
+    ...(application.reference ? { listingCode: application.reference } : {}),
+    ...(publisherName ? { publisherName } : {}),
+    ...(storefrontVisibility ? { storefrontVisibility } : {}),
+    ...(application.kind ? { platform: application.kind } : {}),
+    ...(application.version ? { latestReleaseVersion: application.version } : {}),
+    ...(application.updatedAt ? { updatedAt: application.updatedAt } : {}),
+  };
 }
 
 /**

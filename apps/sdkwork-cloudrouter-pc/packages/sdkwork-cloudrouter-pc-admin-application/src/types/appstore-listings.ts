@@ -12,10 +12,22 @@ export type AppStoreListingVisibility =
   | "DELISTED"
   | "REGION_RESTRICTED";
 
+/** One category a listing is filed under in the store catalogue. */
+export interface AppStoreListingCategory {
+  categoryId: string;
+  categoryCode?: string;
+  displayName: string;
+  isPrimary?: boolean;
+}
+
 export interface AppStoreListing {
   listingId: string;
   listingCode?: string;
   displayName: string;
+  /** Storefront icon media reference (Assets/Drive asset id), when uploaded. */
+  iconMediaResourceId?: string;
+  /** Categories the listing is filed under, primary first when reported. */
+  categories?: readonly AppStoreListingCategory[];
   publisherId?: string;
   publisherName?: string;
   listingStatus: string;
@@ -55,9 +67,24 @@ export interface AppStoreListingVisibilityInput {
   reason?: string;
 }
 
+/** Operator-owned listing lifecycle states accepted by the status command. */
+export type AppStoreListingStatus = "ACTIVE" | "SUSPENDED" | "DELISTED";
+
+export interface AppStoreListingStatusInput {
+  listingStatus: AppStoreListingStatus;
+  /**
+   * Operator note carried as the audit reason.
+   *
+   * The status API requires a reason for suspend/delist, so a delist call
+   * without one is rejected by the backend.
+   */
+  reason?: string;
+}
+
 export interface AppStoreListingService {
   list(query?: AppStoreListingQuery): Promise<AppStoreListingPage>;
   updateVisibility(listingId: string, input: AppStoreListingVisibilityInput): Promise<void>;
+  updateStatus(listingId: string, input: AppStoreListingStatusInput): Promise<void>;
   /** Load listing detail; optional so older hosts remain valid. */
   getListing?(listingId: string): Promise<AppStoreListingDetail | undefined>;
 }
