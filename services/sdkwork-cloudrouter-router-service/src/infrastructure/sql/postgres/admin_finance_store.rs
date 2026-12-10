@@ -13,8 +13,9 @@ use crate::ports::{
 
 // Keyset seek on the stable (sort_time, sort_id) tuple per PAGINATION_SPEC.md
 // §6/§12: fast-growing ledger views must not use OFFSET or window-count totals.
-// Recommended physical index for the dependency-owned base table:
-//   CREATE INDEX ON acct_ledger_entry (tenant_id, organization_id, created_at DESC, id DESC);
+// Physical index: `idx_acct_ledger_entry_finance_list`
+// (tenant_id, organization_id, created_at DESC NULLS LAST, id DESC), added by
+// migration 0070_acct_ledger_entry_list_index.
 const LIST_ADMIN_TRANSACTIONS: &str = r#"
 WITH ledger_entries AS (
     SELECT

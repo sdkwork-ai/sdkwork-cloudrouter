@@ -29,8 +29,8 @@ use crate::api::response::{
 };
 use crate::ports::{
     DataCenterAuditAction, DataCenterAuditEntry, DataCenterAuditItem, DataCenterExportItem,
-    DataCenterOverview, DataCenterSourceItem, DataCenterStore, DataCenterSubject,
-    DataCenterTableItem,
+    DataCenterOverview, DataCenterSourceItem, DataCenterStore, DataCenterStoreQuery,
+    DataCenterSubject, DataCenterTableItem,
 };
 
 /// Upper bound for one page of the governance lists.
@@ -149,13 +149,17 @@ async fn fetch_sources(
         Err(message) => return bad_request(message),
     };
     let subject = data_center_subject(scoped, request_context.as_ref());
-    match state.store.list_sources(subject).await {
-        Ok(items) => data_center_list_response(
-            items
+    match state
+        .store
+        .list_sources(window.query(subject))
+        .await
+    {
+        Ok(page) => data_center_list_response(
+            page.items
                 .into_iter()
-                .filter(|item| matches_source(item, window.search.as_deref()))
                 .map(DataCenterSourceResponse::from)
                 .collect(),
+            page.total,
             window.page_no,
             window.page_size,
         ),
@@ -177,13 +181,13 @@ async fn fetch_tables(
         Err(message) => return bad_request(message),
     };
     let subject = data_center_subject(scoped, request_context.as_ref());
-    match state.store.list_tables(subject).await {
-        Ok(items) => data_center_list_response(
-            items
+    match state.store.list_tables(window.query(subject)).await {
+        Ok(page) => data_center_list_response(
+            page.items
                 .into_iter()
-                .filter(|item| matches_table(item, window.search.as_deref()))
                 .map(DataCenterTableResponse::from)
                 .collect(),
+            page.total,
             window.page_no,
             window.page_size,
         ),
@@ -205,13 +209,13 @@ async fn fetch_exports(
         Err(message) => return bad_request(message),
     };
     let subject = data_center_subject(scoped, request_context.as_ref());
-    match state.store.list_exports(subject).await {
-        Ok(items) => data_center_list_response(
-            items
+    match state.store.list_exports(window.query(subject)).await {
+        Ok(page) => data_center_list_response(
+            page.items
                 .into_iter()
-                .filter(|item| matches_export(item, window.search.as_deref()))
                 .map(DataCenterExportResponse::from)
                 .collect(),
+            page.total,
             window.page_no,
             window.page_size,
         ),
@@ -233,8 +237,12 @@ async fn fetch_audits(
         Err(message) => return bad_request(message),
     };
     let subject = data_center_subject(scoped, request_context.as_ref());
-    let items = match state.store.list_audits(subject.clone()).await {
-        Ok(items) => items,
+    let page = match state
+        .store
+        .list_audits(window.query(subject.clone()))
+        .await
+    {
+        Ok(page) => page,
         Err(error) => {
             return system_error_response("data center audit trail is unavailable", error)
         }
@@ -244,16 +252,16 @@ async fn fetch_audits(
     let mut audit_entry =
         DataCenterAuditEntry::new(subject, DataCenterAuditAction::Query, "audit_log", "audits")
             .with_detail("list data access audit trail");
-    audit_entry.row_count = i64::try_from(items.len()).unwrap_or(i64::MAX);
+    audit_entry.row_count = page.total;
     if let Err(error) = state.store.record_audit(audit_entry).await {
         tracing::warn!(error = %error, "failed to record the data center audit-trail read");
     }
     data_center_list_response(
-        items
+        page.items
             .into_iter()
-            .filter(|item| matches_audit(item, window.search.as_deref()))
             .map(DataCenterAuditResponse::from)
             .collect(),
+        page.total,
         window.page_no,
         window.page_size,
     )
@@ -262,7 +270,22 @@ async fn fetch_audits(
 struct ListWindow {
     page_no: i64,
     page_size: i64,
+    offset: i64,
     search: Option<String>,
+}
+
+impl ListWindow {
+    /// Store-level query: search, counting, and the page window are applied
+    /// in SQL (`PAGINATION_SPEC.md` §2) — the handler never materializes the
+    /// workspace slice to filter or page it in memory.
+    fn query(&self, subject: DataCenterSubject) -> DataCenterStoreQuery {
+        DataCenterStoreQuery {
+            subject,
+            search: self.search.clone(),
+            offset: self.offset,
+            limit: self.page_size,
+        }
+    }
 }
 
 fn list_window(request: DataCenterListQuery) -> Result<ListWindow, String> {
@@ -274,32 +297,28 @@ fn list_window(request: DataCenterListQuery) -> Result<ListWindow, String> {
         }
     }
     let pagination = parse_offset_list_query(request.page, request.page_size)?;
+    let page_size = pagination.page_size.min(MAX_LIST_PAGE_SIZE).max(1);
+    let offset = pagination
+        .page_no
+        .saturating_sub(1)
+        .checked_mul(page_size)
+        .unwrap_or(i64::MAX);
     Ok(ListWindow {
         page_no: pagination.page_no,
-        page_size: pagination.page_size.min(MAX_LIST_PAGE_SIZE).max(1),
+        page_size,
+        offset,
         search: normalize_list_search_query(request.q, "q")?,
     })
 }
 
-/// Renders one page of an already-scoped list as `data.items` + `data.pageInfo`.
+/// Renders one store-bounded page as `data.items` + `data.pageInfo`.
 fn data_center_list_response<T: Serialize>(
     items: Vec<T>,
+    total: i64,
     page_no: i64,
     page_size: i64,
 ) -> Response {
-    let total = i64::try_from(items.len()).unwrap_or(i64::MAX);
-    let page = slice_page(items, page_no, page_size);
-    json_success_list_response(None, page, offset_page_info(page_no, page_size, total))
-}
-
-fn slice_page<T>(items: Vec<T>, page_no: i64, page_size: i64) -> Vec<T> {
-    let offset = page_no
-        .saturating_sub(1)
-        .checked_mul(page_size)
-        .unwrap_or(i64::MAX);
-    let start = usize::try_from(offset).unwrap_or(usize::MAX);
-    let size = usize::try_from(page_size).unwrap_or(usize::MAX);
-    items.into_iter().skip(start).take(size).collect()
+    json_success_list_response(None, items, offset_page_info(page_no, page_size, total))
 }
 
 fn data_center_subject(
@@ -322,53 +341,6 @@ fn data_center_subject(
         operator_type: scoped.operator_type,
         operator_name,
     }
-}
-
-fn contains_search(haystacks: &[&str], search: Option<&str>) -> bool {
-    let Some(search) = search else {
-        return true;
-    };
-    let needle = search.to_lowercase();
-    haystacks
-        .iter()
-        .any(|value| value.to_lowercase().contains(&needle))
-}
-
-fn matches_source(item: &DataCenterSourceItem, search: Option<&str>) -> bool {
-    contains_search(
-        &[item.name.as_str(), item.kind.as_str(), item.health.as_str()],
-        search,
-    )
-}
-
-fn matches_table(item: &DataCenterTableItem, search: Option<&str>) -> bool {
-    contains_search(
-        &[item.name.as_str(), item.kind.as_str(), item.owner.as_str()],
-        search,
-    )
-}
-
-fn matches_export(item: &DataCenterExportItem, search: Option<&str>) -> bool {
-    contains_search(
-        &[
-            item.dataset_name.as_str(),
-            item.status.as_str(),
-            item.requested_by.as_str(),
-        ],
-        search,
-    )
-}
-
-fn matches_audit(item: &DataCenterAuditItem, search: Option<&str>) -> bool {
-    contains_search(
-        &[
-            item.actor.as_str(),
-            item.action.as_str(),
-            item.object.as_str(),
-            item.result.as_str(),
-        ],
-        search,
-    )
 }
 
 impl From<DataCenterOverview> for DataCenterOverviewResponse {
@@ -467,26 +439,23 @@ mod tests {
     }
 
     #[test]
-    fn search_matching_is_case_insensitive_across_columns() {
-        let item = DataCenterSourceItem {
-            id: "1".to_owned(),
-            name: "Warehouse-PG".to_owned(),
-            kind: "postgresql".to_owned(),
-            health: crate::ports::DataCenterSourceHealth::Healthy,
-            table_count: 4,
-            last_tested_at: None,
-        };
-        assert!(matches_source(&item, Some("warehouse")));
-        assert!(matches_source(&item, Some("POSTGRES")));
-        assert!(!matches_source(&item, Some("mysql")));
-        assert!(matches_source(&item, None));
-    }
+    fn list_window_computes_bounded_store_offset() {
+        let window = list_window(DataCenterListQuery {
+            page: Some(3),
+            page_size: Some(20),
+            q: Some(" Warehouse ".to_owned()),
+        })
+        .expect("valid window");
+        assert_eq!(40, window.offset);
+        assert_eq!(20, window.page_size);
+        assert_eq!(Some("Warehouse".to_owned()), window.search);
 
-    #[test]
-    fn page_slicing_is_bounded_and_never_panics() {
-        let items = (0..5).collect::<Vec<i64>>();
-        assert_eq!(vec![2, 3], slice_page(items.clone(), 2, 2));
-        assert!(slice_page(items.clone(), i64::MAX, 2).is_empty());
-        assert_eq!(5, slice_page(items, 1, MAX_LIST_PAGE_SIZE).len());
+        let huge = list_window(DataCenterListQuery {
+            page: Some(i32::MAX as i64),
+            page_size: Some(200),
+            q: None,
+        })
+        .expect("largest valid page still validates");
+        assert_eq!((i32::MAX as i64 - 1) * 200, huge.offset);
     }
 }

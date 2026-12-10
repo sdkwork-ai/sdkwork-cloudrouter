@@ -200,9 +200,32 @@ pub struct DataCenterOverview {
 pub type DataCenterReadFuture<'a> =
     Pin<Box<dyn Future<Output = DomainResult<DataCenterOverview>> + Send + 'a>>;
 
+/// One bounded page of a data-center list plus its filtered total.
+/// Implementations MUST apply search, counting, and `LIMIT`/`OFFSET` in the
+/// store (SQL), never by materializing the workspace slice in process memory
+/// (`PAGINATION_SPEC.md` §2: in-process pagination is forbidden — memory must
+/// stay O(page size), not O(table size)).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DataCenterPage<T> {
+    pub items: Vec<T>,
+    pub total: i64,
+}
+
+/// Store-level list window: optional case-insensitive substring search plus
+/// a validated offset/limit pair (limit already clamped to `1..=200`).
+/// Named `StoreQuery` to distinguish it from the HTTP query DTO of the same
+/// conceptual layer that shares this module's importers.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DataCenterStoreQuery {
+    pub subject: DataCenterSubject,
+    pub search: Option<String>,
+    pub offset: i64,
+    pub limit: i64,
+}
+
 /// Structural future used by the list reads.
-pub type DataCenterListFuture<'a, T> =
-    Pin<Box<dyn Future<Output = DomainResult<Vec<T>>> + Send + 'a>>;
+pub type DataCenterPageFuture<'a, T> =
+    Pin<Box<dyn Future<Output = DomainResult<DataCenterPage<T>>> + Send + 'a>>;
 
 /// Record one audited data-center operation.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -255,23 +278,23 @@ pub trait DataCenterStore {
 
     fn list_sources(
         &self,
-        subject: DataCenterSubject,
-    ) -> DataCenterListFuture<'_, DataCenterSourceItem>;
+        query: DataCenterStoreQuery,
+    ) -> DataCenterPageFuture<'_, DataCenterSourceItem>;
 
     fn list_tables(
         &self,
-        subject: DataCenterSubject,
-    ) -> DataCenterListFuture<'_, DataCenterTableItem>;
+        query: DataCenterStoreQuery,
+    ) -> DataCenterPageFuture<'_, DataCenterTableItem>;
 
     fn list_exports(
         &self,
-        subject: DataCenterSubject,
-    ) -> DataCenterListFuture<'_, DataCenterExportItem>;
+        query: DataCenterStoreQuery,
+    ) -> DataCenterPageFuture<'_, DataCenterExportItem>;
 
     fn list_audits(
         &self,
-        subject: DataCenterSubject,
-    ) -> DataCenterListFuture<'_, DataCenterAuditItem>;
+        query: DataCenterStoreQuery,
+    ) -> DataCenterPageFuture<'_, DataCenterAuditItem>;
 
     fn record_audit(&self, entry: DataCenterAuditEntry) -> DataCenterAuditFuture<'_>;
 }

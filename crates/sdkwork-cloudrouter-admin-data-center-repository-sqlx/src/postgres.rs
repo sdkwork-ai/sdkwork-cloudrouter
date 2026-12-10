@@ -14,9 +14,10 @@
 use sdkwork_cloudrouter_router_service::domain::DomainError;
 use sdkwork_cloudrouter_router_service::ports::{
     DataCenterAuditAction, DataCenterAuditEntry, DataCenterAuditFuture, DataCenterAuditItem,
-    DataCenterAuditResult, DataCenterExportItem, DataCenterExportStatus, DataCenterListFuture,
-    DataCenterOverview, DataCenterReadFuture, DataCenterSourceHealth, DataCenterSourceItem,
-    DataCenterStore, DataCenterSubject, DataCenterTableItem, DataCenterTableKind,
+    DataCenterAuditResult, DataCenterExportItem, DataCenterExportStatus, DataCenterOverview,
+    DataCenterPage, DataCenterPageFuture, DataCenterReadFuture, DataCenterSourceHealth,
+    DataCenterSourceItem, DataCenterStore, DataCenterStoreQuery, DataCenterSubject,
+    DataCenterTableItem, DataCenterTableKind,
 };
 use sdkwork_utils_rust::{format_datetime, uuid};
 use sqlx::{PgPool, Row};
@@ -52,12 +53,34 @@ SELECT
         AND tenant_id = $1 AND (organization_id = $2 OR organization_id = 0)) AS reachable_sources
 "#;
 
+// List windows are pushed into SQL (`PAGINATION_SPEC.md` §2): the `$3`
+// pattern is the already-lowercased, LIKE-escaped `%needle%` (NULL disables
+// search), the enum-as-text CASE expressions mirror the Rust mapping
+// functions (unknown stored values degrade to the same default labels the
+// handler used to search), and `LIMIT $4 OFFSET $5` bounds the page. A
+// sibling COUNT over the identical predicate supplies `total`.
 const LIST_SOURCES: &str = r#"
 SELECT id, name, source_kind, health, table_count, last_tested_at
 FROM dc_data_source
 WHERE status = 1 AND deleted_at IS NULL
   AND tenant_id = $1 AND (organization_id = $2 OR organization_id = 0)
+  AND ($3::text IS NULL
+    OR lower(name) LIKE $3 ESCAPE '\'
+    OR lower(source_kind) LIKE $3 ESCAPE '\'
+    OR lower(CASE health WHEN 'healthy' THEN 'healthy' WHEN 'warning' THEN 'warning' WHEN 'error' THEN 'error' ELSE 'unknown' END) LIKE $3 ESCAPE '\')
 ORDER BY updated_at DESC, id DESC
+LIMIT $4 OFFSET $5
+"#;
+
+const COUNT_SOURCES: &str = r#"
+SELECT COUNT(*) AS total
+FROM dc_data_source
+WHERE status = 1 AND deleted_at IS NULL
+  AND tenant_id = $1 AND (organization_id = $2 OR organization_id = 0)
+  AND ($3::text IS NULL
+    OR lower(name) LIKE $3 ESCAPE '\'
+    OR lower(source_kind) LIKE $3 ESCAPE '\'
+    OR lower(CASE health WHEN 'healthy' THEN 'healthy' WHEN 'warning' THEN 'warning' WHEN 'error' THEN 'error' ELSE 'unknown' END) LIKE $3 ESCAPE '\')
 "#;
 
 const LIST_TABLES: &str = r#"
@@ -73,7 +96,23 @@ SELECT
 FROM dc_table
 WHERE status = 1 AND deleted_at IS NULL
   AND tenant_id = $1 AND (organization_id = $2 OR organization_id = 0)
+  AND ($3::text IS NULL
+    OR lower(COALESCE(NULLIF(btrim(display_name), ''), table_key)) LIKE $3 ESCAPE '\'
+    OR lower(CASE table_kind WHEN 'external' THEN 'external' WHEN 'view' THEN 'view' ELSE 'landed' END) LIKE $3 ESCAPE '\'
+    OR lower(owner_name) LIKE $3 ESCAPE '\')
 ORDER BY updated_at DESC, id DESC
+LIMIT $4 OFFSET $5
+"#;
+
+const COUNT_TABLES: &str = r#"
+SELECT COUNT(*) AS total
+FROM dc_table
+WHERE status = 1 AND deleted_at IS NULL
+  AND tenant_id = $1 AND (organization_id = $2 OR organization_id = 0)
+  AND ($3::text IS NULL
+    OR lower(COALESCE(NULLIF(btrim(display_name), ''), table_key)) LIKE $3 ESCAPE '\'
+    OR lower(CASE table_kind WHEN 'external' THEN 'external' WHEN 'view' THEN 'view' ELSE 'landed' END) LIKE $3 ESCAPE '\'
+    OR lower(owner_name) LIKE $3 ESCAPE '\')
 "#;
 
 const LIST_EXPORTS: &str = r#"
@@ -87,7 +126,23 @@ SELECT
 FROM dc_export_job
 WHERE status = 1 AND deleted_at IS NULL
   AND tenant_id = $1 AND (organization_id = $2 OR organization_id = 0)
+  AND ($3::text IS NULL
+    OR lower(dataset_name) LIKE $3 ESCAPE '\'
+    OR lower(CASE export_status WHEN 'running' THEN 'running' WHEN 'succeeded' THEN 'succeeded' WHEN 'failed' THEN 'failed' WHEN 'expired' THEN 'expired' ELSE 'pending_approval' END) LIKE $3 ESCAPE '\'
+    OR lower(requested_by) LIKE $3 ESCAPE '\')
 ORDER BY created_at DESC, id DESC
+LIMIT $4 OFFSET $5
+"#;
+
+const COUNT_EXPORTS: &str = r#"
+SELECT COUNT(*) AS total
+FROM dc_export_job
+WHERE status = 1 AND deleted_at IS NULL
+  AND tenant_id = $1 AND (organization_id = $2 OR organization_id = 0)
+  AND ($3::text IS NULL
+    OR lower(dataset_name) LIKE $3 ESCAPE '\'
+    OR lower(CASE export_status WHEN 'running' THEN 'running' WHEN 'succeeded' THEN 'succeeded' WHEN 'failed' THEN 'failed' WHEN 'expired' THEN 'expired' ELSE 'pending_approval' END) LIKE $3 ESCAPE '\'
+    OR lower(requested_by) LIKE $3 ESCAPE '\')
 "#;
 
 const LIST_AUDITS: &str = r#"
@@ -103,7 +158,35 @@ SELECT
 FROM dc_audit_log
 WHERE status = 1 AND deleted_at IS NULL
   AND tenant_id = $1 AND (organization_id = $2 OR organization_id = 0)
+  AND ($3::text IS NULL
+    OR lower(actor) LIKE $3 ESCAPE '\'
+    OR lower(CASE audit_action WHEN 'connect' THEN 'connect' WHEN 'query' THEN 'query' WHEN 'download' THEN 'download' WHEN 'ddl' THEN 'ddl' WHEN 'dml' THEN 'dml' WHEN 'publish' THEN 'publish' WHEN 'approve' THEN 'approve' ELSE 'rollback' END) LIKE $3 ESCAPE '\'
+    OR lower(CASE
+         WHEN btrim(object_type) = '' AND btrim(object_key) = '' THEN ''
+         WHEN btrim(object_key) = '' THEN btrim(object_type)
+         WHEN btrim(object_type) = '' THEN btrim(object_key)
+         ELSE btrim(object_type) || ':' || btrim(object_key)
+       END) LIKE $3 ESCAPE '\'
+    OR lower(CASE WHEN audit_result = 'failure' THEN 'failure' ELSE 'success' END) LIKE $3 ESCAPE '\')
 ORDER BY created_at DESC, id DESC
+LIMIT $4 OFFSET $5
+"#;
+
+const COUNT_AUDITS: &str = r#"
+SELECT COUNT(*) AS total
+FROM dc_audit_log
+WHERE status = 1 AND deleted_at IS NULL
+  AND tenant_id = $1 AND (organization_id = $2 OR organization_id = 0)
+  AND ($3::text IS NULL
+    OR lower(actor) LIKE $3 ESCAPE '\'
+    OR lower(CASE audit_action WHEN 'connect' THEN 'connect' WHEN 'query' THEN 'query' WHEN 'download' THEN 'download' WHEN 'ddl' THEN 'ddl' WHEN 'dml' THEN 'dml' WHEN 'publish' THEN 'publish' WHEN 'approve' THEN 'approve' ELSE 'rollback' END) LIKE $3 ESCAPE '\'
+    OR lower(CASE
+         WHEN btrim(object_type) = '' AND btrim(object_key) = '' THEN ''
+         WHEN btrim(object_key) = '' THEN btrim(object_type)
+         WHEN btrim(object_type) = '' THEN btrim(object_key)
+         ELSE btrim(object_type) || ':' || btrim(object_key)
+       END) LIKE $3 ESCAPE '\'
+    OR lower(CASE WHEN audit_result = 'failure' THEN 'failure' ELSE 'success' END) LIKE $3 ESCAPE '\')
 "#;
 
 /// Audit rows use the shared event-log identity: the row id comes from the
@@ -148,30 +231,30 @@ impl DataCenterStore for PostgresAdminDataCenterStore {
 
     fn list_sources(
         &self,
-        subject: DataCenterSubject,
-    ) -> DataCenterListFuture<'_, DataCenterSourceItem> {
-        Box::pin(async move { list_sources(&self.pool, subject).await.map_err(domain_error) })
+        query: DataCenterStoreQuery,
+    ) -> DataCenterPageFuture<'_, DataCenterSourceItem> {
+        Box::pin(async move { list_sources(&self.pool, query).await.map_err(domain_error) })
     }
 
     fn list_tables(
         &self,
-        subject: DataCenterSubject,
-    ) -> DataCenterListFuture<'_, DataCenterTableItem> {
-        Box::pin(async move { list_tables(&self.pool, subject).await.map_err(domain_error) })
+        query: DataCenterStoreQuery,
+    ) -> DataCenterPageFuture<'_, DataCenterTableItem> {
+        Box::pin(async move { list_tables(&self.pool, query).await.map_err(domain_error) })
     }
 
     fn list_exports(
         &self,
-        subject: DataCenterSubject,
-    ) -> DataCenterListFuture<'_, DataCenterExportItem> {
-        Box::pin(async move { list_exports(&self.pool, subject).await.map_err(domain_error) })
+        query: DataCenterStoreQuery,
+    ) -> DataCenterPageFuture<'_, DataCenterExportItem> {
+        Box::pin(async move { list_exports(&self.pool, query).await.map_err(domain_error) })
     }
 
     fn list_audits(
         &self,
-        subject: DataCenterSubject,
-    ) -> DataCenterListFuture<'_, DataCenterAuditItem> {
-        Box::pin(async move { list_audits(&self.pool, subject).await.map_err(domain_error) })
+        query: DataCenterStoreQuery,
+    ) -> DataCenterPageFuture<'_, DataCenterAuditItem> {
+        Box::pin(async move { list_audits(&self.pool, query).await.map_err(domain_error) })
     }
 
     fn record_audit(&self, entry: DataCenterAuditEntry) -> DataCenterAuditFuture<'_> {
@@ -230,13 +313,48 @@ fn success_rate(reachable: i64, total: i64) -> String {
     format!("{whole}.{fraction:02}")
 }
 
+/// Lowercased `%needle%` LIKE pattern with `\`, `%`, `_` escaped; `None`
+/// disables the search predicate (`$3::text IS NULL` branch).
+fn search_pattern(search: Option<&str>) -> Option<String> {
+    search.map(|needle| {
+        let escaped = needle
+            .to_lowercase()
+            .replace('\\', r"\\")
+            .replace('%', r"\%")
+            .replace('_', r"\_");
+        format!("%{escaped}%")
+    })
+}
+
+async fn count_total(
+    pool: &PgPool,
+    sql: &'static str,
+    query: &DataCenterStoreQuery,
+    label: &str,
+) -> RepositoryResult<i64> {
+    let row = sqlx::query(sql)
+        .bind(query.subject.tenant_id)
+        .bind(query.subject.organization_id)
+        .bind(search_pattern(query.search.as_deref()))
+        .fetch_one(pool)
+        .await
+        .map_err(|error| store_error(label, error))?;
+    row.try_get("total")
+        .map_err(|error| row_decode_error(label, error))
+}
+
 async fn list_sources(
     pool: &PgPool,
-    subject: DataCenterSubject,
-) -> RepositoryResult<Vec<DataCenterSourceItem>> {
+    query: DataCenterStoreQuery,
+) -> RepositoryResult<DataCenterPage<DataCenterSourceItem>> {
+    let pattern = search_pattern(query.search.as_deref());
+    let total = count_total(pool, COUNT_SOURCES, &query, "count data center sources").await?;
     let rows = sqlx::query(LIST_SOURCES)
-        .bind(subject.tenant_id)
-        .bind(subject.organization_id)
+        .bind(query.subject.tenant_id)
+        .bind(query.subject.organization_id)
+        .bind(pattern)
+        .bind(query.limit)
+        .bind(query.offset)
         .fetch_all(pool)
         .await
         .map_err(|error| store_error("list data center sources", error))?;
@@ -267,7 +385,7 @@ async fn list_sources(
             last_tested_at: last_tested_at.map(|value| format_datetime(value, None)),
         });
     }
-    Ok(items)
+    Ok(DataCenterPage { items, total })
 }
 
 fn source_health(value: &str) -> DataCenterSourceHealth {
@@ -281,11 +399,16 @@ fn source_health(value: &str) -> DataCenterSourceHealth {
 
 async fn list_tables(
     pool: &PgPool,
-    subject: DataCenterSubject,
-) -> RepositoryResult<Vec<DataCenterTableItem>> {
+    query: DataCenterStoreQuery,
+) -> RepositoryResult<DataCenterPage<DataCenterTableItem>> {
+    let pattern = search_pattern(query.search.as_deref());
+    let total = count_total(pool, COUNT_TABLES, &query, "count data center tables").await?;
     let rows = sqlx::query(LIST_TABLES)
-        .bind(subject.tenant_id)
-        .bind(subject.organization_id)
+        .bind(query.subject.tenant_id)
+        .bind(query.subject.organization_id)
+        .bind(pattern)
+        .bind(query.limit)
+        .bind(query.offset)
         .fetch_all(pool)
         .await
         .map_err(|error| store_error("list data center tables", error))?;
@@ -325,7 +448,7 @@ async fn list_tables(
                 .unwrap_or_default(),
         });
     }
-    Ok(items)
+    Ok(DataCenterPage { items, total })
 }
 
 fn display_name_or_key(display_name: &str, table_key: &str) -> String {
@@ -346,11 +469,16 @@ fn table_kind(value: &str) -> DataCenterTableKind {
 
 async fn list_exports(
     pool: &PgPool,
-    subject: DataCenterSubject,
-) -> RepositoryResult<Vec<DataCenterExportItem>> {
+    query: DataCenterStoreQuery,
+) -> RepositoryResult<DataCenterPage<DataCenterExportItem>> {
+    let pattern = search_pattern(query.search.as_deref());
+    let total = count_total(pool, COUNT_EXPORTS, &query, "count data center exports").await?;
     let rows = sqlx::query(LIST_EXPORTS)
-        .bind(subject.tenant_id)
-        .bind(subject.organization_id)
+        .bind(query.subject.tenant_id)
+        .bind(query.subject.organization_id)
+        .bind(pattern)
+        .bind(query.limit)
+        .bind(query.offset)
         .fetch_all(pool)
         .await
         .map_err(|error| store_error("list data center exports", error))?;
@@ -381,7 +509,7 @@ async fn list_exports(
             expires_at: expires_at.map(|value| format_datetime(value, None)),
         });
     }
-    Ok(items)
+    Ok(DataCenterPage { items, total })
 }
 
 fn export_status(value: &str) -> DataCenterExportStatus {
@@ -396,11 +524,16 @@ fn export_status(value: &str) -> DataCenterExportStatus {
 
 async fn list_audits(
     pool: &PgPool,
-    subject: DataCenterSubject,
-) -> RepositoryResult<Vec<DataCenterAuditItem>> {
+    query: DataCenterStoreQuery,
+) -> RepositoryResult<DataCenterPage<DataCenterAuditItem>> {
+    let pattern = search_pattern(query.search.as_deref());
+    let total = count_total(pool, COUNT_AUDITS, &query, "count data center audits").await?;
     let rows = sqlx::query(LIST_AUDITS)
-        .bind(subject.tenant_id)
-        .bind(subject.organization_id)
+        .bind(query.subject.tenant_id)
+        .bind(query.subject.organization_id)
+        .bind(pattern)
+        .bind(query.limit)
+        .bind(query.offset)
         .fetch_all(pool)
         .await
         .map_err(|error| store_error("list data center audits", error))?;
@@ -445,7 +578,7 @@ async fn list_audits(
                 .unwrap_or_default(),
         });
     }
-    Ok(items)
+    Ok(DataCenterPage { items, total })
 }
 
 fn audit_action(value: &str) -> DataCenterAuditAction {
@@ -520,6 +653,16 @@ mod tests {
     fn success_rate_is_clamped_to_the_configured_source_count() {
         assert_eq!("100.00", success_rate(9, 2));
         assert_eq!("0.00", success_rate(-1, 4));
+    }
+
+    #[test]
+    fn search_pattern_escapes_like_metacharacters() {
+        assert_eq!(None, search_pattern(None));
+        assert_eq!(
+            Some(r"%50\%\_off\\x%".to_owned()),
+            search_pattern(Some("50%_off\\x"))
+        );
+        assert_eq!(Some("%warehouse%".to_owned()), search_pattern(Some("Warehouse")));
     }
 
     #[test]

@@ -306,9 +306,10 @@ pub use dashboard_overview_read_store::{
 };
 pub use data_center_store::{
     DataCenterAuditAction, DataCenterAuditEntry, DataCenterAuditFuture, DataCenterAuditItem,
-    DataCenterAuditResult, DataCenterExportItem, DataCenterExportStatus, DataCenterListFuture,
-    DataCenterOverview, DataCenterReadFuture, DataCenterSourceHealth, DataCenterSourceItem,
-    DataCenterStore, DataCenterSubject, DataCenterTableItem, DataCenterTableKind,
+    DataCenterAuditResult, DataCenterExportItem, DataCenterExportStatus, DataCenterOverview,
+    DataCenterPage, DataCenterPageFuture, DataCenterReadFuture, DataCenterSourceHealth,
+    DataCenterSourceItem, DataCenterStore, DataCenterStoreQuery, DataCenterSubject,
+    DataCenterTableItem, DataCenterTableKind,
 };
 pub use embeddings_relay::{
     EmbeddingsRelay, EmbeddingsRelayFuture, EmbeddingsRelayRequest, EmbeddingsRelayResponse,
