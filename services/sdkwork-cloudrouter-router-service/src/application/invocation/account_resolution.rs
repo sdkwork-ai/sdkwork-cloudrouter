@@ -3,10 +3,10 @@ use std::sync::Arc;
 use sdkwork_utils_rust::is_blank;
 
 use super::{
-    routing_filter_context, DispatchMode, FilterRejectionKind, Invocation, InvocationAccount,
-    InvocationError, InvocationErrorKind, InvocationFuture, InvocationInterceptor,
-    InvocationRouteCandidate, InvocationRouteCandidateKind, InvocationSurface, MockVendorDispatch,
-    RoutingFilterChain,
+    mock_enabled_for_dispatch, routing_filter_context, DispatchMode, FilterRejectionKind,
+    Invocation, InvocationAccount, InvocationError, InvocationErrorKind, InvocationFuture,
+    InvocationInterceptor, InvocationRouteCandidate, InvocationRouteCandidateKind,
+    InvocationSurface, MockVendorDispatch, RoutingFilterChain,
 };
 use crate::ports::UpstreamAccountRouteCatalog;
 
@@ -86,7 +86,7 @@ where
                 account_group_code: candidate.account_group_code.clone(),
                 pricing_plan_code: candidate.pricing_plan_code.clone(),
             });
-            invocation.dispatch.mock = candidate.mock_enabled.then(|| MockVendorDispatch {
+            invocation.dispatch.mock = mock_enabled_for_dispatch(candidate.mock_enabled).then(|| MockVendorDispatch {
                 supplier_code: candidate.supplier_code.clone(),
                 account_id: candidate.account_id,
             });
@@ -158,8 +158,18 @@ fn validate_callable_candidate(
     }
     // A mock account is answered inside the gateway: it needs neither a vendor
     // host nor a credential, only a healthy route (already enforced upstream).
+    // Outside development/test environments the mock marker is ignored
+    // entirely, so a stray/admin-set `mock_enabled` on a production-like
+    // install fails closed here instead of fabricating (and billing) a
+    // synthetic response.
     if candidate.mock_enabled {
-        return Ok(());
+        if mock_enabled_for_dispatch(true) {
+            return Ok(());
+        }
+        return Err(account_error(format!(
+            "mock account {}:{} is not callable outside development/test environments",
+            candidate.supplier_code, candidate.account_id
+        )));
     }
     if is_blank(candidate.base_url.as_deref()) {
         return Err(account_error(format!(

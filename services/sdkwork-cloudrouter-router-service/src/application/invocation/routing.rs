@@ -87,6 +87,34 @@ pub struct InvocationRouteCandidate {
     pub retry_policy: Option<ProviderRetryPolicy>,
 }
 
+/// Mock-vendor dispatch is a development affordance: fabricated responses
+/// must never be served (or billed) outside explicitly development/test
+/// environments, no matter what the per-account `mock_enabled` flag says in
+/// the database. An unresolved environment is production-like (fail closed),
+/// matching the seed-time rule in `ai_routing_seed`.
+pub fn mock_dispatch_allowed_for_environment(environment: Option<&str>) -> bool {
+    matches!(
+        environment.map(|value| value.trim().to_ascii_lowercase()).as_deref(),
+        Some("development" | "dev" | "test")
+    )
+}
+
+/// Resolves [`mock_dispatch_allowed_for_environment`] from the process
+/// environment using the same variable names the installer/dev scripts export.
+pub fn mock_dispatch_allowed() -> bool {
+    let environment = std::env::var("SDKWORK_CLOUDROUTER_ROUTER_ENVIRONMENT")
+        .ok()
+        .or_else(|| std::env::var("SDKWORK_CLOUDROUTER_INSTALL_ENVIRONMENT").ok())
+        .or_else(|| std::env::var("SDKWORK_ENVIRONMENT").ok());
+    mock_dispatch_allowed_for_environment(environment.as_deref())
+}
+
+/// Effective mock marker for a candidate: the account opted in *and* this
+/// process runs in a development/test environment.
+pub fn mock_enabled_for_dispatch(candidate_mock_enabled: bool) -> bool {
+    candidate_mock_enabled && mock_dispatch_allowed()
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InvocationRoutePlan {
     pub candidates: Vec<InvocationRouteCandidate>,
@@ -196,6 +224,34 @@ impl InvocationRouting {
             circuit_half_open_probe_channels: Vec::new(),
             circuit_local_fallback_accounts: Vec::new(),
             circuit_breaker_finalized: false,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::mock_dispatch_allowed_for_environment;
+
+    #[test]
+    fn mock_dispatch_is_development_and_test_only() {
+        for allowed in ["development", "dev", "test", " Development ", "TEST"] {
+            assert!(
+                mock_dispatch_allowed_for_environment(Some(allowed)),
+                "{allowed:?} must allow mock dispatch"
+            );
+        }
+        for denied in [
+            None,
+            Some(""),
+            Some("production"),
+            Some("prod"),
+            Some("staging"),
+            Some("demo"),
+        ] {
+            assert!(
+                !mock_dispatch_allowed_for_environment(denied),
+                "{denied:?} must not allow mock dispatch"
+            );
         }
     }
 }

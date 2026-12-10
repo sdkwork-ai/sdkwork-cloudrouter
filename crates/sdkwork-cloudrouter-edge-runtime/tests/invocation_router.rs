@@ -730,6 +730,8 @@ fn fallback_only_secret_resolver() -> Arc<dyn ProviderSecretResolver + Send + Sy
 
 #[tokio::test]
 async fn invocation_router_answers_a_credentialless_mock_account() {
+    // Mock dispatch is development/test only (production fail-closed guard).
+    std::env::set_var("SDKWORK_CLOUDROUTER_ROUTER_ENVIRONMENT", "development");
     let hasher = hasher();
     let key_hash = hasher.hash_secret("sk-live-secret").unwrap();
     let mut catalog = catalog_with_hashed_api_key(&key_hash);
@@ -803,6 +805,8 @@ async fn invocation_router_answers_a_credentialless_mock_account() {
 
 #[tokio::test]
 async fn invocation_router_answers_a_mock_account_without_reaching_the_dispatcher() {
+    // Mock dispatch is development/test only (production fail-closed guard).
+    std::env::set_var("SDKWORK_CLOUDROUTER_ROUTER_ENVIRONMENT", "development");
     let hasher = hasher();
     let key_hash = hasher.hash_secret("sk-live-secret").unwrap();
     let mut catalog = catalog_with_hashed_api_key(&key_hash);

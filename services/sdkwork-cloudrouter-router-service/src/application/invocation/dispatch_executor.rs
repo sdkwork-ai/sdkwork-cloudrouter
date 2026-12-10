@@ -4,11 +4,12 @@ use std::time::{Duration, Instant};
 use super::provider_adapter_dispatch::validate_provider_adapter_target;
 use super::provider_request::ProviderRequestBuilder;
 use super::{
-    adapter_response_status_code, tenant_lease_loss_error, BillingMode, BillingQuantitySource,
-    DispatchMode, Invocation, InvocationAccount, InvocationBody, InvocationCancellationSignal,
-    InvocationDispatchResponse, InvocationError, InvocationErrorKind, InvocationFuture,
-    InvocationInterceptor, InvocationRouteAttempt, InvocationRouteCandidate, InvocationShape,
-    InvocationSurface, MockVendorDispatch, ResolvedProviderSecret,
+    adapter_response_status_code, mock_enabled_for_dispatch, tenant_lease_loss_error, BillingMode,
+    BillingQuantitySource, DispatchMode, Invocation, InvocationAccount, InvocationBody,
+    InvocationCancellationSignal, InvocationDispatchResponse, InvocationError,
+    InvocationErrorKind, InvocationFuture, InvocationInterceptor, InvocationRouteAttempt,
+    InvocationRouteCandidate, InvocationShape, InvocationSurface, MockVendorDispatch,
+    ResolvedProviderSecret,
 };
 use crate::domain::AiRouteFailureStrategy;
 use crate::ports::{
@@ -96,7 +97,7 @@ impl InvocationInterceptor for DispatchExecutor {
                 // Keep the mock marker on the candidate that is actually being
                 // dispatched: a failover from a mock account to a real account
                 // must reach the vendor again.
-                invocation.dispatch.mock = candidate.mock_enabled.then(|| MockVendorDispatch {
+                invocation.dispatch.mock = mock_enabled_for_dispatch(candidate.mock_enabled).then(|| MockVendorDispatch {
                     supplier_code: candidate.supplier_code.clone(),
                     account_id: candidate.account_id,
                 });

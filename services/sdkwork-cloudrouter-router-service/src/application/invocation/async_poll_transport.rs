@@ -4,9 +4,9 @@ use axum::http::Method;
 
 use super::provider_request::ProviderRequestBuilder;
 use super::{
-    Invocation, InvocationAccount, InvocationAuthType, InvocationBilling,
-    InvocationClassificationRequest, InvocationRequest, InvocationResourceClassifier,
-    InvocationSubject, MockVendorDispatch, OpenAiResourceClassifier,
+    mock_enabled_for_dispatch, Invocation, InvocationAccount, InvocationAuthType,
+    InvocationBilling, InvocationClassificationRequest, InvocationRequest,
+    InvocationResourceClassifier, InvocationSubject, MockVendorDispatch, OpenAiResourceClassifier,
     ProviderNativeResourceClassifier, ResolvedProviderSecret,
 };
 use crate::domain::{BillingOwnerKind, DomainError};
@@ -70,7 +70,7 @@ impl PipelineAsyncPollTransport {
             .filter(|query| !query.is_empty())
             .map(str::to_owned);
         invocation.routing = routing;
-        invocation.dispatch.mock = request.mock_enabled.then(|| MockVendorDispatch {
+        invocation.dispatch.mock = mock_enabled_for_dispatch(request.mock_enabled).then(|| MockVendorDispatch {
             supplier_code: request.supplier_code.clone(),
             account_id: request.account_id,
         });
