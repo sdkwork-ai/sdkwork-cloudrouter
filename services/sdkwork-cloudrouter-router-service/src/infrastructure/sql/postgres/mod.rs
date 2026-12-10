@@ -45,6 +45,7 @@ mod runtime_region_settings_store;
 mod settings_store;
 mod site_settings_store;
 mod upstream_credential_rotation_store;
+mod upstream_health_recorder;
 mod usage_attribution_projection;
 mod usage_logs_read_store;
 mod usage_retention_store;
@@ -100,6 +101,7 @@ pub use site_settings_store::PostgresSiteSettingsStore;
 pub use upstream_credential_rotation_store::PostgresUpstreamCredentialRotationStore;
 pub use usage_logs_read_store::PostgresUsageLogsReadStore;
 pub use usage_retention_store::PostgresUsageRetentionStore;
+pub use upstream_health_recorder::PostgresUpstreamHealthRecorder;
 pub use usage_settlement_store::PostgresUsageSettlementStore;
 
 mod admin_billing_decision_store;

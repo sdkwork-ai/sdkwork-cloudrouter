@@ -73,6 +73,7 @@ mod site_settings_store;
 mod sticky_route_store;
 mod upstream_account_route_catalog;
 mod upstream_credential_rotation_store;
+mod upstream_health_recorder;
 mod usage_attribution_view;
 mod usage_logs_read_store;
 mod usage_retention_store;
@@ -428,6 +429,9 @@ pub use upstream_credential_rotation_store::{
     CredentialRotationAccount, CredentialRotationAction, CredentialRotationSweepCommand,
     TryRotateCredentialCommand, UpstreamCredentialRotationStore,
     UpstreamCredentialRotationStoreFuture,
+};
+pub use upstream_health_recorder::{
+    UpstreamHealthOutcome, UpstreamHealthRecordFuture, UpstreamHealthRecorder,
 };
 pub use usage_attribution_view::UsageAttributionView;
 pub use usage_logs_read_store::{

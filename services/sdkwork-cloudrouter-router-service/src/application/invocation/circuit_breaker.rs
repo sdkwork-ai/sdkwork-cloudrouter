@@ -7,8 +7,9 @@ use sdkwork_cloudrouter_config::RedisConfig;
 
 use super::{
     Invocation, InvocationError, InvocationErrorKind, InvocationFuture, InvocationInterceptor,
-    InvocationRouteAttempt,
+    InvocationRouteAttempt, InvocationRouteCandidate,
 };
+use crate::ports::{UpstreamHealthOutcome, UpstreamHealthRecorder};
 
 /// Circuit breaker state machine.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -281,6 +282,11 @@ pub struct CircuitBreakerInterceptor {
     config: CircuitBreakerConfig,
     distributed: Option<Arc<dyn CircuitBreakerStateStore>>,
     distributed_required: bool,
+    /// Durable health write-back (`ai_upstream_*_health_state`). When set,
+    /// final route outcomes are persisted alongside the circuit recording
+    /// so snapshot routing and admin dashboards see main-path health.
+    /// Best-effort: failures log and never fail the request.
+    health_recorder: Option<Arc<dyn UpstreamHealthRecorder>>,
 }
 
 /// Upper bound for the per-node fallback maps (desktop/development mode, where
@@ -369,7 +375,18 @@ impl CircuitBreakerInterceptor {
             config,
             distributed: None,
             distributed_required: false,
+            health_recorder: None,
         }
+    }
+
+    /// Attach the durable health write-back recorder (see field docs).
+    #[must_use]
+    pub fn with_health_recorder(
+        mut self,
+        recorder: Arc<dyn UpstreamHealthRecorder>,
+    ) -> Self {
+        self.health_recorder = Some(recorder);
+        self
     }
 
     /// Attempt to create an interceptor with Redis-backed distributed state.
@@ -413,6 +430,7 @@ impl CircuitBreakerInterceptor {
             config,
             distributed,
             distributed_required,
+            health_recorder: None,
         }
     }
 
@@ -764,6 +782,9 @@ impl CircuitBreakerInterceptor {
         &self,
         attempts: &[InvocationRouteAttempt],
         fallback_accounts: &[i64],
+        tenant_id: i64,
+        organization_id: i64,
+        candidates: &[InvocationRouteCandidate],
     ) {
         // Treat retries on one channel as a single circuit outcome. This preserves a final
         // success after an in-request retry, while still recording a failed primary channel
@@ -820,6 +841,32 @@ impl CircuitBreakerInterceptor {
             } else {
                 self.record_failure(attempt.account_id, failure_threshold);
             }
+            // Durable health write-back (best-effort, mirrors the legacy
+            // telemetry plugin): persist the same final outcome the circuit
+            // consumed so DB health_state tracks the main pipeline. Client
+            // rejections `continue`d above stay neutral here too; 429s are
+            // recorded as faults for health (legacy parity) even though the
+            // circuit keeps their separate streak.
+            if let Some(recorder) = self.health_recorder.as_ref() {
+                let outcome = UpstreamHealthOutcome {
+                    tenant_id,
+                    organization_id,
+                    account_id: attempt.account_id,
+                    base_url: candidates
+                        .get(attempt.candidate_index)
+                        .and_then(|candidate| candidate.base_url.clone()),
+                    success: attempt.success,
+                    latency_ms: attempt.latency_ms,
+                    failure_threshold,
+                };
+                if let Err(error) = recorder.record_outcome(outcome).await {
+                    tracing::warn!(
+                        error = %error,
+                        account_id = attempt.account_id,
+                        "failed to persist upstream health outcome"
+                    );
+                }
+            }
         }
     }
 
@@ -830,8 +877,21 @@ impl CircuitBreakerInterceptor {
         invocation.routing.circuit_breaker_finalized = true;
         let fallback_accounts = invocation.routing.circuit_local_fallback_accounts.clone();
 
-        self.record_final_route_attempts(&invocation.routing.attempted_routes, &fallback_accounts)
-            .await;
+        let empty_candidates: &[InvocationRouteCandidate] = &[];
+        let candidates = invocation
+            .routing
+            .route_plan
+            .as_ref()
+            .map(|plan| plan.candidates.as_slice())
+            .unwrap_or(empty_candidates);
+        self.record_final_route_attempts(
+            &invocation.routing.attempted_routes,
+            &fallback_accounts,
+            invocation.subject.tenant_id,
+            invocation.subject.organization_id,
+            candidates,
+        )
+        .await;
         let attempted_channels = invocation
             .routing
             .attempted_routes
@@ -1977,6 +2037,74 @@ mod tests {
         assert!(!cb.allow_call(1));
     }
 
+    struct CapturingHealthRecorder {
+        outcomes: Mutex<Vec<crate::ports::UpstreamHealthOutcome>>,
+    }
+
+    impl crate::ports::UpstreamHealthRecorder for CapturingHealthRecorder {
+        fn record_outcome<'a>(
+            &'a self,
+            outcome: crate::ports::UpstreamHealthOutcome,
+        ) -> crate::ports::UpstreamHealthRecordFuture<'a> {
+            Box::pin(async move {
+                self.outcomes
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner())
+                    .push(outcome);
+                Ok(())
+            })
+        }
+    }
+
+    #[tokio::test]
+    async fn final_attempts_persist_health_outcomes_and_skip_client_rejections() {
+        let recorder = Arc::new(CapturingHealthRecorder {
+            outcomes: Mutex::new(Vec::new()),
+        });
+        let cb = CircuitBreakerInterceptor::new(CircuitBreakerConfig::default())
+            .with_health_recorder(recorder.clone());
+
+        cb.record_final_route_attempts(
+            &[
+                route_attempt(3001, true),
+                route_attempt(3002, false),
+                InvocationRouteAttempt {
+                    supplier_code: "provider-3003".to_owned(),
+                    account_id: 3003,
+                    candidate_index: 0,
+                    status_code: Some(401),
+                    success: false,
+                    retryable: false,
+                    error_code: Some("provider_status".to_owned()),
+                    error_message: Some("Authentication Fails".to_owned()),
+                    latency_ms: Some(9),
+                    circuit_failure_threshold: Some(7),
+                },
+            ],
+            &[],
+            100001,
+            200001,
+            &[],
+        )
+        .await;
+
+        let outcomes = recorder
+            .outcomes
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone();
+        // Success + transport failure persist; the 401 client rejection is neutral.
+        assert_eq!(2, outcomes.len());
+        assert!(outcomes[0].success);
+        assert_eq!(3001, outcomes[0].account_id);
+        assert!(!outcomes[1].success);
+        assert_eq!(3002, outcomes[1].account_id);
+        assert_eq!(100001, outcomes[1].tenant_id);
+        assert_eq!(200001, outcomes[1].organization_id);
+        // No per-account policy on the attempts -> interceptor default (5).
+        assert_eq!(5, outcomes[1].failure_threshold);
+    }
+
     #[test]
     fn per_account_failure_threshold_overrides_the_interceptor_default() {
         // Global default is lenient (5); account 9 carries a strict policy (2)
@@ -2091,6 +2219,9 @@ mod tests {
                     circuit_failure_threshold: None,
                 }],
                 &[],
+                0,
+                0,
+                &[],
             )
             .await;
         }
@@ -2113,6 +2244,9 @@ mod tests {
                     latency_ms: Some(30),
                     circuit_failure_threshold: None,
                 }],
+                &[],
+                0,
+                0,
                 &[],
             )
             .await;
@@ -2210,6 +2344,9 @@ mod tests {
         cb.record_final_route_attempts(
             &[route_attempt(3001, false), route_attempt(3002, true)],
             &[],
+            0,
+            0,
+            &[],
         )
         .await;
 
@@ -2232,6 +2369,9 @@ mod tests {
 
         cb.record_final_route_attempts(
             &[route_attempt(3001, false), route_attempt(3001, true)],
+            &[],
+            0,
+            0,
             &[],
         )
         .await;

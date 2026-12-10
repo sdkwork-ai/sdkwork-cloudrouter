@@ -29,6 +29,7 @@ use sdkwork_cloudrouter_router_service::ports::{
     AsyncUsageTaskStore, BillingSubjectResolver, GatewayBillingStore, GatewayUsageRecorder,
     InvocationDispatcher, ProviderAdapterRouteResolver, ProviderSecretResolver,
     RoutingDecisionLogRecorder, StickyRouteStore, UpstreamAccountRouteCatalog,
+    UpstreamHealthRecorder,
 };
 use sdkwork_cloudrouter_security::{InternalGatewayRequestVerifier, INTERNAL_GATEWAY_ROUTE_PREFIX};
 
@@ -115,6 +116,11 @@ pub struct InvocationRouterOptions<'a> {
     pub secret_resolver: Option<Arc<dyn ProviderSecretResolver + Send + Sync>>,
     pub sticky_store: Option<Arc<dyn StickyRouteStore>>,
     pub usage_recorder: Option<Arc<dyn GatewayUsageRecorder + Send + Sync>>,
+    /// Durable upstream health write-back attached to the circuit breaker:
+    /// final route outcomes persist into
+    /// `ai_upstream_*_health_state` so snapshot routing and dashboards see
+    /// main-pipeline health. `None` keeps in-memory/Redis circuit state only.
+    pub health_recorder: Option<Arc<dyn UpstreamHealthRecorder>>,
     /// Async usage reconciliation store. When set, a successful asynchronous
     /// create (batch / background response / thread run) enqueues a task so its
     /// completion usage can be priced and charged later.
@@ -152,6 +158,7 @@ impl Default for InvocationRouterOptions<'_> {
             secret_resolver: None,
             sticky_store: None,
             usage_recorder: None,
+            health_recorder: None,
             async_usage_store: None,
             decision_log_recorder: None,
             provider_adapter_config: None,
@@ -185,6 +192,7 @@ where
         secret_resolver,
         sticky_store,
         usage_recorder,
+        health_recorder,
         async_usage_store,
         decision_log_recorder,
         provider_adapter_config,
@@ -211,6 +219,7 @@ where
         secret_resolver,
         sticky_store,
         usage_recorder,
+        health_recorder,
         async_usage_store,
         decision_log_recorder,
         adapter_resolver,
@@ -482,6 +491,7 @@ struct InvocationPipelineInput<'a, C> {
     secret_resolver: Option<Arc<dyn ProviderSecretResolver + Send + Sync>>,
     sticky_store: Option<Arc<dyn StickyRouteStore>>,
     usage_recorder: Option<Arc<dyn GatewayUsageRecorder + Send + Sync>>,
+    health_recorder: Option<Arc<dyn UpstreamHealthRecorder>>,
     async_usage_store: Option<Arc<dyn AsyncUsageTaskStore + Send + Sync>>,
     decision_log_recorder: Option<Arc<dyn RoutingDecisionLogRecorder + Send + Sync>>,
     adapter_resolver: Option<Arc<dyn ProviderAdapterRouteResolver>>,
@@ -501,6 +511,7 @@ where
         secret_resolver,
         sticky_store,
         usage_recorder,
+        health_recorder,
         async_usage_store,
         decision_log_recorder,
         adapter_resolver,
@@ -517,6 +528,10 @@ where
         CircuitBreakerConfig::default(),
         redis_config,
     );
+    let circuit_breaker = match health_recorder {
+        Some(recorder) => circuit_breaker.with_health_recorder(recorder),
+        None => circuit_breaker,
+    };
 
     let mut pipeline = InvocationPipeline::new()
         .with_interceptor(MetricsInterceptor::new())

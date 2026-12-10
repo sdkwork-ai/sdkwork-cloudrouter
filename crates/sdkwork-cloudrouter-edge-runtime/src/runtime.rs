@@ -68,8 +68,8 @@ use sdkwork_cloudrouter_router_service::infrastructure::sql::postgres::{
     PostgresAsyncUsageTaskStore, PostgresCatalogLoadError, PostgresGatewayUsageRecorder,
     PostgresPaymentReconciliationRuntimeStore, PostgresPricingCatalogLoader,
     PostgresRoutingDecisionLogRecorder, PostgresRuntimeInvocationReaperStore,
-    PostgresUpstreamCredentialRotationStore, PostgresUsageRetentionStore,
-    PostgresUsageSettlementStore,
+    PostgresUpstreamCredentialRotationStore, PostgresUpstreamHealthRecorder,
+    PostgresUsageRetentionStore, PostgresUsageSettlementStore,
 };
 use sdkwork_cloudrouter_router_service::infrastructure::{
     InMemoryGatewayAccountingRetryQueue, OsApiKeySecretGenerator, RedisGatewayAccountingRetryQueue,
@@ -80,7 +80,8 @@ use sdkwork_cloudrouter_router_service::ports::{
     GatewayRequestTraceCommand, GatewayTraceAttribution, GatewayUsageRecordCommand,
     GatewayUsageRecordFuture, GatewayUsageRecorder, ProviderSecretResolver, ResponsesRelay,
     ResponsesStreamRelay, RoutingDecisionLogRecorder, StickyRouteStore,
-    UpstreamAccountRouteCatalog, UpstreamCredentialRotationStore, UsageRetentionStore,
+    UpstreamAccountRouteCatalog, UpstreamCredentialRotationStore, UpstreamHealthRecorder,
+    UsageRetentionStore,
     UsageSettlementStore,
 };
 use sdkwork_cloudrouter_router_service::ports::{
@@ -211,6 +212,7 @@ struct InvocationRuntimeRoutesInput<'a, C> {
     provider_secret_resolver: Option<Arc<RefreshableProviderSecretMapResolver>>,
     sticky_store: Option<Arc<dyn StickyRouteStore>>,
     usage_recorder: Option<UsageRecorder>,
+    health_recorder: Option<Arc<dyn UpstreamHealthRecorder>>,
     /// Enqueues reconciliation rows for successful asynchronous creates.
     async_usage_store: Option<Arc<dyn AsyncUsageTaskStore + Send + Sync>>,
     decision_log_recorder: Option<Arc<dyn RoutingDecisionLogRecorder + Send + Sync>>,
@@ -289,6 +291,7 @@ where
         provider_secret_resolver,
         sticky_store,
         usage_recorder,
+        health_recorder,
         async_usage_store,
         decision_log_recorder,
         provider_adapter_config,
@@ -364,6 +367,7 @@ where
                 secret_resolver,
                 sticky_store,
                 usage_recorder,
+                health_recorder,
                 async_usage_store,
                 decision_log_recorder,
                 provider_adapter_config,
@@ -472,6 +476,7 @@ struct DatabaseRuntimeRoutesInput<'a, C> {
     provider_secret_resolver: Option<Arc<RefreshableProviderSecretMapResolver>>,
     invocation_sticky_store: Option<Arc<dyn StickyRouteStore>>,
     usage_recorder: Option<UsageRecorder>,
+    health_recorder: Option<Arc<dyn UpstreamHealthRecorder>>,
     /// Enqueues reconciliation rows for successful asynchronous creates.
     async_usage_store: Option<Arc<dyn AsyncUsageTaskStore + Send + Sync>>,
     decision_log_recorder: Option<Arc<dyn RoutingDecisionLogRecorder + Send + Sync>>,
@@ -512,6 +517,7 @@ where
         provider_secret_resolver,
         invocation_sticky_store,
         usage_recorder,
+        health_recorder,
         async_usage_store,
         decision_log_recorder,
         provider_passthrough_config,
@@ -544,6 +550,7 @@ where
             provider_secret_resolver,
             sticky_store: invocation_sticky_store,
             usage_recorder: usage_recorder.clone(),
+            health_recorder: health_recorder.clone(),
             async_usage_store: async_usage_store.clone(),
             decision_log_recorder: decision_log_recorder.clone(),
             provider_adapter_config: provider_adapter_config.clone(),
@@ -611,6 +618,7 @@ where
             auth_token_authenticator: auth_token_authenticator.clone(),
             sticky_store: invocation_sticky_store,
             usage_recorder: usage_recorder.clone(),
+            health_recorder,
             async_usage_store: async_usage_store.clone(),
             decision_log_recorder,
             provider_adapter_config: provider_adapter_config.clone(),
@@ -1798,6 +1806,7 @@ async fn router_with_database_bootstrap(
             provider_secret_resolver: provider_secret_resolver.clone(),
             invocation_sticky_store: invocation_sticky,
             usage_recorder: Some(usage_recorder),
+            health_recorder: Some(Arc::new(PostgresUpstreamHealthRecorder::new(pool.clone()))),
             async_usage_store: Some(Arc::new(PostgresAsyncUsageTaskStore::new(pool.clone()))),
             decision_log_recorder: Some(Arc::new(PostgresRoutingDecisionLogRecorder::new(
                 pool.clone(),
@@ -2702,6 +2711,7 @@ async fn build_gateway_router_from_all_in_one_context(
             pool.clone(),
         ))),
         usage_recorder: Some(usage_recorder),
+        health_recorder: Some(Arc::new(PostgresUpstreamHealthRecorder::new(pool.clone()))),
         async_usage_store: Some(Arc::new(PostgresAsyncUsageTaskStore::new(
             context.commerce_pool.clone(),
         ))),
