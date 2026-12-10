@@ -336,17 +336,20 @@ pub trait CircuitBreakerStateStore: Send + Sync {
     /// Record a successful call for `account_id`.
     async fn record_success(&self, account_id: i64);
 
-    /// Record a failed call for `account_id`.
-    async fn record_failure(&self, account_id: i64);
+    /// Record a failed call for `account_id`, opening the circuit once
+    /// consecutive failures reach the account's own failure threshold
+    /// (from `ai_upstream_account.circuit_breaker_policy`, resolved by the
+    /// caller; the interceptor default when the account has no policy).
+    async fn record_failure(&self, account_id: i64, failure_threshold: u32);
 
     /// Record a provider rate-limit rejection (HTTP 429) for `account_id`.
     ///
     /// A rate limit is a capacity signal, not a transport fault, so stores that
     /// can distinguish it keep a separate streak and a shorter cool-down. The
-    /// default keeps the conservative behavior (count it as a failure) for
-    /// stores that cannot.
-    async fn record_rate_limit(&self, account_id: i64) {
-        self.record_failure(account_id).await;
+    /// default keeps the conservative behavior (count it as a failure with
+    /// the account's failure threshold) for stores that cannot.
+    async fn record_rate_limit(&self, account_id: i64, failure_threshold: u32) {
+        self.record_failure(account_id, failure_threshold).await;
     }
 
     /// Get current state for a channel.
@@ -611,7 +614,7 @@ impl CircuitBreakerInterceptor {
         self.record_success_metric(account_id);
     }
 
-    fn record_failure(&self, account_id: i64) {
+    fn record_failure(&self, account_id: i64, failure_threshold: u32) {
         let mut circuits = match self.circuits.lock() {
             Ok(guard) => guard,
             Err(poisoned) => poisoned.into_inner(),
@@ -627,7 +630,7 @@ impl CircuitBreakerInterceptor {
             CircuitState::Closed => {
                 entry.consecutive_failures = entry.consecutive_failures.saturating_add(1);
                 entry.consecutive_successes = 0;
-                if entry.consecutive_failures >= self.config.failure_threshold {
+                if entry.consecutive_failures >= failure_threshold.max(1) {
                     entry.state = CircuitState::Open;
                     entry.opened_at = Some(Instant::now());
                     entry.open_for = self.config.open_duration;
@@ -774,6 +777,11 @@ impl CircuitBreakerInterceptor {
             // only reacts to transport/5xx/429-style failures.
             let client_rejection = attempt_is_client_rejection(attempt);
             let local_fallback = fallback_accounts.contains(&attempt.account_id);
+            // Per-account policy when the catalog snapshot carries one;
+            // otherwise the interceptor-wide configured default.
+            let failure_threshold = attempt
+                .circuit_failure_threshold
+                .unwrap_or(self.config.failure_threshold);
             if attempt.success {
                 if local_fallback {
                     self.record_success(attempt.account_id);
@@ -793,20 +801,24 @@ impl CircuitBreakerInterceptor {
                 if local_fallback {
                     self.record_rate_limit(attempt.account_id);
                 } else if let Some(store) = self.distributed.as_ref() {
-                    store.record_rate_limit(attempt.account_id).await;
+                    store
+                        .record_rate_limit(attempt.account_id, failure_threshold)
+                        .await;
                 } else if self.distributed_required {
                     observe_circuit_breaker_degraded("record_rate_limit", self.config.fail_open);
                 } else {
                     self.record_rate_limit(attempt.account_id);
                 }
             } else if local_fallback {
-                self.record_failure(attempt.account_id);
+                self.record_failure(attempt.account_id, failure_threshold);
             } else if let Some(store) = self.distributed.as_ref() {
-                store.record_failure(attempt.account_id).await;
+                store
+                    .record_failure(attempt.account_id, failure_threshold)
+                    .await;
             } else if self.distributed_required {
                 observe_circuit_breaker_degraded("record_failure", self.config.fail_open);
             } else {
-                self.record_failure(attempt.account_id);
+                self.record_failure(attempt.account_id, failure_threshold);
             }
         }
     }
@@ -1596,7 +1608,7 @@ impl CircuitBreakerStateStore for RedisCircuitBreakerStore {
         }
     }
 
-    async fn record_failure(&self, account_id: i64) {
+    async fn record_failure(&self, account_id: i64, failure_threshold: u32) {
         let Some(mut conn) = self.connection().await else {
             self.observe_coordination_error("record_failure", "redis connection unavailable");
             return;
@@ -1609,7 +1621,7 @@ impl CircuitBreakerStateStore for RedisCircuitBreakerStore {
                 .arg(Self::lua_record_failure())
                 .arg(1)
                 .arg(&key)
-                .arg(self.config.failure_threshold as i64)
+                .arg(failure_threshold.max(1) as i64)
                 .arg(self.key_ttl_seconds() as i64)
                 .arg(self.config.open_duration.as_secs() as i64)
                 .query_async::<String>(&mut conn),
@@ -1678,7 +1690,9 @@ impl CircuitBreakerStateStore for RedisCircuitBreakerStore {
         }
     }
 
-    async fn record_rate_limit(&self, account_id: i64) {
+    async fn record_rate_limit(&self, account_id: i64, _failure_threshold: u32) {
+        // Rate-limit streak uses its own threshold/cool-down (see trait docs);
+        // the fault failure threshold does not apply here.
         let Some(mut conn) = self.connection().await else {
             self.observe_coordination_error("record_rate_limit", "redis connection unavailable");
             return;
@@ -1770,11 +1784,11 @@ mod tests {
 
         assert_eq!(cb.get_state(1), CircuitState::Closed);
 
-        cb.record_failure(1);
-        cb.record_failure(1);
+        cb.record_failure(1, 3);
+        cb.record_failure(1, 3);
         assert_eq!(cb.get_state(1), CircuitState::Closed);
 
-        cb.record_failure(1);
+        cb.record_failure(1, 3);
         assert_eq!(cb.get_state(1), CircuitState::Open);
     }
 
@@ -1817,10 +1831,10 @@ mod tests {
             fail_open: true,
         });
 
-        cb.record_failure(1);
-        cb.record_failure(1);
+        cb.record_failure(1, 3);
+        cb.record_failure(1, 3);
         assert_eq!(cb.get_state(1), CircuitState::Closed);
-        cb.record_failure(1);
+        cb.record_failure(1, 3);
         assert_eq!(cb.get_state(1), CircuitState::Open);
 
         let circuits = cb.circuits.lock().expect("circuits");
@@ -1895,15 +1909,15 @@ mod tests {
         let account = 9_001;
 
         store.reset(account).await;
-        store.record_rate_limit(account).await;
-        store.record_rate_limit(account).await;
+        store.record_rate_limit(account, 5).await;
+        store.record_rate_limit(account, 5).await;
         assert_eq!(
             CircuitState::Closed,
             store.get_state(account).await,
             "two rate limits are still below the rate-limit streak"
         );
 
-        store.record_rate_limit(account).await;
+        store.record_rate_limit(account, 5).await;
         assert_eq!(
             CircuitState::Open,
             store.get_state(account).await,
@@ -1933,11 +1947,11 @@ mod tests {
         );
 
         store.reset(account).await;
-        store.record_rate_limit(account).await;
-        store.record_rate_limit(account).await;
+        store.record_rate_limit(account, 5).await;
+        store.record_rate_limit(account, 5).await;
         store.record_success(account).await;
-        store.record_rate_limit(account).await;
-        store.record_rate_limit(account).await;
+        store.record_rate_limit(account, 5).await;
+        store.record_rate_limit(account, 5).await;
         assert_eq!(
             CircuitState::Closed,
             store.get_state(account).await,
@@ -1957,10 +1971,33 @@ mod tests {
             fail_open: true,
         });
 
-        cb.record_failure(1);
-        cb.record_failure(1);
+        cb.record_failure(1, 2);
+        cb.record_failure(1, 2);
         assert_eq!(cb.get_state(1), CircuitState::Open);
         assert!(!cb.allow_call(1));
+    }
+
+    #[test]
+    fn per_account_failure_threshold_overrides_the_interceptor_default() {
+        // Global default is lenient (5); account 9 carries a strict policy (2)
+        // and account 10 a lenient one (9) from its circuit_breaker_policy.
+        let cb = CircuitBreakerInterceptor::new(CircuitBreakerConfig {
+            failure_threshold: 5,
+            open_duration: Duration::from_secs(3600),
+            half_open_max_probes: 1,
+            success_threshold: 1,
+            fail_open: true,
+        });
+
+        cb.record_failure(9, 2);
+        assert_eq!(cb.get_state(9), CircuitState::Closed);
+        cb.record_failure(9, 2);
+        assert_eq!(cb.get_state(9), CircuitState::Open);
+
+        for _ in 0..5 {
+            cb.record_failure(10, 9);
+        }
+        assert_eq!(cb.get_state(10), CircuitState::Closed);
     }
 
     #[test]
@@ -1973,8 +2010,8 @@ mod tests {
             fail_open: true,
         });
 
-        cb.record_failure(1);
-        cb.record_failure(1);
+        cb.record_failure(1, 2);
+        cb.record_failure(1, 2);
         assert_eq!(cb.get_state(1), CircuitState::Open);
 
         std::thread::sleep(Duration::from_millis(20));
@@ -1995,8 +2032,8 @@ mod tests {
             fail_open: true,
         });
 
-        cb.record_failure(1);
-        cb.record_failure(1);
+        cb.record_failure(1, 2);
+        cb.record_failure(1, 2);
         assert_eq!(cb.get_state(1), CircuitState::Open);
 
         std::thread::sleep(Duration::from_millis(20));
@@ -2017,7 +2054,7 @@ mod tests {
             success_threshold: 2,
             fail_open: false,
         });
-        cb.record_failure(1);
+        cb.record_failure(1, 1);
         std::thread::sleep(Duration::from_millis(5));
 
         assert_eq!(CircuitCallPermit::HalfOpenProbe, cb.acquire_call_permit(1));
@@ -2051,6 +2088,7 @@ mod tests {
                     error_code: Some("provider_status".to_owned()),
                     error_message: Some("Authentication Fails".to_owned()),
                     latency_ms: Some(70),
+                    circuit_failure_threshold: None,
                 }],
                 &[],
             )
@@ -2073,6 +2111,7 @@ mod tests {
                     error_code: Some("provider_status".to_owned()),
                     error_message: Some("rate limited".to_owned()),
                     latency_ms: Some(30),
+                    circuit_failure_threshold: None,
                 }],
                 &[],
             )
@@ -2091,14 +2130,14 @@ mod tests {
             fail_open: true,
         });
 
-        cb.record_failure(1);
-        cb.record_failure(1);
+        cb.record_failure(1, 2);
+        cb.record_failure(1, 2);
 
         std::thread::sleep(Duration::from_millis(20));
         assert!(cb.allow_call(1));
         assert_eq!(cb.get_state(1), CircuitState::HalfOpen);
 
-        cb.record_failure(1);
+        cb.record_failure(1, 2);
         assert_eq!(cb.get_state(1), CircuitState::Open);
     }
 
@@ -2112,8 +2151,8 @@ mod tests {
             fail_open: true,
         });
 
-        cb.record_failure(1);
-        cb.record_failure(1);
+        cb.record_failure(1, 2);
+        cb.record_failure(1, 2);
         assert_eq!(cb.get_state(1), CircuitState::Open);
 
         cb.reset(1);
@@ -2129,7 +2168,7 @@ mod tests {
             cb.record_success(1);
         }
         for _ in 0..3 {
-            cb.record_failure(1);
+            cb.record_failure(1, 5);
         }
 
         let stats = cb.get_stats(1).unwrap();
@@ -2148,8 +2187,8 @@ mod tests {
             fail_open: true,
         });
 
-        cb.record_failure(1);
-        cb.record_failure(1);
+        cb.record_failure(1, 2);
+        cb.record_failure(1, 2);
         assert_eq!(cb.get_state(1), CircuitState::Open);
 
         assert_eq!(cb.get_state(2), CircuitState::Closed);
@@ -2243,7 +2282,7 @@ mod tests {
             breaker.permit_when_coordination_unavailable(7)
         );
         for _ in 0..5 {
-            breaker.record_failure(7);
+            breaker.record_failure(7, 5);
         }
         assert_eq!(
             CircuitCallPermit::Rejected,
@@ -2258,7 +2297,7 @@ mod tests {
             ..CircuitBreakerConfig::default()
         });
         for _ in 0..5 {
-            breaker.record_failure(7);
+            breaker.record_failure(7, 5);
         }
         assert_eq!(
             CircuitCallPermit::Closed,
@@ -2335,6 +2374,7 @@ mod tests {
             error_code: (!success).then(|| "provider_unavailable".to_owned()),
             error_message: (!success).then(|| "provider unavailable".to_owned()),
             latency_ms: Some(1),
+            circuit_failure_threshold: None,
         }
     }
 }

@@ -380,6 +380,16 @@ pub trait UpstreamAccountRouteCatalog: PricingCatalog + PricingDefaultRegionProv
         false
     }
 
+    /// Per-account circuit-breaker failure threshold from
+    /// `ai_upstream_account.circuit_breaker_policy` (loaded into the SQL
+    /// snapshot). `None` means the account has no explicit policy and the
+    /// interceptor's configured default applies — previously the snapshot
+    /// dropped this column entirely, so operator-tuned per-account
+    /// thresholds had no effect on `/v1` pipeline traffic.
+    fn circuit_breaker_failure_threshold(&self, _account_id: i64) -> Option<u32> {
+        None
+    }
+
     /// 按模型名（catalog key 或展示名，精确匹配优先）解析可能的 catalog key
     /// 列表。索引实现为 O(1)；默认实现线性扫描回退（兼容非索引实现）。
     ///

@@ -210,6 +210,9 @@ pub struct UpstreamAccountRouteRow {
     pub billing_mode: String,
     /// Whether the account answers with the vendor-aligned mock profile.
     pub mock_enabled: bool,
+    /// Raw `ai_upstream_account.circuit_breaker_policy` JSON (failure
+    /// threshold); parsed into the snapshot's per-account threshold map.
+    pub circuit_breaker_policy_json: Option<String>,
     pub supplier_id: i64,
     pub endpoint_id: Option<i64>,
     pub endpoint_code: Option<String>,

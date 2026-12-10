@@ -468,23 +468,17 @@ pub fn routing_filter_context<'a>(
     requested_model: Option<&'a str>,
     requested_model_catalog_key: Option<&'a str>,
 ) -> RoutingFilterContext<'a> {
-    let mut requested_model_vendor_code = requested_model_catalog_key
-        .and_then(|key| catalog.find_model(key))
-        .map(|model| model.vendor_code);
-    // provider-native / API-resource 路径可能只在规划之后才补 catalog key；
-    // 这里再按请求名唯一解析一次，避免 vendor 缺失让黑白名单条目无法命中
-    // （黑名单被别名绕过，或白名单误拒全部）。
-    if requested_model_vendor_code.is_none() {
-        if let Some(requested) = requested_model {
-            let normalized = crate::domain::normalize_wire_model_id(requested);
-            let keys = catalog.model_catalog_keys_by_name(&normalized);
-            if keys.len() == 1 {
-                requested_model_vendor_code = catalog
-                    .find_model(&keys[0])
-                    .map(|model| model.vendor_code);
-            }
-        }
-    }
+    // provider-native / API-resource 路径可能只在规划之后才补 catalog key，
+    // 且预置键可能不在目录中：厂商按统一口径解析（目录键 → 请求名唯一
+    // 解析 → 键前缀），与选路筛选、sticky 校验同源，避免 vendor 缺失让
+    // 黑白名单条目无法命中（黑名单被别名绕过，或白名单误拒全部）。
+    let requested_model_vendor_code = requested_model.and_then(|requested| {
+        crate::application::upstream_route_selector::resolve_model_vendor_code(
+            catalog,
+            requested,
+            requested_model_catalog_key,
+        )
+    });
     let mut account_health = HashMap::new();
     for route in catalog.shared_upstream_account_routes().iter() {
         account_health.insert(route.account_id, route.is_account_healthy());
@@ -537,6 +531,7 @@ mod tests {
             retry_policy: None,
             billing_mode: AccountBillingMode::Prepay,
             mock_enabled: false,
+            circuit_failure_threshold: None,
         }
     }
 

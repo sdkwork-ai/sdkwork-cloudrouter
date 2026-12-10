@@ -271,6 +271,7 @@ mod tests {
                 error_code: Some("provider_status".to_owned()),
                 error_message: Some(attempt_message.to_owned()),
                 latency_ms: Some(42),
+                circuit_failure_threshold: None,
             });
         invocation
     }

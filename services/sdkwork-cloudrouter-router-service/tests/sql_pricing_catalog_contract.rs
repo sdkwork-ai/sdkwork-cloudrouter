@@ -131,9 +131,12 @@ fn price_snapshot_uses_only_the_consolidated_pricing_tables() {
 fn api_key_query_projects_secret_storage_columns() {
     let sql = PricingCatalogSql::load_api_keys();
 
+    // The snapshot authenticates by hash and decrypts secrets on demand
+    // (command-store reveal path), so it carries only the storage mode +
+    // ciphertext coordinates — never plaintext copies of every tenant's key
+    // resident in every gateway process.
     for projection in [
         "key_secret_mode",
-        "key_secret_plaintext",
         "key_secret_ciphertext",
         "key_secret_key_id",
     ] {
@@ -142,6 +145,10 @@ fn api_key_query_projects_secret_storage_columns() {
             "api key query must project {projection}"
         );
     }
+    assert!(
+        !sql.contains("key_secret_plaintext"),
+        "api key snapshot query must not project plaintext secrets into every gateway process"
+    );
 }
 
 #[test]
@@ -570,6 +577,7 @@ fn upstream_account_route_row(account_id: i64) -> UpstreamAccountRouteRow {
         region_code: "global".to_owned(),
         billing_mode: "prepay".to_owned(),
         mock_enabled: false,
+        circuit_breaker_policy_json: None,
         supplier_id: 5001,
         endpoint_id: Some(6001),
         endpoint_code: Some("global-primary".to_owned()),

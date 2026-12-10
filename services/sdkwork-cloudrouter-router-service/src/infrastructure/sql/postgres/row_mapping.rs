@@ -95,6 +95,7 @@ pub async fn load_upstream_account_routes(
             mock_enabled: row
                 .try_get::<Option<bool>, _>("mock_enabled")?
                 .unwrap_or(false),
+            circuit_breaker_policy_json: row.try_get("circuit_breaker_policy_json")?,
             supplier_id: row.try_get("supplier_id")?,
             endpoint_id: row.try_get("endpoint_id")?,
             endpoint_code: row.try_get("endpoint_code")?,

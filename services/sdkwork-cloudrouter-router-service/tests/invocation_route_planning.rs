@@ -7,10 +7,12 @@ use sdkwork_cloudrouter_router_service::application::{
     StickyRouting,
 };
 use sdkwork_cloudrouter_router_service::domain::{
-    AiModel, BillingMeter, DecimalValue, GatewayApiKey, ModelPrice, ModelUpstreamRoute,
-    ModelVendor, ModelVendorDefinition, Money, PriceSide, PricingPlan, RoutingCapability,
-    UpstreamAccountGroup, UpstreamAccountRoute, UpstreamAccountRoutingStrategy,
+    AiModel, BillingMeter, DecimalValue, GatewayApiKey, GatewayApiKeyAccountGroupBinding,
+    ModelPrice, ModelUpstreamRoute, ModelVendor, ModelVendorDefinition, Money, PriceSide,
+    PricingPlan, RoutingCapability, UpstreamAccountFallbackMode, UpstreamAccountGroup,
+    UpstreamAccountRoute, UpstreamAccountRoutingStrategy,
 };
+use sdkwork_cloudrouter_router_service::ports::{AccountGroupModelAccess, VendorModelListEntry};
 use sdkwork_cloudrouter_router_service::infrastructure::InMemoryPricingCatalog;
 use serde_json::json;
 use std::sync::Arc;
@@ -1099,4 +1101,80 @@ async fn account_resolution_preserves_credential_rotation() {
     let account = invocation.account.expect("account");
     assert_eq!(Some(9001), account.credential_id);
     assert_eq!(Some("round_robin"), account.credential_rotation.as_deref());
+}
+
+/// B2 回归：多绑定 Key 的默认组（主体组）黑名单排除请求模型、次组入选时，
+/// 故障转移候选必须携带入选组身份。此前 failover 候选误标主体组，过滤链按
+/// 默认组黑名单复核时整单误拒（主候选合法也失败），且故障转移计价按错组归属。
+#[tokio::test]
+async fn account_route_failover_candidates_carry_the_selected_group() {
+    let mut catalog = base_catalog();
+    catalog.add_upstream_account_group(
+        UpstreamAccountGroup::new_scoped(
+            20,
+            10,
+            20,
+            "second-group",
+            "standard",
+            DecimalValue::parse("2.000000").unwrap(),
+        )
+        .with_routing_strategy(UpstreamAccountRoutingStrategy::Weighted)
+        .with_fallback_mode(UpstreamAccountFallbackMode::CrossSupplier),
+    );
+    catalog.add_api_key(
+        GatewayApiKey::new(100, 10, "sk-test", "hash:sk-test")
+            .with_owner(10, 20, 30)
+            .with_account_group_bindings(vec![
+                GatewayApiKeyAccountGroupBinding::new(10, "standard-group", "standard", 100, 100),
+                GatewayApiKeyAccountGroupBinding::new(20, "second-group", "standard", 200, 100),
+            ]),
+    );
+    catalog.set_account_group_model_access(AccountGroupModelAccess {
+        group_id: 10,
+        blacklist: vec![VendorModelListEntry {
+            vendor_code: "kling".to_owned(),
+            models: vec!["kling-v2".to_owned()],
+        }],
+        whitelist: Vec::new(),
+    });
+    for (account_id, supplier, priority) in [(4002, "kling-a", 100), (4003, "kling-b", 200)] {
+        catalog.add_upstream_account_route(
+            UpstreamAccountRoute::new(supplier, account_id)
+                .with_upstream_endpoint(
+                    Some(format!("https://provider.example/{supplier}")),
+                    Some(format!("vault://providers/{supplier}/main")),
+                )
+                .with_account_group_binding(20, priority, 100),
+        );
+        add_route_key_upstream_cost(&mut catalog, "kling.text_to_video", supplier, account_id);
+    }
+    let catalog = Arc::new(catalog);
+    let mut invocation =
+        provider_native_invocation("kling", "/v1/videos/text2video", RoutingCapability::Video);
+    invocation.resource.requested_model = Some("kling-v2".to_owned());
+    invocation.resource.provider_native_model = Some("kling-v2".to_owned());
+    invocation.resource.requested_model_catalog_key = Some("kling/kling-v2".to_owned());
+
+    RoutePlanningInterceptor::new(catalog.clone())
+        .before(&mut invocation)
+        .await
+        .expect("route planning");
+    AccountResolutionInterceptor::new(catalog)
+        .before(&mut invocation)
+        .await
+        .expect("account resolution must not reject the selected group's failovers");
+
+    let account = invocation.account.expect("account");
+    assert_eq!(4002, account.account_id);
+    assert_eq!(Some(20), account.account_group_id);
+    let plan = invocation.routing.route_plan.expect("route plan");
+    assert_eq!(2, plan.candidates.len());
+    assert!(
+        plan.candidates.iter().all(|c| c.account_group_id == Some(20)),
+        "every candidate (including failovers) must carry the selected group: {:?}",
+        plan.candidates
+            .iter()
+            .map(|c| (c.account_id, c.account_group_id))
+            .collect::<Vec<_>>()
+    );
 }

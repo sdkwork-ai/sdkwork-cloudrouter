@@ -159,9 +159,16 @@ pub struct SqlPricingCatalogSnapshot {
     /// Entries whose model list is empty (whole-vendor declaration) are
     /// deliberately **not** expanded here: expanding them would index every
     /// catalog model against those groups and make the index as large as the
-    /// catalog itself. They are covered by `supported_groups_by_vendor`.
+    /// catalog itself. They are covered by `supported_groups_by_vendor`,
+    /// which holds **whole-vendor** declarations only (see
+    /// [`index_account_group_support`]).
     supported_groups_by_model: HashMap<String, BTreeSet<i64>>,
-    /// Vendor code (lowercase) → groups declaring support for it.
+    /// Vendor code (lowercase) → groups declaring **whole-vendor** support for
+    /// it: a `supported_vendors` listing with no narrowing model entry for
+    /// that vendor, or a model entry whose list is empty. A group that
+    /// narrowed the vendor to specific models is *not* here — it is answered
+    /// by `supported_groups_by_model` alone, so consulting this index can
+    /// never widen a narrowed declaration to the whole vendor.
     supported_groups_by_vendor: HashMap<String, BTreeSet<i64>>,
     api_keys: Vec<GatewayApiKey>,
     access_policies: Vec<GatewayAccessPolicy>,
@@ -187,6 +194,10 @@ pub struct SqlPricingCatalogSnapshot {
     /// Accounts that opted into the vendor-aligned mock profile. Populated only
     /// with the positive ids so the hot-path check is a set lookup.
     account_mock_enabled: HashSet<i64>,
+    /// Per-account circuit-breaker failure thresholds parsed from
+    /// `ai_upstream_account.circuit_breaker_policy`. Accounts without a
+    /// valid policy are absent (interceptor default applies).
+    account_circuit_failure_thresholds: HashMap<i64, u32>,
     // --- Indexes for O(1) hot-path lookups ---
     models_by_key: HashMap<String, AiModel>,
     models_by_name: HashMap<String, Vec<String>>,
@@ -403,15 +414,26 @@ fn index_video_pricing_tiers(
 /// Builds the model → account-group and vendor → account-group indexes from the
 /// support scopes declared in the snapshot.
 ///
-/// Each declared model is indexed under both spellings a request can arrive as:
-/// the bare model id (`gpt-4o`) and the canonical catalog key
-/// (`openai/gpt-4o`). Indexing both is what lets the routing hot path resolve a
-/// candidate pool with one lookup regardless of how the caller spelled the
-/// model.
+/// Each declared model is indexed under every spelling a request can arrive
+/// as: the spelling as written, its bare segment (`gpt-4o` for a declared
+/// `openai/gpt-4o`), and the canonical catalog key (`openai/gpt-4o` for a
+/// declared bare `gpt-4o`). Indexing all three is what lets the routing hot
+/// path resolve a candidate pool with one lookup regardless of how either
+/// side spelled the model — mirroring
+/// [`crate::domain::SupportedModelEntry::lists_model`], which accepts the
+/// same equivalences. The two implementations must agree, or the session
+/// path (index) and the API-key path (per-group `supports`) would narrow to
+/// different pools for the same declaration.
 ///
-/// Whole-vendor entries (`models: []`) only feed the vendor index — see the
-/// field docs on [`SqlPricingCatalogSnapshot::supported_groups_by_model`] for
-/// why expanding them would be wrong.
+/// The vendor index holds **whole-vendor** declarations only: a vendor in
+/// `supported_vendors` with no model entry narrowing it, or a model entry
+/// with an empty list. A narrowed entry (non-empty `models`) deliberately
+/// stays out — putting it in the vendor index would let a vendor-level
+/// lookup serve models the operator never declared. Whole-vendor entries
+/// (`models: []`) never expand into the model index: expanding them would
+/// index every catalog model against those groups and make the index as
+/// large as the catalog itself (see the field docs on
+/// [`SqlPricingCatalogSnapshot::supported_groups_by_model`]).
 fn index_account_group_support(
     scopes: &HashMap<i64, crate::domain::AccountGroupSupportScope>,
 ) -> (
@@ -421,24 +443,52 @@ fn index_account_group_support(
     let mut by_model: HashMap<String, BTreeSet<i64>> = HashMap::new();
     let mut by_vendor: HashMap<String, BTreeSet<i64>> = HashMap::new();
     for (group_id, scope) in scopes {
-        for vendor in &scope.vendors {
-            by_vendor.entry(vendor.clone()).or_default().insert(*group_id);
-        }
         for entry in &scope.models {
-            by_vendor
-                .entry(entry.vendor_code.clone())
-                .or_default()
-                .insert(*group_id);
+            if entry.covers_whole_vendor() {
+                by_vendor
+                    .entry(entry.vendor_code.clone())
+                    .or_default()
+                    .insert(*group_id);
+                continue;
+            }
             for model in &entry.models {
                 let model = model.trim().to_ascii_lowercase();
                 if model.is_empty() {
                     continue;
                 }
                 by_model.entry(model.clone()).or_default().insert(*group_id);
-                by_model
-                    .entry(format!("{}/{}", entry.vendor_code, model))
-                    .or_default()
-                    .insert(*group_id);
+                // Bare segment: a qualified declaration (`openai/gpt-4o`)
+                // must answer a bare request key (`gpt-4o`) and vice versa.
+                let bare = model.rsplit('/').next().unwrap_or(model.as_str());
+                if !bare.is_empty() {
+                    by_model.entry(bare.to_owned()).or_default().insert(*group_id);
+                }
+                if model.contains('/') {
+                    // Already qualified: the as-written key above is the
+                    // catalog key (modulo a foreign prefix, which the bare
+                    // segment and the vendor-qualified key below still cover).
+                    by_model
+                        .entry(format!("{}/{}", entry.vendor_code, bare))
+                        .or_default()
+                        .insert(*group_id);
+                } else {
+                    by_model
+                        .entry(format!("{}/{}", entry.vendor_code, model))
+                        .or_default()
+                        .insert(*group_id);
+                }
+            }
+        }
+        // A `supported_vendors` listing is a whole-vendor declaration only
+        // when no model entry narrows that vendor (the model-entry-wins rule
+        // of `AccountGroupSupportScope::supports`).
+        for vendor in &scope.vendors {
+            let narrowed = scope
+                .models
+                .iter()
+                .any(|entry| entry.vendor_code == *vendor && !entry.covers_whole_vendor());
+            if !narrowed {
+                by_vendor.entry(vendor.clone()).or_default().insert(*group_id);
             }
         }
     }
@@ -709,6 +759,31 @@ impl SqlPricingCatalogSnapshot {
             .filter(|row| row.mock_enabled)
             .map(|row| row.account_id)
             .collect::<HashSet<_>>();
+        // Per-account circuit thresholds; invalid JSON is skipped with a
+        // warning (the account keeps the interceptor default), mirroring
+        // the legacy telemetry plugin's parser.
+        let account_circuit_failure_thresholds = rows
+            .upstream_account_routes
+            .iter()
+            .filter_map(|row| {
+                let raw = row.circuit_breaker_policy_json.as_deref()?.trim();
+                if raw.is_empty() {
+                    return None;
+                }
+                match crate::domain::ProviderCircuitBreakerPolicy::from_json_str(raw) {
+                    Ok(policy) => u32::try_from(policy.failure_threshold).ok(),
+                    Err(error) => {
+                        tracing::warn!(
+                            account_id = row.account_id,
+                            error = %error,
+                            "invalid circuit breaker policy in catalog snapshot; using interceptor default"
+                        );
+                        None
+                    }
+                }
+                .map(|threshold| (row.account_id, threshold))
+            })
+            .collect::<HashMap<_, _>>();
         // 默认计费 region 映射；按 tenant/org/catalog_key 唯一键组装。全局
         // (0,0) 配置作为未匹配时的兜底，具体租户配置优先。
         let default_regions_by_key = default_regions_by_key_from_rows(&rows.default_regions);
@@ -850,6 +925,7 @@ impl SqlPricingCatalogSnapshot {
             account_base_url_config_by_id,
             account_billing_modes,
             account_mock_enabled,
+            account_circuit_failure_thresholds,
             models_by_key: HashMap::new(),
             models_by_name: HashMap::new(),
             models_by_alias_slug: HashMap::new(),
@@ -1188,6 +1264,31 @@ impl UpstreamAccountRouteCatalog for RefreshableSqlPricingCatalog {
             .account_base_url_config_by_id
             .get(&account_id)
             .cloned()
+    }
+
+    // NOTE: these three delegations were missing, so on the refreshable
+    // (production) catalog the trait defaults silently applied — every
+    // account billed as `prepay`, mock accounts never resolved, and sticky
+    // model-access checks never fired. The snapshot implementations below
+    // were correct; only the forwarding wrapper was incomplete.
+    fn account_model_access(
+        &self,
+        account_id: i64,
+    ) -> Option<crate::ports::AccountModelAccess> {
+        self.current_snapshot().account_model_access(account_id)
+    }
+
+    fn account_billing_mode(&self, account_id: i64) -> Option<String> {
+        self.current_snapshot().account_billing_mode(account_id)
+    }
+
+    fn account_mock_enabled(&self, account_id: i64) -> bool {
+        self.current_snapshot().account_mock_enabled(account_id)
+    }
+
+    fn circuit_breaker_failure_threshold(&self, account_id: i64) -> Option<u32> {
+        self.current_snapshot()
+            .circuit_breaker_failure_threshold(account_id)
     }
 
     fn model_catalog_keys_by_name(&self, model_name: &str) -> Vec<String> {
@@ -1781,6 +1882,16 @@ impl UpstreamAccountRouteCatalog for SqlPricingCatalogSnapshot {
             if let Some(groups) = self.supported_groups_by_model.get(&key) {
                 ids.extend(groups.iter().copied());
             }
+            // Whole-vendor declarations answer any qualified key of their
+            // vendor. A bare key carries no vendor, so it cannot consult
+            // this index — callers pass the catalog key alongside the bare
+            // id (`narrow_candidates_to_declared_support` does), which is
+            // what makes the whole-vendor answer reachable.
+            if let Some((vendor, _)) = key.split_once('/') {
+                if let Some(groups) = self.supported_groups_by_vendor.get(vendor) {
+                    ids.extend(groups.iter().copied());
+                }
+            }
         }
         ids
     }
@@ -1824,6 +1935,12 @@ impl UpstreamAccountRouteCatalog for SqlPricingCatalogSnapshot {
 
     fn account_mock_enabled(&self, account_id: i64) -> bool {
         self.account_mock_enabled.contains(&account_id)
+    }
+
+    fn circuit_breaker_failure_threshold(&self, account_id: i64) -> Option<u32> {
+        self.account_circuit_failure_thresholds
+            .get(&account_id)
+            .copied()
     }
 
     fn model_catalog_keys_by_name(&self, model_name: &str) -> Vec<String> {
@@ -2432,5 +2549,79 @@ mod video_pricing_tier_tests {
         );
         assert_eq!(decision.tier_code(), Some("dur_5s"));
         assert!(decision.gap.is_none());
+    }
+}
+
+#[cfg(test)]
+mod support_index_tests {
+    use super::index_account_group_support;
+    use crate::domain::{AccountGroupSupportScope, SupportedModelEntry};
+    use std::collections::{BTreeSet, HashMap};
+
+    fn scope(group_id: i64, scope: AccountGroupSupportScope) -> (i64, AccountGroupSupportScope) {
+        (group_id, scope)
+    }
+
+    fn ids(groups: &BTreeSet<i64>) -> Vec<i64> {
+        groups.iter().copied().collect()
+    }
+
+    #[test]
+    fn whole_vendor_declarations_answer_qualified_keys_but_not_other_vendors() {
+        // 回归：`supported_groups_by_vendor` 曾被构建却从未被查询，整厂商
+        // 声明的分组在会话路径的模型→分组收窄中被误排除（503）。
+        let scopes: HashMap<i64, AccountGroupSupportScope> = vec![
+            scope(10, AccountGroupSupportScope::new(&["openai"], Vec::new())),
+            scope(
+                20,
+                AccountGroupSupportScope::new(
+                    &[],
+                    vec![SupportedModelEntry::new("anthropic", Vec::new())],
+                ),
+            ),
+        ]
+        .into_iter()
+        .collect();
+        let (by_model, by_vendor) = index_account_group_support(&scopes);
+        assert!(by_model.is_empty(), "whole-vendor declarations must not expand into the model index");
+        assert_eq!(vec![10], ids(by_vendor.get("openai").expect("openai whole-vendor")));
+        assert_eq!(vec![20], ids(by_vendor.get("anthropic").expect("anthropic whole-vendor")));
+    }
+
+    #[test]
+    fn narrowed_model_entries_stay_out_of_the_vendor_index() {
+        // 厂商列表 + 模型条目并存时模型条目赢：厂商索引若收录该组，厂商级
+        // 查询会把未声明模型（gpt-4o-mini）放进候选池。
+        let scopes: HashMap<i64, AccountGroupSupportScope> = vec![scope(
+            10,
+            AccountGroupSupportScope::new(
+                &["openai"],
+                vec![SupportedModelEntry::new("openai", vec!["gpt-4o".to_owned()])],
+            ),
+        )]
+        .into_iter()
+        .collect();
+        let (by_model, by_vendor) = index_account_group_support(&scopes);
+        assert!(by_vendor.get("openai").is_none_or(|groups| groups.is_empty()));
+        assert_eq!(vec![10], ids(by_model.get("gpt-4o").expect("bare key")));
+        assert_eq!(vec![10], ids(by_model.get("openai/gpt-4o").expect("qualified key")));
+    }
+
+    #[test]
+    fn qualified_declared_models_answer_bare_keys() {
+        // 运营按目录键配置（`openai/gpt-4o`）时，裸模型键（`gpt-4o`）查询
+        // 必须同样命中——与 `lists_model` 的同厂商内徽标等价语义一致。
+        let scopes: HashMap<i64, AccountGroupSupportScope> = vec![scope(
+            10,
+            AccountGroupSupportScope::new(
+                &[],
+                vec![SupportedModelEntry::new("openai", vec!["openai/gpt-4o".to_owned()])],
+            ),
+        )]
+        .into_iter()
+        .collect();
+        let (by_model, _) = index_account_group_support(&scopes);
+        assert_eq!(vec![10], ids(by_model.get("gpt-4o").expect("bare segment")));
+        assert_eq!(vec![10], ids(by_model.get("openai/gpt-4o").expect("qualified key")));
     }
 }

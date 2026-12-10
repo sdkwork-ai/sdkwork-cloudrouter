@@ -45,10 +45,31 @@ where
             };
             // 路由过滤链：候选 → 最终账号（模型黑白名单/健康/可调用性统一门禁，
             // 模型路由与账号路由（含 provider-native）走同一套过滤）。
+            // 请求未带模型名但目录键已解析出模型时，以目录键的模型段作筛选
+            // 模型：与选路筛选（`select_account_route`）同口径兜底，避免
+            // ModelAccessFilter 因 requested_model 缺失整体跳过门禁。
+            let screening_model = invocation
+                .resource
+                .requested_model
+                .as_deref()
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+                .map(str::to_owned)
+                .or_else(|| {
+                    invocation
+                        .resource
+                        .requested_model_catalog_key
+                        .as_deref()
+                        .and_then(|key| {
+                            crate::domain::parse_model_catalog_identity(key.trim())
+                        })
+                        .map(|identity| identity.model_id())
+                        .filter(|model| !model.trim().is_empty())
+                });
             let ctx = routing_filter_context(
                 self.catalog.as_ref(),
                 invocation.subject.tenant_id,
-                invocation.resource.requested_model.as_deref(),
+                screening_model.as_deref(),
                 invocation.resource.requested_model_catalog_key.as_deref(),
             );
             let selected = RoutingFilterChain::new()

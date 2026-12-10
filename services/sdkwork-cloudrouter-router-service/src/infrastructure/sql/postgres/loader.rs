@@ -219,7 +219,12 @@ impl PostgresPricingCatalogLoader {
     /// (models/vendors/mappings/prices), the routing resource directory, and
     /// every table feeding `load_upstream_account_routes` (suppliers, auth
     /// methods, endpoints, accounts, credentials, group members, resource
-    /// bindings). Any change to those sources therefore triggers a catalog
+    /// bindings), plus the account-group declarations themselves
+    /// (`ai_upstream_account_group` support scope, `ai_model_access_policy`
+    /// blacklist/whitelist, per-group resource prices) and the per-user
+    /// model→group routing rules — writes that bypass the admin API's
+    /// config-version bump (direct SQL, the app-side user-rule store) must
+    /// still be detected. Any change to those sources therefore triggers a catalog
     /// refresh within one probe interval instead of waiting for the fallback
     /// tick — including out-of-band writes that bypass the admin API and its
     /// config-version bump (manual SQL fixes, other instances, restores).
@@ -367,6 +372,22 @@ impl PostgresPricingCatalogLoader {
                 UNION ALL
                 SELECT 'resource-binding:' || COALESCE(MAX(updated_at)::text, '')
                 FROM ai_resource_binding
+                WHERE deleted_at IS NULL
+                UNION ALL
+                SELECT 'upstream-account-group:' || COALESCE(MAX(updated_at)::text, '')
+                FROM ai_upstream_account_group
+                WHERE deleted_at IS NULL
+                UNION ALL
+                SELECT 'model-access-policy:' || COALESCE(MAX(updated_at)::text, '')
+                FROM ai_model_access_policy
+                WHERE deleted_at IS NULL
+                UNION ALL
+                SELECT 'user-account-group-route:' || COALESCE(MAX(updated_at)::text, '')
+                FROM ai_user_account_group_route
+                WHERE deleted_at IS NULL
+                UNION ALL
+                SELECT 'group-resource-price:' || COALESCE(MAX(updated_at)::text, '')
+                FROM cloudrouter_group_resource_price
                 WHERE deleted_at IS NULL
             ) fingerprint_parts
             "#,
@@ -687,6 +708,7 @@ mod tests {
             region_code: "global".to_owned(),
             billing_mode: "prepay".to_owned(),
             mock_enabled: false,
+            circuit_breaker_policy_json: None,
             supplier_id: 13,
             endpoint_id: Some(14),
             endpoint_code: Some("global".to_owned()),

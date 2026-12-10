@@ -79,6 +79,7 @@ fn candidate(supplier_code: &str, account_id: i64) -> InvocationRouteCandidate {
         retry_policy: None,
         billing_mode: AccountBillingMode::Prepay,
         mock_enabled: false,
+        circuit_failure_threshold: None,
     }
 }
 

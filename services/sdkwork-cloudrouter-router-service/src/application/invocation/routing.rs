@@ -78,6 +78,10 @@ pub struct InvocationRouteCandidate {
     pub billing_mode: AccountBillingMode,
     /// Whether the account opted into the vendor-aligned mock profile.
     pub mock_enabled: bool,
+    /// Per-account circuit-breaker failure threshold from the catalog
+    /// snapshot (`ai_upstream_account.circuit_breaker_policy`); `None`
+    /// applies the interceptor's configured default.
+    pub circuit_failure_threshold: Option<u32>,
     pub credential_id: Option<i64>,
     pub credential_rotation: Option<String>,
     pub base_url: Option<String>,
@@ -132,6 +136,10 @@ pub struct InvocationRouteAttempt {
     pub error_code: Option<String>,
     pub error_message: Option<String>,
     pub latency_ms: Option<i64>,
+    /// Per-account circuit failure threshold carried from the candidate so
+    /// outcome recording applies the account's own policy, not only the
+    /// interceptor-wide default.
+    pub circuit_failure_threshold: Option<u32>,
 }
 
 impl InvocationRoutePlan {

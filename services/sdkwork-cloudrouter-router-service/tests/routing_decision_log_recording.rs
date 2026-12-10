@@ -110,6 +110,7 @@ fn candidate(supplier_code: &str, account_id: i64) -> InvocationRouteCandidate {
         retry_policy: None,
         billing_mode: AccountBillingMode::Prepay,
         mock_enabled: false,
+        circuit_failure_threshold: None,
     }
 }
 
@@ -166,6 +167,7 @@ async fn interceptor_records_selected_route_decision_facts() {
             error_code: None,
             error_message: None,
             latency_ms: Some(37),
+            circuit_failure_threshold: None,
         });
 
     interceptor

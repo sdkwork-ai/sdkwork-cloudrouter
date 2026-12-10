@@ -49,6 +49,7 @@ async fn trace_records_success_attempt_latency() {
             error_code: None,
             error_message: None,
             latency_ms: Some(37),
+            circuit_failure_threshold: None,
         });
 
     TraceTelemetryInterceptor

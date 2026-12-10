@@ -302,8 +302,14 @@ where
         })?;
 
     // 最终账号 + 故障转移序列（planner 已按策略排序并按 fallback mode 截断），
-    // 供过滤链与 dispatch 的 failover 使用。
+    // 供过滤链与 dispatch 的 failover 使用。故障转移候选与主候选同属入选组：
+    // 必须携带 selection 的组身份，而不是 invocation 主体组——多绑定 Key
+    // 的入选组可以不是主体默认组，误标会让过滤链用错组的黑白名单复核
+    // （默认组禁止该模型时整单误拒），也会让故障转移成功时的计价按错组归属。
     let failover_routes = selection.failover_routes.clone();
+    let selected_group_id = selection.group_id;
+    let selected_group_code = selection.group_code.clone();
+    let selected_pricing_plan_code = selection.pricing_plan_code.clone();
     let mut candidates = vec![upstream_account_candidate(
         selection,
         invocation,
@@ -311,7 +317,15 @@ where
         media_catalog_key.as_deref(),
     )];
     candidates.extend(failover_routes.into_iter().map(|route| {
-        account_route_candidate(route, invocation, catalog, media_catalog_key.as_deref())
+        account_route_candidate(
+            route,
+            invocation,
+            catalog,
+            media_catalog_key.as_deref(),
+            selected_group_id,
+            &selected_group_code,
+            &selected_pricing_plan_code,
+        )
     }));
     log_planned_candidates(invocation, &candidates, "account route");
     invocation.routing.route_plan = Some(InvocationRoutePlan::new(candidates));
@@ -522,6 +536,8 @@ where
             .and_then(|route| route.retry_policy.clone()),
         billing_mode: billing_mode_for(catalog, sticky_route.account_id),
         mock_enabled: catalog.account_mock_enabled(sticky_route.account_id),
+        circuit_failure_threshold: catalog
+            .circuit_breaker_failure_threshold(sticky_route.account_id),
         supplier_type,
     }
 }
@@ -613,6 +629,8 @@ where
     candidate.supplier_type = supplier_type;
     candidate.billing_mode = billing_mode_for(catalog, candidate.account_id);
     candidate.mock_enabled = catalog.account_mock_enabled(candidate.account_id);
+    candidate.circuit_failure_threshold =
+        catalog.circuit_breaker_failure_threshold(candidate.account_id);
     candidate
 }
 
@@ -683,6 +701,7 @@ fn model_candidate(
         billing_mode: AccountBillingMode::default(),
         // Model routes are filled in by the caller, which has the catalog.
         mock_enabled: false,
+        circuit_failure_threshold: None,
         supplier_type: None,
     }
 }
@@ -735,17 +754,22 @@ where
         retry_policy: route.retry_policy.clone(),
         billing_mode: billing_mode_for(catalog, route.account_id),
         mock_enabled: catalog.account_mock_enabled(route.account_id),
+        circuit_failure_threshold: catalog.circuit_breaker_failure_threshold(route.account_id),
         supplier_type,
     }
 }
 
 /// 故障转移候选：与 `upstream_account_candidate` 同构，用于无模型/账号路由
-/// 路径的剩余账号（policy/rule 归属与主账号相同来源，故障转移语义一致）。
+/// 路径的剩余账号。组身份取入选组（`selected_*`，与主候选同源），不取
+/// invocation 主体组——主体组是凭据默认组，入选组可以是多绑定中靠后的组。
 fn account_route_candidate<C>(
     route: UpstreamAccountRoute,
     invocation: &Invocation,
     catalog: &C,
     media_catalog_key: Option<&str>,
+    selected_group_id: i64,
+    selected_group_code: &str,
+    selected_pricing_plan_code: &str,
 ) -> InvocationRouteCandidate
 where
     C: UpstreamAccountRouteCatalog + Send + Sync + 'static,
@@ -755,9 +779,9 @@ where
         kind: InvocationRouteCandidateKind::UpstreamAccount,
         supplier_code: route.supplier_code.clone(),
         account_id: route.account_id,
-        account_group_id: invocation.subject.account_group_id,
-        account_group_code: invocation.subject.account_group_code.clone(),
-        pricing_plan_code: invocation.subject.pricing_plan_code.clone(),
+        account_group_id: Some(selected_group_id),
+        account_group_code: Some(selected_group_code.to_owned()),
+        pricing_plan_code: Some(selected_pricing_plan_code.to_owned()),
         api_code: invocation.resource.api_code.clone(),
         catalog_key: invocation.resource.requested_model_catalog_key.clone(),
         requested_model: invocation.resource.requested_model.clone(),
@@ -788,6 +812,7 @@ where
         retry_policy: route.retry_policy.clone(),
         billing_mode: billing_mode_for(catalog, route.account_id),
         mock_enabled: catalog.account_mock_enabled(route.account_id),
+        circuit_failure_threshold: catalog.circuit_breaker_failure_threshold(route.account_id),
         supplier_type,
     }
 }
@@ -951,10 +976,14 @@ where
         // model-forbidden error.
         if let Some(requested_model) = invocation.resource.requested_model.as_deref() {
             let catalog_key = resolve_catalog_key(catalog, invocation, requested_model).ok();
-            let vendor_code = catalog_key
-                .as_deref()
-                .and_then(|catalog_key| catalog.find_model(catalog_key))
-                .map(|model| model.vendor_code);
+            // 厂商与选路筛选同源解析：预置键不在目录时回退请求名/键前缀，
+            // 否则厂商为 `None` 时黑名单永远不命中、sticky 会绕过分组门禁。
+            let vendor_code =
+                crate::application::upstream_route_selector::resolve_model_vendor_code(
+                    catalog,
+                    requested_model,
+                    catalog_key.as_deref(),
+                );
             // 黑白名单按全部拼写匹配：wire 格式请求名不得绕过黑名单或
             // 被白名单误拒。
             let spellings = crate::application::upstream_route_selector::model_access_spellings(

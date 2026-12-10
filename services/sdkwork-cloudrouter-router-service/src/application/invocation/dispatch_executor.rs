@@ -724,6 +724,7 @@ fn success_attempt(
         error_code: None,
         error_message: None,
         latency_ms: Some(elapsed_ms(started)),
+        circuit_failure_threshold: candidate.circuit_failure_threshold,
     }
 }
 
@@ -746,6 +747,7 @@ fn failed_attempt(
         error_code,
         error_message,
         latency_ms: Some(elapsed_ms(started)),
+        circuit_failure_threshold: candidate.circuit_failure_threshold,
     }
 }
 

@@ -809,6 +809,7 @@ mod tests {
                 error_code: None,
                 error_message: None,
                 latency_ms: Some(12),
+                circuit_failure_threshold: None,
             },
         );
         let error = InvocationError::new(
@@ -845,6 +846,7 @@ mod tests {
                 error_code: Some("provider_unavailable".to_owned()),
                 error_message: Some("already recorded".to_owned()),
                 latency_ms: Some(9),
+                circuit_failure_threshold: None,
             },
         );
         let error = InvocationError::new(InvocationErrorKind::Dispatch, "stream failed");
