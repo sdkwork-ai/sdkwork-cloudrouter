@@ -79,6 +79,13 @@ pub const KNOWN_DEFAULT_SECRET_FRAGMENTS: &[&str] = &[
     "cloudrouter-local-dev-signing-secret-change-me",
     "cloudrouter-local-dev-trusted-subject-change-me",
     "cloudrouter-local-dev-app-session-change-me",
+    // Long-standing shared local-dev constant formerly shipped in
+    // `config/host/postgres.env.example` for all three runtime secrets
+    // (pepper, trusted-subject, app-session). It is public knowledge; a
+    // server deployment copying it could be impersonated by anyone who has
+    // read this repository. Local development must use per-machine generated
+    // secrets (see `scripts/dev/start-workspace.mjs`).
+    "sdkwork-cloudrouter-local-dev-secret-20260507",
 ];
 
 /// Rejects startup when any provided secret still embeds known default
@@ -173,6 +180,29 @@ mod tests {
             SecretHygienePosture::server_deployment()
         )
         .is_err());
+    }
+
+    #[test]
+    fn rejects_published_shared_dev_constant_on_server_deployments() {
+        // Regression: the constant formerly shared by pepper/trusted-subject/
+        // app-session in postgres.env.example must be rejected on servers.
+        for label in [
+            "api_key_pepper",
+            "trusted_subject_secret",
+            "app_session_secret",
+        ] {
+            assert!(
+                guard(
+                    &[(
+                        label,
+                        Some("sdkwork-cloudrouter-local-dev-secret-20260507")
+                    )],
+                    SecretHygienePosture::server_deployment()
+                )
+                .is_err(),
+                "{label} must reject the published shared dev constant"
+            );
+        }
     }
 
     #[test]

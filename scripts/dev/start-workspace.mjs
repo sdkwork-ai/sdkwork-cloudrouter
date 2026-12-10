@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import path from 'node:path';
@@ -61,8 +61,54 @@ const DEFAULT_REMOTE_API_INGRESS_ORIGIN = 'http://127.0.0.1:3902';
 const DEFAULT_EXTERNAL_SCHEME = 'http';
 const DEFAULT_DEV_DATABASE_RELATIVE_PATH = path.join('target', 'dev', 'cloudrouter.sqlite');
 const DEFAULT_MODELS_CATALOG_RELATIVE_PATH = path.join('..', 'sdkwork-models');
-const DEFAULT_DEV_SECRET =
-  'sdkwork-cloudrouter-local-dev-secret-20260507';
+// Per-machine dev runtime secrets, persisted once under the git-ignored
+// `.sdkwork/secrets/` directory. The previous shared constant was published in
+// this repository and is now rejected by the server startup guard
+// (`security_startup_guard.rs`): a shared, known pepper/session secret would
+// let anyone forge sessions against a deployment that copied it. Each purpose
+// gets a distinct value; env vars still win over the persisted file.
+const DEV_RUNTIME_SECRETS_RELATIVE_PATH = path.join(
+  '.sdkwork',
+  'secrets',
+  'dev-runtime-secrets.json',
+);
+let cachedDevRuntimeSecrets = null;
+function resolveDevRuntimeSecrets() {
+  if (cachedDevRuntimeSecrets) {
+    return cachedDevRuntimeSecrets;
+  }
+  const secretsPath = path.join(repositoryRoot, DEV_RUNTIME_SECRETS_RELATIVE_PATH);
+  let stored = {};
+  if (existsSync(secretsPath)) {
+    try {
+      stored = JSON.parse(readFileSync(secretsPath, 'utf8'));
+    } catch {
+      stored = {};
+    }
+  }
+  const generated = {
+    apiKeyPepper:
+      typeof stored.apiKeyPepper === 'string' && stored.apiKeyPepper.length >= 32
+        ? stored.apiKeyPepper
+        : randomBytes(48).toString('base64url'),
+    trustedSubjectSecret:
+      typeof stored.trustedSubjectSecret === 'string' &&
+      stored.trustedSubjectSecret.length >= 32
+        ? stored.trustedSubjectSecret
+        : randomBytes(48).toString('base64url'),
+    appSessionSecret:
+      typeof stored.appSessionSecret === 'string' &&
+      stored.appSessionSecret.length >= 32
+        ? stored.appSessionSecret
+        : randomBytes(48).toString('base64url'),
+  };
+  mkdirSync(path.dirname(secretsPath), { recursive: true });
+  writeFileSync(secretsPath, `${JSON.stringify(generated, null, 2)}\n`, {
+    mode: 0o600,
+  });
+  cachedDevRuntimeSecrets = generated;
+  return generated;
+}
 // Must stay byte-identical to `ai_routing_seed.rs`
 // `DEFAULT_MEDIA_GATEWAY_API_KEY_SECRET`, which seeds the matching
 // `iam_gateway_api_key` row in development-like installs.
@@ -822,11 +868,14 @@ function serviceEnv(settings, bindEnvName, bindValue, {
     SDKWORK_CLOUDROUTER_USAGE_SETTLEMENT_WORKER_ENABLED:
       process.env.SDKWORK_CLOUDROUTER_USAGE_SETTLEMENT_WORKER_ENABLED ?? 'false',
     SDKWORK_CLOUDROUTER_API_KEY_PEPPER:
-      process.env.SDKWORK_CLOUDROUTER_API_KEY_PEPPER ?? DEFAULT_DEV_SECRET,
+      process.env.SDKWORK_CLOUDROUTER_API_KEY_PEPPER ??
+      resolveDevRuntimeSecrets().apiKeyPepper,
     SDKWORK_CLOUDROUTER_TRUSTED_SUBJECT_SECRET:
-      process.env.SDKWORK_CLOUDROUTER_TRUSTED_SUBJECT_SECRET ?? DEFAULT_DEV_SECRET,
+      process.env.SDKWORK_CLOUDROUTER_TRUSTED_SUBJECT_SECRET ??
+      resolveDevRuntimeSecrets().trustedSubjectSecret,
     SDKWORK_CLOUDROUTER_APP_SESSION_SECRET:
-      process.env.SDKWORK_CLOUDROUTER_APP_SESSION_SECRET ?? DEFAULT_DEV_SECRET,
+      process.env.SDKWORK_CLOUDROUTER_APP_SESSION_SECRET ??
+      resolveDevRuntimeSecrets().appSessionSecret,
     // Two names for one lifecycle. The installer reads
     // `SDKWORK_CLOUDROUTER_ROUTER_ENVIRONMENT` (the literal of
     // `installer::ENV_INSTALL_ENVIRONMENT`); the rest of the dev stack reads

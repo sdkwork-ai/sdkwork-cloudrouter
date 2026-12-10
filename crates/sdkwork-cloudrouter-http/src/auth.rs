@@ -3,7 +3,9 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use axum::body::Body;
 use axum::extract::{FromRequestParts, OptionalFromRequestParts, State};
-use axum::http::{request::Parts, Extensions, HeaderMap, HeaderValue, Request, StatusCode, Uri};
+use axum::http::{
+    header, request::Parts, Extensions, HeaderMap, HeaderValue, Request, StatusCode, Uri,
+};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use axum::Json;
@@ -17,6 +19,7 @@ use sdkwork_cloudrouter_config::{
 use sdkwork_cloudrouter_security::redact_secret;
 use sdkwork_iam_context_service::{AuthLevel, DeploymentMode, Environment, IamAppContext};
 use sdkwork_iam_web_adapter::TenantSigningKeyStore;
+use sdkwork_utils_rust::{SdkWorkProblemDetail, SdkWorkResultCode};
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
 
@@ -166,12 +169,45 @@ pub struct AppSubjectBoundaryConfig {
         Option<std::sync::Arc<dyn sdkwork_iam_web_adapter::TenantSigningKeyResolver>>,
 }
 
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct BoundaryErrorEnvelope {
-    code: &'static str,
-    msg: String,
-    data: Option<()>,
+/// Builds the standard `application/problem+json` response for auth-boundary
+/// rejections (API_SPEC §4.5/§15): numeric platform `code`, `traceId`, and no
+/// legacy string-code/`msg` envelope.
+fn boundary_problem_response(
+    status: StatusCode,
+    result_code: SdkWorkResultCode,
+    detail: String,
+) -> Response {
+    let trace_id = sdkwork_utils_rust::uuid();
+    let mut problem = SdkWorkProblemDetail::platform(result_code, detail, trace_id.clone());
+    problem.status = status.as_u16();
+    let mut response = (
+        status,
+        [(header::CONTENT_TYPE, "application/problem+json")],
+        Json(problem),
+    )
+        .into_response();
+    if let Ok(value) = HeaderValue::from_str(&trace_id) {
+        response
+            .headers_mut()
+            .insert(header::HeaderName::from_static("x-sdkwork-trace-id"), value);
+    }
+    response
+}
+
+fn unauthorized_boundary_response(message: String) -> Response {
+    boundary_problem_response(
+        StatusCode::UNAUTHORIZED,
+        SdkWorkResultCode::AuthenticationRequired,
+        message,
+    )
+}
+
+fn service_unavailable_boundary_response(detail: &'static str) -> Response {
+    boundary_problem_response(
+        StatusCode::SERVICE_UNAVAILABLE,
+        SdkWorkResultCode::ServiceUnavailable,
+        detail.to_owned(),
+    )
 }
 
 impl ApiKeyIdentity {
@@ -339,15 +375,9 @@ where
 
     async fn from_request_parts(parts: &mut Parts, _state: &S) -> Result<Self, Self::Rejection> {
         Self::resolve_from_parts(parts).map_err(|_| {
-            (
-                StatusCode::UNAUTHORIZED,
-                Json(BoundaryErrorEnvelope {
-                    code: "4010",
-                    msg: TrustedRequestSubjectError::MissingExtension.to_string(),
-                    data: None,
-                }),
+            unauthorized_boundary_response(
+                TrustedRequestSubjectError::MissingExtension.to_string(),
             )
-                .into_response()
         })
     }
 }
@@ -510,16 +540,10 @@ async fn enforce_verified_app_request_subject(
         .unwrap_or_else(|| request.uri().path().to_owned());
     let now_unix_seconds = match current_unix_seconds() {
         Ok(seconds) => seconds,
-        Err(error) => {
-            return (
-                StatusCode::SERVICE_UNAVAILABLE,
-                Json(BoundaryErrorEnvelope {
-                    code: "5030",
-                    msg: error,
-                    data: None,
-                }),
-            )
-                .into_response();
+        // The raw clock error is logged inside `current_unix_seconds`; the
+        // client receives a fixed generic detail (no internal error text).
+        Err(_) => {
+            return service_unavailable_boundary_response("system clock unavailable");
         }
     };
     match if config.tenant_signing_key_resolver().is_some() {
@@ -715,16 +739,10 @@ pub async fn trusted_request_subject_boundary(
         .unwrap_or_else(|| request.uri().path().to_owned());
     let now_unix_seconds = match current_unix_seconds() {
         Ok(seconds) => seconds,
-        Err(error) => {
-            return (
-                StatusCode::SERVICE_UNAVAILABLE,
-                Json(BoundaryErrorEnvelope {
-                    code: "5030",
-                    msg: error,
-                    data: None,
-                }),
-            )
-                .into_response();
+        // The raw clock error is logged inside `current_unix_seconds`; the
+        // client receives a fixed generic detail (no internal error text).
+        Err(_) => {
+            return service_unavailable_boundary_response("system clock unavailable");
         }
     };
     match verified_signed_trusted_request_subject(
@@ -1265,18 +1283,6 @@ impl fmt::Display for AppSessionTokenError {
 }
 
 impl std::error::Error for AppSessionTokenError {}
-
-fn unauthorized_boundary_response(message: String) -> Response {
-    (
-        StatusCode::UNAUTHORIZED,
-        Json(BoundaryErrorEnvelope {
-            code: "4010",
-            msg: message,
-            data: None,
-        }),
-    )
-        .into_response()
-}
 
 fn current_unix_seconds() -> Result<i64, String> {
     SystemTime::now()
