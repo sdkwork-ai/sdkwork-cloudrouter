@@ -14,7 +14,7 @@ use sdkwork_cloudrouter_security::asymmetric_signing::{
 };
 use std::collections::HashMap;
 use std::sync::Arc;
-use tokio::sync::{watch, Mutex, RwLock};
+use tokio::sync::{watch, RwLock};
 use tracing::{debug, info, warn};
 
 /// Configuration for the signing service.
@@ -61,7 +61,10 @@ struct SigningKeyStoreState {
 #[derive(Default)]
 pub struct InMemorySigningKeyStore {
     state: RwLock<SigningKeyStoreState>,
-    rotation_gates: Mutex<HashMap<String, watch::Sender<bool>>>,
+    // A std mutex (never held across an await) so the rotation-gate guard can
+    // release the gate from `Drop` when its owner future is cancelled; an
+    // async mutex cannot be locked in `Drop`.
+    rotation_gates: std::sync::Arc<std::sync::Mutex<HashMap<String, watch::Sender<bool>>>>,
 }
 
 impl InMemorySigningKeyStore {
@@ -203,23 +206,22 @@ impl InMemorySigningKeyStore {
         Ok(key)
     }
 
-    async fn acquire_rotation_gate(&self, tenant_id: &str) -> RotationGate {
-        let mut gates = self.rotation_gates.lock().await;
+    fn acquire_rotation_gate(&self, tenant_id: &str) -> RotationGate {
+        let mut gates = self
+            .rotation_gates
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         if let Some(sender) = gates.get(tenant_id) {
             return RotationGate::Wait(sender.subscribe());
         }
 
         let (sender, _) = watch::channel(false);
         gates.insert(tenant_id.to_owned(), sender.clone());
-        RotationGate::Owner(sender)
-    }
-
-    async fn finish_rotation_gate(&self, tenant_id: &str, sender: watch::Sender<bool>) {
-        {
-            let mut gates = self.rotation_gates.lock().await;
-            gates.remove(tenant_id);
-        }
-        sender.send_replace(true);
+        RotationGate::Owner(RotationGateGuard {
+            gates: std::sync::Arc::clone(&self.rotation_gates),
+            tenant_id: tenant_id.to_owned(),
+            sender,
+        })
     }
 }
 
@@ -261,8 +263,30 @@ impl TenantSigningKey {
 }
 
 enum RotationGate {
-    Owner(watch::Sender<bool>),
+    Owner(RotationGateGuard),
     Wait(watch::Receiver<bool>),
+}
+
+/// RAII owner of a tenant rotation gate. Dropping the guard — including by
+/// cancellation of the owning future (request timeout/abort during key
+/// generation) — removes the gate entry and wakes waiters, which then
+/// re-check for an active key and may become the owner themselves. Without
+/// this, a cancelled owner leaked the map entry and its sender clone, so the
+/// channel never closed or fired and every later caller for the tenant
+/// blocked forever.
+struct RotationGateGuard {
+    gates: std::sync::Arc<std::sync::Mutex<HashMap<String, watch::Sender<bool>>>>,
+    tenant_id: String,
+    sender: watch::Sender<bool>,
+}
+
+impl Drop for RotationGateGuard {
+    fn drop(&mut self) {
+        if let Ok(mut gates) = self.gates.lock() {
+            gates.remove(&self.tenant_id);
+        }
+        self.sender.send_replace(true);
+    }
 }
 
 /// Unified signing service that supports tenant-scoped asymmetric keys and a
@@ -360,10 +384,13 @@ impl SessionTokenSigningService {
                 }
             }
 
-            match self.key_store.acquire_rotation_gate(tenant_id).await {
-                RotationGate::Owner(sender) => {
+            match self.key_store.acquire_rotation_gate(tenant_id) {
+                RotationGate::Owner(guard) => {
                     let result = self.generate_and_activate_if_needed(tenant_id).await;
-                    self.key_store.finish_rotation_gate(tenant_id, sender).await;
+                    // Release explicitly before returning so waiters wake now;
+                    // if this future is cancelled mid-generation instead, the
+                    // guard's Drop performs the same release.
+                    drop(guard);
                     return result;
                 }
                 RotationGate::Wait(receiver) => wait_for_rotation(receiver).await,
@@ -568,9 +595,15 @@ fn hmac_sha256_simple(key: &[u8]) -> Result<hmac::Hmac<sha2::Sha256>, SigningErr
     })
 }
 
+/// Backstop for gate waiting: key generation (including RSA-2048 in a
+/// blocking task) normally completes in seconds. The timeout bounds the wait
+/// even if an owner wedges without dropping its guard; the caller loop then
+/// re-checks the active key and re-evaluates gate ownership.
+const ROTATION_WAIT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);
+
 async fn wait_for_rotation(mut completion: watch::Receiver<bool>) {
     if !*completion.borrow() {
-        let _ = completion.changed().await;
+        let _ = tokio::time::timeout(ROTATION_WAIT_TIMEOUT, completion.changed()).await;
     }
 }
 
@@ -658,6 +691,35 @@ mod tests {
             .verify("tenant-3", Some(&key2.kid), payload, &signature2)
             .await
             .is_ok());
+    }
+
+    /// Regression: cancelling the rotation-owner future (request timeout or
+    /// abort while RSA key generation runs in `spawn_blocking`) must not leak
+    /// the tenant gate. The next caller has to be able to complete rotation
+    /// instead of blocking forever behind a dead owner.
+    #[tokio::test]
+    async fn cancelled_rotation_owner_does_not_wedge_the_tenant() {
+        let service = SessionTokenSigningService::new(per_tenant_config(SigningAlgorithm::Rs256));
+        let owner_service = service.clone();
+        let owner = tokio::spawn(async move {
+            owner_service
+                .ensure_active_key("tenant-cancelled-owner")
+                .await
+        });
+        // Let the owner acquire the gate and enter key generation, then abort
+        // it the way a request timeout would.
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        owner.abort();
+        let _ = owner.await;
+
+        let key = tokio::time::timeout(
+            std::time::Duration::from_secs(30),
+            service.ensure_active_key("tenant-cancelled-owner"),
+        )
+        .await
+        .expect("rotation gate must not wedge after owner cancellation")
+        .unwrap();
+        assert_eq!(key.tenant_id, "tenant-cancelled-owner");
     }
 
     #[tokio::test]
