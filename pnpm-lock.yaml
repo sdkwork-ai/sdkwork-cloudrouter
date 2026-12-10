@@ -2964,6 +2964,9 @@ importers:
       '@sdkwork/ui-pc-react':
         specifier: workspace:*
         version: link:../../../../../sdkwork-ui/sdkwork-ui-pc-react
+      lucide-react:
+        specifier: ^1.7.0
+        version: 1.7.0(react@19.2.8)
     devDependencies:
       '@types/react':
         specifier: ^19.0.0
@@ -3462,6 +3465,9 @@ importers:
       '@sdkwork/drive-upload-image-core':
         specifier: workspace:*
         version: link:../../../../../sdkwork-drive/apps/sdkwork-drive-common/packages/sdkwork-drive-upload-image-core
+      '@sdkwork/mcp-backend-sdk':
+        specifier: workspace:*
+        version: link:../../../../sdks/sdkwork-mcp-backend-sdk/sdkwork-mcp-backend-sdk-typescript
       '@sdkwork/mcp-pc-admin-core':
         specifier: workspace:*
         version: link:../sdkwork-mcp-pc-admin-core
@@ -4986,6 +4992,9 @@ importers:
       '@sdkwork/drive-upload-image-core':
         specifier: workspace:*
         version: link:../../../../../sdkwork-drive/apps/sdkwork-drive-common/packages/sdkwork-drive-upload-image-core
+      '@sdkwork/plugins-app-sdk':
+        specifier: workspace:*
+        version: link:../../../../sdks/sdkwork-plugins-app-sdk/sdkwork-plugins-app-sdk-typescript
       '@sdkwork/plugins-backend-sdk':
         specifier: workspace:*
         version: link:../../../../sdks/sdkwork-plugins-backend-sdk/sdkwork-plugins-backend-sdk-typescript

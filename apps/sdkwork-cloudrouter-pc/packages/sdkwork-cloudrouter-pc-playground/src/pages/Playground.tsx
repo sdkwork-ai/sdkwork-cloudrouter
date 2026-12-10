@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import {
   AgentsPlayground,
   configureAgentsPlaygroundRuntime,
-  type AgentsPlaygroundProps,
 } from '@sdkwork/agents-pc-playground';
 import {
   getSdkworkAgentAppSdkClient,
@@ -59,16 +58,14 @@ const DEFAULT_PLAYGROUND_OVERLAY_TOP_INSET = 'var(--sdkwork-portal-navbar-height
 const WORKBENCH_THEME_STORAGE_KEY = 'sdkwork-agents-theme';
 
 /**
- * Sidebar surfaces this portal deliberately does not publish.
- *
- * The workbench rail also offers 发现 (`discover`), but `PLAYGROUND_TAB_PATHS`
- * declares six surfaces and the portal mounts a route for each of them only.
- * Leaving the tab visible gave the rail a button that could neither change the
- * URL nor the rendered surface, so it is hidden instead of shipping a dead
- * entry. Publishing it later means adding its path + route, then removing it
- * from this list.
+ * No workbench tab is hidden here. The agents-pc rail derives its tabs from
+ * `WORKBENCH_TABS` (chat_session / inspiration / creative / assets / canvas /
+ * agents) and `PLAYGROUND_TAB_PATHS` declares exactly those six surfaces,
+ * each with a portal route, so every visible rail entry is servable. The
+ * earlier `discover` hide entry targeted a rail tab that no longer exists in
+ * `WorkbenchTab` and failed typecheck against the current agents-pc props.
+ * Reintroduce `hiddenTabs` when a future rail tab has no portal route.
  */
-const HIDDEN_WORKBENCH_TABS: NonNullable<AgentsPlaygroundProps['hiddenTabs']> = ['discover'];
 
 /**
  * Keeps the embedded workbench on the portal's color scheme.
@@ -155,7 +152,7 @@ export function Playground({
           It stays visible so inspiration submit routes to the creative generation
           page; the workbench tab registry owns the rest of the composition. */}
       {workbenchMounted && (
-        <AgentsPlayground hiddenTabs={HIDDEN_WORKBENCH_TABS} overlayTopInset={overlayTopInset} />
+        <AgentsPlayground overlayTopInset={overlayTopInset} />
       )}
     </div>
   );
