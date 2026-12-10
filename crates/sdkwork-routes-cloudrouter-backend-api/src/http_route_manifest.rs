@@ -120,6 +120,30 @@ const HTTP_ROUTES: &[HttpRoute] = &[
     ),
     HttpRoute::dual_token(
         HttpMethod::Get,
+        "/backend/v3/api/ai/upstream_account_group_tags",
+        "ai",
+        "upstreamAccountGroupTags.list",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Post,
+        "/backend/v3/api/ai/upstream_account_group_tags",
+        "ai",
+        "upstreamAccountGroupTags.create",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Delete,
+        "/backend/v3/api/ai/upstream_account_group_tags/{accountGroupTagId}",
+        "ai",
+        "upstreamAccountGroupTags.delete",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Patch,
+        "/backend/v3/api/ai/upstream_account_group_tags/{accountGroupTagId}",
+        "ai",
+        "upstreamAccountGroupTags.update",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Get,
         "/backend/v3/api/ai/upstream_account_groups/{accountGroupId}/members",
         "ai",
         "upstreamAccountGroups.members.list",
@@ -207,6 +231,12 @@ const HTTP_ROUTES: &[HttpRoute] = &[
         "/backend/v3/api/ai/upstream_accounts/{accountId}/credentials/{credentialId}",
         "ai",
         "upstreamAccounts.credentials.delete",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Post,
+        "/backend/v3/api/ai/upstream_accounts/{accountId}/credentials/{credentialId}/reactivate",
+        "ai",
+        "upstreamAccounts.credentials.reactivate",
     ),
     HttpRoute::dual_token(
         HttpMethod::Get,

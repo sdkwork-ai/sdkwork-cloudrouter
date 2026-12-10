@@ -566,6 +566,30 @@ fn normalize_nullable_schemas(owner: &str, value: &mut Value) -> Result<(), ApiA
             if !nullable {
                 return Ok(());
             }
+            if !object.contains_key("type")
+                && (object.contains_key("allOf")
+                    || object.contains_key("oneOf")
+                    || object.contains_key("anyOf"))
+            {
+                // A composition schema (typically `allOf: [$ref]`) carries its
+                // type inside the referenced variants, so there is no `type`
+                // to widen with `null`. Wrap the composition as-is instead of
+                // rejecting the document: `anyOf: [<composition>, {type: null}]`
+                // is the OpenAPI 3.1 form of a nullable composed schema.
+                let description = object.remove("description");
+                let composition = std::mem::replace(object, Map::new());
+                object.insert(
+                    "anyOf".to_owned(),
+                    Value::Array(vec![
+                        Value::Object(composition),
+                        serde_json::json!({ "type": "null" }),
+                    ]),
+                );
+                if let Some(description) = description {
+                    object.insert("description".to_owned(), description);
+                }
+                return Ok(());
+            }
             add_null_schema_type(owner, object)?;
             if let Some(variants) = object.get_mut("enum").and_then(Value::as_array_mut) {
                 if !variants.iter().any(Value::is_null) {
@@ -1598,6 +1622,40 @@ mod tests {
             registration_user_subject(&serde_json::to_vec(&partial).expect("json")),
             None
         );
+    }
+
+    #[test]
+    fn normalize_nullable_wraps_composition_schemas_without_type() {
+        let mut document = serde_json::json!({
+            "components": {
+                "schemas": {
+                    "Group": {
+                        "type": "object",
+                        "properties": {
+                            "billingSchedule": {
+                                "allOf": [{ "$ref": "#/components/schemas/Schedule" }],
+                                "description": "Null when unset.",
+                                "nullable": true
+                            },
+                            "label": { "type": "string", "nullable": true }
+                        }
+                    }
+                }
+            }
+        });
+        super::normalize_nullable_schemas("test-owner", &mut document)
+            .expect("nullable allOf schema must normalize");
+        let properties = document["components"]["schemas"]["Group"]["properties"]
+            .as_object()
+            .expect("properties object");
+        let schedule = &properties["billingSchedule"];
+        assert!(schedule.get("nullable").is_none(), "nullable must be consumed");
+        let variants = schedule["anyOf"].as_array().expect("anyOf variants");
+        assert_eq!(variants.len(), 2);
+        assert_eq!(variants[0]["allOf"][0]["$ref"], "#/components/schemas/Schedule");
+        assert_eq!(variants[1]["type"], "null");
+        assert_eq!(schedule["description"], "Null when unset.");
+        assert_eq!(properties["label"]["type"], serde_json::json!(["string", "null"]));
     }
 
     #[test]
