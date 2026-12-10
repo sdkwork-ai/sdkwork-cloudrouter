@@ -369,7 +369,13 @@ impl InvocationInterceptor for DispatchExecutor {
                             }
                         }
                     }
-                    sleep_before_retry(candidate, request_deadline, &cancellation_signal).await?;
+                    sleep_before_retry(
+                        candidate,
+                        attempt_no,
+                        request_deadline,
+                        &cancellation_signal,
+                    )
+                    .await?;
                 }
                 ensure_dispatch_active(&cancellation_signal)?;
                 // Replay-unsafe requests (POST/PATCH/DELETE) must not be
@@ -647,6 +653,7 @@ fn should_retry_candidate(max_attempts: usize, attempt_no: usize, retryable: boo
 
 async fn sleep_before_retry(
     candidate: &InvocationRouteCandidate,
+    attempt_no: usize,
     request_deadline: Instant,
     cancellation_signal: &InvocationCancellationSignal,
 ) -> Result<(), InvocationError> {
@@ -658,7 +665,11 @@ async fn sleep_before_retry(
     else {
         return ensure_dispatch_active(cancellation_signal);
     };
-    let sleep = tokio::time::sleep(Duration::from_millis(backoff_ms));
+    // Exponential equal jitter: fixed sleeps synchronized fleet retries into
+    // lockstep after provider-wide 429s.
+    let delay_ms =
+        crate::domain::jittered_backoff_ms(backoff_ms, attempt_no.saturating_sub(1) as u32);
+    let sleep = tokio::time::sleep(Duration::from_millis(delay_ms));
     tokio::pin!(sleep);
     tokio::select! {
         () = &mut sleep => Ok(()),

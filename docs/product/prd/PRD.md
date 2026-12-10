@@ -170,9 +170,12 @@ from tenant-scoped `ai_usage` and `ai_request_trace` facts.
 - JSON int64 and fixed-point decimal values are strings. The generated SDK and
   UI preserve those strings; chart-only numeric projections are bounded to the
   JavaScript safe-integer range and never become financial authorities.
-- All aggregates in one response use one PostgreSQL `REPEATABLE READ`,
-  `READ ONLY` transaction so summaries, rankings, and distributions describe
-  the same database snapshot.
+- All aggregates in one response use one PostgreSQL `REPEATABLE READ`
+  transaction so summaries, rankings, and distributions describe the same
+  database snapshot. The transaction is not `READ ONLY`: the adapter
+  materializes the scoped usage union into session temporary tables first
+  (PostgreSQL rejects `CREATE TEMP TABLE AS` in a `READ ONLY` transaction);
+  only those session-local temp tables are written.
 
 ## 5. User Scenarios
 

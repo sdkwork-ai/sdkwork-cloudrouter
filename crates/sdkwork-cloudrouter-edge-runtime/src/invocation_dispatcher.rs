@@ -682,7 +682,7 @@ fn validated_provider_uri(
 /// `10.0.0.5` or `169.254.169.254`. This pre-resolution closes the casual
 /// bypass for the tunnelled path; the proxy must still enforce its own egress
 /// ACL because a CONNECT tunnel re-resolves the name.
-async fn ensure_proxy_target_resolves_public(
+pub(crate) async fn ensure_proxy_target_resolves_public(
     uri: &Uri,
     policy: OutboundTargetPolicy,
 ) -> Result<(), InvocationDispatchError> {

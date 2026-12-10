@@ -1,7 +1,9 @@
 use crate::gateway_api_key_auth::{
     authenticate_gateway_api_key, sanitize_authenticated_gateway_uri,
 };
-use crate::invocation_dispatcher::outbound_http_proxy_or_warn;
+use crate::invocation_dispatcher::{
+    ensure_proxy_target_resolves_public, outbound_http_proxy_or_warn,
+};
 use crate::invocation_http::{
     extract_client_ip, normalize_gateway_error_protocol_for_request, response_from_invocation_error,
 };
@@ -86,6 +88,12 @@ fn default_provider_passthrough_response_timeout() -> Duration {
 struct ProviderPassthroughRuntime {
     client: PassthroughClient,
     outbound_target_policy: OutboundTargetPolicy,
+    /// Operator egress proxy this runtime's client tunnels through, when
+    /// configured. Forwarding pre-resolves the target locally (SSRF guard)
+    /// exactly like the invocation dispatcher path; a tunnelled CONNECT
+    /// re-resolves the name at the proxy, so skipping the local check would
+    /// rely solely on the proxy's own ACL.
+    egress_proxy: Option<Uri>,
     providers: Arc<Vec<ProviderPassthroughTarget>>,
     adapter: Option<ProviderNativeAdapterRuntime>,
     body_max_bytes: usize,
@@ -809,13 +817,15 @@ impl ProviderPassthroughRuntime {
                     Vec::new(),
                 )
             });
+        let egress_proxy = outbound_http_proxy_or_warn();
         Self {
             client: build_provider_passthrough_client(
                 outbound_target_policy,
                 http_pool_config,
-                outbound_http_proxy_or_warn(),
+                egress_proxy.clone(),
             ),
             outbound_target_policy,
+            egress_proxy,
             providers: Arc::new(
                 openai_target
                     .into_iter()
@@ -998,6 +1008,13 @@ impl ProviderPassthroughRuntime {
         upstream_uri: Uri,
     ) -> Result<Response, ProviderPassthroughError> {
         validate_provider_passthrough_target(&upstream_uri, self.outbound_target_policy)?;
+        if self.egress_proxy.is_some() {
+            ensure_proxy_target_resolves_public(&upstream_uri, self.outbound_target_policy)
+                .await
+                .map_err(|error| {
+                    ProviderPassthroughError::Relay(format!("{}: {}", error.code, error.message))
+                })?;
+        }
         let (parts, body) = request.into_parts();
         let body = self.read_request_body(body).await?;
         forward_provider_passthrough_to_target(

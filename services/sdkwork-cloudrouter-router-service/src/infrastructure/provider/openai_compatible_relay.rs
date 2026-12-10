@@ -1781,13 +1781,20 @@ async fn send_responses_stream_with_runtime(
         content_type = content_type.as_deref().unwrap_or(""),
         "upstream OpenAI-compatible responses stream response received"
     );
+    // Same body deadlines as the chat stream relay: without them a stalled
+    // Responses stream pins the client connection, the upstream connection,
+    // and the dispatch permit indefinitely (only the header timeout above
+    // bound arrival).
     Ok(ResponsesStreamRelayResponse::new(
         status_code,
         content_type,
-        Body::new(PermitHoldingBody::new(
-            response.into_body(),
-            dispatch_permit,
-        )),
+        super::provider_stream_deadlines::apply_provider_stream_deadlines(
+            Body::new(PermitHoldingBody::new(
+                response.into_body(),
+                dispatch_permit,
+            )),
+            runtime.stream_response_timeout,
+        ),
     )
     .with_headers(headers))
 }
@@ -1966,7 +1973,13 @@ async fn send_openai_json_with_runtime(
             drop(memory_guard);
             drop(dispatch_permit);
             if retry_policy.backoff_ms > 0 {
-                tokio::time::sleep(Duration::from_millis(retry_policy.backoff_ms)).await;
+                // Exponential equal jitter (see `domain::jittered_backoff_ms`)
+                // so synchronized 429 retries do not re-trip in lockstep.
+                let delay_ms = crate::domain::jittered_backoff_ms(
+                    retry_policy.backoff_ms,
+                    u32::try_from(attempt.saturating_sub(1)).unwrap_or(u32::MAX),
+                );
+                tokio::time::sleep(Duration::from_millis(delay_ms)).await;
             }
             continue;
         }

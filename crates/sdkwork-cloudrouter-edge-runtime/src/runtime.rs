@@ -4090,6 +4090,26 @@ fn provider_relay_runtime_config_from_env_or_toml(
         rate_limit_section.and_then(|section| section.estimated_instance_count),
         1,
     )?;
+    // Fail loud, not silent: with the divisor at its single-instance default
+    // on a multi-replica production-like deployment, a Redis outage would let
+    // every replica admit the full local quota (fleet-wide over-admission
+    // by the replica count). The shipped k8s manifest pins this variable to
+    // the HPA maximum; any other production-like assembly must do the same.
+    let instance_count_configured = std::env::var_os(ESTIMATED_INSTANCE_COUNT).is_some()
+        || rate_limit_section
+            .and_then(|section| section.estimated_instance_count)
+            .is_some();
+    if !instance_count_configured
+        && sdkwork_cloudrouter_config::is_production_like_runtime_environment(runtime_toml)
+    {
+        tracing::error!(
+            estimated_instance_count,
+            "provider rate-limit estimated instance count is not configured on a \
+             production-like deployment; local Redis-degraded quotas will be \
+             over-admitted by the replica count — set {ESTIMATED_INSTANCE_COUNT} \
+             to the maximum replica count"
+        );
+    }
     let tenant_max_inflight = parse_positive_u32_config(
         TENANT_MAX_INFLIGHT,
         rate_limit_section.and_then(|section| section.tenant_max_inflight_requests),

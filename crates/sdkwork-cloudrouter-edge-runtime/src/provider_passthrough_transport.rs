@@ -194,9 +194,13 @@ pub(crate) async fn forward_provider_passthrough_to_target(
                 )
             })?
             .map_err(|error| format!("provider passthrough upstream request failed: {error}"))?;
+    // `response_timeout` bounds header arrival only. The stream body gets
+    // the dedicated stream lifetime (30 min default): reusing the header
+    // timeout here truncated healthy long-lived SSE streams (reasoning
+    // models routinely stream for minutes) at ~60 s.
     Ok(apply_passthrough_stream_timeouts(
         upstream_to_axum_response(upstream_response).await,
-        response_timeout,
+        response_timeout.max(PROVIDER_STREAM_TOTAL),
     ))
 }
 
@@ -217,8 +221,10 @@ fn apply_passthrough_stream_timeouts(response: Response, total_timeout: Duration
 /// body. Used directly by the adapter streaming path, which has no
 /// response-level wrapper to attach deadlines to.
 pub(crate) fn apply_stream_deadlines_to_body(body: Body, total_timeout: Duration) -> Body {
+    // Idle cap mirrors the relay streams (300 s): a 60 s cap cut healthy
+    // streams whose provider paused between frames (long reasoning).
     let idle_timeout = total_timeout
-        .min(Duration::from_secs(60))
+        .min(Duration::from_secs(300))
         .max(Duration::from_secs(1));
     Body::new(PassthroughStreamTimeoutBody {
         inner: body,

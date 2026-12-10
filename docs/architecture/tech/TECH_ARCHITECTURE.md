@@ -581,8 +581,17 @@ families, `local`, `other`, and `unknown`); custom tenant supplier names never
 become Prometheus labels. Usage settlement exports fixed-outcome run, item,
 duration, and error metrics. Circuit breakers export only fixed backend,
 state-transition, rejection-reason, coordination-operation, and fallback-mode
-labels. Redis coordination errors are observable, and an unknown distributed
-circuit state rejects the permit instead of silently degrading to closed. The
+labels. Redis coordination errors are observable (fixed-label metrics plus the
+degradation gauge). Distributed circuit semantics are deliberately split:
+an *unrecognized state value* returned by the coordination store rejects the
+permit (fail closed on data corruption), while a *transient store outage*
+(`CoordinationUnavailable`) falls back to the per-node circuit map — an
+account unseen there starts `Closed`, outcomes are recorded locally, and the
+fallback is exported via the fixed coordination-operation/fallback-mode
+labels so the degradation is alertable rather than silent. A statically
+invalid coordination configuration with `fail_open=false` (the default)
+rejects all candidates: a configuration typo must not silently unprotect
+every upstream. The
 `cloudrouter_rate_limit_redis_degraded` gauge is alerted on
 (`CloudRouterRateLimitRedisDegraded`) and its fallback divisor is pinned to
 the deployment replica count via

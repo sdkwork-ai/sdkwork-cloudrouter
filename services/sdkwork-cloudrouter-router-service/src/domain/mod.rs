@@ -5,6 +5,7 @@ mod billing_owner;
 mod model_group;
 mod model_request_alias;
 mod payment_money;
+mod retry_backoff;
 mod storage_delivery;
 mod upstream_account_group_selection;
 mod upstream_auth;
@@ -60,6 +61,7 @@ pub use payment_money::{
     currency_minor_unit_digits, major_decimal_to_minor, minor_to_major_decimal,
     positive_major_decimal_to_minor, PaymentMoneyError, MAX_CURRENCY_EXPONENT,
 };
+pub use retry_backoff::jittered_backoff_ms;
 pub use storage_delivery::{
     effective_download_deadline_seconds, resolve_generation_delivery, resolve_vendor_asset_ttl,
     validate_generation_delivery_policy, validate_vendor_asset_ttl, DeliverySubjectScope,
