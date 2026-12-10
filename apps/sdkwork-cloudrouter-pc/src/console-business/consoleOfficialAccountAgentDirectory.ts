@@ -31,22 +31,43 @@ interface AppAgentRecordShape {
  */
 export function createConsoleOfficialAccountAgentDirectory(): OfficialAccountsAgentDirectory {
   const client = getSdkworkAgentAppSdkClient();
+  // The app API exposes one scope per request, so an exact merged page and
+  // total require walking both scopes to exhaustion (bounded by each
+  // scope's server-reported total). The previous implementation fetched
+  // only the first 200 rows per scope and then sliced locally, which
+  // silently truncated the directory and reported a wrong totalItems
+  // beyond that. (A server-side union scope would remove this walk; until
+  // then correctness wins over the extra page requests for this directory.)
+  async function fetchScope(
+    scopeParams: { scope?: 'workspace' },
+    keyword: string,
+  ): Promise<AppAgentRecordShape[]> {
+    const records: AppAgentRecordShape[] = [];
+    for (let page = 1; ; page += 1) {
+      const result = await client.ai.agents.list({
+        ...scopeParams,
+        page,
+        pageSize: SCOPE_FETCH_SIZE,
+        ...(keyword === '' ? {} : { q: keyword }),
+      });
+      const items = result.items as AppAgentRecordShape[];
+      records.push(...items);
+      const total = result.pageInfo?.totalItems;
+      const exhausted = typeof total === 'number'
+        ? page * SCOPE_FETCH_SIZE >= total
+        : items.length < SCOPE_FETCH_SIZE;
+      if (exhausted) {
+        return records;
+      }
+    }
+  }
   return {
     scopeLabel: '我的与组织内智能体',
     async list(query) {
       const keyword = query.q?.trim() ?? '';
       const [workspace, mine] = await Promise.allSettled([
-        client.ai.agents.list({
-          scope: 'workspace',
-          page: 1,
-          pageSize: SCOPE_FETCH_SIZE,
-          ...(keyword === '' ? {} : { q: keyword }),
-        }),
-        client.ai.agents.list({
-          page: 1,
-          pageSize: SCOPE_FETCH_SIZE,
-          ...(keyword === '' ? {} : { q: keyword }),
-        }),
+        fetchScope({ scope: 'workspace' }, keyword),
+        fetchScope({}, keyword),
       ]);
       if (workspace.status === 'rejected' && mine.status === 'rejected') {
         throw workspace.reason instanceof Error ? workspace.reason : new Error(String(workspace.reason));
@@ -54,7 +75,7 @@ export function createConsoleOfficialAccountAgentDirectory(): OfficialAccountsAg
       const merged = new Map<string, AppAgentRecordShape>();
       for (const result of [workspace, mine]) {
         if (result.status !== 'fulfilled') continue;
-        for (const record of result.value.items as AppAgentRecordShape[]) {
+        for (const record of result.value) {
           if (record.deletedAt !== undefined && record.deletedAt !== null) continue;
           const id = record.agentId.trim() === '' ? record.id : record.agentId;
           if (!merged.has(id)) merged.set(id, record);

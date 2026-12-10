@@ -144,7 +144,7 @@ async fn fetch_sources(
     let Ok(Query(request)) = query else {
         return bad_request("query parameters are invalid");
     };
-    let window = match list_window(request) {
+    let window = match parse_list_page_window(request) {
         Ok(window) => window,
         Err(message) => return bad_request(message),
     };
@@ -176,7 +176,7 @@ async fn fetch_tables(
     let Ok(Query(request)) = query else {
         return bad_request("query parameters are invalid");
     };
-    let window = match list_window(request) {
+    let window = match parse_list_page_window(request) {
         Ok(window) => window,
         Err(message) => return bad_request(message),
     };
@@ -204,7 +204,7 @@ async fn fetch_exports(
     let Ok(Query(request)) = query else {
         return bad_request("query parameters are invalid");
     };
-    let window = match list_window(request) {
+    let window = match parse_list_page_window(request) {
         Ok(window) => window,
         Err(message) => return bad_request(message),
     };
@@ -232,7 +232,7 @@ async fn fetch_audits(
     let Ok(Query(request)) = query else {
         return bad_request("query parameters are invalid");
     };
-    let window = match list_window(request) {
+    let window = match parse_list_page_window(request) {
         Ok(window) => window,
         Err(message) => return bad_request(message),
     };
@@ -288,7 +288,7 @@ impl ListWindow {
     }
 }
 
-fn list_window(request: DataCenterListQuery) -> Result<ListWindow, String> {
+fn parse_list_page_window(request: DataCenterListQuery) -> Result<ListWindow, String> {
     if let Some(page_size) = request.page_size {
         if !(1..=MAX_LIST_PAGE_SIZE).contains(&page_size) {
             return Err(format!(
@@ -414,33 +414,33 @@ mod tests {
     use super::*;
 
     #[test]
-    fn list_window_rejects_oversized_page_and_control_characters() {
-        assert!(list_window(DataCenterListQuery {
+    fn parse_list_page_window_rejects_oversized_page_and_control_characters() {
+        assert!(parse_list_page_window(DataCenterListQuery {
             page: Some(1),
             page_size: Some(MAX_LIST_PAGE_SIZE + 1),
             q: None,
         })
         .is_err());
-        assert!(list_window(DataCenterListQuery {
+        assert!(parse_list_page_window(DataCenterListQuery {
             page: Some(0),
             page_size: None,
             q: None,
         })
         .is_err());
-        assert!(list_window(DataCenterListQuery {
+        assert!(parse_list_page_window(DataCenterListQuery {
             page: None,
             page_size: None,
             q: Some("bad\u{1}text".to_owned()),
         })
         .is_err());
-        let window = list_window(DataCenterListQuery::default()).expect("default window");
+        let window = parse_list_page_window(DataCenterListQuery::default()).expect("default window");
         assert_eq!(1, window.page_no);
         assert_eq!(20, window.page_size);
     }
 
     #[test]
-    fn list_window_computes_bounded_store_offset() {
-        let window = list_window(DataCenterListQuery {
+    fn parse_list_page_window_computes_bounded_store_offset() {
+        let window = parse_list_page_window(DataCenterListQuery {
             page: Some(3),
             page_size: Some(20),
             q: Some(" Warehouse ".to_owned()),
@@ -450,7 +450,7 @@ mod tests {
         assert_eq!(20, window.page_size);
         assert_eq!(Some("Warehouse".to_owned()), window.search);
 
-        let huge = list_window(DataCenterListQuery {
+        let huge = parse_list_page_window(DataCenterListQuery {
             page: Some(i32::MAX as i64),
             page_size: Some(200),
             q: None,

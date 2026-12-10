@@ -335,7 +335,11 @@ async function removeApplicationLink(
   return asRecord(updated.metadata ?? nextMetadata);
 }
 
-/** Lists every resource-link row for one application (bounded page walk). */
+/**
+ * Lists every resource-link row for one application (bounded page walk).
+ * Throws when the walk bound is exhausted with more pages remaining rather
+ * than silently dropping links past the bound.
+ */
 async function listAllResourceLinks(
   client: ReturnType<typeof getSdkworkDeploymentsAppSdkClient>,
   deployAppId: string,
@@ -353,7 +357,12 @@ async function listAllResourceLinks(
       }
     }
     if (!result.pageInfo?.hasMore) {
-      break;
+      return links;
+    }
+    if (page === RESOURCE_LINK_MAX_PAGES) {
+      throw new Error(
+        `resource links exceed the ${RESOURCE_LINK_MAX_PAGES}-page walk bound; paginate server-side instead`,
+      );
     }
   }
   return links;

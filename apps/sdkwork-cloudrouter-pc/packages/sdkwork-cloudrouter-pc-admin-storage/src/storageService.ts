@@ -216,7 +216,12 @@ type StorageGovernancePage<T> = {
   pageInfo?: { nextCursor?: string | null; hasMore?: boolean } | null;
 };
 
-/** Read every page of a governance list and flatten it into one collection. */
+/**
+ * Read every page of a governance list and flatten it into one collection.
+ * Throws when the page bound is exhausted with more pages remaining —
+ * silently returning a partial governance list would hide rows (and make
+ * client-side search report them missing).
+ */
 async function collectStorageGovernancePages<T>(
   load: (cursor?: string) => Promise<StorageGovernancePage<T>>,
 ): Promise<{ items: T[] }> {
@@ -228,10 +233,15 @@ async function collectStorageGovernancePages<T>(
     items.push(...response.items);
     const nextCursor = response.pageInfo?.nextCursor;
     if (!nextCursor || seenCursors.has(nextCursor)) {
-      break;
+      return { items };
     }
     seenCursors.add(nextCursor);
     cursor = nextCursor;
+    if (page === STORAGE_GOVERNANCE_LIST_MAX_PAGES - 1) {
+      throw new Error(
+        `governance list exceeds the ${STORAGE_GOVERNANCE_LIST_MAX_PAGES}-page walk bound; paginate server-side instead`,
+      );
+    }
   }
   return { items };
 }

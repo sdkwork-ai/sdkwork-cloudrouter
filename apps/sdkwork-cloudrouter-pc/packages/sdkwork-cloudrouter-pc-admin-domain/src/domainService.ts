@@ -171,7 +171,14 @@ async function collectPages<T>(
     const result = await load(page, PAGE_SIZE);
     collected.push(...result.items);
     if (result.pageInfo.hasMore === false || result.items.length < PAGE_SIZE) {
-      break;
+      return collected;
+    }
+    if (page === MAX_PAGES) {
+      // The collection exceeds the walk bound: fail loudly instead of
+      // returning silently truncated selector/dashboard data.
+      throw new Error(
+        `collection exceeds the ${MAX_PAGES * PAGE_SIZE}-row walk bound; paginate server-side instead`,
+      );
     }
   }
   return collected;

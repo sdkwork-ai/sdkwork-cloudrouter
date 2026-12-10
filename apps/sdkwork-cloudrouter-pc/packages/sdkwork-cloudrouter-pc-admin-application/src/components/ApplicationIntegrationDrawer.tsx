@@ -1659,6 +1659,26 @@ function toPickerPage<T>(
   };
 }
 
+// Local fallback paging over already-loaded option arrays (used only when
+// the service exposes no server page loader). The continuation token is
+// opaque to the picker UI — a base64url-encoded internal offset — never a
+// bare numeric-offset cursor (PAGINATION_SPEC §2.4/§3).
+function encodeLocalPickerCursor(offset: number): string {
+  return btoa(String(offset)).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+}
+
+function decodeLocalPickerCursor(cursor?: string): number {
+  if (!cursor) return 0;
+  try {
+    const standard = cursor.replaceAll("-", "+").replaceAll("_", "/");
+    const padded = standard.padEnd(Math.ceil(standard.length / 4) * 4, "=");
+    const value = Number(atob(padded));
+    return Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+  } catch {
+    return 0;
+  }
+}
+
 function localPickerPage<T extends { scope?: IntegrationAccountScope }>(
   items: readonly T[],
   scope: IntegrationAccountScope,
@@ -1666,7 +1686,7 @@ function localPickerPage<T extends { scope?: IntegrationAccountScope }>(
   mapItem: (item: T) => ScopeResourcePickerItem,
   searchValues: (item: T) => readonly string[],
 ): ScopeResourcePickerPage {
-  const offset = Math.max(0, Number(query.cursor ?? 0) || 0);
+  const fromIndex = decodeLocalPickerCursor(query.cursor);
   const needle = query.search.trim().toLowerCase();
   const filtered = items.filter((item) => {
     if ((item.scope ?? "tenant") !== scope) {
@@ -1674,12 +1694,12 @@ function localPickerPage<T extends { scope?: IntegrationAccountScope }>(
     }
     return !needle || searchValues(item).some((value) => value.toLowerCase().includes(needle));
   });
-  const pageItems = filtered.slice(offset, offset + query.pageSize);
-  const nextOffset = offset + pageItems.length;
+  const pageItems = filtered.slice(fromIndex, fromIndex + query.pageSize);
+  const nextOffset = fromIndex + pageItems.length;
   return {
     items: pageItems.map(mapItem),
     hasMore: nextOffset < filtered.length,
-    ...(nextOffset < filtered.length ? { nextCursor: String(nextOffset) } : {}),
+    ...(nextOffset < filtered.length ? { nextCursor: encodeLocalPickerCursor(nextOffset) } : {}),
   };
 }
 
