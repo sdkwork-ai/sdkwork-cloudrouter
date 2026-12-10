@@ -49,6 +49,23 @@ fn rejects_zero_database_pool_size() {
 }
 
 #[test]
+fn rejects_database_pool_above_the_per_process_ceiling() {
+    let error = DatabaseConfig::from_url_with_max_connections(
+        "postgres://user:pass@localhost:5432/db",
+        DatabaseConfig::MAX_CONNECTIONS_CEILING + 1,
+    )
+    .unwrap_err();
+
+    assert!(error.contains("ceiling"), "unexpected error: {error}");
+    // At the ceiling the config is accepted.
+    assert!(DatabaseConfig::from_url_with_max_connections(
+        "postgres://user:pass@localhost:5432/db",
+        DatabaseConfig::MAX_CONNECTIONS_CEILING,
+    )
+    .is_ok());
+}
+
+#[test]
 fn parses_optional_environment_database_config_parts() {
     assert_eq!(
         None,

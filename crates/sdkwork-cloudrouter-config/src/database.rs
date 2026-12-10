@@ -79,12 +79,27 @@ impl DatabaseConfig {
         Self::from_url_with_max_connections(url, Self::DEFAULT_MAX_CONNECTIONS)
     }
 
+    /// Hard ceiling for one process's pool. Cluster budget is
+    /// `max_connections × replicas ≤ PostgreSQL max_connections` (stock
+    /// PG: 100) — the shipped k8s manifest pins 8/process at HPA max 10
+    /// (= 80, leaving headroom for admin/migration connections). A single
+    /// process asking for more than this is certainly misconfigured.
+    pub const MAX_CONNECTIONS_CEILING: u32 = 256;
+
     pub fn from_url_with_max_connections(
         url: impl Into<String>,
         max_connections: u32,
     ) -> Result<Self, String> {
         if max_connections == 0 {
             return Err("database max connections must be greater than zero".to_owned());
+        }
+        if max_connections > Self::MAX_CONNECTIONS_CEILING {
+            return Err(format!(
+                "database max connections {max_connections} exceeds the per-process ceiling {}; \
+                 size the pool from the cluster budget (replicas × per-process pool must stay \
+                 below PostgreSQL max_connections)",
+                Self::MAX_CONNECTIONS_CEILING
+            ));
         }
 
         let url = url.into();

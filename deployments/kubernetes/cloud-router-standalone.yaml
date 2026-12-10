@@ -108,6 +108,13 @@ spec:
             # fires on every degradation; tune the pin with the alert.
             - name: SDKWORK_CLOUDROUTER_PROVIDER_RATE_LIMIT_ESTIMATED_INSTANCE_COUNT
               value: "10"
+            # Per-process PostgreSQL pool budget: HPA maxReplicas is 10, so
+            # 8 connections/process caps the fleet at 80 — below a stock
+            # PostgreSQL max_connections=100 with headroom for migration
+            # jobs and admin sessions. Raising replicas or the pool size
+            # must keep replicas × pool < PG max_connections.
+            - name: SDKWORK_DATABASE_MAX_CONNECTIONS
+              value: "8"
             # Buffered-response admission budget: 1 GiB admits 4 concurrent
             # 64 MiB non-streaming responses under the default 4x reservation
             # multiplier (the 512 MiB code default admits only 2). Keep below
