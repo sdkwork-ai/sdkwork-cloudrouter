@@ -143,8 +143,13 @@ pub trait InternalGatewayReplayStore: Send + Sync {
 
 #[derive(Debug, Default)]
 pub struct InMemoryInternalGatewayReplayStore {
-    nonces: Mutex<BTreeMap<String, u64>>,
+    /// (nonces, last sweep unix-second). The sweep is throttled: retaining on
+    /// every consume made each call O(stored nonces) under the lock.
+    nonces: Mutex<(BTreeMap<String, u64>, u64)>,
 }
+
+const REPLAY_SWEEP_THRESHOLD: usize = 1024;
+const REPLAY_SWEEP_INTERVAL_SECONDS: u64 = 60;
 
 impl InternalGatewayReplayStore for InMemoryInternalGatewayReplayStore {
     fn consume<'a>(
@@ -154,13 +159,23 @@ impl InternalGatewayReplayStore for InMemoryInternalGatewayReplayStore {
         now: u64,
     ) -> InternalGatewayReplayStoreFuture<'a> {
         Box::pin(async move {
-            let mut nonces = self
+            let mut guard = self
                 .nonces
                 .lock()
                 .map_err(|_| InternalGatewayAuthError::ReplayCacheUnavailable)?;
-            nonces.retain(|_, expiry| *expiry >= now);
-            if nonces.contains_key(nonce) {
-                return Err(InternalGatewayAuthError::Replayed);
+            let (nonces, last_sweep_at) = &mut *guard;
+            if nonces.len() > REPLAY_SWEEP_THRESHOLD
+                && now >= last_sweep_at.saturating_add(REPLAY_SWEEP_INTERVAL_SECONDS)
+            {
+                nonces.retain(|_, expiry| *expiry >= now);
+                *last_sweep_at = now;
+            }
+            // Per-nonce expiry check keeps semantics exact between sweeps: an
+            // expired entry for this nonce does not count as a replay.
+            if let Some(expiry) = nonces.get(nonce) {
+                if *expiry >= now {
+                    return Err(InternalGatewayAuthError::Replayed);
+                }
             }
             nonces.insert(nonce.to_owned(), retain_until);
             Ok(())

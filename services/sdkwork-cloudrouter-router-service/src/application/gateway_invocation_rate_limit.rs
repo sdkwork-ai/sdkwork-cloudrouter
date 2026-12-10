@@ -11,11 +11,29 @@ const ONE_MINUTE: Duration = Duration::from_secs(60);
 const ONE_DAY: Duration = Duration::from_secs(24 * 60 * 60);
 const DEFAULT_ESTIMATED_INSTANCE_COUNT: u32 = 1;
 
-/// Above this active-scope count, the limiter runs a sharded sweep to evict
-/// stale sliding-window buckets and bound memory. Below the threshold the
-/// per-key expiry reset already keeps active windows fresh without a sweep,
-/// avoiding retain churn on the hot path at high QPS.
+/// Above this active-scope count, the limiter may sweep stale windows — but
+/// at most once per [`LOCAL_RATE_LIMIT_SWEEP_INTERVAL`]. Sweeping on every
+/// request once the threshold is crossed degenerates the hot path to
+/// O(scopes) per check (exactly during Redis degradation, when this local
+/// limiter is carrying the fleet). Below the threshold the per-key expiry
+/// reset already keeps active windows fresh without a sweep.
 const LOCAL_RATE_LIMIT_SWEEP_THRESHOLD: usize = 1024;
+const LOCAL_RATE_LIMIT_SWEEP_INTERVAL: Duration = Duration::from_secs(60);
+
+/// Environment override for the local-fallback instance-count divisor. The
+/// k8s manifest pins it to the HPA maximum; deployments that assemble the
+/// limiter through the no-argument constructors inherit the same resolution
+/// instead of silently assuming a single instance.
+const ESTIMATED_INSTANCE_COUNT_ENV: &str =
+    "SDKWORK_CLOUDROUTER_PROVIDER_RATE_LIMIT_ESTIMATED_INSTANCE_COUNT";
+
+fn estimated_instance_count_from_env() -> u32 {
+    std::env::var(ESTIMATED_INSTANCE_COUNT_ENV)
+        .ok()
+        .and_then(|value| value.trim().parse::<u32>().ok())
+        .filter(|value| *value > 0)
+        .unwrap_or(DEFAULT_ESTIMATED_INSTANCE_COUNT)
+}
 
 #[derive(Debug, Clone)]
 struct SlidingWindow {
@@ -35,6 +53,9 @@ struct LocalGatewayInvocationRateLimiter {
     per_second: DashMap<String, SlidingWindow>,
     per_minute: DashMap<String, SlidingWindow>,
     per_day: DashMap<String, SlidingWindow>,
+    /// Last full sweep instant, shared across the three maps so a request
+    /// burst triggers at most one O(scopes) retain per sweep interval.
+    last_sweep_at: std::sync::Mutex<Option<Instant>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -101,7 +122,7 @@ impl GatewayInvocationRateLimiter {
         let limiter = Self {
             local: LocalGatewayInvocationRateLimiter::default(),
             distributed: None,
-            estimated_instance_count: DEFAULT_ESTIMATED_INSTANCE_COUNT,
+            estimated_instance_count: estimated_instance_count_from_env(),
         };
         // H-8: surface that the limiter is running without Redis.
         redis_degraded_gauge().set(1);
@@ -109,7 +130,7 @@ impl GatewayInvocationRateLimiter {
     }
 
     pub fn try_with_redis_config(redis_config: Option<&RedisConfig>) -> Self {
-        Self::try_with_redis_config_and_instances(redis_config, DEFAULT_ESTIMATED_INSTANCE_COUNT)
+        Self::try_with_redis_config_and_instances(redis_config, estimated_instance_count_from_env())
     }
 
     /// Build a limiter with an explicit `estimated_instance_count` used to
@@ -273,11 +294,28 @@ impl GatewayInvocationRateLimiter {
         max_requests: u32,
     ) -> Result<(), u64> {
         let now = Instant::now();
-        // Opportunistic stale-window eviction to bound memory. Below the
-        // threshold the per-key expiry reset already keeps active windows fresh
-        // without a sweep, avoiding retain churn on the hot path at high QPS.
+        // Stale-window eviction to bound memory, throttled to at most one
+        // full-map sweep per sweep interval across all windows: the previous
+        // every-request retain made each check O(scopes) as soon as more
+        // than the threshold of scopes existed.
         if buckets.len() > LOCAL_RATE_LIMIT_SWEEP_THRESHOLD {
-            buckets.retain(|_, bucket| now.duration_since(bucket.window_started_at) < window);
+            let due = {
+                let mut last = self
+                    .local
+                    .last_sweep_at
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner());
+                let due = last.is_none_or(|at| {
+                    now.duration_since(at) >= LOCAL_RATE_LIMIT_SWEEP_INTERVAL
+                });
+                if due {
+                    *last = Some(now);
+                }
+                due
+            };
+            if due {
+                buckets.retain(|_, bucket| now.duration_since(bucket.window_started_at) < window);
+            }
         }
         let mut entry = buckets
             .entry(scope_key.to_owned())

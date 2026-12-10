@@ -1453,6 +1453,11 @@ enum SdkArchiveGenerationResult {
 struct ToolApiRateLimiter {
     config: ToolApiRateLimitConfig,
     buckets: HashMap<String, ToolApiRateLimitBucket>,
+    /// Last stale-bucket sweep. Retaining on every check made each request
+    /// O(distinct IPs) under the single tool-API mutex; per-key expiry reset
+    /// already enforces the window, so the sweep only bounds memory and runs
+    /// at most once per window.
+    last_sweep_at: Instant,
 }
 
 struct ToolApiRateLimitBucket {
@@ -1472,13 +1477,18 @@ impl ToolApiRateLimiter {
         Self {
             config,
             buckets: HashMap::new(),
+            last_sweep_at: Instant::now(),
         }
     }
 
     fn check(&mut self, key: &str) -> ToolApiRateLimitOutcome {
         let now = Instant::now();
-        self.buckets
-            .retain(|_, bucket| now.duration_since(bucket.window_started_at) < self.config.window);
+        if now.duration_since(self.last_sweep_at) >= self.config.window {
+            self.buckets.retain(|_, bucket| {
+                now.duration_since(bucket.window_started_at) < self.config.window
+            });
+            self.last_sweep_at = now;
+        }
         let bucket = self
             .buckets
             .entry(key.to_owned())
