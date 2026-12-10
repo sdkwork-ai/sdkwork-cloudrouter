@@ -5,6 +5,7 @@ use crate::api::response::{
     json_success_list_response, normalize_list_search_query, problem_from_wire_code_for_context,
     validation_problem_for_context,
 };
+use crate::domain::DomainError;
 use crate::ports::{
     UsageLogsCursor, UsageLogsPage, UsageLogsQuery, UsageLogsReadFuture, UsageLogsReadStore,
     UsageLogsStatus, UsageLogsSubject,
@@ -86,21 +87,25 @@ struct UsageLogsTimestamp {
     second: i64,
 }
 
-struct EmptyUsageLogsReadStore;
+/// Fail-closed placeholder: an empty page would present "no usage history"
+/// for a tenant whose data was simply never wired.
+struct UnavailableUsageLogsReadStore;
 
-impl UsageLogsReadStore for EmptyUsageLogsReadStore {
+impl UsageLogsReadStore for UnavailableUsageLogsReadStore {
     fn load_usage_logs<'a>(
         &'a self,
         _query: UsageLogsQuery,
         _subject: Option<UsageLogsSubject>,
         _locale: Option<&'a str>,
     ) -> UsageLogsReadFuture<'a> {
-        Box::pin(async move { Ok(UsageLogsPage::default()) })
+        Box::pin(async move {
+            Err(DomainError::new("usage logs read store is not configured"))
+        })
     }
 }
 
 pub fn app_usage_logs_router() -> Router {
-    app_usage_logs_router_with_state(Arc::new(EmptyUsageLogsReadStore), false)
+    app_usage_logs_router_with_state(Arc::new(UnavailableUsageLogsReadStore), false)
 }
 
 pub fn app_usage_logs_router_with_read_store(

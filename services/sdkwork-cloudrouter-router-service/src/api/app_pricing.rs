@@ -9,6 +9,7 @@ use sdkwork_web_core::WebRequestContext;
 use serde::{Deserialize, Serialize};
 
 use crate::api::app_sql_subject::ResolvedAppSqlScopedSubject;
+use crate::domain::DomainError;
 use crate::api::response::{
     json_success_response, normalize_list_search_query, offset_page_info, parse_offset_list_query,
     problem_from_wire_code_for_context, validation_problem_for_context,
@@ -86,26 +87,36 @@ struct AdminProductPricingResponse {
     regions: Vec<OfficialPricingValueFacet>,
 }
 
-struct EmptyOfficialPricingCatalogReadStore;
+/// Fail-closed placeholder: an empty catalog would present "no prices" for a
+/// deployment whose catalog was never wired.
+struct UnavailableOfficialPricingCatalogReadStore;
 
-impl OfficialPricingCatalogReadStore for EmptyOfficialPricingCatalogReadStore {
+impl OfficialPricingCatalogReadStore for UnavailableOfficialPricingCatalogReadStore {
     fn load_official_pricing_catalog<'a>(
         &'a self,
         _query: OfficialPricingCatalogQuery,
     ) -> OfficialPricingCatalogReadFuture<'a> {
-        Box::pin(async { Ok(OfficialPricingCatalogSnapshot::default()) })
+        Box::pin(async {
+            Err(DomainError::new(
+                "official pricing catalog read store is not configured",
+            ))
+        })
     }
 
     fn load_official_pricing_product_catalog<'a>(
         &'a self,
         _query: OfficialPricingProductCatalogQuery,
     ) -> OfficialPricingProductCatalogReadFuture<'a> {
-        Box::pin(async { Ok(OfficialPricingProductCatalogSnapshot::default()) })
+        Box::pin(async {
+            Err(DomainError::new(
+                "official pricing catalog read store is not configured",
+            ))
+        })
     }
 }
 
 pub fn app_pricing_router() -> Router {
-    app_pricing_router_with_read_store(Arc::new(EmptyOfficialPricingCatalogReadStore))
+    app_pricing_router_with_read_store(Arc::new(UnavailableOfficialPricingCatalogReadStore))
 }
 
 pub fn app_pricing_router_with_read_store(

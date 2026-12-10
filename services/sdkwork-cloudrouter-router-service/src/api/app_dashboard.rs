@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use crate::api::app_sql_subject::{map_optional_app_sql_subject, ResolvedAppSqlScopedSubject};
+use crate::domain::DomainError;
 use crate::api::response::{
     json_success_item_response, problem_from_wire_code_for_context, validation_problem_for_context,
 };
@@ -71,20 +72,29 @@ struct DashboardTimestamp {
     second: i64,
 }
 
-struct EmptyDashboardOverviewReadStore;
+/// Fail-closed placeholder for the database-free router: returning an empty
+/// snapshot here would fabricate a plausible zeroed dashboard with HTTP 200.
+struct UnavailableDashboardOverviewReadStore;
 
-impl DashboardOverviewReadStore for EmptyDashboardOverviewReadStore {
+impl DashboardOverviewReadStore for UnavailableDashboardOverviewReadStore {
     fn load_dashboard_overview<'a>(
         &'a self,
         _query: DashboardOverviewQuery,
         _subject: Option<DashboardOverviewSubject>,
     ) -> DashboardOverviewReadFuture<'a> {
-        Box::pin(async { Ok(DashboardOverviewSnapshot::default()) })
+        Box::pin(async {
+            Err(DomainError::new(
+                "dashboard overview read store is not configured",
+            ))
+        })
     }
 }
 
 pub fn app_dashboard_overview_router() -> Router {
-    app_dashboard_overview_router_with_state(Arc::new(EmptyDashboardOverviewReadStore), false)
+    app_dashboard_overview_router_with_state(
+        Arc::new(UnavailableDashboardOverviewReadStore),
+        false,
+    )
 }
 
 pub fn app_dashboard_overview_router_with_read_store(

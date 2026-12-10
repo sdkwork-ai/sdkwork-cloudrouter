@@ -62,54 +62,41 @@ const MAX_ROUTING_TRACES_KEYWORD_LEN: usize = 128;
 const MAX_ROUTING_TRACES_CURSOR_LEN: usize = 1024;
 const MAX_ROUTING_TRACES_CURSOR_EPOCH_MICROS: i64 = 253_402_300_799_999_999;
 
-struct EmptyAppRoutingReadStore;
+/// Fail-closed placeholder: empty groups/keys/traces would fabricate an
+/// unwired routing surface as a plausible empty tenant.
+struct UnavailableAppRoutingReadStore;
 
-impl AppRoutingReadStore for EmptyAppRoutingReadStore {
+impl AppRoutingReadStore for UnavailableAppRoutingReadStore {
     fn load_routing_account_groups<'a>(
         &'a self,
         _subject: Option<AppRoutingSubject>,
-        query: AppRoutingListQuery,
+        _query: AppRoutingListQuery,
         _locale: Option<&str>,
     ) -> crate::ports::AppRoutingReadFuture<'a, crate::ports::AppRoutingAccountGroupListPage> {
         Box::pin(async move {
-            Ok(crate::ports::AppRoutingAccountGroupListPage {
-                items: Vec::new(),
-                total: 0,
-                page_no: query.page_no,
-                page_size: query.page_size,
-            })
+            Err(DomainError::new("app routing read store is not configured"))
         })
     }
 
     fn load_routing_api_keys<'a>(
         &'a self,
         _subject: Option<AppRoutingSubject>,
-        query: AppRoutingListQuery,
+        _query: AppRoutingListQuery,
         _locale: Option<&str>,
     ) -> crate::ports::AppRoutingReadFuture<'a, crate::ports::AppRoutingApiKeyListPage> {
         Box::pin(async move {
-            Ok(crate::ports::AppRoutingApiKeyListPage {
-                items: Vec::new(),
-                total: 0,
-                page_no: query.page_no,
-                page_size: query.page_size,
-            })
+            Err(DomainError::new("app routing read store is not configured"))
         })
     }
 
     fn load_routing_request_traces<'a>(
         &'a self,
         _subject: Option<AppRoutingSubject>,
-        query: AppRoutingTraceQuery,
+        _query: AppRoutingTraceQuery,
         _locale: Option<&str>,
     ) -> crate::ports::AppRoutingReadFuture<'a, crate::ports::AppRoutingRequestTraceListPage> {
         Box::pin(async move {
-            Ok(crate::ports::AppRoutingRequestTraceListPage {
-                items: Vec::new(),
-                next_cursor: None,
-                has_more: false,
-                page_size: query.page_size,
-            })
+            Err(DomainError::new("app routing read store is not configured"))
         })
     }
 
@@ -117,12 +104,14 @@ impl AppRoutingReadStore for EmptyAppRoutingReadStore {
         &'a self,
         _subject: Option<AppRoutingSubject>,
     ) -> crate::ports::AppRoutingReadFuture<'a, crate::ports::AppRoutingUsageSnapshot> {
-        Box::pin(async { Ok(crate::ports::AppRoutingUsageSnapshot::default()) })
+        Box::pin(async {
+            Err(DomainError::new("app routing read store is not configured"))
+        })
     }
 }
 
 pub fn app_routing_router() -> Router {
-    app_routing_router_with_state(Arc::new(EmptyAppRoutingReadStore), false)
+    app_routing_router_with_state(Arc::new(UnavailableAppRoutingReadStore), false)
 }
 
 pub fn app_routing_router_with_read_store(

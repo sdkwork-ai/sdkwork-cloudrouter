@@ -55,19 +55,18 @@ struct NotificationMutationResponse {
     state: &'static str,
 }
 
-struct EmptyAppNotificationStore;
+/// Fail-closed placeholder, consistent with its own mutations below: an
+/// empty inbox would hide unread notifications on an unwired deployment.
+struct UnavailableAppNotificationStore;
 
-impl AppNotificationStore for EmptyAppNotificationStore {
+impl AppNotificationStore for UnavailableAppNotificationStore {
     fn list_notifications<'a>(
         &'a self,
         _query: AppNotificationQuery,
     ) -> AppNotificationFuture<'a, AppNotificationItems> {
         Box::pin(async move {
-            Ok(AppNotificationItems::new(
-                Vec::new(),
-                0,
-                _query.page,
-                _query.page_size,
+            Err(DomainError::new(
+                "app notification store is unavailable without database configuration",
             ))
         })
     }
@@ -96,7 +95,7 @@ impl AppNotificationStore for EmptyAppNotificationStore {
 }
 
 pub fn app_notification_router() -> Router {
-    app_notification_router_with_state(Arc::new(EmptyAppNotificationStore), false)
+    app_notification_router_with_state(Arc::new(UnavailableAppNotificationStore), false)
 }
 
 pub fn app_notification_router_with_store(

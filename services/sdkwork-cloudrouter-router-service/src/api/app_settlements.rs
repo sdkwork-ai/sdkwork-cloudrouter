@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use crate::api::app_sql_subject::{map_optional_app_sql_subject, ResolvedAppSqlScopedSubject};
+use crate::domain::DomainError;
 use crate::api::response::{problem_from_wire_code, success_envelope};
 use crate::ports::{
     SettlementsDashboardQuery, SettlementsDashboardReadFuture, SettlementsDashboardReadStore,
@@ -42,20 +43,29 @@ impl SettlementsDashboardQueryValidationError {
     }
 }
 
-struct EmptySettlementsDashboardReadStore;
+/// Fail-closed placeholder: a zeroed settlements snapshot would fabricate
+/// finance figures for an unwired deployment.
+struct UnavailableSettlementsDashboardReadStore;
 
-impl SettlementsDashboardReadStore for EmptySettlementsDashboardReadStore {
+impl SettlementsDashboardReadStore for UnavailableSettlementsDashboardReadStore {
     fn load_settlements_dashboard<'a>(
         &'a self,
         _query: SettlementsDashboardQuery,
         _subject: Option<SettlementsDashboardSubject>,
     ) -> SettlementsDashboardReadFuture<'a> {
-        Box::pin(async { Ok(SettlementsDashboardSnapshot::default()) })
+        Box::pin(async {
+            Err(DomainError::new(
+                "settlements dashboard read store is not configured",
+            ))
+        })
     }
 }
 
 pub fn app_settlements_dashboard_router() -> Router {
-    app_settlements_dashboard_router_with_state(Arc::new(EmptySettlementsDashboardReadStore), false)
+    app_settlements_dashboard_router_with_state(
+        Arc::new(UnavailableSettlementsDashboardReadStore),
+        false,
+    )
 }
 
 pub fn app_settlements_dashboard_router_with_read_store(

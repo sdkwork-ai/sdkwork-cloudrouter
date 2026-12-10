@@ -18,6 +18,7 @@ use crate::api::request_id::generate_server_request_id;
 use crate::api::response::{bad_request, success_envelope};
 use crate::api::text_normalization::parse_json_body;
 use crate::application::EntityUuidGenerator;
+use crate::domain::DomainError;
 use crate::ports::{
     unsupported_site_settings_locale_keys, GetSiteSettingsQuery, GetSiteSettingsScopeQuery,
     SiteSettings, SiteSettingsI18n, SiteSettingsStore, SiteSettingsSubject,
@@ -317,7 +318,12 @@ async fn fetch_site_runtime_settings(
     // language without this endpoint gaining a locale parameter.
     let locale = locale.map(|Extension(locale)| locale.effective);
     let Some(store) = state.store.as_ref() else {
-        return site_settings_response(SiteSettings::default().localized_for(locale.as_deref()));
+        // Fail closed: an unwired store is a deployment fault, not a scope
+        // miss (scope misses keep the defaults fallback below).
+        return system_error_response(
+            "site settings read model is unavailable",
+            DomainError::new("site settings store is not configured"),
+        );
     };
     let tenant_code = match normalize_optional_field(
         "tenant_code",
