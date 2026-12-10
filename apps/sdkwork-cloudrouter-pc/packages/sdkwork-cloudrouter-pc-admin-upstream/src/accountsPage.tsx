@@ -804,32 +804,16 @@ function AccountModal({ mode, account, suppliers, groups, initialGroupId, busy, 
           ?? credentials.find((credential) => credential.isActive)
           ?? credentials[0]
           ?? null;
-        // 列表接口是只写语义，只返回掩码；编辑面需要可查看/可修改的明文，
-        // 因此按需向凭据明文端点再取一次。明文保存为“未修改”的比较基准：
-        // 输入框回填的是明文，若拿掩码比较会把未修改的明文误当成新密钥。
+        // 凭据是只写语义：明文永远不回读到浏览器。编辑面回填掩码作为
+        // 占位；输入框值与掩码一致表示未修改（不重发密钥），输入新值
+        // 表示轮换。需要恢复停用凭据走服务端重激活（不经明文）。
         setApiKeyMasked(activeCredential?.maskedLabel ?? '');
         setApiKeyOriginal('');
         if (!activeCredential) {
           setApiKeyInput('');
           return;
         }
-        try {
-          const revealed = await upstreamService.accounts.revealCredentialSecret(
-            account.id,
-            activeCredential.id,
-          );
-          if (!cancelled) {
-            setApiKeyInput(revealed.secret);
-            setApiKeyOriginal(revealed.secret);
-          }
-        } catch {
-          // 明文读取失败（权限/密钥轮换/解码失败）时回退到掩码，
-          // 不让弹窗整体失败；用户仍可输入新密钥完成轮换。
-          if (!cancelled) {
-            setApiKeyInput(activeCredential.maskedLabel ?? '');
-            setApiKeyOriginal('');
-          }
-        }
+        setApiKeyInput(activeCredential.maskedLabel ?? '');
       })
       .catch((cause) => {
         if (!cancelled) setCatalog(null);
@@ -1094,10 +1078,9 @@ function AccountCredentials({ account, supplier, onAccountChanged, onClose }: { 
     setBusy(true);
     setError(null);
     try {
-      const revealed = await upstreamService.accounts.revealCredentialSecret(account.id, credential.id);
-      await upstreamService.accounts.createCredential(account.id, {
+      // 服务端重激活在后端内部克隆密钥，明文不经浏览器。
+      await upstreamService.accounts.reactivateCredential(account.id, credential.id, {
         credentialName: t('admin.upstream.account.credentials.reactivatedName'),
-        secret: revealed.secret,
         priority: credential.priority ?? 100,
       });
       await load();

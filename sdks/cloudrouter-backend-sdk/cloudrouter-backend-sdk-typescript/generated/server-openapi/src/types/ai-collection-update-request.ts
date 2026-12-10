@@ -2,6 +2,8 @@
 export interface AiCollectionUpdateRequest {
   /** Category id field on ai collection update request. */
   categoryId?: string | null;
+  /** Cover ref field on ai collection update request. */
+  coverRef?: string | null;
   /** Description field on ai collection update request. */
   description?: string | null;
   /** Featured field on ai collection update request. */
@@ -10,6 +12,8 @@ export interface AiCollectionUpdateRequest {
   iconRef?: string | null;
   /** Name field on ai collection update request. */
   name?: string | null;
+  /** Full replacement list of ordered catalog screenshot references. */
+  screenshotRefs?: string[] | null;
   /** Sort order field on ai collection update request. */
   sortOrder?: number | null;
   /** Status field on ai collection update request. */

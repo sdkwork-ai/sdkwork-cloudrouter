@@ -62,6 +62,13 @@ provider 精确匹配优先于通配；同优先级歧义 fail-closed。
 > `supportedModels`。保存时 `supportedVendors` / `supportedModels` 由白名单派生，
 > 因此两者永远一致。下面的判定语义保持不变（向量仍由 `AccountGroupSupportScope`
 > 表达），只是它的**输入来源**从独立表单改成了白名单。
+>
+> **2026-12-10：派生改为服务端强制。** 请求显式携带 `modelWhitelist` 时，
+> backend-api 的创建/更新命令从白名单派生 `supported_*`，同请求里矛盾的
+> `supported_*` 被忽略；未携带白名单时保持显式 `supported_*` 语义不变。
+> 同日回归修复：SQL 目录索引此前从不查询厂商索引（整厂商声明分组在会话
+> 路径被误排除）、声明拼写（目录键 vs 裸名）敏感、头部显式选组被绑定序
+> 重建丢弃，细则见 `docs/architecture/ROUTING-MODEL-ACCESS.md` §8。
 
 ```
 未声明（vendors 与 models 皆空）  → 不限制

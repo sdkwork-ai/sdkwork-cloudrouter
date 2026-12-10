@@ -16,6 +16,9 @@ use crate::domain::{
     DomainResult, ModelGroupCatalogModality, ModelGroupOption, SessionAccountGroupModality,
     UserAccountGroupRoute,
 };
+use crate::infrastructure::sql::routing_config_change::{
+    record_postgres_ai_routing_config_change, AiRoutingConfigChange,
+};
 use crate::infrastructure::sql::runtime_id::next_cloud_runtime_id;
 use crate::ports::{
     AppModelGroupCatalogQuery, AppModelGroupDefaultItem, AppModelGroupFuture, AppModelGroupStore,
@@ -379,6 +382,37 @@ impl AppModelGroupStore for PostgresAppModelGroupStore {
                     DomainError::new(format!("model group default could not be saved: {error}"))
                 })?;
             }
+            // 同事务 bump 路由配置版本：快照里的用户规则副本要在下一次指纹
+            // 探测即刷新，否则设置完默认组后真实流量要等兜底全量刷新
+            // （默认约 60s）才用上新规则，而控制台直查 DB 会显示已生效。
+            let requested_at = chrono::Utc::now()
+                .format("%Y-%m-%dT%H:%M:%S%.3fZ")
+                .to_string();
+            let request_id = format!(
+                "model-group-default-{}-{}-{}",
+                subject.tenant_id, subject.organization_id, subject.user_id
+            );
+            record_postgres_ai_routing_config_change(
+                &mut tx,
+                AiRoutingConfigChange {
+                    tenant_id: subject.tenant_id,
+                    organization_id: subject.organization_id,
+                    operator_id: subject.user_id,
+                    request_id: &request_id,
+                    requested_at: &requested_at,
+                    changed_object_type: "user_account_group_route",
+                    changed_object_id: subject.user_id,
+                    action: "set_model_group_default",
+                    event_payload: serde_json::json!({
+                        "scope": scope,
+                        "modality": modality,
+                        "vendorCode": normalized.vendor_code,
+                        "model": normalized.model,
+                        "groupCount": normalized.account_groups.len(),
+                    }),
+                },
+            )
+            .await?;
             tx.commit().await.map_err(|error| {
                 DomainError::new(format!(
                     "model group defaults transaction could not commit: {error}"

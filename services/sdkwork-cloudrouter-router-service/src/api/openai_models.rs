@@ -252,7 +252,9 @@ fn find_model_for_openai_id<C>(catalog: &C, model: &str) -> Option<AiModel>
 where
     C: UpstreamAccountRouteCatalog + ?Sized,
 {
-    crate::application::resolve_catalog_model(catalog, model)
+    // 映射别名同样可查：与实际派发一致，先应用模型映射再按名解析。
+    crate::application::resolve_effective_catalog_model(catalog, model)
+        .or_else(|| crate::application::resolve_catalog_model(catalog, model))
 }
 
 async fn authenticate<C>(

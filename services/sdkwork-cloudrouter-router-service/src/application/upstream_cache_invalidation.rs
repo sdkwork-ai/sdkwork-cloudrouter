@@ -3,7 +3,7 @@ use std::sync::Arc;
 use crate::domain::DomainResult;
 use crate::ports::{
     AdminGroupResourcePriceInput, AdminGroupResourcePriceItem, AdminUpstreamAccountCredentialItem,
-    AdminUpstreamAccountCredentialSecretItem, AdminUpstreamAccountGroupItem,
+    AdminUpstreamAccountGroupItem,
     AdminUpstreamAccountGroupMemberInput, AdminUpstreamAccountGroupMemberItem,
     AdminUpstreamAccountGroupTagItem, AdminUpstreamAccountItem, AdminUpstreamFuture,
     AdminUpstreamListQuery, AdminUpstreamPage,
@@ -235,14 +235,31 @@ impl AdminUpstreamStore for AiRoutingCacheInvalidatingAdminUpstreamStore {
     }
 
     /// 明文读取是纯读路径，不触碰路由缓存，直接透传。
-    fn reveal_account_credential_secret<'a>(
+    fn reactivate_account_credential<'a>(
         &'a self,
         subject: AdminUpstreamSubject,
         account_id: i64,
-        credential_id: i64,
-    ) -> AdminUpstreamFuture<'a, AdminUpstreamAccountCredentialSecretItem> {
-        self.inner
-            .reveal_account_credential_secret(subject, account_id, credential_id)
+        source_credential_id: i64,
+        uuid: String,
+        credential_name: String,
+        priority: i32,
+        requested_at: String,
+    ) -> AdminUpstreamFuture<'a, AdminUpstreamAccountCredentialItem> {
+        Box::pin(async move {
+            let item = self
+                .inner
+                .reactivate_account_credential(
+                    subject,
+                    account_id,
+                    source_credential_id,
+                    uuid,
+                    credential_name,
+                    priority,
+                    requested_at,
+                )
+                .await?;
+            self.invalidate_after(item).await
+        })
     }
 
     fn create_account_credential<'a>(

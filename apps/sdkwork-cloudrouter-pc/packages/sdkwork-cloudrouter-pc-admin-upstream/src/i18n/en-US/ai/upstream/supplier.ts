@@ -122,6 +122,7 @@ export const upstreamSupplierEnUsMessages = {
   'admin.upstream.supplier.modelList.models': 'Models',
   'admin.upstream.supplier.modelList.modelsPlaceholder': 'model1, model2 (leave empty for all models of the vendor)',
   'admin.upstream.supplier.modelList.empty': 'No entries',
+  'admin.upstream.supplier.modelList.emptyMeansAll': 'Empty model list = every model of this vendor (whole-vendor deny/allow), applied on save.',
   'admin.upstream.supplier.resources.add': 'Add resources',
   'admin.upstream.supplier.resources.tab.resources': 'Resources',
   'admin.upstream.supplier.resources.tab.groups': 'Resource groups',

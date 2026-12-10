@@ -23,8 +23,6 @@ export interface UpstreamAccountGroup {
   id: string;
   /** Whether this group is the single default group of the tenant and organization scope. */
   isDefault: boolean;
-  /** Accounts currently bound to this group, so a group list renders counts without one member request per group. */
-  memberCount: string;
   /** Modalities field on upstream account group. */
   modalities?: ('text' | 'audio' | 'image' | 'video' | 'music')[];
   /** Model blacklist of this group. Vendor + model entries the whole group is forbidden to serve. An entry with an empty models array forbids every model of the vendor. The blacklist wins over the whitelist. */
@@ -44,7 +42,7 @@ export interface UpstreamAccountGroup {
   /** Vendor codes this group declares it serves, lowercase and deduplicated. Empty means the group is not vendor-constrained. */
   supportedVendors: string[];
   /** Tags field on upstream account group. */
-  tags: string[];
+  tags: ('stable' | 'hot' | 'recommended' | 'promotion' | 'new' | 'premium' | 'high_value' | 'official' | 'beta' | 'limited')[];
   /** Version field on upstream account group. */
   version: string;
 }

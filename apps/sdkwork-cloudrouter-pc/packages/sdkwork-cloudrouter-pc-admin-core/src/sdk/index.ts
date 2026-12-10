@@ -65,6 +65,7 @@ export type {
   AiUpstreamSuppliersListParams,
   ChainPolicyInput,
   CreateUpstreamAccountCredentialRequest,
+  ReactivateUpstreamAccountCredentialRequest,
   CreateUpstreamAccountGroupRequest,
   CreateUpstreamSupplierRechargeOrderRequest,
   CreateUpstreamAccountRequest,

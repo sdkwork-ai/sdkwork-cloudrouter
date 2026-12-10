@@ -8,6 +8,8 @@ export interface AiCollectionCreateRequest {
   collectionKey?: string | null;
   /** Collection kind field on ai collection create request. */
   collectionKind: 'mixed' | 'skill' | 'mcp' | 'agent' | 'plugin';
+  /** Cover ref field on ai collection create request. */
+  coverRef?: string | null;
   /** Description field on ai collection create request. */
   description?: string | null;
   /** Featured field on ai collection create request. */
@@ -18,6 +20,8 @@ export interface AiCollectionCreateRequest {
   items?: AiCollectionItemInput[] | null;
   /** Name field on ai collection create request. */
   name: string;
+  /** Ordered catalog screenshot references (App Store style). */
+  screenshotRefs?: string[] | null;
   /** Sort order field on ai collection create request. */
   sortOrder?: number | null;
   /** Summary field on ai collection create request. */

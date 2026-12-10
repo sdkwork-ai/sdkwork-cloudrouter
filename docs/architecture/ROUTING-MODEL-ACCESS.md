@@ -152,12 +152,96 @@
 （`model_supported_group_ids` + `narrow_candidates_to_declared_support`），
 本次变更把同一口径补到 API Key 的多分组绑定路径上，两条路径结论一致。
 
-## 8. 代码索引
+## 8. 2026-12-10 回归检查与打磨
+
+对 §1 链路逐条回归后修复的偏差（均有测试钉住）：
+
+1. **SQL 目录的「模型 → 分组」索引漏查厂商索引**：`supported_groups_by_vendor`
+   已构建却从未被查询，整厂商声明（`supported_vendors` 无模型条目、或
+   `models: []` 条目）的分组在会话路径的收窄中被误排除（结果为空 → 503）。
+   现厂商索引只收录**整厂商**声明（被模型条目收窄的厂商不进厂商索引，
+   否则厂商级查询会把未声明模型放进候选池），查询按目录键的厂商段咨询它。
+2. **声明拼写敏感**：运营按目录键 `openai/gpt-4o` 配置、请求以裸名 `gpt-4o`
+   到达（反之亦然）时，内存目录与 SQL 索引均不命中，与 API Key 路径的
+   「全部拼写」判定分叉。现 `lists_model` 在同厂商条目内按裸段等价匹配，
+   SQL 索引同时登记原写法、裸段与目录键，三条路径同口径。
+3. **显式选组被绑定列表重建丢弃**：`x-sdkwork-account-group` 头部覆盖把
+   目标组写进上下文，但选路器重建 API Key 绑定上下文时只按绑定优先级
+   排序，头部选组形同虚设。现选定组（与 Key 默认组不同）提前到候选列表
+   首位，其余绑定保持优先级作故障转移；普通流量（上下文组即默认组）
+   不插队，绑定优先级序不变。路由解释接口同受其益。
+4. **厂商解析缺口**：分组筛选与 sticky 校验只从目录键取厂商，目录键不在
+   目录（如 provider-native 预置键）时厂商为 `None`，黑名单条目永远不
+   命中。现在三处（选路筛选、过滤链、sticky）共用
+   `resolve_model_vendor_code`：目录键 → 请求名唯一解析 → 键前缀。
+5. **会话路径错误语义**：可达分组存在但全部未声明该模型时，此前选组返回
+   空 → 503「没有默认分组」。现直接返回 403 `model_forbidden`，与 API Key
+   路径一致；目录无可用路由仍回退默认组让规划报精确缺口。
+6. **服务端派生强制执行**：白名单派生支持范围此前只是控制台约定，直接调
+   API 可写出互相矛盾的两份声明被路由同时执行。现后端在请求显式携带
+   `modelWhitelist` 时从其派生 `supportedVendors`/`supportedModels`
+   （创建与更新同口径）；未携带白名单时保持显式 `supported_*` 语义。
+7. **筛选重复解析与会话候选重算**：模型拼写集与厂商代码改为请求级一次
+   提取后逐组复用；`model_supported_group_ids` 的可调用路由按分组分桶
+   一次计算，不再逐组重扫全量路由。
+8. **管理端显式性**：分组列表「模型范围」列展示厂商代码（并集，超 3 个
+   折叠）；「价格」页签的模型条目改为跟随白名单当前编辑实时派生，此前是
+   打开弹窗时的初始快照，增删模型后切页签仍见旧条目。
+
+同日第二轮回归（B1–B6）修复：
+
+9. **展示面查支持范围**（B1）：模型分组索引预计算每组支持声明，
+   `group_supports_model` 增加支持范围判定——`/v1/models/{id}/groups`、
+   `/v1/vendors` 的分组列表与控制台默认标记不再列出声明不支持该模型的组。
+10. **故障转移候选组身份**（B2）：账号路由的 failover 候选此前误标凭据
+    主体组（默认组），多绑定入选组≠默认组时过滤链按错组复核可整单误拒，
+    且故障转移计价按错组归属。现与主候选同用入选组（端到端测试钉住）。
+11. **快照指纹补四表**（B3）：`load_routing_config_version` 补
+    `ai_upstream_account_group`、`ai_model_access_policy`、
+    `ai_user_account_group_route`、`cloudrouter_group_resource_price` 的
+    `MAX(updated_at)` 片段；app 端设置用户路由规则的写事务补 bump
+    `ai_config_version`，规则在下一次探测（默认 5s）内对路由生效。
+12. **删最后一个模型不再静默翻转**（B4）：白名单卡片删模型 chip 在仅剩
+    一条时禁用——清空条目即「该厂商全部模型」，须走显式的「允许全部」。
+13. **预览合并语义**（B5）：`initialization_preview` 对已有条目的厂商
+    原样返回（删除不复活、整厂商不展开），目录只为新厂商初始化；目录
+    拉取分页拉全，不再受单页 200 截断。
+14. **无模型名时以定价模型兜底筛选**（B6）：账号路由与过滤链在
+    `requested_model` 缺失、但定价目录键已解析出模型时以其模型段筛选，
+    不再整体跳过分组门禁；多组失败报错保留首组（最高优先级）原因；
+    绑定全部解析失败回退时写 warn 留痕。
+15. **停用分组的快照绑定残留**（第三轮）：`load_upstream_account_routes`
+    的成员绑定与账号存在性子查询未 join 分组状态，停用组的绑定仍进快照
+    （仅靠选路时组不存在才失败，报错含糊）。现两处子查询均 join
+    `ai_upstream_account_group` 且要求 `status = 1`；App 端分组列表
+    查询补 `g.status = 1`，停用组不再出现在选择面。
+16. **指纹再补两表**（第三轮）：`ai_model_video_profile`、
+    `ai_model_api_endpoint` 的 `MAX(updated_at)` 片段补入路由指纹，
+    至此快照全部源表均在指纹覆盖内（兜底全量刷新仍保留）。
+17. **通用黑白名单编辑器的整厂商语义显式化**（第三轮）：
+    `ModelAccessListEditor` 在选中供应商且模型为空时显示「留空 = 整厂商」
+    警告（此前仅供应商侧占位符提及，分组侧完全缺失）；同时补齐分组侧
+    access 命名空间缺失的 vendor/models/empty 等键（此前界面会显示键名）。
+18. **会话选组先应用模型映射**（第四轮）：Auth Token 渠道此前按未映射
+    的请求名解析目录模型，仅存在于映射规则中的别名会选错组（单选组无
+    处可换，派发时才对映射目标报禁止）。现会话选组（可达计算、规则键、
+    厂商集合）与 `/v1/models/{id}` 查询统一走
+    `resolve_effective_catalog_model`（全局映射→厂商映射，与运行时派发
+    同序），无映射时回退原名解析。
+19. **模态口径双渠道不一致是设计**（确认项）：模态范围
+    （`group_type`/`modalities`）只约束会话渠道的选组（头部/用户规则/
+    默认组都要求组服务该模态），API Key 渠道只看黑白名单+支持范围。
+    理由：绑定是运营的显式路由配置、白名单是精确声明，粗粒度模态不应
+    否决显式绑定；会话渠道的模态池语义服务于「为用户挑默认池」。白名单
+    才是跨渠道一致的硬约束，两渠道结论以白名单/支持范围为准。
+
+## 9. 代码索引
 
 - 分组选择：`services/sdkwork-cloudrouter-router-service/src/domain/upstream_account_group_selection.rs`
 - 模型解析/拼写：`application/upstream_route_selector.rs`、`domain/model_request_alias.rs`
 - 模型优先的分组筛选：`application/upstream_route_selector.rs`
-  （`screen_model_supporting_contexts` / `group_model_rejection`）
+  （`screen_model_supporting_contexts` / `group_model_rejection` /
+  `resolve_model_vendor_code` / `route_contexts` 显式选组提前）
 - 分组门禁判定原语：`application/upstream_route_selector.rs`（`account_group_support_rejection`）
 - 过滤链：`application/invocation/routing_filter.rs`（`ModelAccessFilter`）
 - sticky 校验：`application/invocation/route_planning.rs`（`sticky_route_invalid_reason`）

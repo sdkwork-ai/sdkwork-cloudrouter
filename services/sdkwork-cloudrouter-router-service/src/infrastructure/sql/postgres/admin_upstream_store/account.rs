@@ -2,7 +2,7 @@ use sqlx::postgres::PgRow;
 use sqlx::{PgPool, Postgres, Transaction};
 
 use super::shared::{
-    column, conflict, generated_uuid, masked_secret, not_found, parse_protocols,
+    column, conflict, masked_secret, not_found, parse_protocols,
     record_routing_change, search_pattern, store_error, validate_upstream_base_url,
     DEFAULT_DATA_SCOPE,
 };
@@ -10,9 +10,9 @@ use crate::application::{UpstreamCredentialSecretCodec, UpstreamCredentialSecret
 use crate::domain::{DomainError, DomainResult};
 use crate::infrastructure::sql::runtime_id::next_cloud_runtime_id;
 use crate::ports::{
-    AdminUpstreamAccountCredentialItem, AdminUpstreamAccountCredentialSecretItem,
-    AdminUpstreamAccountItem, AdminUpstreamListQuery, AdminUpstreamPage, AdminUpstreamSubject,
-    CreateAdminUpstreamAccountCredentialCommand, SaveAdminUpstreamAccountCommand,
+    AdminUpstreamAccountCredentialItem, AdminUpstreamAccountItem, AdminUpstreamListQuery,
+    AdminUpstreamPage, AdminUpstreamSubject, CreateAdminUpstreamAccountCredentialCommand,
+    SaveAdminUpstreamAccountCommand,
 };
 
 const MAX_CREDENTIAL_SECRET_BYTES: usize = 32 * 1024;
@@ -438,132 +438,212 @@ pub(super) async fn list_credentials(
     })
 }
 
-/// 读取单条凭据的明文密钥（管理面显式读取）。
+/// 服务端凭据重激活：在同一事务内锁定账号与源凭据，服务端解码源密钥后按
+/// 新凭据上下文重新编码，生成新的启用凭据行（源行保留作审计）。
 ///
-/// 这是唯一会把 `secret_ciphertext` 解密进读表面的 SQL 路径。列表读取
-/// （[`list_credentials`]）保持只暴露掩码元数据，绝不解密。
-pub(super) async fn reveal_credential_secret(
+/// 凭据严格 write-only：明文只在本函数内（服务端进程内）短暂存在，绝不进
+/// 任何响应。密文本身不能直接复制——AAD 绑定 credential_id，跨行复制必然
+/// 解码失败——因此必须解码重编码，重编码同时完成密钥轮换到当前 key ring。
+pub(super) async fn reactivate_credential(
     pool: &PgPool,
     secret_codec: &(dyn UpstreamCredentialSecretCodec + Send + Sync),
     subject: AdminUpstreamSubject,
     account_id: i64,
-    credential_id: i64,
-) -> DomainResult<AdminUpstreamAccountCredentialSecretItem> {
-    ensure_account_exists(pool, &subject, account_id).await?;
-    let row = sqlx::query(
+    source_credential_id: i64,
+    uuid: String,
+    credential_name: String,
+    priority: i32,
+    requested_at: String,
+) -> DomainResult<AdminUpstreamAccountCredentialItem> {
+    if credential_name.trim().is_empty() {
+        return Err(DomainError::new("credentialName is required"));
+    }
+    if priority < 0 {
+        return Err(DomainError::new("credential priority must be non-negative"));
+    }
+    let mut tx = pool
+        .begin()
+        .await
+        .map_err(|error| store_error("failed to begin credential reactivation", error))?;
+    let account_row = sqlx::query(
         r#"
-        SELECT
-            id, account_id, auth_method_code, credential_name, masked_label,
-            secret_ciphertext, secret_key_id, credential_version, is_active, status
-        FROM ai_upstream_account_credential
+        SELECT auth_method_code
+        FROM ai_upstream_account
         WHERE tenant_id = $1 AND organization_id = $2
-          AND account_id = $3 AND id = $4 AND deleted_at IS NULL
+          AND id = $3 AND deleted_at IS NULL
+        FOR UPDATE
         "#,
     )
     .bind(subject.tenant_id)
     .bind(subject.organization_id)
     .bind(account_id)
-    .bind(credential_id)
-    .fetch_optional(pool)
+    .fetch_optional(&mut *tx)
     .await
-    .map_err(|error| store_error("failed to read upstream account credential secret", error))?
-    .ok_or_else(|| not_found("upstream account credential"))?;
-
-    let ciphertext: String = column(
-        &row,
-        "secret_ciphertext",
-        "failed to map upstream credential ciphertext",
+    .map_err(|error| store_error("failed to lock upstream account for credential", error))?
+    .ok_or_else(|| not_found("upstream account"))?;
+    let auth_method_code: String = column(
+        &account_row,
+        "auth_method_code",
+        "failed to map account auth method",
     )?;
-    let key_id: String = column(
-        &row,
+    let source_row = sqlx::query(
+        r#"
+        SELECT
+            secret_ciphertext, secret_key_id,
+            CASE WHEN expires_at IS NULL THEN NULL ELSE
+                TO_CHAR(expires_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+            END AS expires_at
+        FROM ai_upstream_account_credential
+        WHERE tenant_id = $1 AND organization_id = $2
+          AND account_id = $3 AND id = $4 AND deleted_at IS NULL
+        FOR UPDATE
+        "#,
+    )
+    .bind(subject.tenant_id)
+    .bind(subject.organization_id)
+    .bind(account_id)
+    .bind(source_credential_id)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(|error| store_error("failed to lock source credential for reactivation", error))?
+    .ok_or_else(|| not_found("upstream account credential"))?;
+    let source_ciphertext: String = column(
+        &source_row,
+        "secret_ciphertext",
+        "failed to map source credential ciphertext",
+    )?;
+    let source_key_id: String = column(
+        &source_row,
         "secret_key_id",
-        "failed to map upstream credential key id",
+        "failed to map source credential key id",
+    )?;
+    let source_expires_at: Option<String> = column(
+        &source_row,
+        "expires_at",
+        "failed to map source credential expiry",
     )?;
     let secret = secret_codec.decode_secret(
         UpstreamCredentialSecretContext::new(
             subject.tenant_id,
             subject.organization_id,
             account_id,
+            source_credential_id,
+        ),
+        &source_key_id,
+        &source_ciphertext,
+    )?;
+    let credential_id = next_cloud_runtime_id("upstream account credential")?;
+    let encoded_secret = secret_codec.encode_secret(
+        UpstreamCredentialSecretContext::new(
+            subject.tenant_id,
+            subject.organization_id,
+            account_id,
             credential_id,
         ),
-        &key_id,
-        &ciphertext,
+        &secret,
     )?;
-    // Fail-closed audit: the plaintext reveal is the most sensitive read on
-    // this surface, so a failed audit write must abort the reveal instead of
-    // letting an unaudited decryption succeed.
-    record_credential_secret_reveal_audit(pool, &subject, account_id, credential_id).await?;
-    Ok(AdminUpstreamAccountCredentialSecretItem {
-        id: column(&row, "id", "failed to map upstream credential id")?,
-        account_id: column(
-            &row,
-            "account_id",
-            "failed to map upstream credential account",
-        )?,
-        credential_name: column(
-            &row,
-            "credential_name",
-            "failed to map upstream credential name",
-        )?,
-        auth_method_code: column(
-            &row,
-            "auth_method_code",
-            "failed to map upstream credential auth method",
-        )?,
-        masked_label: column(
-            &row,
-            "masked_label",
-            "failed to map upstream credential masked label",
-        )?,
-        credential_version: column(
-            &row,
-            "credential_version",
-            "failed to map upstream credential version",
-        )?,
-        is_active: column(
-            &row,
-            "is_active",
-            "failed to map upstream credential active state",
-        )?,
-        status: column(&row, "status", "failed to map upstream credential status")?,
-        secret,
-    })
-}
-
-/// Audit trail for the one read surface that decrypts an upstream credential.
-/// The row records who revealed which credential; the secret itself, its
-/// ciphertext, and any key metadata never enter the audit record.
-async fn record_credential_secret_reveal_audit(
-    pool: &PgPool,
-    subject: &AdminUpstreamSubject,
-    account_id: i64,
-    credential_id: i64,
-) -> DomainResult<()> {
-    sqlx::query(
+    let masked_label = masked_secret(&secret);
+    let credential_version = sqlx::query_scalar::<_, i64>(
         r#"
-        INSERT INTO ops_audit_log
-            (id, uuid, tenant_id, organization_id, request_id, operator_id, operator_type,
-             action, target_id, change_summary)
-        VALUES
-            ($1, $2, $3, $4, $5, $6, $7,
-             'upstream_accounts.credentials.secret.reveal', $8, $9::jsonb)
+        SELECT COALESCE(MAX(credential_version), 0) + 1
+        FROM ai_upstream_account_credential
+        WHERE tenant_id = $1 AND organization_id = $2 AND account_id = $3
         "#,
     )
-    .bind(next_cloud_runtime_id("ops_audit_log")?)
-    .bind(generated_uuid())
     .bind(subject.tenant_id)
     .bind(subject.organization_id)
-    .bind(generated_uuid())
-    .bind(subject.operator_id)
-    .bind(subject.operator_type)
-    .bind(credential_id)
-    .bind(format!(
-        "{{\"accountId\":{account_id},\"credentialId\":{credential_id},\"revealedSecret\":true}}"
-    ))
-    .execute(pool)
+    .bind(account_id)
+    .fetch_one(&mut *tx)
     .await
-    .map_err(|error| store_error("failed to write credential secret reveal audit log", error))?;
-    Ok(())
+    .map_err(|error| store_error("failed to allocate credential version", error))?;
+    let result = sqlx::query(
+        r#"
+        INSERT INTO ai_upstream_account_credential (
+            id, uuid, tenant_id, organization_id, data_scope, status,
+            created_at, updated_at, version, metadata,
+            account_id, auth_method_code, credential_name,
+            secret_ciphertext, secret_key_id, secret_fingerprint, masked_label,
+            credential_version, priority, is_active, expires_at, last_rotated_at
+        ) VALUES (
+            $1, $2, $3, $4, $5, 1,
+            $6::timestamptz, $6::timestamptz, 0, '{}'::jsonb,
+            $7, $8, $9,
+            $10, $11, $12, $13,
+            $14, $15, TRUE, $16::timestamptz, $6::timestamptz
+        )
+        ON CONFLICT (uuid) DO NOTHING
+        "#,
+    )
+    .bind(credential_id)
+    .bind(&uuid)
+    .bind(subject.tenant_id)
+    .bind(subject.organization_id)
+    .bind(DEFAULT_DATA_SCOPE)
+    .bind(&requested_at)
+    .bind(account_id)
+    .bind(&auth_method_code)
+    .bind(credential_name.trim())
+    .bind(&encoded_secret.ciphertext)
+    .bind(&encoded_secret.key_id)
+    .bind(&encoded_secret.fingerprint)
+    .bind(&masked_label)
+    .bind(credential_version)
+    .bind(priority)
+    .bind(source_expires_at.as_deref())
+    .execute(&mut *tx)
+    .await
+    .map_err(|error| store_error("failed to reactivate upstream account credential", error))?;
+    // Idempotent replay: the same Idempotency-Key returns the credential row
+    // the first call created instead of cloning a second time.
+    let credential_id = if result.rows_affected() == 1 {
+        credential_id
+    } else {
+        let replay = sqlx::query(
+            r#"
+            SELECT id, secret_fingerprint
+            FROM ai_upstream_account_credential
+            WHERE uuid = $1 AND tenant_id = $2 AND organization_id = $3
+              AND account_id = $4 AND deleted_at IS NULL
+            "#,
+        )
+        .bind(&uuid)
+        .bind(subject.tenant_id)
+        .bind(subject.organization_id)
+        .bind(account_id)
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(|error| store_error("failed to resolve credential reactivation replay", error))?
+        .ok_or_else(|| conflict("credential idempotency key is already used in another scope"))?;
+        let existing_hash: String = column(
+            &replay,
+            "secret_fingerprint",
+            "failed to map replayed credential fingerprint",
+        )?;
+        if existing_hash != encoded_secret.fingerprint {
+            return Err(conflict(
+                "credential idempotency key was already used with a different secret",
+            ));
+        }
+        column(&replay, "id", "failed to map replayed credential id")?
+    };
+    let item = get_credential_in_transaction(&mut tx, &subject, account_id, credential_id)
+        .await?
+        .ok_or_else(|| DomainError::new("reactivated credential could not be reloaded"))?;
+    reset_account_health(&mut tx, &subject, account_id, &requested_at).await?;
+    record_routing_change(
+        &mut tx,
+        &subject,
+        &requested_at,
+        "upstream_account",
+        account_id,
+        "reactivate_upstream_account_credential",
+        serde_json::json!({"credentialId": credential_id, "sourceCredentialId": source_credential_id}),
+    )
+    .await?;
+    tx.commit()
+        .await
+        .map_err(|error| store_error("failed to commit credential reactivation", error))?;
+    Ok(item)
 }
 
 pub(super) async fn create_credential(

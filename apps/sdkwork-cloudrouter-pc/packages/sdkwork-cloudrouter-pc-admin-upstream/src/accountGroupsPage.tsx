@@ -343,9 +343,16 @@ export function AccountGroupModal({ group, copying, busy, error: submitError, on
   const [priceLoading, setPriceLoading] = useState(false);
   const [priceError, setPriceError] = useState<string | null>(null);
   // 支持范围已并入白名单：这两个值只用于「价格」页签按模型定价（只读），
-  // 不再单独编辑；保存时由白名单派生（见 groupInput）。
-  const [supportedVendors] = useState<string[]>(() => group?.supportedVendors ?? []);
-  const [supportedModels] = useState<UpstreamAccountGroupModelListEntry[]>(() => group?.supportedModels ?? []);
+  // 不再单独编辑；保存时由白名单派生（见 groupInput）。价格页签必须跟随
+  // 白名单的当前编辑实时派生——此前用初始 `supported*` 的 useState 快照，
+  // 运营在「允许模型」页签增删模型后切到「价格」页签仍看到旧条目。
+  // 白名单为空时回退到分组已存的支持声明（历史数据只写了镜像的情况）。
+  const priceEntries = modelWhitelist.length > 0
+    ? normalizeWhitelistEntries(modelWhitelist)
+    : (group?.supportedModels ?? []);
+  const priceVendors = modelWhitelist.length > 0
+    ? [...new Set(modelWhitelist.map((entry) => entry.vendorCode.trim()).filter(Boolean))]
+    : (group?.supportedVendors ?? []);
   const [catalog, setCatalog] = useState<UpstreamResourceCatalogResponse | null>(null);
 
   useEffect(() => {
@@ -514,8 +521,8 @@ export function AccountGroupModal({ group, copying, busy, error: submitError, on
             ) : (
               <div role="tabpanel" className="grid gap-3">
                 <GroupPriceTab
-                  entries={supportedModels}
-                  vendors={supportedVendors}
+                  entries={priceEntries}
+                  vendors={priceVendors}
                   officialRates={officialRates}
                   loading={ratesLoading || priceLoading}
                   loadError={priceError}
@@ -554,6 +561,15 @@ function GroupModelScopeCell({ group }: { group: UpstreamAccountGroup }) {
   const wholeVendors = allowEntries.filter((entry) => entry.models.length === 0).length;
   const forbidden = group.modelBlacklist?.reduce((sum, entry) => sum + Math.max(entry.models.length, 1), 0) ?? 0;
   const restricted = vendors > 0 || allowEntries.length > 0;
+  // 「支持哪些厂商」必须能一眼看清，不能只剩计数：条目里的厂商与声明的
+  // `supportedVendors` 取并集（整厂商条目只出现在后者时也要露出来）。
+  const vendorCodes = [...new Set([
+    ...allowEntries.map((entry) => entry.vendorCode.trim().toLowerCase()),
+    ...(group.supportedVendors ?? []).map((code) => code.trim().toLowerCase()),
+  ].filter(Boolean))];
+  const vendorSummary = vendorCodes.length > 3
+    ? `${vendorCodes.slice(0, 3).join(', ')} +${vendorCodes.length - 3}`
+    : vendorCodes.join(', ');
   return (
     <div
       className="grid gap-0.5 text-xs"
@@ -568,6 +584,11 @@ function GroupModelScopeCell({ group }: { group: UpstreamAccountGroup }) {
             : t('admin.upstream.accountGroup.modelScope.running', { vendors, models }))
           : t('admin.upstream.accountGroup.modelScope.unrestricted')}
       </span>
+      {restricted && vendorSummary ? (
+        <span className="block max-w-44 truncate font-mono text-[11px] text-slate-500 dark:text-slate-400" title={vendorCodes.join(', ')}>
+          {vendorSummary}
+        </span>
+      ) : null}
       <span className={forbidden > 0 ? 'text-rose-600 dark:text-rose-300' : 'text-slate-400'}>
         {forbidden > 0
           ? t('admin.upstream.accountGroup.modelScope.forbidden', { count: forbidden })

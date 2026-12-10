@@ -574,57 +574,6 @@
         ],
         "type": "object"
       },
-      "AdminAuthAccountScopePolicy": {
-        "additionalProperties": false,
-        "description": "Personal / enterprise account-type switches on the deployment auth surface.",
-        "properties": {
-          "enterpriseLoginEnabled": {
-            "description": "enterpriseLoginEnabled field on AdminAuthAccountScopePolicy.",
-            "type": "boolean"
-          },
-          "enterpriseRegistrationEnabled": {
-            "description": "enterpriseRegistrationEnabled field on AdminAuthAccountScopePolicy.",
-            "type": "boolean"
-          },
-          "personalLoginEnabled": {
-            "description": "personalLoginEnabled field on AdminAuthAccountScopePolicy.",
-            "type": "boolean"
-          },
-          "personalRegistrationEnabled": {
-            "description": "personalRegistrationEnabled field on AdminAuthAccountScopePolicy.",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "personalLoginEnabled",
-          "enterpriseLoginEnabled",
-          "personalRegistrationEnabled",
-          "enterpriseRegistrationEnabled"
-        ],
-        "type": "object"
-      },
-      "AdminAuthAccountScopePolicyUpdateRequest": {
-        "additionalProperties": false,
-        "properties": {
-          "enterpriseLoginEnabled": {
-            "description": "enterpriseLoginEnabled field on AdminAuthAccountScopePolicyUpdateRequest.",
-            "type": "boolean"
-          },
-          "enterpriseRegistrationEnabled": {
-            "description": "enterpriseRegistrationEnabled field on AdminAuthAccountScopePolicyUpdateRequest.",
-            "type": "boolean"
-          },
-          "personalLoginEnabled": {
-            "description": "personalLoginEnabled field on AdminAuthAccountScopePolicyUpdateRequest.",
-            "type": "boolean"
-          },
-          "personalRegistrationEnabled": {
-            "description": "personalRegistrationEnabled field on AdminAuthAccountScopePolicyUpdateRequest.",
-            "type": "boolean"
-          }
-        },
-        "type": "object"
-      },
       "AdminAuthInviteCodePolicy": {
         "additionalProperties": false,
         "properties": {
@@ -662,12 +611,33 @@
         "description": "AdminAuthSettingsResponse contract.",
         "properties": {
           "accountScopePolicy": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AdminAuthAccountScopePolicy"
+            "additionalProperties": false,
+            "description": "accountScopePolicy field on AdminAuthSettingsResponse.",
+            "properties": {
+              "enterpriseLoginEnabled": {
+                "description": "enterpriseLoginEnabled field on AdminAuthAccountScopePolicy.",
+                "type": "boolean"
+              },
+              "enterpriseRegistrationEnabled": {
+                "description": "enterpriseRegistrationEnabled field on AdminAuthAccountScopePolicy.",
+                "type": "boolean"
+              },
+              "personalLoginEnabled": {
+                "description": "personalLoginEnabled field on AdminAuthAccountScopePolicy.",
+                "type": "boolean"
+              },
+              "personalRegistrationEnabled": {
+                "description": "personalRegistrationEnabled field on AdminAuthAccountScopePolicy.",
+                "type": "boolean"
               }
+            },
+            "required": [
+              "personalLoginEnabled",
+              "enterpriseLoginEnabled",
+              "personalRegistrationEnabled",
+              "enterpriseRegistrationEnabled"
             ],
-            "description": "accountScopePolicy field on AdminAuthSettingsResponse."
+            "type": "object"
           },
           "inviteCodePolicy": {
             "allOf": [
@@ -822,12 +792,27 @@
         "description": "AdminAuthSettingsUpdateRequest contract.",
         "properties": {
           "accountScopePolicy": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AdminAuthAccountScopePolicyUpdateRequest"
+            "additionalProperties": false,
+            "description": "accountScopePolicy field on AdminAuthSettingsUpdateRequest.",
+            "properties": {
+              "enterpriseLoginEnabled": {
+                "description": "enterpriseLoginEnabled field on AdminAuthAccountScopePolicyUpdateRequest.",
+                "type": "boolean"
+              },
+              "enterpriseRegistrationEnabled": {
+                "description": "enterpriseRegistrationEnabled field on AdminAuthAccountScopePolicyUpdateRequest.",
+                "type": "boolean"
+              },
+              "personalLoginEnabled": {
+                "description": "personalLoginEnabled field on AdminAuthAccountScopePolicyUpdateRequest.",
+                "type": "boolean"
+              },
+              "personalRegistrationEnabled": {
+                "description": "personalRegistrationEnabled field on AdminAuthAccountScopePolicyUpdateRequest.",
+                "type": "boolean"
               }
-            ],
-            "description": "accountScopePolicy field on AdminAuthSettingsUpdateRequest."
+            },
+            "type": "object"
           },
           "inviteCodePolicy": {
             "allOf": [
@@ -5349,6 +5334,11 @@
             ],
             "type": "string"
           },
+          "coverRef": {
+            "description": "Catalog cover image reference resolved through SDKWork media.",
+            "maxLength": 512,
+            "type": "string"
+          },
           "createdAt": {
             "description": "Created at field on ai collection.",
             "type": "string"
@@ -5431,6 +5421,16 @@
             "nullable": true,
             "type": "string"
           },
+          "screenshotRefs": {
+            "description": "Ordered catalog screenshot references (App Store style).",
+            "items": {
+              "description": "Screenshot refs field on ai collection.",
+              "maxLength": 512,
+              "type": "string"
+            },
+            "maxItems": 8,
+            "type": "array"
+          },
           "sortOrder": {
             "description": "Sort order field on ai collection.",
             "format": "int32",
@@ -5489,6 +5489,8 @@
           "summary",
           "description",
           "iconRef",
+          "coverRef",
+          "screenshotRefs",
           "collectionKind",
           "categoryId",
           "categoryName",
@@ -5865,6 +5867,12 @@
             ],
             "type": "string"
           },
+          "coverRef": {
+            "description": "Cover ref field on ai collection create request.",
+            "maxLength": 512,
+            "nullable": true,
+            "type": "string"
+          },
           "description": {
             "description": "Description field on ai collection create request.",
             "maxLength": 8000,
@@ -5896,6 +5904,17 @@
             "maxLength": 255,
             "minLength": 1,
             "type": "string"
+          },
+          "screenshotRefs": {
+            "description": "Ordered catalog screenshot references (App Store style).",
+            "items": {
+              "description": "Screenshot refs field on ai collection create request.",
+              "maxLength": 512,
+              "type": "string"
+            },
+            "maxItems": 8,
+            "nullable": true,
+            "type": "array"
           },
           "sortOrder": {
             "description": "Sort order field on ai collection create request.",
@@ -6310,6 +6329,12 @@
             "x-sdkwork-int64-string": true,
             "x-sdkwork-rust-type": "i64"
           },
+          "coverRef": {
+            "description": "Cover ref field on ai collection update request.",
+            "maxLength": 512,
+            "nullable": true,
+            "type": "string"
+          },
           "description": {
             "description": "Description field on ai collection update request.",
             "maxLength": 8000,
@@ -6332,6 +6357,17 @@
             "maxLength": 255,
             "nullable": true,
             "type": "string"
+          },
+          "screenshotRefs": {
+            "description": "Full replacement list of ordered catalog screenshot references.",
+            "items": {
+              "description": "Screenshot refs field on ai collection update request.",
+              "maxLength": 512,
+              "type": "string"
+            },
+            "maxItems": 8,
+            "nullable": true,
+            "type": "array"
           },
           "sortOrder": {
             "description": "Sort order field on ai collection update request.",
@@ -7417,6 +7453,10 @@
         "description": "Create upstream account group request schema exposed by Cloud Router.",
         "name": "CreateUpstreamAccountGroupRequest",
         "properties": {
+          "billingSchedule": {
+            "$ref": "#/components/schemas/UpstreamAccountGroupBillingSchedule",
+            "description": "Peak/off-peak schedule of the new group: the IANA time zone, the weekly peak windows and the holiday dates that decide when the peak multiplier applies."
+          },
           "description": {
             "description": "Description field on create upstream account group request.",
             "maxLength": 4000,
@@ -7647,6 +7687,59 @@
         },
         "required": [
           "groupName"
+        ],
+        "type": "object"
+      },
+      "CreateUpstreamAccountGroupTagRequest": {
+        "additionalProperties": false,
+        "description": "Create upstream account group tag request schema exposed by Cloud Router.",
+        "name": "CreateUpstreamAccountGroupTagRequest",
+        "properties": {
+          "colorToken": {
+            "description": "Color token field on create upstream account group tag request.",
+            "enum": [
+              "emerald",
+              "orange",
+              "indigo",
+              "red",
+              "sky",
+              "amber",
+              "teal",
+              "blue",
+              "slate",
+              "purple"
+            ],
+            "maxLength": 32,
+            "type": "string"
+          },
+          "labelI18n": {
+            "additionalProperties": {
+              "description": "Label i18n field on create upstream account group tag request.",
+              "type": "string"
+            },
+            "description": "Label i18n field on create upstream account group tag request.",
+            "type": "object"
+          },
+          "sortOrder": {
+            "description": "Sort order field on create upstream account group tag request.",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "description": "Status field on create upstream account group tag request.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "tagCode": {
+            "description": "Tag code field on create upstream account group tag request.",
+            "maxLength": 64,
+            "type": "string"
+          }
+        },
+        "required": [
+          "tagCode",
+          "labelI18n"
         ],
         "type": "object"
       },
@@ -13495,6 +13588,29 @@
         "description": "Rate limits models list result schema exposed by Cloud Router.",
         "x-operation-id": "rateLimits.models.list"
       },
+      "ReactivateUpstreamAccountCredentialRequest": {
+        "additionalProperties": false,
+        "description": "Reactivate upstream account credential request schema exposed by Cloud Router.",
+        "name": "ReactivateUpstreamAccountCredentialRequest",
+        "properties": {
+          "credentialName": {
+            "description": "Credential name field on reactivate upstream account credential request.",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "priority": {
+            "description": "Priority field on reactivate upstream account credential request.",
+            "format": "int32",
+            "minimum": 0,
+            "nullable": true,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "credentialName"
+        ],
+        "type": "object"
+      },
       "RechargePackageMutationRequest": {
         "additionalProperties": false,
         "description": "Recharge package mutation request schema exposed by Cloud Router.",
@@ -14626,6 +14742,10 @@
         "description": "Update upstream account group request schema exposed by Cloud Router.",
         "name": "UpdateUpstreamAccountGroupRequest",
         "properties": {
+          "billingSchedule": {
+            "$ref": "#/components/schemas/UpstreamAccountGroupBillingSchedule",
+            "description": "Peak/off-peak schedule of the group. Omit to keep the stored schedule; send null to clear it."
+          },
           "description": {
             "description": "Description field on update upstream account group request.",
             "maxLength": 4000,
@@ -14851,6 +14971,55 @@
             "maxItems": 5,
             "nullable": true,
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateUpstreamAccountGroupTagRequest": {
+        "additionalProperties": false,
+        "description": "Update upstream account group tag request schema exposed by Cloud Router.",
+        "name": "UpdateUpstreamAccountGroupTagRequest",
+        "properties": {
+          "colorToken": {
+            "description": "Color token field on update upstream account group tag request.",
+            "enum": [
+              "emerald",
+              "orange",
+              "indigo",
+              "red",
+              "sky",
+              "amber",
+              "teal",
+              "blue",
+              "slate",
+              "purple"
+            ],
+            "maxLength": 32,
+            "type": "string"
+          },
+          "labelI18n": {
+            "additionalProperties": {
+              "description": "Label i18n field on update upstream account group tag request.",
+              "type": "string"
+            },
+            "description": "Label i18n field on update upstream account group tag request.",
+            "type": "object"
+          },
+          "sortOrder": {
+            "description": "Sort order field on update upstream account group tag request.",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "description": "Status field on update upstream account group tag request.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "tagCode": {
+            "description": "Tag code field on update upstream account group tag request.",
+            "maxLength": 64,
+            "type": "string"
           }
         },
         "type": "object"
@@ -15390,92 +15559,19 @@
         ],
         "type": "object"
       },
-      "UpstreamAccountCredentialSecret": {
-        "additionalProperties": false,
-        "description": "Upstream account credential secret schema exposed by Cloud Router.",
-        "properties": {
-          "accountId": {
-            "description": "Account id field on upstream account credential secret.",
-            "maxLength": 32,
-            "type": "string"
-          },
-          "authMethodCode": {
-            "description": "Auth method code field on upstream account credential secret.",
-            "maxLength": 128,
-            "type": "string"
-          },
-          "credentialName": {
-            "description": "Credential name field on upstream account credential secret.",
-            "maxLength": 200,
-            "type": "string"
-          },
-          "credentialVersion": {
-            "description": "Credential version field on upstream account credential secret.",
-            "maxLength": 32,
-            "type": "string"
-          },
-          "id": {
-            "description": "Id field on upstream account credential secret.",
-            "maxLength": 32,
-            "type": "string"
-          },
-          "isActive": {
-            "description": "Is active field on upstream account credential secret.",
-            "type": "boolean"
-          },
-          "maskedLabel": {
-            "description": "Masked label field on upstream account credential secret.",
-            "maxLength": 256,
-            "nullable": true,
-            "type": "string"
-          },
-          "secret": {
-            "description": "Secret field on upstream account credential secret.",
-            "maxLength": 32768,
-            "type": "string"
-          },
-          "status": {
-            "description": "Status field on upstream account credential secret.",
-            "format": "int32",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id",
-          "accountId",
-          "authMethodCode",
-          "credentialName",
-          "maskedLabel",
-          "credentialVersion",
-          "isActive",
-          "status",
-          "secret"
-        ],
-        "type": "object"
-      },
-      "UpstreamAccountCredentialSecretItemResponse": {
-        "additionalProperties": false,
-        "description": "Upstream account credential secret item response schema exposed by Cloud Router.",
-        "name": "UpstreamAccountCredentialSecretItemResponse",
-        "properties": {
-          "item": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/UpstreamAccountCredentialSecret"
-              }
-            ],
-            "description": "Item field on upstream account credential secret item response."
-          }
-        },
-        "required": [
-          "item"
-        ],
-        "type": "object"
-      },
       "UpstreamAccountGroup": {
         "additionalProperties": false,
         "description": "Upstream account group schema exposed by Cloud Router.",
         "properties": {
+          "billingSchedule": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UpstreamAccountGroupBillingSchedule"
+              }
+            ],
+            "description": "Structured peak/off-peak schedule of the group: IANA time zone, weekly peak windows and holiday dates. Null when the group has no schedule configured.",
+            "nullable": true
+          },
           "description": {
             "description": "Description field on upstream account group.",
             "maxLength": 4000,
@@ -15664,6 +15760,98 @@
         ],
         "type": "object"
       },
+      "UpstreamAccountGroupBillingPeakWindow": {
+        "additionalProperties": false,
+        "description": "One weekly peak window, evaluated in the schedule time zone.",
+        "properties": {
+          "daysOfWeek": {
+            "description": "ISO weekdays the window starts on (1 = Monday .. 7 = Sunday). Sorted and deduplicated on save.",
+            "items": {
+              "description": "ISO weekday, 1 = Monday .. 7 = Sunday.",
+              "maximum": 7,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "maxItems": 7,
+            "minItems": 1,
+            "type": "array"
+          },
+          "endDayOffset": {
+            "description": "0 when the window ends on the same day, 1 when it crosses midnight and ends on the next day.",
+            "enum": [
+              0,
+              1
+            ],
+            "format": "int32",
+            "type": "integer"
+          },
+          "endTime": {
+            "description": "Window end (exclusive) as HH:mm:ss wall-clock time in the schedule time zone.",
+            "maxLength": 8,
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$",
+            "type": "string"
+          },
+          "holidayOnly": {
+            "description": "True when the window only applies on holiday dates.",
+            "type": "boolean"
+          },
+          "startTime": {
+            "description": "Window start (inclusive) as HH:mm:ss wall-clock time in the schedule time zone.",
+            "maxLength": 8,
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$",
+            "type": "string"
+          },
+          "windowCode": {
+            "description": "Stable identifier of the window, unique within the schedule; generated when omitted.",
+            "maxLength": 64,
+            "type": "string"
+          }
+        },
+        "required": [
+          "windowCode",
+          "daysOfWeek",
+          "startTime",
+          "endTime",
+          "endDayOffset"
+        ],
+        "type": "object"
+      },
+      "UpstreamAccountGroupBillingSchedule": {
+        "additionalProperties": false,
+        "description": "Peak/off-peak schedule: which wall-clock hours count as peak for one account group, and in which time zone those hours are read. All values are locale-free codes (IANA zone name, ISO weekdays 1=Monday..7=Sunday, HH:mm:ss wall-clock), so the schedule never has to be rewritten when the console language changes.",
+        "properties": {
+          "holidayDates": {
+            "description": "Local calendar dates (YYYY-MM-DD) priced at the off-peak rate for the whole day, even when the date falls inside a peak window.",
+            "items": {
+              "description": "Holiday date in YYYY-MM-DD form.",
+              "maxLength": 10,
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+              "type": "string"
+            },
+            "maxItems": 366,
+            "type": "array"
+          },
+          "peakWindows": {
+            "description": "Weekly windows that are priced at the peak multiplier. Empty means no peak hours, so the group is priced at the off-peak multiplier at all times when mode is time_window.",
+            "items": {
+              "$ref": "#/components/schemas/UpstreamAccountGroupBillingPeakWindow"
+            },
+            "maxItems": 16,
+            "type": "array"
+          },
+          "timeZone": {
+            "description": "IANA time zone the peak windows are evaluated in, for example Asia/Shanghai or America/New_York. Required when peakWindows is not empty.",
+            "maxLength": 64,
+            "type": "string"
+          }
+        },
+        "required": [
+          "timeZone",
+          "peakWindows",
+          "holidayDates"
+        ],
+        "type": "object"
+      },
       "UpstreamAccountGroupInitializationPreviewRequest": {
         "additionalProperties": false,
         "description": "Upstream account group initialization preview request schema exposed by Cloud Router.",
@@ -15700,6 +15888,19 @@
             "maxItems": 100,
             "nullable": true,
             "type": "array"
+          },
+          "groupType": {
+            "description": "Account-group type; candidate models are narrowed to this modality (llm lists only text models, mixed lists everything). Defaults to llm when absent.",
+            "enum": [
+              "mixed",
+              "llm",
+              "image",
+              "video",
+              "audio",
+              "music",
+              "other"
+            ],
+            "type": "string"
           },
           "vendorCodes": {
             "description": "Vendors the operator selected. Their active catalog models are what the preview initializes.",
@@ -16068,6 +16269,15 @@
             "maxLength": 32,
             "type": "string"
           },
+          "billingSchedule": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UpstreamAccountGroupBillingSchedule"
+              }
+            ],
+            "description": "Peak/off-peak override of this price row; null when the row inherits the account group default.",
+            "nullable": true
+          },
           "catalogKey": {
             "description": "Catalog key field on upstream account group resource price.",
             "maxLength": 256,
@@ -16219,6 +16429,10 @@
         "additionalProperties": false,
         "description": "Upstream account group resource price input schema exposed by Cloud Router.",
         "properties": {
+          "billingSchedule": {
+            "$ref": "#/components/schemas/UpstreamAccountGroupBillingSchedule",
+            "description": "Optional peak/off-peak override for this price row. Omit to inherit the account group default schedule."
+          },
           "catalogKey": {
             "description": "Catalog key field on upstream account group resource price input.",
             "maxLength": 256,
@@ -16470,6 +16684,195 @@
           "item"
         ],
         "type": "object"
+      },
+      "UpstreamAccountGroupTag": {
+        "additionalProperties": false,
+        "description": "Upstream account group tag schema exposed by Cloud Router.",
+        "properties": {
+          "colorToken": {
+            "description": "Color token field on upstream account group tag.",
+            "enum": [
+              "emerald",
+              "orange",
+              "indigo",
+              "red",
+              "sky",
+              "amber",
+              "teal",
+              "blue",
+              "slate",
+              "purple"
+            ],
+            "maxLength": 32,
+            "type": "string"
+          },
+          "id": {
+            "description": "Id field on upstream account group tag.",
+            "maxLength": 32,
+            "type": "string"
+          },
+          "labelI18n": {
+            "description": "Label i18n field on upstream account group tag.",
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "sortOrder": {
+            "description": "Sort order field on upstream account group tag.",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "description": "Status field on upstream account group tag.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "system": {
+            "description": "System field on upstream account group tag.",
+            "type": "boolean"
+          },
+          "tagCode": {
+            "description": "Tag code field on upstream account group tag.",
+            "maxLength": 64,
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Updated at field on upstream account group tag.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "uuid": {
+            "description": "Uuid field on upstream account group tag.",
+            "maxLength": 64,
+            "type": "string"
+          },
+          "version": {
+            "description": "Version field on upstream account group tag.",
+            "maxLength": 32,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "uuid",
+          "tagCode",
+          "labelI18n",
+          "colorToken",
+          "sortOrder",
+          "system",
+          "status",
+          "version",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "UpstreamAccountGroupTagListResponse": {
+        "additionalProperties": false,
+        "description": "Upstream account group tag list response schema exposed by Cloud Router.",
+        "name": "UpstreamAccountGroupTagListResponse",
+        "properties": {
+          "items": {
+            "description": "Items field on upstream account group tag list response.",
+            "items": {
+              "$ref": "#/components/schemas/UpstreamAccountGroupTag"
+            },
+            "type": "array"
+          },
+          "pageInfo": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PageInfo"
+              }
+            ],
+            "description": "Page info field on upstream account group tag list response."
+          }
+        },
+        "required": [
+          "items",
+          "pageInfo"
+        ],
+        "type": "object"
+      },
+      "UpstreamAccountGroupTagsCreateResult": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SdkWorkApiResponse"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Object schema used by upstream account group tags create result.",
+            "properties": {
+              "data": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpstreamAccountGroupTagsCreateResult"
+                  }
+                ],
+                "description": "Data field on upstream account group tags create result."
+              }
+            },
+            "required": [
+              "data"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "Upstream account group tags create result schema exposed by Cloud Router.",
+        "x-operation-id": "upstreamAccountGroupTags.create"
+      },
+      "UpstreamAccountGroupTagsListResult": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SdkWorkApiResponse"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Object schema used by upstream account group tags list result.",
+            "properties": {
+              "data": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpstreamAccountGroupTagListResponse"
+                  }
+                ],
+                "description": "Data field on upstream account group tags list result."
+              }
+            },
+            "required": [
+              "data"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "Upstream account group tags list result schema exposed by Cloud Router.",
+        "x-operation-id": "upstreamAccountGroupTags.list"
+      },
+      "UpstreamAccountGroupTagsUpdateResult": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SdkWorkApiResponse"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Object schema used by upstream account group tags update result.",
+            "properties": {
+              "data": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpstreamAccountGroupTagsUpdateResult"
+                  }
+                ],
+                "description": "Data field on upstream account group tags update result."
+              }
+            },
+            "required": [
+              "data"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "Upstream account group tags update result schema exposed by Cloud Router.",
+        "x-operation-id": "upstreamAccountGroupTags.update"
       },
       "UpstreamAccountGroupsCreateResult": {
         "allOf": [
@@ -17079,22 +17482,22 @@
         "description": "Upstream accounts credentials list result schema exposed by Cloud Router.",
         "x-operation-id": "upstreamAccounts.credentials.list"
       },
-      "UpstreamAccountsCredentialsSecretsRetrieveResult": {
+      "UpstreamAccountsCredentialsReactivateResult": {
         "allOf": [
           {
             "$ref": "#/components/schemas/SdkWorkApiResponse"
           },
           {
             "additionalProperties": false,
-            "description": "Object schema used by upstream accounts credentials secrets retrieve result.",
+            "description": "Object schema used by upstream accounts credentials reactivate result.",
             "properties": {
               "data": {
                 "allOf": [
                   {
-                    "$ref": "#/components/schemas/UpstreamAccountCredentialSecretItemResponse"
+                    "$ref": "#/components/schemas/UpstreamAccountCredentialItemResponse"
                   }
                 ],
-                "description": "Data field on upstream accounts credentials secrets retrieve result."
+                "description": "Data field on upstream accounts credentials reactivate result."
               }
             },
             "required": [
@@ -17103,8 +17506,8 @@
             "type": "object"
           }
         ],
-        "description": "Upstream accounts credentials secrets retrieve result schema exposed by Cloud Router.",
-        "x-operation-id": "upstreamAccounts.credentials.secrets.retrieve"
+        "description": "Upstream accounts credentials reactivate result schema exposed by Cloud Router.",
+        "x-operation-id": "upstreamAccounts.credentials.reactivate"
       },
       "UpstreamAccountsListResult": {
         "allOf": [
@@ -19574,11 +19977,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "collectionCategories",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-collection/src/collectionService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.collectionCategories.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "post": {
         "description": "Create collection category. Reads ai_collection_category. Writes ai_collection_category. File targets none.",
@@ -19673,11 +20072,7 @@
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-collection/src/collectionService.ts",
         "x-write-tables": [
           "ai_collection_category"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.collectionCategories.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/ai/collection_categories/defaults": {
@@ -19763,11 +20158,7 @@
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-collection/src/collectionService.ts",
         "x-write-tables": [
           "ai_collection_category"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.collectionCategories_defaults.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/ai/collection_categories/{categoryId}": {
@@ -19857,11 +20248,7 @@
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-collection/src/collectionService.ts",
         "x-write-tables": [
           "ai_collection_category"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.collectionCategories.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       },
       "patch": {
         "description": "Update collection category. Reads ai_collection_category. Writes ai_collection_category. File targets none.",
@@ -19966,11 +20353,7 @@
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-collection/src/collectionService.ts",
         "x-write-tables": [
           "ai_collection_category"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.collectionCategories.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/ai/collections": {
@@ -20155,11 +20538,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "collections",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-collection/src/collectionService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.collections.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "post": {
         "description": "Create collection. Reads ai_collection, ai_collection_item, ai_collection_category. Writes ai_collection, ai_collection_item. File targets none.",
@@ -20257,11 +20636,7 @@
         "x-write-tables": [
           "ai_collection",
           "ai_collection_item"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.collections.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/ai/collections/{collectionId}": {
@@ -20352,11 +20727,7 @@
           "ai_collection",
           "ai_collection_item",
           "ai_collection_release"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.collections.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       },
       "get": {
         "description": "Get collection. Reads ai_collection, ai_collection_item, ai_collection_category, ai_collection_release. Writes none. File targets none.",
@@ -20451,11 +20822,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "collections",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-collection/src/collectionService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.collections.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "patch": {
         "description": "Update collection. Reads ai_collection, ai_collection_category. Writes ai_collection. File targets none.",
@@ -20561,11 +20928,7 @@
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-collection/src/collectionService.ts",
         "x-write-tables": [
           "ai_collection"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.collections.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/ai/collections/{collectionId}/items": {
@@ -20674,11 +21037,7 @@
         "x-write-tables": [
           "ai_collection",
           "ai_collection_item"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.collections_items.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/ai/collections/{collectionId}/releases": {
@@ -20798,11 +21157,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "collections.releases",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-collection/src/collectionService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.collections_releases.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/backend/v3/api/ai/collections/{collectionId}/status": {
@@ -20911,11 +21266,432 @@
         "x-write-tables": [
           "ai_collection",
           "ai_collection_release"
+        ]
+      }
+    },
+    "/backend/v3/api/ai/upstream_account_group_tags": {
+      "get": {
+        "description": "List upstream account group tags. Reads ai_account_group_tag. Writes none. File targets none.",
+        "operationId": "upstreamAccountGroupTags.list",
+        "parameters": [
+          {
+            "description": "Include disabled query parameter.",
+            "in": "query",
+            "name": "include_disabled",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
         ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.collections_status.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpstreamAccountGroupTagsListResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Server Error"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "security": [
+          {
+            "AccessToken": [],
+            "AuthToken": []
+          }
+        ],
+        "summary": "List upstream account group tags",
+        "tags": [
+          "ai"
+        ],
+        "x-contract-kind": "read",
+        "x-file-targets": [],
+        "x-read-sources": [
+          "ai_account_group_tag"
+        ],
+        "x-route-scope": "admin",
+        "x-sdk-domain": "intelligence",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.backend",
+        "x-sdkwork-api-surface": "backend-api",
+        "x-sdkwork-auth-mode": "dual-token",
+        "x-sdkwork-domain": "intelligence",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-resource": "upstreamAccountGroupTags",
+        "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
+        "x-write-tables": []
+      },
+      "post": {
+        "description": "Create upstream account group tag. Reads ai_account_group_tag. Writes ai_account_group_tag, ops_audit_log, ops_config_snapshot. File targets none.",
+        "operationId": "upstreamAccountGroupTags.create",
+        "parameters": [
+          {
+            "description": "Required stable idempotency key for this write operation.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUpstreamAccountGroupTagRequest"
+              }
+            }
+          },
+          "description": "Typed request payload for create upstream account group tag.",
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpstreamAccountGroupTagsCreateResult"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Server Error"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "security": [
+          {
+            "AccessToken": [],
+            "AuthToken": []
+          }
+        ],
+        "summary": "Create upstream account group tag",
+        "tags": [
+          "ai"
+        ],
+        "x-contract-kind": "create",
+        "x-file-targets": [],
+        "x-read-sources": [
+          "ai_account_group_tag"
+        ],
+        "x-route-scope": "admin",
+        "x-sdk-domain": "intelligence",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.backend",
+        "x-sdkwork-api-surface": "backend-api",
+        "x-sdkwork-auth-mode": "dual-token",
+        "x-sdkwork-domain": "intelligence",
+        "x-sdkwork-idempotent": true,
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-resource": "upstreamAccountGroupTags",
+        "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
+        "x-write-tables": [
+          "ai_account_group_tag",
+          "ops_audit_log",
+          "ops_config_snapshot"
+        ]
+      }
+    },
+    "/backend/v3/api/ai/upstream_account_group_tags/{accountGroupTagId}": {
+      "delete": {
+        "description": "Delete upstream account group tag. Reads ai_account_group_tag. Writes ai_account_group_tag, ops_audit_log, ops_config_snapshot. File targets none.",
+        "operationId": "upstreamAccountGroupTags.delete",
+        "parameters": [
+          {
+            "description": "Account group tag id path parameter.",
+            "in": "path",
+            "name": "accountGroupTagId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Required entity version precondition for this conditional write.",
+            "in": "header",
+            "name": "If-Match",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Server Error"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "security": [
+          {
+            "AccessToken": [],
+            "AuthToken": []
+          }
+        ],
+        "summary": "Delete upstream account group tag",
+        "tags": [
+          "ai"
+        ],
+        "x-contract-kind": "delete",
+        "x-file-targets": [],
+        "x-read-sources": [
+          "ai_account_group_tag"
+        ],
+        "x-route-scope": "admin",
+        "x-sdk-domain": "intelligence",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.backend",
+        "x-sdkwork-api-surface": "backend-api",
+        "x-sdkwork-auth-mode": "dual-token",
+        "x-sdkwork-conditional-write": true,
+        "x-sdkwork-domain": "intelligence",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-resource": "upstreamAccountGroupTags",
+        "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
+        "x-write-tables": [
+          "ai_account_group_tag",
+          "ops_audit_log",
+          "ops_config_snapshot"
+        ]
+      },
+      "patch": {
+        "description": "Update upstream account group tag. Reads ai_account_group_tag. Writes ai_account_group_tag, ops_audit_log, ops_config_snapshot. File targets none.",
+        "operationId": "upstreamAccountGroupTags.update",
+        "parameters": [
+          {
+            "description": "Account group tag id path parameter.",
+            "in": "path",
+            "name": "accountGroupTagId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Required entity version precondition for this conditional write.",
+            "in": "header",
+            "name": "If-Match",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUpstreamAccountGroupTagRequest"
+              }
+            }
+          },
+          "description": "Typed request payload for update upstream account group tag.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpstreamAccountGroupTagsUpdateResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Server Error"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "security": [
+          {
+            "AccessToken": [],
+            "AuthToken": []
+          }
+        ],
+        "summary": "Update upstream account group tag",
+        "tags": [
+          "ai"
+        ],
+        "x-contract-kind": "update",
+        "x-file-targets": [],
+        "x-read-sources": [
+          "ai_account_group_tag"
+        ],
+        "x-route-scope": "admin",
+        "x-sdk-domain": "intelligence",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.backend",
+        "x-sdkwork-api-surface": "backend-api",
+        "x-sdkwork-auth-mode": "dual-token",
+        "x-sdkwork-conditional-write": true,
+        "x-sdkwork-domain": "intelligence",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-resource": "upstreamAccountGroupTags",
+        "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
+        "x-write-tables": [
+          "ai_account_group_tag",
+          "ops_audit_log",
+          "ops_config_snapshot"
+        ]
       }
     },
     "/backend/v3/api/ai/upstream_account_groups": {
@@ -21035,11 +21811,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "upstreamAccountGroups",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamAccountGroups.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "post": {
         "description": "Create upstream account group. Reads ai_upstream_account_group. Writes ai_upstream_account_group, ops_audit_log, ops_config_snapshot. File targets none.",
@@ -21149,11 +21921,7 @@
           "ai_upstream_account_group",
           "ops_audit_log",
           "ops_config_snapshot"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamAccountGroups.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/ai/upstream_account_groups/initialization_preview": {
@@ -21248,11 +22016,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "upstreamAccountGroups",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamAccountGroups.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/backend/v3/api/ai/upstream_account_groups/{accountGroupId}": {
@@ -21354,11 +22118,7 @@
           "ai_upstream_account_group",
           "ops_audit_log",
           "ops_config_snapshot"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamAccountGroups.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       },
       "get": {
         "description": "Get upstream account group. Reads ai_upstream_account_group. Writes none. File targets none.",
@@ -21450,11 +22210,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "upstreamAccountGroups",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamAccountGroups.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "patch": {
         "description": "Update upstream account group. Reads ai_upstream_account_group. Writes ai_upstream_account_group, ops_audit_log, ops_config_snapshot. File targets none.",
@@ -21572,11 +22328,7 @@
           "ai_upstream_account_group",
           "ops_audit_log",
           "ops_config_snapshot"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamAccountGroups.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/ai/upstream_account_groups/{accountGroupId}/members": {
@@ -21673,11 +22425,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "upstreamAccountGroups.members",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamAccountGroups_members.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "put": {
         "description": "Update upstream account group members. Reads ai_upstream_account_group, ai_upstream_account_group_member, ai_upstream_account. Writes ai_upstream_account_group, ai_upstream_account_group_member, ai_upstream_account, ops_audit_log, ops_config_snapshot. File targets none.",
@@ -21799,11 +22547,7 @@
           "ai_upstream_account",
           "ops_audit_log",
           "ops_config_snapshot"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamAccountGroups_members.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/ai/upstream_account_groups/{accountGroupId}/prices": {
@@ -21898,11 +22642,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "upstreamAccountGroups.prices",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamAccountGroups_prices.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "put": {
         "description": "Update upstream account group prices. Reads ai_upstream_account_group, cloudrouter_group_resource_price. Writes ai_upstream_account_group, cloudrouter_group_resource_price, ops_audit_log, ops_config_snapshot. File targets none.",
@@ -22022,11 +22762,7 @@
           "cloudrouter_group_resource_price",
           "ops_audit_log",
           "ops_config_snapshot"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamAccountGroups_prices.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/ai/upstream_account_groups/{accountGroupId}/resources": {
@@ -22124,11 +22860,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "upstreamAccountGroups.resources",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamAccountGroups_resources.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "put": {
         "description": "Update upstream account group resources. Reads ai_upstream_account_group, ai_resource_binding, ai_resource, ai_resource_group. Writes ai_upstream_account_group, ai_resource_binding, ai_resource, ai_resource_group, ops_audit_log, ops_config_snapshot. File targets none.",
@@ -22252,11 +22984,7 @@
           "ai_resource_group",
           "ops_audit_log",
           "ops_config_snapshot"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamAccountGroups_resources.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/ai/upstream_account_groups/{accountGroupId}/route_explain": {
@@ -22368,11 +23096,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "upstreamAccountGroups",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamAccountGroups.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/backend/v3/api/ai/upstream_accounts": {
@@ -22493,11 +23217,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "upstreamAccounts",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamAccounts.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "post": {
         "description": "Create upstream account. Reads ai_upstream_supplier, ai_upstream_account. Writes ai_upstream_supplier, ai_upstream_account, ops_audit_log, ops_config_snapshot. File targets none.",
@@ -22609,11 +23329,7 @@
           "ai_upstream_account",
           "ops_audit_log",
           "ops_config_snapshot"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamAccounts.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/ai/upstream_accounts/{accountId}": {
@@ -22719,11 +23435,7 @@
           "ai_upstream_account_credential",
           "ops_audit_log",
           "ops_config_snapshot"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamAccounts.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       },
       "get": {
         "description": "Get upstream account. Reads ai_upstream_supplier, ai_upstream_account. Writes none. File targets none.",
@@ -22816,11 +23528,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "upstreamAccounts",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamAccounts.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "patch": {
         "description": "Update upstream account. Reads ai_upstream_supplier, ai_upstream_account. Writes ai_upstream_supplier, ai_upstream_account, ops_audit_log, ops_config_snapshot. File targets none.",
@@ -22940,11 +23648,7 @@
           "ai_upstream_account",
           "ops_audit_log",
           "ops_config_snapshot"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamAccounts.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/ai/upstream_accounts/{accountId}/credentials": {
@@ -23074,11 +23778,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "upstreamAccounts.credentials",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamAccounts_credentials.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "post": {
         "description": "Create upstream account credential. Reads ai_upstream_account, ai_upstream_account_credential. Writes ai_upstream_account, ai_upstream_account_credential, ops_audit_log, ops_config_snapshot. File targets none.",
@@ -23199,11 +23899,7 @@
           "ai_upstream_account_credential",
           "ops_audit_log",
           "ops_config_snapshot"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamAccounts_credentials.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/ai/upstream_accounts/{accountId}/credentials/{credentialId}": {
@@ -23305,17 +24001,13 @@
           "ai_upstream_account_credential",
           "ops_audit_log",
           "ops_config_snapshot"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamAccounts_credentials.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
-    "/backend/v3/api/ai/upstream_accounts/{accountId}/credentials/{credentialId}/secret": {
-      "get": {
-        "description": "Reveal upstream account credential secret. Reads ai_upstream_account, ai_upstream_account_credential. Writes none. File targets none.",
-        "operationId": "upstreamAccounts.credentials.secrets.retrieve",
+    "/backend/v3/api/ai/upstream_accounts/{accountId}/credentials/{credentialId}/reactivate": {
+      "post": {
+        "description": "Reactivate upstream account credential. Reads ai_upstream_account, ai_upstream_account_credential. Writes ai_upstream_account, ai_upstream_account_credential, ops_audit_log, ops_config_snapshot. File targets none.",
+        "operationId": "upstreamAccounts.credentials.reactivate",
         "parameters": [
           {
             "description": "Account id path parameter.",
@@ -23334,14 +24026,36 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "Required stable idempotency key for this write operation.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReactivateUpstreamAccountCredentialRequest"
+              }
+            }
+          },
+          "description": "Typed request payload for reactivate upstream account credential.",
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UpstreamAccountsCredentialsSecretsRetrieveResult"
+                  "$ref": "#/components/schemas/UpstreamAccountsCredentialsReactivateResult"
                 }
               }
             },
@@ -23394,11 +24108,11 @@
             "AuthToken": []
           }
         ],
-        "summary": "Reveal upstream account credential secret",
+        "summary": "Reactivate upstream account credential",
         "tags": [
           "ai"
         ],
-        "x-contract-kind": "read",
+        "x-contract-kind": "action",
         "x-file-targets": [],
         "x-read-sources": [
           "ai_upstream_account",
@@ -23410,15 +24124,16 @@
         "x-sdkwork-api-surface": "backend-api",
         "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-domain": "intelligence",
-        "x-sdkwork-max-items": 1,
+        "x-sdkwork-idempotent": true,
         "x-sdkwork-owner": "sdkwork-cloudrouter",
-        "x-sdkwork-resource": "upstreamAccounts.credentials.secrets",
+        "x-sdkwork-resource": "upstreamAccounts.credentials",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamAccounts_credentials_secrets.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": [
+          "ai_upstream_account",
+          "ai_upstream_account_credential",
+          "ops_audit_log",
+          "ops_config_snapshot"
+        ]
       }
     },
     "/backend/v3/api/ai/upstream_accounts/{accountId}/resources": {
@@ -23516,11 +24231,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "upstreamAccounts.resources",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamAccounts_resources.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "put": {
         "description": "Update upstream account resources. Reads ai_upstream_account, ai_resource_binding, ai_resource, ai_resource_group. Writes ai_upstream_account, ai_resource_binding, ai_resource, ai_resource_group, ops_audit_log, ops_config_snapshot. File targets none.",
@@ -23644,11 +24355,7 @@
           "ai_resource_group",
           "ops_audit_log",
           "ops_config_snapshot"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamAccounts_resources.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/ai/upstream_accounts/{accountId}/verify": {
@@ -23762,11 +24469,7 @@
           "ai_upstream_supplier_endpoint",
           "ai_upstream_account_credential",
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamAccounts.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/ai/upstream_resource_catalog": {
@@ -23851,11 +24554,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "upstreamResourceCatalog",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamResourceCatalog.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/backend/v3/api/ai/upstream_suppliers": {
@@ -23975,11 +24674,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "upstreamSuppliers",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamSuppliers.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "post": {
         "description": "Create upstream supplier. Reads ai_upstream_supplier. Writes ai_upstream_supplier, ops_audit_log, ops_config_snapshot. File targets none.",
@@ -24089,11 +24784,7 @@
           "ai_upstream_supplier",
           "ops_audit_log",
           "ops_config_snapshot"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamSuppliers.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/ai/upstream_suppliers/{supplierId}": {
@@ -24195,11 +24886,7 @@
           "ai_upstream_supplier",
           "ops_audit_log",
           "ops_config_snapshot"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamSuppliers.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       },
       "get": {
         "description": "Get upstream supplier. Reads ai_upstream_supplier. Writes none. File targets none.",
@@ -24291,11 +24978,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "upstreamSuppliers",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamSuppliers.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "patch": {
         "description": "Update upstream supplier. Reads ai_upstream_supplier. Writes ai_upstream_supplier, ops_audit_log, ops_config_snapshot. File targets none.",
@@ -24413,11 +25096,7 @@
           "ai_upstream_supplier",
           "ops_audit_log",
           "ops_config_snapshot"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamSuppliers.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/ai/upstream_suppliers/{supplierId}/auth_methods": {
@@ -24513,11 +25192,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "upstreamSuppliers.authMethods",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamSuppliers_authMethods.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "put": {
         "description": "Update upstream supplier auth methods. Reads ai_upstream_supplier, ai_upstream_supplier_auth_method. Writes ai_upstream_supplier, ai_upstream_supplier_auth_method, ops_audit_log, ops_config_snapshot. File targets none.",
@@ -24637,11 +25312,7 @@
           "ai_upstream_supplier_auth_method",
           "ops_audit_log",
           "ops_config_snapshot"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamSuppliers_authMethods.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/ai/upstream_suppliers/{supplierId}/endpoints": {
@@ -24737,11 +25408,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "upstreamSuppliers.endpoints",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamSuppliers_endpoints.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "put": {
         "description": "Update upstream supplier endpoints. Reads ai_upstream_supplier, ai_upstream_supplier_endpoint. Writes ai_upstream_supplier, ai_upstream_supplier_endpoint, ops_audit_log, ops_config_snapshot. File targets none.",
@@ -24861,11 +25528,7 @@
           "ai_upstream_supplier_endpoint",
           "ops_audit_log",
           "ops_config_snapshot"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamSuppliers_endpoints.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge": {
@@ -24961,11 +25624,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "upstreamSuppliers.recharge",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/supplierRechargeService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamSuppliers_recharge.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge/orders": {
@@ -25084,11 +25743,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "upstreamSuppliers.recharge.orders",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/supplierRechargeService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamSuppliers_recharge_orders.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge/orders/{orderId}": {
@@ -25193,11 +25848,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "upstreamSuppliers.recharge.orders",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/supplierRechargeService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamSuppliers_recharge_orders.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/backend/v3/api/ai/upstream_suppliers/{supplierId}/resources": {
@@ -25295,11 +25946,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "upstreamSuppliers.resources",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamSuppliers_resources.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "put": {
         "description": "Update upstream supplier resources. Reads ai_upstream_supplier, ai_resource_binding, ai_resource, ai_resource_group. Writes ai_upstream_supplier, ai_resource_binding, ai_resource, ai_resource_group, ops_audit_log, ops_config_snapshot. File targets none.",
@@ -25423,11 +26070,7 @@
           "ai_resource_group",
           "ops_audit_log",
           "ops_config_snapshot"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.upstreamSuppliers_resources.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/billing/exchange_rules": {
@@ -25560,11 +26203,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "exchangeRules",
         "x-source-file": "tools/bootstrap_frontend_contract_from_route_manifest.py",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.exchangeRules.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "put": {
         "description": "Update. Reads commerce_exchange_rule. Writes ops_audit_log. File targets none.",
@@ -25659,11 +26298,7 @@
         "x-source-file": "tools/bootstrap_frontend_contract_from_route_manifest.py",
         "x-write-tables": [
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.exchangeRules.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/billing/recharges/records": {
@@ -25769,11 +26404,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "rechargeRecords",
         "x-source-file": "sdks/_route-manifests/backend-api/sdkwork-routes-cloudrouter-backend-api.route-manifest.json",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.rechargeRecords.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/backend/v3/api/billing/recharges/records/{orderNo}": {
@@ -25867,11 +26498,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "rechargeRecords",
         "x-source-file": "sdks/_route-manifests/backend-api/sdkwork-routes-cloudrouter-backend-api.route-manifest.json",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.rechargeRecords.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/backend/v3/api/billing/referral_strategies": {
@@ -26000,11 +26627,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "referralStrategies",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-marketing/src/marketingService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.referralStrategies.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "post": {
         "description": "Create referral strategy. Reads ops_referral_strategy. Writes ops_referral_strategy, ops_audit_log. File targets none.",
@@ -26100,11 +26723,7 @@
         "x-write-tables": [
           "ops_referral_strategy",
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.referralStrategies.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/billing/referral_strategies/{strategyId}": {
@@ -26194,11 +26813,7 @@
         "x-write-tables": [
           "ops_referral_strategy",
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.referralStrategies.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       },
       "get": {
         "description": "Retrieve referral strategy. Reads ops_referral_strategy. Writes none. File targets none.",
@@ -26290,11 +26905,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "referralStrategies",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-marketing/src/marketingService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.referralStrategies.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "patch": {
         "description": "Update referral strategy. Reads ops_referral_strategy. Writes ops_referral_strategy, ops_audit_log. File targets none.",
@@ -26400,11 +27011,7 @@
         "x-write-tables": [
           "ops_referral_strategy",
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.referralStrategies.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/billing/referrals/relations": {
@@ -26520,11 +27127,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "referralRelations",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-marketing/src/marketingService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.referralRelations.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/backend/v3/api/billing/referrals/stats": {
@@ -26630,11 +27233,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "referralStats",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-marketing/src/marketingService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.referralStats.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/backend/v3/api/datacenter/audits": {
@@ -26752,11 +27351,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "dataCenterAudits",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-data/src/dataCenterService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.dataCenterAudits.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/backend/v3/api/datacenter/data_sources": {
@@ -26875,11 +27470,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "dataSources",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-data/src/dataCenterService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.dataSources.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/backend/v3/api/datacenter/exports": {
@@ -26997,11 +27588,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "dataCenterExports",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-data/src/dataCenterService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.dataCenterExports.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/backend/v3/api/datacenter/overview": {
@@ -27088,11 +27675,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "overview",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-data/src/dataCenterService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.overview.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/backend/v3/api/datacenter/tables": {
@@ -27210,11 +27793,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "dataCenterTables",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-data/src/dataCenterService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.dataCenterTables.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/backend/v3/api/payments/providers": {
@@ -27472,11 +28051,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "providers",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-payments/src/paymentsService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.providers.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/backend/v3/api/payments/providers/{providerId}": {
@@ -27583,11 +28158,7 @@
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-payments/src/paymentsService.ts",
         "x-write-tables": [
           "commerce_payment_provider"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.providers.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/pricing/default_regions": {
@@ -27707,11 +28278,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "defaultRegions",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-pricing/src/pricingService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.defaultRegions.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "post": {
         "description": "Create pricing default region. Reads pricing_default_region. Writes pricing_default_region, ops_audit_log. File targets none.",
@@ -27807,11 +28374,7 @@
         "x-write-tables": [
           "pricing_default_region",
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.defaultRegions.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/pricing/default_regions/{defaultRegionId}": {
@@ -27901,11 +28464,7 @@
         "x-write-tables": [
           "pricing_default_region",
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.defaultRegions.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       },
       "patch": {
         "description": "Update pricing default region. Reads pricing_default_region. Writes pricing_default_region, ops_audit_log. File targets none.",
@@ -28011,11 +28570,7 @@
         "x-write-tables": [
           "pricing_default_region",
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.defaultRegions.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/pricing/official_products": {
@@ -28185,11 +28740,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "officialProducts",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-pricing/src/pricingService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.officialProducts.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/backend/v3/api/pricing/official_rates": {
@@ -28374,11 +28925,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "officialRates",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-pricing/src/pricingService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.officialRates.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/backend/v3/api/pricing/official_refresh": {
@@ -28471,11 +29018,7 @@
           "pricing_import_run",
           "cloudrouter_pricing_rule",
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.officialRates.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/pricing/plans": {
@@ -28625,11 +29168,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "plans",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-pricing/src/pricingService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.plans.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "post": {
         "description": "Create pricing plan. Reads cloudrouter_pricing_plan. Writes cloudrouter_pricing_plan, ops_audit_log. File targets none.",
@@ -28725,11 +29264,7 @@
         "x-write-tables": [
           "cloudrouter_pricing_plan",
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.plans.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/pricing/plans/{planId}": {
@@ -28823,11 +29358,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "plans",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-pricing/src/pricingService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.plans.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "patch": {
         "description": "Update pricing plan. Reads cloudrouter_pricing_plan. Writes cloudrouter_pricing_plan, ops_audit_log. File targets none.",
@@ -28933,11 +29464,7 @@
         "x-write-tables": [
           "cloudrouter_pricing_plan",
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.plans.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/pricing/price_settings/resolve": {
@@ -29066,11 +29593,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "priceSettings",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-pricing/src/pricingService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.priceSettings.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/backend/v3/api/pricing/price_settings/upsert": {
@@ -29169,11 +29692,7 @@
         "x-write-tables": [
           "cloudrouter_pricing_rule",
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.priceSettings.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/pricing/rate_cards": {
@@ -29327,11 +29846,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "rateCards",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-pricing/src/pricingService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.rateCards.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "post": {
         "description": "Create pricing rate card. Reads cloudrouter_account_rate_card, cloudrouter_pricing_plan. Writes cloudrouter_account_rate_card, ops_audit_log. File targets none.",
@@ -29428,11 +29943,7 @@
         "x-write-tables": [
           "cloudrouter_account_rate_card",
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.rateCards.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/pricing/rate_cards/{rateCardId}": {
@@ -29523,11 +30034,7 @@
         "x-write-tables": [
           "cloudrouter_account_rate_card",
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.rateCards.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       },
       "patch": {
         "description": "Update pricing rate card. Reads cloudrouter_account_rate_card, cloudrouter_pricing_plan. Writes cloudrouter_account_rate_card, ops_audit_log. File targets none.",
@@ -29634,11 +30141,7 @@
         "x-write-tables": [
           "cloudrouter_account_rate_card",
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.rateCards.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/pricing/rules": {
@@ -29784,11 +30287,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "rules",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-pricing/src/pricingService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.rules.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "post": {
         "description": "Create pricing rule. Reads cloudrouter_pricing_rule, cloudrouter_pricing_plan. Writes cloudrouter_pricing_rule, ops_audit_log. File targets none.",
@@ -29885,11 +30384,7 @@
         "x-write-tables": [
           "cloudrouter_pricing_rule",
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.rules.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/pricing/rules/{ruleId}": {
@@ -29980,11 +30475,7 @@
         "x-write-tables": [
           "cloudrouter_pricing_rule",
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.rules.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       },
       "patch": {
         "description": "Update pricing rule. Reads cloudrouter_pricing_rule, cloudrouter_pricing_plan. Writes cloudrouter_pricing_rule, ops_audit_log. File targets none.",
@@ -30091,11 +30582,7 @@
         "x-write-tables": [
           "cloudrouter_pricing_rule",
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.rules.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/recharges/packages": {
@@ -30214,11 +30701,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "packages",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-memberships/src/membershipsService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.packages.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "post": {
         "description": "Create. Reads recharges. Writes ops_audit_log. File targets none.",
@@ -30313,11 +30796,7 @@
         "x-source-file": "tools/bootstrap_frontend_contract_from_route_manifest.py",
         "x-write-tables": [
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.packages.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/recharges/packages/{packageId}": {
@@ -30406,11 +30885,7 @@
         "x-source-file": "tools/bootstrap_frontend_contract_from_route_manifest.py",
         "x-write-tables": [
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.packages.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       },
       "patch": {
         "description": "Update membership admin recharge package. Reads recharges. Writes recharges, ops_audit_log. File targets none.",
@@ -30516,11 +30991,7 @@
         "x-write-tables": [
           "recharges",
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.packages.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/recharges/settings": {
@@ -30604,11 +31075,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "settings",
         "x-source-file": "tools/bootstrap_frontend_contract_from_route_manifest.py",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.settings.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "put": {
         "description": "Update membership admin recharge settings. Reads recharges. Writes recharges, ops_audit_log. File targets none.",
@@ -30704,11 +31171,7 @@
         "x-write-tables": [
           "recharges",
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.settings.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/storage/default_buckets": {
@@ -30858,11 +31321,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "defaultBuckets",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-storage/src/storageService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.defaultBuckets.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/backend/v3/api/storage/default_buckets/{logicalScope}": {
@@ -30969,11 +31428,7 @@
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-storage/src/storageService.ts",
         "x-write-tables": [
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.defaultBuckets.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/storage/gc_jobs": {
@@ -31123,11 +31578,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "gcJobs",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-storage/src/storageService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.gcJobs.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "post": {
         "description": "Backend storage garbage collection job create. Reads storage. Writes ops_audit_log. File targets none.",
@@ -31235,11 +31686,7 @@
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-storage/src/storageService.ts",
         "x-write-tables": [
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.gcJobs.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/storage/quotas": {
@@ -31389,11 +31836,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "oss.quotas",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-storage/src/storageService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.oss_quotas.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "post": {
         "description": "Backend storage quota create. Reads storage. Writes ops_audit_log. File targets none.",
@@ -31501,11 +31944,7 @@
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-storage/src/storageService.ts",
         "x-write-tables": [
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.oss_quotas.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/storage/reconciliation_runs": {
@@ -31655,11 +32094,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "oss.storageReconciliationRuns",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-storage/src/storageService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.oss_storageReconciliationRuns.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "post": {
         "description": "Backend storage reconciliation run create. Reads storage. Writes ops_audit_log. File targets none.",
@@ -31767,11 +32202,7 @@
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-storage/src/storageService.ts",
         "x-write-tables": [
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.oss_storageReconciliationRuns.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/storage/usage": {
@@ -31921,11 +32352,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "oss.usage",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-storage/src/storageService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.oss_usage.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/backend/v3/api/system/analytics/admin/overview": {
@@ -32063,11 +32490,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "analytics.admin.overview",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-analytics/src/analyticsService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.analytics_admin_overview.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/backend/v3/api/system/auth/settings": {
@@ -32151,11 +32574,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "auth.settings",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-site/src/AuthSettingsService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.auth_settings.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "patch": {
         "description": "Update cloud router auth settings. Reads ops_config_snapshot. Writes ops_config_snapshot, ops_audit_log. File targets none.",
@@ -32250,11 +32669,7 @@
         "x-write-tables": [
           "ops_config_snapshot",
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.auth_settings.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/system/cache/instances/{instanceName}": {
@@ -32344,11 +32759,7 @@
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-cache/src/cacheService.ts",
         "x-write-tables": [
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.cache_instances.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/system/cache/instances/{instanceName}/refresh": {
@@ -32445,11 +32856,7 @@
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-cache/src/cacheService.ts",
         "x-write-tables": [
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.cache_instances.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/system/cache/namespaces/{namespace}": {
@@ -32539,11 +32946,7 @@
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-cache/src/cacheService.ts",
         "x-write-tables": [
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.cache_namespaces.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/system/cache/namespaces/{namespace}/keys": {
@@ -32661,11 +33064,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "cache.namespaces.keys",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-cache/src/cacheService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.cache_namespaces_keys.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/backend/v3/api/system/cache/namespaces/{namespace}/keys/{key}": {
@@ -32764,11 +33163,7 @@
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-cache/src/cacheService.ts",
         "x-write-tables": [
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.cache_namespaces_keys.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/system/cache/namespaces/{namespace}/refresh": {
@@ -32865,11 +33260,7 @@
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-cache/src/cacheService.ts",
         "x-write-tables": [
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.cache_namespaces.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/system/cache/overview": {
@@ -32954,11 +33345,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "cache.overview",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-cache/src/cacheService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.cache_overview.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/backend/v3/api/system/cache/refresh": {
@@ -33045,11 +33432,7 @@
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-cache/src/cacheService.ts",
         "x-write-tables": [
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.cache.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/system/chains/policy": {
@@ -33133,11 +33516,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "chains.policy",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-ratelimit/src/ratelimitService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.chains_policy.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "patch": {
         "description": "Update chain policy. Reads iam_gateway_chain_policy. Writes iam_gateway_chain_policy, ops_audit_log. File targets none.",
@@ -33233,11 +33612,7 @@
         "x-write-tables": [
           "iam_gateway_chain_policy",
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.chains_policy.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/system/chains/policy/keys/{apiKeyId}": {
@@ -33331,11 +33706,197 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "chains.policy.apiKey",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-ratelimit/src/ratelimitService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.chains_policy_apiKey.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
+      }
+    },
+    "/backend/v3/api/system/cors/settings": {
+      "get": {
+        "description": "List cors settings. Reads ops_config_snapshot. Writes none. File targets none.",
+        "operationId": "cors.settings.retrieve",
+        "parameters": [
+          {
+            "description": "Environment query parameter.",
+            "in": "query",
+            "name": "environment",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorsSettingsRetrieveResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Server Error"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "security": [
+          {
+            "AccessToken": [],
+            "AuthToken": []
+          }
+        ],
+        "summary": "List cors settings",
+        "tags": [
+          "system"
+        ],
+        "x-contract-kind": "read",
+        "x-file-targets": [],
+        "x-read-sources": [
+          "ops_config_snapshot"
+        ],
+        "x-route-scope": "admin",
+        "x-sdk-domain": "system",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.backend",
+        "x-sdkwork-api-surface": "backend-api",
+        "x-sdkwork-auth-mode": "dual-token",
+        "x-sdkwork-domain": "system",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-resource": "cors.settings",
+        "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-site/src/CorsSettingsService.ts",
+        "x-write-tables": []
+      },
+      "patch": {
+        "description": "Update cors settings. Reads ops_config_snapshot. Writes ops_config_snapshot, ops_audit_log. File targets none.",
+        "operationId": "cors.settings.update",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCorsSettingsUpdateRequest"
+              }
+            }
+          },
+          "description": "Typed request payload for update cors settings.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorsSettingsUpdateResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Server Error"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "security": [
+          {
+            "AccessToken": [],
+            "AuthToken": []
+          }
+        ],
+        "summary": "Update cors settings",
+        "tags": [
+          "system"
+        ],
+        "x-contract-kind": "update",
+        "x-file-targets": [],
+        "x-read-sources": [
+          "ops_config_snapshot"
+        ],
+        "x-route-scope": "admin",
+        "x-sdk-domain": "system",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.backend",
+        "x-sdkwork-api-surface": "backend-api",
+        "x-sdkwork-auth-mode": "dual-token",
+        "x-sdkwork-domain": "system",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-resource": "cors.settings",
+        "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-site/src/CorsSettingsService.ts",
+        "x-write-tables": [
+          "ops_config_snapshot",
+          "ops_audit_log"
+        ]
       }
     },
     "/backend/v3/api/system/dashboard/admin/overview": {
@@ -33423,11 +33984,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "dashboard.admin.overview",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-dashboard/src/dashboardService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.dashboard_admin_overview.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/backend/v3/api/system/firewalls/rules": {
@@ -33547,11 +34104,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "firewalls.rules",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-ratelimit/src/ratelimitService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.gateway.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "post": {
         "description": "Create firewall. Reads iam_gateway_risk_rule. Writes iam_gateway_risk_rule, ops_audit_log. File targets none.",
@@ -33646,11 +34199,7 @@
         "x-write-tables": [
           "iam_gateway_risk_rule",
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.gateway.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/system/firewalls/rules/{ruleId}": {
@@ -33740,11 +34289,7 @@
         "x-write-tables": [
           "iam_gateway_risk_rule",
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.gateway.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/system/installation/status": {
@@ -33830,11 +34375,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "installation.status",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-dashboard/src/dashboardService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.system.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/backend/v3/api/system/monitor/alerts": {
@@ -33954,11 +34495,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "monitor.alerts",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-monitor/src/monitorService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.system.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/backend/v3/api/system/monitor/nodes": {
@@ -34079,11 +34616,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "monitor.nodes",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-monitor/src/monitorService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.system.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/backend/v3/api/system/monitor/performance": {
@@ -34203,11 +34736,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "monitor.performance",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-monitor/src/monitorService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.system.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/backend/v3/api/system/rate_limits/api_keys": {
@@ -34328,11 +34857,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "rateLimits.apiKeys",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-ratelimit/src/ratelimitService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.gateway.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "post": {
         "description": "Create token limit. Reads ai_quota_policy, iam_gateway_api_key. Writes ai_quota_policy, ops_audit_log. File targets none.",
@@ -34428,11 +34953,7 @@
         "x-write-tables": [
           "ai_quota_policy",
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.gateway.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/system/rate_limits/ip": {
@@ -34552,11 +35073,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "rateLimits.ip",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-ratelimit/src/ratelimitService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.rateLimits_ip.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "post": {
         "description": "Create IP limit. Reads iam_gateway_risk_rule. Writes iam_gateway_risk_rule, ops_audit_log. File targets none.",
@@ -34651,11 +35168,7 @@
         "x-write-tables": [
           "iam_gateway_risk_rule",
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.rateLimits_ip.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/system/rate_limits/models": {
@@ -34776,11 +35289,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "rateLimits.models",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-ratelimit/src/ratelimitService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.rateLimits_models.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "post": {
         "description": "Create model limit. Reads ai_quota_policy, ai_upstream_account_group. Writes ai_quota_policy, ops_audit_log. File targets none.",
@@ -34876,11 +35385,7 @@
         "x-write-tables": [
           "ai_quota_policy",
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.rateLimits_models.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/system/records": {
@@ -35039,11 +35544,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "records",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-record/src/recordService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.records.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/backend/v3/api/system/records/summary": {
@@ -35160,11 +35661,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "records.summary",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-record/src/recordService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.records_summary.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/backend/v3/api/system/runtime_region/settings": {
@@ -35248,11 +35745,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "runtimeRegion.settings",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-runtime-region/src/runtimeRegionService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.runtimeRegion_settings.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "patch": {
         "description": "Update settings. Reads ops_config_snapshot. Writes ops_config_snapshot, ops_audit_log. File targets none.",
@@ -35347,11 +35840,7 @@
         "x-write-tables": [
           "ops_config_snapshot",
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.runtimeRegion_settings.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/system/service_nodes": {
@@ -35482,11 +35971,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "serviceNodes",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-service-nodes/src/serviceNodeService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.serviceNodes.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "post": {
         "description": "Create node. Reads ops_gateway_instance. Writes ops_gateway_instance. File targets none.",
@@ -35580,11 +36065,7 @@
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-service-nodes/src/serviceNodeService.ts",
         "x-write-tables": [
           "ops_gateway_instance"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.serviceNodes.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/system/service_nodes/{nodeId}": {
@@ -35673,11 +36154,7 @@
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-service-nodes/src/serviceNodeService.ts",
         "x-write-tables": [
           "ops_gateway_instance"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.serviceNodes.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       },
       "put": {
         "description": "Update node. Reads ops_gateway_instance. Writes ops_gateway_instance. File targets none.",
@@ -35781,11 +36258,7 @@
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-service-nodes/src/serviceNodeService.ts",
         "x-write-tables": [
           "ops_gateway_instance"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.serviceNodes.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/system/service_nodes/{nodeId}/status": {
@@ -35891,11 +36364,7 @@
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-service-nodes/src/serviceNodeService.ts",
         "x-write-tables": [
           "ops_gateway_instance"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.serviceNodes_status.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/backend/v3/api/system/site/settings": {
@@ -35979,11 +36448,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "site.settings",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-site/src/SiteSettingsService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.site_settings.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "patch": {
         "description": "Update settings. Reads ops_config_snapshot. Writes ops_config_snapshot, ops_audit_log. File targets none.",
@@ -36078,11 +36543,7 @@
         "x-write-tables": [
           "ops_config_snapshot",
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
-        "x-sdkwork-permission": "cloudrouter.site_settings.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     }
   },

@@ -1,5 +1,9 @@
+import type { UpstreamAccountGroupBillingSchedule } from './upstream-account-group-billing-schedule';
+
 /** Update upstream account group request schema exposed by Cloud Router. */
 export interface UpdateUpstreamAccountGroupRequest {
+  /** Peak/off-peak schedule of the group. Omit to keep the stored schedule; send null to clear it. */
+  billingSchedule?: UpstreamAccountGroupBillingSchedule;
   /** Description field on update upstream account group request. */
   description?: string | null;
   /** Environment field on update upstream account group request. */

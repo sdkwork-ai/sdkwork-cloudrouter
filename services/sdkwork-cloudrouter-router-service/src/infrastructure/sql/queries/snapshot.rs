@@ -893,6 +893,12 @@ SELECT
             ORDER BY COALESCE(b.priority, 100) ASC, COALESCE(b.routing_weight, 100) DESC, b.account_group_id ASC, b.id ASC
         )
         FROM ai_upstream_account_group_member b
+        JOIN ai_upstream_account_group g
+          ON g.id = b.account_group_id
+         AND g.tenant_id = b.tenant_id
+         AND g.organization_id = b.organization_id
+         AND g.deleted_at IS NULL
+         AND g.status = 1
         WHERE b.deleted_at IS NULL
           AND b.status = 1
           AND COALESCE(b.enabled, true)
@@ -944,6 +950,12 @@ WHERE c.deleted_at IS NULL
   AND EXISTS (
       SELECT 1
       FROM ai_upstream_account_group_member member
+      JOIN ai_upstream_account_group g
+        ON g.id = member.account_group_id
+       AND g.tenant_id = member.tenant_id
+       AND g.organization_id = member.organization_id
+       AND g.deleted_at IS NULL
+       AND g.status = 1
       WHERE member.status = 1
         AND member.deleted_at IS NULL
         AND member.tenant_id = c.tenant_id

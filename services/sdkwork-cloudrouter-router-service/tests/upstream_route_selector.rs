@@ -1731,6 +1731,25 @@ fn declared_support_scope_narrows_bound_groups_before_account_routing() {
 }
 
 #[test]
+fn explicitly_selected_group_is_tried_before_binding_priority() {
+    let first_group_id = 50;
+    let second_group_id = 51;
+    let catalog = catalog_with_two_bound_groups(first_group_id, second_group_id);
+
+    // The caller pinned the second pool explicitly (the account-group routing
+    // header writes the target into `context.group_id`; it differs from the
+    // key's default group). Both pools serve the model, so the pin — not the
+    // binding priority — must decide. Before the fix, rebuilding the bound
+    // contexts discarded the pin and the first binding always won.
+    let selected = UpstreamRouteSelector::new(&catalog)
+        .select_model_route(model_query(second_group_id))
+        .expect("the explicitly selected group serves the model");
+
+    assert_eq!(second_group_id, selected.group_id);
+    assert_eq!(4102, selected.route.account_id);
+}
+
+#[test]
 fn every_bound_group_rejecting_the_model_reports_the_strongest_reason() {
     let first_group_id = 46;
     let second_group_id = 47;

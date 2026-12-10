@@ -790,6 +790,11 @@ export function ModelAccessListEditor({
             value={entry.models.join(', ')}
             onChange={(event) => onEntriesChange(updateAt(entries, index, { models: parseModelNames(event.currentTarget.value) }))}
           />
+          {entry.vendorCode.trim() !== '' && entry.models.length === 0 ? (
+            <p className={`text-[11px] leading-relaxed sm:col-span-3 ${danger ? 'text-red-600 dark:text-red-300' : 'text-amber-600 dark:text-amber-300'}`}>
+              {t(label('emptyMeansAll'))}
+            </p>
+          ) : null}
           <button type="button" title={t('common.actions.delete')} className={dangerButtonClass} onClick={() => onEntriesChange(removeAt(entries, index))}><Trash2 className="h-4 w-4" /></button>
         </div>
         );

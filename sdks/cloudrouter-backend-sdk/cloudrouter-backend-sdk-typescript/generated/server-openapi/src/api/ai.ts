@@ -1,7 +1,7 @@
 import { backendApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { AiCollection, AiCollectionCategory, AiCollectionCategoryCreateRequest, AiCollectionCategoryPage, AiCollectionCategoryUpdateRequest, AiCollectionCreateRequest, AiCollectionItemsReplaceRequest, AiCollectionPage, AiCollectionReleasePage, AiCollectionStatusUpdateRequest, AiCollectionUpdateRequest, CreateUpstreamAccountCredentialRequest, CreateUpstreamAccountGroupRequest, CreateUpstreamAccountGroupTagRequest, CreateUpstreamAccountRequest, CreateUpstreamSupplierRechargeOrderRequest, CreateUpstreamSupplierRequest, ExplainUpstreamAccountGroupRouteRequest, ReplaceUpstreamAccountGroupMembersRequest, ReplaceUpstreamAccountGroupResourcePricesRequest, ReplaceUpstreamAccountGroupResourcesRequest, ReplaceUpstreamAccountResourcesRequest, ReplaceUpstreamSupplierAuthMethodsRequest, ReplaceUpstreamSupplierEndpointsRequest, ReplaceUpstreamSupplierResourcesRequest, UpdateUpstreamAccountGroupRequest, UpdateUpstreamAccountGroupTagRequest, UpdateUpstreamAccountRequest, UpdateUpstreamSupplierRequest, UpstreamAccount, UpstreamAccountCredential, UpstreamAccountCredentialListResponse, UpstreamAccountCredentialSecret, UpstreamAccountGroup, UpstreamAccountGroupInitializationPreviewRequest, UpstreamAccountGroupInitializationPreviewResponse, UpstreamAccountGroupListResponse, UpstreamAccountGroupMemberCollection, UpstreamAccountGroupMemberListResponse, UpstreamAccountGroupResourceCollection, UpstreamAccountGroupResourceListResponse, UpstreamAccountGroupResourcePriceCollection, UpstreamAccountGroupResourcePriceListResponse, UpstreamAccountGroupRouteExplanation, UpstreamAccountGroupTagListResponse, UpstreamAccountListResponse, UpstreamAccountResourceCollection, UpstreamAccountResourceListResponse, UpstreamAccountVerification, UpstreamRechargeOrder, UpstreamResourceCatalogResponse, UpstreamSupplier, UpstreamSupplierAuthMethodCollection, UpstreamSupplierAuthMethodListResponse, UpstreamSupplierEndpointCollection, UpstreamSupplierEndpointListResponse, UpstreamSupplierListResponse, UpstreamSupplierRechargeOverview, UpstreamSupplierResourceCollection, UpstreamSupplierResourceListResponse, VerifyUpstreamAccountRequest } from '../types';
+import type { AiCollection, AiCollectionCategory, AiCollectionCategoryCreateRequest, AiCollectionCategoryPage, AiCollectionCategoryUpdateRequest, AiCollectionCreateRequest, AiCollectionItemsReplaceRequest, AiCollectionPage, AiCollectionReleasePage, AiCollectionStatusUpdateRequest, AiCollectionUpdateRequest, CreateUpstreamAccountCredentialRequest, CreateUpstreamAccountGroupRequest, CreateUpstreamAccountGroupTagRequest, CreateUpstreamAccountRequest, CreateUpstreamSupplierRechargeOrderRequest, CreateUpstreamSupplierRequest, ExplainUpstreamAccountGroupRouteRequest, ReactivateUpstreamAccountCredentialRequest, ReplaceUpstreamAccountGroupMembersRequest, ReplaceUpstreamAccountGroupResourcePricesRequest, ReplaceUpstreamAccountGroupResourcesRequest, ReplaceUpstreamAccountResourcesRequest, ReplaceUpstreamSupplierAuthMethodsRequest, ReplaceUpstreamSupplierEndpointsRequest, ReplaceUpstreamSupplierResourcesRequest, UpdateUpstreamAccountGroupRequest, UpdateUpstreamAccountGroupTagRequest, UpdateUpstreamAccountRequest, UpdateUpstreamSupplierRequest, UpstreamAccount, UpstreamAccountCredential, UpstreamAccountCredentialListResponse, UpstreamAccountGroup, UpstreamAccountGroupInitializationPreviewRequest, UpstreamAccountGroupInitializationPreviewResponse, UpstreamAccountGroupListResponse, UpstreamAccountGroupMemberCollection, UpstreamAccountGroupMemberListResponse, UpstreamAccountGroupResourceCollection, UpstreamAccountGroupResourceListResponse, UpstreamAccountGroupResourcePriceCollection, UpstreamAccountGroupResourcePriceListResponse, UpstreamAccountGroupRouteExplanation, UpstreamAccountGroupTagListResponse, UpstreamAccountGroupTagsCreateResult, UpstreamAccountGroupTagsUpdateResult, UpstreamAccountListResponse, UpstreamAccountResourceCollection, UpstreamAccountResourceListResponse, UpstreamAccountVerification, UpstreamRechargeOrder, UpstreamResourceCatalogResponse, UpstreamSupplier, UpstreamSupplierAuthMethodCollection, UpstreamSupplierAuthMethodListResponse, UpstreamSupplierEndpointCollection, UpstreamSupplierEndpointListResponse, UpstreamSupplierListResponse, UpstreamSupplierRechargeOverview, UpstreamSupplierResourceCollection, UpstreamSupplierResourceListResponse, VerifyUpstreamAccountRequest } from '../types';
 
 
 export interface AiUpstreamSuppliersResourcesUpdateParams {
@@ -262,20 +262,6 @@ export class AiUpstreamAccountsResourcesApi {
   }
 }
 
-export class AiUpstreamAccountsCredentialsSecretsApi {
-  private client: HttpClient;
-
-  constructor(client: HttpClient) {
-    this.client = client;
-  }
-
-
-/** Reveal upstream account credential secret */
-  async retrieve(accountId: string, credentialId: string, requestOptions?: ApiRequestOptions): Promise<UpstreamAccountCredentialSecret> {
-    return this.client.request<UpstreamAccountCredentialSecret>(backendApiPath(`/ai/upstream_accounts/${serializePathParameter(accountId, { name: 'accountId', style: 'simple', explode: false })}/credentials/${serializePathParameter(credentialId, { name: 'credentialId', style: 'simple', explode: false })}/secret`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'item' });
-  }
-}
-
 export interface AiUpstreamAccountsCredentialsListParams {
   page?: number;
   pageSize?: number;
@@ -286,13 +272,15 @@ export interface AiUpstreamAccountsCredentialsCreateParams {
   idempotencyKey: string;
 }
 
+export interface AiUpstreamAccountsCredentialsReactivateParams {
+  idempotencyKey: string;
+}
+
 export class AiUpstreamAccountsCredentialsApi {
   private client: HttpClient;
-  public readonly secrets: AiUpstreamAccountsCredentialsSecretsApi;
 
   constructor(client: HttpClient) {
     this.client = client;
-    this.secrets = new AiUpstreamAccountsCredentialsSecretsApi(client);
   }
 
 
@@ -320,6 +308,17 @@ export class AiUpstreamAccountsCredentialsApi {
 /** Delete upstream account credential */
   async delete(accountId: string, credentialId: string, requestOptions?: ApiRequestOptions): Promise<void> {
     return this.client.request<void>(backendApiPath(`/ai/upstream_accounts/${serializePathParameter(accountId, { name: 'accountId', style: 'simple', explode: false })}/credentials/${serializePathParameter(credentialId, { name: 'credentialId', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'DELETE' as any });
+  }
+
+/** Reactivate upstream account credential */
+  async reactivate(accountId: string, credentialId: string, body: ReactivateUpstreamAccountCredentialRequest, params: AiUpstreamAccountsCredentialsReactivateParams, requestOptions?: ApiRequestOptions): Promise<UpstreamAccountCredential> {
+    const requestHeaders = buildRequestHeaders(
+      {
+        'Idempotency-Key': { value: params.idempotencyKey, style: 'simple', explode: false },
+      },
+      {}
+    );
+    return this.client.request<UpstreamAccountCredential>(backendApiPath(`/ai/upstream_accounts/${serializePathParameter(accountId, { name: 'accountId', style: 'simple', explode: false })}/credentials/${serializePathParameter(credentialId, { name: 'credentialId', style: 'simple', explode: false })}/reactivate`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}), sdkworkUnwrapKind: 'item' });
   }
 }
 
@@ -589,6 +588,10 @@ export interface AiUpstreamAccountGroupTagsListParams {
   includeDisabled?: boolean;
 }
 
+export interface AiUpstreamAccountGroupTagsCreateParams {
+  idempotencyKey: string;
+}
+
 export interface AiUpstreamAccountGroupTagsDeleteParams {
   ifMatch: string;
 }
@@ -614,8 +617,14 @@ export class AiUpstreamAccountGroupTagsApi {
   }
 
 /** Create upstream account group tag */
-  async create(body: CreateUpstreamAccountGroupTagRequest, requestOptions?: ApiRequestOptions): Promise<{ colorToken: 'emerald' | 'orange' | 'indigo' | 'red' | 'sky' | 'amber' | 'teal' | 'blue' | 'slate' | 'purple'; id: string; labelI18n: string; sortOrder: number; status: number; system: boolean; tagCode: string; updatedAt: string; uuid: string; version: string; }> {
-    return this.client.request<{ colorToken: 'emerald' | 'orange' | 'indigo' | 'red' | 'sky' | 'amber' | 'teal' | 'blue' | 'slate' | 'purple'; id: string; labelI18n: string; sortOrder: number; status: number; system: boolean; tagCode: string; updatedAt: string; uuid: string; version: string; }>(backendApiPath(`/ai/upstream_account_group_tags`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', sdkworkUnwrapKind: 'item' });
+  async create(body: CreateUpstreamAccountGroupTagRequest, params: AiUpstreamAccountGroupTagsCreateParams, requestOptions?: ApiRequestOptions): Promise<UpstreamAccountGroupTagsCreateResult> {
+    const requestHeaders = buildRequestHeaders(
+      {
+        'Idempotency-Key': { value: params.idempotencyKey, style: 'simple', explode: false },
+      },
+      {}
+    );
+    return this.client.request<UpstreamAccountGroupTagsCreateResult>(backendApiPath(`/ai/upstream_account_group_tags`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}), sdkworkUnwrapKind: 'data' });
   }
 
 /** Delete upstream account group tag */
@@ -630,14 +639,14 @@ export class AiUpstreamAccountGroupTagsApi {
   }
 
 /** Update upstream account group tag */
-  async update(accountGroupTagId: string, body: UpdateUpstreamAccountGroupTagRequest, params: AiUpstreamAccountGroupTagsUpdateParams, requestOptions?: ApiRequestOptions): Promise<{ colorToken: 'emerald' | 'orange' | 'indigo' | 'red' | 'sky' | 'amber' | 'teal' | 'blue' | 'slate' | 'purple'; id: string; labelI18n: string; sortOrder: number; status: number; system: boolean; tagCode: string; updatedAt: string; uuid: string; version: string; }> {
+  async update(accountGroupTagId: string, body: UpdateUpstreamAccountGroupTagRequest, params: AiUpstreamAccountGroupTagsUpdateParams, requestOptions?: ApiRequestOptions): Promise<UpstreamAccountGroupTagsUpdateResult> {
     const requestHeaders = buildRequestHeaders(
       {
         'If-Match': { value: params.ifMatch, style: 'simple', explode: false },
       },
       {}
     );
-    return this.client.request<{ colorToken: 'emerald' | 'orange' | 'indigo' | 'red' | 'sky' | 'amber' | 'teal' | 'blue' | 'slate' | 'purple'; id: string; labelI18n: string; sortOrder: number; status: number; system: boolean; tagCode: string; updatedAt: string; uuid: string; version: string; }>(backendApiPath(`/ai/upstream_account_group_tags/${serializePathParameter(accountGroupTagId, { name: 'accountGroupTagId', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'PATCH' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}), sdkworkUnwrapKind: 'item' });
+    return this.client.request<UpstreamAccountGroupTagsUpdateResult>(backendApiPath(`/ai/upstream_account_group_tags/${serializePathParameter(accountGroupTagId, { name: 'accountGroupTagId', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'PATCH' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}), sdkworkUnwrapKind: 'data' });
   }
 }
 

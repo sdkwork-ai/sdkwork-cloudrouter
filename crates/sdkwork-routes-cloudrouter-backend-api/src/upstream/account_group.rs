@@ -474,9 +474,13 @@ fn model_matches_group_type(
 ///
 /// Read-only by construction: it reports what the catalog publishes for the
 /// chosen vendors so the console can prefill the form, and never persists
-/// anything. The console keeps the operator's edits (models they removed stay
-/// removed) by passing them back in `existingModels`, which is merged in rather
-/// than overwritten.
+/// anything. The console keeps the operator's edits by passing them back in
+/// `existingModels`: an entry the operator already supplied for a vendor is
+/// returned **verbatim** — models they removed stay removed, and a
+/// whole-vendor entry (`models: []`) is never expanded into an explicit
+/// list. Catalog models are only initialized for vendors with no existing
+/// entry. (Merging the catalog *into* a seeded entry would resurrect
+/// removed models, which is exactly the bug this rule prevents.)
 ///
 /// The `groupType` narrows the candidate models to the modality the group
 /// declares (`llm` lists only text models, `mixed` lists everything), so the
@@ -524,66 +528,71 @@ async fn preview_initialization(
 
     let catalog_subject = super::resource_catalog::resource_subject(scoped);
     for vendor in &vendors {
-        let page = match store
-            .list_ai_resources(sdkwork_models_contract_service::ListAdminAiResourcesQuery {
-                subject: catalog_subject.clone(),
-                q: None,
-                resource_type: Some("model".to_owned()),
-                status: Some("active".to_owned()),
-                access_channel_kind: None,
-                vendor_code: Some(vendor.clone()),
-                agent_provider_id: None,
-                require_valid_access_channel_metadata: false,
-                limit: Some(super::resource_catalog::CATALOG_LIMIT),
-                offset: None,
-            })
-            .await
-        {
-            Ok(page) => page,
-            Err(error) => return domain_error(error),
-        };
-        let mut catalog_models = page
-            .items
-            .into_iter()
-            .filter(|item| {
-                item.vendor_code
-                    .as_deref()
-                    .is_some_and(|code| code.eq_ignore_ascii_case(vendor))
-            })
-            .filter(|item| {
-                model_matches_group_type(
-                    item.modality_code.as_deref(),
-                    &item.capabilities,
-                    &group_type,
-                )
-            })
-            .filter_map(|item| {
-                item.model
-                    .map(|model| model.trim().to_owned())
-                    .filter(|model| !model.is_empty())
-                    .or_else(|| {
-                        item.catalog_key
-                            .map(|key| key.trim().to_owned())
-                            .filter(|key| !key.is_empty())
+        // 运营已在本请求里给过该 vendor 的条目：原样保留，不再从目录回填。
+        // 回填会把运营删掉的模型加回来，也会把 `models: []`（整厂商）展开
+        // 成显式全量列表，两种结果都背离运营的配置意图。
+        if merged.iter().any(|(code, _)| code == vendor) {
+            continue;
+        }
+        // 分页拉全：单页只是传输上限，不是目录全量——厂商模型超过一页时
+        // 静默截断会让候选列表缺模型且无人察觉。模态过滤在拉全之后做。
+        let mut catalog_models: Vec<String> = Vec::new();
+        let mut offset: i64 = 0;
+        loop {
+            let page = match store
+                .list_ai_resources(sdkwork_models_contract_service::ListAdminAiResourcesQuery {
+                    subject: catalog_subject,
+                    q: None,
+                    resource_type: Some("model".to_owned()),
+                    status: Some("active".to_owned()),
+                    access_channel_kind: None,
+                    vendor_code: Some(vendor.clone()),
+                    agent_provider_id: None,
+                    require_valid_access_channel_metadata: false,
+                    limit: Some(super::resource_catalog::CATALOG_LIMIT),
+                    offset: Some(offset),
+                })
+                .await
+            {
+                Ok(page) => page,
+                Err(error) => return domain_error(error),
+            };
+            let fetched = page.items.len() as i64;
+            let total = page.total_count;
+            catalog_models.extend(
+                page.items
+                    .into_iter()
+                    .filter(|item| {
+                        item.vendor_code
+                            .as_deref()
+                            .is_some_and(|code| code.eq_ignore_ascii_case(vendor))
                     })
-            })
-            .collect::<Vec<_>>();
+                    .filter(|item| {
+                        model_matches_group_type(
+                            item.modality_code.as_deref(),
+                            &item.capabilities,
+                            &group_type,
+                        )
+                    })
+                    .filter_map(|item| {
+                        item.model
+                            .map(|model| model.trim().to_owned())
+                            .filter(|model| !model.is_empty())
+                            .or_else(|| {
+                                item.catalog_key
+                                    .map(|key| key.trim().to_owned())
+                                    .filter(|key| !key.is_empty())
+                            })
+                    }),
+            );
+            offset += fetched;
+            if fetched == 0 || offset >= total {
+                break;
+            }
+        }
         catalog_models.sort();
         catalog_models.dedup();
-
-        match merged.iter_mut().find(|(code, _)| code == vendor) {
-            Some((_, models)) => {
-                for model in catalog_models {
-                    if !models
-                        .iter()
-                        .any(|existing| existing.eq_ignore_ascii_case(&model))
-                    {
-                        models.push(model);
-                    }
-                }
-            }
-            None => merged.push((vendor.clone(), catalog_models)),
-        }
+        merged.push((vendor.clone(), catalog_models));
     }
 
     let models = merged
@@ -1254,13 +1263,13 @@ fn price_inputs(request: PriceReplaceRequest) -> RequestResult<Vec<AdminGroupRes
 
 /// 自动生成唯一分组代码：group-<16位随机hex>。
 /// 数据库唯一索引（tenant+org+group_code）兜底保证唯一性。
-
 /// Seeds the preview's model lists from the entries the operator already has.
 ///
 /// Two rules, both deliberately narrow:
 ///
-/// * models the operator removed stay removed — the catalog only adds what they
-///   have not seen yet, so re-opening the form never resurrects a deleted model;
+/// * a seeded entry is authoritative for its vendor: the preview returns it
+///   verbatim (removed models stay removed, `models: []` stays whole-vendor)
+///   and the catalog is not consulted for that vendor at all;
 /// * entries for a vendor no longer selected are dropped. Keeping them would
 ///   make deselecting a vendor do nothing, and the preview would describe a set
 ///   wider than the one the operator just chose.
@@ -1470,13 +1479,13 @@ fn valid_clock(value: &str) -> bool {
     value.len() == 8
         && bytes[2] == b':'
         && bytes[5] == b':'
-        && value[0..2].parse::<u32>().map_or(false, |hour| hour < 24)
+        && value[0..2].parse::<u32>().is_ok_and( |hour| hour < 24)
         && value[3..5]
             .parse::<u32>()
-            .map_or(false, |minute| minute < 60)
+            .is_ok_and( |minute| minute < 60)
         && value[6..8]
             .parse::<u32>()
-            .map_or(false, |second| second < 60)
+            .is_ok_and( |second| second < 60)
 }
 
 fn valid_date(value: &str) -> bool {
@@ -1487,10 +1496,10 @@ fn valid_date(value: &str) -> bool {
         && value[0..4].parse::<u32>().is_ok()
         && value[5..7]
             .parse::<u32>()
-            .map_or(false, |month| (1..=12).contains(&month))
+            .is_ok_and( |month| (1..=12).contains(&month))
         && value[8..10]
             .parse::<u32>()
-            .map_or(false, |day| (1..=31).contains(&day))
+            .is_ok_and( |day| (1..=31).contains(&day))
 }
 
 fn generate_group_code() -> RequestResult<String> {
@@ -1504,12 +1513,42 @@ fn generate_group_code() -> RequestResult<String> {
     Ok(format!("group-{:016x}", u64::from_be_bytes(bytes)))
 }
 
+/// 白名单是分组唯一的「允许清单」：请求显式携带 `modelWhitelist` 时，
+/// `supportedVendors` / `supportedModels` 由它在服务端派生（与控制台
+/// `groupInput` 的派生同口径，但此处强制执行，而不是依赖每个客户端自觉）。
+/// 否则两个字段可以被写成不一致的两份声明，路由又同时执行白名单与支持
+/// 范围，结果是运营看不懂的双重限制。未携带白名单时保持请求给出的
+/// `supported_*` 原样（旧客户端只写支持范围的路径不变）。
+fn supported_from_whitelist(
+    entries: &[sdkwork_cloudrouter_router_service::ports::AdminUpstreamModelListEntry],
+) -> RequestResult<Vec<String>> {
+    supported_vendors(Some(
+        entries
+            .iter()
+            .map(|entry| entry.vendor_code.clone())
+            .collect(),
+    ))
+}
+
 fn create_command(
     subject: sdkwork_cloudrouter_router_service::ports::AdminUpstreamSubject,
     uuid: String,
     request: AccountGroupCreateRequest,
     allowed_tags: &[String],
 ) -> RequestResult<SaveAdminUpstreamAccountGroupCommand> {
+    let whitelist_present = request.model_whitelist.is_some();
+    let model_whitelist = model_list("accountGroup", request.model_whitelist)?;
+    let (supported_vendors, supported_models) = if whitelist_present {
+        (
+            supported_from_whitelist(&model_whitelist)?,
+            model_whitelist.clone(),
+        )
+    } else {
+        (
+            supported_vendors(request.supported_vendors)?,
+            model_list("accountGroup", request.supported_models)?,
+        )
+    };
     Ok(SaveAdminUpstreamAccountGroupCommand {
         subject,
         account_group_id: None,
@@ -1544,12 +1583,12 @@ fn create_command(
             "saleMultiplier",
         )?,
         environment: request.environment,
-        supported_vendors: supported_vendors(request.supported_vendors)?,
-        supported_models: model_list("accountGroup", request.supported_models)?,
+        supported_vendors,
+        supported_models,
         modalities: modalities(request.modalities)?,
         tags: normalize_tags(request.tags, allowed_tags)?,
         model_blacklist: model_list("accountGroup", request.model_blacklist)?,
-        model_whitelist: model_list("accountGroup", request.model_whitelist)?,
+        model_whitelist,
         billing_policy: normalize_billing_policy(request.billing_policy)?,
         billing_schedule: parse_schedule_columns(
             "billingSchedule",
@@ -1569,6 +1608,30 @@ fn update_command(
     request: AccountGroupUpdateRequest,
     allowed_tags: &[String],
 ) -> RequestResult<SaveAdminUpstreamAccountGroupCommand> {
+    // 白名单显式出现在请求里 → 支持范围由它派生（见 `supported_from_whitelist`）；
+    // 未出现 → 保持既有「支持范围独立字段」语义，缺省保留、显式给出才覆盖。
+    let whitelist_present = request.model_whitelist.is_some();
+    let model_whitelist = match model_list("accountGroup", request.model_whitelist)? {
+        entries if whitelist_present => entries,
+        _ => existing.model_whitelist.clone(),
+    };
+    let (supported_vendors, supported_models) = if whitelist_present {
+        (
+            supported_from_whitelist(&model_whitelist)?,
+            model_whitelist.clone(),
+        )
+    } else {
+        (
+            match request.supported_vendors {
+                Some(values) => supported_vendors(Some(values))?,
+                None => existing.supported_vendors.clone(),
+            },
+            match request.supported_models {
+                Some(values) => model_list("accountGroup", Some(values))?,
+                None => existing.supported_models.clone(),
+            },
+        )
+    };
     Ok(SaveAdminUpstreamAccountGroupCommand {
         subject,
         account_group_id: Some(existing.id),
@@ -1606,14 +1669,8 @@ fn update_command(
             .transpose()?
             .unwrap_or(existing.sale_multiplier),
         environment: request.environment.or(existing.environment),
-        supported_vendors: match request.supported_vendors {
-            Some(values) => supported_vendors(Some(values))?,
-            None => existing.supported_vendors,
-        },
-        supported_models: match request.supported_models {
-            Some(values) => model_list("accountGroup", Some(values))?,
-            None => existing.supported_models,
-        },
+        supported_vendors,
+        supported_models,
         modalities: match request.modalities {
             Some(values) => modalities(Some(values))?,
             None => existing.modalities,
@@ -1626,10 +1683,7 @@ fn update_command(
             Some(values) => model_list("accountGroup", Some(values))?,
             None => existing.model_blacklist,
         },
-        model_whitelist: match request.model_whitelist {
-            Some(values) => model_list("accountGroup", Some(values))?,
-            None => existing.model_whitelist,
-        },
+        model_whitelist,
         billing_policy: match request.billing_policy {
             Some(value) => normalize_billing_policy(Some(value))?,
             None => existing.billing_policy,
@@ -2000,6 +2054,181 @@ impl From<AdminUpstreamAccountGroupItem> for AccountGroupResponse {
 }
 
 #[cfg(test)]
+mod support_derivation_tests {
+    use super::*;
+    use sdkwork_cloudrouter_router_service::ports::{
+        AdminUpstreamModelListEntry, AdminUpstreamSubject, GroupBillingScheduleColumns,
+    };
+
+    fn subject() -> AdminUpstreamSubject {
+        AdminUpstreamSubject {
+            tenant_id: 1,
+            organization_id: 0,
+            operator_id: 1,
+            operator_type: 1,
+        }
+    }
+
+    fn entry(vendor: &str, models: &[&str]) -> ModelListEntryInput {
+        ModelListEntryInput {
+            vendor_code: vendor.to_owned(),
+            models: models.iter().map(|model| (*model).to_owned()).collect(),
+        }
+    }
+
+    fn stored(vendor: &str, models: &[&str]) -> AdminUpstreamModelListEntry {
+        AdminUpstreamModelListEntry {
+            vendor_code: vendor.to_owned(),
+            models: models.iter().map(|model| (*model).to_owned()).collect(),
+        }
+    }
+
+    fn create_request() -> AccountGroupCreateRequest {
+        AccountGroupCreateRequest {
+            group_code: None,
+            group_name: "pool".to_owned(),
+            description: None,
+            group_type: None,
+            routing_strategy: None,
+            fallback_mode: None,
+            priority: None,
+            supported_vendors: None,
+            sale_multiplier: None,
+            environment: None,
+            supported_models: None,
+            modalities: None,
+            tags: None,
+            model_blacklist: None,
+            model_whitelist: None,
+            status: None,
+            billing_policy: None,
+            billing_schedule: None,
+        }
+    }
+
+    fn existing_item() -> AdminUpstreamAccountGroupItem {
+        AdminUpstreamAccountGroupItem {
+            id: 7,
+            uuid: "group-uuid".to_owned(),
+            group_code: "pool".to_owned(),
+            group_name: "pool".to_owned(),
+            group_name_i18n: None,
+            description: None,
+            group_type: "llm".to_owned(),
+            routing_strategy: "least_cost".to_owned(),
+            fallback_mode: "sequential".to_owned(),
+            priority: 100,
+            sale_multiplier: "1".to_owned(),
+            environment: None,
+            supported_vendors: vec!["anthropic".to_owned()],
+            supported_models: vec![stored("anthropic", &["claude-3"])],
+            modalities: Vec::new(),
+            tags: Vec::new(),
+            model_blacklist: Vec::new(),
+            model_whitelist: vec![stored("anthropic", &["claude-3"])],
+            billing_policy: None,
+            billing_schedule: GroupBillingScheduleColumns::default(),
+            member_count: 0,
+            is_default: false,
+            status: 1,
+            version: 1,
+            updated_at: "2026-01-01T00:00:00Z".to_owned(),
+        }
+    }
+
+    #[test]
+    fn create_with_whitelist_derives_the_support_scope_from_it() {
+        // 白名单是唯一允许清单：同请求里互相矛盾的 `supported_*` 必须让位
+        // 于服务端派生结果，否则路由同时执行两份声明，运营看不懂。
+        let mut request = create_request();
+        request.model_whitelist = Some(vec![entry("OpenAI", &["gpt-4o"])]);
+        request.supported_vendors = Some(vec!["anthropic".to_owned()]);
+        request.supported_models = Some(vec![entry("anthropic", &["claude-3"])]);
+
+        let command = create_command(subject(), "uuid-1".to_owned(), request, &[])
+            .expect("create command");
+        assert_eq!(vec!["openai"], command.supported_vendors);
+        assert_eq!(vec![stored("OpenAI", &["gpt-4o"])], command.supported_models);
+        assert_eq!(command.model_whitelist, command.supported_models);
+    }
+
+    #[test]
+    fn create_without_whitelist_keeps_the_explicit_support_scope() {
+        let mut request = create_request();
+        request.supported_vendors = Some(vec!["Anthropic".to_owned()]);
+        request.supported_models = Some(vec![entry("anthropic", &["claude-3"])]);
+
+        let command = create_command(subject(), "uuid-2".to_owned(), request, &[])
+            .expect("create command");
+        assert_eq!(vec!["anthropic"], command.supported_vendors);
+        assert_eq!(vec![stored("anthropic", &["claude-3"])], command.supported_models);
+        assert!(command.model_whitelist.is_empty());
+    }
+
+    #[test]
+    fn update_with_whitelist_rederives_the_support_scope() {
+        let request = AccountGroupUpdateRequest {
+            group_name: None,
+            description: None,
+            group_type: None,
+            routing_strategy: None,
+            fallback_mode: None,
+            priority: None,
+            supported_vendors: Some(vec!["anthropic".to_owned()]),
+            sale_multiplier: None,
+            environment: None,
+            supported_models: Some(vec![entry("anthropic", &["claude-3"])]),
+            modalities: None,
+            tags: None,
+            model_blacklist: None,
+            model_whitelist: Some(vec![entry("openai", &["gpt-4o", "o3"])]),
+            is_default: None,
+            status: None,
+            billing_policy: None,
+            billing_schedule: None,
+        };
+
+        let command = update_command(subject(), existing_item(), 1, request, &[])
+            .expect("update command");
+        assert_eq!(vec!["openai"], command.supported_vendors);
+        assert_eq!(
+            vec![stored("openai", &["gpt-4o", "o3"])],
+            command.supported_models
+        );
+    }
+
+    #[test]
+    fn update_without_whitelist_keeps_the_stored_support_scope() {
+        let request = AccountGroupUpdateRequest {
+            group_name: Some("renamed".to_owned()),
+            description: None,
+            group_type: None,
+            routing_strategy: None,
+            fallback_mode: None,
+            priority: None,
+            supported_vendors: None,
+            sale_multiplier: None,
+            environment: None,
+            supported_models: None,
+            modalities: None,
+            tags: None,
+            model_blacklist: None,
+            model_whitelist: None,
+            is_default: None,
+            status: None,
+            billing_policy: None,
+            billing_schedule: None,
+        };
+
+        let command = update_command(subject(), existing_item(), 1, request, &[])
+            .expect("update command");
+        assert_eq!(vec!["anthropic"], command.supported_vendors);
+        assert_eq!(vec![stored("anthropic", &["claude-3"])], command.supported_models);
+        assert_eq!("renamed", command.group_name);
+    }
+}
+
+#[cfg(test)]
 mod billing_policy_tests {
     use super::normalize_billing_policy;
     use serde_json::json;
@@ -2117,7 +2346,9 @@ mod tag_normalization_tests {
         let allowed = codes(&[
             "t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8", "t9", "t10",
         ]);
-        assert!(MAX_GROUP_TAGS > 10, "limit must not be the old enum size");
+        // Behavioral form of "limit exceeds the old 10-tag enum size": all
+        // 11 dictionary tags are accepted on one group.
+        assert!(normalize_tags(Some(allowed.clone()), &allowed).is_ok());
         let too_many: Vec<String> = (0..=MAX_GROUP_TAGS)
             .map(|index| format!("t{index}"))
             .collect();

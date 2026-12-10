@@ -152,7 +152,8 @@ pub use model_group_catalog::{
     build_model_group_catalog, group_model_access_forbids, model_group_options,
     model_group_options_for_context, model_modalities, model_primary_modality,
     model_reachable_via_routes, model_supported_group_ids, narrow_candidates_to_declared_support,
-    resolve_catalog_model, route_is_callable, scope_serves_modality, ModelGroupRoutingIndex,
+    resolve_catalog_model, resolve_effective_catalog_model, route_is_callable, scope_serves_modality,
+    ModelGroupRoutingIndex,
 };
 pub use password_hash::{PasswordHasher, Pbkdf2Sha256PasswordHasher};
 pub use payment_adapter::{

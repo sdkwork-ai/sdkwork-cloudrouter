@@ -6,8 +6,7 @@ use axum::routing::get;
 use axum::{Json, Router};
 use sdkwork_cloudrouter_router_service::api::admin_sql_subject::RequiredAdminSqlScopedSubject;
 use sdkwork_cloudrouter_router_service::ports::{
-    AdminLlmProtocolConfig, AdminUpstreamAccountCredentialItem,
-    AdminUpstreamAccountCredentialSecretItem, AdminUpstreamAccountItem,
+    AdminLlmProtocolConfig, AdminUpstreamAccountCredentialItem, AdminUpstreamAccountItem,
     AdminUpstreamAccountVerificationItem, AdminUpstreamResourceInput,
     CreateAdminUpstreamAccountCredentialCommand, SaveAdminUpstreamAccountCommand,
     VerifyAdminUpstreamAccountCommand,
@@ -116,6 +115,16 @@ struct CredentialCreateRequest {
     expires_at: Option<String>,
 }
 
+/// Server-side reactivation of a deactivated credential: the new row is
+/// cloned from the source credential inside the store, so no secret material
+/// crosses this API in either direction.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct CredentialReactivateRequest {
+    credential_name: String,
+    priority: Option<i32>,
+}
+
 #[derive(Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct AccountVerifyRequest {
@@ -193,21 +202,6 @@ struct CredentialResponse {
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
-struct CredentialSecretResponse {
-    id: String,
-    account_id: String,
-    credential_name: String,
-    auth_method_code: String,
-    masked_label: Option<String>,
-    credential_version: String,
-    is_active: bool,
-    status: i32,
-    /// 解密后的明文密钥。仅此端点下发；列表端点恒不含该字段。
-    secret: String,
-}
-
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
 struct AccountVerificationResponse {
     id: String,
     account_id: String,
@@ -242,8 +236,8 @@ pub(super) fn routes() -> Router<UpstreamState> {
             axum::routing::delete(deactivate_credential),
         )
         .route(
-            "/backend/v3/api/ai/upstream_accounts/{accountId}/credentials/{credentialId}/secret",
-            get(reveal_credential_secret),
+            "/backend/v3/api/ai/upstream_accounts/{accountId}/credentials/{credentialId}/reactivate",
+            axum::routing::post(reactivate_credential),
         )
         .route(
             "/backend/v3/api/ai/upstream_accounts/{accountId}/resources",
@@ -472,14 +466,16 @@ async fn deactivate_credential(
     }
 }
 
-/// 读取单条凭据的明文密钥，供管理面编辑场景显式调用。
+/// 服务端重激活凭据：把源凭据的密钥克隆为新的启用行，源行保留作审计。
 ///
-/// 只有这个端点会把 `secret_ciphertext` 解密后下发；列表端点
-/// （`GET .../credentials`）恒只返回 `maskedLabel`。
-async fn reveal_credential_secret(
+/// 凭据严格 write-only——本端点不下发任何明文（旧的明文揭示端点已删除，
+/// 编辑面回填只用列表的掩码元数据，未修改的密钥不重发）。
+async fn reactivate_credential(
     State(state): State<UpstreamState>,
     RequiredAdminSqlScopedSubject(scoped): RequiredAdminSqlScopedSubject,
     Path((account_id, credential_id)): Path<(String, String)>,
+    headers: HeaderMap,
+    payload: Result<Json<CredentialReactivateRequest>, JsonRejection>,
 ) -> Response {
     let account_id = match parse_id(account_id, "accountId") {
         Ok(value) => value,
@@ -489,12 +485,38 @@ async fn reveal_credential_secret(
         Ok(value) => value,
         Err(response) => return response.into_response(),
     };
+    let scoped = subject(scoped);
+    let uuid = match idempotency_uuid(&headers, &scoped, account_id) {
+        Ok(value) => value,
+        Err(response) => return response.into_response(),
+    };
+    let payload = match decode_json(payload) {
+        Ok(value) => value,
+        Err(response) => return response.into_response(),
+    };
+    let credential_name =
+        match required_text(payload.credential_name, "credentialName", MAX_NAME_LENGTH) {
+            Ok(value) => value,
+            Err(response) => return response.into_response(),
+        };
+    let priority = match non_negative_i32(payload.priority.unwrap_or(100), "priority") {
+        Ok(value) => value,
+        Err(response) => return response.into_response(),
+    };
     match state
         .store
-        .reveal_account_credential_secret(subject(scoped), account_id, credential_id)
+        .reactivate_account_credential(
+            scoped,
+            account_id,
+            credential_id,
+            uuid,
+            credential_name,
+            priority,
+            requested_at(),
+        )
         .await
     {
-        Ok(item) => item_response(StatusCode::OK, CredentialSecretResponse::from(item)),
+        Ok(item) => item_response(StatusCode::CREATED, CredentialResponse::from(item)),
         Err(error) => domain_error(error),
     }
 }
@@ -1070,22 +1092,6 @@ impl From<AdminUpstreamAccountCredentialItem> for CredentialResponse {
     }
 }
 
-impl From<AdminUpstreamAccountCredentialSecretItem> for CredentialSecretResponse {
-    fn from(item: AdminUpstreamAccountCredentialSecretItem) -> Self {
-        Self {
-            id: item.id.to_string(),
-            account_id: item.account_id.to_string(),
-            credential_name: item.credential_name,
-            auth_method_code: item.auth_method_code,
-            masked_label: item.masked_label,
-            credential_version: item.credential_version.to_string(),
-            is_active: item.is_active,
-            status: item.status,
-            secret: item.secret,
-        }
-    }
-}
-
 impl From<AdminUpstreamAccountVerificationItem> for AccountVerificationResponse {
     fn from(item: AdminUpstreamAccountVerificationItem) -> Self {
         let account_id = item.account_id.to_string();
@@ -1191,33 +1197,6 @@ mod tests {
         assert!(!serialized.contains("rawSecret"));
         assert!(!serialized.contains("secretCiphertext"));
         assert!(!serialized.contains("\"secret\""));
-    }
-
-    /// 明文读取端点返回解密后的密钥，并保留掩码作为对照元数据。
-    #[test]
-    fn credential_secret_response_returns_decrypted_secret() {
-        let response = CredentialSecretResponse::from(AdminUpstreamAccountCredentialSecretItem {
-            id: 13,
-            account_id: 11,
-            credential_name: "primary".to_owned(),
-            auth_method_code: "api-key".to_owned(),
-            masked_label: Some("sk-****1234".to_owned()),
-            credential_version: 1,
-            is_active: true,
-            status: 1,
-            secret: "sk-live-1234abcd".to_owned(),
-        });
-        let payload = serde_json::to_value(response).unwrap();
-        let serialized = payload.to_string();
-
-        assert_eq!("13", payload["id"]);
-        assert_eq!("11", payload["accountId"]);
-        assert_eq!("sk-live-1234abcd", payload["secret"]);
-        assert_eq!("sk-****1234", payload["maskedLabel"]);
-        // 密文与密钥标识绝不离开服务端。
-        assert!(!serialized.contains("secretCiphertext"));
-        assert!(!serialized.contains("secretKeyId"));
-        assert!(!serialized.contains("rawSecret"));
     }
 
     #[test]

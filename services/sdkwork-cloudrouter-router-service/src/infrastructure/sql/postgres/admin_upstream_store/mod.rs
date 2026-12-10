@@ -21,7 +21,7 @@ use sqlx::PgPool;
 use crate::application::UpstreamCredentialSecretCodec;
 use crate::ports::{
     AdminGroupResourcePriceInput, AdminGroupResourcePriceItem, AdminUpstreamAccountCredentialItem,
-    AdminUpstreamAccountCredentialSecretItem, AdminUpstreamAccountGroupItem,
+    AdminUpstreamAccountGroupItem,
     AdminUpstreamAccountGroupMemberInput, AdminUpstreamAccountGroupMemberItem,
     AdminUpstreamAccountGroupTagItem, AdminUpstreamAccountItem, AdminUpstreamFuture,
     AdminUpstreamListQuery, AdminUpstreamPage,
@@ -241,19 +241,27 @@ impl AdminUpstreamStore for PostgresAdminUpstreamStore {
         Box::pin(async move { account::list_credentials(&self.pool, query, account_id).await })
     }
 
-    fn reveal_account_credential_secret<'a>(
+    fn reactivate_account_credential<'a>(
         &'a self,
         subject: AdminUpstreamSubject,
         account_id: i64,
-        credential_id: i64,
-    ) -> AdminUpstreamFuture<'a, AdminUpstreamAccountCredentialSecretItem> {
+        source_credential_id: i64,
+        uuid: String,
+        credential_name: String,
+        priority: i32,
+        requested_at: String,
+    ) -> AdminUpstreamFuture<'a, AdminUpstreamAccountCredentialItem> {
         Box::pin(async move {
-            account::reveal_credential_secret(
+            account::reactivate_credential(
                 &self.pool,
                 self.secret_codec.as_ref(),
                 subject,
                 account_id,
-                credential_id,
+                source_credential_id,
+                uuid,
+                credential_name,
+                priority,
+                requested_at,
             )
             .await
         })

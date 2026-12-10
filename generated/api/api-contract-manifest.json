@@ -5147,6 +5147,11 @@
               ],
               "type": "string"
             },
+            "coverRef": {
+              "maxLength": 512,
+              "nullable": true,
+              "type": "string"
+            },
             "description": {
               "maxLength": 8000,
               "nullable": true,
@@ -5173,6 +5178,16 @@
               "maxLength": 255,
               "minLength": 1,
               "type": "string"
+            },
+            "screenshotRefs": {
+              "description": "Ordered catalog screenshot references (App Store style).",
+              "items": {
+                "maxLength": 512,
+                "type": "string"
+              },
+              "maxItems": 8,
+              "nullable": true,
+              "type": "array"
             },
             "sortOrder": {
               "format": "int32",
@@ -6110,6 +6125,11 @@
                     ],
                     "type": "string"
                   },
+                  "coverRef": {
+                    "description": "Catalog cover image reference resolved through SDKWork media.",
+                    "maxLength": 512,
+                    "type": "string"
+                  },
                   "createdAt": {
                     "type": "string"
                   },
@@ -6257,6 +6277,15 @@
                     "nullable": true,
                     "type": "string"
                   },
+                  "screenshotRefs": {
+                    "description": "Ordered catalog screenshot references (App Store style).",
+                    "items": {
+                      "maxLength": 512,
+                      "type": "string"
+                    },
+                    "maxItems": 8,
+                    "type": "array"
+                  },
                   "sortOrder": {
                     "format": "int32",
                     "minimum": 0,
@@ -6307,6 +6336,8 @@
                   "summary",
                   "description",
                   "iconRef",
+                  "coverRef",
+                  "screenshotRefs",
                   "collectionKind",
                   "categoryId",
                   "categoryName",
@@ -6515,6 +6546,11 @@
               "x-sdkwork-int64-string": true,
               "x-sdkwork-rust-type": "i64"
             },
+            "coverRef": {
+              "maxLength": 512,
+              "nullable": true,
+              "type": "string"
+            },
             "description": {
               "maxLength": 8000,
               "nullable": true,
@@ -6533,6 +6569,16 @@
               "maxLength": 255,
               "nullable": true,
               "type": "string"
+            },
+            "screenshotRefs": {
+              "description": "Full replacement list of ordered catalog screenshot references.",
+              "items": {
+                "maxLength": 512,
+                "type": "string"
+              },
+              "maxItems": 8,
+              "nullable": true,
+              "type": "array"
             },
             "sortOrder": {
               "format": "int32",
@@ -18458,6 +18504,35 @@
           "additionalProperties": false,
           "description": "AdminAuthSettingsResponse contract.",
           "properties": {
+            "accountScopePolicy": {
+              "additionalProperties": false,
+              "description": "accountScopePolicy field on AdminAuthSettingsResponse.",
+              "properties": {
+                "enterpriseLoginEnabled": {
+                  "description": "enterpriseLoginEnabled field on AdminAuthAccountScopePolicy.",
+                  "type": "boolean"
+                },
+                "enterpriseRegistrationEnabled": {
+                  "description": "enterpriseRegistrationEnabled field on AdminAuthAccountScopePolicy.",
+                  "type": "boolean"
+                },
+                "personalLoginEnabled": {
+                  "description": "personalLoginEnabled field on AdminAuthAccountScopePolicy.",
+                  "type": "boolean"
+                },
+                "personalRegistrationEnabled": {
+                  "description": "personalRegistrationEnabled field on AdminAuthAccountScopePolicy.",
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "personalLoginEnabled",
+                "enterpriseLoginEnabled",
+                "personalRegistrationEnabled",
+                "enterpriseRegistrationEnabled"
+              ],
+              "type": "object"
+            },
             "inviteCodePolicy": {
               "allOf": [
                 {
@@ -18570,6 +18645,7 @@
             }
           },
           "required": [
+            "accountScopePolicy",
             "leftRailMode",
             "loginMethods",
             "oauthLoginEnabled",
@@ -18625,6 +18701,29 @@
           "additionalProperties": false,
           "description": "AdminAuthSettingsUpdateRequest contract.",
           "properties": {
+            "accountScopePolicy": {
+              "additionalProperties": false,
+              "description": "accountScopePolicy field on AdminAuthSettingsUpdateRequest.",
+              "properties": {
+                "enterpriseLoginEnabled": {
+                  "description": "enterpriseLoginEnabled field on AdminAuthAccountScopePolicyUpdateRequest.",
+                  "type": "boolean"
+                },
+                "enterpriseRegistrationEnabled": {
+                  "description": "enterpriseRegistrationEnabled field on AdminAuthAccountScopePolicyUpdateRequest.",
+                  "type": "boolean"
+                },
+                "personalLoginEnabled": {
+                  "description": "personalLoginEnabled field on AdminAuthAccountScopePolicyUpdateRequest.",
+                  "type": "boolean"
+                },
+                "personalRegistrationEnabled": {
+                  "description": "personalRegistrationEnabled field on AdminAuthAccountScopePolicyUpdateRequest.",
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
+            },
             "inviteCodePolicy": {
               "allOf": [
                 {
@@ -18738,6 +18837,35 @@
           "additionalProperties": false,
           "description": "AdminAuthSettingsResponse contract.",
           "properties": {
+            "accountScopePolicy": {
+              "additionalProperties": false,
+              "description": "accountScopePolicy field on AdminAuthSettingsResponse.",
+              "properties": {
+                "enterpriseLoginEnabled": {
+                  "description": "enterpriseLoginEnabled field on AdminAuthAccountScopePolicy.",
+                  "type": "boolean"
+                },
+                "enterpriseRegistrationEnabled": {
+                  "description": "enterpriseRegistrationEnabled field on AdminAuthAccountScopePolicy.",
+                  "type": "boolean"
+                },
+                "personalLoginEnabled": {
+                  "description": "personalLoginEnabled field on AdminAuthAccountScopePolicy.",
+                  "type": "boolean"
+                },
+                "personalRegistrationEnabled": {
+                  "description": "personalRegistrationEnabled field on AdminAuthAccountScopePolicy.",
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "personalLoginEnabled",
+                "enterpriseLoginEnabled",
+                "personalRegistrationEnabled",
+                "enterpriseRegistrationEnabled"
+              ],
+              "type": "object"
+            },
             "inviteCodePolicy": {
               "allOf": [
                 {
@@ -18850,6 +18978,7 @@
             }
           },
           "required": [
+            "accountScopePolicy",
             "leftRailMode",
             "loginMethods",
             "oauthLoginEnabled",
@@ -22798,6 +22927,174 @@
     },
     {
       "api_method": "POST",
+      "api_path": "/backend/v3/api/ai/upstream_account_group_tags",
+      "api_surface": "backend",
+      "file_targets": [],
+      "idempotency_required": true,
+      "if_match_required": false,
+      "key": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts#createUpstreamAccountGroupTag@/admin/upstream",
+      "kind": "create",
+      "module": "pc-admin-upstream",
+      "openapi_exposed": true,
+      "operation": "createUpstreamAccountGroupTag",
+      "operation_id": "upstreamAccountGroupTags.create",
+      "path_params": [],
+      "query_parameters": [],
+      "query_parameters_declared": false,
+      "read_sources": [
+        "ai_account_group_tag"
+      ],
+      "request_body_required": null,
+      "request_id_header": false,
+      "request_schema": {
+        "name": "CreateUpstreamAccountGroupTagRequest",
+        "schema": {
+          "additionalProperties": false,
+          "name": "CreateUpstreamAccountGroupTagRequest",
+          "properties": {
+            "colorToken": {
+              "enum": [
+                "emerald",
+                "orange",
+                "indigo",
+                "red",
+                "sky",
+                "amber",
+                "teal",
+                "blue",
+                "slate",
+                "purple"
+              ],
+              "maxLength": 32,
+              "type": "string"
+            },
+            "labelI18n": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "sortOrder": {
+              "format": "int32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "status": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "tagCode": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          "required": [
+            "tagCode",
+            "labelI18n"
+          ],
+          "type": "object"
+        }
+      },
+      "response_schema": {
+        "name": "UpstreamAccountGroupTagsCreateResult",
+        "schema": {
+          "additionalProperties": false,
+          "name": "UpstreamAccountGroupTagsCreateResult",
+          "properties": {
+            "item": {
+              "additionalProperties": false,
+              "name": "UpstreamAccountGroupTag",
+              "properties": {
+                "colorToken": {
+                  "enum": [
+                    "emerald",
+                    "orange",
+                    "indigo",
+                    "red",
+                    "sky",
+                    "amber",
+                    "teal",
+                    "blue",
+                    "slate",
+                    "purple"
+                  ],
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                "id": {
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                "labelI18n": {
+                  "maxLength": 4096,
+                  "type": "string"
+                },
+                "sortOrder": {
+                  "format": "int32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "status": {
+                  "format": "int32",
+                  "type": "integer"
+                },
+                "system": {
+                  "type": "boolean"
+                },
+                "tagCode": {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                "uuid": {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                "version": {
+                  "maxLength": 32,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "uuid",
+                "tagCode",
+                "labelI18n",
+                "colorToken",
+                "sortOrder",
+                "system",
+                "status",
+                "version",
+                "updatedAt"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "item"
+          ],
+          "type": "object"
+        }
+      },
+      "route": "/admin/upstream",
+      "route_scope": "admin",
+      "sdk_api_prefix": "/backend/v3/api",
+      "sdk_client": "SdkworkBackendClient",
+      "sdk_domain": "intelligence",
+      "sdk_family": "cloudrouter-backend-sdk",
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
+      "tag": "ai",
+      "write_tables": [
+        "ai_account_group_tag",
+        "ops_audit_log",
+        "ops_config_snapshot"
+      ]
+    },
+    {
+      "api_method": "POST",
       "api_path": "/backend/v3/api/ai/upstream_suppliers",
       "api_surface": "backend",
       "file_targets": [],
@@ -23101,6 +23398,52 @@
       "tag": "ai",
       "write_tables": [
         "ai_upstream_account_group",
+        "ops_audit_log",
+        "ops_config_snapshot"
+      ]
+    },
+    {
+      "api_method": "DELETE",
+      "api_path": "/backend/v3/api/ai/upstream_account_group_tags/{accountGroupTagId}",
+      "api_surface": "backend",
+      "file_targets": [],
+      "idempotency_required": false,
+      "if_match_required": true,
+      "key": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts#deleteUpstreamAccountGroupTag@/admin/upstream",
+      "kind": "delete",
+      "module": "pc-admin-upstream",
+      "openapi_exposed": true,
+      "operation": "deleteUpstreamAccountGroupTag",
+      "operation_id": "upstreamAccountGroupTags.delete",
+      "path_params": [
+        "accountGroupTagId"
+      ],
+      "query_parameters": [],
+      "query_parameters_declared": false,
+      "read_sources": [
+        "ai_account_group_tag"
+      ],
+      "request_body_required": null,
+      "request_id_header": false,
+      "response_schema": {
+        "name": "NoData",
+        "schema": {
+          "additionalProperties": false,
+          "name": "NoData",
+          "properties": {},
+          "type": "object"
+        }
+      },
+      "route": "/admin/upstream",
+      "route_scope": "admin",
+      "sdk_api_prefix": "/backend/v3/api",
+      "sdk_client": "SdkworkBackendClient",
+      "sdk_domain": "intelligence",
+      "sdk_family": "cloudrouter-backend-sdk",
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
+      "tag": "ai",
+      "write_tables": [
+        "ai_account_group_tag",
         "ops_audit_log",
         "ops_config_snapshot"
       ]
@@ -24278,6 +24621,138 @@
                   "grantType",
                   "priority",
                   "status"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "pageInfo": {
+              "$ref": "#/components/schemas/PageInfo"
+            }
+          },
+          "required": [
+            "items",
+            "pageInfo"
+          ],
+          "type": "object"
+        }
+      },
+      "route": "/admin/upstream",
+      "route_scope": "admin",
+      "sdk_api_prefix": "/backend/v3/api",
+      "sdk_client": "SdkworkBackendClient",
+      "sdk_domain": "intelligence",
+      "sdk_family": "cloudrouter-backend-sdk",
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
+      "tag": "ai",
+      "write_tables": []
+    },
+    {
+      "api_method": "GET",
+      "api_path": "/backend/v3/api/ai/upstream_account_group_tags",
+      "api_surface": "backend",
+      "file_targets": [],
+      "idempotency_required": false,
+      "if_match_required": false,
+      "key": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts#listUpstreamAccountGroupTags@/admin/upstream",
+      "kind": "read",
+      "module": "pc-admin-upstream",
+      "openapi_exposed": true,
+      "operation": "listUpstreamAccountGroupTags",
+      "operation_id": "upstreamAccountGroupTags.list",
+      "path_params": [],
+      "query_parameters": [
+        {
+          "in": "query",
+          "name": "include_disabled",
+          "required": false,
+          "schema": {
+            "default": false,
+            "type": "boolean"
+          }
+        }
+      ],
+      "query_parameters_declared": true,
+      "read_sources": [
+        "ai_account_group_tag"
+      ],
+      "request_body_required": null,
+      "request_id_header": false,
+      "response_schema": {
+        "name": "UpstreamAccountGroupTagListResponse",
+        "schema": {
+          "additionalProperties": false,
+          "name": "UpstreamAccountGroupTagListResponse",
+          "properties": {
+            "items": {
+              "items": {
+                "additionalProperties": false,
+                "name": "UpstreamAccountGroupTag",
+                "properties": {
+                  "colorToken": {
+                    "enum": [
+                      "emerald",
+                      "orange",
+                      "indigo",
+                      "red",
+                      "sky",
+                      "amber",
+                      "teal",
+                      "blue",
+                      "slate",
+                      "purple"
+                    ],
+                    "maxLength": 32,
+                    "type": "string"
+                  },
+                  "id": {
+                    "maxLength": 32,
+                    "type": "string"
+                  },
+                  "labelI18n": {
+                    "maxLength": 4096,
+                    "type": "string"
+                  },
+                  "sortOrder": {
+                    "format": "int32",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "status": {
+                    "format": "int32",
+                    "type": "integer"
+                  },
+                  "system": {
+                    "type": "boolean"
+                  },
+                  "tagCode": {
+                    "maxLength": 64,
+                    "type": "string"
+                  },
+                  "updatedAt": {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  "uuid": {
+                    "maxLength": 64,
+                    "type": "string"
+                  },
+                  "version": {
+                    "maxLength": 32,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "uuid",
+                  "tagCode",
+                  "labelI18n",
+                  "colorToken",
+                  "sortOrder",
+                  "system",
+                  "status",
+                  "version",
+                  "updatedAt"
                 ],
                 "type": "object"
               },
@@ -25699,6 +26174,19 @@
               "nullable": true,
               "type": "array"
             },
+            "groupType": {
+              "description": "Account-group type; candidate models are narrowed to this modality (llm lists only text models, mixed lists everything). Defaults to llm when absent.",
+              "enum": [
+                "mixed",
+                "llm",
+                "image",
+                "video",
+                "audio",
+                "music",
+                "other"
+              ],
+              "type": "string"
+            },
             "vendorCodes": {
               "description": "Vendors the operator selected. Their active catalog models are what the preview initializes.",
               "items": {
@@ -25774,45 +26262,63 @@
       "write_tables": []
     },
     {
-      "api_method": "GET",
-      "api_path": "/backend/v3/api/ai/upstream_accounts/{accountId}/credentials/{credentialId}/secret",
+      "api_method": "POST",
+      "api_path": "/backend/v3/api/ai/upstream_accounts/{accountId}/credentials/{credentialId}/reactivate",
       "api_surface": "backend",
-      "bounded_collection_max": 1,
       "file_targets": [],
-      "idempotency_required": false,
+      "idempotency_required": true,
       "if_match_required": false,
-      "key": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts#revealUpstreamAccountCredentialSecret@/admin/upstream",
-      "kind": "read",
+      "key": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts#reactivateUpstreamAccountCredential@/admin/upstream",
+      "kind": "action",
       "module": "pc-admin-upstream",
       "openapi_exposed": true,
-      "operation": "revealUpstreamAccountCredentialSecret",
-      "operation_id": "upstreamAccounts.credentials.secrets.retrieve",
+      "operation": "reactivateUpstreamAccountCredential",
+      "operation_id": "upstreamAccounts.credentials.reactivate",
       "path_params": [
         "accountId",
         "credentialId"
       ],
       "query_parameters": [],
-      "query_parameters_declared": true,
+      "query_parameters_declared": false,
       "read_sources": [
         "ai_upstream_account",
         "ai_upstream_account_credential"
       ],
       "request_body_required": null,
       "request_id_header": false,
-      "response_schema": {
-        "name": "UpstreamAccountCredentialSecretItemResponse",
+      "request_schema": {
+        "name": "ReactivateUpstreamAccountCredentialRequest",
         "schema": {
           "additionalProperties": false,
-          "name": "UpstreamAccountCredentialSecretItemResponse",
+          "name": "ReactivateUpstreamAccountCredentialRequest",
+          "properties": {
+            "credentialName": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "priority": {
+              "format": "int32",
+              "minimum": 0,
+              "nullable": true,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "credentialName"
+          ],
+          "type": "object"
+        }
+      },
+      "response_schema": {
+        "name": "UpstreamAccountCredentialItemResponse",
+        "schema": {
+          "additionalProperties": false,
+          "name": "UpstreamAccountCredentialItemResponse",
           "properties": {
             "item": {
               "additionalProperties": false,
-              "name": "UpstreamAccountCredentialSecret",
+              "name": "UpstreamAccountCredential",
               "properties": {
-                "accountId": {
-                  "maxLength": 32,
-                  "type": "string"
-                },
                 "authMethodCode": {
                   "maxLength": 128,
                   "type": "string"
@@ -25825,6 +26331,11 @@
                   "maxLength": 32,
                   "type": "string"
                 },
+                "expiresAt": {
+                  "format": "date-time",
+                  "nullable": true,
+                  "type": "string"
+                },
                 "id": {
                   "maxLength": 32,
                   "type": "string"
@@ -25832,14 +26343,30 @@
                 "isActive": {
                   "type": "boolean"
                 },
+                "lastRotatedAt": {
+                  "format": "date-time",
+                  "nullable": true,
+                  "type": "string"
+                },
+                "lastUsedAt": {
+                  "format": "date-time",
+                  "nullable": true,
+                  "type": "string"
+                },
+                "lastVerifiedAt": {
+                  "format": "date-time",
+                  "nullable": true,
+                  "type": "string"
+                },
                 "maskedLabel": {
                   "maxLength": 256,
                   "nullable": true,
                   "type": "string"
                 },
-                "secret": {
-                  "maxLength": 32768,
-                  "type": "string"
+                "priority": {
+                  "format": "int32",
+                  "minimum": 0,
+                  "type": "integer"
                 },
                 "status": {
                   "format": "int32",
@@ -25848,14 +26375,17 @@
               },
               "required": [
                 "id",
-                "accountId",
                 "authMethodCode",
                 "credentialName",
                 "maskedLabel",
                 "credentialVersion",
+                "priority",
                 "isActive",
-                "status",
-                "secret"
+                "expiresAt",
+                "lastRotatedAt",
+                "lastVerifiedAt",
+                "lastUsedAt",
+                "status"
               ],
               "type": "object"
             }
@@ -25874,7 +26404,12 @@
       "sdk_family": "cloudrouter-backend-sdk",
       "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
       "tag": "ai",
-      "write_tables": []
+      "write_tables": [
+        "ai_upstream_account",
+        "ai_upstream_account_credential",
+        "ops_audit_log",
+        "ops_config_snapshot"
+      ]
     },
     {
       "api_method": "PATCH",
@@ -26713,6 +27248,172 @@
         "ai_resource_binding",
         "ai_resource",
         "ai_resource_group",
+        "ops_audit_log",
+        "ops_config_snapshot"
+      ]
+    },
+    {
+      "api_method": "PATCH",
+      "api_path": "/backend/v3/api/ai/upstream_account_group_tags/{accountGroupTagId}",
+      "api_surface": "backend",
+      "file_targets": [],
+      "idempotency_required": false,
+      "if_match_required": true,
+      "key": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts#updateUpstreamAccountGroupTag@/admin/upstream",
+      "kind": "update",
+      "module": "pc-admin-upstream",
+      "openapi_exposed": true,
+      "operation": "updateUpstreamAccountGroupTag",
+      "operation_id": "upstreamAccountGroupTags.update",
+      "path_params": [
+        "accountGroupTagId"
+      ],
+      "query_parameters": [],
+      "query_parameters_declared": false,
+      "read_sources": [
+        "ai_account_group_tag"
+      ],
+      "request_body_required": null,
+      "request_id_header": false,
+      "request_schema": {
+        "name": "UpdateUpstreamAccountGroupTagRequest",
+        "schema": {
+          "additionalProperties": false,
+          "name": "UpdateUpstreamAccountGroupTagRequest",
+          "properties": {
+            "colorToken": {
+              "enum": [
+                "emerald",
+                "orange",
+                "indigo",
+                "red",
+                "sky",
+                "amber",
+                "teal",
+                "blue",
+                "slate",
+                "purple"
+              ],
+              "maxLength": 32,
+              "type": "string"
+            },
+            "labelI18n": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "sortOrder": {
+              "format": "int32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "status": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "tagCode": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "response_schema": {
+        "name": "UpstreamAccountGroupTagsUpdateResult",
+        "schema": {
+          "additionalProperties": false,
+          "name": "UpstreamAccountGroupTagsUpdateResult",
+          "properties": {
+            "item": {
+              "additionalProperties": false,
+              "name": "UpstreamAccountGroupTag",
+              "properties": {
+                "colorToken": {
+                  "enum": [
+                    "emerald",
+                    "orange",
+                    "indigo",
+                    "red",
+                    "sky",
+                    "amber",
+                    "teal",
+                    "blue",
+                    "slate",
+                    "purple"
+                  ],
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                "id": {
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                "labelI18n": {
+                  "maxLength": 4096,
+                  "type": "string"
+                },
+                "sortOrder": {
+                  "format": "int32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "status": {
+                  "format": "int32",
+                  "type": "integer"
+                },
+                "system": {
+                  "type": "boolean"
+                },
+                "tagCode": {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                "uuid": {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                "version": {
+                  "maxLength": 32,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "uuid",
+                "tagCode",
+                "labelI18n",
+                "colorToken",
+                "sortOrder",
+                "system",
+                "status",
+                "version",
+                "updatedAt"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "item"
+          ],
+          "type": "object"
+        }
+      },
+      "route": "/admin/upstream",
+      "route_scope": "admin",
+      "sdk_api_prefix": "/backend/v3/api",
+      "sdk_client": "SdkworkBackendClient",
+      "sdk_domain": "intelligence",
+      "sdk_family": "cloudrouter-backend-sdk",
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
+      "tag": "ai",
+      "write_tables": [
+        "ai_account_group_tag",
         "ops_audit_log",
         "ops_config_snapshot"
       ]
@@ -36693,6 +37394,30 @@
           "additionalProperties": false,
           "name": "AppAuthRuntimeSettingsResponse",
           "properties": {
+            "accountScopePolicy": {
+              "additionalProperties": false,
+              "properties": {
+                "enterpriseLoginEnabled": {
+                  "type": "boolean"
+                },
+                "enterpriseRegistrationEnabled": {
+                  "type": "boolean"
+                },
+                "personalLoginEnabled": {
+                  "type": "boolean"
+                },
+                "personalRegistrationEnabled": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "personalLoginEnabled",
+                "enterpriseLoginEnabled",
+                "personalRegistrationEnabled",
+                "enterpriseRegistrationEnabled"
+              ],
+              "type": "object"
+            },
             "inviteCodePolicy": {
               "additionalProperties": false,
               "properties": {
@@ -38908,25 +39633,25 @@
   },
   "summary": {
     "api_method_counts": {
-      "DELETE": 23,
+      "DELETE": 24,
       "GET": 133,
-      "PATCH": 23,
-      "POST": 64,
+      "PATCH": 24,
+      "POST": 66,
       "PUT": 16
     },
     "api_surface_counts": {
       "app": 83,
-      "backend": 176
+      "backend": 180
     },
-    "operation_count": 259,
+    "operation_count": 263,
     "route_scope_counts": {
-      "admin": 176,
+      "admin": 180,
       "console": 39,
       "public": 44
     },
     "sdk_client_counts": {
       "SdkworkAppClient": 83,
-      "SdkworkBackendClient": 176
+      "SdkworkBackendClient": 180
     }
   }
 }

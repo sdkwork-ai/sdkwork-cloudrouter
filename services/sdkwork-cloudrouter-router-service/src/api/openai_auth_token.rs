@@ -109,6 +109,11 @@ where
         .filter(|value| !value.is_empty());
     let mut requested_model_keys = Vec::new();
     let mut requested_vendor_codes = Vec::new();
+    // 模型映射先行：请求名可能是仅由映射规则存在的别名（目录直查不到），
+    // 或歧义裸名被映射指定到某厂商。选组必须按映射后的真实模型进行，
+    // 否则单选组会话会在派发时才发现该组不支持映射目标且无组可换。
+    let effective_model = requested_model
+        .and_then(|model| crate::application::resolve_effective_catalog_model(catalog, model));
     if let Some(model) = requested_model {
         requested_model_keys.push(model.to_owned());
         for key in catalog.model_catalog_keys_by_name(model) {
@@ -124,6 +129,23 @@ where
             if let Some(found) = catalog.find_model(model) {
                 requested_vendor_codes.push(found.vendor_code);
             }
+        }
+    }
+    if let Some(effective) = &effective_model {
+        for key in [effective.model.as_str(), effective.catalog_key.as_str()] {
+            if !key.trim().is_empty()
+                && !requested_model_keys
+                    .iter()
+                    .any(|existing| existing.eq_ignore_ascii_case(key))
+            {
+                requested_model_keys.push(key.to_owned());
+            }
+        }
+        if !requested_vendor_codes
+            .iter()
+            .any(|existing| existing.eq_ignore_ascii_case(&effective.vendor_code))
+        {
+            requested_vendor_codes.push(effective.vendor_code.clone());
         }
     }
     // Candidate pool: the groups that can actually serve this model, so a
@@ -144,8 +166,15 @@ where
     // model at all; falling through to the account default lets the route
     // planner report the precise model-route gap instead of masking it as
     // "no default group".
+    // `reachable` 非空但声明收窄后为空，与「目录根本没有可用路由」必须
+    // 分开：前者是运营已配置的支持范围明确不含该模型 → 403 `model_forbidden`
+    // （与 API Key 路径选路筛选用同一错误语义）；后者保持既有回退，让规划
+    // 阶段报出精确的路由缺口，而不是在这里误报「没有默认分组」。
+    let mut narrowed_empty_for_model: Option<String> = None;
     let model_support = requested_model.and_then(|model| {
-        let found = crate::application::resolve_catalog_model(catalog, model)?;
+        let found = effective_model
+            .clone()
+            .or_else(|| crate::application::resolve_catalog_model(catalog, model))?;
         let reachable = crate::application::model_supported_group_ids(
             catalog,
             &found,
@@ -155,14 +184,25 @@ where
         if reachable.is_empty() {
             return None;
         }
-        Some(
-            crate::application::narrow_candidates_to_declared_support(
-                catalog,
-                &found,
-                reachable,
-            ),
-        )
+        let narrowed =
+            crate::application::narrow_candidates_to_declared_support(catalog, &found, reachable);
+        if narrowed.is_empty() {
+            narrowed_empty_for_model = Some(found.catalog_key.clone());
+            return None;
+        }
+        Some(narrowed)
     });
+    if let Some(catalog_key) = narrowed_empty_for_model {
+        return Err(Box::new(openai_error(
+            StatusCode::FORBIDDEN,
+            "model_forbidden",
+            "permission_error",
+            format!(
+                "model {catalog_key} is not declared in the supported model list of any \
+                 reachable upstream account group for this subject"
+            ),
+        )));
+    }
     let Some(selection) = crate::domain::select_session_account_group_with_user_routing_and_support(
         &groups,
         &user_routes,
@@ -263,7 +303,12 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::{AccountGroupModalityScope, DecimalValue, UpstreamAccountGroup};
+    use crate::domain::{
+        AccountGroupModalityScope, AccountGroupSupportScope, AiModel, DecimalValue,
+        ModelMappingBindingType, ModelMappingRule, ModelVendor, ModelVendorDefinition,
+        SupportedModelEntry, UpstreamAccountGroup, UpstreamAccountGroupBinding,
+        UpstreamAccountRoute, UpstreamResourceEntitlement,
+    };
     use crate::infrastructure::InMemoryPricingCatalog;
 
     const TENANT_ID: i64 = 100_001;
@@ -406,6 +451,71 @@ mod tests {
             None,
         )
         .expect("user model rule");
+        assert_eq!(30, context.group_id);
+        assert_eq!("llm-pool", context.group_code);
+    }
+
+    #[test]
+    fn mapped_alias_selects_the_group_supporting_the_mapped_model() {
+        // 回归：别名仅存在于模型映射中，目录直查不到。选组若按未映射名解析，
+        // 会落到账号默认组（mixed），派发时才发现该组不支持映射目标且无组可换。
+        let mut catalog = InMemoryPricingCatalog::default();
+        catalog.add_vendor(ModelVendorDefinition::new(
+            "openai",
+            ModelVendor::OpenAi,
+            "OpenAI",
+        ));
+        catalog.add_model(AiModel::new("gpt-4o", "GPT-4o", "openai", vec!["chat"]));
+        catalog.add_model_mapping(ModelMappingRule::new(
+            1,
+            ModelMappingBindingType::Global,
+            "fast-alias",
+            "openai/gpt-4o",
+            100,
+        ));
+        let mut mixed_default =
+            UpstreamAccountGroup::new(10, "default-group", "standard", DecimalValue::ONE);
+        mixed_default.is_default = true;
+        catalog.add_upstream_account_group(mixed_default);
+        catalog.set_upstream_account_group_modality_scope(
+            10,
+            AccountGroupModalityScope::new("mixed", Vec::new()),
+        );
+        catalog.add_upstream_account_group(UpstreamAccountGroup::new(
+            30,
+            "llm-pool",
+            "standard",
+            DecimalValue::ONE,
+        ));
+        catalog.set_upstream_account_group_modality_scope(
+            30,
+            AccountGroupModalityScope::new("llm", vec!["text".to_owned()]),
+        );
+        catalog.set_account_group_support_scope(
+            30,
+            AccountGroupSupportScope::new(
+                &[],
+                vec![SupportedModelEntry::new("openai", vec!["gpt-4o".to_owned()])],
+            ),
+        );
+        let entitlement =
+            UpstreamResourceEntitlement::new("openai/gpt-4o", "model").with_route_kind("model");
+        let mut route = UpstreamAccountRoute::new("openai", 2001)
+            .with_upstream_endpoint(Some("https://api.openai.com"), Some("vault://openai"));
+        route.account_group_bindings = vec![
+            UpstreamAccountGroupBinding::new(30, 10, 100)
+                .with_resource_entitlements(vec![entitlement]),
+        ];
+        catalog.add_upstream_account_route(route);
+
+        let context = authenticated_context_from_auth_token_identity_with_routing(
+            &catalog,
+            identity(),
+            Some(RoutingCapability::Chat),
+            Some("fast-alias"),
+            None,
+        )
+        .expect("mapped alias context");
         assert_eq!(30, context.group_id);
         assert_eq!("llm-pool", context.group_code);
     }

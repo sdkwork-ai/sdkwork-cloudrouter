@@ -164,6 +164,12 @@ export const upstreamAccountGroupZhCnMessages = {
   'admin.upstream.accountGroup.access.tabs.forbiddenHint': '黑名单条目的模型在整个分组内禁止访问；优先级高于白名单。',
   'admin.upstream.accountGroup.access.blacklistTitle': '黑名单（禁止的模型）',
   'admin.upstream.accountGroup.access.blacklistHint': '命中黑名单条目的模型在整个分组内禁止访问，路由直接返回模型禁止访问错误。',
+  'admin.upstream.accountGroup.access.vendor': '供应商',
+  'admin.upstream.accountGroup.access.selectVendor': '选择供应商',
+  'admin.upstream.accountGroup.access.models': '模型',
+  'admin.upstream.accountGroup.access.modelsPlaceholder': '模型1, 模型2（留空表示该供应商下全部模型）',
+  'admin.upstream.accountGroup.access.empty': '暂无配置条目',
+  'admin.upstream.accountGroup.access.emptyMeansAll': '模型留空 = 该供应商的全部模型（禁止/允许整厂商），仅保存时生效。',
   // 白名单是分组唯一的「允许清单」：原「支持范围」已并入本页签，两者不再并存。
   'admin.upstream.accountGroup.whitelist.title': '白名单（允许的模型）',
   'admin.upstream.accountGroup.whitelist.hint': '从目录添加供应商后会自动带出它在当前分组类型下的全部模型，可按条删除或新增。白名单为空表示不限制；非空时分组只允许清单内的模型，黑名单仍然优先。',

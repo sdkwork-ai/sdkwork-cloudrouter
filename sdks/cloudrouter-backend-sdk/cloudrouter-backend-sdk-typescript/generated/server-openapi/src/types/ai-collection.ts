@@ -13,6 +13,8 @@ export interface AiCollection {
   collectionKey: string;
   /** Collection kind field on ai collection. */
   collectionKind: 'mixed' | 'skill' | 'mcp' | 'agent' | 'plugin';
+  /** Catalog cover image reference resolved through SDKWork media. */
+  coverRef: string;
   /** Created at field on ai collection. */
   createdAt: string;
   /** Created by field on ai collection. */
@@ -39,6 +41,8 @@ export interface AiCollection {
   publishStatus: 'draft' | 'published' | 'archived';
   /** Published at field on ai collection. */
   publishedAt: string | null;
+  /** Ordered catalog screenshot references (App Store style). */
+  screenshotRefs: string[];
   /** Sort order field on ai collection. */
   sortOrder: number;
   /** Status field on ai collection. */

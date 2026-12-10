@@ -164,6 +164,12 @@ export const upstreamAccountGroupEnUsMessages = {
   'admin.upstream.accountGroup.access.tabs.forbiddenHint': 'Models matching a blacklist entry are forbidden for the whole group and take precedence over the whitelist.',
   'admin.upstream.accountGroup.access.blacklistTitle': 'Blacklist (forbidden models)',
   'admin.upstream.accountGroup.access.blacklistHint': 'Models matching a blacklist entry are forbidden for the whole group and return a model-forbidden error.',
+  'admin.upstream.accountGroup.access.vendor': 'Vendor',
+  'admin.upstream.accountGroup.access.selectVendor': 'Select vendor',
+  'admin.upstream.accountGroup.access.models': 'Models',
+  'admin.upstream.accountGroup.access.modelsPlaceholder': 'model1, model2 (leave empty for all models of the vendor)',
+  'admin.upstream.accountGroup.access.empty': 'No entries',
+  'admin.upstream.accountGroup.access.emptyMeansAll': 'Empty model list = every model of this vendor (whole-vendor deny/allow), applied on save.',
   // The whitelist is the group's only allow-list: the former "supported range"
   // tab was merged into it, so the two no longer exist side by side.
   'admin.upstream.accountGroup.whitelist.title': 'Whitelist (allowed models)',

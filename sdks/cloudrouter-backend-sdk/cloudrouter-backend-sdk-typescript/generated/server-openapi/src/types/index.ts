@@ -12,6 +12,8 @@ export type { AdminAuthInviteCodePolicy } from './admin-auth-invite-code-policy'
 export type { AdminAuthInviteCodePolicyUpdateRequest } from './admin-auth-invite-code-policy-update-request';
 export type { AdminAuthSettingsResponse } from './admin-auth-settings-response';
 export type { AdminAuthSettingsUpdateRequest } from './admin-auth-settings-update-request';
+export type { AdminCorsSettingsResponse } from './admin-cors-settings-response';
+export type { AdminCorsSettingsUpdateRequest } from './admin-cors-settings-update-request';
 export type { AdminDashboardOverview } from './admin-dashboard-overview';
 export type { AdminDashboardPieChartItem } from './admin-dashboard-pie-chart-item';
 export type { AdminDashboardRecentUsageItem } from './admin-dashboard-recent-usage-item';
@@ -180,6 +182,7 @@ export type { ProblemDetail } from './problem-detail';
 export type { RateCardCreateRequest } from './rate-card-create-request';
 export type { RateCardUpdateRequest } from './rate-card-update-request';
 
+export type { ReactivateUpstreamAccountCredentialRequest } from './reactivate-upstream-account-credential-request';
 export type { RechargePackageMutationRequest } from './recharge-package-mutation-request';
 export type { RechargePackagePage } from './recharge-package-page';
 
@@ -213,8 +216,6 @@ export type { UpstreamAccount } from './upstream-account';
 export type { UpstreamAccountCredential } from './upstream-account-credential';
 export type { UpstreamAccountCredentialItemResponse } from './upstream-account-credential-item-response';
 export type { UpstreamAccountCredentialListResponse } from './upstream-account-credential-list-response';
-export type { UpstreamAccountCredentialSecret } from './upstream-account-credential-secret';
-export type { UpstreamAccountCredentialSecretItemResponse } from './upstream-account-credential-secret-item-response';
 export type { UpstreamAccountGroup } from './upstream-account-group';
 export type { UpstreamAccountGroupBillingPeakWindow } from './upstream-account-group-billing-peak-window';
 export type { UpstreamAccountGroupBillingSchedule } from './upstream-account-group-billing-schedule';
@@ -238,8 +239,8 @@ export type { UpstreamAccountGroupResourcePriceInput } from './upstream-account-
 export type { UpstreamAccountGroupResourcePriceListResponse } from './upstream-account-group-resource-price-list-response';
 export type { UpstreamAccountGroupRouteExplanation } from './upstream-account-group-route-explanation';
 export type { UpstreamAccountGroupRouteExplanationResponse } from './upstream-account-group-route-explanation-response';
+export type { UpstreamAccountGroupTag } from './upstream-account-group-tag';
 export type { UpstreamAccountGroupTagListResponse } from './upstream-account-group-tag-list-response';
-export type { UpstreamAccountGroupTagResult } from './upstream-account-group-tag-result';
 export type { UpstreamAccountGroupTagsCreateResult } from './upstream-account-group-tags-create-result';
 
 export type { UpstreamAccountGroupTagsUpdateResult } from './upstream-account-group-tags-update-result';

@@ -362,7 +362,7 @@
         "properties": {
           "accountScopePolicy": {
             "additionalProperties": false,
-            "description": "Personal / enterprise account-type switches field on app auth runtime settings response.",
+            "description": "Account scope policy field on app auth runtime settings response.",
             "properties": {
               "enterpriseLoginEnabled": {
                 "description": "Enterprise login enabled field on app auth runtime settings response.",
@@ -535,95 +535,6 @@
         ],
         "type": "object"
       },
-      "AppInviteClaimRequest": {
-        "additionalProperties": false,
-        "description": "App invite claim request schema exposed by Cloud Router.",
-        "name": "AppInviteClaimRequest",
-        "properties": {
-          "inviteCode": {
-            "description": "Invite code field on app invite claim request.",
-            "maxLength": 32,
-            "type": "string"
-          }
-        },
-        "required": [
-          "inviteCode"
-        ],
-        "type": "object"
-      },
-      "AppInviteClaimResponse": {
-        "additionalProperties": false,
-        "description": "App invite claim response schema exposed by Cloud Router.",
-        "name": "AppInviteClaimResponse",
-        "properties": {
-          "rewardStatus": {
-            "description": "Reward status field on app invite claim response.",
-            "maxLength": 16,
-            "type": "string"
-          }
-        },
-        "required": [
-          "rewardStatus"
-        ],
-        "type": "object"
-      },
-      "AppInvitePolicyResponse": {
-        "additionalProperties": false,
-        "description": "App invite policy response schema exposed by Cloud Router.",
-        "name": "AppInvitePolicyResponse",
-        "properties": {
-          "loginRequired": {
-            "description": "Login required field on app invite policy response.",
-            "type": "boolean"
-          },
-          "registerRequired": {
-            "description": "Register required field on app invite policy response.",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "registerRequired",
-          "loginRequired"
-        ],
-        "type": "object"
-      },
-      "AppInviteValidateRequest": {
-        "additionalProperties": false,
-        "description": "App invite validate request schema exposed by Cloud Router.",
-        "name": "AppInviteValidateRequest",
-        "properties": {
-          "inviteCode": {
-            "description": "Invite code field on app invite validate request.",
-            "maxLength": 32,
-            "type": "string"
-          }
-        },
-        "required": [
-          "inviteCode"
-        ],
-        "type": "object"
-      },
-      "AppInviteValidateResponse": {
-        "additionalProperties": false,
-        "description": "App invite validate response schema exposed by Cloud Router.",
-        "name": "AppInviteValidateResponse",
-        "properties": {
-          "message": {
-            "description": "Message field on app invite validate response.",
-            "maxLength": 256,
-            "type": "string"
-          },
-          "valid": {
-            "description": "Valid field on app invite validate response.",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "valid",
-          "message"
-        ],
-        "type": "object"
-      },
       "AppRoutingAccountGroup": {
         "additionalProperties": false,
         "description": "App routing account group schema exposed by Cloud Router.",
@@ -725,27 +636,23 @@
             ],
             "type": "string"
           },
-          "supportedModels": {
-            "description": "Per-vendor model support declaration from ai_upstream_account_group.supported_models. An entry whose models list is empty means the group serves every model of that vendor. Model spellings follow the catalog key (vendor/model) and the bare model id.",
-            "items": {
-              "$ref": "#/components/schemas/AppRoutingSupportedModelEntry"
-            },
-            "type": "array"
-          },
-          "supportedVendors": {
-            "description": "Vendor codes this group declares it serves, from ai_upstream_account_group.supported_vendors. Empty means the group declares no vendor restriction.",
-            "items": {
-              "description": "Supported vendors field on app routing account group.",
-              "maxLength": 64,
-              "type": "string"
-            },
-            "type": "array"
-          },
           "tags": {
             "description": "Tags field on app routing account group.",
             "items": {
               "description": "Tags field on app routing account group.",
-              "maxLength": 64,
+              "enum": [
+                "stable",
+                "hot",
+                "recommended",
+                "promotion",
+                "new",
+                "premium",
+                "high_value",
+                "official",
+                "beta",
+                "limited"
+              ],
+              "maxLength": 16,
               "type": "string"
             },
             "type": "array"
@@ -770,9 +677,7 @@
           "memberAccountCount",
           "availableAccountCount",
           "resourceCodes",
-          "resourceGroupCodes",
-          "supportedVendors",
-          "supportedModels"
+          "resourceGroupCodes"
         ],
         "type": "object"
       },
@@ -1571,31 +1476,6 @@
         "required": [
           "items",
           "pageInfo"
-        ],
-        "type": "object"
-      },
-      "AppRoutingSupportedModelEntry": {
-        "additionalProperties": false,
-        "description": "App routing supported model entry schema exposed by Cloud Router.",
-        "properties": {
-          "models": {
-            "description": "Model spellings this vendor entry serves (catalog key and/or bare model id). Empty means every model of the vendor is served.",
-            "items": {
-              "description": "Models field on app routing supported model entry.",
-              "maxLength": 128,
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "vendorCode": {
-            "description": "Vendor code field on app routing supported model entry.",
-            "maxLength": 64,
-            "type": "string"
-          }
-        },
-        "required": [
-          "vendorCode",
-          "models"
         ],
         "type": "object"
       },
@@ -2966,87 +2846,6 @@
           "pageInfo"
         ],
         "type": "object"
-      },
-      "InvitePolicyRetrieveResult": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/SdkWorkApiResponse"
-          },
-          {
-            "additionalProperties": false,
-            "description": "Object schema used by invite policy retrieve result.",
-            "properties": {
-              "data": {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/AppInvitePolicyResponse"
-                  }
-                ],
-                "description": "Data field on invite policy retrieve result."
-              }
-            },
-            "required": [
-              "data"
-            ],
-            "type": "object"
-          }
-        ],
-        "description": "Invite policy retrieve result schema exposed by Cloud Router.",
-        "x-operation-id": "invite.policy.retrieve"
-      },
-      "InvitesClaimCreateResult": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/SdkWorkApiResponse"
-          },
-          {
-            "additionalProperties": false,
-            "description": "Object schema used by invites claim create result.",
-            "properties": {
-              "data": {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/AppInviteClaimResponse"
-                  }
-                ],
-                "description": "Data field on invites claim create result."
-              }
-            },
-            "required": [
-              "data"
-            ],
-            "type": "object"
-          }
-        ],
-        "description": "Invites claim create result schema exposed by Cloud Router.",
-        "x-operation-id": "invites.claim.create"
-      },
-      "InvitesValidateCreateResult": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/SdkWorkApiResponse"
-          },
-          {
-            "additionalProperties": false,
-            "description": "Object schema used by invites validate create result.",
-            "properties": {
-              "data": {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/AppInviteValidateResponse"
-                  }
-                ],
-                "description": "Data field on invites validate create result."
-              }
-            },
-            "required": [
-              "data"
-            ],
-            "type": "object"
-          }
-        ],
-        "description": "Invites validate create result schema exposed by Cloud Router.",
-        "x-operation-id": "invites.validate.create"
       },
       "InvocationsArtifactsCreateResult": {
         "allOf": [
@@ -7390,11 +7189,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "dashboard.overview",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-console-dashboard/src/dashboardService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.dashboard_overview.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/app/v3/api/ai/gateway/traces": {
@@ -7511,11 +7306,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "gateway.traces",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-console-gateway/src/gatewayService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.gateway_traces.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/app/v3/api/ai/pricing/rates": {
@@ -7700,10 +7491,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "pricing.rates",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-pricing/src/services/pricingService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.pricing_rates.read"
+        "x-write-tables": []
       }
     },
     "/app/v3/api/ai/routing/account_groups": {
@@ -7827,10 +7615,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "routing.accountGroups",
         "x-source-file": "crates/sdkwork-routes-cloudrouter-app-api/src/http_route_manifest.rs",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.routing_accountGroups.read"
+        "x-write-tables": []
       }
     },
     "/app/v3/api/ai/routing/api_keys": {
@@ -7953,11 +7738,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "routing.apiKeys",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudroutes-pc-commons/src/routingApiOperations.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.routing_apiKeys.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/app/v3/api/ai/routing/model_group_catalog": {
@@ -8074,11 +7855,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "routing.modelGroupCatalog",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-console-gateway/src/modelGroupService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.routing_modelGroupCatalog.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/app/v3/api/ai/routing/model_group_defaults": {
@@ -8163,11 +7940,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "routing.modelGroupDefaults",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-console-gateway/src/modelGroupService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.routing_modelGroupDefaults.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "put": {
         "description": "Set model group default. Reads ai_user_account_group_route, ai_upstream_account_group. Writes ai_user_account_group_route. File targets none.",
@@ -8263,11 +8036,7 @@
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-console-gateway/src/modelGroupService.ts",
         "x-write-tables": [
           "ai_user_account_group_route"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.routing_modelGroupDefaults.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/app/v3/api/ai/routing/model_groups": {
@@ -8368,11 +8137,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "routing.modelGroups",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-console-gateway/src/modelGroupService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.routing_modelGroups.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/app/v3/api/ai/routing/request_traces": {
@@ -8493,11 +8258,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "routing.requestTraces",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudroutes-pc-commons/src/routingApiOperations.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.routing_requestTraces.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/app/v3/api/ai/routing/usage": {
@@ -8583,11 +8344,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "routing.usage",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudroutes-pc-commons/src/routingApiOperations.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.routing_usage.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/app/v3/api/ai/settlements/dashboard": {
@@ -8687,11 +8444,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "settlements.dashboard",
         "x-source-file": "sdks/_route-manifests/app-api/sdkwork-routes-cloudrouter-app-api.route-manifest.json",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.settlements_dashboard.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/app/v3/api/ai/usage/logs": {
@@ -8846,11 +8599,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "usage.logs",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-console-usage/src/usageService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.usage_logs.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/app/v3/api/iam/api_keys": {
@@ -8976,11 +8725,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "apiKeys",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-console-api-keys/src/apiKeyService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.apiKeys.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "post": {
         "description": "Create key. Reads ai_upstream_account_group. Writes ai_upstream_account_group, iam_gateway_api_key, iam_gateway_access_policy, ai_quota_policy, ops_audit_log. File targets none.",
@@ -9092,11 +8837,7 @@
           "iam_gateway_access_policy",
           "ai_quota_policy",
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.apiKeys.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/app/v3/api/iam/api_keys/{apiKeyId}": {
@@ -9186,11 +8927,7 @@
         "x-write-tables": [
           "iam_gateway_api_key",
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.apiKeys.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       },
       "patch": {
         "description": "Update key. Reads iam_gateway_api_key, ai_upstream_account_group, iam_gateway_access_policy, ai_quota_policy. Writes iam_gateway_api_key, iam_gateway_access_policy, ai_quota_policy, ops_audit_log. File targets none.",
@@ -9301,11 +9038,7 @@
           "iam_gateway_access_policy",
           "ai_quota_policy",
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.apiKeys.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/app/v3/api/iam/api_keys/{apiKeyId}/reveal": {
@@ -9402,11 +9135,7 @@
         "x-write-tables": [
           "iam_gateway_api_key",
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.apiKeys.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/app/v3/api/iam/auth/runtime": {
@@ -9506,312 +9235,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "auth.runtime",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/src/auth/cloudRouterAuthConfig.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.auth_runtime.read"
-      }
-    },
-    "/app/v3/api/iam/invite/policy": {
-      "get": {
-        "description": "List invite policy. Reads ops_config_snapshot. Writes none. File targets none.",
-        "operationId": "invite.policy.retrieve",
-        "parameters": [
-          {
-            "description": "Tenant code query parameter.",
-            "in": "query",
-            "name": "tenant_code",
-            "required": false,
-            "schema": {
-              "maxLength": 64,
-              "type": "string"
-            }
-          },
-          {
-            "description": "Organization code query parameter.",
-            "in": "query",
-            "name": "organization_code",
-            "required": false,
-            "schema": {
-              "maxLength": 64,
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvitePolicyRetrieveResult"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "500": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description": "Server Error"
-          },
-          "default": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description": "Error response."
-          }
-        },
-        "security": [],
-        "summary": "List invite policy",
-        "tags": [
-          "iam"
-        ],
-        "x-contract-kind": "read",
-        "x-file-targets": [],
-        "x-read-sources": [
-          "ops_config_snapshot"
-        ],
-        "x-route-scope": "public",
-        "x-sdk-domain": "iam",
-        "x-sdkwork-api-authority": "sdkwork-cloudrouter-app-api",
-        "x-sdkwork-api-surface": "app-api",
-        "x-sdkwork-auth-mode": "anonymous",
-        "x-sdkwork-domain": "iam",
-        "x-sdkwork-owner": "sdkwork-cloudrouter",
-        "x-sdkwork-resource": "invite.policy",
-        "x-source-file": "apps/sdkwork-cloudrouter-pc/src/auth/inviteCodeGate.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.invite_policy.read"
-      }
-    },
-    "/app/v3/api/iam/invites/claim": {
-      "post": {
-        "description": "Claim invite relation. Reads ops_referral_invite_code, ops_referral_relation. Writes ops_referral_relation. File targets none.",
-        "operationId": "invites.claim.create",
-        "parameters": [],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AppInviteClaimRequest"
-              }
-            }
-          },
-          "description": "Typed request payload for claim invite relation.",
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvitesClaimCreateResult"
-                }
-              }
-            },
-            "description": "Created"
-          },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "500": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description": "Server Error"
-          },
-          "default": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description": "Error response."
-          }
-        },
-        "security": [
-          {
-            "AccessToken": [],
-            "AuthToken": []
-          }
-        ],
-        "summary": "Claim invite relation",
-        "tags": [
-          "iam"
-        ],
-        "x-contract-kind": "create",
-        "x-file-targets": [],
-        "x-read-sources": [
-          "ops_referral_invite_code",
-          "ops_referral_relation"
-        ],
-        "x-route-scope": "public",
-        "x-sdk-domain": "iam",
-        "x-sdkwork-api-authority": "sdkwork-cloudrouter-app-api",
-        "x-sdkwork-api-surface": "app-api",
-        "x-sdkwork-auth-mode": "dual-token",
-        "x-sdkwork-domain": "iam",
-        "x-sdkwork-owner": "sdkwork-cloudrouter",
-        "x-sdkwork-resource": "invites.claim",
-        "x-source-file": "apps/sdkwork-cloudrouter-pc/src/auth/inviteCodeGate.ts",
-        "x-write-tables": [
-          "ops_referral_relation"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.invites_claim.manage",
-        "x-sdkwork-required-surface": "organizationMember"
-      }
-    },
-    "/app/v3/api/iam/invites/validate": {
-      "post": {
-        "description": "Validate invite code. Reads ops_referral_invite_code. Writes ops_referral_invite_code, iam_user, iam_credential. File targets none.",
-        "operationId": "invites.validate.create",
-        "parameters": [],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AppInviteValidateRequest"
-              }
-            }
-          },
-          "description": "Typed request payload for validate invite code.",
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvitesValidateCreateResult"
-                }
-              }
-            },
-            "description": "Created"
-          },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "500": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description": "Server Error"
-          },
-          "default": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description": "Error response."
-          }
-        },
-        "security": [],
-        "summary": "Validate invite code",
-        "tags": [
-          "iam"
-        ],
-        "x-contract-kind": "create",
-        "x-file-targets": [],
-        "x-read-sources": [
-          "ops_referral_invite_code"
-        ],
-        "x-route-scope": "public",
-        "x-sdk-domain": "iam",
-        "x-sdkwork-api-authority": "sdkwork-cloudrouter-app-api",
-        "x-sdkwork-api-surface": "app-api",
-        "x-sdkwork-auth-mode": "anonymous",
-        "x-sdkwork-domain": "iam",
-        "x-sdkwork-owner": "sdkwork-cloudrouter",
-        "x-sdkwork-resource": "invites.validate",
-        "x-source-file": "apps/sdkwork-cloudrouter-pc/src/auth/inviteCodeGate.ts",
-        "x-write-tables": [
-          "ops_referral_invite_code",
-          "iam_user",
-          "iam_credential"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.invites_validate.manage"
+        "x-write-tables": []
       }
     },
     "/app/v3/api/iam/users/settings": {
@@ -9897,11 +9321,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "users.settings",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-console-settings/src/settingsService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.users_settings.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "put": {
         "description": "Update settings. Reads iam_user_preference, integration_webhook_endpoint. Writes iam_user_preference, integration_webhook_endpoint. File targets none.",
@@ -9998,11 +9418,7 @@
         "x-write-tables": [
           "iam_user_preference",
           "integration_webhook_endpoint"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.users_settings.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/app/v3/api/notification/notifications": {
@@ -10133,11 +9549,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "notifications",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudroutes-pc-commons/src/notificationService.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.notifications.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/app/v3/api/notification/notifications/{notificationId}/acknowledge": {
@@ -10244,11 +9656,7 @@
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudroutes-pc-commons/src/notificationService.ts",
         "x-write-tables": [
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.notifications_acknowledge.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/app/v3/api/notification/notifications/{notificationId}/popup_seen": {
@@ -10355,11 +9763,7 @@
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudroutes-pc-commons/src/notificationService.ts",
         "x-write-tables": [
           "ops_audit_log"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.notifications_popupSeen.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/app/v3/api/runtime/invocations": {
@@ -10529,11 +9933,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "invocations",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-playground/src/appRuntimeApiOperations.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.invocations.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "post": {
         "description": "Create runtime invocation. Reads ai_chat_conversation, ai_chat_turn, ai_agent_session. Writes ai_runtime_invocation. File targets none.",
@@ -10630,11 +10030,7 @@
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-playground/src/appRuntimeApiOperations.ts",
         "x-write-tables": [
           "ai_runtime_invocation"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.invocations.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/app/v3/api/runtime/invocations/{invocationId}": {
@@ -10728,11 +10124,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "invocations",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-playground/src/appRuntimeApiOperations.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.invocations.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/app/v3/api/runtime/invocations/{invocationId}/artifacts": {
@@ -10852,11 +10244,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "invocations.artifacts",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-playground/src/appRuntimeApiOperations.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.invocations_artifacts.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "post": {
         "description": "Create runtime artifact. Reads ai_runtime_invocation. Writes ai_runtime_artifact. File targets none.",
@@ -10961,11 +10349,7 @@
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-playground/src/appRuntimeApiOperations.ts",
         "x-write-tables": [
           "ai_runtime_artifact"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.invocations_artifacts.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/app/v3/api/runtime/invocations/{invocationId}/completions": {
@@ -11072,11 +10456,7 @@
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-playground/src/appRuntimeApiOperations.ts",
         "x-write-tables": [
           "ai_runtime_invocation"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.invocations_completions.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/app/v3/api/runtime/invocations/{invocationId}/events": {
@@ -11196,11 +10576,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "invocations.events",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-playground/src/appRuntimeApiOperations.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.invocations_events.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       },
       "post": {
         "description": "Create runtime event. Reads ai_runtime_invocation. Writes ai_runtime_invocation_event. File targets none.",
@@ -11305,11 +10681,7 @@
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-playground/src/appRuntimeApiOperations.ts",
         "x-write-tables": [
           "ai_runtime_invocation_event"
-        ],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.invocations_events.manage",
-        "x-sdkwork-required-surface": "organizationMember"
+        ]
       }
     },
     "/app/v3/api/runtime/invocations/{invocationId}/events/stream": {
@@ -11418,11 +10790,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "invocations.events.stream",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-playground/src/appRuntimeApiOperations.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.invocations_events_stream.read",
-        "x-sdkwork-required-surface": "organizationMember"
+        "x-write-tables": []
       }
     },
     "/app/v3/api/system/site/runtime": {
@@ -11522,10 +10890,7 @@
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "site.runtime",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudroutes-pc-commons/src/siteBranding.ts",
-        "x-write-tables": [],
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.site_runtime.read"
+        "x-write-tables": []
       }
     }
   },

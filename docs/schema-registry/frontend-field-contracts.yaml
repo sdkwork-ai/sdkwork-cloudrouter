@@ -6746,6 +6746,17 @@ frontend_operations:
         additionalProperties: false
         name: UpstreamAccountGroupInitializationPreviewRequest
         properties:
+          groupType:
+            description: Account-group type; candidate models are narrowed to this modality (llm lists only text models, mixed lists everything). Defaults to llm when absent.
+            enum:
+            - mixed
+            - llm
+            - image
+            - video
+            - audio
+            - music
+            - other
+            type: string
           existingModels:
             description: Entries the operator already has. They are merged in, so models they removed stay removed and only unseen catalog models are added.
             items:
@@ -7721,55 +7732,230 @@ frontend_operations:
       - ai_upstream_account_credential
       - ops_audit_log
       - ops_config_snapshot
-  - api_method: GET
-    api_path: /backend/v3/api/ai/upstream_accounts/{accountId}/credentials/{credentialId}/secret
+  - route: /admin/upstream
+    source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts
+    operation: reactivateUpstreamAccountCredential
+    operation_id: upstreamAccounts.credentials.reactivate
+    kind: action
     api_surface: backend
-    file_targets: []
-    idempotency_required: false
-    if_match_required: false
-    key: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts#revealUpstreamAccountCredentialSecret@/admin/upstream
-    kind: read
-    module: pc-admin-upstream
-    openapi_exposed: true
-    operation: revealUpstreamAccountCredentialSecret
-    operation_id: upstreamAccounts.credentials.secrets.retrieve
-    bounded_collection_max: 1
-    path_params:
-      - accountId
-      - credentialId
-    query_parameters: []
-    query_parameters_declared: true
+    api_method: POST
+    api_path: /backend/v3/api/ai/upstream_accounts/{accountId}/credentials/{credentialId}/reactivate
+    sdk_domain: ai
     read_sources:
       - ai_upstream_account
       - ai_upstream_account_credential
-    request_body_required: null
-    request_id_header: false
     response_schema:
-      name: UpstreamAccountCredentialSecretItemResponse
+      name: UpstreamAccountCredentialItemResponse
       schema:
         additionalProperties: false
-        name: UpstreamAccountCredentialSecretItemResponse
+        name: UpstreamAccountCredentialItemResponse
         properties:
           item:
             additionalProperties: false
-            name: UpstreamAccountCredentialSecret
+            name: UpstreamAccountCredential
             properties:
-              accountId: { maxLength: 32, type: string }
               authMethodCode: { maxLength: 128, type: string }
               credentialName: { maxLength: 200, type: string }
               credentialVersion: { maxLength: 32, type: string }
+              expiresAt: { format: date-time, nullable: true, type: string }
               id: { maxLength: 32, type: string }
               isActive: { type: boolean }
+              lastRotatedAt: { format: date-time, nullable: true, type: string }
+              lastUsedAt: { format: date-time, nullable: true, type: string }
+              lastVerifiedAt: { format: date-time, nullable: true, type: string }
               maskedLabel: { maxLength: 256, nullable: true, type: string }
-              secret: { maxLength: 32768, type: string }
+              priority: { format: int32, minimum: 0, type: integer }
               status: { format: int32, type: integer }
-            required: [id, accountId, authMethodCode, credentialName, maskedLabel, credentialVersion, isActive, status, secret]
+            required: [id, authMethodCode, credentialName, maskedLabel, credentialVersion, priority, isActive, expiresAt, lastRotatedAt, lastVerifiedAt, lastUsedAt, status]
             type: object
         required: [item]
         type: object
-    route: /admin/upstream
+    request_schema:
+      name: ReactivateUpstreamAccountCredentialRequest
+      schema:
+        additionalProperties: false
+        name: ReactivateUpstreamAccountCredentialRequest
+        properties:
+          credentialName: { maxLength: 200, type: string }
+          priority: { format: int32, minimum: 0, nullable: true, type: integer }
+        required: [credentialName]
+        type: object
+    write_tables:
+      - ai_upstream_account
+      - ai_upstream_account_credential
+      - ops_audit_log
+      - ops_config_snapshot
+    idempotency_required: true
+  - route: /admin/upstream
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts
-    write_tables: []
+    operation: listUpstreamAccountGroupTags
+    operation_id: upstreamAccountGroupTags.list
+    kind: read
+    api_surface: backend
+    api_method: GET
+    api_path: /backend/v3/api/ai/upstream_account_group_tags
+    sdk_domain: ai
+    read_sources:
+      - ai_account_group_tag
+    query_parameters:
+      - name: include_disabled
+        schema: { type: boolean, default: false }
+    response_schema:
+      name: UpstreamAccountGroupTagListResponse
+      schema:
+        additionalProperties: false
+        name: UpstreamAccountGroupTagListResponse
+        properties:
+          items:
+            items:
+              additionalProperties: false
+              name: UpstreamAccountGroupTag
+              properties:
+                colorToken: { enum: [emerald, orange, indigo, red, sky, amber, teal, blue, slate, purple], maxLength: 32, type: string }
+                id: { maxLength: 32, type: string }
+                labelI18n: { maxLength: 4096, type: string }
+                sortOrder: { format: int32, minimum: 0, type: integer }
+                status: { format: int32, type: integer }
+                system: { type: boolean }
+                tagCode: { maxLength: 64, type: string }
+                updatedAt: { format: date-time, type: string }
+                uuid: { maxLength: 64, type: string }
+                version: { maxLength: 32, type: string }
+              required: [id, uuid, tagCode, labelI18n, colorToken, sortOrder, system, status, version, updatedAt]
+              type: object
+            type: array
+          pageInfo:
+            $ref: '#/components/schemas/PageInfo'
+        required: [items, pageInfo]
+        type: object
+  - route: /admin/upstream
+    source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts
+    operation: createUpstreamAccountGroupTag
+    operation_id: upstreamAccountGroupTags.create
+    kind: create
+    api_surface: backend
+    api_method: POST
+    api_path: /backend/v3/api/ai/upstream_account_group_tags
+    sdk_domain: ai
+    read_sources:
+      - ai_account_group_tag
+    request_schema:
+      name: CreateUpstreamAccountGroupTagRequest
+      schema:
+        additionalProperties: false
+        name: CreateUpstreamAccountGroupTagRequest
+        properties:
+          colorToken: { enum: [emerald, orange, indigo, red, sky, amber, teal, blue, slate, purple], maxLength: 32, type: string }
+          labelI18n: { additionalProperties: { type: string }, type: object }
+          sortOrder: { format: int32, minimum: 0, type: integer }
+          status: { format: int32, type: integer }
+          tagCode: { maxLength: 64, type: string }
+        required: [tagCode, labelI18n]
+        type: object
+    response_schema:
+      name: UpstreamAccountGroupTagsCreateResult
+      schema:
+        additionalProperties: false
+        name: UpstreamAccountGroupTagsCreateResult
+        properties:
+          item:
+            additionalProperties: false
+            name: UpstreamAccountGroupTag
+            properties:
+              colorToken: { enum: [emerald, orange, indigo, red, sky, amber, teal, blue, slate, purple], maxLength: 32, type: string }
+              id: { maxLength: 32, type: string }
+              labelI18n: { maxLength: 4096, type: string }
+              sortOrder: { format: int32, minimum: 0, type: integer }
+              status: { format: int32, type: integer }
+              system: { type: boolean }
+              tagCode: { maxLength: 64, type: string }
+              updatedAt: { format: date-time, type: string }
+              uuid: { maxLength: 64, type: string }
+              version: { maxLength: 32, type: string }
+            required: [id, uuid, tagCode, labelI18n, colorToken, sortOrder, system, status, version, updatedAt]
+            type: object
+        required: [item]
+        type: object
+    write_tables:
+      - ai_account_group_tag
+      - ops_audit_log
+      - ops_config_snapshot
+    idempotency_required: true
+  - route: /admin/upstream
+    source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts
+    operation: updateUpstreamAccountGroupTag
+    operation_id: upstreamAccountGroupTags.update
+    if_match_required: true
+    kind: update
+    api_surface: backend
+    api_method: PATCH
+    api_path: /backend/v3/api/ai/upstream_account_group_tags/{accountGroupTagId}
+    sdk_domain: ai
+    read_sources:
+      - ai_account_group_tag
+    request_schema:
+      name: UpdateUpstreamAccountGroupTagRequest
+      schema:
+        additionalProperties: false
+        name: UpdateUpstreamAccountGroupTagRequest
+        properties:
+          colorToken: { enum: [emerald, orange, indigo, red, sky, amber, teal, blue, slate, purple], maxLength: 32, type: string }
+          labelI18n: { additionalProperties: { type: string }, type: object }
+          sortOrder: { format: int32, minimum: 0, type: integer }
+          status: { format: int32, type: integer }
+          tagCode: { maxLength: 64, type: string }
+        type: object
+    response_schema:
+      name: UpstreamAccountGroupTagsUpdateResult
+      schema:
+        additionalProperties: false
+        name: UpstreamAccountGroupTagsUpdateResult
+        properties:
+          item:
+            additionalProperties: false
+            name: UpstreamAccountGroupTag
+            properties:
+              colorToken: { enum: [emerald, orange, indigo, red, sky, amber, teal, blue, slate, purple], maxLength: 32, type: string }
+              id: { maxLength: 32, type: string }
+              labelI18n: { maxLength: 4096, type: string }
+              sortOrder: { format: int32, minimum: 0, type: integer }
+              status: { format: int32, type: integer }
+              system: { type: boolean }
+              tagCode: { maxLength: 64, type: string }
+              updatedAt: { format: date-time, type: string }
+              uuid: { maxLength: 64, type: string }
+              version: { maxLength: 32, type: string }
+            required: [id, uuid, tagCode, labelI18n, colorToken, sortOrder, system, status, version, updatedAt]
+            type: object
+        required: [item]
+        type: object
+    write_tables:
+      - ai_account_group_tag
+      - ops_audit_log
+      - ops_config_snapshot
+  - route: /admin/upstream
+    source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts
+    operation: deleteUpstreamAccountGroupTag
+    operation_id: upstreamAccountGroupTags.delete
+    if_match_required: true
+    kind: delete
+    api_surface: backend
+    api_method: DELETE
+    api_path: /backend/v3/api/ai/upstream_account_group_tags/{accountGroupTagId}
+    sdk_domain: ai
+    read_sources:
+      - ai_account_group_tag
+    response_schema:
+      name: NoData
+      schema:
+        additionalProperties: false
+        name: NoData
+        properties: {}
+        type: object
+    write_tables:
+      - ai_account_group_tag
+      - ops_audit_log
+      - ops_config_snapshot
   - api_method: GET
     api_path: /backend/v3/api/ai/upstream_accounts/{accountId}/resources
     api_surface: backend

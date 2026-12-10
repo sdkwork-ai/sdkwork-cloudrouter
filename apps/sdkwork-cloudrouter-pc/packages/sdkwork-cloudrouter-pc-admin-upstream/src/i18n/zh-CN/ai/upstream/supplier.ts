@@ -122,6 +122,7 @@ export const upstreamSupplierZhCnMessages = {
   'admin.upstream.supplier.modelList.models': '模型',
   'admin.upstream.supplier.modelList.modelsPlaceholder': '模型1, 模型2（留空表示该供应商下全部模型）',
   'admin.upstream.supplier.modelList.empty': '暂无配置条目',
+  'admin.upstream.supplier.modelList.emptyMeansAll': '模型留空 = 该供应商的全部模型（禁止/允许整厂商），仅保存时生效。',
   'admin.upstream.supplier.resources.add': '添加资源',
   'admin.upstream.supplier.resources.tab.resources': '资源',
   'admin.upstream.supplier.resources.tab.groups': '资源分组',

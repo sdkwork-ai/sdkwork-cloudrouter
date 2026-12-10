@@ -773,17 +773,16 @@ fn validate_command(command: &SaveAdminUpstreamAccountGroupCommand) -> DomainRes
     if command.priority < 0 {
         return Err(DomainError::new("group priority must be non-negative"));
     }
-    for (field, value) in [("saleMultiplier", command.sale_multiplier.as_str())] {
-        if value
-            .trim()
-            .parse::<f64>()
-            .ok()
-            .is_none_or(|number| !number.is_finite() || number <= 0.0)
-        {
-            return Err(DomainError::new(format!(
-                "{field} must be a positive decimal"
-            )));
-        }
+    if command
+        .sale_multiplier
+        .trim()
+        .parse::<f64>()
+        .ok()
+        .is_none_or(|number| !number.is_finite() || number <= 0.0)
+    {
+        return Err(DomainError::new(
+            "saleMultiplier must be a positive decimal".to_owned(),
+        ));
     }
     Ok(())
 }

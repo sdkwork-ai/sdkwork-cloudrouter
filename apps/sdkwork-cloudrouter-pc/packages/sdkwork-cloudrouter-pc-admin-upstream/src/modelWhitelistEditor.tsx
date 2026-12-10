@@ -506,10 +506,17 @@ function VendorModelCard({
                 <span className="min-w-0 break-all">{model}</span>
                 <button
                   type="button"
+                  // 最后一个模型不可直接删：条目清空即翻转为「该厂商全部模型」
+                  // （空列表语义），与运营「删到没有=不允许」的直觉相反且无声
+                  // 生效。要全量放行走卡片上的「允许全部」，要整体去掉走删 vendor。
+                  disabled={models.length === 1}
                   title={t(labelOf('removeModel'), { model })}
                   aria-label={t(labelOf('removeModel'), { model })}
-                  className="shrink-0 rounded p-0.5 text-slate-400 transition hover:bg-white hover:text-rose-600 dark:hover:bg-white/10 dark:hover:text-rose-300"
-                  onClick={() => onChangeModels(removeModelName(models, model))}
+                  className="shrink-0 rounded p-0.5 text-slate-400 transition enabled:hover:bg-white enabled:hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-30 dark:hover:bg-white/10"
+                  onClick={() => {
+                    if (models.length <= 1) return;
+                    onChangeModels(removeModelName(models, model));
+                  }}
                 >
                   <X className="h-3 w-3" />
                 </button>

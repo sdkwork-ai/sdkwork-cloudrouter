@@ -301,7 +301,11 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
                     last_pricing_unavailable = Some(error);
                 }
                 Err(error) => {
-                    last_unavailable = Some(error);
+                    // 保留首个（最高优先级分组）的错误：后续分组的失败多为
+                    // 派生结果，最后一条会把运营引去看无关的池子。
+                    if last_unavailable.is_none() {
+                        last_unavailable = Some(error);
+                    }
                 }
             }
         }
@@ -477,6 +481,10 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
         else {
             return Ok(contexts);
         };
+        // 请求级一次提取：模型拼写集与厂商代码与分组无关，逐组重算等于
+        // O(分组数 × 目录查询) 的重复劳动；筛选只做判定，不再碰目录解析。
+        let vendor_code = resolve_model_vendor_code(self.catalog, requested_model, catalog_key);
+        let spellings = model_access_spellings(self.catalog, requested_model, catalog_key);
         let mut supporting = Vec::with_capacity(contexts.len());
         let mut rejections: Vec<GroupModelRejection> = Vec::new();
         for context in contexts {
@@ -484,7 +492,8 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
                 context.group_id,
                 &context.group_code,
                 requested_model,
-                catalog_key,
+                vendor_code.as_deref(),
+                &spellings,
             ) {
                 Some(rejection) => rejections.push(rejection),
                 None => supporting.push(context),
@@ -535,21 +544,15 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
         group_id: i64,
         group_code: &str,
         requested_model: &str,
-        catalog_key: Option<&str>,
+        vendor_code: Option<&str>,
+        spellings: &[String],
     ) -> Option<GroupModelRejection> {
-        let catalog_key = catalog_key.map(str::trim).filter(|value| !value.is_empty());
-        let vendor_code = catalog_key
-            .and_then(|key| self.catalog.find_model(key))
-            .map(|model| model.vendor_code);
         if let Some(access) = self.catalog.account_group_model_access(group_id) {
             // 黑白名单按全部拼写匹配：wire 格式请求名不得绕过黑名单或被
             // 白名单误拒。
-            let spellings = model_access_spellings(self.catalog, requested_model, catalog_key);
-            if let Some(rule) = model_access_forbidden_reason_for_spellings(
-                vendor_code.as_deref(),
-                &spellings,
-                &access,
-            ) {
+            if let Some(rule) =
+                model_access_forbidden_reason_for_spellings(vendor_code, spellings, &access)
+            {
                 return Some(GroupModelRejection {
                     group_id,
                     group_code: group_code.to_owned(),
@@ -562,12 +565,13 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
                 });
             }
         }
-        account_group_support_rejection(
+        account_group_support_rejection_for_spellings(
             self.catalog,
             group_id,
             group_code,
             requested_model,
-            catalog_key,
+            vendor_code,
+            spellings,
         )
         .map(|message| GroupModelRejection {
             group_id,
@@ -769,10 +773,26 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
     ) -> Result<SelectedUpstreamAccountRoute, UpstreamRouteSelectionError> {
         // 同为模型优先：携带模型的账号资源调用（provider-native 媒体等）也
         // 只在不服务该模型的分组之外挑选，避免一条分组的白名单拒掉整单。
-        // 无模型的 api 资源调用没有模型可筛，保持原有分组顺序。
+        // 请求未带模型名但定价身份已解析出模型时，以定价目录键的模型段为
+        // 筛选模型——否则支持范围/黑白名单会被整体跳过（此前行为）。
+        // 两者皆无的才是真无模型 api 资源调用，保持原有分组顺序。
+        let screening_model = query
+            .requested_model
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_owned)
+            .or_else(|| {
+                query
+                    .pricing_catalog_key
+                    .as_deref()
+                    .and_then(|key| parse_model_catalog_identity(key.trim()))
+                    .map(|identity| identity.model_id())
+                    .filter(|model| !model.trim().is_empty())
+            });
         let contexts = self.screen_model_supporting_contexts(
             self.route_contexts(&query.context)?,
-            query.requested_model.as_deref(),
+            screening_model.as_deref(),
             query.pricing_catalog_key.as_deref(),
         )?;
         let mut last_unavailable = None;
@@ -792,7 +812,11 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
                     last_pricing_unavailable = Some(error);
                 }
                 Err(error) => {
-                    last_unavailable = Some(error);
+                    // 保留首个（最高优先级分组）的错误：后续分组的失败多为
+                    // 派生结果，最后一条会把运营引去看无关的池子。
+                    if last_unavailable.is_none() {
+                        last_unavailable = Some(error);
+                    }
                 }
             }
         }
@@ -947,15 +971,53 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
             ));
         }
 
-        let mut contexts = api_key
+        let route_bindings: Vec<_> = api_key
             .effective_account_group_bindings()
             .into_iter()
             .filter(|binding| binding.binding_role.trim().eq_ignore_ascii_case("route"))
-            .filter_map(|binding| self.context_from_group_binding(context, &binding))
+            .collect();
+        let mut contexts = route_bindings
+            .iter()
+            .filter_map(|binding| self.context_from_group_binding(context, binding))
             .collect::<Vec<_>>();
 
         if contexts.is_empty() {
+            // 绑定存在却全部解析失败（组已删除/不在目录/跨租户）时回退到
+            // 认证上下文组，但必须留痕：静默回退会让「绑定的组不见了」看起来
+            // 像普通路由不可用，排查时无从下手。
+            if !route_bindings.is_empty() {
+                let bound_group_ids = route_bindings
+                    .iter()
+                    .map(|binding| binding.account_group_id.to_string())
+                    .collect::<Vec<_>>()
+                    .join(",");
+                tracing::warn!(
+                    api_key_id = context.api_key_id,
+                    tenant_id = context.tenant_id,
+                    organization_id = context.organization_id,
+                    bound_group_ids = %bound_group_ids,
+                    fallback_group_id = context.group_id,
+                    "no bound account group resolved from the catalog; falling back to the authenticated context group"
+                );
+            }
             contexts.push(context.clone());
+        } else if context.group_id != api_key.default_account_group_id {
+            // 调用方显式选定的分组必须排在候选列表首位：`x-sdkwork-account-
+            // group` 头部覆盖（`apply_api_key_account_group_override`）与路由
+            // 解释都把目标组写进 `context.group_id`，而重建绑定列表时丢弃它
+            // 会让显式选组完全失效——绑定优先级第一位永远先被尝试，头部形同
+            // 虚设。仅当选定组不同于 API Key 的默认组时才提前：普通流量下
+            // `context.group_id` 就是默认组，此时必须保留绑定优先级顺序
+            // （运营配置的故障转移序），不能让默认组无条件插队。
+            let preferred = contexts
+                .iter()
+                .position(|candidate| candidate.group_id == context.group_id);
+            if let Some(index) = preferred {
+                if index > 0 {
+                    let chosen = contexts.remove(index);
+                    contexts.insert(0, chosen);
+                }
+            }
         }
         Ok(contexts)
     }
@@ -2975,6 +3037,51 @@ pub fn model_access_forbidden_message(
     }
 }
 
+/// 请求模型的厂商代码（请求级一次解析；所有按模型匹配的门禁共用）。
+///
+/// 解析顺序：显式目录键 → 请求名唯一解析的目录模型 → 目录键/归一化请求名
+/// 的 `vendor/model` 前缀。第三步是此前缺失的兜底：provider-native 预置键
+/// （`supplier/<model>`）或已下线目录行时 `find_model` 落空，厂商仍可从键
+/// 前缀得到；此前厂商为 `None` 会让黑名单条目永远不命中（条目匹配要求
+/// vendor 相等），等于别名绕过访问控制。仍解析不出时返回 `None`，由调用方
+/// 按各自语义处理（支持范围放行、黑名单不命中、白名单非空则拒绝）。
+pub(crate) fn resolve_model_vendor_code<C>(
+    catalog: &C,
+    requested_model: &str,
+    catalog_key: Option<&str>,
+) -> Option<String>
+where
+    C: UpstreamAccountRouteCatalog + ?Sized,
+{
+    let key = catalog_key.map(str::trim).filter(|value| !value.is_empty());
+    if let Some(vendor) = key
+        .and_then(|key| catalog.find_model(key))
+        .map(|model| model.vendor_code)
+        .filter(|vendor| !vendor.trim().is_empty())
+    {
+        return Some(vendor);
+    }
+    let normalized = normalize_wire_model_id(requested_model);
+    let keys = catalog.model_catalog_keys_by_name(&normalized);
+    if keys.len() == 1 {
+        if let Some(vendor) = catalog
+            .find_model(&keys[0])
+            .map(|model| model.vendor_code)
+            .filter(|vendor| !vendor.trim().is_empty())
+        {
+            return Some(vendor);
+        }
+    }
+    key.and_then(parse_model_catalog_identity)
+        .map(|identity| identity.vendor_code)
+        .filter(|vendor| !vendor.trim().is_empty())
+        .or_else(|| {
+            parse_model_catalog_identity(&normalized)
+                .map(|identity| identity.vendor_code)
+                .filter(|vendor| !vendor.trim().is_empty())
+        })
+}
+
 /// 分组支持范围（`supported_vendors` / `supported_models`）门禁。
 ///
 /// 固定分组请求没有“换一个分组再试”的余地：当分组声明了供应范围、而请求
@@ -2996,6 +3103,8 @@ where
     if scope.is_unconstrained() {
         return None;
     }
+    let vendor_code = resolve_model_vendor_code(catalog, requested_model, catalog_key)?;
+    let mut spellings = model_access_spellings(catalog, requested_model, catalog_key);
     let key = catalog_key
         .map(str::trim)
         .filter(|value| !value.is_empty())
@@ -3005,22 +3114,49 @@ where
             let keys = catalog.model_catalog_keys_by_name(&normalized);
             (keys.len() == 1).then(|| keys[0].clone())
         });
-    let model = key.as_deref().and_then(|key| catalog.find_model(key));
-    let Some(vendor_code) = model.as_ref().map(|model| model.vendor_code.clone()) else {
-        return None;
-    };
-    let mut spellings = model_access_spellings(catalog, requested_model, key.as_deref());
-    if let Some(canonical) = model.as_ref().map(|model| model.model.clone()) {
+    if let Some(canonical) = key
+        .as_deref()
+        .and_then(|key| catalog.find_model(key))
+        .map(|model| model.model.clone())
+    {
         if !spellings.iter().any(|spelling| spelling == &canonical) {
             spellings.push(canonical);
         }
     }
+    account_group_support_rejection_for_spellings(
+        catalog,
+        group_id,
+        group_code,
+        requested_model,
+        Some(&vendor_code),
+        &spellings,
+    )
+}
+
+/// [`account_group_support_rejection`] 的判定本体：厂商与拼写由调用方一次
+/// 提取后传入（模型优先筛选逐组调用时避免重复解析目录）。
+fn account_group_support_rejection_for_spellings<C>(
+    catalog: &C,
+    group_id: i64,
+    group_code: &str,
+    requested_model: &str,
+    vendor_code: Option<&str>,
+    spellings: &[String],
+) -> Option<String>
+where
+    C: UpstreamAccountRouteCatalog + ?Sized,
+{
+    let scope = catalog.account_group_support_scope(group_id)?;
+    if scope.is_unconstrained() {
+        return None;
+    }
+    let vendor_code = vendor_code.map(str::trim).filter(|value| !value.is_empty())?;
     if spellings.is_empty() {
         return None;
     }
     if spellings
         .iter()
-        .any(|spelling| scope.allows(&vendor_code, spelling))
+        .any(|spelling| scope.allows(vendor_code, spelling))
     {
         return None;
     }
