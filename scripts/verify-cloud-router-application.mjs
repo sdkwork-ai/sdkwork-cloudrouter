@@ -520,6 +520,22 @@ function buildCiVerificationPlan(env = process.env, settings = {}) {
     args: runtimeRustArgs,
     env: rustEnv,
   });
+  // The flagship Verify Application workflow must enforce the same
+  // warnings-as-errors clippy gate as the full local plan; without this
+  // step the CI lane passed code the release gate would reject.
+  plan.push({
+    label: 'rust clippy warnings gate (owned crates)',
+    command: 'cargo',
+    args: [
+      'clippy',
+      '--all-targets',
+      ...ownedRustPackageArgs(env),
+      '--',
+      '-D',
+      'warnings',
+    ],
+    env: rustEnv,
+  });
   plan.push(...buildCommercialContractGuardianPlan(env));
   plan.push({
     label: 'portal frontend typecheck',

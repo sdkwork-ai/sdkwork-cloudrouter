@@ -210,7 +210,21 @@ jobs:
               if (!(f in a)) throw new Error('artifact missing required field \"' + f + '\": ' + JSON.stringify(a));
             }
           }
-          console.log('checksums.json validation OK: ' + arts.length + ' artifacts');
+          // Anti-false-green: digests are valid only as a consistent set —
+          // either every artifact is an explicitly pending template
+          // (checksumPendingBuild, empty sha) or every artifact carries a
+          // real 64-hex SHA-256 and a positive size. A torn state (some
+          // real, some empty) or a malformed digest fails the gate; empty
+          // strings must never pass as 'validated checksums'.
+          const pending = arts.filter(a => a.checksumPendingBuild === true && !a.sha256);
+          const real = arts.filter(a => /^[0-9a-f]{64}$/.test(a.sha256 || '') && Number(a.size) > 0);
+          if (pending.length === arts.length) {
+            console.log('checksums.json: ' + arts.length + ' artifacts in explicit pending-template state (pre-release; no digests claimed)');
+          } else if (real.length === arts.length) {
+            console.log('checksums.json validation OK: ' + arts.length + ' artifacts with real SHA-256 digests');
+          } else {
+            throw new Error('checksums.json is in a torn state: ' + pending.length + ' pending, ' + real.length + ' with valid digests, expected all-or-nothing');
+          }
           "
 
       - name: SBOM generator dry-run check
@@ -218,7 +232,6 @@ jobs:
 
   e2e:
     runs-on: ubuntu-24.04
-    continue-on-error: true
     permissions:
       contents: read
     env:

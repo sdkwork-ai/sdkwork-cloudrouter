@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-07-03T00:00:00Z",
+  "generatedAt": "2026-12-10T00:00:00Z",
   "generator": "scripts/generate-release-sbom.mjs@2.0.0",
   "artifacts": [
     {
-      "name": "cloudrouter-web-universal-cloud-browser-zip-0.3.0.zip",
+      "name": "cloudrouter-web-universal-cloud-browser-zip-0.4.20.zip",
       "packageId": "web-universal-cloud-browser-zip",
-      "path": "dist/install-packages/cloudrouter-web-universal-cloud-browser-zip-0.3.0.zip",
-      "url": "https://cdn.sdkwork.com/apps/sdkwork-cloudrouter/STABLE/0.3.0/web.zip",
+      "path": "dist/install-packages/cloudrouter-web-universal-cloud-browser-zip-0.4.20.zip",
+      "url": "https://cdn.sdkwork.com/apps/sdkwork-cloudrouter/STABLE/0.4.20/web.zip",
       "size": null,
       "sha256": "",
       "algorithm": "SHA-256",
@@ -15,14 +15,14 @@
       "signature": null,
       "certificate": null,
       "chain": null,
-      "generatedAt": "2026-07-03T00:00:00Z",
+      "generatedAt": "2026-12-10T00:00:00Z",
       "generator": "scripts/generate-release-sbom.mjs@2.0.0"
     },
     {
-      "name": "cloudrouter-web-universal-standalone-browser-zip-0.3.0.zip",
+      "name": "cloudrouter-web-universal-standalone-browser-zip-0.4.20.zip",
       "packageId": "web-universal-standalone-browser-zip",
-      "path": "dist/install-packages/cloudrouter-web-universal-standalone-browser-zip-0.3.0.zip",
-      "url": "https://cdn.sdkwork.com/apps/sdkwork-cloudrouter/STABLE/0.3.0/standalone/web.zip",
+      "path": "dist/install-packages/cloudrouter-web-universal-standalone-browser-zip-0.4.20.zip",
+      "url": "https://cdn.sdkwork.com/apps/sdkwork-cloudrouter/STABLE/0.4.20/standalone/web.zip",
       "size": null,
       "sha256": "",
       "algorithm": "SHA-256",
@@ -31,14 +31,14 @@
       "signature": null,
       "certificate": null,
       "chain": null,
-      "generatedAt": "2026-07-03T00:00:00Z",
+      "generatedAt": "2026-12-10T00:00:00Z",
       "generator": "scripts/generate-release-sbom.mjs@2.0.0"
     },
     {
-      "name": "cloudrouter-windows-x64-standalone-desktop-zip-0.3.0.zip",
+      "name": "cloudrouter-windows-x64-standalone-desktop-zip-0.4.20.zip",
       "packageId": "windows-x64-standalone-desktop-zip",
-      "path": "dist/install-packages/cloudrouter-windows-x64-standalone-desktop-zip-0.3.0.zip",
-      "url": "https://cdn.sdkwork.com/apps/sdkwork-cloudrouter/STABLE/0.3.0/windows/x64/app.zip",
+      "path": "dist/install-packages/cloudrouter-windows-x64-standalone-desktop-zip-0.4.20.zip",
+      "url": "https://cdn.sdkwork.com/apps/sdkwork-cloudrouter/STABLE/0.4.20/windows/x64/app.zip",
       "size": null,
       "sha256": "",
       "algorithm": "SHA-256",
@@ -47,14 +47,14 @@
       "signature": null,
       "certificate": null,
       "chain": null,
-      "generatedAt": "2026-07-03T00:00:00Z",
+      "generatedAt": "2026-12-10T00:00:00Z",
       "generator": "scripts/generate-release-sbom.mjs@2.0.0"
     },
     {
-      "name": "cloudrouter-macos-universal-standalone-desktop-dmg-0.3.0.dmg",
+      "name": "cloudrouter-macos-universal-standalone-desktop-dmg-0.4.20.dmg",
       "packageId": "macos-universal-standalone-desktop-dmg",
-      "path": "dist/install-packages/cloudrouter-macos-universal-standalone-desktop-dmg-0.3.0.dmg",
-      "url": "https://cdn.sdkwork.com/apps/sdkwork-cloudrouter/STABLE/0.3.0/macos/universal/app.dmg",
+      "path": "dist/install-packages/cloudrouter-macos-universal-standalone-desktop-dmg-0.4.20.dmg",
+      "url": "https://cdn.sdkwork.com/apps/sdkwork-cloudrouter/STABLE/0.4.20/macos/universal/app.dmg",
       "size": null,
       "sha256": "",
       "algorithm": "SHA-256",
@@ -63,14 +63,14 @@
       "signature": null,
       "certificate": null,
       "chain": null,
-      "generatedAt": "2026-07-03T00:00:00Z",
+      "generatedAt": "2026-12-10T00:00:00Z",
       "generator": "scripts/generate-release-sbom.mjs@2.0.0"
     },
     {
-      "name": "cloudrouter-linux-x64-standalone-desktop-appimage-0.3.0.AppImage",
+      "name": "cloudrouter-linux-x64-standalone-desktop-appimage-0.4.20.AppImage",
       "packageId": "linux-x64-standalone-desktop-appimage",
-      "path": "dist/install-packages/cloudrouter-linux-x64-standalone-desktop-appimage-0.3.0.AppImage",
-      "url": "https://cdn.sdkwork.com/apps/sdkwork-cloudrouter/STABLE/0.3.0/linux/generic/x64/app.AppImage",
+      "path": "dist/install-packages/cloudrouter-linux-x64-standalone-desktop-appimage-0.4.20.AppImage",
+      "url": "https://cdn.sdkwork.com/apps/sdkwork-cloudrouter/STABLE/0.4.20/linux/generic/x64/app.AppImage",
       "size": null,
       "sha256": "",
       "algorithm": "SHA-256",
@@ -79,7 +79,7 @@
       "signature": null,
       "certificate": null,
       "chain": null,
-      "generatedAt": "2026-07-03T00:00:00Z",
+      "generatedAt": "2026-12-10T00:00:00Z",
       "generator": "scripts/generate-release-sbom.mjs@2.0.0"
     }
   ],
@@ -88,23 +88,23 @@
     "predicateType": "https://slsa.dev/provenance/v0.2",
     "subject": [
       {
-        "name": "cloudrouter-web-universal-cloud-browser-zip-0.3.0.zip",
+        "name": "cloudrouter-web-universal-cloud-browser-zip-0.4.20.zip",
         "digest": { "sha256": "" }
       },
       {
-        "name": "cloudrouter-web-universal-standalone-browser-zip-0.3.0.zip",
+        "name": "cloudrouter-web-universal-standalone-browser-zip-0.4.20.zip",
         "digest": { "sha256": "" }
       },
       {
-        "name": "cloudrouter-windows-x64-standalone-desktop-zip-0.3.0.zip",
+        "name": "cloudrouter-windows-x64-standalone-desktop-zip-0.4.20.zip",
         "digest": { "sha256": "" }
       },
       {
-        "name": "cloudrouter-macos-universal-standalone-desktop-dmg-0.3.0.dmg",
+        "name": "cloudrouter-macos-universal-standalone-desktop-dmg-0.4.20.dmg",
         "digest": { "sha256": "" }
       },
       {
-        "name": "cloudrouter-linux-x64-standalone-desktop-appimage-0.3.0.AppImage",
+        "name": "cloudrouter-linux-x64-standalone-desktop-appimage-0.4.20.AppImage",
         "digest": { "sha256": "" }
       }
     ],
@@ -128,8 +128,8 @@
         }
       },
       "metadata": {
-        "buildStartedOn": "2026-07-03T00:00:00Z",
-        "buildFinishedOn": "2026-07-03T00:00:00Z",
+        "buildStartedOn": "2026-12-10T00:00:00Z",
+        "buildFinishedOn": "2026-12-10T00:00:00Z",
         "completeness": {
           "parameters": true,
           "environment": true,

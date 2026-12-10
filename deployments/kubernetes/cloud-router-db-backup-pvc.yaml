@@ -1,0 +1,24 @@
+---
+# Persistent volume claim for scheduled PostgreSQL logical backups
+# (cloud-router-db-backup-cronjob.yaml mounts it as `backups`).
+#
+# Without this claim the CronJob stays Pending forever — the backup
+# workload must be applyable as-is. Sizing: nightly custom-format dumps
+# with 7-day retention; 20Gi covers the baseline posture. Set
+# `storageClassName` to the cluster's provisioner (left unset to use the
+# cluster default StorageClass). Object-storage off-cluster copies remain
+# an operator step before relying on these as the sole recovery path —
+# see deployments/runbooks/disaster-recovery-plan.md.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: sdkwork-cloudrouter-db-backups
+  labels:
+    app: sdkwork-cloudrouter
+    component: db-backup
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 20Gi
