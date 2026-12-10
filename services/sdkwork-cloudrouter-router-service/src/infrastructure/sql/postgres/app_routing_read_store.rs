@@ -167,6 +167,7 @@ SELECT
 FROM ai_upstream_account_group g
 WHERE g.tenant_id = $1
   AND g.organization_id = $2
+  AND g.status = 1
   AND g.deleted_at IS NULL
   AND ($4::text IS NULL OR lower(CONCAT_WS(' ', g.group_code, g.group_name, g.description)) LIKE lower($4))
 ORDER BY g.priority ASC, g.group_code ASC, g.id ASC
@@ -266,6 +267,25 @@ ORDER BY k.updated_at DESC NULLS LAST, k.id DESC
 LIMIT $5 OFFSET $6
 "#;
 
+/// Bounded candidate scan for the dedup phase (see usage_logs_read_store):
+/// traces in dedup order, keyset-advanced in Rust batches.
+const LIST_ROUTING_TRACE_CANDIDATES: &str = r#"
+SELECT
+    id,
+    COALESCE(NULLIF(request_id, ''), CAST(id AS TEXT)) AS rk,
+    started_at
+FROM ai_metering_request_trace t
+WHERE t.status = 1
+  AND t.tenant_id = $1
+  AND t.organization_id = $2
+  AND t.user_id = $3
+  AND ($4::bigint IS NULL
+       OR (t.started_at IS NOT NULL AND (t.started_at, t.id) < (TIMESTAMPTZ 'epoch' + ($4::bigint * INTERVAL '1 microsecond'), $5::bigint))
+       OR (t.started_at IS NULL AND (NOT $6 OR t.id < $5::bigint)))
+ORDER BY t.started_at DESC NULLS LAST, t.id DESC
+LIMIT $7
+"#;
+
 const LOAD_ROUTING_REQUEST_TRACES: &str = r#"
 WITH measured_usage AS (
     SELECT
@@ -280,6 +300,7 @@ WITH measured_usage AS (
       AND m.tenant_id = $1
       AND m.organization_id = $2
       AND m.user_id = $3
+      AND m.invocation_id = ANY($10::text[])
     UNION ALL
     SELECT
         legacy.tenant_id,
@@ -293,6 +314,7 @@ WITH measured_usage AS (
       AND legacy.tenant_id = $1
       AND legacy.organization_id = $2
       AND legacy.user_id = $3
+      AND legacy.request_id = ANY($10::text[])
       AND NULLIF(legacy.request_id, '') IS NOT NULL
       AND NOT EXISTS (
           SELECT 1
@@ -334,48 +356,8 @@ selected_trace AS (
         started_at,
         latency_ms,
         total_tokens
-    FROM (
-        SELECT
-            t.id,
-            t.request_id,
-            t.trace_id,
-            t.tenant_id,
-            t.organization_id,
-            t.user_id,
-            t.status,
-            t.created_at,
-            t.ended_at,
-            t.account_group_id,
-            t.account_group_snapshot,
-            t.account_id,
-            t.account_name_snapshot,
-            t.requested_model,
-            t.provider_model,
-            t.request_path,
-            t.http_method,
-            t.http_status,
-            t.provider_error_code,
-            t.error_type,
-            t.error_message_masked,
-            t.request_payload_hash,
-            t.response_payload_hash,
-            t.request_bytes,
-            t.response_bytes,
-            t.streaming,
-            t.started_at,
-            t.latency_ms,
-            t.total_tokens,
-            ROW_NUMBER() OVER (
-                PARTITION BY COALESCE(NULLIF(t.request_id, ''), CAST(t.id AS TEXT))
-                ORDER BY t.started_at DESC NULLS LAST, t.id DESC
-            ) AS trace_rank
-        FROM ai_metering_request_trace t
-        WHERE t.status = 1
-          AND t.tenant_id = $1
-          AND t.organization_id = $2
-          AND t.user_id = $3
-    ) ranked_trace
-    WHERE trace_rank = 1
+    FROM ai_metering_request_trace t
+    WHERE t.id = ANY($9::bigint[])
 ),
 usage_by_request AS (
     SELECT
@@ -388,6 +370,7 @@ usage_by_request AS (
     WHERE tenant_id = $1
       AND organization_id = $2
       AND user_id = $3
+      AND request_id = ANY($10::text[])
       AND NULLIF(request_id, '') IS NOT NULL
     GROUP BY tenant_id, organization_id, request_id
 )
@@ -692,18 +675,81 @@ impl AppRoutingReadStore for PostgresAppRoutingReadStore {
             let fetch_limit = query.page_size.checked_add(1).ok_or_else(|| {
                 DomainError::new("routing request traces page size exceeds the supported range")
             })?;
-            let rows = sqlx::query(LOAD_ROUTING_REQUEST_TRACES)
-                .bind(subject.tenant_id)
-                .bind(subject.organization_id)
-                .bind(subject.user_id)
-                .bind(search)
-                .bind(cursor_started_at_micros)
-                .bind(cursor_id)
-                .bind(fetch_limit)
-                .bind(locale)
-                .fetch_all(&self.pool)
-                .await
-                .map_err(sql_error)?;
+            // Streaming dedup (see usage_logs_read_store): bounded candidate
+            // batches in dedup order; the joined page query runs only over
+            // selected trace ids / request keys, resuming the scan while
+            // the keyword filter leaves the page short.
+            const CANDIDATE_BATCH: i64 = 256;
+            let mut scan_cursor: Option<(Option<i64>, i64, bool)> =
+                cursor_started_at_micros
+                    .map(|micros| (Some(micros), cursor_id.unwrap_or(0), false))
+                    .or_else(|| cursor_id.map(|id| (None, id, true)));
+            let mut seen_keys: std::collections::HashSet<String> = std::collections::HashSet::new();
+            let mut selected_ids: Vec<i64> = Vec::new();
+            let mut selected_keys: Vec<String> = Vec::new();
+            let mut exhausted = false;
+            let mut force_fetch = true;
+            let rows = loop {
+                if force_fetch && !exhausted {
+                    let batch = sqlx::query(LIST_ROUTING_TRACE_CANDIDATES)
+                        .bind(subject.tenant_id)
+                        .bind(subject.organization_id)
+                        .bind(subject.user_id)
+                        .bind(scan_cursor.and_then(|cursor| cursor.0))
+                        .bind(scan_cursor.map(|cursor| cursor.1))
+                        .bind(scan_cursor.map(|cursor| cursor.2).unwrap_or(false))
+                        .bind(CANDIDATE_BATCH)
+                        .fetch_all(&self.pool)
+                        .await
+                        .map_err(sql_error)?;
+                    if batch.is_empty() {
+                        exhausted = true;
+                    } else {
+                        for row in &batch {
+                            let id: i64 = row
+                                .try_get("id")
+                                .map_err(|error| sql_error(error))?;
+                            let rk: String = row
+                                .try_get("rk")
+                                .map_err(|error| sql_error(error))?;
+                            let started_at: Option<chrono::DateTime<chrono::Utc>> = row
+                                .try_get("started_at")
+                                .map_err(|error| sql_error(error))?;
+                            scan_cursor = Some((
+                                started_at.map(|value| value.timestamp_micros()),
+                                id,
+                                started_at.is_none(),
+                            ));
+                            if seen_keys.insert(rk.clone()) {
+                                selected_ids.push(id);
+                                selected_keys.push(rk);
+                            }
+                        }
+                        if batch.len() < CANDIDATE_BATCH as usize {
+                            exhausted = true;
+                        }
+                    }
+                    force_fetch = false;
+                }
+                let page_rows = sqlx::query(LOAD_ROUTING_REQUEST_TRACES)
+                    .bind(subject.tenant_id)
+                    .bind(subject.organization_id)
+                    .bind(subject.user_id)
+                    .bind(search.as_deref())
+                    .bind(cursor_started_at_micros)
+                    .bind(cursor_id)
+                    .bind(fetch_limit)
+                    .bind(locale)
+                    .bind(&selected_ids)
+                    .bind(&selected_keys)
+                    .fetch_all(&self.pool)
+                    .await
+                    .map_err(sql_error)?;
+                if exhausted || page_rows.len() as i64 > query.page_size {
+                    break page_rows;
+                }
+                force_fetch = true;
+            };
 
             let page_size = usize::try_from(query.page_size)
                 .map_err(|_| DomainError::new("routing request traces page size is invalid"))?;

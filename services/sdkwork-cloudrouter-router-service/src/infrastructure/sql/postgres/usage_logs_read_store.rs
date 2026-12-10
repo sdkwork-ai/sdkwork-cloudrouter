@@ -16,26 +16,37 @@ use crate::ports::{
 
 const USAGE_SPEND_DECIMAL_DIGITS: u32 = 9;
 
+/// Bounded candidate scan for the dedup phase: traces in page order,
+/// keyset-advanced in Rust. The previous shape window-deduplicated the
+/// user's entire history in range before LIMIT could apply, so every page
+/// cost O(history); now the store walks batches and stops once the page
+/// is full (see `load_usage_logs`).
+const LIST_USAGE_LOG_CANDIDATES: &str = r#"
+SELECT
+    id,
+    COALESCE(NULLIF(request_id, ''), CAST(id AS TEXT)) AS rk,
+    started_at
+FROM ai_metering_request_trace t
+WHERE t.status = 1
+  AND t.tenant_id = $1
+  AND COALESCE(t.authorization_organization_id, t.organization_id) = $2
+  AND t.user_id = $3
+  AND t.started_at IS NOT NULL
+  AND ($4::text IS NULL OR t.started_at >= $4::timestamptz)
+  AND ($5::text IS NULL OR t.started_at <= $5::timestamptz)
+  AND ($6::bigint IS NULL
+       OR (t.started_at, t.id) < (TIMESTAMPTZ 'epoch' + ($6::bigint * INTERVAL '1 microsecond'), $7::bigint))
+ORDER BY t.started_at DESC NULLS LAST, t.id DESC
+LIMIT $8
+"#;
+
 const LOAD_USAGE_LOGS: &str = r#"
 , selected_trace AS (
-    SELECT *
-    FROM (
-        SELECT
-            t.*,
-            ROW_NUMBER() OVER (
-                PARTITION BY COALESCE(NULLIF(t.request_id, ''), CAST(t.id AS TEXT))
-                ORDER BY t.started_at DESC NULLS LAST, t.id DESC
-            ) AS trace_rank
-        FROM ai_metering_request_trace t
-        WHERE t.status = 1
-          AND t.tenant_id = $1
-          AND COALESCE(t.authorization_organization_id, t.organization_id) = $2
-          AND t.user_id = $3
-          AND t.started_at IS NOT NULL
-          AND ($4::text IS NULL OR t.started_at >= $4::timestamptz)
-          AND ($5::text IS NULL OR t.started_at <= $5::timestamptz)
-    )
-    WHERE trace_rank = 1
+    -- Page-resolved trace ids only (dedup happened in the bounded candidate
+    -- scan above); joins and aggregates below run over at most the page.
+    SELECT t.*
+    FROM ai_metering_request_trace t
+    WHERE t.id = ANY($12::bigint[])
 ),
 usage_by_request AS (
     SELECT
@@ -66,6 +77,7 @@ usage_by_request AS (
     WHERE tenant_id = $1
       AND COALESCE(authorization_organization_id, organization_id) = $2
       AND user_id = $3
+      AND request_id = ANY($13::text[])
       AND NULLIF(request_id, '') IS NOT NULL
       AND ($4::text IS NULL OR occurred_at >= $4::timestamptz)
       AND ($5::text IS NULL OR occurred_at <= $5::timestamptz)
@@ -209,24 +221,92 @@ impl UsageLogsReadStore for PostgresUsageLogsReadStore {
             })?;
             // Keyset seek: fetch page_size + 1 to detect a further page, then
             // trim the overflow row; no OFFSET and no total-count window.
+            //
+            // Dedup is streaming: candidates walk in (started_at, id) order
+            // in bounded batches; the first trace seen per request key is
+            // the selected one (identical to the former ROW_NUMBER() pick).
+            // The joined page query then runs only over selected ids, and
+            // the scan continues only while joined filters (keyword) leave
+            // the page short — memory stays O(page + batch), never
+            // O(user history).
             let fetch_limit = query.page_size.saturating_add(1);
             let sql =
                 LOAD_USAGE_LOGS.replace("__ATTRIBUTION_PROJECTION__", &attribution_projection("t"));
-            let rows = sqlx::query(with_billable_usage(&sql))
-                .bind(subject.tenant_id)
-                .bind(subject.organization_id)
-                .bind(subject.user_id)
-                .bind(query.start_time.as_deref())
-                .bind(query.end_time.as_deref())
-                .bind(keyword_like(query.keyword.as_deref()))
-                .bind(status_code(query.status))
-                .bind(fetch_limit)
-                .bind(query.cursor.as_ref().map(|cursor| cursor.started_at_micros))
-                .bind(query.cursor.as_ref().map(|cursor| cursor.id))
-                .bind(locale)
-                .fetch_all(&self.pool)
-                .await
-                .map_err(sql_error)?;
+            const CANDIDATE_BATCH: i64 = 256;
+            let mut scan_cursor = query
+                .cursor
+                .as_ref()
+                .map(|cursor| (cursor.started_at_micros, cursor.id));
+            let mut seen_keys: std::collections::HashSet<String> = std::collections::HashSet::new();
+            let mut selected_ids: Vec<i64> = Vec::new();
+            let mut selected_keys: Vec<String> = Vec::new();
+            let mut exhausted = false;
+            let mut force_fetch = true;
+            let rows = loop {
+                if force_fetch && !exhausted {
+                    let batch = sqlx::query(LIST_USAGE_LOG_CANDIDATES)
+                        .bind(subject.tenant_id)
+                        .bind(subject.organization_id)
+                        .bind(subject.user_id)
+                        .bind(query.start_time.as_deref())
+                        .bind(query.end_time.as_deref())
+                        .bind(scan_cursor.map(|cursor| cursor.0))
+                        .bind(scan_cursor.map(|cursor| cursor.1))
+                        .bind(CANDIDATE_BATCH)
+                        .fetch_all(&self.pool)
+                        .await
+                        .map_err(sql_error)?;
+                    if batch.is_empty() {
+                        exhausted = true;
+                    } else {
+                        for row in &batch {
+                            let id: i64 = row
+                                .try_get("id")
+                                .map_err(|error| sql_error(error))?;
+                            let rk: String = row
+                                .try_get("rk")
+                                .map_err(|error| sql_error(error))?;
+                            let started_at: chrono::DateTime<chrono::Utc> = row
+                                .try_get("started_at")
+                                .map_err(|error| sql_error(error))?;
+                            scan_cursor = Some((started_at.timestamp_micros(), id));
+                            if seen_keys.insert(rk.clone()) {
+                                selected_ids.push(id);
+                                selected_keys.push(rk);
+                            }
+                        }
+                        if batch.len() < CANDIDATE_BATCH as usize {
+                            exhausted = true;
+                        }
+                    }
+                    force_fetch = false;
+                }
+                let page_rows = sqlx::query(with_billable_usage(&sql))
+                    .bind(subject.tenant_id)
+                    .bind(subject.organization_id)
+                    .bind(subject.user_id)
+                    .bind(query.start_time.as_deref())
+                    .bind(query.end_time.as_deref())
+                    .bind(keyword_like(query.keyword.as_deref()))
+                    .bind(status_code(query.status))
+                    .bind(fetch_limit)
+                    .bind(query.cursor.as_ref().map(|cursor| cursor.started_at_micros))
+                    .bind(query.cursor.as_ref().map(|cursor| cursor.id))
+                    .bind(locale)
+                    .bind(&selected_ids)
+                    .bind(&selected_keys)
+                    .fetch_all(&self.pool)
+                    .await
+                    .map_err(sql_error)?;
+                if exhausted || page_rows.len() as i64 > query.page_size {
+                    break page_rows;
+                }
+                // Joined filters left the page short: scan the next
+                // candidate batch (scan cursor advanced past the last row
+                // of the previous batch, so this always progresses; an
+                // empty batch flips `exhausted` and ends the loop above).
+                force_fetch = true;
+            };
 
             let has_more = rows.len() as i64 > query.page_size;
             let rows = if has_more {

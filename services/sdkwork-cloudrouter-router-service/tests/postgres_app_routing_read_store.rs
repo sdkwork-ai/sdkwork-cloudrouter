@@ -297,6 +297,8 @@ async fn create_schema(pool: &PgPool) {
             vendor_code VARCHAR(128),
             tags JSONB,
             modalities JSONB,
+            supported_vendors JSONB,
+            supported_models JSONB,
             account_groups_json JSONB,
             status INTEGER NOT NULL,
             priority INTEGER NOT NULL,
@@ -480,6 +482,9 @@ async fn seed_routing_projection(pool: &PgPool) {
         "INSERT INTO iam_gateway_api_key (id, tenant_id, organization_id, user_id, account_group_id, name, key_prefix, key_display_masked, status, created_at, updated_at) VALUES (501, 100001, 0, 30, 10, 'Production gateway key', 'sk-live', 'sk-live-****-0001', 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
         "INSERT INTO iam_gateway_api_key_account_group (id, tenant_id, organization_id, api_key_id, account_group_id, binding_role, status, effective_to) VALUES (601, 100001, 0, 501, 11, 'route', 1, CURRENT_TIMESTAMP + INTERVAL '1 day'), (602, 100001, 0, 501, 12, 'route', 1, CURRENT_TIMESTAMP - INTERVAL '1 day')",
         "INSERT INTO ai_metering_request_trace (id, request_id, trace_id, tenant_id, organization_id, user_id, status, created_at, ended_at, account_group_id, account_group_snapshot, account_id, account_name_snapshot, requested_model, provider_model, request_path, http_method, http_status, request_payload_hash, response_payload_hash, request_bytes, response_bytes, streaming, started_at, latency_ms, total_tokens) VALUES (701, 'request-701', 'trace-701', 100001, 0, 30, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 10, 'Standard routing snapshot', 101, 'OpenAI primary snapshot', 'gpt-4.1', 'gpt-4.1-2026-01-01', '/v1/responses', 'POST', 200, 'request-hash', 'response-hash', 1024, 2048, true, CURRENT_TIMESTAMP - INTERVAL '125 milliseconds', 125, 20)",
+        // Older attempt of the same request: dedup must keep only the latest
+        // trace (701) — the streaming candidate scan's first-seen pick.
+        "INSERT INTO ai_metering_request_trace (id, request_id, trace_id, tenant_id, organization_id, user_id, status, created_at, ended_at, account_group_id, account_group_snapshot, account_id, account_name_snapshot, requested_model, provider_model, request_path, http_method, http_status, request_payload_hash, response_payload_hash, request_bytes, response_bytes, streaming, started_at, latency_ms, total_tokens) VALUES (700, 'request-701', 'trace-700', 100001, 0, 30, 1, CURRENT_TIMESTAMP - INTERVAL '5 seconds', CURRENT_TIMESTAMP - INTERVAL '4 seconds', 10, 'Standard routing snapshot', 102, 'OpenAI fallback snapshot', 'gpt-4.1', 'gpt-4.1-2026-01-01', '/v1/responses', 'POST', 500, 'request-hash', 'response-hash', 1024, 2048, true, CURRENT_TIMESTAMP - INTERVAL '5 seconds', 900, 20)",
         "INSERT INTO ai_metering_usage (id, tenant_id, organization_id, user_id, api_key_id, request_id, catalog_key, total_tokens, request_count, customer_charge_amount, status) VALUES (801, 100001, 0, 30, 501, 'request-701', 'openai/gpt-4.1', 24, 3, 1.500000, 1)",
         "INSERT INTO ai_routing_decision_log (id, tenant_id, organization_id, request_id, resolved_model, selected_account_id, status) VALUES (901, 100001, 0, 'request-701', 'openai/gpt-4.1', 101, 1)",
     ] {
