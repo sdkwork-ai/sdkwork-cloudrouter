@@ -28,9 +28,7 @@ struct CloudRouterSessionTtlPolicy {
 impl SessionTtlPolicy for CloudRouterSessionTtlPolicy {
     async fn session_ttl_seconds(&self, tenant_id: &str) -> Option<u64> {
         let tenant_id = tenant_id.trim().parse::<i64>().ok()?;
-        let Some(pg) = self.pool.as_postgres() else {
-            return None;
-        };
+        let pg = self.pool.as_postgres()?;
         match resolve_tenant_auth_session_ttl_seconds(pg, tenant_id).await {
             Ok(seconds) => seconds,
             Err(error) => {

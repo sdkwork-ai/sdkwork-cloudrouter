@@ -223,6 +223,13 @@ struct AdminRouterRuntime<'a> {
     /// `None` keeps the route mounted; the all-in-one gateway passes
     /// `Some(false)` because the sdkwork-iam backend assembly owns it.
     include_legacy_iam_api_key_create: Option<bool>,
+    /// Mount admin routers behind the extension-principal access check only
+    /// (no signed subject boundary). Used by `router_with_product_catalog`,
+    /// whose composition has no trusted-subject/app-session secrets; hosts
+    /// using that entry must already have authenticated the request and
+    /// injected the principal upstream. Production compositions configure
+    /// the full boundary and never set this.
+    extension_boundary_only: bool,
 }
 
 pub fn router() -> Router {
@@ -332,7 +339,17 @@ pub fn router_with_product_catalog<C>(catalog: Arc<C>) -> Router
 where
     C: UpstreamAccountRouteCatalog + Send + Sync + 'static,
 {
-    router_with_product_catalog_and_runtime(catalog, AdminRouterRuntime::default())
+    // Extension-only composition: this entry point carries no
+    // trusted-subject/app-session secrets, so admin routers mount behind
+    // the principal+permission extension boundary instead of the
+    // fail-closed deny-all used by configured production compositions.
+    router_with_product_catalog_and_runtime(
+        catalog,
+        AdminRouterRuntime {
+            extension_boundary_only: true,
+            ..AdminRouterRuntime::default()
+        },
+    )
 }
 
 fn router_with_product_catalog_and_runtime<C>(
@@ -388,6 +405,7 @@ where
         readiness_check,
         tenant_signing_key_resolver,
         include_legacy_iam_api_key_create,
+        extension_boundary_only,
     } = runtime;
 
     let include_legacy_iam_api_key_create = include_legacy_iam_api_key_create.unwrap_or(true);
@@ -437,12 +455,14 @@ where
         router,
         &admin_subject_boundary_config,
         route_explain_router,
+        extension_boundary_only,
     );
     if model_store.is_none() {
         router = merge_admin_router_with_subject_boundary(
             router,
             &admin_subject_boundary_config,
             catalog_router,
+            extension_boundary_only,
         );
     }
     if let Some(installer) = database_installer {
@@ -452,6 +472,7 @@ where
             router,
             &admin_subject_boundary_config,
             system_router,
+            extension_boundary_only,
         );
     }
 
@@ -462,6 +483,7 @@ where
             router,
             &admin_subject_boundary_config,
             cache_router,
+            extension_boundary_only,
         );
     }
 
@@ -471,6 +493,7 @@ where
             router,
             &admin_subject_boundary_config,
             admin_model_management_router_with_store(store, Arc::new(OsApiKeySecretGenerator)),
+            extension_boundary_only,
         );
     }
     router = match (model_rankings_store, model_ranking_refresh_store) {
@@ -481,16 +504,19 @@ where
                 read_store,
                 refresh_store,
             ),
+            extension_boundary_only,
         ),
         (Some(read_store), None) => merge_admin_router_with_subject_boundary(
             router,
             &admin_subject_boundary_config,
             admin_model_rankings_router_with_read_store(read_store),
+            extension_boundary_only,
         ),
         (None, _) => merge_admin_router_with_subject_boundary(
             router,
             &admin_subject_boundary_config,
             admin_model_rankings_router(),
+            extension_boundary_only,
         ),
     };
     if let Some(admin_subject_boundary_config) = admin_subject_boundary_config {
@@ -1059,6 +1085,7 @@ pub async fn router_with_postgres_shared_runtime(
             auth_settings_store: Some(auth_settings_store),
             api_key_command_store: Some(api_key_command_store),
             include_legacy_iam_api_key_create: Some(include_legacy_iam_api_key_create),
+            extension_boundary_only: false,
             site_settings_store: Some(site_settings_store),
             runtime_region_settings_store: Some(runtime_region_settings_store),
             admin_module_entry_store: Some(admin_module_entry_store),
@@ -1336,6 +1363,7 @@ async fn router_with_database_api_key_trusted_subject_app_session_and_startup_in
                             auth_settings_store: Some(auth_settings_store),
                     api_key_command_store: Some(api_key_command_store),
                     include_legacy_iam_api_key_create: None,
+                    extension_boundary_only: false,
                     site_settings_store: Some(site_settings_store),
                     runtime_region_settings_store: Some(runtime_region_settings_store),
                     admin_module_entry_store: Some(admin_module_entry_store),
@@ -1572,12 +1600,22 @@ fn merge_admin_router_with_subject_boundary(
     router: Router,
     admin_subject_boundary_config: &Option<AdminSubjectBoundaryConfig>,
     admin_router: Router,
+    extension_boundary_only: bool,
 ) -> Router {
     match admin_subject_boundary_config {
         Some(config) => router.merge(layer_with_admin_subject_boundary(
             config.clone(),
             admin_router,
         )),
+        // Extension-only compositions (see AdminRouterRuntime field docs):
+        // the host already authenticated upstream and injected the
+        // principal; enforce principal + permission here without the
+        // signed-subject boundary.
+        None if extension_boundary_only => router.merge(
+            admin_router.layer(axum::middleware::from_fn(
+                admin_web_framework_extension_boundary,
+            )),
+        ),
         // Fail closed: a composition without a subject boundary and access
         // checker is a misconfiguration, never a license to mount the admin
         // API unauthenticated. The routes exist (so the misconfiguration is
@@ -1586,6 +1624,34 @@ fn merge_admin_router_with_subject_boundary(
         None => router
             .merge(admin_router.layer(axum::middleware::from_fn(admin_boundary_required_deny_all))),
     }
+}
+
+/// Extension-only admin boundary: requires an authenticated web-framework
+/// principal carrying `cloudrouter.admin.access`. Used solely by
+/// compositions that authenticate upstream and inject the principal.
+async fn admin_web_framework_extension_boundary(
+    request: Request<Body>,
+    next: Next,
+) -> Response {
+    let Some(context) = request.extensions().get::<WebRequestContext>() else {
+        return admin_unauthorized_response(
+            &request,
+            "authenticated admin context is required".to_owned(),
+        );
+    };
+    if context.principal().is_none() {
+        return admin_unauthorized_response(
+            &request,
+            "authenticated admin principal is required".to_owned(),
+        );
+    }
+    if has_web_framework_admin_access(context) {
+        return next.run(request).await;
+    }
+    admin_forbidden_response(
+        &request,
+        "cloudrouter.admin.access permission is required".to_owned(),
+    )
 }
 
 async fn admin_boundary_required_deny_all(_request: Request<Body>, _next: Next) -> Response {
