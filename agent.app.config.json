@@ -366,7 +366,8 @@
         "releaseChannel": "STABLE",
         "title": "SDKWork Cloud Router 0.4.20",
         "summary": "A duplicate in-flight order for the same names is explained instead of surfacing as a raw 409.",
-        "content": "The control plane now refuses a second live order for the same CA account and identifier set, because the CA reuses one pending order and two local orders cannot both finalize it. The console maps CERTIFICATE_ORDER_IN_PROGRESS to a message telling the operator to finish or cancel the existing order, rather than showing the generic conflict text."
+        "content": "The control plane now refuses a second live order for the same CA account and identifier set, because the CA reuses one pending order and two local orders cannot both finalize it. The console maps CERTIFICATE_ORDER_IN_PROGRESS to a message telling the operator to finish or cancel the existing order, rather than showing the generic conflict text.",
+        "current": true
       },
       {
         "version": "0.4.19",
@@ -434,7 +435,7 @@
           "linux-x64-standalone-desktop-appimage"
         ],
         "publishedAt": "2026-11-14T00:00:00Z",
-        "current": true,
+        "current": false,
         "forceUpdate": false,
         "minSupportedVersion": "0.4.12",
         "metadata": {}

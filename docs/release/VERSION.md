@@ -1,10 +1,10 @@
 # Current Version
 
-- Current Version: `0.4.13`
-- Release Date: 2026-11-14
-- Status: `In release — tag v0.4.13`
-- Previous Version: `0.4.12`
-- Previous Status: `Superseded by 0.4.13 (see CHANGELOG.md)`
+- Current Version: `0.4.20`
+- Release Date: 2026-12-11
+- Status: `In release — tag v0.4.20`
+- Previous Version: `0.4.13`
+- Previous Status: `Superseded by 0.4.20 (see CHANGELOG.md)`
 - Release Asset Prefix: `cloudrouter-*`
 
 `0.4.13` makes the admin payment center usable for finance operations. Payment
