@@ -1,0 +1,299 @@
+import { getSdkworkAppbaseBackendSdkClient } from "@sdkwork/cloudroutes-pc-commons/runtime";
+
+import type {
+  ApplicationLoginPolicyDraft,
+  ApplicationLoginPolicyRecord,
+} from "../types/application-config";
+
+/**
+ * Per-application login verification configuration service.
+ *
+ * IAM owns the switches (`iam_application_login_policy`): this module is the
+ * only place in the App Center that knows the IAM backend surface
+ * (`iam.applicationLoginPolicies`), maps the wire shape into the console's
+ * record, and classifies failures the page must explain (a stale revision is
+ * a *conflict to reload from*, not a generic save failure).
+ *
+ * Saves are merge-style and revision-guarded: the draft is sent with the
+ * revision the page loaded, so a second console's change surfaces as a 409
+ * instead of being silently overwritten.
+ */
+
+/** A normalized, typed failure the page can explain. */
+export type ApplicationLoginPolicyErrorKind =
+  | "unauthorized"
+  | "forbidden"
+  | "conflict"
+  | "validation"
+  | "unavailable"
+  | "unknown";
+
+export class ApplicationLoginPolicyError extends Error {
+  readonly kind: ApplicationLoginPolicyErrorKind;
+  readonly status?: number;
+
+  constructor(kind: ApplicationLoginPolicyErrorKind, message: string, status?: number) {
+    super(message);
+    this.name = "ApplicationLoginPolicyError";
+    this.kind = kind;
+    if (status !== undefined) {
+      this.status = status;
+    }
+  }
+}
+
+/** Transport seam; production passes the generated IAM backend client slice. */
+export interface ApplicationLoginPolicyTransport {
+  applicationLoginPolicies: {
+    retrieve(applicationId: string): Promise<unknown>;
+    update(applicationId: string, body: Record<string, unknown>): Promise<unknown>;
+  };
+}
+
+/** Operations the login-verification section renders. */
+export interface ApplicationLoginPolicyService {
+  retrieve(applicationId: string): Promise<ApplicationLoginPolicyRecord>;
+  save(
+    applicationId: string,
+    draft: ApplicationLoginPolicyDraft,
+    expectedRevision: number,
+  ): Promise<ApplicationLoginPolicyRecord>;
+  /** Persist the deployment-default switches (every channel open). */
+  resetToDefaults(
+    applicationId: string,
+    expectedRevision: number,
+  ): Promise<ApplicationLoginPolicyRecord>;
+}
+
+/** Build the service on top of one transport. */
+export function createApplicationLoginPolicyService(
+  transport: ApplicationLoginPolicyTransport,
+): ApplicationLoginPolicyService {
+  return {
+    async retrieve(applicationId) {
+      const payload = await call("retrieve", () =>
+        transport.applicationLoginPolicies.retrieve(applicationId));
+      return requirePolicy(payload, applicationId);
+    },
+
+    async save(applicationId, draft, expectedRevision) {
+      const payload = await call("save", () =>
+        transport.applicationLoginPolicies.update(applicationId, {
+          ...draft,
+          expectedRevision,
+        }));
+      return requirePolicy(payload, applicationId);
+    },
+
+    async resetToDefaults(applicationId, expectedRevision) {
+      const payload = await call("resetToDefaults", () =>
+        transport.applicationLoginPolicies.update(applicationId, {
+          enterpriseLoginEnabled: true,
+          enterpriseRegistrationEnabled: true,
+          expectedRevision,
+          personalLoginEnabled: true,
+          personalRegistrationEnabled: true,
+        }));
+      return requirePolicy(payload, applicationId);
+    },
+  };
+}
+
+let defaultService: ApplicationLoginPolicyService | null = null;
+
+/** Shared service backed by the portal's generated IAM backend client. */
+export function getApplicationLoginPolicyService(): ApplicationLoginPolicyService {
+  if (!defaultService) {
+    const api = getSdkworkAppbaseBackendSdkClient().iam.applicationLoginPolicies;
+    defaultService = createApplicationLoginPolicyService({
+      applicationLoginPolicies: {
+        retrieve: (applicationId) => api.retrieve(applicationId),
+        update: (applicationId, body) =>
+          api.update(applicationId, body as Parameters<typeof api.update>[1]),
+      },
+    });
+  }
+  return defaultService;
+}
+
+/** Test/extension seam: drop the cached default service. */
+export function resetApplicationLoginPolicyService(): void {
+  defaultService = null;
+}
+
+/* ------------------------------- validation -------------------------------- */
+
+/** Pure draft validation; returns an issue code the page maps to copy. */
+export function validateLoginPolicyDraft(
+  draft: ApplicationLoginPolicyDraft,
+): "login-channel-required" | null {
+  if (!draft.personalLoginEnabled && !draft.enterpriseLoginEnabled) {
+    return "login-channel-required";
+  }
+  return null;
+}
+
+/** True when both registration channels are closed (invite/SSO-only onboarding). */
+export function isRegistrationFullyClosed(draft: ApplicationLoginPolicyDraft): boolean {
+  return !draft.personalRegistrationEnabled && !draft.enterpriseRegistrationEnabled;
+}
+
+/* --------------------------------- mapping --------------------------------- */
+
+export function mapApplicationLoginPolicy(
+  value: unknown,
+  applicationIdFallback: string,
+): ApplicationLoginPolicyRecord | undefined {
+  const record = unwrapItem(value);
+  const applicationId = readString(record, "applicationId") || applicationIdFallback;
+  if (!applicationId) {
+    return undefined;
+  }
+  return {
+    applicationId,
+    configured: readBoolean(record, "configured", true),
+    enterpriseLoginEnabled: readBoolean(record, "enterpriseLoginEnabled", true),
+    enterpriseRegistrationEnabled: readBoolean(
+      record,
+      "enterpriseRegistrationEnabled",
+      true,
+    ),
+    extensions: readRecord(record, "extensions"),
+    personalLoginEnabled: readBoolean(record, "personalLoginEnabled", true),
+    personalRegistrationEnabled: readBoolean(record, "personalRegistrationEnabled", true),
+    revision: readNumber(record, "revision") ?? 0,
+    ...(readString(record, "updatedAt") ? { updatedAt: readString(record, "updatedAt") } : {}),
+    ...(readString(record, "updatedBy") ? { updatedBy: readString(record, "updatedBy") } : {}),
+  };
+}
+
+function requirePolicy(value: unknown, applicationId: string): ApplicationLoginPolicyRecord {
+  const policy = mapApplicationLoginPolicy(value, applicationId);
+  if (!policy) {
+    throw new ApplicationLoginPolicyError("unknown", "application login policy response is missing");
+  }
+  return policy;
+}
+
+/* -------------------------------- failures --------------------------------- */
+
+export function classifyApplicationLoginPolicyError(
+  error: unknown,
+): ApplicationLoginPolicyErrorKind {
+  if (error instanceof ApplicationLoginPolicyError) {
+    return error.kind;
+  }
+  const record = asRecord(error);
+  const status = readNumber(record, "status", "statusCode");
+  if (status === 401) {
+    return "unauthorized";
+  }
+  if (status === 403) {
+    return "forbidden";
+  }
+  if (status === 409) {
+    return "conflict";
+  }
+  if (status === 400 || status === 422) {
+    return "validation";
+  }
+  if (status === 501 || status === 502 || status === 503 || status === 504) {
+    return "unavailable";
+  }
+  const message = readString(record, "message", "detail", "title").toLowerCase();
+  if (
+    message.includes("failed to fetch")
+    || message.includes("networkerror")
+    || message.includes("network error")
+    || message.includes("timeout")
+    || message.includes("offline")
+  ) {
+    return "unavailable";
+  }
+  return "unknown";
+}
+
+export function isApplicationLoginPolicyConflict(error: unknown): boolean {
+  return classifyApplicationLoginPolicyError(error) === "conflict";
+}
+
+export function isApplicationLoginPolicyForbidden(error: unknown): boolean {
+  const kind = classifyApplicationLoginPolicyError(error);
+  return kind === "forbidden" || kind === "unauthorized";
+}
+
+export function isApplicationLoginPolicyUnavailable(error: unknown): boolean {
+  return classifyApplicationLoginPolicyError(error) === "unavailable";
+}
+
+function call<T>(operation: string, run: () => Promise<T>): Promise<T> {
+  return run().catch((error: unknown) => {
+    throw normalizeError(operation, error);
+  });
+}
+
+function normalizeError(operation: string, error: unknown): ApplicationLoginPolicyError {
+  if (error instanceof ApplicationLoginPolicyError) {
+    return error;
+  }
+  const record = asRecord(error);
+  const status = readNumber(record, "status", "statusCode");
+  const kind = classifyApplicationLoginPolicyError(error);
+  const message = readString(record, "message", "detail", "title")
+    || `${operation} failed`;
+  return new ApplicationLoginPolicyError(kind, message, status);
+}
+
+/* --------------------------------- helpers --------------------------------- */
+
+function unwrapItem(value: unknown): Record<string, unknown> {
+  const record = asRecord(value);
+  const item = record.item;
+  return item !== null && typeof item === "object" && !Array.isArray(item)
+    ? (item as Record<string, unknown>)
+    : record;
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+function readRecord(record: Record<string, unknown>, key: string): Record<string, unknown> {
+  const value = record[key];
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+function readString(record: Record<string, unknown>, ...keys: string[]): string {
+  for (const key of keys) {
+    const value = record[key];
+    if (typeof value === "string") {
+      return value;
+    }
+  }
+  return "";
+}
+
+function readBoolean(record: Record<string, unknown>, key: string, fallback: boolean): boolean {
+  const value = record[key];
+  return typeof value === "boolean" ? value : fallback;
+}
+
+function readNumber(record: Record<string, unknown>, ...keys: string[]): number | undefined {
+  for (const key of keys) {
+    const value = record[key];
+    if (typeof value === "number" && Number.isFinite(value)) {
+      return value;
+    }
+    if (typeof value === "string" && value.trim() !== "") {
+      const parsed = Number(value);
+      if (Number.isFinite(parsed)) {
+        return parsed;
+      }
+    }
+  }
+  return undefined;
+}

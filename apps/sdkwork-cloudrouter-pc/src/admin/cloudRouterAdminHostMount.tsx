@@ -137,6 +137,7 @@ const ApplicationCenterAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter
 const DeployApplicationDetailAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-application'), 'CloudRouterDeployApplicationDetailPage');
 const DeployApplicationHistoryAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-application'), 'CloudRouterDeployApplicationHistoryPage');
 const DownloadManagementAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-application'), 'CloudRouterDownloadManagementPage');
+const ApplicationConfigAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-application'), 'CloudRouterApplicationConfigPage');
 const AppCenterOverviewAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-application'), 'AppCenterOverviewPage');
 const AppCenterAnalyticsAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-application'), 'AppCenterAnalyticsPage');
 const ApplicationScaffoldManagementAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-application'), 'ApplicationScaffoldManagementPage');
@@ -424,6 +425,12 @@ export const CLOUDROUTER_ADMIN_ROUTE_CONTRIBUTIONS: readonly CloudRouterAdminRou
   route('applications/releases', 'sdkwork-cloudrouter', '@sdkwork/cloudrouter-pc-admin-application', ['sdkwork-appstore-backend-sdk'], 'cloudrouter.admin.access', <AppReleasesAdmin />),
   route('applications/download-grants', 'sdkwork-cloudrouter', '@sdkwork/cloudrouter-pc-admin-application', ['sdkwork-appstore-backend-sdk'], 'cloudrouter.admin.access', <AppDownloadGrantsAdmin />),
   route('applications/analytics', 'sdkwork-cloudrouter', '@sdkwork/cloudrouter-pc-admin-application', ['sdkwork-deployments-app-sdk', 'sdkwork-deployments-backend-sdk', 'sdkwork-appstore-backend-sdk'], 'cloudrouter.admin.access', <AppCenterAnalyticsAdmin />),
+  // Per-application configuration: left-sidebar sections (login verification
+  // in IAM, downloads in the Deploy catalog) for one deployed application,
+  // keyed by its IAM deploy-application anchor. Registered before the
+  // wildcard; the section segment is optional (defaults to login verification).
+  route('applications/:appId/configuration', 'sdkwork-cloudrouter', '@sdkwork/cloudrouter-pc-admin-application', ['sdkwork-iam-backend-sdk', 'sdkwork-deployments-backend-sdk', 'sdkwork-deployments-app-sdk'], 'cloudrouter.admin.access', <ApplicationConfigAdmin />),
+  route('applications/:appId/configuration/:section', 'sdkwork-cloudrouter', '@sdkwork/cloudrouter-pc-admin-application', ['sdkwork-iam-backend-sdk', 'sdkwork-deployments-backend-sdk', 'sdkwork-deployments-app-sdk'], 'cloudrouter.admin.access', <ApplicationConfigAdmin />),
   route('applications/*', 'sdkwork-cloudrouter', '@sdkwork/cloudrouter-pc-admin-application', ['sdkwork-iam-backend-sdk', 'sdkwork-deployments-app-sdk', 'sdkwork-appstore-app-sdk', 'sdkwork-appstore-backend-sdk', 'sdkwork-assets-app-sdk'], 'cloudrouter.admin.access', <ApplicationCenterAdmin />),
   route('analytics', 'sdkwork-cloudrouter', '@sdkwork/cloudrouter-pc-admin-analytics', ['cloudrouter-backend-sdk'], 'cloudrouter.system.read', <AnalyticsAdmin />),
   route('upstream', 'sdkwork-cloudrouter', '@sdkwork/cloudrouter-pc-admin-upstream', ['cloudrouter-backend-sdk'], 'cloudrouter.admin.access', <Navigate to="/admin/upstream/suppliers" replace />),

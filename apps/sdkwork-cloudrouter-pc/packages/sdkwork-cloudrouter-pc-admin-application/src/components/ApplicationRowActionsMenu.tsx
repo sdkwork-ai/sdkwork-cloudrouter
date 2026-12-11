@@ -1,4 +1,4 @@
-import { CreditCard, ExternalLink, GitBranch, History, KeyRound, MessageCircle, RefreshCw, Settings2, Smartphone, Wrench } from "lucide-react";
+import { CreditCard, ExternalLink, GitBranch, History, KeyRound, MessageCircle, RefreshCw, Settings2, SlidersHorizontal, Smartphone, Wrench } from "lucide-react";
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@sdkwork/ui-pc-react";
 
 import type { ApplicationCatalogMessages } from "../i18n";
@@ -27,6 +27,7 @@ export function ApplicationRowActionsMenu({
   identityStatus,
   messages,
   onAccessToken,
+  onConfiguration,
   onCorrectKind,
   onDetail,
   onIntegration,
@@ -41,6 +42,8 @@ export function ApplicationRowActionsMenu({
   identityStatus?: string;
   messages: ApplicationCatalogMessages;
   onAccessToken: () => void;
+  /** Open the per-application configuration page; absent for rows without a deployed application. */
+  onConfiguration?: () => void;
   onCorrectKind?: () => void;
   /** Open the deployment application's detail page; absent for non-deploy rows. */
   onDetail?: () => void;
@@ -100,6 +103,15 @@ export function ApplicationRowActionsMenu({
             </DropdownMenuItem>
             <DropdownMenuSeparator />
           </>
+        ) : null}
+        {onConfiguration ? (
+          <DropdownMenuItem
+            data-application-configuration-action="open"
+            onSelect={() => onConfiguration()}
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+            {messages.applicationConfig.action}
+          </DropdownMenuItem>
         ) : null}
         {onReleases ? (
           <DropdownMenuItem

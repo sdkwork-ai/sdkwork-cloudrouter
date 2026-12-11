@@ -169,6 +169,8 @@ export interface DownloadCatalogRecord {
 export interface DownloadCatalogSummaryRecord {
   id: string;
   catalogKey: string;
+  /** Deploy application the catalog is linked to, when the list payload carries it. */
+  appId?: string;
   productKey: string;
   productName: string;
   productVersion: string;

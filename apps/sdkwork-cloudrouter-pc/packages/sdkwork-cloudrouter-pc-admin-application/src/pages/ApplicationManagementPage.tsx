@@ -1024,6 +1024,26 @@ export function ApplicationManagementPage({
     );
   };
 
+  /**
+   * Per-application configuration route for one deploy row.
+   *
+   * The path carries the IAM deploy-application anchor (`deployApplicationId`,
+   * the value credential entry resolves and the login policy is keyed by);
+   * the Deployments application id rides along as the `app` query parameter
+   * because the download catalog links by that id. A row without the anchor
+   * has no IAM login policy to configure, so the command is not offered.
+   */
+  const configurationRouteFor = (application: ApplicationRecord): (() => void) | undefined => {
+    if (application.groupId !== "deploy" || !application.deployApplicationId) {
+      return undefined;
+    }
+    const anchor = application.deployApplicationId;
+    const deployAppId = application.id;
+    return () => navigate(
+      `/admin/applications/${encodeURIComponent(anchor)}/configuration?app=${encodeURIComponent(deployAppId)}`,
+    );
+  };
+
   const handleIntegrationSaved = (result: ApplicationIntegrationSaveResult) => {
     const updatedMetadata = new Map<string, Record<string, unknown>>([
       [result.deployAppId, result.metadata],
@@ -1737,6 +1757,7 @@ export function ApplicationManagementPage({
                     identityStatus={item.identityStatus}
                     messages={messages}
                     onAccessToken={() => openAccessToken(item)}
+                    onConfiguration={configurationRouteFor(item)}
                     onCorrectKind={() => openKindCorrection(item)}
                     onDetail={detailRouteFor(item)}
                     onIntegration={(kind) => openIntegration(item, kind)}

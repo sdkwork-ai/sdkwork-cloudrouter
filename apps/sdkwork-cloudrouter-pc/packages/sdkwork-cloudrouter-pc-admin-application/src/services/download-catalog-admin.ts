@@ -764,6 +764,7 @@ export function mapCatalogSummary(value: unknown): DownloadCatalogSummaryRecord 
     return undefined;
   }
   return {
+    ...(readString(record, "appId") ? { appId: readString(record, "appId") } : {}),
     catalogKey,
     id: readString(record, "id") || catalogKey,
     productKey: readString(record, "productKey"),

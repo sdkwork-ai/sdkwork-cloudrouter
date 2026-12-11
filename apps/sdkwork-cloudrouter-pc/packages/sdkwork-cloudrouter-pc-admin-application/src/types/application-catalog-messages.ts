@@ -7,6 +7,7 @@ import type {
 import type { DeploymentHistoryMessages } from "./deployment-history-messages";
 import type { DownloadCatalogMessages } from "./download-catalog-messages";
 import type { AppUpdateMessages } from "./app-update-target-messages";
+import type { ApplicationConfigMessages } from "./application-config";
 import type {
   DeployAppSourceIssueCode,
   DeployAppSourceReadinessReason,
@@ -376,6 +377,11 @@ export interface ApplicationCatalogMessages {
   deploymentHistory: DeploymentHistoryMessages;
   /** Update & download management copy. */
   downloadCatalog: DownloadCatalogMessages;
+  /**
+   * Per-application configuration page copy: the extensible sidebar shell and
+   * the login-verification section it hosts.
+   */
+  applicationConfig: ApplicationConfigMessages;
   /**
    * Application update & distribution workbench copy.
    *
