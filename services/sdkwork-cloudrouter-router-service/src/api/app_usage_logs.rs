@@ -168,7 +168,7 @@ async fn fetch_usage_logs(
                 Some(Err(message)) => {
                     return problem_from_wire_code_for_context(
                         ctx.as_ref(),
-                        "5000",
+                        "50001",
                         format!("usage logs read model is unavailable: {message}"),
                     )
                     .into_response();
@@ -183,7 +183,7 @@ async fn fetch_usage_logs(
         }
         Err(error) => problem_from_wire_code_for_context(
             ctx.as_ref(),
-            "5000",
+            "50001",
             format!("usage logs read model is unavailable: {error}"),
         )
         .into_response(),

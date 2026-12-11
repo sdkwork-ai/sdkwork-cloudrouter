@@ -317,16 +317,26 @@ async fn dispatches_internal_adapter_route() {
 
 #[tokio::test]
 async fn a_mock_enabled_candidate_marks_the_dispatch_for_the_mock_dispatcher() {
+    // Mock dispatch is confined to development/test environments (resolved
+    // from the process environment at dispatch time); pin it for this test
+    // instead of depending on the developer shell exporting it.
+    let previous_environment =
+        std::env::var("SDKWORK_CLOUDROUTER_ROUTER_ENVIRONMENT").ok();
+    std::env::set_var("SDKWORK_CLOUDROUTER_ROUTER_ENVIRONMENT", "test");
     let dispatcher = FakeDispatcher::new(vec![ok(200, json!({"mock": true}))]);
     let mut mock_candidate = candidate("openai", 1);
     mock_candidate.mock_enabled = true;
     let mut invocation =
         invocation_with_plan(AiRouteStrategy::PrimaryAccount, vec![mock_candidate]);
 
-    DispatchExecutor::new(Arc::new(dispatcher.clone()))
+    let dispatch_result = DispatchExecutor::new(Arc::new(dispatcher.clone()))
         .before(&mut invocation)
-        .await
-        .expect("dispatch");
+        .await;
+    match previous_environment {
+        Some(value) => std::env::set_var("SDKWORK_CLOUDROUTER_ROUTER_ENVIRONMENT", value),
+        None => std::env::remove_var("SDKWORK_CLOUDROUTER_ROUTER_ENVIRONMENT"),
+    }
+    dispatch_result.expect("dispatch");
 
     let mocks = dispatcher.mocks();
     assert_eq!(1, mocks.len());

@@ -77,10 +77,10 @@ fn admin_record_cursor_bindings_precede_the_fetch_limit() {
         "fn row_to_log",
     );
     let cursor_time = list_logs
-        .find(".bind(query.cursor.as_ref().map(|cursor| cursor.started_at_micros))")
+        .find(".bind(cursor.as_ref().map(|cursor| cursor.started_at_micros))")
         .expect("cursor timestamp binding");
     let cursor_id = list_logs
-        .find(".bind(query.cursor.as_ref().map(|cursor| cursor.id))")
+        .find(".bind(cursor.as_ref().map(|cursor| cursor.id))")
         .expect("cursor id binding");
     let limit = list_logs
         .find(".bind(fetch_limit)")

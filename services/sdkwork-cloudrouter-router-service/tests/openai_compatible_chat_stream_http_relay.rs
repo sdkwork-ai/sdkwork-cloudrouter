@@ -144,12 +144,23 @@ async fn openai_compatible_chat_stream_relay_does_not_retry_retryable_upstream_s
         .unwrap();
 
     assert_eq!(503, response.status_code);
+    // Non-2xx stream bodies are captured into error_body_bytes for the
+    // caller's diagnostics instead of being streamed to the client: the
+    // relay body itself stays empty, and the captured bytes carry the
+    // provider's error code (never forwarded secrets).
+    let error_body = String::from_utf8(
+        response
+            .error_body_bytes
+            .clone()
+            .expect("upstream error body must be captured"),
+    )
+    .unwrap();
+    assert!(error_body.contains("provider_temporarily_unavailable"));
+    assert!(!error_body.contains("sk-upstream-provider-secret"));
     let body = axum::body::to_bytes(response.body, usize::MAX)
         .await
         .unwrap();
-    let body = String::from_utf8(body.to_vec()).unwrap();
-    assert!(body.contains("provider_temporarily_unavailable"));
-    assert!(!body.contains("sk-upstream-provider-secret"));
+    assert!(body.is_empty(), "error body must not stream to the client");
 
     let captured = captured.lock().unwrap();
     assert_eq!(1, captured.len());

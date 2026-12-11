@@ -94,7 +94,7 @@ async fn usage_logs_expose_immutable_seat_and_commerce_attribution() {
     .await;
     assert_eq!(StatusCode::OK, status);
     assert_eq!(0, payload["code"].as_i64().unwrap());
-    let attribution = &payload["data"][0]["attribution"];
+    let attribution = &payload["data"]["items"][0]["attribution"];
     assert_eq!("40003", attribution["userId"]);
     assert_eq!("30002", attribution["authorizationOrganizationId"]);
     assert_eq!("50004", attribution["billingOrganizationId"]);
@@ -106,7 +106,7 @@ async fn usage_logs_expose_immutable_seat_and_commerce_attribution() {
 async fn usage_logs_render_empty_and_legacy_unresolved_states() {
     let (status, payload) = request(UsageLogsPage::default(), false).await;
     assert_eq!(StatusCode::OK, status);
-    assert_eq!(0, payload["data"].as_array().unwrap().len());
+    assert_eq!(0, payload["data"]["items"].as_array().unwrap().len());
 
     let (status, payload) = request(
         UsageLogsPage {
@@ -122,16 +122,16 @@ async fn usage_logs_render_empty_and_legacy_unresolved_states() {
     assert_eq!(StatusCode::OK, status);
     assert_eq!(
         "legacy_unresolved",
-        payload["data"][0]["attribution"]["status"]
+        payload["data"]["items"][0]["attribution"]["status"]
     );
-    assert!(payload["data"][0]["attribution"]["seatId"].is_null());
+    assert!(payload["data"]["items"][0]["attribution"]["seatId"].is_null());
 }
 
 #[tokio::test]
 async fn usage_logs_return_redacted_retryable_error() {
     let (status, payload) = request(UsageLogsPage::default(), true).await;
     assert_eq!(StatusCode::INTERNAL_SERVER_ERROR, status);
-    assert_eq!(5000, payload["code"].as_i64().unwrap());
+    assert_eq!(50001, payload["code"].as_i64().unwrap());
     assert!(!payload.to_string().contains("database-host-secret"));
 }
 

@@ -23,8 +23,8 @@ POST	/bytedance/api/v3/tts/unidirectional	bytedance.speech	ProviderNativeApi	Tts
 POST	/elevenlabs/v1/music	elevenlabs.music_generation	ProviderNativeApi	MusicOutputSecond	AudioSecond	MusicOutputSecond	ResponseBody
 POST	/elevenlabs/v1/sound-generation	elevenlabs.sound_generation	ProviderNativeApi	ApiRequest	ApiRequest	ApiRequest	FixedRequest
 POST	/elevenlabs/v1/text-to-speech/{voice_id}	elevenlabs.text_to_speech	ProviderNativeApi	TtsInputCharacter	Character	TtsInputCharacter	ResponseBody
-GET	/google/v1beta/cachedContents	google.cachedcontents	ProviderNativeApi	None	Free	None	None
 POST	/elevenlabs/v1/voices/add	elevenlabs.voices_add	ProviderNativeApi	ApiRequest	Free	None	None
+GET	/google/v1beta/cachedContents	google.cachedcontents	ProviderNativeApi	None	Free	None	None
 POST	/google/v1beta/cachedContents	google.cachedcontents	ProviderNativeApi	None	Free	None	None
 DELETE	/google/v1beta/cachedContents/{cached_content_id}	google.{cached_content_id}	ProviderNativeApi	None	Free	None	None
 GET	/google/v1beta/cachedContents/{cached_content_id}	google.{cached_content_id}	ProviderNativeApi	None	Free	None	None
@@ -139,6 +139,10 @@ POST	/v1/realtime/client_secrets	openai.realtime	RealtimeSession	ApiRequest	Free
 POST	/v1/realtime/sessions	openai.realtime	RealtimeSession	LlmInputToken	Composite	LlmInputToken	Composite
 POST	/v1/realtime/transcription_sessions	openai.realtime	RealtimeSession	LlmInputToken	Composite	LlmInputToken	Composite
 POST	/v1/realtime/translations	openai.realtime	RealtimeSession	LlmInputToken	Composite	LlmInputToken	Composite
+GET	/v1/recharge/balance	openai.recharge	FreeEndpoint	None	Free	None	None
+GET	/v1/recharge/options	openai.recharge	FreeEndpoint	None	Free	None	None
+POST	/v1/recharge/orders	openai.recharge	FreeEndpoint	None	Free	None	None
+GET	/v1/recharge/orders/{order_id}	openai.recharge	FreeEndpoint	None	Free	None	None
 POST	/v1/responses	openai.responses	Response	LlmInputToken	Composite	LlmInputToken	Composite
 POST	/v1/responses/compact	openai.responses	Response	ApiRequest	Composite	LlmInputToken	Composite
 POST	/v1/responses/input_tokens	openai.responses	Response	ApiRequest	Free	None	None

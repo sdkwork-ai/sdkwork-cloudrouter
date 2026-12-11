@@ -877,7 +877,16 @@ async fn sticky_route_with_missing_prices_falls_back_to_regular_planning() {
             Some("vault://providers/unpriced-provider/main"),
         ),
     );
-    add_account_route(&mut catalog, 3005, "unpriced-provider");
+    // 确定性次序：被测账号优先级低于 priced-provider（100）。两侧同权时
+    // Weighted 策略按权重随机选头，本断言会 ~50% flaky——此前即如此。
+    catalog.add_upstream_account_route(
+        UpstreamAccountRoute::new("unpriced-provider", 3005)
+            .with_upstream_endpoint(
+                Some("https://provider.example/unpriced-provider"),
+                Some("vault://providers/unpriced-provider/main"),
+            )
+            .with_account_group_binding(10, 200, 100),
+    );
     let catalog = Arc::new(catalog);
     let mut invocation = openai_invocation(
         Method::POST,
