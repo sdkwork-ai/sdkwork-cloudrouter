@@ -7,7 +7,6 @@ import type {
 import { createSdkworkNotificationService } from '@sdkwork/notification-pc-react';
 
 const DEFAULT_NOTIFICATION_APP_ID = 'cloud-router';
-const DEFAULT_NOTIFICATION_PAGE = 1;
 const DEFAULT_NOTIFICATION_PAGE_SIZE = 20;
 
 export type PortalNotificationClient = SdkworkNotificationGeneratedClient;
@@ -64,7 +63,7 @@ function createPortalNotificationSdkClient(
       listNotifications: async (params) =>
         appSdkClient.notification.list({
           includeArchived: params?.includeArchived,
-          page: params?.page ?? DEFAULT_NOTIFICATION_PAGE,
+          cursor: params?.cursor,
           pageSize: params?.page_size ?? DEFAULT_NOTIFICATION_PAGE_SIZE,
         }),
       acknowledge: {

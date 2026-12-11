@@ -49,7 +49,7 @@ export class NotificationAcknowledgeApi {
 export interface NotificationListParams {
   appId?: string;
   includeArchived?: boolean;
-  page?: number;
+  cursor?: string;
   pageSize?: number;
 }
 
@@ -70,7 +70,7 @@ export class NotificationApi {
     const query = buildQueryString([
       { name: 'app_id', value: params?.appId, style: 'form', explode: true, allowReserved: false },
       { name: 'include_archived', value: params?.includeArchived, style: 'form', explode: true, allowReserved: false },
-      { name: 'page', value: params?.page, style: 'form', explode: true, allowReserved: false },
+      { name: 'cursor', value: params?.cursor, style: 'form', explode: true, allowReserved: false },
       { name: 'page_size', value: params?.pageSize, style: 'form', explode: true, allowReserved: false },
     ]);
     return this.client.request<NotificationListResponse>(appendQueryString(appApiPath(`/notification/notifications`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'page' });

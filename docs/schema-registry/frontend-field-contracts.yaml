@@ -4202,8 +4202,8 @@ frontend_operations:
         schema: { type: string, maxLength: 128, default: cloud-router }
       - name: include_archived
         schema: { type: boolean, default: false }
-      - name: page
-        schema: { type: integer, format: int32, minimum: 1, default: 1 }
+      - name: cursor
+        schema: { type: string, maxLength: 1024 }
       - name: page_size
         schema: { type: integer, format: int32, minimum: 1, maximum: 200, default: 20 }
   - route: /console/notifications

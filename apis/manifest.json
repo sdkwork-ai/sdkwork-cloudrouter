@@ -20,7 +20,7 @@
       "source": "generated/openapi/cloudrouter-app-openapi.json",
       "apiAuthority": "sdkwork-cloudrouter-app-api",
       "sdkFamily": "cloudrouter-app-sdk",
-      "sha256": "4d199acd09a0b6defdd16b841d415d48aec1853bf89c64efa7879f307e047960"
+      "sha256": "02cd8f3b47ae150bc3df6ef2eafd60b0ddb41797201b64a7ba7bf88376950a1f"
     },
     {
       "surface": "backend-api",

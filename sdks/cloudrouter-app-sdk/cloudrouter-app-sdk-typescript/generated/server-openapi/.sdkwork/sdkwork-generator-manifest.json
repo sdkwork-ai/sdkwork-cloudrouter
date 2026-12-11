@@ -44,7 +44,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "3498808f406d3944353a0214e86df689dda5848133fedd7288cb965cccdfac9e"
+      "sha256": "ba51e05ec1f1b096b282a68029aaa8b7efd45afe6afad0b4ee645b9d9d1b71c1"
     },
     {
       "path": "sdkwork-sdk.json",
@@ -68,7 +68,7 @@
     },
     {
       "path": "src/api/notification.ts",
-      "sha256": "48035755faa58444306ebe324eeb7c8261b369f21c08dda2fa088c7f81590215"
+      "sha256": "f01dae37752b7c61c883ebba286e0bd3e5afe134065a6d5cd2f16b04eea0ce68"
     },
     {
       "path": "src/api/paths.ts",

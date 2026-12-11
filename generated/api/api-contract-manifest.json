@@ -35628,13 +35628,11 @@
         },
         {
           "in": "query",
-          "name": "page",
+          "name": "cursor",
           "required": false,
           "schema": {
-            "default": 1,
-            "format": "int32",
-            "minimum": 1,
-            "type": "integer"
+            "maxLength": 1024,
+            "type": "string"
           }
         },
         {

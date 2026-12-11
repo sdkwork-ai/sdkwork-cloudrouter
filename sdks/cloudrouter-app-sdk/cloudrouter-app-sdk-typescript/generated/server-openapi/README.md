@@ -83,7 +83,7 @@ const result = await client.iam.users.settings.retrieve();
 const params = {
   app_id: 'app_id',
   include_archived: false,
-  page: 3,
+  cursor: 'cursor',
   page_size: 4,
 };
 const result = await client.notification.list(params);
