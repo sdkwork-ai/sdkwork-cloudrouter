@@ -2785,7 +2785,7 @@ async fn openai_chat_completions_fails_over_to_next_account_after_primary_relay_
     add_openrouter_fallback_prices(&mut catalog);
 
     let route_plan = UpstreamRouteSelector::new(&catalog)
-        .select_model_route_plan(SelectUpstreamModelRouteQuery {
+        .select_model_route_plan(SelectUpstreamModelRouteQuery { preferred_group_id: None,
             context: AuthenticatedApiKeyContext {
                 api_key_id: 101,
                 tenant_id: 10,

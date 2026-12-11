@@ -64,6 +64,10 @@ pub struct SelectUpstreamModelRouteQuery {
     /// 把"免费计费"当"缺价"会让所有管理调用 502（计费口径与路由口径分离，
     /// 见 route_planning 的规划跳过条件）。
     pub pricing_required: bool,
+    /// 调用方显式指定的首选分组（仅诊断/解释路径使用）：排在绑定候选首位，
+    /// 其余绑定仍按优先级作故障转移。普通流量不设此字段，走绑定优先级序
+    /// （头部覆盖的显式选组通过上下文组与默认组的差异识别）。
+    pub preferred_group_id: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -125,6 +129,9 @@ pub struct SelectUpstreamAccountRouteQuery {
     /// 按时长档），一个解析结果覆盖全部计量单位会把其中一支的费率全部过滤掉。
     /// `None` = 请求没给分辨率，由目录的默认档位声明决定。
     pub pricing_resolution: Option<String>,
+    /// 调用方显式指定的首选分组（仅诊断/解释路径使用），语义同
+    /// [`SelectUpstreamModelRouteQuery::preferred_group_id`]。
+    pub preferred_group_id: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -278,7 +285,7 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
         // 分组列表」，再逐个做账号路由。分组顺序沿用绑定优先级，因此换池
         // 只在更高优先级的分组明确不服务该模型时发生。
         let contexts = self.screen_model_supporting_contexts(
-            self.route_contexts(&query.context)?,
+            self.route_contexts(&query.context, query.preferred_group_id)?,
             Some(&query.requested_model),
             Some(&query.catalog_key),
         )?;
@@ -791,7 +798,7 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
                     .filter(|model| !model.trim().is_empty())
             });
         let contexts = self.screen_model_supporting_contexts(
-            self.route_contexts(&query.context)?,
+            self.route_contexts(&query.context, query.preferred_group_id)?,
             screening_model.as_deref(),
             query.pricing_catalog_key.as_deref(),
         )?;
@@ -958,6 +965,7 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
     fn route_contexts(
         &self,
         context: &AuthenticatedApiKeyContext,
+        preferred_group_id: Option<i64>,
     ) -> Result<Vec<AuthenticatedApiKeyContext>, UpstreamRouteSelectionError> {
         let Some(api_key) = self.catalog.find_api_key(context.api_key_id) else {
             return Ok(vec![context.clone()]);
@@ -1001,21 +1009,28 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
                 );
             }
             contexts.push(context.clone());
-        } else if context.group_id != api_key.default_account_group_id {
-            // 调用方显式选定的分组必须排在候选列表首位：`x-sdkwork-account-
-            // group` 头部覆盖（`apply_api_key_account_group_override`）与路由
-            // 解释都把目标组写进 `context.group_id`，而重建绑定列表时丢弃它
-            // 会让显式选组完全失效——绑定优先级第一位永远先被尝试，头部形同
-            // 虚设。仅当选定组不同于 API Key 的默认组时才提前：普通流量下
-            // `context.group_id` 就是默认组，此时必须保留绑定优先级顺序
-            // （运营配置的故障转移序），不能让默认组无条件插队。
-            let preferred = contexts
-                .iter()
-                .position(|candidate| candidate.group_id == context.group_id);
-            if let Some(index) = preferred {
-                if index > 0 {
-                    let chosen = contexts.remove(index);
-                    contexts.insert(0, chosen);
+        } else {
+            // 调用方显式选定的分组必须排在候选列表首位。来源有二：
+            // ① 查询显式携带的 `preferred_group_id`（路由解释指定组；与默认
+            //    组相同也必须提前——解释的就是该组，不靠启发式猜测）；
+            // ② `x-sdkwork-account-group` 头部覆盖把目标组写进
+            //    `context.group_id` 且与 Key 默认组不同。
+            // 重建绑定列表时丢弃显式选组会让它完全失效——绑定优先级第一位
+            // 永远先被尝试。普通流量下两者皆无：保留绑定优先级顺序（运营
+            // 配置的故障转移序），不能让默认组无条件插队。
+            let explicit_group_id = preferred_group_id.or_else(|| {
+                (context.group_id != api_key.default_account_group_id)
+                    .then_some(context.group_id)
+            });
+            if let Some(group_id) = explicit_group_id {
+                let preferred = contexts
+                    .iter()
+                    .position(|candidate| candidate.group_id == group_id);
+                if let Some(index) = preferred {
+                    if index > 0 {
+                        let chosen = contexts.remove(index);
+                        contexts.insert(0, chosen);
+                    }
                 }
             }
         }

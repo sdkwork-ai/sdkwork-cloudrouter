@@ -184,12 +184,11 @@ where
         .meter
         .clone()
         .unwrap_or(BillingMeter::LlmInputToken);
-    let mapping_context = context.clone();
     // 两段式路由：先按调用方解析出的 `vendor/model` 目录键路由；该身份无法
     // 成路由时（目录无该键的上游账号/价格），按同一请求的**裸模型 ID** 再
     // 试一次。两段都遵守分组模型黑白名单，且只选唯一候选，不猜 vendor。
     let selection = UpstreamRouteSelector::new(catalog)
-        .select_model_route_plan_with_fallback(SelectUpstreamModelRouteQuery {
+        .select_model_route_plan_with_fallback(SelectUpstreamModelRouteQuery { preferred_group_id: None,
             context,
             catalog_key: preferred_catalog_key,
             // 免费计费的管理面/免费调用不做定价预门（计费口径与路由口径分离）。
@@ -237,7 +236,6 @@ where
                 &requested_model,
                 invocation.resource.capability,
                 selection,
-                &mapping_context,
             )
         })
         .collect::<Vec<_>>();
@@ -278,7 +276,7 @@ where
         None
     };
     let selection = UpstreamRouteSelector::new(catalog)
-        .select_account_route(SelectUpstreamAccountRouteQuery {
+        .select_account_route(SelectUpstreamAccountRouteQuery { preferred_group_id: None,
             context,
             pricing_required: invocation.billing.settlement_required,
             route_key: invocation.resource.route_key.clone(),
@@ -565,7 +563,6 @@ fn mapped_model_candidate<C>(
     requested_model: &str,
     capability: RoutingCapability,
     selection: SelectedUpstreamModelRoute,
-    context: &AuthenticatedApiKeyContext,
 ) -> InvocationRouteCandidate
 where
     C: UpstreamAccountRouteCatalog + Send + Sync + 'static,
@@ -579,6 +576,10 @@ where
         .unwrap_or_default();
     // 映射源候选：原始请求名优先（既有行为不变），其后补目录键与规范裸
     // 模型名，保证冒号/OpenRouter 格式请求也能命中按规范名配置的规则。
+    // 分组上下文取入选组（selection），与 openai_runtime 路径同口径：
+    // 多绑定 Key 的入选组可以不是主体默认组，用主体组会让按组配置的映射
+    // 规则解析到错误的目标模型。供应商/端点上下文同样补齐（此前缺失，
+    // 按供应商/端点绑定的映射规则在此路径永远不命中）。
     let account_mapping = crate::ports::resolve_model_mapping_with_aliases(
         catalog,
         requested_model,
@@ -593,8 +594,24 @@ where
                     .and_then(|route| route.account_code.as_deref())
                     .unwrap_or_default(),
             )
-            .with_account_group_id(context.group_id)
-            .with_account_group_code(context.group_code.as_str()),
+            .with_account_group_id(selection.group_id)
+            .with_account_group_code(selection.group_code.as_str())
+            .with_supplier(
+                account_metadata
+                    .as_ref()
+                    .and_then(|route| route.supplier_id),
+                account_metadata
+                    .as_ref()
+                    .map(|route| route.supplier_code.as_str()),
+            )
+            .with_endpoint(
+                account_metadata
+                    .as_ref()
+                    .and_then(|route| route.endpoint_id),
+                account_metadata
+                    .as_ref()
+                    .and_then(|route| route.endpoint_code.as_deref()),
+            ),
     );
     let catalog_key = route.catalog_key.clone();
     let model = route.model.clone();

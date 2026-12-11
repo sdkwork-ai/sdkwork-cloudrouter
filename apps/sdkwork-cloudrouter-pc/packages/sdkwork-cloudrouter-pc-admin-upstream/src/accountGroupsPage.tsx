@@ -409,6 +409,32 @@ export function AccountGroupModal({ group, copying, busy, error: submitError, on
     setPriceDirty(true);
   };
 
+  // 白名单收窄时同步裁剪价格草稿：模型已不在允许清单时其分组价格行永远
+  // 不会被路由命中，继续随表单保存只会让库里堆积不可见的死价格行。
+  // 白名单清空（不限制）时不裁剪；整厂商条目（models 为空）放行该厂商全部草稿。
+  const changeWhitelist = (next: UpstreamAccountGroupModelListEntry[]) => {
+    setModelWhitelist(next);
+    if (next.length === 0) return;
+    const kept = priceDrafts.filter((draft) => {
+      if (draft.resourceType !== 'model') return true;
+      const catalogKey = draft.catalogKey.trim().toLowerCase();
+      const vendor = catalogKey.split('/')[0] ?? '';
+      const bare = catalogKey.split('/').pop() ?? catalogKey;
+      return next.some((entry) => {
+        if (entry.vendorCode.trim().toLowerCase() !== vendor) return false;
+        return entry.models.length === 0
+          || entry.models.some((model) => {
+            const m = model.trim().toLowerCase();
+            return m === catalogKey || m === bare;
+          });
+      });
+    });
+    if (kept.length !== priceDrafts.length) {
+      setPriceDrafts(kept);
+      setPriceDirty(true);
+    }
+  };
+
   // 黑白名单可选的 vendor 列表（含已配置但目录中已下线的 vendor）
   const availableVendors = useMemo(() => {
     const labels = new Map<string, string>();
@@ -500,7 +526,7 @@ export function AccountGroupModal({ group, copying, busy, error: submitError, on
                   entries={modelWhitelist}
                   vendors={availableVendors}
                   groupType={groupType}
-                  onChange={setModelWhitelist}
+                  onChange={changeWhitelist}
                   onModelCountChange={setWhitelistEffectiveCount}
                 />
               </div>

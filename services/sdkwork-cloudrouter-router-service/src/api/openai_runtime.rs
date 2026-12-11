@@ -336,7 +336,7 @@ where
     // catalog key 重新取目录模型，否则供应商标识、能力与出站模型会继续
     // 引用第一段身份。
     let selection = UpstreamRouteSelector::new(catalog)
-        .select_model_route_plan_with_fallback(SelectUpstreamModelRouteQuery {
+        .select_model_route_plan_with_fallback(SelectUpstreamModelRouteQuery { preferred_group_id: None,
             context: context.clone(),
             catalog_key: routing_catalog_key.clone(),
             requested_model: model.to_owned(),

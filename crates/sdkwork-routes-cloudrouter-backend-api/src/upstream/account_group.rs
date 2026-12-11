@@ -730,10 +730,17 @@ async fn update_group(
         Ok(None) => return not_found("upstream account group"),
         Err(error) => return domain_error(error),
     };
-    let allowed_tags = match tag_dictionary_codes(&state, &scoped).await {
+    let mut allowed_tags = match tag_dictionary_codes(&state, &scoped).await {
         Ok(codes) => codes,
         Err(error) => return domain_error(error),
     };
+    // 已挂在本组上的标签继续放行：字典条目被删/退役后，组仍引用其代码，
+    // 否则运营改任何其他字段都会被 tags 子集校验拦住、必须先摘标签才能保存。
+    for tag in &existing.tags {
+        if !allowed_tags.iter().any(|allowed| allowed.eq_ignore_ascii_case(tag)) {
+            allowed_tags.push(tag.clone());
+        }
+    }
     let command = match update_command(scoped, existing, expected_version, payload, &allowed_tags) {
         Ok(value) => value,
         Err(response) => return response.into_response(),

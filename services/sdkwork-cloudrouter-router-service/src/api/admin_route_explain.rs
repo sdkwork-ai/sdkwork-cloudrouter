@@ -154,6 +154,9 @@ where
     let result = if let Some(catalog_key) = normalized.catalog_key.clone() {
         selector
             .select_model_route_plan_with_fallback(SelectUpstreamModelRouteQuery {
+                // 解释对象就是路径中的组：显式首选该组（即使它恰是 Key 默认组，
+                // 也不能靠与默认组的启发式差异识别），其余绑定组仅作顺序回退。
+                preferred_group_id: Some(normalized.context.group_id),
                 context: normalized.context.clone(),
                 catalog_key,
                 requested_model: normalized.model.clone().unwrap_or_default(),
@@ -173,6 +176,7 @@ where
     } else {
         selector
             .select_account_route(SelectUpstreamAccountRouteQuery {
+                preferred_group_id: Some(normalized.context.group_id),
                 pricing_required: true,
                 context: normalized.context.clone(),
                 route_key: normalized.route_key.clone(),

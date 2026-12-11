@@ -4131,7 +4131,7 @@ where
     let routing_catalog_key =
         runtime_route_scope_catalog_key(requested_model_key, catalog_model.catalog_key.as_str());
     match UpstreamRouteSelector::new(catalog).select_model_route_plan_with_fallback(
-        SelectUpstreamModelRouteQuery {
+        SelectUpstreamModelRouteQuery { preferred_group_id: None,
             context,
             catalog_key: routing_catalog_key.clone(),
             requested_model: requested_model_key.to_owned(),
