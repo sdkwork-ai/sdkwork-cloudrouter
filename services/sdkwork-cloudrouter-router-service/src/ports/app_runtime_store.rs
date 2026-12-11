@@ -17,7 +17,7 @@ pub struct AppRuntimeSubject {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AppRuntimeInvocationQuery {
-    pub page: i64,
+    pub cursor: Option<AppRuntimeInvocationCursor>,
     pub page_size: i64,
     pub conversation_id: Option<String>,
     pub chat_turn_id: Option<String>,
@@ -26,15 +26,22 @@ pub struct AppRuntimeInvocationQuery {
     pub status: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
+/// Keyset position in the `(created_at DESC, id DESC)` invocation order.
+/// `created_at_micros` is epoch microseconds, matching the precision of
+/// `TIMESTAMPTZ`; `id` is the row primary key used as the stable tie-breaker.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AppRuntimeInvocationCursor {
+    pub created_at_micros: i64,
+    pub id: i64,
+}
+
+/// Bounded cursor page. `items` never exceeds `page_size`; `next_cursor` is
+/// set only when `has_more` is true.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AppRuntimeInvocationList {
     pub items: Vec<AppRuntimeInvocationItem>,
-    #[serde(with = "sdkwork_utils_rust::serde_int64")]
-    pub total: i64,
-    #[serde(with = "sdkwork_utils_rust::serde_int64")]
-    pub page_no: i64,
-    #[serde(with = "sdkwork_utils_rust::serde_int64")]
+    pub next_cursor: Option<AppRuntimeInvocationCursor>,
+    pub has_more: bool,
     pub page_size: i64,
 }
 

@@ -40,13 +40,16 @@ use crate::infrastructure::OsApiKeySecretGenerator;
 use crate::ports::{
     AppRuntimeArtifactItem, AppRuntimeArtifactList, AppRuntimeEventItem, AppRuntimeEventList,
     AppRuntimeFuture, AppRuntimeGatewayClient, AppRuntimeGatewayRequest, AppRuntimeGatewayResponse,
-    AppRuntimeInvocationExecution, AppRuntimeInvocationItem, AppRuntimeInvocationList,
-    AppRuntimeInvocationQuery, AppRuntimeStore, AppRuntimeSubject, ChatCompletionRelayRequest,
+    AppRuntimeInvocationCursor, AppRuntimeInvocationExecution, AppRuntimeInvocationItem,
+    AppRuntimeInvocationList, AppRuntimeInvocationQuery, AppRuntimeStore, AppRuntimeSubject,
+    ChatCompletionRelayRequest,
     ChatCompletionStreamRelay, CompleteAppRuntimeInvocationCommand,
     CreateAppRuntimeArtifactCommand, CreateAppRuntimeEventCommand,
     CreateAppRuntimeInvocationCommand, UpstreamAccountRouteCatalog,
 };
 use sdkwork_utils_rust::datetime::current_timestamp_string;
+use sdkwork_utils_rust::http_api::cursor_window_page_info;
+use sdkwork_utils_rust::{base64url_decode, base64url_encode};
 
 const RUNTIME_EVENTS_FETCH_PAGE_SIZE: i64 = 100;
 const MAX_ID_LEN: usize = 128;
@@ -242,6 +245,8 @@ struct AppRuntimeListQuery {
     page: Option<i64>,
     #[serde(default)]
     page_size: Option<i64>,
+    #[serde(default)]
+    cursor: Option<String>,
     #[serde(default)]
     after_event_no: Option<i64>,
     conversation_id: Option<String>,
@@ -609,11 +614,24 @@ async fn list_invocations(
         Err(message) => return bad_request(message),
     };
     match state.store.list_invocations(subject, query).await {
-        Ok(list) => json_success_list_response(
-            None,
-            list.items,
-            offset_page_info(list.page_no, list.page_size, list.total),
-        ),
+        Ok(list) => {
+            let next_cursor = match list.next_cursor.as_ref().map(encode_invocation_cursor) {
+                Some(Ok(cursor)) => Some(cursor),
+                Some(Err(error)) => {
+                    return system_error_response(
+                        "app runtime invocations are unavailable",
+                        error,
+                    );
+                }
+                None => None,
+            };
+            let page_size = usize::try_from(list.page_size).ok();
+            json_success_list_response(
+                None,
+                list.items,
+                cursor_window_page_info(page_size, next_cursor, list.has_more),
+            )
+        }
         Err(error) => system_error_response("app runtime invocations are unavailable", error),
     }
 }
@@ -5767,13 +5785,66 @@ fn normalize_optional_stream_text(
     Ok(Some(value.to_owned()))
 }
 
+const MAX_INVOCATION_CURSOR_LEN: usize = 1024;
+const MAX_INVOCATION_CURSOR_EPOCH_MICROS: i64 = 253_402_300_799_999_999;
+
+#[derive(Debug, Deserialize, Serialize)]
+struct InvocationCursorPayload {
+    created_at_micros: i64,
+    id: i64,
+}
+
+fn encode_invocation_cursor(
+    cursor: &AppRuntimeInvocationCursor,
+) -> Result<String, DomainError> {
+    let payload = InvocationCursorPayload {
+        created_at_micros: cursor.created_at_micros,
+        id: cursor.id,
+    };
+    serde_json::to_vec(&payload)
+        .map(|value| base64url_encode(&value))
+        .map_err(|_| DomainError::new("runtime invocation cursor serialization failed"))
+}
+
+fn decode_invocation_cursor(value: &str) -> Result<AppRuntimeInvocationCursor, String> {
+    if value.is_empty() || value.len() > MAX_INVOCATION_CURSOR_LEN || value.trim() != value {
+        return Err("cursor is invalid".to_owned());
+    }
+    let decoded =
+        base64url_decode(value).ok_or_else(|| "cursor is invalid".to_owned())?;
+    let payload = serde_json::from_slice::<InvocationCursorPayload>(&decoded)
+        .map_err(|_| "cursor is invalid".to_owned())?;
+    if payload.id <= 0
+        || !(0..=MAX_INVOCATION_CURSOR_EPOCH_MICROS).contains(&payload.created_at_micros)
+    {
+        return Err("cursor is invalid".to_owned());
+    }
+    Ok(AppRuntimeInvocationCursor {
+        created_at_micros: payload.created_at_micros,
+        id: payload.id,
+    })
+}
+
 fn normalize_invocation_query(
     query: AppRuntimeListQuery,
 ) -> Result<AppRuntimeInvocationQuery, String> {
-    let pagination = parse_offset_list_query(query.page, query.page_size)?;
+    // Cursor mode (PAGINATION_SPEC §3): `page` and `cursor` must not be
+    // combined, and offset `page` navigation is not offered on this list.
+    if query.page.is_some() {
+        return Err(
+            "page must not be combined with cursor pagination; omit page and pass cursor"
+                .to_owned(),
+        );
+    }
+    let page_size = parse_offset_list_query(None, query.page_size)?.page_size;
+    let cursor = query
+        .cursor
+        .as_deref()
+        .map(decode_invocation_cursor)
+        .transpose()?;
     Ok(AppRuntimeInvocationQuery {
-        page: pagination.page_no,
-        page_size: pagination.page_size,
+        cursor,
+        page_size,
         conversation_id: normalize_optional_id(query.conversation_id.as_deref(), "conversationId")?,
         chat_turn_id: normalize_optional_id(query.chat_turn_id.as_deref(), "chatTurnId")?,
         agent_session_id: normalize_optional_id(
@@ -6003,5 +6074,61 @@ mod tests {
             "gpt-4o:free",
             super::openai_chat_gateway_model_id("gpt-4o:free", None)
         );
+    }
+
+    #[test]
+    fn invocation_cursor_round_trips_as_opaque_base64url() {
+        let cursor = crate::ports::AppRuntimeInvocationCursor {
+            created_at_micros: 1_782_531_200_123_456,
+            id: 42,
+        };
+        let encoded = super::encode_invocation_cursor(&cursor).unwrap();
+        assert!(!encoded.contains('{'));
+        assert_eq!(
+            cursor,
+            super::decode_invocation_cursor(&encoded).unwrap()
+        );
+    }
+
+    #[test]
+    fn invocation_cursor_rejects_invalid_or_out_of_range_values() {
+        for value in ["", "not-base64url", "IA"] {
+            assert!(super::decode_invocation_cursor(value).is_err());
+        }
+        let zero_id = sdkwork_utils_rust::base64url_encode(
+            br#"{"created_at_micros":1782531200123456,"id":0}"#,
+        );
+        assert!(super::decode_invocation_cursor(&zero_id).is_err());
+        let oversized = "a".repeat(super::MAX_INVOCATION_CURSOR_LEN + 1);
+        assert!(super::decode_invocation_cursor(&oversized).is_err());
+    }
+
+    #[test]
+    fn invocation_query_rejects_page_and_combined_cursor_pagination() {
+        let page_only = super::AppRuntimeListQuery {
+            page: Some(1),
+            page_size: Some(20),
+            cursor: None,
+            after_event_no: None,
+            conversation_id: None,
+            chat_turn_id: None,
+            agent_session_id: None,
+            runtime: None,
+            status: None,
+        };
+        assert!(super::normalize_invocation_query(page_only).is_err());
+
+        let cursor_only = super::AppRuntimeListQuery {
+            page: None,
+            page_size: None,
+            cursor: Some("not-base64url".to_owned()),
+            after_event_no: None,
+            conversation_id: None,
+            chat_turn_id: None,
+            agent_session_id: None,
+            runtime: None,
+            status: None,
+        };
+        assert!(super::normalize_invocation_query(cursor_only).is_err());
     }
 }

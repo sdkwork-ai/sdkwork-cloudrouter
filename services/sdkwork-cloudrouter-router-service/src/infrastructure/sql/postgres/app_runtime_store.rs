@@ -6,10 +6,11 @@ use crate::infrastructure::sql::runtime_id::next_cloud_runtime_id;
 use crate::infrastructure::sql::sql_admin_product_center::drive_uri_from_resource;
 use crate::ports::{
     AppRuntimeArtifactItem, AppRuntimeArtifactList, AppRuntimeEventItem, AppRuntimeEventList,
-    AppRuntimeFuture, AppRuntimeInvocationExecution, AppRuntimeInvocationItem,
-    AppRuntimeInvocationList, AppRuntimeInvocationQuery, AppRuntimeStore, AppRuntimeSubject,
-    CompleteAppRuntimeInvocationCommand, CreateAppRuntimeArtifactCommand,
-    CreateAppRuntimeEventCommand, CreateAppRuntimeInvocationCommand,
+    AppRuntimeFuture, AppRuntimeInvocationCursor, AppRuntimeInvocationExecution,
+    AppRuntimeInvocationItem, AppRuntimeInvocationList, AppRuntimeInvocationQuery,
+    AppRuntimeStore, AppRuntimeSubject, CompleteAppRuntimeInvocationCommand,
+    CreateAppRuntimeArtifactCommand, CreateAppRuntimeEventCommand,
+    CreateAppRuntimeInvocationCommand,
 };
 
 #[derive(Debug, Clone)]
@@ -30,9 +31,14 @@ impl AppRuntimeStore for PostgresAppRuntimeStore {
         query: AppRuntimeInvocationQuery,
     ) -> AppRuntimeFuture<'a, AppRuntimeInvocationList> {
         Box::pin(async move {
-            let page = query.page.max(1);
             let page_size = query.page_size.max(1);
-            let offset = (page - 1) * page_size;
+            // Fetch one extra row to detect `has_more` without a COUNT(*).
+            let fetch_limit = page_size.checked_add(1).ok_or_else(|| {
+                DomainError::new("runtime invocation page size is out of range")
+            })?;
+            let cursor_created_at_micros =
+                query.cursor.as_ref().map(|cursor| cursor.created_at_micros);
+            let cursor_id = query.cursor.as_ref().map(|cursor| cursor.id);
             let sql = invocation_select_sql(
                 r#"
                   AND ($4 IS NULL OR conversation_id = $4)
@@ -40,10 +46,17 @@ impl AppRuntimeStore for PostgresAppRuntimeStore {
                   AND ($6 IS NULL OR agent_session_id = $6)
                   AND ($7 IS NULL OR runtime = $7)
                   AND ($8 IS NULL OR status = $8)
-                ORDER BY created_at DESC NULLS LAST, id DESC
-                LIMIT $9 OFFSET $10
+                  AND (
+                      $9::bigint IS NULL
+                      OR created_at < TIMESTAMPTZ 'epoch' + ($9::bigint * INTERVAL '1 microsecond')
+                      OR (
+                          created_at = TIMESTAMPTZ 'epoch' + ($9::bigint * INTERVAL '1 microsecond')
+                          AND id < $10
+                      )
+                  )
+                ORDER BY created_at DESC, id DESC
+                LIMIT $11
                 "#,
-                true,
             );
             let rows = sqlx::query(sqlx::AssertSqlSafe(sql))
                 .bind(subject.tenant_id)
@@ -54,23 +67,37 @@ impl AppRuntimeStore for PostgresAppRuntimeStore {
                 .bind(&query.agent_session_id)
                 .bind(&query.runtime)
                 .bind(&query.status)
-                .bind(page_size)
-                .bind(offset)
+                .bind(cursor_created_at_micros)
+                .bind(cursor_id)
+                .bind(fetch_limit)
                 .fetch_all(&self.pool)
                 .await
                 .map_err(sql_error)?;
-            let total = rows
-                .first()
-                .and_then(|row| row.try_get::<i64, _>("total").ok())
-                .unwrap_or(0);
-            let items = rows
+            let page_size_usize = usize::try_from(page_size).map_err(|_| {
+                DomainError::new("runtime invocation page size is out of range")
+            })?;
+            let has_more = rows.len() > page_size_usize;
+            let mut mapped = rows
                 .into_iter()
-                .map(row_to_invocation)
+                .take(page_size_usize)
+                .map(|row| {
+                    let cursor = AppRuntimeInvocationCursor {
+                        created_at_micros: integer_cell(&row, "cursor_created_at_micros"),
+                        id: integer_cell(&row, "cursor_id"),
+                    };
+                    row_to_invocation(row).map(|item| (item, cursor))
+                })
                 .collect::<DomainResult<Vec<_>>>()?;
+            let next_cursor = if has_more {
+                mapped.last().map(|(_, cursor)| cursor.clone())
+            } else {
+                None
+            };
+            let items = mapped.drain(..).map(|(item, _)| item).collect();
             Ok(AppRuntimeInvocationList {
                 items,
-                total,
-                page_no: page,
+                next_cursor,
+                has_more,
                 page_size,
             })
         })
@@ -476,25 +503,35 @@ impl AppRuntimeStore for PostgresAppRuntimeStore {
             let page = page.max(1);
             let page_size = page_size.max(1);
             let offset = (page - 1) * page_size;
-            load_invocation_row_by_uuid(&self.pool, subject, &invocation_id)
+            let invocation = load_invocation_row_by_uuid(&self.pool, subject, &invocation_id)
                 .await?
                 .ok_or_else(|| DomainError::not_found("runtime invocation was not found"))?;
             let rows = sqlx::query(
                 r#"
-                SELECT *, CAST(created_at AS TEXT) AS created_at_text, COUNT(*) OVER() AS total
-                FROM ai_runtime_artifact
-                WHERE tenant_id = $1
-                  AND organization_id = $2
-                  AND user_id = $3
+                SELECT
+                    a.*,
+                    CAST(a.created_at AS TEXT) AS created_at_text,
+                    i.uuid AS invocation_uuid,
+                    (SELECT COUNT(*) FROM ai_runtime_artifact a2
+                      WHERE a2.tenant_id = $1 AND a2.organization_id = $2
+                        AND a2.user_id = $3 AND a2.runtime_invocation_id = $4) AS total
+                FROM ai_runtime_artifact a
+                INNER JOIN ai_runtime_invocation i
+                  ON i.id = a.runtime_invocation_id
+                 AND i.tenant_id = a.tenant_id
+                 AND i.organization_id = a.organization_id
+                WHERE a.tenant_id = $1
+                  AND a.organization_id = $2
+                  AND a.user_id = $3
                   AND runtime_invocation_id = $4
-                ORDER BY created_at ASC, id ASC
+                ORDER BY a.created_at ASC, a.id ASC
                 LIMIT $5 OFFSET $6
                 "#,
             )
             .bind(subject.tenant_id)
             .bind(subject.organization_id)
             .bind(subject.user_id)
-            .bind(&invocation_id)
+            .bind(integer_cell(&invocation, "id"))
             .bind(page_size)
             .bind(offset)
             .fetch_all(&self.pool)
@@ -679,7 +716,7 @@ async fn create_artifact(
     .bind(optional_string_cell(&invocation, "agent_session_id"))
     .bind(optional_string_cell(&invocation, "agent_run_id"))
     .bind(optional_string_cell(&invocation, "agent_run_step_id"))
-    .bind(&command.invocation_id)
+    .bind(integer_cell(&invocation, "id"))
     .bind(&command.artifact_type)
     .bind(&command.name)
     .bind(&command.mime_type)
@@ -698,18 +735,25 @@ async fn create_artifact(
 
     let row = sqlx::query(
         r#"
-        SELECT *, CAST(created_at AS TEXT) AS created_at_text
-        FROM ai_runtime_artifact
-        WHERE uuid = $1
-          AND tenant_id = $2
-          AND organization_id = $3
+        SELECT
+            a.*,
+            CAST(a.created_at AS TEXT) AS created_at_text,
+            i.uuid AS invocation_uuid
+        FROM ai_runtime_artifact a
+        INNER JOIN ai_runtime_invocation i
+          ON i.id = a.runtime_invocation_id
+         AND i.tenant_id = a.tenant_id
+         AND i.organization_id = a.organization_id
+        WHERE a.uuid = $1
+          AND a.tenant_id = $2
+          AND a.organization_id = $3
           AND runtime_invocation_id = $4
         "#,
     )
     .bind(&command.artifact_uuid)
     .bind(command.subject.tenant_id)
     .bind(command.subject.organization_id)
-    .bind(&command.invocation_id)
+    .bind(integer_cell(&invocation, "id"))
     .fetch_one(pool)
     .await
     .map_err(sql_error)?;
@@ -835,7 +879,7 @@ async fn load_invocation_row_by_uuid(
     subject: AppRuntimeSubject,
     invocation_id: &str,
 ) -> DomainResult<Option<sqlx::postgres::PgRow>> {
-    let sql = invocation_select_sql("AND uuid = $4 LIMIT 1", false);
+    let sql = invocation_select_sql("AND uuid = $4 LIMIT 1");
     sqlx::query(sqlx::AssertSqlSafe(sql))
         .bind(subject.tenant_id)
         .bind(subject.organization_id)
@@ -851,7 +895,7 @@ async fn load_invocation_row_by_uuid_for_update_in_tx(
     subject: AppRuntimeSubject,
     invocation_id: &str,
 ) -> DomainResult<Option<sqlx::postgres::PgRow>> {
-    let sql = invocation_select_sql("AND uuid = $4 LIMIT 1 FOR UPDATE", false);
+    let sql = invocation_select_sql("AND uuid = $4 LIMIT 1 FOR UPDATE");
     sqlx::query(sqlx::AssertSqlSafe(sql))
         .bind(subject.tenant_id)
         .bind(subject.organization_id)
@@ -1129,12 +1173,7 @@ async fn validate_context_agent_step(
         .ok_or_else(|| DomainError::not_found("agent run step was not found"))
 }
 
-fn invocation_select_sql(extra: &'static str, include_total: bool) -> String {
-    let total_expr = if include_total {
-        ", COUNT(*) OVER() AS total"
-    } else {
-        ""
-    };
+fn invocation_select_sql(extra: &'static str) -> String {
     format!(
         r#"
         SELECT
@@ -1178,8 +1217,9 @@ fn invocation_select_sql(extra: &'static str, include_total: bool) -> String {
             error_message_masked,
             request_json::text AS request_json,
             metadata::text AS metadata,
-            CAST(created_at AS TEXT) AS created_at
-            {total_expr}
+            CAST(created_at AS TEXT) AS created_at,
+            CAST(TRUNC(EXTRACT(EPOCH FROM created_at) * 1000000) AS BIGINT) AS cursor_created_at_micros,
+            id AS cursor_id
         FROM ai_runtime_invocation
         WHERE tenant_id = $1
           AND organization_id = $2
@@ -1262,7 +1302,8 @@ fn row_to_event(row: sqlx::postgres::PgRow) -> DomainResult<AppRuntimeEventItem>
 fn row_to_artifact(row: sqlx::postgres::PgRow) -> DomainResult<AppRuntimeArtifactItem> {
     Ok(AppRuntimeArtifactItem {
         id: string_cell(&row, "uuid"),
-        invocation_id: string_cell(&row, "runtime_invocation_id"),
+        invocation_id: optional_string_cell(&row, "invocation_uuid")
+            .unwrap_or_else(|| string_cell(&row, "runtime_invocation_id")),
         artifact_type: string_cell(&row, "artifact_type"),
         name: optional_string_cell(&row, "name"),
         mime_type: optional_string_cell(&row, "mime_type"),

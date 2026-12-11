@@ -48,7 +48,7 @@ fn runtime_invocation_insert_persists_product_user_id() {
         ".bind(command.subject.user_id)",
         "AND COALESCE(conversation_id, '') = COALESCE($4, '')",
         "AND e.user_id = $4",
-        "AND user_id = $3 AND runtime_invocation_id = $4",
+        "AND a.user_id = $3 AND runtime_invocation_id = $4",
     ] {
         assert_sql_contains(POSTGRES_APP_RUNTIME_STORE, expected);
     }
@@ -69,6 +69,27 @@ fn runtime_context_validation_uses_string_lifecycle_statuses() {
     assert!(
         !POSTGRES_APP_RUNTIME_STORE.contains("status <> 9"),
         "Postgres runtime context validation must not compare string lifecycle status columns to numeric deleted states"
+    );
+}
+
+#[test]
+fn runtime_invocation_list_uses_keyset_cursor_without_window_count() {
+    for expected in [
+        "ORDER BY created_at DESC, id DESC LIMIT $11",
+        "created_at < TIMESTAMPTZ 'epoch' + ($9::bigint * INTERVAL '1 microsecond')",
+        "AND id < $10",
+        "CAST(TRUNC(EXTRACT(EPOCH FROM created_at) * 1000000) AS BIGINT) AS cursor_created_at_micros",
+        "id AS cursor_id",
+    ] {
+        assert_sql_contains(POSTGRES_APP_RUNTIME_STORE, expected);
+    }
+    assert!(
+        !POSTGRES_APP_RUNTIME_STORE.contains("COUNT(*) OVER()"),
+        "runtime invocation list must not compute totals with a COUNT(*) OVER() window"
+    );
+    assert!(
+        !POSTGRES_APP_RUNTIME_STORE.contains("OFFSET $10"),
+        "runtime invocation list must not use OFFSET pagination"
     );
 }
 

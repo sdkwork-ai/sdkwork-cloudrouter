@@ -217,7 +217,7 @@ async fn app_runtime_lists_invocations_events_and_artifacts_for_trusted_subject(
         .oneshot(
             runtime_json_request(
             "GET",
-            "/app/v3/api/runtime/invocations?conversation_id=chat-conversation-1&page=1&page_size=20",
+            "/app/v3/api/runtime/invocations?conversation_id=chat-conversation-1&page_size=20",
             Body::empty(),
         )
         )
@@ -227,6 +227,8 @@ async fn app_runtime_lists_invocations_events_and_artifacts_for_trusted_subject(
     let payload = response_json(response).await;
     assert_eq!(0, payload["code"].as_i64().unwrap());
     assert_eq!("runtime-invocation-1", payload["data"]["items"][0]["id"]);
+    assert_eq!("cursor", payload["data"]["pageInfo"]["mode"]);
+    assert_eq!(false, payload["data"]["pageInfo"]["hasMore"]);
 
     let response = router
         .clone()
@@ -3749,8 +3751,8 @@ impl AppRuntimeStore for TestAppRuntimeStore {
             self.list_invocation_subjects.lock().unwrap().push(subject);
             Ok(AppRuntimeInvocationList {
                 items: vec![sample_invocation()],
-                total: 1,
-                page_no: query.page,
+                next_cursor: None,
+                has_more: false,
                 page_size: query.page_size,
             })
         })

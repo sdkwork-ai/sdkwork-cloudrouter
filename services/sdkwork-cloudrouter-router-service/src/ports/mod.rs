@@ -286,7 +286,8 @@ pub use app_runtime_gateway_client::{
 };
 pub use app_runtime_store::{
     AppRuntimeArtifactItem, AppRuntimeArtifactList, AppRuntimeEventItem, AppRuntimeEventList,
-    AppRuntimeFuture, AppRuntimeInvocationExecution, AppRuntimeInvocationItem,
+    AppRuntimeFuture, AppRuntimeInvocationCursor, AppRuntimeInvocationExecution,
+    AppRuntimeInvocationItem,
     AppRuntimeInvocationList, AppRuntimeInvocationQuery, AppRuntimeStore, AppRuntimeSubject,
     CompleteAppRuntimeInvocationCommand, CreateAppRuntimeArtifactCommand,
     CreateAppRuntimeEventCommand, CreateAppRuntimeInvocationCommand,
