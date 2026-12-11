@@ -292,7 +292,9 @@ impl AppRuntimeStore for PostgresAppRuntimeStore {
                     e.*,
                     i.uuid AS invocation_uuid,
                     CAST(e.created_at AS TEXT) AS created_at_text,
-                    COUNT(*) OVER() AS total
+                    (SELECT COUNT(*) FROM ai_runtime_invocation_event e2
+                      WHERE e2.tenant_id = $1 AND e2.organization_id = $2
+                        AND e2.invocation_id = $3 AND e2.user_id = $4) AS total
                 FROM ai_runtime_invocation_event e
                 INNER JOIN ai_runtime_invocation i
                   ON i.id = e.invocation_id

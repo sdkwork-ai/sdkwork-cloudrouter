@@ -18,22 +18,7 @@ const SCOPE_APP: i64 = 1;
 const SCOPE_GLOBAL: i64 = 2;
 
 const LIST_NOTIFICATIONS: &str = r#"
-SELECT
-    id,
-    app_id,
-    title,
-    description,
-    content,
-    time,
-    message_type,
-    severity,
-    show_as_popup,
-    read_at,
-    popup_seen_at,
-    archived_at,
-    action_url,
-    COUNT(*) OVER() AS total
-FROM (
+WITH notifications AS (
     SELECT
         CAST(m.id AS TEXT) AS id,
         COALESCE(NULLIF(m.app_id, ''), $4) AS app_id,
@@ -103,7 +88,24 @@ FROM (
                 )
             )
       )
-) notifications
+)
+SELECT
+    id,
+    app_id,
+    title,
+    description,
+    content,
+    time,
+    message_type,
+    severity,
+    show_as_popup,
+    read_at,
+    popup_seen_at,
+    archived_at,
+    action_url,
+    t.total
+FROM notifications
+CROSS JOIN (SELECT COUNT(*) AS total FROM notifications) t
 ORDER BY
     read_sort ASC,
     priority DESC,

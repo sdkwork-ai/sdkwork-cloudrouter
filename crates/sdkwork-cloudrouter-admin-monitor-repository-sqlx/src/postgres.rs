@@ -93,8 +93,9 @@ async fn list_monitor_nodes(
                   OR LOWER(COALESCE(i.ip_address_masked, '')) LIKE $6
               )
         )
-        SELECT *, COUNT(*) OVER() AS total
-        FROM filtered_nodes
+        SELECT f.*, t.total
+        FROM filtered_nodes f
+        CROSS JOIN (SELECT COUNT(*) AS total FROM filtered_nodes) t
         ORDER BY id DESC
         LIMIT $7 OFFSET $8
         "#,
@@ -159,8 +160,9 @@ async fn list_monitor_alerts(
                   OR LOWER(COALESCE(source, '')) LIKE $6
               )
         )
-        SELECT *, COUNT(*) OVER() AS total
-        FROM filtered_alerts
+        SELECT f.*, t.total
+        FROM filtered_alerts f
+        CROSS JOIN (SELECT COUNT(*) AS total FROM filtered_alerts) t
         ORDER BY alert_time DESC NULLS LAST, id DESC
         LIMIT $7 OFFSET $8
         "#,
@@ -215,8 +217,9 @@ async fn list_monitor_performance(
               AND period_start IS NOT NULL
             GROUP BY period_start
         )
-        SELECT *, COUNT(*) OVER() AS total
-        FROM filtered_performance
+        SELECT f.*, t.total
+        FROM filtered_performance f
+        CROSS JOIN (SELECT COUNT(*) AS total FROM filtered_performance) t
         ORDER BY period_start ASC
         LIMIT $3 OFFSET $4
         "#,
