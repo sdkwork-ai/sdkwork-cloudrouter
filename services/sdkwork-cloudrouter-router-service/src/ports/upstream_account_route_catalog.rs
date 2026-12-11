@@ -390,6 +390,19 @@ pub trait UpstreamAccountRouteCatalog: PricingCatalog + PricingDefaultRegionProv
         None
     }
 
+    /// Runs `fut` against one pinned catalog generation, so every catalog
+    /// read inside a single request observes the same immutable snapshot
+    /// even when a refresh publishes a new generation mid-request.
+    /// Default: no pinning (static catalogs already are one generation).
+    /// The future/output are type-erased to keep the trait dyn-compatible
+    /// (existing `&dyn UpstreamAccountRouteCatalog` consumers).
+    fn with_pinned_snapshot<'a>(
+        &'a self,
+        fut: std::pin::Pin<Box<dyn std::future::Future<Output = ()> + Send + 'a>>,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = ()> + Send + 'a>> {
+        fut
+    }
+
     /// 按模型名（catalog key 或展示名，精确匹配优先）解析可能的 catalog key
     /// 列表。索引实现为 O(1)；默认实现线性扫描回退（兼容非索引实现）。
     ///

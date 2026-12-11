@@ -80,7 +80,7 @@ pub use openai_classifier::OpenAiResourceClassifier;
 pub use payload::{peek_requested_model, PayloadExtractionInterceptor};
 pub use pipeline::{
     DeferredStreamInvocation, DeferredStreamResponse, InvocationPipeline,
-    InvocationPipelineExecution, StreamTerminalOutcome,
+    InvocationPipelineExecution, InvocationPipelineFailure, StreamTerminalOutcome,
 };
 pub use pricing::{PricingFinalizationInterceptor, PricingPreflightInterceptor};
 // 只再导出调用链真正消费的两个入口：预检/结算用 `resolve_pricing_identity`

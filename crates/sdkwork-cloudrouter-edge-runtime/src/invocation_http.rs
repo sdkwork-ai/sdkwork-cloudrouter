@@ -500,7 +500,7 @@ where
     }
     let mut invocation = Invocation::new(request, subject, resource, billing);
     invocation.routing = routing;
-    apply_gateway_dispatch_defaults(&mut invocation, state.catalog.as_ref(), account_group_id);
+    // (dispatch defaults + pipeline run pinned below, one catalog generation)
 
     tracing::debug!(
         route_key = %invocation.resource.route_key,
@@ -511,7 +511,36 @@ where
         "invocation.pipeline entered"
     );
     let started_at = std::time::Instant::now();
-    let response = match state.pipeline.execute_for_response(invocation).await {
+    // Pin one catalog generation for catalog reads in dispatch defaults,
+    // route planning, pricing preflight, and account screening alike.
+    // The trait pin API is type-erased (dyn-compatible), so the pipeline
+    // result travels back through a shared cell.
+    let pipeline_result: std::sync::Arc<
+        std::sync::Mutex<
+            Option<Result<InvocationPipelineExecution, sdkwork_cloudrouter_router_service::application::InvocationPipelineFailure>>,
+        >,
+    > = std::sync::Arc::new(std::sync::Mutex::new(None));
+    let pinned_catalog = std::sync::Arc::clone(&state.catalog);
+    let pipeline_ref = &state.pipeline;
+    state
+        .catalog
+        .with_pinned_snapshot(Box::pin({
+            let pipeline_result = std::sync::Arc::clone(&pipeline_result);
+            async move {
+                apply_gateway_dispatch_defaults(&mut invocation, pinned_catalog.as_ref(), account_group_id);
+                let result = pipeline_ref.execute_for_response(invocation).await;
+                *pipeline_result
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(result);
+            }
+        }))
+        .await;
+    let response = match pipeline_result
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .take()
+        .expect("pinned pipeline run always stores its result")
+    {
         Ok(InvocationPipelineExecution::Completed(invocation)) => {
             let status = invocation
                 .telemetry

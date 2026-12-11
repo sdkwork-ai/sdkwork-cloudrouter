@@ -1177,6 +1177,13 @@ impl SqlPricingCatalogSnapshot {
     }
 }
 
+tokio::task_local! {
+    /// Snapshot generation pinned for the current request task; set by
+    /// `RefreshableSqlPricingCatalog::with_pinned_snapshot` around the
+    /// whole invocation pipeline execution.
+    static PINNED_SNAPSHOT: Arc<SqlPricingCatalogSnapshot>;
+}
+
 pub struct RefreshableSqlPricingCatalog {
     snapshot: ArcSwap<SqlPricingCatalogSnapshot>,
 }
@@ -1193,7 +1200,9 @@ impl RefreshableSqlPricingCatalog {
     }
 
     fn current_snapshot(&self) -> Arc<SqlPricingCatalogSnapshot> {
-        self.snapshot.load_full()
+        PINNED_SNAPSHOT
+            .try_with(|pinned| Arc::clone(pinned))
+            .unwrap_or_else(|_| self.snapshot.load_full())
     }
 }
 
@@ -1289,6 +1298,14 @@ impl UpstreamAccountRouteCatalog for RefreshableSqlPricingCatalog {
     fn circuit_breaker_failure_threshold(&self, account_id: i64) -> Option<u32> {
         self.current_snapshot()
             .circuit_breaker_failure_threshold(account_id)
+    }
+
+    fn with_pinned_snapshot<'a>(
+        &'a self,
+        fut: std::pin::Pin<Box<dyn std::future::Future<Output = ()> + Send + 'a>>,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = ()> + Send + 'a>> {
+        let pinned = self.current_snapshot();
+        Box::pin(PINNED_SNAPSHOT.scope(pinned, fut))
     }
 
     fn model_catalog_keys_by_name(&self, model_name: &str) -> Vec<String> {
