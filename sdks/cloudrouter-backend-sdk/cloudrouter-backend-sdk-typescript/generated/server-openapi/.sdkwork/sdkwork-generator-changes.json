@@ -9,7 +9,7 @@
     "protocol": "http",
     "packageName": "@sdkwork/cloudrouter-backend-sdk"
   },
-  "changeFingerprint": "89795a4b74a6a2cc7cf806b40b6a95dba13628d08b1afb270831db535f13286b",
+  "changeFingerprint": "35b5ccfece3a3178935d5b2f999baa746051a2abb530dd4f94f846318314348f",
   "changes": {
     "createdGeneratedFiles": [
       "bin/publish-core.mjs",
@@ -51,8 +51,6 @@
       "src/types/admin-auth-invite-code-policy.ts",
       "src/types/admin-auth-settings-response.ts",
       "src/types/admin-auth-settings-update-request.ts",
-      "src/types/admin-cors-settings-response.ts",
-      "src/types/admin-cors-settings-update-request.ts",
       "src/types/admin-dashboard-overview.ts",
       "src/types/admin-dashboard-pie-chart-item.ts",
       "src/types/admin-dashboard-recent-usage-item.ts",
@@ -361,8 +359,6 @@
           "src/types/admin-auth-invite-code-policy.ts",
           "src/types/admin-auth-settings-response.ts",
           "src/types/admin-auth-settings-update-request.ts",
-          "src/types/admin-cors-settings-response.ts",
-          "src/types/admin-cors-settings-update-request.ts",
           "src/types/admin-dashboard-overview.ts",
           "src/types/admin-dashboard-pie-chart-item.ts",
           "src/types/admin-dashboard-recent-usage-item.ts",
