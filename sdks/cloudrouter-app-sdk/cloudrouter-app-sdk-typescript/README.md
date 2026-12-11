@@ -27,10 +27,7 @@ client.setAuthToken('your-auth-token');
 client.setAccessToken('your-access-token');
 
 // Use the SDK
-const body = {
-  inviteCode: 'inviteCode',
-};
-const result = await client.iam.invite.validate.create(body);
+const result = await client.ai.routing.modelGroupDefaults.retrieve();
 ```
 
 ## Authentication
@@ -75,11 +72,8 @@ const result = await client.ai.routing.modelGroupDefaults.retrieve();
 ### iam
 
 ```typescript
-// Validate invite code
-const body = {
-  inviteCode: 'inviteCode',
-};
-const result = await client.iam.invite.validate.create(body);
+// List settings
+const result = await client.iam.users.settings.retrieve();
 ```
 
 ### notification
@@ -100,7 +94,7 @@ const result = await client.notification.list(params);
 ```typescript
 // List runtime invocations
 const params = {
-  page: 1,
+  cursor: 'cursor',
   page_size: 2,
   conversation_id: 'conversation_id',
   chat_turn_id: 'chat_turn_id',
@@ -128,10 +122,7 @@ const result = await client.system.site.runtime.retrieve(params);
 import { SdkworkAppClient, NetworkError, TimeoutError, AuthenticationError } from '@sdkwork/cloudrouter-app-sdk';
 
 try {
-  const body = {
-    inviteCode: 'inviteCode',
-  };
-  const result = await client.iam.invite.validate.create(body);
+  const result = await client.ai.routing.modelGroupDefaults.retrieve();
 } catch (error) {
   if (error instanceof AuthenticationError) {
     console.error('Authentication failed:', error.message);

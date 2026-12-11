@@ -5,11 +5,6 @@ export type { AppApiKeyItem } from './app-api-key-item';
 export type { AppApiKeyListResponse } from './app-api-key-list-response';
 export type { AppApiKeyRevealResponse } from './app-api-key-reveal-response';
 export type { AppAuthRuntimeSettingsResponse } from './app-auth-runtime-settings-response';
-export type { AppInviteClaimRequest } from './app-invite-claim-request';
-export type { AppInviteClaimResponse } from './app-invite-claim-response';
-export type { AppInvitePolicyResponse } from './app-invite-policy-response';
-export type { AppInviteValidateRequest } from './app-invite-validate-request';
-export type { AppInviteValidateResponse } from './app-invite-validate-response';
 export type { AppRoutingAccountGroup } from './app-routing-account-group';
 export type { AppRoutingAccountGroupListResponse } from './app-routing-account-group-list-response';
 export type { AppRoutingApiKey } from './app-routing-api-key';
@@ -31,7 +26,6 @@ export type { AppRoutingModelGroupsItemResponse } from './app-routing-model-grou
 export type { AppRoutingModelStats } from './app-routing-model-stats';
 export type { AppRoutingRequestTrace } from './app-routing-request-trace';
 export type { AppRoutingRequestTraceListResponse } from './app-routing-request-trace-list-response';
-export type { AppRoutingSupportedModelEntry } from './app-routing-supported-model-entry';
 export type { AppRoutingUsageData } from './app-routing-usage-data';
 export type { AppRoutingUsageSnapshot } from './app-routing-usage-snapshot';
 

@@ -95,7 +95,7 @@ export class RuntimeInvocationsArtifactsApi {
 }
 
 export interface RuntimeInvocationsListParams {
-  page?: number;
+  cursor?: string;
   pageSize?: number;
   conversationId?: string;
   chatTurnId?: string;
@@ -121,7 +121,7 @@ export class RuntimeInvocationsApi {
 /** List runtime invocations */
   async list(params?: RuntimeInvocationsListParams, requestOptions?: ApiRequestOptions): Promise<RuntimeInvocationListResponse> {
     const query = buildQueryString([
-      { name: 'page', value: params?.page, style: 'form', explode: true, allowReserved: false },
+      { name: 'cursor', value: params?.cursor, style: 'form', explode: true, allowReserved: false },
       { name: 'page_size', value: params?.pageSize, style: 'form', explode: true, allowReserved: false },
       { name: 'conversation_id', value: params?.conversationId, style: 'form', explode: true, allowReserved: false },
       { name: 'chat_turn_id', value: params?.chatTurnId, style: 'form', explode: true, allowReserved: false },

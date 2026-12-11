@@ -44,7 +44,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "1e8a95e67c71fe1f2d7313ff8c92c8a4540592120f8b288d9e06b300870027c0"
+      "sha256": "3498808f406d3944353a0214e86df689dda5848133fedd7288cb965cccdfac9e"
     },
     {
       "path": "sdkwork-sdk.json",
@@ -60,7 +60,7 @@
     },
     {
       "path": "src/api/iam.ts",
-      "sha256": "075080869cbee6cabf8f064540a216710f1f8f9af8bc3402bf0f009c68d5d846"
+      "sha256": "91bee34cc8cc07838ccf8d608d807d12eee0e7c30fb440b5c12a93bf5fc843e8"
     },
     {
       "path": "src/api/index.ts",
@@ -76,7 +76,7 @@
     },
     {
       "path": "src/api/runtime.ts",
-      "sha256": "0661fcf3faff3a1ce007229ad3906c0b5761d8e3ed8fffaf935778993c8eb79a"
+      "sha256": "b2f0c6d3d18445d1b6a15106be6d4df3dbac8dc9b39b76a899f23b49920ebabb"
     },
     {
       "path": "src/api/system.ts",
@@ -120,27 +120,7 @@
     },
     {
       "path": "src/types/app-auth-runtime-settings-response.ts",
-      "sha256": "86e014c9157800df68477b19e859de1267d31a64736f321d2aa19546aa0f795f"
-    },
-    {
-      "path": "src/types/app-invite-claim-request.ts",
-      "sha256": "045ae9ff20ee5ac9b8100272b1bf953077a15caccaffe243e9f78d0133b8a970"
-    },
-    {
-      "path": "src/types/app-invite-claim-response.ts",
-      "sha256": "eae0648649ff42c1e5211135d9f4fca781dd97f29386ffc596962d15f84b3d86"
-    },
-    {
-      "path": "src/types/app-invite-policy-response.ts",
-      "sha256": "df4e5fbe412801597acc4aaa8d39afaf87153732d2a0b075c6b5ed1b84265749"
-    },
-    {
-      "path": "src/types/app-invite-validate-request.ts",
-      "sha256": "4fe2f87e89be8f7daec85919a241f9ce7e21912d3364436846119e7450f33cce"
-    },
-    {
-      "path": "src/types/app-invite-validate-response.ts",
-      "sha256": "34e42fd69ae7e47f695cd0b64e07f1903cd83d3a27b23a9856836bac4f395703"
+      "sha256": "24d2b799fe5fe81278e9124b0cbdc955d851c2dbbec87f41a4354e3ab8935244"
     },
     {
       "path": "src/types/app-routing-account-group-list-response.ts",
@@ -148,7 +128,7 @@
     },
     {
       "path": "src/types/app-routing-account-group.ts",
-      "sha256": "e690972124228571305060177cd1444fd80e8c0f33cdd7d1c757d48d15a5c8fa"
+      "sha256": "81fe356a07ad70d61bda8d1af9bce746c1a13a2063192af5cc2cf182d8f29180"
     },
     {
       "path": "src/types/app-routing-api-key-account-group.ts",
@@ -225,10 +205,6 @@
     {
       "path": "src/types/app-routing-request-trace.ts",
       "sha256": "e7d279b869bbe039dcde641e510f8881c8b8cdb9ccb1470d75bed85ef66a42a8"
-    },
-    {
-      "path": "src/types/app-routing-supported-model-entry.ts",
-      "sha256": "cf003f2b599003d2ed690de03ebf54ae35d97d8997608562dfd1de27d424c7e5"
     },
     {
       "path": "src/types/app-routing-usage-data.ts",
@@ -312,7 +288,7 @@
     },
     {
       "path": "src/types/index.ts",
-      "sha256": "bf73361289377522c05717c1d75fafa317cccfaa7984cacb5e1249c879900c21"
+      "sha256": "c5fb95dd3403b3fb6c740aac6c2ad82b0969469ed2f7b5da3898d0a6a37c25e7"
     },
     {
       "path": "src/types/json-null.ts",

@@ -12,7 +12,7 @@
   "mode": "apply",
   "hasChanges": true,
   "hasDestructiveChanges": false,
-  "changeFingerprint": "ef4d2becadb4ac8960fd13ed1296bfc9513cd4a11877caf3b74530a49174f65d",
+  "changeFingerprint": "cdd3fea9107fb3eac6b371f2352ce0895d3b54f4451806fc6f39aef15a7927a9",
   "changeImpact": {
     "schemaVersion": 1,
     "areas": [
@@ -49,11 +49,6 @@
           "src/types/app-api-key-list-response.ts",
           "src/types/app-api-key-reveal-response.ts",
           "src/types/app-auth-runtime-settings-response.ts",
-          "src/types/app-invite-claim-request.ts",
-          "src/types/app-invite-claim-response.ts",
-          "src/types/app-invite-policy-response.ts",
-          "src/types/app-invite-validate-request.ts",
-          "src/types/app-invite-validate-response.ts",
           "src/types/app-routing-account-group-list-response.ts",
           "src/types/app-routing-account-group.ts",
           "src/types/app-routing-api-key-account-group.ts",
@@ -75,7 +70,6 @@
           "src/types/app-routing-model-stats.ts",
           "src/types/app-routing-request-trace-list-response.ts",
           "src/types/app-routing-request-trace.ts",
-          "src/types/app-routing-supported-model-entry.ts",
           "src/types/app-routing-usage-data.ts",
           "src/types/app-routing-usage-snapshot.ts",
           "src/types/common.ts",
@@ -318,10 +312,10 @@
     "localVersions": []
   },
   "stats": {
-    "totalFiles": 170,
-    "models": 142,
+    "totalFiles": 161,
+    "models": 133,
     "apis": 5,
-    "types": 144
+    "types": 135
   },
   "warnings": [
     {
@@ -360,12 +354,12 @@
   "syncSummary": {
     "dryRun": false,
     "controlPlaneEnabled": true,
-    "writtenFiles": 133,
+    "writtenFiles": 127,
     "skippedScaffoldFiles": 0,
     "skippedUnchangedGeneratedFiles": 0,
     "deletedGeneratedFiles": 0,
     "changeSummaryPath": ".sdkwork/sdkwork-generator-changes.json",
-    "changeFingerprint": "ef4d2becadb4ac8960fd13ed1296bfc9513cd4a11877caf3b74530a49174f65d",
+    "changeFingerprint": "cdd3fea9107fb3eac6b371f2352ce0895d3b54f4451806fc6f39aef15a7927a9",
     "changes": {
       "createdGeneratedFiles": [
         "bin/publish-core.mjs",
@@ -396,11 +390,6 @@
         "src/types/app-api-key-list-response.ts",
         "src/types/app-api-key-reveal-response.ts",
         "src/types/app-auth-runtime-settings-response.ts",
-        "src/types/app-invite-claim-request.ts",
-        "src/types/app-invite-claim-response.ts",
-        "src/types/app-invite-policy-response.ts",
-        "src/types/app-invite-validate-request.ts",
-        "src/types/app-invite-validate-response.ts",
         "src/types/app-routing-account-group-list-response.ts",
         "src/types/app-routing-account-group.ts",
         "src/types/app-routing-api-key-account-group.ts",
@@ -422,7 +411,6 @@
         "src/types/app-routing-model-stats.ts",
         "src/types/app-routing-request-trace-list-response.ts",
         "src/types/app-routing-request-trace.ts",
-        "src/types/app-routing-supported-model-entry.ts",
         "src/types/app-routing-usage-data.ts",
         "src/types/app-routing-usage-snapshot.ts",
         "src/types/common.ts",
@@ -546,11 +534,6 @@
             "src/types/app-api-key-list-response.ts",
             "src/types/app-api-key-reveal-response.ts",
             "src/types/app-auth-runtime-settings-response.ts",
-            "src/types/app-invite-claim-request.ts",
-            "src/types/app-invite-claim-response.ts",
-            "src/types/app-invite-policy-response.ts",
-            "src/types/app-invite-validate-request.ts",
-            "src/types/app-invite-validate-response.ts",
             "src/types/app-routing-account-group-list-response.ts",
             "src/types/app-routing-account-group.ts",
             "src/types/app-routing-api-key-account-group.ts",
@@ -572,7 +555,6 @@
             "src/types/app-routing-model-stats.ts",
             "src/types/app-routing-request-trace-list-response.ts",
             "src/types/app-routing-request-trace.ts",
-            "src/types/app-routing-supported-model-entry.ts",
             "src/types/app-routing-usage-data.ts",
             "src/types/app-routing-usage-snapshot.ts",
             "src/types/common.ts",

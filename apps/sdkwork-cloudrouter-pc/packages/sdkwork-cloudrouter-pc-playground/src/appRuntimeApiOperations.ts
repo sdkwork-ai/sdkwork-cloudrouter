@@ -125,7 +125,9 @@ export async function listModelCatalog(
 }
 
 export async function listRuntimeInvocations(
-  params: PageParams & {
+  params: {
+    cursor?: string;
+    pageSize?: number;
     agentSessionId?: string;
     chatTurnId?: string;
     conversationId?: string;
