@@ -12,20 +12,25 @@ use crate::api::app_sql_subject::{
     map_optional_app_sql_subject, map_required_app_sql_subject, RequiredAppSqlScopedSubject,
     ResolvedAppSqlScopedSubject,
 };
+use sdkwork_utils_rust::http_api::cursor_window_page_info;
+use sdkwork_utils_rust::{base64url_decode, base64url_encode};
+
 use crate::api::response::{
-    json_success_list_response, offset_page_info, parse_offset_list_query, problem_from_wire_code,
-    success_envelope, ApiResponseError,
+    json_success_list_response, parse_offset_list_query, problem_from_wire_code, success_envelope,
+    ApiResponseError,
 };
 use crate::domain::DomainError;
 use crate::ports::{
-    AcknowledgeAppNotificationCommand, AppNotificationFuture, AppNotificationItem,
-    AppNotificationItems, AppNotificationQuery, AppNotificationStore, AppNotificationSubject,
-    MarkAppNotificationPopupSeenCommand,
+    AcknowledgeAppNotificationCommand, AppNotificationCursor, AppNotificationFuture,
+    AppNotificationItem, AppNotificationItems, AppNotificationQuery, AppNotificationStore,
+    AppNotificationSubject, MarkAppNotificationPopupSeenCommand,
 };
 
 const DEFAULT_APP_ID: &str = "default";
 const MAX_APP_ID_LEN: usize = 128;
 const MAX_NOTIFICATION_ID_LEN: usize = 128;
+const MAX_NOTIFICATION_CURSOR_LEN: usize = 1024;
+const MAX_NOTIFICATION_CURSOR_EPOCH_MICROS: i64 = 253_402_300_799_999_999;
 
 #[derive(Clone)]
 struct AppNotificationState {
@@ -39,7 +44,51 @@ struct NotificationListQuery {
     app_id: Option<String>,
     include_archived: Option<bool>,
     page: Option<i64>,
+    cursor: Option<String>,
     page_size: Option<i64>,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+struct NotificationCursorPayload {
+    read_sort: i64,
+    priority: i64,
+    sort_time_micros: i64,
+    sort_id: i64,
+}
+
+fn encode_notification_cursor(cursor: &AppNotificationCursor) -> Result<String, DomainError> {
+    let payload = NotificationCursorPayload {
+        read_sort: cursor.read_sort,
+        priority: cursor.priority,
+        sort_time_micros: cursor.sort_time_micros,
+        sort_id: cursor.sort_id,
+    };
+    serde_json::to_vec(&payload)
+        .map(|value| base64url_encode(&value))
+        .map_err(|_| DomainError::new("notification cursor serialization failed"))
+}
+
+fn decode_notification_cursor(value: &str) -> Result<AppNotificationCursor, String> {
+    if value.is_empty() || value.len() > MAX_NOTIFICATION_CURSOR_LEN || value.trim() != value {
+        return Err("cursor is invalid".to_owned());
+    }
+    let decoded = base64url_decode(value).ok_or_else(|| "cursor is invalid".to_owned())?;
+    let payload = serde_json::from_slice::<NotificationCursorPayload>(&decoded)
+        .map_err(|_| "cursor is invalid".to_owned())?;
+    if !(0..=1).contains(&payload.read_sort)
+        || payload.priority < i32::MIN as i64
+        || payload.priority > i32::MAX as i64
+        || !(0..=MAX_NOTIFICATION_CURSOR_EPOCH_MICROS).contains(&payload.sort_time_micros)
+        || payload.sort_id <= 0
+    {
+        return Err("cursor is invalid".to_owned());
+    }
+    Ok(AppNotificationCursor {
+        read_sort: payload.read_sort,
+        priority: payload.priority,
+        sort_time_micros: payload.sort_time_micros,
+        sort_id: payload.sort_id,
+    })
 }
 
 #[derive(Debug, Deserialize)]
@@ -139,15 +188,30 @@ async fn list_notifications(
         Ok(subject) => subject,
         Err(error) => return error.into_response(),
     };
-    let pagination = match parse_offset_list_query(query.page, query.page_size) {
-        Ok(value) => value,
+    // Cursor mode (PAGINATION_SPEC §3): `page` navigation is not offered on
+    // this list, and `page` must not be combined with `cursor`.
+    if query.page.is_some() {
+        return bad_request(
+            "page must not be combined with cursor pagination; omit page and pass cursor",
+        );
+    }
+    let page_size = match parse_offset_list_query(None, query.page_size) {
+        Ok(value) => value.page_size,
+        Err(message) => return bad_request(&message),
+    };
+    let cursor = match query.cursor.as_deref().map(decode_notification_cursor).transpose() {
+        Ok(cursor) => cursor,
         Err(message) => return bad_request(&message),
     };
     let Some(subject) = subject else {
         return json_success_list_response(
             None,
             Vec::<AppNotificationItem>::new(),
-            offset_page_info(pagination.page_no, pagination.page_size, 0),
+            cursor_window_page_info(
+                usize::try_from(page_size).ok(),
+                None,
+                false,
+            ),
         );
     };
     let app_id = match normalized_app_id(query.app_id.as_deref()) {
@@ -162,16 +226,29 @@ async fn list_notifications(
             subject,
             app_id,
             include_archived,
-            page: pagination.page_no,
-            page_size: pagination.page_size,
+            cursor,
+            page_size,
         })
         .await
     {
-        Ok(items) => json_success_list_response(
-            None,
-            items.items,
-            offset_page_info(items.page_no, items.page_size, items.total),
-        ),
+        Ok(items) => {
+            let next_cursor = match items.next_cursor.as_ref().map(encode_notification_cursor) {
+                Some(Ok(cursor)) => Some(cursor),
+                Some(Err(error)) => {
+                    return app_notification_error("app notifications are unavailable", error);
+                }
+                None => None,
+            };
+            json_success_list_response(
+                None,
+                items.items,
+                cursor_window_page_info(
+                    usize::try_from(items.page_size).ok(),
+                    next_cursor,
+                    items.has_more,
+                ),
+            )
+        }
         Err(error) => app_notification_error("app notifications are unavailable", error),
     }
 }
@@ -286,4 +363,40 @@ fn not_found(message: String) -> Response {
 fn app_notification_error(context: &str, error: DomainError) -> Response {
     tracing::error!(error = %error, context, "app notification API failed");
     problem_from_wire_code("5000", context.to_owned()).into_response()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{decode_notification_cursor, encode_notification_cursor};
+    use crate::ports::AppNotificationCursor;
+
+    #[test]
+    fn notification_cursor_round_trips_as_opaque_base64url() {
+        let cursor = AppNotificationCursor {
+            read_sort: 0,
+            priority: 10,
+            sort_time_micros: 1_782_531_200_123_456,
+            sort_id: 42,
+        };
+        let encoded = encode_notification_cursor(&cursor).unwrap();
+        assert!(!encoded.contains('{'));
+        assert_eq!(cursor, decode_notification_cursor(&encoded).unwrap());
+    }
+
+    #[test]
+    fn notification_cursor_rejects_invalid_or_out_of_range_values() {
+        for value in ["", "not-base64url", "IA"] {
+            assert!(decode_notification_cursor(value).is_err());
+        }
+        let bad_read_sort = sdkwork_utils_rust::base64url_encode(
+            br#"{"read_sort":2,"priority":0,"sort_time_micros":1,"sort_id":1}"#,
+        );
+        assert!(decode_notification_cursor(&bad_read_sort).is_err());
+        let zero_id = sdkwork_utils_rust::base64url_encode(
+            br#"{"read_sort":0,"priority":0,"sort_time_micros":1,"sort_id":0}"#,
+        );
+        assert!(decode_notification_cursor(&zero_id).is_err());
+        let oversized = "a".repeat(super::MAX_NOTIFICATION_CURSOR_LEN + 1);
+        assert!(decode_notification_cursor(&oversized).is_err());
+    }
 }

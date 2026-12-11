@@ -36,7 +36,8 @@ WITH notifications AS (
         CASE WHEN d.read_at IS NULL THEN 0 ELSE 1 END AS read_sort,
         COALESCE(m.priority, 0) AS priority,
         COALESCE(m.published_at, m.created_at) AS sort_time,
-        m.id AS sort_id
+        m.id AS sort_id,
+        CAST(TRUNC(EXTRACT(EPOCH FROM COALESCE(m.published_at, m.created_at)) * 1000000) AS BIGINT) AS cursor_sort_time_micros
     FROM ops_notification_message m
     LEFT JOIN ops_notification_delivery d
         ON d.message_id = m.id
@@ -103,15 +104,31 @@ SELECT
     popup_seen_at,
     archived_at,
     action_url,
-    t.total
+    read_sort AS cursor_read_sort,
+    priority AS cursor_priority,
+    cursor_sort_time_micros,
+    sort_id AS cursor_sort_id
 FROM notifications
-CROSS JOIN (SELECT COUNT(*) AS total FROM notifications) t
+WHERE (
+    $12::bigint IS NULL
+    OR read_sort > $12
+    OR (read_sort = $12 AND priority < $13)
+    OR (
+        read_sort = $12 AND priority = $13
+        AND sort_time < TIMESTAMPTZ 'epoch' + ($14::bigint * INTERVAL '1 microsecond')
+    )
+    OR (
+        read_sort = $12 AND priority = $13
+        AND sort_time = TIMESTAMPTZ 'epoch' + ($14::bigint * INTERVAL '1 microsecond')
+        AND sort_id < $15
+    )
+)
 ORDER BY
     read_sort ASC,
     priority DESC,
     sort_time DESC NULLS LAST,
     sort_id DESC
-LIMIT $12 OFFSET $13
+LIMIT $16
 "#;
 
 const FIND_VISIBLE_NOTIFICATION: &str = r#"
@@ -219,9 +236,16 @@ impl AppNotificationStore for PostgresAppNotificationStore {
             if query.page_size > 200 {
                 return Err(DomainError::new("page_size must not exceed 200"));
             }
-            let page = query.page.max(1);
             let page_size = query.page_size.clamp(1, 200);
-            let offset = (page - 1) * page_size;
+            // Fetch one extra row to detect `has_more` without a COUNT.
+            let fetch_limit = page_size.checked_add(1).ok_or_else(|| {
+                DomainError::new("notification page size is out of range")
+            })?;
+            let cursor_read_sort = query.cursor.as_ref().map(|cursor| cursor.read_sort);
+            let cursor_priority = query.cursor.as_ref().map(|cursor| cursor.priority);
+            let cursor_sort_time_micros =
+                query.cursor.as_ref().map(|cursor| cursor.sort_time_micros);
+            let cursor_sort_id = query.cursor.as_ref().map(|cursor| cursor.sort_id);
             let rows = sqlx::query(LIST_NOTIFICATIONS)
                 .bind(query.subject.tenant_id)
                 .bind(query.subject.organization_id)
@@ -234,20 +258,45 @@ impl AppNotificationStore for PostgresAppNotificationStore {
                 .bind(SCOPE_APP)
                 .bind(SCOPE_GLOBAL)
                 .bind(RECIPIENT_ROLE)
-                .bind(page_size)
-                .bind(offset)
+                .bind(cursor_read_sort)
+                .bind(cursor_priority)
+                .bind(cursor_sort_time_micros)
+                .bind(cursor_sort_id)
+                .bind(fetch_limit)
                 .fetch_all(&self.pool)
                 .await
                 .map_err(sql_error)?;
-            let total = rows
-                .first()
-                .and_then(|row| row.try_get::<i64, _>("total").ok())
-                .unwrap_or(0);
-            let items = rows
+            let page_size_usize = usize::try_from(page_size)
+                .map_err(|_| DomainError::new("notification page size is out of range"))?;
+            let has_more = rows.len() > page_size_usize;
+            let mut mapped = rows
                 .into_iter()
-                .map(row_to_notification)
+                .take(page_size_usize)
+                .map(|row| {
+                    let cursor = crate::ports::AppNotificationCursor {
+                        read_sort: required_integer_cell(&row, "cursor_read_sort")?,
+                        priority: required_integer_cell(&row, "cursor_priority")?,
+                        sort_time_micros: required_integer_cell(
+                            &row,
+                            "cursor_sort_time_micros",
+                        )?,
+                        sort_id: required_integer_cell(&row, "cursor_sort_id")?,
+                    };
+                    row_to_notification(row).map(|item| (item, cursor))
+                })
                 .collect::<DomainResult<Vec<_>>>()?;
-            Ok(AppNotificationItems::new(items, total, page, page_size))
+            let next_cursor = if has_more {
+                mapped.last().map(|(_, cursor)| cursor.clone())
+            } else {
+                None
+            };
+            let items = mapped.drain(..).map(|(item, _)| item).collect();
+            Ok(AppNotificationItems::new(
+                items,
+                next_cursor,
+                has_more,
+                page_size,
+            ))
         })
     }
 
@@ -478,6 +527,22 @@ mod tests {
         assert!(
             LIST_NOTIFICATIONS.contains("r.recipient_type = $11"),
             "role targeting must use the RECIPIENT_ROLE parameter slot"
+        );
+        assert!(
+            LIST_NOTIFICATIONS.contains("OR read_sort > $12"),
+            "keyset continuation must start at the cursor read_sort slot"
+        );
+        assert!(
+            LIST_NOTIFICATIONS.contains("AND sort_id < $15"),
+            "keyset tie-breaking must use the cursor sort_id slot"
+        );
+        assert!(
+            LIST_NOTIFICATIONS.contains("LIMIT $16"),
+            "the bounded fetch limit must use the final parameter slot"
+        );
+        assert!(
+            !LIST_NOTIFICATIONS.contains("OFFSET") && !LIST_NOTIFICATIONS.contains("COUNT(*)"),
+            "notification listing must page by keyset cursor without OFFSET or a total count"
         );
     }
 

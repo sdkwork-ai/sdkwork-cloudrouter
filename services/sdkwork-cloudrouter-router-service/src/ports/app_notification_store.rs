@@ -19,25 +19,43 @@ pub struct AppNotificationQuery {
     pub subject: AppNotificationSubject,
     pub app_id: String,
     pub include_archived: bool,
-    pub page: i64,
+    pub cursor: Option<AppNotificationCursor>,
     pub page_size: i64,
 }
 
+/// Keyset position in the inbox order `(read_sort ASC, priority DESC,
+/// sort_time DESC, sort_id DESC)`. `sort_time_micros` is epoch microseconds
+/// of `COALESCE(published_at, created_at)`; `sort_id` is the message id.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct AppNotificationCursor {
+    pub read_sort: i64,
+    pub priority: i64,
+    pub sort_time_micros: i64,
+    pub sort_id: i64,
+}
+
+/// Bounded cursor page. `next_cursor` is set only when `has_more` is true.
 #[derive(Debug, Clone, Default, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct AppNotificationItems {
     pub items: Vec<AppNotificationItem>,
-    pub total: i64,
-    pub page_no: i64,
+    pub next_cursor: Option<AppNotificationCursor>,
+    pub has_more: bool,
     pub page_size: i64,
 }
 
 impl AppNotificationItems {
-    pub fn new(items: Vec<AppNotificationItem>, total: i64, page_no: i64, page_size: i64) -> Self {
+    pub fn new(
+        items: Vec<AppNotificationItem>,
+        next_cursor: Option<AppNotificationCursor>,
+        has_more: bool,
+        page_size: i64,
+    ) -> Self {
         Self {
             items,
-            total,
-            page_no,
+            next_cursor,
+            has_more,
             page_size,
         }
     }

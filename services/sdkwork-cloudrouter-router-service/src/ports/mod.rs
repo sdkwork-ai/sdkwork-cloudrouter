@@ -269,7 +269,8 @@ pub use app_model_group_store::{
     AppModelGroupSubject, SetAppModelGroupDefaultCommand,
 };
 pub use app_notification_store::{
-    AcknowledgeAppNotificationCommand, AppNotificationFuture, AppNotificationItem,
+    AcknowledgeAppNotificationCommand, AppNotificationCursor, AppNotificationFuture,
+    AppNotificationItem,
     AppNotificationItems, AppNotificationQuery, AppNotificationStore, AppNotificationSubject,
     MarkAppNotificationPopupSeenCommand,
 };
