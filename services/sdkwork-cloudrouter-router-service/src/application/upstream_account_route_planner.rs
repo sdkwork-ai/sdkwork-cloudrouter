@@ -476,6 +476,7 @@ impl RoutingCounterTable {
         for probe in 0..ROUTING_COUNTER_MAX_PROBES {
             let slot =
                 &self.slots[(initial_index.wrapping_add(probe)) & (ROUTING_COUNTER_CAPACITY - 1)];
+            let mut spins: u32 = 0;
             loop {
                 match slot.state.load(AtomicOrdering::Acquire) {
                     ROUTING_COUNTER_SLOT_READY => {
@@ -499,12 +500,37 @@ impl RoutingCounterTable {
                                 .store(fingerprint.high, AtomicOrdering::Relaxed);
                             slot.fingerprint_low
                                 .store(fingerprint.low, AtomicOrdering::Relaxed);
+                            // Per-process seed: every replica otherwise starts
+                            // each group's sequence at 0 and cold-start traffic
+                            // piles onto the same first accounts in lockstep.
+                            // The seed spreads replicas while remaining
+                            // deterministic within this process.
+                            slot.sequence.store(
+                                fingerprint.high
+                                    ^ fingerprint.low.rotate_left(23)
+                                    ^ (std::process::id() as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15),
+                                AtomicOrdering::Relaxed,
+                            );
                             slot.state
                                 .store(ROUTING_COUNTER_SLOT_READY, AtomicOrdering::Release);
                             return slot.sequence.fetch_add(1, AtomicOrdering::Relaxed);
                         }
                     }
-                    ROUTING_COUNTER_SLOT_INITIALIZING => std::hint::spin_loop(),
+                    ROUTING_COUNTER_SLOT_INITIALIZING => {
+                        // Bounded wait: the initializer only publishes a
+                        // fingerprint, but an unbounded spin here would burn
+                        // a core under pathological contention. Yield
+                        // periodically and abandon the slot after a budget.
+                        spins += 1;
+                        if spins > 10_000 {
+                            break;
+                        }
+                        if spins % 100 == 0 {
+                            std::thread::yield_now();
+                        } else {
+                            std::hint::spin_loop();
+                        }
+                    }
                     _ => {
                         debug_assert!(false, "routing counter slot state is invalid");
                         break;

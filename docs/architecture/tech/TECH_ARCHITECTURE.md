@@ -333,7 +333,14 @@ The retired upstream aggregates are not valid production authorities:
 5. Reject candidates by tenant scope, lifecycle, effective interval, protocol,
    auth compatibility, credential status, quota, health, and circuit state.
 6. Apply the account-group strategy to eligible members. Routing weight affects
-   traffic distribution only; financial multipliers do not.
+   traffic distribution only; financial multipliers do not. Weighted and
+   round-robin offsets come from per-process counters (seeded per replica so
+   cold-start traffic does not pile onto the same first accounts in lockstep);
+   they are deliberately not Redis-coordinated — the fleet aggregate converges
+   statistically, while circuit state, idempotency, quota, and in-flight
+   leases are the Redis-coordinated concerns. Fingerprint collisions degrade
+   to shared fallback shards, which couples unrelated groups' offsets without
+   affecting distribution correctness.
 7. Rank compatible endpoints by preferred endpoint, priority, region, health,
    and weight, then resolve one active credential version.
 8. Validate the egress target, reserve bounded capacity, and dispatch through
