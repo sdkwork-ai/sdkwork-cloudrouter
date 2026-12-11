@@ -1,6 +1,6 @@
 -- Generated from docs/schema-registry/sdkwork-cloudrouter.tables.yaml.
 -- Registry version: 0.5.0.
--- Registry SHA-256: e3f6d56a1633eaabc164ff07c40ae574813326a4d9aa5e2499d58feb9924b8e9.
+-- Registry SHA-256: 2b9caa814bec5675c0c3c15502ac69781c69b3127e5f93bb1ad5226a9f391a5e.
 -- Dialect: postgres.
 -- Materialize: python -B -m tools.schema_compiler --dialect postgres --materialize.
 -- Do not edit by hand; update Schema Registry and regenerate.
@@ -371,6 +371,8 @@ CREATE TABLE IF NOT EXISTS ai_collection (
     summary VARCHAR(1024) NOT NULL DEFAULT '',
     description VARCHAR(8000) NOT NULL DEFAULT '',
     icon_ref VARCHAR(512) NOT NULL DEFAULT '',
+    cover_ref VARCHAR(512) NOT NULL DEFAULT '',
+    screenshot_refs JSONB NOT NULL DEFAULT '[]'::jsonb,
     collection_kind VARCHAR(32) NOT NULL,
     category_id BIGINT,
     visibility VARCHAR(32) NOT NULL DEFAULT 'organization',
@@ -389,7 +391,8 @@ CREATE TABLE IF NOT EXISTS ai_collection (
     CONSTRAINT ck_ai_collection_visibility CHECK (visibility IN ('private', 'organization', 'public')),
     CONSTRAINT ck_ai_collection_publish_status CHECK (publish_status IN ('draft', 'published', 'archived')),
     CONSTRAINT ck_ai_collection_values CHECK (length(trim(collection_key)) > 0 AND length(trim(name)) > 0 AND item_count >= 0 AND sort_order >= 0 AND (publish_status <> 'published' OR published_at IS NOT NULL)),
-    CONSTRAINT ck_ai_collection_tags_array CHECK (jsonb_typeof(tags) = 'array')
+    CONSTRAINT ck_ai_collection_tags_array CHECK (jsonb_typeof(tags) = 'array'),
+    CONSTRAINT ck_ai_collection_screenshot_refs_array CHECK (jsonb_typeof(screenshot_refs) = 'array')
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_collection_scope_key ON ai_collection (tenant_id, organization_id, collection_key);
