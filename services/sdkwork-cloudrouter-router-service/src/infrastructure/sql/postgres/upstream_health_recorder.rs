@@ -13,9 +13,7 @@ use sqlx::PgPool;
 
 use crate::domain::{DomainError, DomainResult};
 use crate::infrastructure::sql::store_error::redacted_store_error;
-use crate::ports::{
-    UpstreamHealthOutcome, UpstreamHealthRecordFuture, UpstreamHealthRecorder,
-};
+use crate::ports::{UpstreamHealthOutcome, UpstreamHealthRecordFuture, UpstreamHealthRecorder};
 
 const HEALTHY: i64 = 1;
 const UNHEALTHY: i64 = 2;
@@ -52,10 +50,7 @@ fn threshold_i64(outcome: &UpstreamHealthOutcome) -> DomainResult<i64> {
     Ok(i64::from(outcome.failure_threshold.max(1)))
 }
 
-async fn record_account_fault(
-    pool: &PgPool,
-    outcome: &UpstreamHealthOutcome,
-) -> DomainResult<()> {
+async fn record_account_fault(pool: &PgPool, outcome: &UpstreamHealthOutcome) -> DomainResult<()> {
     let result = sqlx::query(
         r#"
         INSERT INTO ai_upstream_account_health_state (
@@ -151,10 +146,7 @@ async fn record_account_success(
     Ok(())
 }
 
-async fn record_endpoint_fault(
-    pool: &PgPool,
-    outcome: &UpstreamHealthOutcome,
-) -> DomainResult<()> {
+async fn record_endpoint_fault(pool: &PgPool, outcome: &UpstreamHealthOutcome) -> DomainResult<()> {
     let Some(provider_base_url) = outcome.base_url.as_deref() else {
         return Ok(());
     };
