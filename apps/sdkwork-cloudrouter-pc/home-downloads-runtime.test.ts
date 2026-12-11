@@ -17,6 +17,10 @@ import {
 } from "./packages/sdkwork-cloudrouter-pc-home/src/downloads/cloudRouterDownloads.ts";
 import { createHomeContentRuntime } from "./packages/sdkwork-cloudrouter-pc-home/src/content/home-content.ts";
 import {
+  createCloudRouterDownloadMenuModel,
+  downloadPlatformLabel,
+} from "./packages/sdkwork-cloudrouter-pc-home/src/downloads/downloadMenu.ts";
+import {
   detectSdkworkDownloadArchitecture,
   detectSdkworkDownloadPlatform,
   detectSdkworkDownloadTarget,
@@ -106,11 +110,29 @@ test("home hero release badge is driven by the download catalog version", () => 
   assert.equal(i18nSource.includes("Cloud Router 2.0"), false);
 });
 
-test("home hero gives the top download panel a wide layout container", () => {
+test("home hero mounts the hover download trigger in its CTA row instead of a wide card panel", () => {
   const heroSource = readPortalSource("./packages/sdkwork-cloudrouter-pc-home/src/components/Hero.tsx");
 
   assert.ok(heroSource.includes("max-w-4xl text-center"), "hero copy should keep a readable narrow text measure");
-  assert.ok(heroSource.includes("max-w-7xl"), "hero download panel must use a wider container than the hero copy");
+  assert.ok(
+    heroSource.includes('<DownloadPanel variant="hero"'),
+    "the hero download must be the bare hover trigger in the CTA row",
+  );
+  assert.equal(
+    heroSource.includes('variant="compact"'),
+    false,
+    "the below-stats compact card grid is gone; the trigger lives in the CTA row",
+  );
+  assert.equal(
+    heroSource.includes("hero.readDocs"),
+    false,
+    "the hero no longer renders a Read Docs button",
+  );
+  assert.equal(
+    heroSource.includes("secondaryCta"),
+    false,
+    "the hero CTA row carries only the primary action and the download trigger",
+  );
 });
 
 /**
@@ -136,14 +158,124 @@ test("home hero top download panel stays flat and borderless", () => {
   }
 });
 
-test("home bottom download panel also uses the shared flat borderless component", () => {
+test("home downloads render through the shared hover download menu, not the card grid", () => {
   const downloadSectionSource = readPortalSource("./packages/sdkwork-cloudrouter-pc-home/src/components/DownloadSection.tsx");
 
-  assert.ok(downloadSectionSource.includes("SdkworkProductDownloadSection"));
+  assert.ok(
+    downloadSectionSource.includes("SdkworkDownloadMenu"),
+    "the download panel must render the appbase hover popover trigger",
+  );
+  assert.ok(
+    downloadSectionSource.includes("@sdkwork/appbase-pc-react/download"),
+    "the hover surface must be imported from the appbase download subpath",
+  );
+  assert.equal(
+    downloadSectionSource.includes("SdkworkProductDownloadSection"),
+    false,
+    "the card-grid section must not come back",
+  );
   assert.equal(downloadSectionSource.includes('rounded-3xl'), false);
-  assert.equal(downloadSectionSource.includes('border '), false);
-  assert.equal(downloadSectionSource.includes('shadow'), false);
-  assert.equal(downloadSectionSource.includes('bg-white/80'), false);
+});
+
+test("download catalog cards map onto hover menu groups by edition and platform", () => {
+  const cards = createCloudRouterDownloadCards(t);
+  const model = createCloudRouterDownloadMenuModel(cards, {
+    architecture: "x64",
+    platform: "windows",
+  });
+
+  assert.deepEqual(
+    model.groups.map((group) => group.id),
+    ["cloud-router-desktop", "cloud-router-server", "cloud-router-mobile"],
+    "each catalog edition becomes one menu group in catalog order",
+  );
+
+  const desktop = model.groups[0];
+  assert.deepEqual(
+    desktop?.platforms.map((platform) => platform.id),
+    [
+      "cloud-router-desktop::macos",
+      "cloud-router-desktop::windows",
+      "cloud-router-desktop::linux",
+    ],
+    "platform rows are keyed by edition so macOS in Desktop and Server never collide",
+  );
+
+  const windows = desktop?.platforms.find((platform) => platform.id === "cloud-router-desktop::windows");
+  assert.deepEqual(
+    windows?.options?.map((option) => option.id),
+    ["desktop-windows-x64", "desktop-windows-arm64"],
+  );
+  assert.equal(
+    windows?.options?.find((option) => option.id === "desktop-windows-x64")?.highlighted,
+    true,
+    "the detected platform + architecture artifact is highlighted",
+  );
+  assert.equal(windows?.current, true, "the visitor's platform row is marked current");
+
+  const mobile = model.groups[2];
+  const harmony = mobile?.platforms.find((platform) => platform.id === "cloud-router-mobile::harmonyos");
+  assert.equal(harmony?.label, "HarmonyOS");
+  assert.equal(harmony?.status, "coming-soon", "an edition with no available artifact is parked as a whole");
+  assert.equal(harmony?.options?.every((option) => option.disabled), true);
+
+  assert.equal(model.primary?.action.id, "desktop-windows-x64", "the trigger downloads the detected desktop installer");
+  assert.equal(model.defaultActivePlatformId, "cloud-router-desktop::windows");
+  assert.equal(
+    model.entryByOptionKey.get("cloud-router-desktop::windows::desktop-windows-x64")?.action.href.includes(
+      "releases/download/v0.4.20/",
+    ),
+    true,
+    "menu options resolve back to the catalog artifact URLs",
+  );
+  assert.equal(downloadPlatformLabel("macos"), "macOS");
+  assert.equal(downloadPlatformLabel("harmonyos"), "HarmonyOS");
+});
+
+test("the hover menu model prefers a primary download source and falls back to the first available installer", () => {
+  const cards = createCloudRouterDownloadCards(t, {
+    catalog: {
+      schemaVersion: "2026-05-18.sdkwork-download-catalog.v1",
+      generatedAt: "2026-05-18T00:00:00.000Z",
+      product: { id: "sdkwork-cloudrouter", name: "SdkWork CloudRouter", version: "1.2.3" },
+      cards: [
+        {
+          actions: [
+            {
+              href: "https://github.com/example.test/cloudrouter-windows.msi",
+              id: "desktop-windows",
+              label: "Windows x64",
+              platform: "windows",
+              sources: [
+                { href: "https://github.com/example.test/cloudrouter-windows.msi", id: "github", label: "GitHub" },
+                { href: "https://cdn.example.test/cloudrouter-windows.msi", id: "cdn", label: "CDN", primary: true },
+              ],
+            },
+          ],
+          description: "Desktop release",
+          id: "cloud-router-desktop",
+          kind: "desktop",
+          primaryActionStrategy: "detected-platform",
+          title: "Desktop",
+        },
+      ],
+    },
+  });
+  const model = createCloudRouterDownloadMenuModel(cards, {
+    architecture: "unknown",
+    platform: "macos",
+  });
+
+  assert.equal(
+    model.entryByOptionKey.get("cloud-router-desktop::windows::desktop-windows")?.action.href,
+    "https://cdn.example.test/cloudrouter-windows.msi",
+    "a primary source replaces the action href in the menu entry",
+  );
+  assert.equal(
+    model.primary?.action.id,
+    "desktop-windows",
+    "with no detected-platform installer the trigger falls back to the first available artifact",
+  );
 });
 
 function actionsById(actions: ReturnType<typeof createCloudRouterDownloadCards>[number]["actions"]) {
@@ -302,12 +434,12 @@ test("checked-in release download JSON is the default homepage data source", () 
 
   assert.equal(catalog.schemaVersion, "2026-05-18.sdkwork-download-catalog.v1");
   assert.equal(catalog.product.id, "sdkwork-cloudrouter");
-  assert.equal(catalog.product.version, "0.4.12");
+  assert.equal(catalog.product.version, "0.4.20");
   assert.equal(catalog.cards.length, 3);
   assert.equal(actions.some((action) => action.href === "#"), false);
   assert.ok(
     actions.some((action) =>
-      action.href.includes("https://github.com/sdkwork-ai/sdkwork-cloudrouter/releases/download/v0.4.12/")
+      action.href.includes("https://github.com/sdkwork-ai/sdkwork-cloudrouter/releases/download/v0.4.20/")
     ),
     "default homepage catalog must include release asset URLs",
   );
@@ -330,7 +462,7 @@ test("checked-in release download JSON is the default homepage data source", () 
     "server-linux-archive-x64",
     "server-linux-archive-arm64",
   ]) {
-    assert.ok(actionIds.has(id), `default homepage catalog must include ${id} from the real v0.4.12 release`);
+    assert.ok(actionIds.has(id), `default homepage catalog must include ${id} from the real v0.4.20 release`);
   }
 });
 
@@ -382,7 +514,7 @@ test("an unconfigured homepage keeps every shipped default", () => {
     models: true,
   });
   assert.equal(home.productName, "Cloud Router");
-  assert.equal(home.version, "0.4.12", "the badge version comes from the checked-in release catalog");
+  assert.equal(home.version, "0.4.20", "the badge version comes from the checked-in release catalog");
   assert.equal(
     home.downloadCatalog,
     undefined,
@@ -405,7 +537,7 @@ test("published copy resolves brand tokens so a re-brand reaches the rendered te
   });
 
   assert.equal(home.productName, "Acme Gateway");
-  assert.equal(home.text(home.content.hero?.badge, "unused"), "Acme Gateway v0.4.12 is live");
+  assert.equal(home.text(home.content.hero?.badge, "unused"), "Acme Gateway v0.4.20 is live");
   assert.equal(home.text(home.content.hero?.titleLead, "unused"), "One API for every model");
   assert.equal(home.sections.models, false, "a section switch from the console hides the section");
   assert.equal(home.sections.hero, true, "sections the console did not mention keep rendering");

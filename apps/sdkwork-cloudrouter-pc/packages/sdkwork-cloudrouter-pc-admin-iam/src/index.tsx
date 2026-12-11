@@ -217,6 +217,8 @@ const LazyIamOrganizationsAdmin = lazy(async () => {
           driveUploadImageService={driveUploadImageService}
           onOpenApplications={(organization) =>
             navigate(`/admin/iam/organizations/${encodeURIComponent(organization.organizationId)}/applications`)}
+          onOpenDetail={(organization) =>
+            navigate(`/admin/iam/organizations/${encodeURIComponent(organization.organizationId)}`)}
           onOpenStructure={(organization) =>
             navigate(`/admin/iam/organizations/${encodeURIComponent(organization.organizationId)}/structure`)}
           permissions={{
@@ -243,6 +245,46 @@ const LazyIamOrganizationsAdmin = lazy(async () => {
             // writes the organization's owner membership, so it rides on the
             // organization update grant; creating the not-yet-registered person
             // inline additionally needs the user-create grant.
+            superAdmin: {
+              createUser: can('iam.users.create'),
+              read: can('iam.organizations.read'),
+              update: can('iam.organizations.update'),
+            },
+          }}
+        />
+      );
+    },
+  };
+});
+
+const LazyIamOrganizationDetailAdmin = lazy(async () => {
+  const { createSdkworkIamOrganizationController, SdkworkIamOrganizationDetailWorkspace } = await import('@sdkwork/iam-pc-admin-organization');
+  return {
+    default: function CloudRouterIamOrganizationDetailAdminContent() {
+      const service = useIamAdminService();
+      const can = useIamAdminPermission();
+      const controller = useMemo(() => createSdkworkIamOrganizationController(service), [service]);
+      const navigate = useNavigate();
+      const { organizationId } = useParams<{ organizationId: string }>();
+      if (!organizationId) {
+        return null;
+      }
+      return (
+        <SdkworkIamOrganizationDetailWorkspace
+          controller={controller}
+          organizationId={organizationId}
+          onBack={() => navigate('/admin/iam/organizations')}
+          onOpenApplications={(organization) =>
+            navigate(`/admin/iam/organizations/${encodeURIComponent(organization.organizationId)}/applications`)}
+          onOpenRoles={() => navigate('/admin/iam/roles')}
+          onOpenStructure={(organization) =>
+            navigate(`/admin/iam/organizations/${encodeURIComponent(organization.organizationId)}/structure`)}
+          permissions={{
+            initializeResources: can('iam.organizations.update'),
+            organizations: {
+              read: can('iam.organizations.read'),
+              update: can('iam.organizations.update'),
+            },
             superAdmin: {
               createUser: can('iam.users.create'),
               read: can('iam.organizations.read'),
@@ -604,6 +646,7 @@ export const CloudRouterIamTenantsAdmin: ComponentType = createIamAdminRoute(Laz
 export const CloudRouterIamPersonnelAdmin: ComponentType = createIamAdminRoute(LazyIamPersonnelAdmin);
 export const CloudRouterIamOrganizationsAdmin: ComponentType = createIamAdminRoute(LazyIamOrganizationsAdmin);
 export const CloudRouterIamOrganizationStructureAdmin: ComponentType = createIamAdminRoute(LazyIamOrganizationStructureAdmin);
+export const CloudRouterIamOrganizationDetailAdmin: ComponentType = createIamAdminRoute(LazyIamOrganizationDetailAdmin);
 export const CloudRouterIamRolesAdmin: ComponentType = createIamAdminRoute(LazyIamRolesAdmin);
 export const CloudRouterIamPermissionsAdmin: ComponentType = createIamAdminRoute(LazyIamPermissionsAdmin);
 export const CloudRouterIamPoliciesAdmin: ComponentType = createIamAdminRoute(LazyIamPoliciesAdmin);

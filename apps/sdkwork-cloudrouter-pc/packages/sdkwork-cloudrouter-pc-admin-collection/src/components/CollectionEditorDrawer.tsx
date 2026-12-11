@@ -97,8 +97,8 @@ type CatalogImageValue = {
   metadata: Record<string, unknown>;
 };
 
-function toCatalogImageValue(uri: string): CatalogImageValue | null {
-  const trimmed = uri.trim();
+function toCatalogImageValue(uri: string | undefined): CatalogImageValue | null {
+  const trimmed = uri?.trim() ?? '';
   if (!trimmed) {
     return null;
   }
@@ -109,8 +109,8 @@ function toCatalogImageValue(uri: string): CatalogImageValue | null {
   };
 }
 
-function toCatalogImageValues(uris: readonly string[]): CatalogImageValue[] {
-  return uris
+function toCatalogImageValues(uris: readonly (string | undefined)[] | undefined): CatalogImageValue[] {
+  return (uris ?? [])
     .map(toCatalogImageValue)
     .filter((value): value is CatalogImageValue => value !== null);
 }
@@ -140,9 +140,9 @@ function initialFields(state: CollectionEditorState): CollectionFormFields {
     collectionKey: collection.collectionKey,
     summary: collection.summary,
     description: collection.description,
-    iconRef: collection.iconRef,
-    coverRef: collection.coverRef,
-    screenshotRefs: collection.screenshotRefs,
+    iconRef: collection.iconRef ?? '',
+    coverRef: collection.coverRef ?? '',
+    screenshotRefs: collection.screenshotRefs ?? [],
     collectionKind: collection.collectionKind,
     categoryId: collection.categoryId ?? '',
     visibility: collection.visibility,
@@ -165,8 +165,14 @@ function parseSortOrder(value: string): number | null {
   return Number.isSafeInteger(parsed) && parsed <= 2_147_483_647 ? parsed : null;
 }
 
-function sameStringArray(left: readonly string[], right: readonly string[]): boolean {
-  return left.length === right.length && left.every((value, index) => value === right[index]);
+function sameStringArray(
+  left: readonly string[] | undefined,
+  right: readonly string[] | undefined,
+): boolean {
+  const leftValues = left ?? [];
+  const rightValues = right ?? [];
+  return leftValues.length === rightValues.length
+    && leftValues.every((value, index) => value === rightValues[index]);
 }
 
 function dirtySnapshot(fields: CollectionFormFields, items: readonly CollectionItemDraft[]): string {

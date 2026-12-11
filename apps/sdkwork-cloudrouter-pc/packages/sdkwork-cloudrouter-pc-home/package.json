@@ -18,6 +18,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@sdkwork/appbase-pc-react": "workspace:*",
     "@sdkwork/cloudrouter-pc-downloads": "workspace:*",
     "@sdkwork/cloudrouter-pc-models": "workspace:*",
     "@sdkwork/cloudroutes-pc-commons": "workspace:*"

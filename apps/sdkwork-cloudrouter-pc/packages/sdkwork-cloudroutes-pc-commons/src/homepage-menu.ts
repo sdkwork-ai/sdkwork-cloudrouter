@@ -87,10 +87,14 @@ export const HOMEPAGE_MENU_CATALOG = [
     showFrom: '2xl' as const,
   },
   {
+    // Ships hidden: the header no longer surfaces the developer docs entry.
+    // The route and its deep links stay live, and `/admin/site` can turn the
+    // link back on.
     id: 'docs',
     href: '/docs',
     labelKey: 'nav.docs',
     descriptionKey: 'admin.siteSettings.homeMenu.items.docs.description',
+    defaultVisible: false as const,
   },
   {
     id: 'api',

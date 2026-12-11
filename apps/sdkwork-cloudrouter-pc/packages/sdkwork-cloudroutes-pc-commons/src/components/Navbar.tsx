@@ -217,8 +217,8 @@ export function Navbar({
         aria-current={isActive ? 'page' : undefined}
         onClick={options?.onNavigate}
         className={`${
-          layout === 'mobile' ? 'inline-flex text-base' : `${navLinkVisibilityClass(link.showFrom)} text-xs xl:text-sm`
-        } relative shrink-0 items-center whitespace-nowrap px-1 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-lobster-500 focus-visible:ring-offset-background ${
+          layout === 'mobile' ? 'inline-flex text-base' : `${navLinkVisibilityClass(link.showFrom)} text-sm xl:text-base`
+        } relative shrink-0 items-center whitespace-nowrap px-1.5 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-lobster-500 focus-visible:ring-offset-background ${
           isActive
             ? 'text-lobster-500 dark:text-white'
             : layout === 'mobile'
@@ -272,7 +272,7 @@ export function Navbar({
               <button
                 type="button"
                 onClick={() => setIsMoreMenuOpen((open) => !open)}
-                className={`inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-lobster-500 focus-visible:ring-offset-background xl:text-sm ${
+                className={`inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-lobster-500 focus-visible:ring-offset-background xl:text-base ${
                   isOverflowNavActive || isMoreMenuOpen
                     ? 'text-lobster-500 dark:text-white'
                     : 'text-slate-600 hover:text-lobster-500 dark:text-slate-400 dark:hover:text-white'
@@ -306,7 +306,7 @@ export function Navbar({
                           to={link.href}
                           role="menuitem"
                           onClick={() => setIsMoreMenuOpen(false)}
-                          className={`${overflowMenuItemClass(link.showFrom)} w-full items-center px-4 py-2 text-sm transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-lobster-500 dark:hover:bg-white/5 ${
+                          className={`${overflowMenuItemClass(link.showFrom)} w-full items-center px-4 py-2 text-base transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-lobster-500 dark:hover:bg-white/5 ${
                             isActive ? 'font-medium text-lobster-500' : 'text-slate-700 dark:text-slate-300'
                           }`}
                         >
@@ -362,7 +362,7 @@ export function Navbar({
               aria-controls="navbar-language-menu"
             >
               <Globe className="h-4 w-4" aria-hidden="true" />
-              <span className="text-sm font-medium uppercase">{activeLanguageCode}</span>
+              <span className="text-base font-medium uppercase">{activeLanguageCode}</span>
               <ChevronDown className={`h-3.5 w-3.5 transition-transform ${isLangMenuOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
             </button>
             <AnimatePresence>
@@ -410,13 +410,13 @@ export function Navbar({
             <>
               <button
                 onClick={handleSignIn}
-                className={`rounded-md px-1 text-xs font-medium xl:text-sm ${NAVBAR_HEADER_ACTION_CLASS}`}
+                className={`rounded-md px-1.5 text-sm font-medium xl:text-base ${NAVBAR_HEADER_ACTION_CLASS}`}
                 type="button"
               >
                 {t('nav.signin')}
               </button>
               <Link to="/console"
-                className="flex shrink-0 items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-lobster-500 focus-visible:ring-offset-background dark:bg-white dark:text-slate-950 dark:hover:bg-slate-200 xl:px-4 xl:py-2 xl:text-sm"
+                className="flex shrink-0 items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1.5 text-sm font-medium text-white transition-colors hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-lobster-500 focus-visible:ring-offset-background dark:bg-white dark:text-slate-950 dark:hover:bg-slate-200 xl:px-4 xl:py-2 xl:text-base"
               >
                 <span className="whitespace-nowrap">{t('nav.console')}</span>
                 <ChevronRight className="h-3.5 w-3.5 xl:h-4 xl:w-4" aria-hidden="true" />

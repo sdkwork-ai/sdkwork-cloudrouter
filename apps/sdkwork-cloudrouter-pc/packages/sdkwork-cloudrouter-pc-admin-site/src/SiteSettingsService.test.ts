@@ -352,13 +352,14 @@ describe('site settings documents', () => {
     expect(DEFAULT_SITE_SETTINGS.downloads).toBe('');
     // The header menu starts at the shipped composition: every bundled link is drawn except the
     // ones the product ships hidden, which is exactly what a deployment that never opened this
-    // page renders. The model library, smart hardware and community ship switched off; their
-    // routes stay live.
+    // page renders. The model library, smart hardware, community and developer docs ship
+    // switched off; their routes stay live.
     expect(DEFAULT_SITE_SETTINGS.homepageMenu).toEqual(createDefaultHomepageMenuSettings());
     expect(DEFAULT_SITE_SETTINGS.homepageMenu.items.map((entry) => entry.id)).toEqual(HOMEPAGE_MENU_IDS);
     expect(isHomepageMenuItemVisible(DEFAULT_SITE_SETTINGS.homepageMenu, 'models')).toBe(false);
     expect(isHomepageMenuItemVisible(DEFAULT_SITE_SETTINGS.homepageMenu, 'hardwareMarket')).toBe(false);
     expect(isHomepageMenuItemVisible(DEFAULT_SITE_SETTINGS.homepageMenu, 'community')).toBe(false);
+    expect(isHomepageMenuItemVisible(DEFAULT_SITE_SETTINGS.homepageMenu, 'docs')).toBe(false);
     expect(isHomepageMenuItemVisible(DEFAULT_SITE_SETTINGS.homepageMenu, 'pricing')).toBe(true);
     // Unlike the content documents, the module manager starts in the same fully-populated
     // state an untouched deployment renders: every module on, in catalog order.
@@ -384,8 +385,9 @@ describe('site settings documents', () => {
     expect(isHomepageMenuItemVisible(settings.homepageMenu, 'rankings')).toBe(false);
     // A link the payload did not mention takes its shipped visibility: ordinary links stay
     // visible, so upgrading the portal never silently removes navigation the deployment already
-    // had, while a link the product ships hidden does not appear just because a menu was stored.
-    expect(isHomepageMenuItemVisible(settings.homepageMenu, 'docs')).toBe(true);
+    // had, while a link the product ships hidden (models, docs) does not appear just because a
+    // menu was stored.
+    expect(isHomepageMenuItemVisible(settings.homepageMenu, 'docs')).toBe(false);
     expect(isHomepageMenuItemVisible(settings.homepageMenu, 'models')).toBe(false);
     expect(getVisibleHomepageMenuItemIds(settings.homepageMenu)).not.toContain('tokenPlan');
     expect(settings.homepageMenu.items.map((entry) => entry.id)).toEqual(HOMEPAGE_MENU_IDS);
@@ -436,7 +438,7 @@ describe('site settings documents', () => {
     expect(normalizeHomepageMenuSettings({ version: 99, items: [] })).toEqual(createDefaultHomepageMenuSettings());
   });
 
-  it('draws the model library, smart hardware and community hidden, with prices in its place', () => {
+  it('draws the model library, smart hardware, community and developer docs hidden, with prices in its place', () => {
     const settings = createDefaultHomepageMenuSettings();
     const visibleIds = getVisibleHomepageMenuItemIds(settings);
 
@@ -444,18 +446,18 @@ describe('site settings documents', () => {
     // library used to hold, immediately after the home link.
     expect(HOMEPAGE_MENU_IDS.slice(0, 2)).toEqual(['home', 'pricing']);
     expect(visibleIds.slice(0, 2)).toEqual(['home', 'pricing']);
-    // The three hidden links keep their routes, so deep links still resolve.
-    for (const hiddenId of ['models', 'hardwareMarket', 'community'] as const) {
+    // The four hidden links keep their routes, so deep links still resolve.
+    for (const hiddenId of ['models', 'hardwareMarket', 'community', 'docs'] as const) {
       expect(visibleIds).not.toContain(hiddenId);
       expect(isHomepageMenuItemVisible(settings, hiddenId)).toBe(false);
     }
     expect(HOMEPAGE_MENU_CATALOG.map((entry) => entry.href)).toEqual(
-      expect.arrayContaining(['/models', '/hardware-market', '/community']),
+      expect.arrayContaining(['/models', '/hardware-market', '/community', '/docs']),
     );
     expect(countHomepageMenuItems(settings)).toEqual({
       total: HOMEPAGE_MENU_IDS.length,
-      visible: HOMEPAGE_MENU_IDS.length - 3,
-      hidden: 3,
+      visible: HOMEPAGE_MENU_IDS.length - 4,
+      hidden: 4,
     });
   });
 
@@ -568,9 +570,29 @@ describe('site settings documents', () => {
   it('sends an untouched homepage and an empty catalog as empty documents', () => {
     const payload = toSiteSettingsUpdateRequest(DEFAULT_SITE_SETTINGS) as unknown as Record<string, unknown>;
 
-    // `{}` is what the runtime reads as "publish the bundled copy" and "publish the bundled
-    // catalog"; anything else here would pin content the operator never authored.
-    expect(payload.homepage).toEqual({});
+    // The homepage body stays `{}` ("publish the bundled copy"); only the
+    // header menu rides along because the shipped defaults hide entries
+    // (hardwareMarket/community/models/docs), and hidden entries must persist.
+    expect(payload.homepage).toEqual({
+      menu: {
+        version: 1,
+        items: [
+          { id: 'home', visible: true },
+          { id: 'pricing', visible: true },
+          { id: 'hardwareMarket', visible: false },
+          { id: 'community', visible: false },
+          { id: 'models', visible: false },
+          { id: 'rankings', visible: true },
+          { id: 'productDocs', visible: true },
+          { id: 'docs', visible: false },
+          { id: 'api', visible: true },
+          { id: 'sdk', visible: true },
+          { id: 'playground', visible: true },
+          { id: 'tokenPlan', visible: true },
+          { id: 'partnerJoin', visible: true },
+        ],
+      },
+    });
     expect(payload.downloads).toEqual({});
   });
 
@@ -593,7 +615,8 @@ describe('site settings documents', () => {
     const authored = { ...DEFAULT_SITE_SETTINGS, homepage: { ...createDefaultHomeContentForm(), tagline: 'One gateway' } };
     const payload = toSiteSettingsUpdateRequest(authored) as unknown as Record<string, unknown>;
 
-    expect(payload.homepage).toEqual({ tagline: 'One gateway' });
+    expect(payload.homepage).toMatchObject({ tagline: 'One gateway' });
+    expect((payload.homepage as { menu?: unknown }).menu).toBeTruthy();
     expect(toSiteSettings({ ...payload, siteName: 'Router Operations' }).homepage.tagline).toBe('One gateway');
   });
 

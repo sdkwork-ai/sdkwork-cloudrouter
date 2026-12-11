@@ -47,11 +47,6 @@ export type SdkworkDownloadPrimaryActionStrategy =
   | "detected-platform"
   | "first-available";
 
-export type SdkworkDownloadSectionVariant =
-  | "compact"
-  | "hero"
-  | "section";
-
 export interface SdkworkDownloadSource {
   ariaLabel?: string;
   disabled?: boolean;
@@ -115,28 +110,4 @@ export interface SdkworkDownloadCatalog {
   generatedAt: string;
   product: SdkworkDownloadCatalogProduct;
   schemaVersion: string;
-}
-
-export interface SdkworkProductDownloadSectionProps {
-  cards?: readonly SdkworkDownloadCard[];
-  className?: string;
-  catalog?: SdkworkDownloadCatalog;
-  detectedArchitecture?: SdkworkDetectedDownloadArchitecture;
-  detectedPlatform?: SdkworkDownloadPlatform;
-  onDownloadSelect?: (
-    action: SdkworkDownloadAction,
-    card: SdkworkDownloadCard,
-    source?: SdkworkDownloadSource,
-  ) => void;
-  subtitle?: string;
-  title?: string;
-  variant?: SdkworkDownloadSectionVariant;
-}
-
-export interface SdkworkDownloadCardViewProps {
-  card: SdkworkDownloadCard;
-  detectedArchitecture?: SdkworkDetectedDownloadArchitecture;
-  detectedPlatform: SdkworkDownloadPlatform;
-  onDownloadSelect?: SdkworkProductDownloadSectionProps["onDownloadSelect"];
-  variant?: SdkworkDownloadSectionVariant;
 }

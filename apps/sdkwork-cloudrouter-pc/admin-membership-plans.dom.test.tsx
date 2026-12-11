@@ -240,8 +240,9 @@ describe('admin membership plans console', () => {
       expect(screen.getByText('Basic')).toBeTruthy()
     })
 
-    // Full catalog view: every quadrant carries a count.
-    expect(document.querySelectorAll('[data-quadrant-count]').length).toBe(6)
+    // Full catalog view: every quadrant carries a count (personal/team/angel
+    // subscription+one-time plus the private board one-time quadrant).
+    expect(document.querySelectorAll('[data-quadrant-count]').length).toBe(7)
 
     // Switching audience must be a server-side slice, not a client filter.
     const enterpriseRadio = screen.getAllByRole('radio', { name: 'Enterprise' })

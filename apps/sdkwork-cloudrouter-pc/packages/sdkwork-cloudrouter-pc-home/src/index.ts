@@ -10,3 +10,4 @@ export * from './content/home-content';
 export * from './content/home-icons';
 export * from './content/useHomeContent';
 export * from './downloads/cloudRouterDownloads';
+export * from './downloads/downloadMenu';

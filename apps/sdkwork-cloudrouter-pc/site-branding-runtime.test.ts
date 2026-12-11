@@ -254,7 +254,7 @@ test('site branding normalizes the homepage header menu published inside the hom
     });
     // The header reads the normalized view: the hidden link is off, the rest stay on.
     assert.equal(isHomepageMenuItemVisible(branding.homepageMenu, 'tokenPlan'), false);
-    assert.equal(isHomepageMenuItemVisible(branding.homepageMenu, 'models'), true);
+    assert.equal(isHomepageMenuItemVisible(branding.homepageMenu, 'pricing'), true);
   } finally {
     host.__SDKWORK_CLOUDROUTER_ROUTER_APP_SDK_CLIENT__ = originalSdk;
     resetSiteBrandingCache();

@@ -123,6 +123,7 @@ export const IAM_ADMIN_ROUTE_RECORDS: readonly CloudRouterIamAdminRouteRecord[] 
   { path: 'iam/tenants', requiredPermission: 'iam.tenants.read' },
   { path: 'iam/tenants/:tenantId/applications', requiredPermission: 'iam.tenants.read' },
   { path: 'iam/organizations', requiredPermission: 'iam.organizations.read' },
+  { path: 'iam/organizations/:organizationId', requiredPermission: 'iam.organizations.read' },
   { path: 'iam/organizations/:organizationId/structure', requiredPermission: 'iam.organizations.read' },
   { path: 'iam/organizations/:organizationId/applications', requiredPermission: 'iam.organizations.read' },
   { path: 'iam/roles', requiredPermission: 'iam.roles.read' },

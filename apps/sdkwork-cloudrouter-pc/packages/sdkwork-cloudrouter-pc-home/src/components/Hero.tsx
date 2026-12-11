@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { motion } from 'motion/react';
-import { ArrowRight, BookOpen } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { ContentLink } from './ContentLink';
 import { DownloadPanel } from './DownloadSection';
 import { useHomeContent } from '../content/useHomeContent';
@@ -33,10 +33,6 @@ export function Hero() {
   const primaryCta = hero.primaryCta ?? {
     href: '/console',
     label: home.text(undefined, t('hero.start')),
-  };
-  const secondaryCta = hero.secondaryCta ?? {
-    href: '/docs',
-    label: home.text(undefined, t('hero.readDocs')),
   };
 
   return (
@@ -79,7 +75,7 @@ export function Hero() {
 
           <motion.div
             animate={{ opacity: 1, y: 0 }}
-            className="flex flex-col items-center justify-center gap-4 sm:flex-row"
+            className="flex flex-col flex-wrap items-center justify-center gap-4 sm:flex-row"
             initial={{ opacity: 0, y: 20 }}
             transition={{ duration: 0.5, delay: 0.3 }}
           >
@@ -90,13 +86,7 @@ export function Hero() {
               {primaryCta.label}
               <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-0.5" />
             </ContentLink>
-            <ContentLink
-              className="flex items-center gap-2 rounded-full border border-slate-200 bg-white/80 px-8 py-4 font-semibold text-slate-900 backdrop-blur-sm transition-all hover:bg-white hover:shadow-md dark:border-white/10 dark:bg-white/10 dark:text-white dark:hover:bg-white/20"
-              href={secondaryCta.href}
-            >
-              <BookOpen className="h-5 w-5" />
-              {secondaryCta.label}
-            </ContentLink>
+            {home.sections.download && <DownloadPanel variant="hero" />}
           </motion.div>
 
           {/* Stats / trust bar */}
@@ -123,17 +113,6 @@ export function Hero() {
             </motion.div>
           )}
         </div>
-
-        {home.sections.download && (
-          <motion.div
-            animate={{ opacity: 1, y: 0 }}
-            className="mx-auto mt-14 w-full"
-            initial={{ opacity: 0, y: 20 }}
-            transition={{ duration: 0.5, delay: 0.5 }}
-          >
-            <DownloadPanel className="py-2" variant="compact" />
-          </motion.div>
-        )}
       </div>
     </section>
   );

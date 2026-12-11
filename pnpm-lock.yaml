@@ -8633,6 +8633,9 @@ importers:
 
   apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-home:
     dependencies:
+      '@sdkwork/appbase-pc-react':
+        specifier: workspace:*
+        version: link:../../../../../sdkwork-appbase/packages/pc-react/foundation/sdkwork-appbase-pc-react
       '@sdkwork/cloudrouter-pc-downloads':
         specifier: workspace:*
         version: link:../sdkwork-cloudrouter-pc-downloads
