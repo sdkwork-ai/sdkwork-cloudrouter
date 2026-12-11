@@ -34,7 +34,7 @@
     "events": [],
     "configKeys": ["appearance.theme"],
     "routeManifest": null,
-    "layerRole": "frontend-adapter",
+    "layerRole": "frontend-feature",
     "providedPorts": [
       { "name": "cloudrouter-h5-settings-screen", "export": "src/index.ts" }
     ],

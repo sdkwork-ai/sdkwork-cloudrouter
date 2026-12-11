@@ -34,7 +34,7 @@
     "events": [],
     "configKeys": [],
     "routeManifest": null,
-    "layerRole": "frontend-adapter",
+    "layerRole": "frontend-feature",
     "providedPorts": [
       { "name": "cloudrouter-h5-messages-screen", "export": "src/index.ts" },
       { "name": "cloudrouter-h5-messages-runtime", "export": "src/index.ts" }

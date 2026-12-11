@@ -18,6 +18,8 @@
 > - 本仓库绑定：`scripts/lib/cloud-router-browser-env-contract.mjs` `resolveCloudRouterBaseUrl`（填充 Cloud Router 拓扑入参后委派标准实现）
 >
 > 回归门禁：`pnpm test:topology`（含 `scripts/dev/browser-dev-access-contract.test.mjs` 模式矩阵）；`node --test scripts/lib/cloud-router-browser-env-contract.test.mjs`（含 10 档案 × dev/build × 文档/传输矩阵回归，拓扑驱动）。
+>
+> 运行时面范围说明：本文覆盖浏览器面 `pc` 与 `h5`（自适应同源入口）。`flutter`、`harmony`、`mini-program` 为非浏览器运行时面（原生/小程序容器），不经浏览器文档与同源入口，访问规则见 `APP_RUNTIME_ENV_SPEC.md` 的 `transport` 表面形态与各自应用面契约；其部署档案与应用标识见 `etc/topology/*.env`（`SDKWORK_DEPLOY_APPLICATION_ID_SDKWORK_CLOUDROUTER_FLUTTER_MOBILE`、`..._HARMONY_MOBILE`、`..._MINI_PROGRAM`）。
 
 ---
 

@@ -390,6 +390,10 @@ impl PostgresPricingCatalogLoader {
                 FROM cloudrouter_group_resource_price
                 WHERE deleted_at IS NULL
                 UNION ALL
+                SELECT 'account-rate-card:' || COALESCE(MAX(updated_at)::text, '')
+                FROM cloudrouter_account_rate_card
+                WHERE deleted_at IS NULL
+                UNION ALL
                 SELECT 'model-video-profile:' || COALESCE(MAX(updated_at)::text, '')
                 FROM ai_model_video_profile
                 WHERE deleted_at IS NULL

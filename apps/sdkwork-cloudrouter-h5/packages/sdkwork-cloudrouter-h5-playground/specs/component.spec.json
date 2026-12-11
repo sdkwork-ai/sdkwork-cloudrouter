@@ -34,7 +34,7 @@
     "events": [],
     "configKeys": [],
     "routeManifest": null,
-    "layerRole": "frontend-adapter",
+    "layerRole": "frontend-feature",
     "providedPorts": [
       { "name": "cloudrouter-h5-playground-screen", "export": "src/index.ts" },
       { "name": "cloudrouter-h5-playground-runtime", "export": "src/index.ts" }
