@@ -10,7 +10,7 @@
   },
   "release": {
     "artifactPrefix": "cloudrouter",
-    "defaultVersion": "0.4.13",
+    "defaultVersion": "0.4.20",
     "versionInput": "package_version",
     "tagInput": "tag",
     "changelog": {
@@ -474,7 +474,7 @@
         "dist/install-packages/*",
         "dist/release-evidence/linux-debian-x64-standalone-server-deb/*"
       ],
-      "artifactPath": "dist/install-packages/cloudrouter-linux-x64-server-0.4.12.deb",
+      "artifactPath": "dist/install-packages/cloudrouter-linux-x64-server-0.4.20.deb",
       "deploymentProfile": "standalone",
       "runtimeTarget": "server"
     },
@@ -493,7 +493,7 @@
         "dist/install-packages/*",
         "dist/release-evidence/linux-debian-arm64-standalone-server-deb/*"
       ],
-      "artifactPath": "dist/install-packages/cloudrouter-linux-arm64-server-0.4.12.deb",
+      "artifactPath": "dist/install-packages/cloudrouter-linux-arm64-server-0.4.20.deb",
       "deploymentProfile": "standalone",
       "runtimeTarget": "server"
     },
@@ -511,7 +511,7 @@
         "dist/install-packages/*",
         "dist/release-evidence/linux-x64-standalone-server-tar-gz/*"
       ],
-      "artifactPath": "dist/install-packages/cloudrouter-linux-x64-archive-0.4.12.tar.gz",
+      "artifactPath": "dist/install-packages/cloudrouter-linux-x64-archive-0.4.20.tar.gz",
       "deploymentProfile": "standalone",
       "runtimeTarget": "server"
     },
@@ -529,7 +529,7 @@
         "dist/install-packages/*",
         "dist/release-evidence/linux-arm64-standalone-server-tar-gz/*"
       ],
-      "artifactPath": "dist/install-packages/cloudrouter-linux-arm64-archive-0.4.12.tar.gz",
+      "artifactPath": "dist/install-packages/cloudrouter-linux-arm64-archive-0.4.20.tar.gz",
       "deploymentProfile": "standalone",
       "runtimeTarget": "server"
     },
@@ -547,7 +547,7 @@
         "dist/install-packages/*",
         "dist/release-evidence/windows-x64-standalone-server-msi/*"
       ],
-      "artifactPath": "dist/install-packages/cloudrouter-windows-x64-server-0.4.12.msi",
+      "artifactPath": "dist/install-packages/cloudrouter-windows-x64-server-0.4.20.msi",
       "deploymentProfile": "standalone",
       "runtimeTarget": "server"
     },
@@ -565,7 +565,7 @@
         "dist/install-packages/*",
         "dist/release-evidence/windows-arm64-standalone-server-msi/*"
       ],
-      "artifactPath": "dist/install-packages/cloudrouter-windows-arm64-server-0.4.12.msi",
+      "artifactPath": "dist/install-packages/cloudrouter-windows-arm64-server-0.4.20.msi",
       "deploymentProfile": "standalone",
       "runtimeTarget": "server"
     },
@@ -583,7 +583,7 @@
         "dist/install-packages/*",
         "dist/release-evidence/windows-x64-standalone-server-zip/*"
       ],
-      "artifactPath": "dist/install-packages/cloudrouter-windows-x64-archive-0.4.12.zip",
+      "artifactPath": "dist/install-packages/cloudrouter-windows-x64-archive-0.4.20.zip",
       "deploymentProfile": "standalone",
       "runtimeTarget": "server"
     },
@@ -601,7 +601,7 @@
         "dist/install-packages/*",
         "dist/release-evidence/windows-arm64-standalone-server-zip/*"
       ],
-      "artifactPath": "dist/install-packages/cloudrouter-windows-arm64-archive-0.4.12.zip",
+      "artifactPath": "dist/install-packages/cloudrouter-windows-arm64-archive-0.4.20.zip",
       "deploymentProfile": "standalone",
       "runtimeTarget": "server"
     },
@@ -619,7 +619,7 @@
         "dist/install-packages/*",
         "dist/release-evidence/macos-x64-standalone-server-pkg/*"
       ],
-      "artifactPath": "dist/install-packages/cloudrouter-macos-x64-server-0.4.12.pkg",
+      "artifactPath": "dist/install-packages/cloudrouter-macos-x64-server-0.4.20.pkg",
       "deploymentProfile": "standalone",
       "runtimeTarget": "server"
     },
@@ -637,7 +637,7 @@
         "dist/install-packages/*",
         "dist/release-evidence/macos-arm64-standalone-server-pkg/*"
       ],
-      "artifactPath": "dist/install-packages/cloudrouter-macos-arm64-server-0.4.12.pkg",
+      "artifactPath": "dist/install-packages/cloudrouter-macos-arm64-server-0.4.20.pkg",
       "deploymentProfile": "standalone",
       "runtimeTarget": "server"
     },
@@ -655,7 +655,7 @@
         "dist/install-packages/*",
         "dist/release-evidence/macos-x64-standalone-server-tar-gz/*"
       ],
-      "artifactPath": "dist/install-packages/cloudrouter-macos-x64-archive-0.4.12.tar.gz",
+      "artifactPath": "dist/install-packages/cloudrouter-macos-x64-archive-0.4.20.tar.gz",
       "deploymentProfile": "standalone",
       "runtimeTarget": "server"
     },
@@ -673,7 +673,7 @@
         "dist/install-packages/*",
         "dist/release-evidence/macos-arm64-standalone-server-tar-gz/*"
       ],
-      "artifactPath": "dist/install-packages/cloudrouter-macos-arm64-archive-0.4.12.tar.gz",
+      "artifactPath": "dist/install-packages/cloudrouter-macos-arm64-archive-0.4.20.tar.gz",
       "deploymentProfile": "standalone",
       "runtimeTarget": "server"
     },
@@ -692,7 +692,7 @@
         "dist/install-packages/*",
         "dist/release-evidence/linux-debian-x64-standalone-desktop-deb/*"
       ],
-      "artifactPath": "dist/install-packages/cloudrouter-linux-x64-desktop-0.4.12.deb",
+      "artifactPath": "dist/install-packages/cloudrouter-linux-x64-desktop-0.4.20.deb",
       "deploymentProfile": "standalone",
       "runtimeTarget": "desktop"
     },
@@ -711,7 +711,7 @@
         "dist/install-packages/*",
         "dist/release-evidence/linux-debian-arm64-standalone-desktop-deb/*"
       ],
-      "artifactPath": "dist/install-packages/cloudrouter-linux-arm64-desktop-0.4.12.deb",
+      "artifactPath": "dist/install-packages/cloudrouter-linux-arm64-desktop-0.4.20.deb",
       "deploymentProfile": "standalone",
       "runtimeTarget": "desktop"
     },
@@ -729,7 +729,7 @@
         "dist/install-packages/*",
         "dist/release-evidence/windows-x64-standalone-desktop-msi/*"
       ],
-      "artifactPath": "dist/install-packages/cloudrouter-windows-x64-desktop-0.4.12.msi",
+      "artifactPath": "dist/install-packages/cloudrouter-windows-x64-desktop-0.4.20.msi",
       "deploymentProfile": "standalone",
       "runtimeTarget": "desktop"
     },
@@ -747,7 +747,7 @@
         "dist/install-packages/*",
         "dist/release-evidence/windows-arm64-standalone-desktop-msi/*"
       ],
-      "artifactPath": "dist/install-packages/cloudrouter-windows-arm64-desktop-0.4.12.msi",
+      "artifactPath": "dist/install-packages/cloudrouter-windows-arm64-desktop-0.4.20.msi",
       "deploymentProfile": "standalone",
       "runtimeTarget": "desktop"
     },
@@ -765,7 +765,7 @@
         "dist/install-packages/*",
         "dist/release-evidence/macos-x64-standalone-desktop-pkg/*"
       ],
-      "artifactPath": "dist/install-packages/cloudrouter-macos-x64-desktop-0.4.12.pkg",
+      "artifactPath": "dist/install-packages/cloudrouter-macos-x64-desktop-0.4.20.pkg",
       "deploymentProfile": "standalone",
       "runtimeTarget": "desktop"
     },
@@ -783,7 +783,7 @@
         "dist/install-packages/*",
         "dist/release-evidence/macos-arm64-standalone-desktop-pkg/*"
       ],
-      "artifactPath": "dist/install-packages/cloudrouter-macos-arm64-desktop-0.4.12.pkg",
+      "artifactPath": "dist/install-packages/cloudrouter-macos-arm64-desktop-0.4.20.pkg",
       "deploymentProfile": "standalone",
       "runtimeTarget": "desktop"
     },

@@ -222,7 +222,7 @@
           "sourceType": "WEB_URL",
           "packageFormat": "ZIP",
           "platform": "WEB",
-          "url": "https://cdn.sdkwork.com/apps/sdkwork-cloudrouter/STABLE/0.4.11/web.zip",
+          "url": "https://cdn.sdkwork.com/apps/sdkwork-cloudrouter/STABLE/0.4.20/web.zip",
           "enabled": false,
           "metadata": {
             "checksumPendingBuild": true,
@@ -243,7 +243,7 @@
           "sourceType": "WEB_URL",
           "packageFormat": "ZIP",
           "platform": "WEB",
-          "url": "https://cdn.sdkwork.com/apps/sdkwork-cloudrouter/TEST/0.4.11/web.zip",
+          "url": "https://cdn.sdkwork.com/apps/sdkwork-cloudrouter/TEST/0.4.20/web.zip",
           "enabled": false,
           "metadata": {
             "checksumPendingBuild": true,
@@ -264,7 +264,7 @@
           "sourceType": "WEB_URL",
           "packageFormat": "ZIP",
           "platform": "WEB",
-          "url": "https://cdn.sdkwork.com/apps/sdkwork-cloudrouter/STABLE/0.4.11/standalone/web.zip",
+          "url": "https://cdn.sdkwork.com/apps/sdkwork-cloudrouter/STABLE/0.4.20/standalone/web.zip",
           "enabled": false,
           "metadata": {
             "checksumPendingBuild": true,
@@ -285,7 +285,7 @@
           "sourceType": "BINARY_URL",
           "packageFormat": "ZIP",
           "platform": "DESKTOP_WINDOWS",
-          "url": "https://cdn.sdkwork.com/apps/sdkwork-cloudrouter/STABLE/0.4.11/windows/x64/app.zip",
+          "url": "https://cdn.sdkwork.com/apps/sdkwork-cloudrouter/STABLE/0.4.20/windows/x64/app.zip",
           "enabled": false,
           "metadata": {
             "checksumPendingBuild": true,
@@ -306,7 +306,7 @@
           "sourceType": "BINARY_URL",
           "packageFormat": "DMG",
           "platform": "DESKTOP_MACOS",
-          "url": "https://cdn.sdkwork.com/apps/sdkwork-cloudrouter/STABLE/0.4.11/macos/universal/app.dmg",
+          "url": "https://cdn.sdkwork.com/apps/sdkwork-cloudrouter/STABLE/0.4.20/macos/universal/app.dmg",
           "enabled": false,
           "metadata": {
             "checksumPendingBuild": true,
@@ -327,7 +327,7 @@
           "sourceType": "BINARY_URL",
           "packageFormat": "APPIMAGE",
           "platform": "DESKTOP_LINUX",
-          "url": "https://cdn.sdkwork.com/apps/sdkwork-cloudrouter/STABLE/0.4.11/linux/generic/x64/app.AppImage",
+          "url": "https://cdn.sdkwork.com/apps/sdkwork-cloudrouter/STABLE/0.4.20/linux/generic/x64/app.AppImage",
           "enabled": false,
           "metadata": {
             "linux": {

@@ -1172,8 +1172,9 @@ mod tests {
 
     /// 列表响应必须保持掩码元数据，绝不泄漏明文。
     ///
-    /// 管理面编辑场景走 `reveal_credential_secret` 专用端点；列表端点一旦也
-    /// 带上明文，分页缓存、批量查询与 devtools 网络记录都会变成明文泄漏面。
+    /// 凭据严格 write-only：不存在任何明文回读端点（旧的 secret 揭示端点已
+    /// 删除，重激活走服务端克隆）；列表端点一旦带上明文，分页缓存、批量
+    /// 查询与 devtools 网络记录都会变成明文泄漏面。
     #[test]
     fn credential_list_response_exposes_only_masked_secret_metadata() {
         let response = CredentialResponse::from(AdminUpstreamAccountCredentialItem {
