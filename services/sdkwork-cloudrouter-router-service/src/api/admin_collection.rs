@@ -30,15 +30,16 @@ use crate::api::response::{
 };
 use crate::domain::{DomainError, DomainResult};
 use crate::ports::{
-    AdminCollectionCategoryItem, AdminCollectionCategoryListPage, AdminCollectionItemInput,
-    AdminCollectionItemRecord, AdminCollectionRecord, AdminCollectionReleaseListPage,
-    AdminCollectionReleaseRecord, AdminCollectionStore, AdminCollectionSubject,
-    CreateAdminCollectionCategoryCommand, CreateAdminCollectionCommand,
-    DeleteAdminCollectionCategoryCommand, DeleteAdminCollectionCommand,
-    ListAdminCollectionCategoriesQuery, ListAdminCollectionReleasesQuery,
-    ListAdminCollectionsQuery, ReplaceAdminCollectionItemsCommand,
-    UpdateAdminCollectionCategoryCommand, UpdateAdminCollectionCommand,
-    UpdateAdminCollectionStatusCommand,
+    AdminCollectionBulkStatusOutcome, AdminCollectionCategoryItem,
+    AdminCollectionCategoryListPage, AdminCollectionItemInput, AdminCollectionItemRecord,
+    AdminCollectionRecord, AdminCollectionReleaseListPage, AdminCollectionReleaseRecord,
+    AdminCollectionStore, AdminCollectionSubject, CreateAdminCollectionCategoryCommand,
+    CreateAdminCollectionCommand, DeleteAdminCollectionCategoryCommand,
+    DeleteAdminCollectionCommand, ListAdminCollectionCategoriesQuery,
+    ListAdminCollectionReleasesQuery, ListAdminCollectionsQuery,
+    ReplaceAdminCollectionItemsCommand, SetAdminCollectionCategoriesStatusCommand,
+    SetAdminCollectionsStatusCommand, UpdateAdminCollectionCategoryCommand,
+    UpdateAdminCollectionCommand, UpdateAdminCollectionStatusCommand,
 };
 
 const MAX_LIST_PAGE_SIZE: i64 = 200;
@@ -181,6 +182,37 @@ struct AdminCollectionStatusUpdateRequest {
     notes: Option<String>,
 }
 
+/// Tenant-wide bulk record-status command (`POST .../collections/bulk_status`
+/// and `.../collection_categories/bulk_status`). `status` is the target
+/// (`enabled` enables every disabled row, `disabled` disables every enabled
+/// one); `collectionKind` narrows the flip when named.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct AdminCollectionBulkStatusRequest {
+    status: String,
+    #[serde(default)]
+    collection_kind: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AdminCollectionBulkStatusResponse {
+    /// Exact decimal string (`API_SPEC.md` §13.6): an int64 count.
+    updated_count: String,
+    source_status: String,
+    target_status: String,
+}
+
+impl From<AdminCollectionBulkStatusOutcome> for AdminCollectionBulkStatusResponse {
+    fn from(outcome: AdminCollectionBulkStatusOutcome) -> Self {
+        Self {
+            updated_count: outcome.updated_count.to_string(),
+            source_status: outcome.source_status,
+            target_status: outcome.target_status,
+        }
+    }
+}
+
 #[derive(Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct AdminCollectionReleaseListQuery {
@@ -318,6 +350,14 @@ pub fn admin_collection_router_with_store(
         .route(
             "/backend/v3/api/ai/collections/{collection_id}/status",
             put(update_collection_status),
+        )
+        .route(
+            "/backend/v3/api/ai/collections/bulk_status",
+            post(set_collections_status),
+        )
+        .route(
+            "/backend/v3/api/ai/collection_categories/bulk_status",
+            post(set_collection_categories_status),
         )
         .route(
             "/backend/v3/api/ai/collections/{collection_id}/releases",
@@ -664,6 +704,78 @@ async fn update_collection_status(
         }))
         .into_response(),
         Err(error) => collection_error("collection status update failed", error),
+    }
+}
+
+async fn set_collections_status(
+    State(state): State<AdminCollectionState>,
+    RequiredAdminSqlScopedSubject(scoped): RequiredAdminSqlScopedSubject,
+    Json(request): Json<AdminCollectionBulkStatusRequest>,
+) -> Response {
+    let status = match optional_enum(Some(request.status), "status", VALID_STATUSES) {
+        Ok(Some(value)) => value,
+        Ok(None) => return bad_request("status is required"),
+        Err(error) => return error.into_response(),
+    };
+    let collection_kind = match optional_enum(
+        request.collection_kind,
+        "collectionKind",
+        VALID_COLLECTION_KINDS,
+    ) {
+        Ok(value) => value,
+        Err(error) => return error.into_response(),
+    };
+    match state
+        .store
+        .set_collections_status(SetAdminCollectionsStatusCommand {
+            subject: scoped.into(),
+            status,
+            collection_kind,
+        })
+        .await
+    {
+        Ok(outcome) => Json(success_envelope(AdminCollectionBulkStatusResponse::from(
+            outcome,
+        )))
+        .into_response(),
+        Err(error) => collection_error("collection bulk status update failed", error),
+    }
+}
+
+async fn set_collection_categories_status(
+    State(state): State<AdminCollectionState>,
+    RequiredAdminSqlScopedSubject(scoped): RequiredAdminSqlScopedSubject,
+    Json(request): Json<AdminCollectionBulkStatusRequest>,
+) -> Response {
+    let status = match optional_enum(Some(request.status), "status", VALID_STATUSES) {
+        Ok(Some(value)) => value,
+        Ok(None) => return bad_request("status is required"),
+        Err(error) => return error.into_response(),
+    };
+    let collection_kind = match optional_enum(
+        request.collection_kind,
+        "collectionKind",
+        VALID_COLLECTION_KINDS,
+    ) {
+        Ok(value) => value,
+        Err(error) => return error.into_response(),
+    };
+    match state
+        .store
+        .set_collection_categories_status(SetAdminCollectionCategoriesStatusCommand {
+            subject: scoped.into(),
+            status,
+            collection_kind,
+        })
+        .await
+    {
+        Ok(outcome) => Json(success_envelope(AdminCollectionBulkStatusResponse::from(
+            outcome,
+        )))
+        .into_response(),
+        Err(error) => {
+            collection_error("collection category bulk status update failed", error)
+        }
     }
 }
 

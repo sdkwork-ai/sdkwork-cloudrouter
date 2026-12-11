@@ -5,6 +5,7 @@ import {
   FolderTree,
   Pencil,
   Plus,
+  Power,
   RefreshCw,
   Search,
   ShieldCheck,
@@ -116,6 +117,8 @@ export function CollectionCategoriesAdminPage() {
   const [dialog, setDialog] = useState<CategoryDialogState | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AdminCollectionCategory | null>(null);
   const [initializeOpen, setInitializeOpen] = useState(false);
+  const [bulkTarget, setBulkTarget] = useState<CollectionRecordStatus | null>(null);
+  const [bulkError, setBulkError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const locale = i18n.language;
@@ -212,6 +215,61 @@ export function CollectionCategoriesAdminPage() {
     }
     setDialog(null);
     refresh();
+  };
+
+  /** Single-row category status toggle (system rows stay locked in the UI). */
+  const toggleCategoryStatus = async (category: AdminCollectionCategory) => {
+    const next: CollectionRecordStatus = category.status === 'enabled' ? 'disabled' : 'enabled';
+    setBusy(true);
+    try {
+      await CollectionService.updateCollectionCategory(category.id, { status: next });
+      notify(
+        next === 'enabled'
+          ? t('admin.collections.categories.notices.enabled', 'Category enabled.')
+          : t('admin.collections.categories.notices.disabled', 'Category disabled.'),
+      );
+      refresh();
+    } catch (error) {
+      setLoadError(resolveProblemMessage(
+        error,
+        t,
+        t('admin.collections.categories.errors.update', 'Failed to update the category'),
+      ));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** Tenant-wide bulk flip in one backend statement; kind filter narrows it. */
+  const confirmBulkStatus = async () => {
+    if (!bulkTarget) {
+      return;
+    }
+    setBusy(true);
+    setBulkError(null);
+    try {
+      const result = await CollectionService.setCollectionCategoriesStatus({
+        status: bulkTarget,
+        ...(appliedFilters.collectionKind
+          ? { collectionKind: appliedFilters.collectionKind }
+          : {}),
+      });
+      notify(
+        t('admin.collections.categories.bulk.done', '{{count}} categor(y/ies) updated.', {
+          count: Number(result.updatedCount),
+        }),
+      );
+      setBulkTarget(null);
+      refresh();
+    } catch (error) {
+      setBulkError(resolveProblemMessage(
+        error,
+        t,
+        t('admin.collections.categories.errors.update', 'Failed to update the category'),
+      ));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const confirmDelete = async () => {
@@ -416,6 +474,30 @@ export function CollectionCategoriesAdminPage() {
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
+                data-admin-category-bulk-enable
+                disabled={busy}
+                onClick={() => {
+                  setBulkError(null);
+                  setBulkTarget('enabled');
+                }}
+                className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
+              >
+                {t('admin.collections.categories.bulk.enableAll', 'Enable all')}
+              </button>
+              <button
+                type="button"
+                data-admin-category-bulk-disable
+                disabled={busy}
+                onClick={() => {
+                  setBulkError(null);
+                  setBulkTarget('disabled');
+                }}
+                className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
+              >
+                {t('admin.collections.categories.bulk.disableAll', 'Disable all')}
+              </button>
+              <button
+                type="button"
                 data-admin-category-initialize
                 onClick={() => {
                         setInitializeError(null);
@@ -577,6 +659,17 @@ export function CollectionCategoriesAdminPage() {
                     ) : (
                       <>
                         <IconButton
+                          label={category.status === 'enabled'
+                            ? t('admin.collections.actions.disable', 'Disable')
+                            : t('admin.collections.actions.enable', 'Enable')}
+                          disabled={busy}
+                          onClick={() => {
+                            void toggleCategoryStatus(category);
+                          }}
+                        >
+                          <Power className="h-4 w-4" />
+                        </IconButton>
+                        <IconButton
                           label={t('admin.collections.actions.edit', 'Edit')}
                           disabled={busy}
                           onClick={() => setDialog({ mode: 'edit', category })}
@@ -668,6 +761,45 @@ export function CollectionCategoriesAdminPage() {
             >
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               {initializeError}
+            </p>
+          ) : null}
+        </ConfirmDialog>
+      ) : null}
+
+      {bulkTarget ? (
+        <ConfirmDialog
+          title={bulkTarget === 'enabled'
+            ? t('admin.collections.categories.bulk.enableTitle', 'Enable all disabled categories?')
+            : t('admin.collections.categories.bulk.disableTitle', 'Disable all enabled categories?')}
+          description={bulkTarget === 'enabled'
+            ? t(
+              'admin.collections.categories.bulk.enableDescription',
+              'Every disabled category becomes enabled and returns to the catalog pickers. System categories are never modified. Drafts and archived categories are untouched.',
+            )
+            : t(
+              'admin.collections.categories.bulk.disableDescription',
+              'Every enabled category becomes disabled and disappears from the catalog pickers until enabled again. System categories are never modified. Drafts and archived categories are untouched.',
+            )}
+          confirmLabel={bulkTarget === 'enabled'
+            ? t('admin.collections.categories.bulk.enableAll', 'Enable all')
+            : t('admin.collections.categories.bulk.disableAll', 'Disable all')}
+          cancelLabel={t('common.actions.cancel', 'Cancel')}
+          busyLabel={t('admin.collections.categories.bulk.saving', 'Updating...')}
+          isBusy={busy}
+          icon={<Power className="h-4 w-4" />}
+          onConfirm={() => { void confirmBulkStatus(); }}
+          onCancel={() => {
+            setBulkTarget(null);
+            setBulkError(null);
+          }}
+        >
+          {bulkError ? (
+            <p
+              role="alert"
+              className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300"
+            >
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              {bulkError}
             </p>
           ) : null}
         </ConfirmDialog>

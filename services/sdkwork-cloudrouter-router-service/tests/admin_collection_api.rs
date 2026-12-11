@@ -12,16 +12,17 @@ use axum::http::{Request, StatusCode};
 use sdkwork_cloudrouter_router_service::api::admin_collection_router_with_store;
 use sdkwork_cloudrouter_router_service::domain::DomainError;
 use sdkwork_cloudrouter_router_service::ports::{
-    AdminCollectionCapabilityCounts, AdminCollectionCategoryItem, AdminCollectionCategoryListPage,
-    AdminCollectionDeleteOutcome, AdminCollectionFuture, AdminCollectionItemRecord,
-    AdminCollectionListPage, AdminCollectionRecord, AdminCollectionReleaseListPage,
-    AdminCollectionReleaseRecord, AdminCollectionStore, AdminCollectionSubject,
-    CreateAdminCollectionCategoryCommand, CreateAdminCollectionCommand,
-    DeleteAdminCollectionCategoryCommand, DeleteAdminCollectionCommand,
-    ListAdminCollectionCategoriesQuery, ListAdminCollectionReleasesQuery,
-    ListAdminCollectionsQuery, ReplaceAdminCollectionItemsCommand,
-    UpdateAdminCollectionCategoryCommand, UpdateAdminCollectionCommand,
-    UpdateAdminCollectionStatusCommand,
+    AdminCollectionBulkStatusOutcome, AdminCollectionCapabilityCounts,
+    AdminCollectionCategoryItem, AdminCollectionCategoryListPage, AdminCollectionDeleteOutcome,
+    AdminCollectionFuture, AdminCollectionItemRecord, AdminCollectionListPage,
+    AdminCollectionRecord, AdminCollectionReleaseListPage, AdminCollectionReleaseRecord,
+    AdminCollectionStore, AdminCollectionSubject, CreateAdminCollectionCategoryCommand,
+    CreateAdminCollectionCommand, DeleteAdminCollectionCategoryCommand,
+    DeleteAdminCollectionCommand, ListAdminCollectionCategoriesQuery,
+    ListAdminCollectionReleasesQuery, ListAdminCollectionsQuery,
+    ReplaceAdminCollectionItemsCommand, SetAdminCollectionCategoriesStatusCommand,
+    SetAdminCollectionsStatusCommand, UpdateAdminCollectionCategoryCommand,
+    UpdateAdminCollectionCommand, UpdateAdminCollectionStatusCommand,
 };
 use serde_json::{json, Value};
 use tower::ServiceExt;
@@ -548,6 +549,20 @@ impl AdminCollectionStore for RejectingCollectionStore {
     ) -> AdminCollectionFuture<'a, AdminCollectionReleaseListPage> {
         panic!("not used by the rejection test")
     }
+
+    fn set_collections_status<'a>(
+        &'a self,
+        _command: SetAdminCollectionsStatusCommand,
+    ) -> AdminCollectionFuture<'a, AdminCollectionBulkStatusOutcome> {
+        panic!("not used by the rejection test")
+    }
+
+    fn set_collection_categories_status<'a>(
+        &'a self,
+        _command: SetAdminCollectionCategoriesStatusCommand,
+    ) -> AdminCollectionFuture<'a, AdminCollectionBulkStatusOutcome> {
+        panic!("not used by the rejection test")
+    }
 }
 
 impl AdminCollectionStore for TestCollectionStore {
@@ -766,6 +781,42 @@ impl AdminCollectionStore for TestCollectionStore {
                 total: 1,
                 page_no: query.page_no,
                 page_size: query.page_size,
+            })
+        })
+    }
+
+    fn set_collections_status<'a>(
+        &'a self,
+        command: SetAdminCollectionsStatusCommand,
+    ) -> AdminCollectionFuture<'a, AdminCollectionBulkStatusOutcome> {
+        Box::pin(async move {
+            assert_eq!(100_001, command.subject.tenant_id);
+            Ok(AdminCollectionBulkStatusOutcome {
+                updated_count: 0,
+                source_status: if command.status == "enabled" {
+                    "disabled".to_owned()
+                } else {
+                    "enabled".to_owned()
+                },
+                target_status: command.status,
+            })
+        })
+    }
+
+    fn set_collection_categories_status<'a>(
+        &'a self,
+        command: SetAdminCollectionCategoriesStatusCommand,
+    ) -> AdminCollectionFuture<'a, AdminCollectionBulkStatusOutcome> {
+        Box::pin(async move {
+            assert_eq!(100_001, command.subject.tenant_id);
+            Ok(AdminCollectionBulkStatusOutcome {
+                updated_count: 0,
+                source_status: if command.status == "enabled" {
+                    "disabled".to_owned()
+                } else {
+                    "enabled".to_owned()
+                },
+                target_status: command.status,
             })
         })
     }

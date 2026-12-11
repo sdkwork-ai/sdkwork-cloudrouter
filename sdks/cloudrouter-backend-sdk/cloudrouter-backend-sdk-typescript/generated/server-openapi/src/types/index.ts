@@ -286,3 +286,8 @@ export type { UpstreamSupplierResourceListResponse } from './upstream-supplier-r
 
 export type { UsageAttributionView } from './usage-attribution-view';
 export type { VerifyUpstreamAccountRequest } from './verify-upstream-account-request';
+export type { AiCollectionBulkStatusRequest } from './ai-collection-bulk-status-request';
+export type { AiCollectionBulkStatusData } from './ai-collection-bulk-status-data';
+
+export type { AiCollectionCategoryBulkStatusRequest } from './ai-collection-category-bulk-status-request';
+export type { AiCollectionCategoryBulkStatusData } from './ai-collection-category-bulk-status-data';

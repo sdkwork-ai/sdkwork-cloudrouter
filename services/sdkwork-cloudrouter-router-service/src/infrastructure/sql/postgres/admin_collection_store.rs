@@ -20,16 +20,17 @@ use crate::domain::{DomainError, DomainResult};
 use crate::infrastructure::sql::runtime_id::next_cloud_runtime_id;
 use crate::infrastructure::sql::store_error::redacted_store_error;
 use crate::ports::{
-    AdminCollectionCapabilityCounts, AdminCollectionCategoryItem, AdminCollectionCategoryListPage,
-    AdminCollectionDeleteOutcome, AdminCollectionFuture, AdminCollectionItemInput,
-    AdminCollectionItemRecord, AdminCollectionListPage, AdminCollectionRecord,
-    AdminCollectionReleaseListPage, AdminCollectionReleaseRecord, AdminCollectionStore,
-    AdminCollectionSubject, CreateAdminCollectionCategoryCommand, CreateAdminCollectionCommand,
-    DeleteAdminCollectionCategoryCommand, DeleteAdminCollectionCommand,
-    ListAdminCollectionCategoriesQuery, ListAdminCollectionReleasesQuery,
-    ListAdminCollectionsQuery, ReplaceAdminCollectionItemsCommand,
-    UpdateAdminCollectionCategoryCommand, UpdateAdminCollectionCommand,
-    UpdateAdminCollectionStatusCommand,
+    AdminCollectionBulkStatusOutcome, AdminCollectionCapabilityCounts, AdminCollectionCategoryItem,
+    AdminCollectionCategoryListPage, AdminCollectionDeleteOutcome, AdminCollectionFuture,
+    AdminCollectionItemInput, AdminCollectionItemRecord, AdminCollectionListPage,
+    AdminCollectionRecord, AdminCollectionReleaseListPage, AdminCollectionReleaseRecord,
+    AdminCollectionStore, AdminCollectionSubject, CreateAdminCollectionCategoryCommand,
+    CreateAdminCollectionCommand, DeleteAdminCollectionCategoryCommand,
+    DeleteAdminCollectionCommand, ListAdminCollectionCategoriesQuery,
+    ListAdminCollectionReleasesQuery, ListAdminCollectionsQuery,
+    ReplaceAdminCollectionItemsCommand, SetAdminCollectionCategoriesStatusCommand,
+    SetAdminCollectionsStatusCommand, UpdateAdminCollectionCategoryCommand,
+    UpdateAdminCollectionCommand, UpdateAdminCollectionStatusCommand,
 };
 
 const MAX_CATEGORY_PAGE_SIZE: i64 = 200;
@@ -153,6 +154,20 @@ impl AdminCollectionStore for PostgresAdminCollectionStore {
         query: ListAdminCollectionReleasesQuery,
     ) -> AdminCollectionFuture<'a, AdminCollectionReleaseListPage> {
         Box::pin(async move { list_collection_releases(&self.pool, query).await })
+    }
+
+    fn set_collections_status<'a>(
+        &'a self,
+        command: SetAdminCollectionsStatusCommand,
+    ) -> AdminCollectionFuture<'a, AdminCollectionBulkStatusOutcome> {
+        Box::pin(async move { set_collections_status(&self.pool, command).await })
+    }
+
+    fn set_collection_categories_status<'a>(
+        &'a self,
+        command: SetAdminCollectionCategoriesStatusCommand,
+    ) -> AdminCollectionFuture<'a, AdminCollectionBulkStatusOutcome> {
+        Box::pin(async move { set_collection_categories_status(&self.pool, command).await })
     }
 }
 
@@ -1314,6 +1329,81 @@ async fn update_collection_status(
         redacted_store_error("failed to commit collection status update", error)
     })?;
     load_collection(pool, command.subject, &collection_id.to_string()).await
+}
+
+/// Tenant-wide bulk collection record-status flip in one statement. The
+/// workspace predicate mirrors the list scope (tenant rows plus tenant-level
+/// organization `0` rows); `collection_kind` narrows when named.
+async fn set_collections_status(
+    pool: &PgPool,
+    command: SetAdminCollectionsStatusCommand,
+) -> DomainResult<AdminCollectionBulkStatusOutcome> {
+    let target = status_int(&command.status)?;
+    let source = if target == 1 { 0 } else { 1 };
+    let updated = sqlx::query(
+        r#"
+        UPDATE ai_collection
+        SET status = $4, version = version + 1,
+            updated_by = $5, updated_at = CURRENT_TIMESTAMP
+        WHERE tenant_id = $1
+          AND (organization_id = $2 OR organization_id = 0)
+          AND deleted_at IS NULL AND status = $3
+          AND ($6::text IS NULL OR collection_kind = $6)
+        "#,
+    )
+    .bind(command.subject.tenant_id)
+    .bind(command.subject.organization_id)
+    .bind(source)
+    .bind(target)
+    .bind(command.subject.operator_id)
+    .bind(command.collection_kind.as_deref())
+    .execute(pool)
+    .await
+    .map_err(|error| redacted_store_error("failed to bulk-update collection status", error))?;
+    Ok(AdminCollectionBulkStatusOutcome {
+        updated_count: i64::try_from(updated.rows_affected()).unwrap_or(i64::MAX),
+        source_status: if source == 1 { "enabled" } else { "disabled" }.to_string(),
+        target_status: command.status,
+    })
+}
+
+/// Tenant-wide bulk category status flip, same scope rule as collections.
+/// System categories stay locked exactly like the single-row update/delete
+/// guards, so a bulk flip never retires the built-in taxonomy.
+async fn set_collection_categories_status(
+    pool: &PgPool,
+    command: SetAdminCollectionCategoriesStatusCommand,
+) -> DomainResult<AdminCollectionBulkStatusOutcome> {
+    let target = status_int(&command.status)?;
+    let source = if target == 1 { 0 } else { 1 };
+    let updated = sqlx::query(
+        r#"
+        UPDATE ai_collection_category
+        SET status = $4, version = version + 1,
+            updated_by = $5, updated_at = CURRENT_TIMESTAMP
+        WHERE tenant_id = $1
+          AND (organization_id = $2 OR organization_id = 0)
+          AND deleted_at IS NULL AND status = $3
+          AND COALESCE(metadata->>'system', '') <> 'true'
+          AND ($6::text IS NULL OR collection_kind = $6)
+        "#,
+    )
+    .bind(command.subject.tenant_id)
+    .bind(command.subject.organization_id)
+    .bind(source)
+    .bind(target)
+    .bind(command.subject.operator_id)
+    .bind(command.collection_kind.as_deref())
+    .execute(pool)
+    .await
+    .map_err(|error| {
+        redacted_store_error("failed to bulk-update collection category status", error)
+    })?;
+    Ok(AdminCollectionBulkStatusOutcome {
+        updated_count: i64::try_from(updated.rows_affected()).unwrap_or(i64::MAX),
+        source_status: if source == 1 { "enabled" } else { "disabled" }.to_string(),
+        target_status: command.status,
+    })
 }
 
 async fn list_collection_releases(

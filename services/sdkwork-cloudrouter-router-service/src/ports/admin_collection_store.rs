@@ -271,6 +271,32 @@ pub struct ReplaceAdminCollectionItemsCommand {
     pub items: Vec<AdminCollectionItemInput>,
 }
 
+/// Tenant-wide bulk collection status flip. `status` is the target record
+/// status (`enabled`/`disabled`); the source is its pair. `collection_kind`
+/// narrows the flip when named.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SetAdminCollectionsStatusCommand {
+    pub subject: AdminCollectionSubject,
+    pub status: String,
+    pub collection_kind: Option<String>,
+}
+
+/// Tenant-wide bulk category status flip, scoped like the collections flip.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SetAdminCollectionCategoriesStatusCommand {
+    pub subject: AdminCollectionSubject,
+    pub status: String,
+    pub collection_kind: Option<String>,
+}
+
+/// Outcome of a bulk status flip: rows moved, from which status, to which.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AdminCollectionBulkStatusOutcome {
+    pub updated_count: i64,
+    pub source_status: String,
+    pub target_status: String,
+}
+
 /// Move a collection through its publish lifecycle. A `published` transition
 /// writes an immutable release snapshot; `archived` keeps the last release.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -380,6 +406,16 @@ pub trait AdminCollectionStore {
         &'a self,
         command: UpdateAdminCollectionStatusCommand,
     ) -> AdminCollectionFuture<'a, AdminCollectionRecord>;
+
+    fn set_collections_status<'a>(
+        &'a self,
+        command: SetAdminCollectionsStatusCommand,
+    ) -> AdminCollectionFuture<'a, AdminCollectionBulkStatusOutcome>;
+
+    fn set_collection_categories_status<'a>(
+        &'a self,
+        command: SetAdminCollectionCategoriesStatusCommand,
+    ) -> AdminCollectionFuture<'a, AdminCollectionBulkStatusOutcome>;
 
     fn list_collection_releases<'a>(
         &'a self,

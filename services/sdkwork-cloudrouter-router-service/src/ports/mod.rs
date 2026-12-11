@@ -125,14 +125,16 @@ pub use admin_chain_policy_store::{
     ADMIN_CHAIN_POLICY_SCOPE_API_KEY, ADMIN_CHAIN_POLICY_SCOPE_GLOBAL,
 };
 pub use admin_collection_store::{
-    AdminCollectionCapabilityCounts, AdminCollectionCategoryItem, AdminCollectionCategoryListPage,
-    AdminCollectionDeleteOutcome, AdminCollectionFuture, AdminCollectionItemInput,
-    AdminCollectionItemRecord, AdminCollectionListPage, AdminCollectionRecord,
-    AdminCollectionReleaseListPage, AdminCollectionReleaseRecord, AdminCollectionStore,
-    AdminCollectionSubject, CreateAdminCollectionCategoryCommand, CreateAdminCollectionCommand,
+    AdminCollectionBulkStatusOutcome, AdminCollectionCapabilityCounts,
+    AdminCollectionCategoryItem, AdminCollectionCategoryListPage, AdminCollectionDeleteOutcome,
+    AdminCollectionFuture, AdminCollectionItemInput, AdminCollectionItemRecord,
+    AdminCollectionListPage, AdminCollectionRecord, AdminCollectionReleaseListPage,
+    AdminCollectionReleaseRecord, AdminCollectionStore, AdminCollectionSubject,
+    CreateAdminCollectionCategoryCommand, CreateAdminCollectionCommand,
     DeleteAdminCollectionCategoryCommand, DeleteAdminCollectionCommand,
     ListAdminCollectionCategoriesQuery, ListAdminCollectionReleasesQuery,
     ListAdminCollectionsQuery, ReplaceAdminCollectionItemsCommand,
+    SetAdminCollectionCategoriesStatusCommand, SetAdminCollectionsStatusCommand,
     UpdateAdminCollectionCategoryCommand, UpdateAdminCollectionCommand,
     UpdateAdminCollectionStatusCommand,
 };

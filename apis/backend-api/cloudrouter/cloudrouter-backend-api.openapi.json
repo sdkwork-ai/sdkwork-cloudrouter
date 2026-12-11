@@ -19498,6 +19498,180 @@
           }
         },
         "type": "object"
+      },
+      "AiCollectionBulkStatusRequest": {
+        "additionalProperties": false,
+        "description": "Ai collection bulk status request schema exposed by Cloud Router.",
+        "name": "AiCollectionBulkStatusRequest",
+        "properties": {
+          "collectionKind": {
+            "description": "Optional collection-kind narrowing; omitted flips every kind.",
+            "enum": [
+              "mixed",
+              "skill",
+              "mcp",
+              "agent",
+              "plugin"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "description": "Target record status: `enabled` enables every disabled row, `disabled` disables every enabled one.",
+            "enum": [
+              "enabled",
+              "disabled"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
+      "AiCollectionBulkStatusData": {
+        "additionalProperties": false,
+        "description": "Ai collection bulk status result data exposed by Cloud Router.",
+        "name": "AiCollectionBulkStatusData",
+        "properties": {
+          "sourceStatus": {
+            "enum": [
+              "enabled",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "targetStatus": {
+            "enum": [
+              "enabled",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "updatedCount": {
+            "description": "Rows moved by the flip, as an exact decimal string (API_SPEC §13.6).",
+            "format": "int64",
+            "pattern": "^-?[0-9]+$",
+            "type": "string",
+            "x-sdkwork-int64-string": true
+          }
+        },
+        "required": [
+          "updatedCount",
+          "sourceStatus",
+          "targetStatus"
+        ],
+        "type": "object"
+      },
+      "AiCollectionBulkStatusResult": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SdkWorkApiResponse"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Object schema used by collections.bulkStatus.update result.",
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/AiCollectionBulkStatusData",
+                "description": "Data field on bulk status update result."
+              }
+            },
+            "required": [
+              "data"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "AiCollectionBulkStatusResult schema exposed by Cloud Router.",
+        "x-operation-id": "collections.bulkStatus"
+      },
+      "AiCollectionCategoryBulkStatusRequest": {
+        "additionalProperties": false,
+        "description": "Ai collection category bulk status request schema exposed by Cloud Router.",
+        "name": "AiCollectionCategoryBulkStatusRequest",
+        "properties": {
+          "collectionKind": {
+            "description": "Optional collection-kind narrowing; omitted flips every kind.",
+            "enum": [
+              "mixed",
+              "skill",
+              "mcp",
+              "agent",
+              "plugin"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "description": "Target record status: `enabled` enables every disabled row, `disabled` disables every enabled one.",
+            "enum": [
+              "enabled",
+              "disabled"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
+      "AiCollectionCategoryBulkStatusData": {
+        "additionalProperties": false,
+        "description": "Ai collection category bulk status result data exposed by Cloud Router.",
+        "name": "AiCollectionCategoryBulkStatusData",
+        "properties": {
+          "sourceStatus": {
+            "enum": [
+              "enabled",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "targetStatus": {
+            "enum": [
+              "enabled",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "updatedCount": {
+            "description": "Rows moved by the flip, as an exact decimal string (API_SPEC §13.6).",
+            "format": "int64",
+            "pattern": "^-?[0-9]+$",
+            "type": "string",
+            "x-sdkwork-int64-string": true
+          }
+        },
+        "required": [
+          "updatedCount",
+          "sourceStatus",
+          "targetStatus"
+        ],
+        "type": "object"
+      },
+      "AiCollectionCategoryBulkStatusResult": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SdkWorkApiResponse"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Object schema used by collectionCategories.bulkStatus.update result.",
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/AiCollectionCategoryBulkStatusData",
+                "description": "Data field on bulk status update result."
+              }
+            },
+            "required": [
+              "data"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "AiCollectionCategoryBulkStatusResult schema exposed by Cloud Router.",
+        "x-operation-id": "collectionCategories.bulkStatus"
       }
     },
     "securitySchemes": {
@@ -36645,6 +36819,210 @@
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
         "x-sdkwork-permission": "cloudrouter.site_settings.manage",
         "x-sdkwork-required-surface": "organizationMember"
+      }
+    },
+    "/backend/v3/api/ai/collections/bulk_status": {
+      "post": {
+        "description": "Tenant-wide bulk enable/disable in one statement: every enabled collection becomes disabled (or every disabled collection enabled), optionally narrowed by collectionKind. Writes ai_collection.",
+        "operationId": "collections.bulkStatus",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiCollectionBulkStatusRequest"
+              }
+            }
+          },
+          "description": "Typed request payload for bulk status update.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiCollectionBulkStatusResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Server Error"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "security": [
+          {
+            "AccessToken": [],
+            "AuthToken": []
+          }
+        ],
+        "summary": "Bulk update collection statuses",
+        "tags": [
+          "ai"
+        ],
+        "x-contract-kind": "update",
+        "x-read-sources": [
+          "ai_collection",
+          "ai_collection_item"
+        ],
+        "x-route-scope": "admin",
+        "x-sdk-domain": "intelligence",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter-backend-api",
+        "x-sdkwork-api-surface": "backend-api",
+        "x-sdkwork-auth-mode": "dual-token",
+        "x-sdkwork-domain": "intelligence",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-resource": "collections.bulkStatus",
+        "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-collection/src/collectionService.ts",
+        "x-write-tables": [
+          "ai_collection",
+          "ai_collection_release"
+        ],
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
+        "x-sdkwork-permission": "cloudrouter.collections_status.manage",
+        "x-sdkwork-required-surface": "organizationMember",
+        "x-file-targets": []
+      }
+    },
+    "/backend/v3/api/ai/collection_categories/bulk_status": {
+      "post": {
+        "description": "Tenant-wide bulk category enable/disable in one statement, scoped to the caller's workspace, optionally narrowed by collectionKind. Writes ai_collection_category.",
+        "operationId": "collectionCategories.bulkStatus",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiCollectionCategoryBulkStatusRequest"
+              }
+            }
+          },
+          "description": "Typed request payload for bulk status update.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiCollectionCategoryBulkStatusResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Server Error"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "security": [
+          {
+            "AccessToken": [],
+            "AuthToken": []
+          }
+        ],
+        "summary": "Bulk update collection category statuses",
+        "tags": [
+          "ai"
+        ],
+        "x-contract-kind": "update",
+        "x-read-sources": [
+          "ai_collection_category"
+        ],
+        "x-route-scope": "admin",
+        "x-sdk-domain": "intelligence",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter-backend-api",
+        "x-sdkwork-api-surface": "backend-api",
+        "x-sdkwork-auth-mode": "dual-token",
+        "x-sdkwork-domain": "intelligence",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-resource": "collectionCategories.bulkStatus",
+        "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-collection/src/collectionService.ts",
+        "x-write-tables": [
+          "ai_collection_category"
+        ],
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
+        "x-sdkwork-permission": "cloudrouter.collectionCategories.manage",
+        "x-sdkwork-required-surface": "organizationMember",
+        "x-file-targets": []
       }
     }
   },

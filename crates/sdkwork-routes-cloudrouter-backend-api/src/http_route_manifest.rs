@@ -904,6 +904,18 @@ const HTTP_ROUTES: &[HttpRoute] = &[
         "system",
         "site.settings.update",
     ),
+    HttpRoute::dual_token(
+        HttpMethod::Post,
+        "/backend/v3/api/ai/collections/bulk_status",
+        "ai",
+        "collections.bulkStatus",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Post,
+        "/backend/v3/api/ai/collection_categories/bulk_status",
+        "ai",
+        "collectionCategories.bulkStatus",
+    ),
 ];
 
 pub fn http_route_manifest() -> HttpRouteManifest {

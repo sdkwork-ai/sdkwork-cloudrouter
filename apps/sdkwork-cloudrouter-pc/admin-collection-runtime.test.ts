@@ -51,6 +51,8 @@ const COLLECTION_OPERATIONS = [
   "appendCollectionItem",
   "updateCollectionStatus",
   "listCollectionReleases",
+  "setCollectionsStatus",
+  "setCollectionCategoriesStatus",
 ] as const;
 
 test("collection menu group exposes both capability collection routes", () => {
@@ -106,7 +108,7 @@ test("host mount registers both collection routes against the backend SDK", () =
   }
 });
 
-test("collection service owns exactly the 14 contract operations and no raw HTTP", () => {
+test("collection service owns exactly the 16 contract operations and no raw HTTP", () => {
   const source = readText(servicePath);
 
   for (const operation of COLLECTION_OPERATIONS) {

@@ -12,7 +12,7 @@
   "mode": "apply",
   "hasChanges": true,
   "hasDestructiveChanges": false,
-  "changeFingerprint": "35b5ccfece3a3178935d5b2f999baa746051a2abb530dd4f94f846318314348f",
+  "changeFingerprint": "759d720dedaf3139816ee0822a47b7277118482a3960ddde369408af2f86e8a9",
   "changeImpact": {
     "schemaVersion": 1,
     "areas": [
@@ -117,7 +117,11 @@
           "src/types/admin-storage-usage-list-response.ts",
           "src/types/admin-storage-usage.ts",
           "src/types/admin-token-limit-create-request.ts",
+          "src/types/ai-collection-bulk-status-data.ts",
+          "src/types/ai-collection-bulk-status-request.ts",
           "src/types/ai-collection-capability-counts.ts",
+          "src/types/ai-collection-category-bulk-status-data.ts",
+          "src/types/ai-collection-category-bulk-status-request.ts",
           "src/types/ai-collection-category-create-request.ts",
           "src/types/ai-collection-category-item-response.ts",
           "src/types/ai-collection-category-page.ts",
@@ -476,10 +480,10 @@
     "localVersions": []
   },
   "stats": {
-    "totalFiles": 420,
-    "models": 389,
+    "totalFiles": 426,
+    "models": 395,
     "apis": 8,
-    "types": 391
+    "types": 397
   },
   "warnings": [
     {
@@ -526,12 +530,12 @@
   "syncSummary": {
     "dryRun": false,
     "controlPlaneEnabled": true,
-    "writtenFiles": 291,
+    "writtenFiles": 295,
     "skippedScaffoldFiles": 0,
     "skippedUnchangedGeneratedFiles": 0,
     "deletedGeneratedFiles": 0,
     "changeSummaryPath": ".sdkwork/sdkwork-generator-changes.json",
-    "changeFingerprint": "35b5ccfece3a3178935d5b2f999baa746051a2abb530dd4f94f846318314348f",
+    "changeFingerprint": "759d720dedaf3139816ee0822a47b7277118482a3960ddde369408af2f86e8a9",
     "changes": {
       "createdGeneratedFiles": [
         "bin/publish-core.mjs",
@@ -630,7 +634,11 @@
         "src/types/admin-storage-usage-list-response.ts",
         "src/types/admin-storage-usage.ts",
         "src/types/admin-token-limit-create-request.ts",
+        "src/types/ai-collection-bulk-status-data.ts",
+        "src/types/ai-collection-bulk-status-request.ts",
         "src/types/ai-collection-capability-counts.ts",
+        "src/types/ai-collection-category-bulk-status-data.ts",
+        "src/types/ai-collection-category-bulk-status-request.ts",
         "src/types/ai-collection-category-create-request.ts",
         "src/types/ai-collection-category-item-response.ts",
         "src/types/ai-collection-category-page.ts",
@@ -938,7 +946,11 @@
             "src/types/admin-storage-usage-list-response.ts",
             "src/types/admin-storage-usage.ts",
             "src/types/admin-token-limit-create-request.ts",
+            "src/types/ai-collection-bulk-status-data.ts",
+            "src/types/ai-collection-bulk-status-request.ts",
             "src/types/ai-collection-capability-counts.ts",
+            "src/types/ai-collection-category-bulk-status-data.ts",
+            "src/types/ai-collection-category-bulk-status-request.ts",
             "src/types/ai-collection-category-create-request.ts",
             "src/types/ai-collection-category-item-response.ts",
             "src/types/ai-collection-category-page.ts",

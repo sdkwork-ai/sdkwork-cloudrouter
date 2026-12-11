@@ -6,6 +6,7 @@ import {
   Layers3,
   Pencil,
   Plus,
+  Power,
   RefreshCw,
   Search,
   Star,
@@ -120,6 +121,10 @@ export function CollectionsAdminPage() {
   const [statusChange, setStatusChange] = useState<StatusChangeState | null>(null);
   const [statusNotes, setStatusNotes] = useState('');
   const [statusError, setStatusError] = useState<string | null>(null);
+  const [bulkTarget, setBulkTarget] = useState<CollectionRecordStatus | null>(null);
+  const [bulkSaving, setBulkSaving] = useState(false);
+  const [bulkError, setBulkError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [busyCollectionId, setBusyCollectionId] = useState<string | null>(null);
 
   const locale = i18n.language;
@@ -277,6 +282,63 @@ export function CollectionsAdminPage() {
     }
   };
 
+  /** Single-row record-status toggle: enable/disable without opening the editor. */
+  const toggleRecordStatus = async (collection: AdminCollection) => {
+    const next: CollectionRecordStatus = collection.status === 'enabled' ? 'disabled' : 'enabled';
+    setActionError(null);
+    setBusyCollectionId(collection.id);
+    try {
+      await CollectionService.updateCollection(collection.id, { status: next });
+      notify(
+        next === 'enabled'
+          ? t('admin.collections.notices.enabled', 'Collection enabled.')
+          : t('admin.collections.notices.disabled', 'Collection disabled.'),
+      );
+      refresh();
+    } catch (error) {
+      setActionError(resolveProblemMessage(
+        error,
+        t,
+        t('admin.collections.errors.status', 'Failed to update the collection status'),
+      ));
+    } finally {
+      setBusyCollectionId(null);
+    }
+  };
+
+  /** Tenant-wide bulk flip in one backend statement; the kind filter narrows it. */
+  const confirmBulkStatus = async () => {
+    if (!bulkTarget) {
+      return;
+    }
+    setBulkSaving(true);
+    setBulkError(null);
+    try {
+      const result = await CollectionService.setCollectionsStatus({
+        status: bulkTarget,
+        ...(appliedFilters.collectionKind
+          ? { collectionKind: appliedFilters.collectionKind }
+          : {}),
+      });
+      notify(
+        t('admin.collections.bulk.done', '{{count}} collection(s) are now {{target}}.', {
+          count: Number(result.updatedCount),
+          target: bulkTarget,
+        }),
+      );
+      setBulkTarget(null);
+      refresh();
+    } catch (error) {
+      setBulkError(resolveProblemMessage(
+        error,
+        t,
+        t('admin.collections.errors.status', 'Failed to update the collection status'),
+      ));
+    } finally {
+      setBulkSaving(false);
+    }
+  };
+
   const hasNextPage = pageInfo?.hasNextPage ?? collections.length >= pageSize;
   const totalItems = pageInfo?.totalItems ?? undefined;
   const statusEnabledCount = statusChange ? enabledCapabilityCount(statusChange.collection) : 0;
@@ -311,6 +373,27 @@ export function CollectionsAdminPage() {
           hint={t('admin.collections.metrics.pageHint', 'Counted on the current page.')}
         />
       </div>
+
+      {actionError ? (
+        <div
+          role="alert"
+          data-admin-collection-action-error
+          className="flex items-start justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300"
+        >
+          <span className="flex min-w-0 items-center gap-2 break-words">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            {actionError}
+          </span>
+          <button
+            type="button"
+            aria-label={t('common.actions.dismiss', 'Dismiss')}
+            onClick={() => setActionError(null)}
+            className="shrink-0 rounded p-0.5 text-red-600 transition hover:bg-red-100 dark:hover:bg-red-500/20"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      ) : null}
 
       {actionNotice ? (
         <div
@@ -486,15 +569,41 @@ export function CollectionsAdminPage() {
                 {t('admin.collections.actions.refresh', 'Refresh')}
               </button>
             </div>
-            <button
-              type="button"
-              data-admin-collection-create
-              onClick={() => setEditor({ mode: 'create' })}
-              className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-lobster-500 px-3 text-sm font-semibold text-white shadow-sm transition hover:bg-lobster-600"
-            >
-              <Plus className="h-4 w-4" />
-              {t('admin.collections.actions.create', 'New collection')}
-            </button>
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                data-admin-collection-bulk-enable
+                disabled={bulkSaving}
+                onClick={() => {
+                  setBulkError(null);
+                  setBulkTarget('enabled');
+                }}
+                className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
+              >
+                {t('admin.collections.bulk.enableAll', 'Enable all')}
+              </button>
+              <button
+                type="button"
+                data-admin-collection-bulk-disable
+                disabled={bulkSaving}
+                onClick={() => {
+                  setBulkError(null);
+                  setBulkTarget('disabled');
+                }}
+                className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
+              >
+                {t('admin.collections.bulk.disableAll', 'Disable all')}
+              </button>
+              <button
+                type="button"
+                data-admin-collection-create
+                onClick={() => setEditor({ mode: 'create' })}
+                className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-lobster-500 px-3 text-sm font-semibold text-white shadow-sm transition hover:bg-lobster-600"
+              >
+                <Plus className="h-4 w-4" />
+                {t('admin.collections.actions.create', 'New collection')}
+              </button>
+            </div>
           </div>
         )}
         viewportClassName="min-h-0 flex-1 relative"
@@ -590,7 +699,7 @@ export function CollectionsAdminPage() {
                           <Layers3 className="h-4 w-4" />
                         </div>
                       )}
-                      imageUri={collection.coverRef || collection.screenshotRefs[0]}
+                      imageUri={collection.coverRef || collection.screenshotRefs?.[0]}
                       name={collection.name}
                       service={collectionImageService()}
                     />
@@ -606,10 +715,10 @@ export function CollectionsAdminPage() {
                       </div>
                       <div className="mt-0.5 max-w-[260px] truncate font-mono text-[11px] text-slate-500 dark:text-slate-400">
                         {collection.collectionKey}
-                        {collection.screenshotRefs.length > 0 ? (
+                        {(collection.screenshotRefs?.length ?? 0) > 0 ? (
                           <span className="ml-1.5 inline-flex rounded-full bg-slate-100 px-1.5 py-0.5 font-sans text-[10px] text-slate-600 dark:bg-white/10 dark:text-slate-300">
                             {t('admin.collections.labels.screenshots', '{{count}} screenshots', {
-                              count: collection.screenshotRefs.length,
+                              count: collection.screenshotRefs?.length ?? 0,
                             })}
                           </span>
                         ) : null}
@@ -644,9 +753,7 @@ export function CollectionsAdminPage() {
                   <div className="flex flex-col gap-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <PublishStatusBadge status={collection.publishStatus} />
-                      {collection.status === 'disabled' ? (
-                        <RecordStatusBadge status="disabled" />
-                      ) : null}
+                      <RecordStatusBadge status={collection.status} />
                       <span className="text-[11px] text-slate-500 dark:text-slate-400">
                         {visibilityLabel(t, collection.visibility)}
                       </span>
@@ -673,6 +780,17 @@ export function CollectionsAdminPage() {
                       <Pencil className="h-3.5 w-3.5" />
                       {t('admin.collections.actions.edit', 'Edit')}
                     </button>
+                    <IconButton
+                      label={collection.status === 'enabled'
+                        ? t('admin.collections.actions.disable', 'Disable')
+                        : t('admin.collections.actions.enable', 'Enable')}
+                      disabled={busyCollectionId === collection.id}
+                      onClick={() => {
+                        void toggleRecordStatus(collection);
+                      }}
+                    >
+                      <Power className="h-4 w-4" />
+                    </IconButton>
                     <IconButton
                       label={collection.publishStatus === 'published'
                         ? t('admin.collections.actions.archive', 'Archive')
@@ -844,6 +962,44 @@ export function CollectionsAdminPage() {
               className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300"
             >
               {statusError}
+            </p>
+          ) : null}
+        </ConfirmDialog>
+      ) : null}
+
+      {bulkTarget ? (
+        <ConfirmDialog
+          title={bulkTarget === 'enabled'
+            ? t('admin.collections.bulk.enableTitle', 'Enable all disabled collections?')
+            : t('admin.collections.bulk.disableTitle', 'Disable all enabled collections?')}
+          description={bulkTarget === 'enabled'
+            ? t(
+              'admin.collections.bulk.enableDescription',
+              'Every disabled collection becomes enabled and actionable again. Published collections keep their latest release.',
+            )
+            : t(
+              'admin.collections.bulk.disableDescription',
+              'Every enabled collection becomes disabled and can no longer be published until it is enabled again. Publish history is kept.',
+            )}
+          confirmLabel={bulkTarget === 'enabled'
+            ? t('admin.collections.bulk.enableAll', 'Enable all')
+            : t('admin.collections.bulk.disableAll', 'Disable all')}
+          cancelLabel={t('common.actions.cancel', 'Cancel')}
+          busyLabel={t('admin.collections.bulk.saving', 'Updating...')}
+          isBusy={bulkSaving}
+          icon={<Power className="h-4 w-4" />}
+          onConfirm={() => { void confirmBulkStatus(); }}
+          onCancel={() => {
+            setBulkTarget(null);
+            setBulkError(null);
+          }}
+        >
+          {bulkError ? (
+            <p
+              role="alert"
+              className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300"
+            >
+              {bulkError}
             </p>
           ) : null}
         </ConfirmDialog>

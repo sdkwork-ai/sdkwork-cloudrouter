@@ -52,7 +52,7 @@
     },
     {
       "path": "src/api/ai.ts",
-      "sha256": "c3fda71415a26ff29c6c6e4500ccb173081f57ac76c995e5c28b03aba7469490"
+      "sha256": "ff88d043f7d2af6239212c555c74a42886a9941d1b35eded1b2bd95968a060c9"
     },
     {
       "path": "src/api/base.ts",
@@ -395,8 +395,24 @@
       "sha256": "b358951cfbf3369855be5dd870820bbeccd57cb0b48e1e1b201778c111d7f4ff"
     },
     {
+      "path": "src/types/ai-collection-bulk-status-data.ts",
+      "sha256": "38f6875678426b058e49b16c31933850143253dd2e7d4c61af72d966757ff296"
+    },
+    {
+      "path": "src/types/ai-collection-bulk-status-request.ts",
+      "sha256": "8adbef1498c358b47062c6f6f2abe1c857b5b46b2854109152191effa08a7805"
+    },
+    {
       "path": "src/types/ai-collection-capability-counts.ts",
       "sha256": "3454e64ccde2d3bce95f4013757eb19fd16dedde2a912db49e9a33518cb557e4"
+    },
+    {
+      "path": "src/types/ai-collection-category-bulk-status-data.ts",
+      "sha256": "b0bd6956df4aa0dc068f4b5625b9e8f3e77494023b562e81f1824934d9364b4a"
+    },
+    {
+      "path": "src/types/ai-collection-category-bulk-status-request.ts",
+      "sha256": "c1e6d4429f7c103ce5d763da2013b930fe71cc84f6da383eec0b195f024f44ea"
     },
     {
       "path": "src/types/ai-collection-category-create-request.ts",
@@ -580,7 +596,7 @@
     },
     {
       "path": "src/types/index.ts",
-      "sha256": "a4efaee0452f0f5ebcb63847a24061e894102bac7d2e227f43685b2f98c20fb3"
+      "sha256": "4af11eecae830b54908e1223415d5c24a3a44cdaaf42fe77ceff93d9e40794ad"
     },
     {
       "path": "src/types/installation-status-response.ts",

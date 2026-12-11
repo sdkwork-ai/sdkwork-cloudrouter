@@ -169,3 +169,16 @@ export interface CollectionStatusInput {
   publishStatus: CollectionStatusUpdateTarget;
   notes?: string;
 }
+
+/** Tenant-wide bulk record-status command input. */
+export interface BulkCollectionStatusInput {
+  status: CollectionRecordStatus;
+  collectionKind?: CollectionKind;
+}
+
+/** Bulk flip outcome; `updatedCount` stays a decimal string (API_SPEC §13.6). */
+export interface BulkCollectionStatusResult {
+  updatedCount: string;
+  sourceStatus: CollectionRecordStatus;
+  targetStatus: CollectionRecordStatus;
+}
