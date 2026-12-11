@@ -1201,7 +1201,7 @@ impl RefreshableSqlPricingCatalog {
 
     fn current_snapshot(&self) -> Arc<SqlPricingCatalogSnapshot> {
         PINNED_SNAPSHOT
-            .try_with(|pinned| Arc::clone(pinned))
+            .try_with(Arc::clone)
             .unwrap_or_else(|_| self.snapshot.load_full())
     }
 }
