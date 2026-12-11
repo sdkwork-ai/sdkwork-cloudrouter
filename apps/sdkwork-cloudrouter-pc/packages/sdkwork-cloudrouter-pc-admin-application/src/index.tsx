@@ -19,15 +19,19 @@ export {
   CloudRouterApplicationConfigPage,
 } from "./pages/ApplicationConfigPage";
 export {
+  APPLICATION_CONFIG_GROUPS,
   APPLICATION_CONFIG_SECTION_IDS,
   isApplicationConfigSectionId,
 } from "./types/application-config";
 export type {
+  ApplicationConfigGroup,
+  ApplicationConfigGroupId,
   ApplicationConfigMessages,
   ApplicationConfigSectionId,
   ApplicationLoginPolicyDraft,
   ApplicationLoginPolicyRecord,
 } from "./types/application-config";
+export type { ApplicationConfigRecordLoader } from "./pages/ApplicationConfigPage";
 export {
   ApplicationLoginPolicyError,
   classifyApplicationLoginPolicyError,

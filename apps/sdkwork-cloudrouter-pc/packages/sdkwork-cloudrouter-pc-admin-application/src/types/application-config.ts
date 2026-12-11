@@ -2,23 +2,58 @@
  * Per-application configuration domain vocabulary.
  *
  * The configuration page is an extensible shell: a left sidebar lists
- * configuration *sections*, and each section edits one backend-owned policy
- * for the selected application. Two sections ship today:
+ * configuration *sections* grouped by capability area, and each section edits
+ * one backend-owned policy for the selected application. The page owns no
+ * configuration storage of its own — every section drives the owning
+ * platform's existing surface:
  *
- * | Section | Owner | Storage |
+ * | Group | Sections | Owner |
  * | --- | --- | --- |
- * | `login-verification` | IAM (`iam_application_login_policy`) | IAM backend-api `applicationLoginPolicies` |
- * | `downloads` | Deployments download catalog | Deploy backend `downloads.downloadCatalog` |
+ * | 身份与登录 | `login-verification`, `access-token` | IAM |
+ * | 渠道与集成 | `integrations` | Deploy resource links + IAM/payment catalogs |
+ * | 发布与分发 | `downloads`, `updates` | Deployments catalog & update ledger |
+ * | 部署与域名 | `deployment` | Deployments application detail |
+ * | 源码与供应链 | `source-remix` | Deployments source/remix |
  *
- * A future section is one registry entry plus one section component; the
- * shell, routing, and row entry point do not change. Section components never
- * construct SDK clients — they consume the services under `src/services/`.
+ * A future section is one registry entry (in exactly one group) plus one
+ * section component; the shell, routing, and row entry point do not change.
+ * Section components never construct SDK clients — they consume the services
+ * under `src/services/`.
  */
 
 /** Configuration sections the page can render, in sidebar order. */
-export const APPLICATION_CONFIG_SECTION_IDS = ["login-verification", "downloads"] as const;
+export const APPLICATION_CONFIG_SECTION_IDS = [
+  "login-verification",
+  "access-token",
+  "integrations",
+  "downloads",
+  "updates",
+  "deployment",
+  "source-remix",
+] as const;
 
 export type ApplicationConfigSectionId = (typeof APPLICATION_CONFIG_SECTION_IDS)[number];
+
+export type ApplicationConfigGroupId =
+  | "identity-access"
+  | "channels"
+  | "distribution"
+  | "deployment"
+  | "source";
+
+export interface ApplicationConfigGroup {
+  id: ApplicationConfigGroupId;
+  sectionIds: readonly ApplicationConfigSectionId[];
+}
+
+/** Sidebar grouping: capability areas in display order. */
+export const APPLICATION_CONFIG_GROUPS: readonly ApplicationConfigGroup[] = [
+  { id: "identity-access", sectionIds: ["login-verification", "access-token"] },
+  { id: "channels", sectionIds: ["integrations"] },
+  { id: "distribution", sectionIds: ["downloads", "updates"] },
+  { id: "deployment", sectionIds: ["deployment"] },
+  { id: "source", sectionIds: ["source-remix"] },
+];
 
 export function isApplicationConfigSectionId(
   value: string | undefined,
@@ -64,9 +99,64 @@ export interface ApplicationConfigMessages {
   backToApplications: string;
   applicationIdLabel: string;
   deployAppIdLabel: string;
+  groups: {
+    identityAccess: string;
+    channels: string;
+    distribution: string;
+    deployment: string;
+    source: string;
+  };
   sections: {
     loginVerification: string;
+    accessToken: string;
+    integrations: string;
     downloads: string;
+    updates: string;
+    deployment: string;
+    sourceRemix: string;
+  };
+  recordLoadError: string;
+  recordNotFound: string;
+  accessTokenSection: {
+    description: string;
+    issue: string;
+    issuing: string;
+    tokenLabel: string;
+    expiresAt: string;
+    sessionId: string;
+    copy: string;
+    copied: string;
+    hide: string;
+    securityNote: string;
+  };
+  integrationsSection: {
+    description: string;
+    saved: string;
+  };
+  updatesSection: {
+    description: string;
+    openUpdates: string;
+    openReleases: string;
+  };
+  deploymentSection: {
+    description: string;
+    openDetail: string;
+    openHistory: string;
+    fields: {
+      name: string;
+      kind: string;
+      environment: string;
+      status: string;
+      organization: string;
+      identityStatus: string;
+      reference: string;
+      applicationId: string;
+      updatedAt: string;
+    };
+  };
+  sourceSection: {
+    description: string;
+    openSource: string;
   };
   login: {
     title: string;

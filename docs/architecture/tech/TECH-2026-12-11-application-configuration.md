@@ -111,6 +111,33 @@ that already owns `/admin/applications/*`, the row menu, and both services):
   the `applications/*` wildcard with the IAM backend + Deployments SDK
   families declared.
 
+### 5.1 Menu grouping (capability areas)
+
+The sidebar is grouped by capability area (`APPLICATION_CONFIG_GROUPS`), so
+the page reads as the application's SaaS control plane rather than a flat
+settings list:
+
+| Group | Sections |
+| --- | --- |
+| 身份与登录 `identity-access` | 登录验证配置， 访问令牌 |
+| 渠道与集成 `channels` | 渠道集成（公众号 / 小程序 / 支付） |
+| 发布与分发 `distribution` | 下载配置， 更新分发 |
+| 部署与域名 `deployment` | 部署详情（摘要 + 详情/历史入口） |
+| 源码与供应链 `source` | 源码与混源 |
+
+Record-driven sections (访问令牌， 渠道集成， 更新分发， 部署详情， 源码与混源）
+resolve the deploy application record once
+(`ApplicationConfigRecordSections.tsx`) and embed the **same** drawers and
+dialogs the application list row menu opens — unified entry, single editing
+implementation. The record is resolved by IAM anchor (path) and Deployments
+id (`app` query) through the existing catalog loaders; when it cannot be
+resolved the section explains itself instead of rendering dead controls.
+
+Future SaaS capabilities join as new groups/sections on the same shell
+(e.g. 企业授权与席位 under 身份与登录， 订阅与计费 under a commerce group,
+域名与证书 under 部署与域名）, each backed by its owning platform's record —
+never by shadow state in this page.
+
 The official website consumes the published side of the same records: the
 login surface reads `accountScopePolicy` from IAM runtime metadata, and the
 Deploy download catalog's published items are what the site offers per

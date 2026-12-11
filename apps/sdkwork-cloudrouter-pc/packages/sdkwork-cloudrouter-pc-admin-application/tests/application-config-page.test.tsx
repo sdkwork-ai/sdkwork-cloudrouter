@@ -11,11 +11,19 @@ import {
   createDownloadCatalogAdminService,
   mapApplicationLoginPolicy,
   validateLoginPolicyDraft,
+  type ApplicationConfigRecordLoader,
   type ApplicationLoginPolicyService,
   type DownloadCatalogTransport,
 } from "../src";
 import { zh } from "../src/i18n/zh-CN/iam/application/catalog";
-import type { ApplicationLoginPolicyRecord } from "../src/types/application-config";
+import type {
+  ApplicationAccessTokenIssuer,
+  ApplicationRecord,
+} from "../src/types/application-catalog";
+import type {
+  ApplicationConfigSectionId,
+  ApplicationLoginPolicyRecord,
+} from "../src/types/application-config";
 
 /**
  * Per-application configuration page: the login-verification section renders
@@ -116,8 +124,35 @@ function fakeDownloadTransport(): DownloadCatalogTransport {
   };
 }
 
+function fakeRecord(
+  overrides: Partial<ApplicationRecord> = {},
+): ApplicationRecord {
+  return {
+    deployApplicationId: ANCHOR,
+    environment: "production",
+    groupId: "deploy",
+    id: DEPLOY_APP_ID,
+    kind: "PC_WEB",
+    name: "BirdCoder",
+    organizationId: "0",
+    reference: "birdcoder",
+    status: "READY",
+    updatedAt: "2026-12-01T00:00:00Z",
+    ...overrides,
+  };
+}
+
+function fakeLoadRecord(record: ApplicationRecord = fakeRecord()) {
+  return vi.fn(async () => ({
+    context: { organizationId: "0", tenantId: "100001" },
+    record,
+  }));
+}
+
 function renderConfig(options: {
-  section?: "login-verification" | "downloads";
+  section?: ApplicationConfigSectionId;
+  accessTokenIssuer?: ApplicationAccessTokenIssuer;
+  loadRecord?: ApplicationConfigRecordLoader;
   loginService?: ApplicationLoginPolicyService;
   downloadService?: ReturnType<typeof createDownloadCatalogAdminService>;
 } = {}) {
@@ -125,9 +160,11 @@ function renderConfig(options: {
     <MemoryRouter>
       <SdkworkI18nProvider locale="zh-CN">
         <ApplicationConfigPage
+          accessTokenIssuer={options.accessTokenIssuer}
           applicationId={ANCHOR}
           deployAppId={DEPLOY_APP_ID}
           downloadService={options.downloadService}
+          loadRecord={options.loadRecord ?? fakeLoadRecord()}
           loginPolicyService={options.loginService ?? fakeLoginService()}
           section={options.section ?? "login-verification"}
         />
@@ -293,5 +330,119 @@ describe("application configuration page — downloads", () => {
       expectedRevision: 3,
       personalLoginEnabled: true,
     }));
+  });
+});
+
+describe("application configuration page — grouped sidebar", () => {
+  it("renders capability groups with their sections", async () => {
+    renderConfig();
+    await waitFor(() => {
+      expect(switchById("application-config-personal-login")).toBeTruthy();
+    });
+
+    for (const label of [
+      copy.groups.identityAccess,
+      copy.groups.channels,
+      copy.groups.distribution,
+      copy.groups.deployment,
+      copy.groups.source,
+    ]) {
+      expect(screen.getByText(label)).toBeTruthy();
+    }
+    for (const id of [
+      "login-verification",
+      "access-token",
+      "integrations",
+      "downloads",
+      "updates",
+      "deployment",
+      "source-remix",
+    ]) {
+      expect(document.querySelector(`[data-application-config-section="${id}"]`)).not.toBeNull();
+    }
+  });
+});
+
+describe("application configuration page — record-driven sections", () => {
+  it("shows the deployment summary for the resolved record", async () => {
+    renderConfig({ section: "deployment" });
+
+    await waitFor(() => {
+      expect(screen.getByText("BirdCoder")).toBeTruthy();
+    });
+    expect(screen.getAllByText(ANCHOR).length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: copy.deploymentSection.openDetail })).toBeTruthy();
+    expect(screen.getByRole("button", { name: copy.deploymentSection.openHistory })).toBeTruthy();
+  });
+
+  it("issues an access token once and hides it on demand", async () => {
+    const issuer = vi.fn(async () => ({
+      accessToken: "tok-secret-123",
+      expiresAt: "2026-12-11T01:00:00Z",
+      sessionId: "sess-1",
+    }));
+    renderConfig({ accessTokenIssuer: issuer, section: "access-token" });
+
+    fireEvent.click(await screen.findByRole("button", { name: copy.accessTokenSection.issue }));
+
+    await waitFor(() => {
+      expect(screen.getByText("tok-secret-123")).toBeTruthy();
+      expect(screen.getByText("sess-1")).toBeTruthy();
+    });
+    expect(issuer).toHaveBeenCalledWith(
+      expect.objectContaining({ tenantId: "100001" }),
+      expect.objectContaining({ id: DEPLOY_APP_ID }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: copy.accessTokenSection.hide }));
+    await waitFor(() => {
+      expect(screen.queryByText("tok-secret-123")).toBeNull();
+    });
+  });
+
+  it("offers only the integration entries the application kind can use", async () => {
+    renderConfig({ section: "integrations" });
+
+    await waitFor(() => {
+      expect(document.querySelector('[data-application-config-integration="official-account"]')).not.toBeNull();
+    });
+  });
+
+  it("offers no integration entries for an API service", async () => {
+    renderConfig({
+      loadRecord: fakeLoadRecord(fakeRecord({ kind: "API_SERVICE" })),
+      section: "integrations",
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText(copy.integrationsSection.description)).toBeTruthy();
+    });
+    expect(document.querySelector('[data-application-config-integration="official-account"]')).toBeNull();
+    expect(document.querySelector('[data-application-config-integration="payment"]')).toBeNull();
+  });
+
+  it("renders the updates and source entry points", async () => {
+    const { unmount } = renderConfig({ section: "updates" });
+    expect(
+      await screen.findByRole("button", { name: copy.updatesSection.openUpdates }),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: copy.updatesSection.openReleases })).toBeTruthy();
+    unmount();
+
+    renderConfig({ section: "source-remix" });
+    expect(
+      await screen.findByRole("button", { name: copy.sourceSection.openSource }),
+    ).toBeTruthy();
+  });
+
+  it("explains when the deploy record cannot be resolved", async () => {
+    renderConfig({
+      loadRecord: vi.fn(async () => undefined),
+      section: "deployment",
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText(copy.recordNotFound)).toBeTruthy();
+    });
   });
 });

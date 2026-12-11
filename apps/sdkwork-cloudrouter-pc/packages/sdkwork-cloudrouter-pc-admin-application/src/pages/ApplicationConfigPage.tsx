@@ -1,6 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Download, KeyRound, RefreshCw, SlidersHorizontal } from "lucide-react";
+import {
+  ArrowLeft,
+  Download,
+  GitBranch,
+  KeyRound,
+  Plug,
+  RefreshCw,
+  Rocket,
+  Server,
+  ShieldCheck,
+  SlidersHorizontal,
+} from "lucide-react";
 import {
   Badge,
   Button,
@@ -12,6 +23,19 @@ import {
 
 import { useApplicationCatalogMessages } from "../i18n";
 import { DownloadManagementPage } from "./DownloadManagementPage";
+import {
+  AccessTokenConfigSection,
+  DeploymentConfigSection,
+  IntegrationsConfigSection,
+  SourceRemixConfigSection,
+  UpdatesConfigSection,
+  type ApplicationConfigRecordContext,
+} from "./ApplicationConfigRecordSections";
+import {
+  loadDeployApplicationPage,
+  resolveApplicationCatalogContext,
+} from "../services/application-catalog";
+import type { ApplicationIntegrationService } from "../types/application-integrations";
 import {
   getApplicationLoginPolicyService,
   isApplicationLoginPolicyConflict,
@@ -26,12 +50,17 @@ import {
   type DownloadCatalogAdminService,
 } from "../services/download-catalog-admin";
 import {
-  APPLICATION_CONFIG_SECTION_IDS,
+  APPLICATION_CONFIG_GROUPS,
   isApplicationConfigSectionId,
+  type ApplicationConfigGroupId,
   type ApplicationConfigSectionId,
   type ApplicationLoginPolicyDraft,
   type ApplicationLoginPolicyRecord,
 } from "../types/application-config";
+import type {
+  ApplicationAccessTokenIssuer,
+  ApplicationRecord,
+} from "../types/application-catalog";
 
 /** Route pattern the host mount registers for this page. */
 export const APPLICATION_CONFIGURATION_ROUTE = "/admin/applications/:appId/configuration/:section?";
@@ -39,22 +68,43 @@ export const APPLICATION_CONFIGURATION_ROUTE = "/admin/applications/:appId/confi
 export const APPLICATION_CONFIGURATION_DEPLOY_APP_QUERY = "app";
 
 const SECTION_ICONS: Record<ApplicationConfigSectionId, typeof KeyRound> = {
-  "login-verification": KeyRound,
+  "access-token": ShieldCheck,
+  deployment: Server,
   downloads: Download,
+  integrations: Plug,
+  "login-verification": KeyRound,
+  "source-remix": GitBranch,
+  updates: Rocket,
 };
+
+const RECORD_SECTION_IDS: ReadonlySet<ApplicationConfigSectionId> = new Set([
+  "access-token",
+  "deployment",
+  "integrations",
+  "source-remix",
+  "updates",
+]);
+
+export type ApplicationConfigRecordLoader = (
+  applicationId: string,
+  deployAppId?: string,
+) => Promise<ApplicationConfigRecordContext | undefined>;
 
 /**
  * Per-application configuration page.
  *
- * The shell is a left sidebar of configuration sections so new sections join
- * `APPLICATION_CONFIG_SECTION_IDS` and render here without touching the row
- * entry point or the host route. Two sections ship today:
+ * The shell is a left sidebar of configuration sections grouped by capability
+ * area (`APPLICATION_CONFIG_GROUPS`) so new sections join one registry entry
+ * and render here without touching the row entry point or the host route.
  *
  * - **Login verification** edits the IAM-owned channel switches
  *   (`iam_application_login_policy`) through the application-login-policy
  *   service — the same table the IAM login entry enforces.
  * - **Downloads** embeds the Deployments download catalog editor, preselected
  *   to the catalog linked to this application when one exists.
+ * - **Record-driven sections** (access token, channel integrations, updates,
+ *   deployment, source & remix) resolve the deploy application record once
+ *   and embed the same drawers/dialogs the application list opens.
  *
  * `applicationId` is the IAM deploy-application anchor (what credential entry
  * resolves); `deployAppId` is the Deployments application id the download
@@ -63,17 +113,24 @@ const SECTION_ICONS: Record<ApplicationConfigSectionId, typeof KeyRound> = {
  * differently.
  */
 export function ApplicationConfigPage({
+  accessTokenIssuer,
   applicationId,
   deployAppId,
   downloadService,
+  integrationService,
+  loadRecord,
   loginPolicyService,
   onOpenDownloadsPage,
   onSelectSection,
   section,
 }: {
+  accessTokenIssuer?: ApplicationAccessTokenIssuer;
   applicationId: string;
   deployAppId?: string;
   downloadService?: DownloadCatalogAdminService;
+  integrationService?: ApplicationIntegrationService;
+  /** Test/extension seam for resolving the deploy record behind record-driven sections. */
+  loadRecord?: ApplicationConfigRecordLoader;
   loginPolicyService?: ApplicationLoginPolicyService;
   /** Open the standalone downloads route for the linked catalog, when known. */
   onOpenDownloadsPage?: (catalogKey?: string) => void;
@@ -84,8 +141,39 @@ export function ApplicationConfigPage({
   const copy = messages.applicationConfig;
   const navigate = useNavigate();
 
-  const sectionLabel = (id: ApplicationConfigSectionId): string =>
-    id === "login-verification" ? copy.sections.loginVerification : copy.sections.downloads;
+  const sectionLabel = (id: ApplicationConfigSectionId): string => {
+    switch (id) {
+      case "access-token":
+        return copy.sections.accessToken;
+      case "deployment":
+        return copy.sections.deployment;
+      case "downloads":
+        return copy.sections.downloads;
+      case "integrations":
+        return copy.sections.integrations;
+      case "login-verification":
+        return copy.sections.loginVerification;
+      case "source-remix":
+        return copy.sections.sourceRemix;
+      case "updates":
+        return copy.sections.updates;
+    }
+  };
+
+  const groupLabel = (id: ApplicationConfigGroupId): string => {
+    switch (id) {
+      case "channels":
+        return copy.groups.channels;
+      case "deployment":
+        return copy.groups.deployment;
+      case "distribution":
+        return copy.groups.distribution;
+      case "identity-access":
+        return copy.groups.identityAccess;
+      case "source":
+        return copy.groups.source;
+    }
+  };
 
   return (
     <div className="space-y-4" data-application-config-page>
@@ -130,28 +218,35 @@ export function ApplicationConfigPage({
           className="w-52 shrink-0 rounded-lg border border-[var(--sdk-color-border)] p-2"
           data-application-config-sections
         >
-          <ul className="space-y-1">
-            {APPLICATION_CONFIG_SECTION_IDS.map((id) => {
-              const Icon = SECTION_ICONS[id];
-              const active = id === section;
-              return (
-                <li key={id}>
-                  <Button
-                    aria-current={active ? "page" : undefined}
-                    className="w-full justify-start"
-                    data-application-config-section={id}
-                    onClick={() => onSelectSection?.(id)}
-                    size="sm"
-                    type="button"
-                    variant={active ? "secondary" : "ghost"}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                    {sectionLabel(id)}
-                  </Button>
-                </li>
-              );
-            })}
-          </ul>
+          {APPLICATION_CONFIG_GROUPS.map((group) => (
+            <div className="mb-3 last:mb-0" data-application-config-group={group.id} key={group.id}>
+              <p className="px-2 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--sdk-color-text-muted)]">
+                {groupLabel(group.id)}
+              </p>
+              <ul className="space-y-1">
+                {group.sectionIds.map((id) => {
+                  const Icon = SECTION_ICONS[id];
+                  const active = id === section;
+                  return (
+                    <li key={id}>
+                      <Button
+                        aria-current={active ? "page" : undefined}
+                        className="w-full justify-start"
+                        data-application-config-section={id}
+                        onClick={() => onSelectSection?.(id)}
+                        size="sm"
+                        type="button"
+                        variant={active ? "secondary" : "ghost"}
+                      >
+                        <Icon className="h-3.5 w-3.5" />
+                        {sectionLabel(id)}
+                      </Button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
         </nav>
 
         <main className="min-w-0 flex-1">
@@ -160,13 +255,22 @@ export function ApplicationConfigPage({
               applicationId={applicationId}
               service={loginPolicyService}
             />
-          ) : (
+          ) : section === "downloads" ? (
             <DownloadsSection
               deployAppId={deployAppId}
               onOpenDownloadsPage={onOpenDownloadsPage}
               service={downloadService}
             />
-          )}
+          ) : RECORD_SECTION_IDS.has(section) ? (
+            <RecordConfigSectionGate
+              applicationId={applicationId}
+              deployAppId={deployAppId}
+              integrationService={integrationService}
+              issuer={accessTokenIssuer}
+              loadRecord={loadRecord}
+              section={section}
+            />
+          ) : null}
         </main>
       </div>
     </div>
@@ -213,6 +317,136 @@ export function CloudRouterApplicationConfigPage() {
       section={activeSection}
     />
   );
+}
+
+/* --------------------------- record-driven gate --------------------------- */
+
+type RecordLoadState =
+  | { status: "loading" }
+  | { error: unknown; status: "error" }
+  | { status: "not-found" }
+  | { value: ApplicationConfigRecordContext; status: "ready" };
+
+/**
+ * Resolves the deploy record once for the record-driven sections. The record
+ * is keyed by the IAM anchor in the path; the Deployments id (when carried)
+ * is the preferred search keyword because the deploy list indexes it.
+ */
+function RecordConfigSectionGate({
+  applicationId,
+  deployAppId,
+  integrationService,
+  issuer,
+  loadRecord,
+  section,
+}: {
+  applicationId: string;
+  deployAppId?: string;
+  integrationService?: ApplicationIntegrationService;
+  issuer?: ApplicationAccessTokenIssuer;
+  loadRecord?: ApplicationConfigRecordLoader;
+  section: ApplicationConfigSectionId;
+}) {
+  const messages = useApplicationCatalogMessages();
+  const copy = messages.applicationConfig;
+  const [state, setState] = useState<RecordLoadState>({ status: "loading" });
+  const [reloadToken, setReloadToken] = useState(0);
+  const loaderRef = useRef(loadRecord);
+  loaderRef.current = loadRecord;
+
+  useEffect(() => {
+    let cancelled = false;
+    setState({ status: "loading" });
+    const run = loaderRef.current
+      ?? ((anchor: string, deployId?: string) =>
+        loadApplicationRecordForConfig(anchor, deployId));
+    void run(applicationId, deployAppId)
+      .then((value) => {
+        if (!cancelled) {
+          setState(value ? { status: "ready", value } : { status: "not-found" });
+        }
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setState({ error, status: "error" });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [applicationId, deployAppId, reloadToken]);
+
+  if (state.status === "loading") {
+    return <LoadingBlock />;
+  }
+
+  if (state.status !== "ready") {
+    return (
+      <section className="space-y-3">
+        <StatusNotice tone="danger">
+          {state.status === "error" ? copy.recordLoadError : copy.recordNotFound}
+        </StatusNotice>
+        <Button
+          onClick={() => setReloadToken((token) => token + 1)}
+          size="sm"
+          type="button"
+          variant="outline"
+        >
+          <RefreshCw className="h-3.5 w-3.5" />
+          {copy.login.reload}
+        </Button>
+      </section>
+    );
+  }
+
+  const { context, record } = state.value;
+  const applyMetadata = (metadata: Record<string, unknown>) => {
+    setState({
+      status: "ready",
+      value: { context, record: { ...record, metadata } },
+    });
+  };
+
+  switch (section) {
+    case "access-token":
+      return <AccessTokenConfigSection context={context} issuer={issuer} record={record} />;
+    case "deployment":
+      return <DeploymentConfigSection record={record} />;
+    case "integrations":
+      return (
+        <IntegrationsConfigSection
+          onRecordSaved={applyMetadata}
+          record={record}
+          service={integrationService}
+        />
+      );
+    case "source-remix":
+      return <SourceRemixConfigSection record={record} />;
+    case "updates":
+      return <UpdatesConfigSection record={record} />;
+    default:
+      return null;
+  }
+}
+
+async function loadApplicationRecordForConfig(
+  applicationId: string,
+  deployAppId?: string,
+): Promise<ApplicationConfigRecordContext | undefined> {
+  const context = await resolveApplicationCatalogContext({});
+  const keywords = [...new Set([deployAppId, applicationId].filter(Boolean) as string[])];
+  for (const keyword of keywords) {
+    const page = await loadDeployApplicationPage(context, { keyword, page: 1, pageSize: 20 });
+    const record: ApplicationRecord | undefined =
+      page.items.find((item) => item.deployApplicationId === applicationId)
+      ?? (deployAppId
+        ? page.items.find((item) => item.id === deployAppId)
+        : undefined);
+    if (record) {
+      return { context, record };
+    }
+  }
+  return undefined;
 }
 
 /* ------------------------- login verification section ------------------------ */
