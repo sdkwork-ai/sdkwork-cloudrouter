@@ -117,6 +117,7 @@ export function PluginsAdminPage() {
         <CuratedRowActions
           capabilityType="plugin"
           featured={featuredPort}
+          presentation="menu"
           capability={{ capabilityName: record.name, capabilityKey: record.pluginKey }}
         />
       )}

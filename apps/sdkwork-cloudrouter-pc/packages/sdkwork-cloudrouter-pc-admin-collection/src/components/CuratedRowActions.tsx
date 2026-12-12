@@ -57,10 +57,31 @@ export interface CuratedRowActionsProps {
   capabilityType: AddToCollectionCandidate['capabilityType'];
   capability: CapabilityRowIdentity;
   featured?: FeaturedShelfPort;
+  /**
+   * How the two placement actions are presented.
+   *
+   * `inline` keeps them as standalone buttons, for a surface whose row still
+   * has room. `menu` renders them as stacked commands so a catalog page can
+   * place them inside its own row overflow menu and keep only edit and the
+   * lifecycle toggle as permanent buttons.
+   */
+  presentation?: 'inline' | 'menu';
 }
 
 const SECONDARY_BUTTON_CLASS =
   'rounded-md border border-zinc-300 px-3 py-1.5 text-sm text-zinc-700 hover:bg-zinc-50 disabled:opacity-60 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800';
+
+/**
+ * Command styling inside a catalog row's overflow menu.
+ *
+ * Deliberately duplicated from the row-menu component each capability admin
+ * package ships: this console and those packages are separate repositories, so
+ * a shared import would mean a new cross-repository dependency. The class
+ * string is the visual contract — a placement action has to look exactly like
+ * the package-owned command rendered next to it in the same panel.
+ */
+const MENU_ITEM_CLASS =
+  'flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-400 disabled:cursor-not-allowed disabled:opacity-50 dark:text-zinc-200 dark:hover:bg-zinc-800';
 
 /**
  * The two curated-placement actions for one catalog row.
@@ -73,18 +94,20 @@ export function CuratedRowActions({
   capabilityType,
   capability,
   featured,
+  presentation = 'inline',
 }: CuratedRowActionsProps): ReactNode {
   const { t } = useTranslation();
   const [collectionOpen, setCollectionOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [featuredOpen, setFeaturedOpen] = useState(false);
+  const actionClass = presentation === 'menu' ? MENU_ITEM_CLASS : SECONDARY_BUTTON_CLASS;
 
   return (
     <>
       {featured ? (
         <button
           type="button"
-          className={SECONDARY_BUTTON_CLASS}
+          className={actionClass}
           onClick={() => setFeaturedOpen(true)}
           data-admin-row-action="set-featured"
         >
@@ -93,7 +116,7 @@ export function CuratedRowActions({
       ) : null}
       <button
         type="button"
-        className={SECONDARY_BUTTON_CLASS}
+        className={actionClass}
         onClick={() => setCollectionOpen(true)}
         data-admin-row-action="add-to-collection"
       >
@@ -178,7 +201,14 @@ export function CuratedRowActions({
         />
       ) : null}
       {notice ? (
-        <p role="status" className="text-xs text-emerald-600 dark:text-emerald-400">
+        <p
+          role="status"
+          className={
+            presentation === 'menu'
+              ? 'px-2.5 pb-1 text-xs text-emerald-600 dark:text-emerald-400'
+              : 'text-xs text-emerald-600 dark:text-emerald-400'
+          }
+        >
           {notice}
         </p>
       ) : null}

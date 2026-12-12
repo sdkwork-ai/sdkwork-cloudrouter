@@ -17,6 +17,8 @@ import {
   type DriveUploadImageProps,
 } from 'sdkwork-drive-pc-upload-image';
 
+import { RowActionsMenu } from './components/RowActionsMenu.tsx';
+
 const PAGE_SIZE = 20;
 const MAX_DEPTH = 5;
 const CODE_PATTERN = /^[a-z0-9][a-z0-9_-]{1,127}$/;
@@ -65,6 +67,7 @@ const COPY = {
       moveDown: 'Move down',
       expand: 'Expand',
       collapse: 'Collapse',
+      more: 'More actions',
     },
     status: {
       draft: 'Draft',
@@ -174,6 +177,7 @@ const COPY = {
       moveDown: '下移',
       expand: '展开',
       collapse: '收起',
+      more: '更多操作',
     },
     status: {
       draft: '草稿',
@@ -787,16 +791,6 @@ export function PluginCategoriesAdminPage() {
                           >
                             {copy.actions.edit}
                           </button>
-                          {depth < MAX_DEPTH - 1 ? (
-                            <button
-                              className="admin-button admin-button--secondary"
-                              disabled={saving}
-                              onClick={() => setEditor({ mode: 'create', parentId: record.id })}
-                              type="button"
-                            >
-                              {copy.actions.addChild}
-                            </button>
-                          ) : null}
                           <button
                             className="admin-button admin-button--secondary"
                             disabled={saving}
@@ -807,34 +801,46 @@ export function PluginCategoriesAdminPage() {
                               ? copy.actions.disable
                               : copy.actions.enable}
                           </button>
-                          <button
-                            aria-label={copy.actions.moveUp}
-                            className="admin-button admin-button--ghost"
-                            disabled={saving || siblingIndex <= 0}
-                            onClick={() => move(record, 'up')}
-                            title={copy.actions.moveUp}
-                            type="button"
-                          >
-                            ↑
-                          </button>
-                          <button
-                            aria-label={copy.actions.moveDown}
-                            className="admin-button admin-button--ghost"
-                            disabled={saving || siblingIndex < 0 || siblingIndex >= siblings.length - 1}
-                            onClick={() => move(record, 'down')}
-                            title={copy.actions.moveDown}
-                            type="button"
-                          >
-                            ↓
-                          </button>
-                          <button
-                            className="admin-button admin-button--danger"
+                          <RowActionsMenu
                             disabled={saving}
-                            onClick={() => setDeleteTarget(record)}
-                            type="button"
-                          >
-                            {copy.actions.delete}
-                          </button>
+                            items={[
+                              ...(depth < MAX_DEPTH - 1
+                                ? [
+                                    {
+                                      key: 'add-child',
+                                      label: copy.actions.addChild,
+                                      disabled: saving,
+                                      onSelect: () =>
+                                        setEditor({ mode: 'create', parentId: record.id }),
+                                    },
+                                  ]
+                                : []),
+                              {
+                                key: 'move-up',
+                                label: copy.actions.moveUp,
+                                disabled: saving || siblingIndex <= 0,
+                                onSelect: () => move(record, 'up'),
+                              },
+                              {
+                                key: 'move-down',
+                                label: copy.actions.moveDown,
+                                disabled:
+                                  saving ||
+                                  siblingIndex < 0 ||
+                                  siblingIndex >= siblings.length - 1,
+                                onSelect: () => move(record, 'down'),
+                              },
+                              {
+                                key: 'delete',
+                                label: copy.actions.delete,
+                                tone: 'danger',
+                                disabled: saving,
+                                onSelect: () => setDeleteTarget(record),
+                              },
+                            ]}
+                            label={copy.actions.more}
+                            testId="plugin-category"
+                          />
                         </div>
                       </td>
                     </tr>

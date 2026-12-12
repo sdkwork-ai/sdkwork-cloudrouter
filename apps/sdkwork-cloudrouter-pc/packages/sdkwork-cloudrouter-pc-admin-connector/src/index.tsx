@@ -171,6 +171,7 @@ function McpServersCatalog() {
         <CuratedRowActions
           capabilityType="mcp"
           featured={featuredPort}
+          presentation="menu"
           capability={{
             capabilityName: server.name,
             capabilityKey: server.server_key,

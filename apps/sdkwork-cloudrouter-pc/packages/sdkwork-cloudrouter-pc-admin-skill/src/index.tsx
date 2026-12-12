@@ -160,6 +160,7 @@ export function SkillsAdminPage({
           <CuratedRowActions
             capabilityType="skill"
             featured={featuredPort}
+            presentation="menu"
             capability={{
               capabilityName: item.displayName,
               capabilityKey: item.packageKey,

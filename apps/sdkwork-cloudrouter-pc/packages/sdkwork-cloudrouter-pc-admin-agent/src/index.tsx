@@ -146,6 +146,7 @@ export function AgentsAdminPage() {
         <CuratedRowActions
           capabilityType="agent"
           featured={featuredPort}
+          presentation="menu"
           capability={{ capabilityName: record.displayName, capabilityKey: record.agentId }}
         />
       )}
