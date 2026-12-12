@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { buildPricingGroupsByModel } from '../types/pricingGroup';
 import { normalizePricingGroups } from './pricingGroupService';
 
 describe('normalizePricingGroups', () => {
@@ -87,6 +88,43 @@ describe('normalizePricingGroups', () => {
     const [group] = normalizePricingGroups([{ groupCode: 'plain', status: 'enabled' }]);
     expect(group?.supportedVendors).toEqual([]);
     expect(group?.supportedModels).toEqual({});
+  });
+
+  it('keeps per-model group cards filtered to each group declared models (regression)', () => {
+    // End-to-end anchor for the reported defect "every model lists every
+    // group": the AppRoutingAccountGroup wire shape (supportedVendors +
+    // supportedModels entries) must survive normalization and drive the
+    // per-model filtering, so a group declaring only gpt-5 never appears on
+    // the o3 row, and a model no group declares gets an empty list.
+    const groups = normalizePricingGroups([
+      {
+        groupCode: 'gpt5-pool',
+        groupName: 'GPT-5 pool',
+        status: 'enabled',
+        modalities: ['text'],
+        vendorCode: null,
+        saleMultiplier: '0.5',
+        supportedVendors: ['openai'],
+        supportedModels: [{ vendorCode: 'openai', models: ['gpt-5'] }],
+      },
+      {
+        groupCode: 'claude-pool',
+        groupName: 'Claude pool',
+        status: 'enabled',
+        modalities: ['text'],
+        vendorCode: null,
+        supportedVendors: ['anthropic'],
+        supportedModels: [{ vendorCode: 'anthropic', models: [] }],
+      },
+    ]);
+    const byModel = buildPricingGroupsByModel(groups, [
+      { key: 'openai:gpt-5', vendorCode: 'openai', models: ['openai/gpt-5'], categories: ['llm'] },
+      { key: 'openai:o3', vendorCode: 'openai', models: ['openai/o3'], categories: ['llm'] },
+      { key: 'anthropic:claude-sonnet-4', vendorCode: 'anthropic', models: ['anthropic/claude-sonnet-4'], categories: ['llm'] },
+    ]);
+    expect(byModel.get('openai:gpt-5')?.map((item) => item.code)).toEqual(['gpt5-pool']);
+    expect(byModel.get('openai:o3')).toEqual([]);
+    expect(byModel.get('anthropic:claude-sonnet-4')?.map((item) => item.code)).toEqual(['claude-pool']);
   });
 
   it('unions the model lists of repeated rows for one vendor', () => {

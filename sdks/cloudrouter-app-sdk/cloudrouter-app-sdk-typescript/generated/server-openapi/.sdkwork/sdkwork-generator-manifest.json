@@ -128,7 +128,7 @@
     },
     {
       "path": "src/types/app-routing-account-group.ts",
-      "sha256": "81fe356a07ad70d61bda8d1af9bce746c1a13a2063192af5cc2cf182d8f29180"
+      "sha256": "7710afd23564767921498dcd33878b7eb4d6098428cd14352534787bb94cdcf7"
     },
     {
       "path": "src/types/app-routing-api-key-account-group.ts",
@@ -205,6 +205,10 @@
     {
       "path": "src/types/app-routing-request-trace.ts",
       "sha256": "e7d279b869bbe039dcde641e510f8881c8b8cdb9ccb1470d75bed85ef66a42a8"
+    },
+    {
+      "path": "src/types/app-routing-supported-model-entry.ts",
+      "sha256": "cf003f2b599003d2ed690de03ebf54ae35d97d8997608562dfd1de27d424c7e5"
     },
     {
       "path": "src/types/app-routing-usage-data.ts",
@@ -288,7 +292,7 @@
     },
     {
       "path": "src/types/index.ts",
-      "sha256": "c5fb95dd3403b3fb6c740aac6c2ad82b0969469ed2f7b5da3898d0a6a37c25e7"
+      "sha256": "1bd51e60bd60ea15e9c82026c6d855fb78d1915c94f86ac1298c638bd8ba9727"
     },
     {
       "path": "src/types/json-null.ts",

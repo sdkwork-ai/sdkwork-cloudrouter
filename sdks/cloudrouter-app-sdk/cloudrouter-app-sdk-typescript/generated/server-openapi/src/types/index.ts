@@ -26,6 +26,7 @@ export type { AppRoutingModelGroupsItemResponse } from './app-routing-model-grou
 export type { AppRoutingModelStats } from './app-routing-model-stats';
 export type { AppRoutingRequestTrace } from './app-routing-request-trace';
 export type { AppRoutingRequestTraceListResponse } from './app-routing-request-trace-list-response';
+export type { AppRoutingSupportedModelEntry } from './app-routing-supported-model-entry';
 export type { AppRoutingUsageData } from './app-routing-usage-data';
 export type { AppRoutingUsageSnapshot } from './app-routing-usage-snapshot';
 

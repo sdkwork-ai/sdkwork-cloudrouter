@@ -9,7 +9,7 @@
     "protocol": "http",
     "packageName": "@sdkwork/cloudrouter-app-sdk"
   },
-  "changeFingerprint": "e07c7ca4a58af2266554b0ee4fe1db0830ae625cb5adf75a24dd5c512a167994",
+  "changeFingerprint": "c073a3199f0159918a161f48f00fcd03705646051ad1c94140a3e5340cc1f06a",
   "changes": {
     "createdGeneratedFiles": [
       "bin/publish-core.mjs",
@@ -61,6 +61,7 @@
       "src/types/app-routing-model-stats.ts",
       "src/types/app-routing-request-trace-list-response.ts",
       "src/types/app-routing-request-trace.ts",
+      "src/types/app-routing-supported-model-entry.ts",
       "src/types/app-routing-usage-data.ts",
       "src/types/app-routing-usage-snapshot.ts",
       "src/types/common.ts",
@@ -205,6 +206,7 @@
           "src/types/app-routing-model-stats.ts",
           "src/types/app-routing-request-trace-list-response.ts",
           "src/types/app-routing-request-trace.ts",
+          "src/types/app-routing-supported-model-entry.ts",
           "src/types/app-routing-usage-data.ts",
           "src/types/app-routing-usage-snapshot.ts",
           "src/types/common.ts",

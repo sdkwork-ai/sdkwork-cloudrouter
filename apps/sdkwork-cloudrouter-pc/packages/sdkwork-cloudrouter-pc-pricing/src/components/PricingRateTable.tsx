@@ -7,7 +7,6 @@ import { groupRatesByModel, type ModelGroup } from '../types/compare';
 import type { OfficialPricingFormula, OfficialPricingRate } from '../types/pricing';
 import {
   pricingGroupMultiplier,
-  pricingGroupsServingRates,
   type PricingGroupOption,
 } from '../types/pricingGroup';
 import { multiplyPriceByMultiplier } from '../types/pricingPrice';
@@ -22,16 +21,21 @@ interface PricingRateTableProps {
   items: readonly OfficialPricingRate[];
   selectedKeys: ReadonlySet<string>;
   onToggleSelection: (rate: OfficialPricingRate) => void;
-  /** 参与列计算的分组（已按标签/分组筛选收窄；空表示不展示分组列）。 */
-  groups: readonly PricingGroupOption[];
+  /**
+   * 每个模型行实际被支持的账号分组（已按各分组声明的支持范围过滤并按倍率
+   * 排序；无分组支持的模型不在 map 中或为空数组，只渲染官方价格卡片）。
+   * 由页面用供应范围索引一次算齐，表格只做 O(1) 查表，不再逐行重扫全部分组。
+   */
+  groupsByModel: ReadonlyMap<string, readonly PricingGroupOption[]>;
 }
 
 /**
  * 价格列表：**一行一个模型**，行内横向排列价格卡片。
- * 第一列固定是官方分组（默认分组，×1.0 官方价），其后每个账号分组一列，
- * 价格按该分组的销售倍率折算为真实销售价；分组列按倍率从低到高排序。
+ * 第一列固定是官方分组（默认分组，×1.0 官方价），其后每个实际支持该模型的
+ * 账号分组一列，价格按该分组的销售倍率折算为真实销售价；
+ * 分组列按倍率从低到高排序。
  */
-export function PricingRateTable({ items, selectedKeys, onToggleSelection, groups }: PricingRateTableProps) {
+export function PricingRateTable({ items, selectedKeys, onToggleSelection, groupsByModel }: PricingRateTableProps) {
   const { i18n } = useTranslation();
   const models = useMemo(() => groupRatesByModel(items), [items]);
 
@@ -42,7 +46,7 @@ export function PricingRateTable({ items, selectedKeys, onToggleSelection, group
           key={model.key}
           group={model}
           language={i18n.language}
-          groups={groups}
+          servingGroups={groupsByModel.get(model.key) ?? []}
           selectedKeys={selectedKeys}
           onToggleSelection={onToggleSelection}
         />
@@ -54,13 +58,13 @@ export function PricingRateTable({ items, selectedKeys, onToggleSelection, group
 function ModelPriceRow({
   group,
   language,
-  groups,
+  servingGroups,
   selectedKeys,
   onToggleSelection,
 }: {
   group: ModelGroup;
   language: string;
-  groups: readonly PricingGroupOption[];
+  servingGroups: readonly PricingGroupOption[];
   selectedKeys: ReadonlySet<string>;
   onToggleSelection: (rate: OfficialPricingRate) => void;
 }) {
@@ -68,10 +72,6 @@ function ModelPriceRow({
   const rate = group.rates[0];
   const regions = uniqueValues(group.rates, (entry) => entry.regionCode);
   const regionGroups = useMemo(() => groupByRegion(group.rates), [group.rates]);
-  const servingGroups = useMemo(
-    () => pricingGroupsServingRates(groups, group.rates),
-    [group.rates, groups],
-  );
   const hasTiers = group.rates.some((entry) => entry.tiers.length > 0);
   const hasFormula = group.rates.some((entry) => isPricingFormula(entry.formula));
   const hasTimeWindow = group.rates.some((entry) => entry.rateVariant === 'time_window');

@@ -1,3 +1,5 @@
+import type { AppRoutingSupportedModelEntry } from './app-routing-supported-model-entry';
+
 /** App routing account group schema exposed by Cloud Router. */
 export interface AppRoutingAccountGroup {
   /** Authorized field on app routing account group. */
@@ -28,6 +30,10 @@ export interface AppRoutingAccountGroup {
   saleMultiplier: string;
   /** Status field on app routing account group. */
   status: 'enabled' | 'disabled';
+  /** Per-vendor model support declaration from ai_upstream_account_group.supported_models. An entry whose models list is empty means the group serves every model of that vendor. Model spellings follow the catalog key (vendor/model) and the bare model id. */
+  supportedModels: AppRoutingSupportedModelEntry[];
+  /** Vendor codes this group declares it serves, from ai_upstream_account_group.supported_vendors. Empty means the group declares no vendor restriction. */
+  supportedVendors: string[];
   /** Tags field on app routing account group. */
   tags?: ('stable' | 'hot' | 'recommended' | 'promotion' | 'new' | 'premium' | 'high_value' | 'official' | 'beta' | 'limited')[];
   /** Vendor code field on app routing account group. */

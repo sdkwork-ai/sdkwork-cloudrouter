@@ -3,6 +3,7 @@ import {
   buildPricingGroupRateMatcher,
   buildPricingGroupTagFacets,
   buildPricingGroupTypeFacets,
+  buildPricingGroupsByModel,
   EMPTY_PRICING_GROUP_SELECTION,
   filterPricingGroups,
   hasPricingGroupSelection,
@@ -278,5 +279,88 @@ describe('pricing group supply scope (vendor -> model -> group)', () => {
     const o3 = rate(['all', 'llm'], { catalogKey: 'openai/o3' });
     expect(pricingGroupsServingRates(groups, [gpt5]).map((item) => item.code)).toEqual(['all-openai', 'gpt5-only']);
     expect(pricingGroupsServingRates(groups, [o3]).map((item) => item.code)).toEqual(['all-openai']);
+  });
+
+  it('filters the group filter by the selected groups declared model list', () => {
+    const groups = [
+      group({
+        code: 'gpt5-only',
+        vendorCode: '',
+        supportedVendors: ['openai'],
+        supportedModels: { openai: ['gpt-5'] },
+      }),
+    ];
+    const matcher = buildPricingGroupRateMatcher(groups, { types: [], tags: [], groupCodes: ['gpt5-only'] });
+    expect(matcher(rate(['all', 'llm'], { catalogKey: 'openai/gpt-5' }))).toBe(true);
+    expect(matcher(rate(['all', 'llm'], { catalogKey: 'openai/o3' }))).toBe(false);
+  });
+});
+
+describe('pricing groups by model (indexed per-model query)', () => {
+  const groups = [
+    group({
+      code: 'gpt5-only',
+      name: 'GPT-5 only',
+      saleMultiplier: '0.5',
+      vendorCode: '',
+      supportedVendors: ['openai'],
+      supportedModels: { openai: ['openai/gpt-5'] },
+    }),
+    group({
+      code: 'all-openai',
+      name: 'All OpenAI',
+      saleMultiplier: '1',
+      vendorCode: '',
+      supportedVendors: ['openai'],
+      supportedModels: {},
+    }),
+    group({
+      code: 'gpt5-image',
+      name: 'GPT-5 image',
+      vendorCode: '',
+      modalities: ['image'],
+      supportedVendors: ['openai'],
+      supportedModels: { openai: ['openai/gpt-5'] },
+    }),
+    group({
+      code: 'claude-only',
+      name: 'Claude only',
+      saleMultiplier: '0.8',
+      vendorCode: 'anthropic',
+      supportedVendors: [],
+      supportedModels: { anthropic: ['claude-sonnet-4'] },
+    }),
+  ];
+
+  it('assigns each model only the groups declaring support for it, ordered by multiplier', () => {
+    const byModel = buildPricingGroupsByModel(groups, [
+      { key: 'openai:gpt-5', vendorCode: 'openai', models: ['openai/gpt-5'], categories: ['llm'] },
+      { key: 'openai:o3', vendorCode: 'openai', models: ['openai/o3'], categories: ['llm'] },
+      { key: 'anthropic:claude-sonnet-4', vendorCode: 'anthropic', models: ['anthropic/claude-sonnet-4'], categories: ['llm'] },
+    ]);
+    expect(byModel.get('openai:gpt-5')?.map((item) => item.code)).toEqual(['gpt5-only', 'all-openai']);
+    expect(byModel.get('openai:o3')?.map((item) => item.code)).toEqual(['all-openai']);
+    expect(byModel.get('anthropic:claude-sonnet-4')?.map((item) => item.code)).toEqual(['claude-only']);
+  });
+
+  it('returns an empty group list when no group supports the model', () => {
+    const byModel = buildPricingGroupsByModel(groups, [
+      { key: 'google:gemini-2.5-pro', vendorCode: 'google', models: ['google/gemini-2.5-pro'], categories: ['llm'] },
+    ]);
+    expect(byModel.get('google:gemini-2.5-pro')).toEqual([]);
+  });
+
+  it('matches bare model spellings against catalog-key declarations and vice versa', () => {
+    const byModel = buildPricingGroupsByModel(groups, [
+      { key: 'openai:gpt-5', vendorCode: 'openai', models: ['gpt-5'], categories: ['llm'] },
+    ]);
+    expect(byModel.get('openai:gpt-5')?.map((item) => item.code)).toEqual(['gpt5-only', 'all-openai']);
+  });
+
+  it('returns empty lists for every model when there are no groups at all', () => {
+    const byModel = buildPricingGroupsByModel([], [
+      { key: 'openai:gpt-5', vendorCode: 'openai', models: ['openai/gpt-5'], categories: ['llm'] },
+    ]);
+    expect(byModel.get('openai:gpt-5')).toEqual([]);
   });
 });

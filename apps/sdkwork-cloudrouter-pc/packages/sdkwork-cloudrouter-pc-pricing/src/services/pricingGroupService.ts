@@ -9,21 +9,46 @@ import {
 } from '@sdkwork/cloudroutes-pc-commons/runtime';
 import type { PricingGroupOption, PricingGroupSupportedModels } from '../types/pricingGroup';
 
-/** 一次读取的公开分组数量（当前线上分组规模远小于该值）。 */
+/** 一次读取的公开分组数量（接口上限 200）。 */
 const PRICING_GROUP_PAGE_SIZE = 200;
 
+/** 分页拉取上限：200 页 × 200 条 = 4 万分组，远超任何部署的实际分组规模。 */
+const PRICING_GROUP_MAX_PAGES = 200;
+
 /**
- * 读取价格页分组筛选所需的公开账号分组（含标签、销售倍率、厂商/模态作用域）。
+ * 读取价格页分组筛选所需的公开账号分组（含标签、销售倍率、厂商/模态作用域，
+ * 以及声明的支持范围 `supportedVendors` / `supportedModels`——每个模型行据此
+ * 过滤出真正支持它的分组）。
  *
  * 价格页是公开页面，数据来自 app-api 的 `/ai/routing/account_groups`
- * （会话内可见的公开分组）。读取失败时由页面向用户降级提示，不影响官方价格。
+ * （会话内可见的公开分组）。按 `pageInfo.hasMore` 逐页拉齐全部分组，避免只读
+ * 第一页导致后页分组缺失、过滤不完整。读取失败时由页面向用户降级提示，
+ * 不影响官方价格。
  */
 export async function fetchPricingGroups(signal?: AbortSignal): Promise<PricingGroupOption[]> {
-  const result = await getCloudRouterAppSdkClient().ai.routing.accountGroups.list(
-    { page: 1, pageSize: PRICING_GROUP_PAGE_SIZE },
-    { signal },
-  );
-  return normalizePricingGroups(readRecordArray(readApiRecord(result), 'items'));
+  const client = getCloudRouterAppSdkClient();
+  const records: ApiRecord[] = [];
+  for (let page = 1; page <= PRICING_GROUP_MAX_PAGES; page += 1) {
+    const result = await client.ai.routing.accountGroups.list(
+      { page, pageSize: PRICING_GROUP_PAGE_SIZE },
+      { signal },
+    );
+    const record = readApiRecord(result);
+    const items = readRecordArray(record, 'items');
+    records.push(...items);
+    if (items.length === 0) break;
+    const pageInfo = readApiRecord(record.pageInfo);
+    const hasMore = readString(pageInfo, 'hasMore') === 'true';
+    if (!hasMore && items.length < PRICING_GROUP_PAGE_SIZE) break;
+    if (!hasMore && pageInfoHasTotal(records.length, pageInfo)) break;
+  }
+  return normalizePricingGroups(records);
+}
+
+/** `pageInfo.totalItems` 已拉齐时停止翻页（旧响应缺少 `hasMore` 时的兜底）。 */
+function pageInfoHasTotal(collected: number, pageInfo: ApiRecord): boolean {
+  const total = Number.parseInt(readString(pageInfo, 'totalItems'), 10);
+  return Number.isFinite(total) && total >= 0 && collected >= total;
 }
 
 /**

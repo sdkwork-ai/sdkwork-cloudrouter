@@ -636,6 +636,22 @@
             ],
             "type": "string"
           },
+          "supportedModels": {
+            "description": "Per-vendor model support declaration from ai_upstream_account_group.supported_models. An entry whose models list is empty means the group serves every model of that vendor. Model spellings follow the catalog key (vendor/model) and the bare model id.",
+            "items": {
+              "$ref": "#/components/schemas/AppRoutingSupportedModelEntry"
+            },
+            "type": "array"
+          },
+          "supportedVendors": {
+            "description": "Vendor codes this group declares it serves, from ai_upstream_account_group.supported_vendors. Empty means the group declares no vendor restriction.",
+            "items": {
+              "description": "Supported vendors field on app routing account group.",
+              "maxLength": 64,
+              "type": "string"
+            },
+            "type": "array"
+          },
           "tags": {
             "description": "Tags field on app routing account group.",
             "items": {
@@ -677,7 +693,9 @@
           "memberAccountCount",
           "availableAccountCount",
           "resourceCodes",
-          "resourceGroupCodes"
+          "resourceGroupCodes",
+          "supportedVendors",
+          "supportedModels"
         ],
         "type": "object"
       },
@@ -1476,6 +1494,31 @@
         "required": [
           "items",
           "pageInfo"
+        ],
+        "type": "object"
+      },
+      "AppRoutingSupportedModelEntry": {
+        "additionalProperties": false,
+        "description": "App routing supported model entry schema exposed by Cloud Router.",
+        "properties": {
+          "models": {
+            "description": "Model spellings this vendor entry serves (catalog key and/or bare model id). Empty means every model of the vendor is served.",
+            "items": {
+              "description": "Models field on app routing supported model entry.",
+              "maxLength": 128,
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "vendorCode": {
+            "description": "Vendor code field on app routing supported model entry.",
+            "maxLength": 64,
+            "type": "string"
+          }
+        },
+        "required": [
+          "vendorCode",
+          "models"
         ],
         "type": "object"
       },

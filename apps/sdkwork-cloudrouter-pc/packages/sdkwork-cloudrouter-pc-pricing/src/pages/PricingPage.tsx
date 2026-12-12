@@ -13,7 +13,7 @@ import {
 } from '../components/PricingState';
 import { fetchOfficialPricingRates } from '../services/pricingService';
 import { fetchPricingGroups } from '../services/pricingGroupService';
-import { compareKeyOf, rateCategory } from '../types/compare';
+import { compareKeyOf, groupRatesByModel, rateCategory } from '../types/compare';
 import type {
   OfficialPricingCatalogResponse,
   OfficialPricingRate,
@@ -23,7 +23,9 @@ import type {
 import {
   buildPricingGroupRateMatcher,
   buildPricingGroupTagFacets,
+  buildPricingGroupsByModel,
   hasPricingGroupSelection,
+  pricingRateCategories,
   resolveSelectedPricingGroups,
   type PricingGroupOption,
   type PricingGroupSelection,
@@ -186,6 +188,27 @@ export function PricingPage() {
     () => (catalog?.items ?? []).filter((rate) => groupMatcher(rate)),
     [catalog?.items, groupMatcher],
   );
+  // 每个模型行实际支持的分组：用供应范围索引一次算齐（按分组声明的支持模型
+  // 过滤），表格只查表。没有任何分组支持的模型得到空数组，只渲染官方卡片。
+  const groupsByModel = useMemo(() => {
+    const identities = groupRatesByModel(visibleItems).map((model) => {
+      const models = new Set<string>();
+      const categories = new Set<string>();
+      for (const rate of model.rates) {
+        models.add(rate.catalogKey?.trim() || rate.resourceCode);
+        for (const category of pricingRateCategories(rate)) {
+          categories.add(category);
+        }
+      }
+      return {
+        key: model.key,
+        vendorCode: model.rates[0]?.vendorCode ?? '',
+        models: [...models],
+        categories: [...categories],
+      };
+    });
+    return buildPricingGroupsByModel(activeGroups, identities);
+  }, [activeGroups, visibleItems]);
   const changeCategory = (nextCategory: PricingCategoryCode) => {
     setCategory(nextCategory);
     setPage(1);
@@ -347,7 +370,7 @@ export function PricingPage() {
                   items={visibleItems}
                   selectedKeys={selectedKeys}
                   onToggleSelection={toggleSelection}
-                  groups={activeGroups}
+                  groupsByModel={groupsByModel}
                 />
                 <PricingPagination
                   page={catalog.pageInfo.page ?? page}

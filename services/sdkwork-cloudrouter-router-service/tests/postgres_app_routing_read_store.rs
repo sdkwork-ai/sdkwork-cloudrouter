@@ -45,6 +45,12 @@ async fn postgres_app_routing_projects_authorized_account_groups_api_keys_and_tr
     assert_eq!(1, standard.available_account_count);
     assert_eq!(vec!["model.openai.gpt-4.1"], standard.resource_codes);
     assert!(standard.resource_group_codes.is_empty());
+    // Pricing-page regression: the declared support scope must reach the app
+    // projection so each model row can filter to the groups stocking it.
+    assert_eq!(vec!["openai"], standard.supported_vendors);
+    assert_eq!(1, standard.supported_models.len());
+    assert_eq!("openai", standard.supported_models[0].vendor_code);
+    assert_eq!(vec!["gpt-4.1"], standard.supported_models[0].models);
 
     let fallback = groups
         .items
@@ -56,6 +62,8 @@ async fn postgres_app_routing_projects_authorized_account_groups_api_keys_and_tr
     assert_eq!(0, fallback.available_account_count);
     assert!(fallback.resource_codes.is_empty());
     assert_eq!(vec!["bundle.deepseek.chat"], fallback.resource_group_codes);
+    assert!(fallback.supported_vendors.is_empty());
+    assert!(fallback.supported_models.is_empty());
 
     let private = groups
         .items
@@ -477,6 +485,7 @@ async fn seed_routing_projection(pool: &PgPool) {
         "INSERT INTO ai_upstream_account_credential (id, tenant_id, organization_id, account_id, secret_ciphertext, secret_key_id, secret_fingerprint, status, is_active, expires_at) VALUES (201, 100001, 0, 101, 'encrypted-primary-secret', 'test-active', 'fingerprint-primary', 1, true, CURRENT_TIMESTAMP + INTERVAL '1 day'), (202, 100001, 0, 102, 'encrypted-expired-secret', 'test-active', 'fingerprint-expired', 1, true, CURRENT_TIMESTAMP - INTERVAL '1 day'), (203, 100001, 0, 103, 'encrypted-fallback-secret', 'test-active', 'fingerprint-fallback', 1, true, CURRENT_TIMESTAMP + INTERVAL '1 day')",
         "INSERT INTO ai_upstream_account_group (id, tenant_id, organization_id, group_code, group_name, description, routing_strategy, fallback_mode, cost_multiplier, sale_multiplier, modalities, tags, status, priority) VALUES (10, 100001, 0, 'standard', 'Standard routing', 'Primary commercial route', 'weighted', 'cross_supplier', 1.100000000000, 1.250000000000, '[]', '[]', 1, 10), (11, 100001, 0, 'fallback', 'Fallback routing', 'Fallback route', 'priority', 'reject', 1.200000000000, 1.300000000000, '[]', '[]', 1, 20), (12, 100001, 0, 'private', 'Private routing', 'Unauthorized route', 'priority', 'reject', 1.000000000000, 1.100000000000, '[]', '[]', 1, 30)",
         "INSERT INTO ai_upstream_account_group_member (id, tenant_id, organization_id, account_group_id, account_id, status, enabled) VALUES (301, 100001, 0, 10, 101, 1, true), (302, 100001, 0, 10, 102, 1, true), (303, 100001, 0, 11, 103, 1, true)",
+        "UPDATE ai_upstream_account_group SET supported_vendors = '[\"openai\"]'::jsonb, supported_models = '[{\"vendorCode\":\"openai\",\"models\":[\"gpt-4.1\"]}]'::jsonb WHERE id = 10",
         "INSERT INTO ai_resource_binding (id, tenant_id, organization_id, binding_scope, account_group_id, resource_code, route_kind, grant_type, priority, status) VALUES (401, 100001, 0, 'account_group', 10, 'model.openai.gpt-4.1', 'model', 'allow', 10, 1)",
         "INSERT INTO ai_resource_binding (id, tenant_id, organization_id, binding_scope, account_group_id, resource_group_code, route_kind, grant_type, priority, status) VALUES (402, 100001, 0, 'account_group', 11, 'bundle.deepseek.chat', 'model', 'allow', 10, 1)",
         "INSERT INTO iam_gateway_api_key (id, tenant_id, organization_id, user_id, account_group_id, name, key_prefix, key_display_masked, status, created_at, updated_at) VALUES (501, 100001, 0, 30, 10, 'Production gateway key', 'sk-live', 'sk-live-****-0001', 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
