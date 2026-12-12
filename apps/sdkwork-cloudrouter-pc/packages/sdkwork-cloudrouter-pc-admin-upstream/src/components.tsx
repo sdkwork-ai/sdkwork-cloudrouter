@@ -730,7 +730,7 @@ function removeAt<T>(items: T[], index: number): T[] {
  * danger=true 渲染为黑名单红色分区，否则为白名单绿色分区；
  * keyPrefix 提供 i18n key 命名空间（accountGroup.access / supplier.modelList）。
  *
- * 账号分组白名单已改为独立的 `ModelWhitelistEditor`：那里按 vendor 展示完整
+ * 账号分组支持模型已改为独立的 `ModelSupportEditor`：那里按 vendor 展示完整
  * 的模型 item，并支持逐条增删。这个紧凑编辑器只保留给黑名单与供应商抽屉。
  */
 export function ModelAccessListEditor({

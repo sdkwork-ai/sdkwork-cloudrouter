@@ -6,12 +6,12 @@ import {
   missingCandidateModels,
   modelKey,
   modelsOutsideCatalog,
-  normalizeWhitelistEntries,
+  normalizeSupportedModelEntries,
   removeModelName,
-  whitelistModelCount,
-} from './modelWhitelist';
+  supportedModelCount,
+} from './modelSupport';
 
-describe('whitelist model items', () => {
+describe('supported model items', () => {
   it('adds models in order and drops blanks', () => {
     expect(addModelNames(['deepseek-chat'], ['  deepseek-reasoner  ', '', 'qwen-max'])).toEqual([
       'deepseek-chat',
@@ -61,7 +61,7 @@ describe('whitelist model items', () => {
   });
 
   it('merges duplicate vendor entries instead of rendering two cards', () => {
-    expect(normalizeWhitelistEntries([
+    expect(normalizeSupportedModelEntries([
       { vendorCode: 'deepseek', models: ['deepseek-chat'] },
       { vendorCode: '  ', models: ['ignored'] },
       { vendorCode: 'DeepSeek', models: ['deepseek-chat', 'deepseek-reasoner'] },
@@ -71,7 +71,7 @@ describe('whitelist model items', () => {
   });
 
   it('counts explicit model items across vendors', () => {
-    expect(whitelistModelCount([
+    expect(supportedModelCount([
       { vendorCode: 'deepseek', models: ['a', 'b'] },
       { vendorCode: 'qwen', models: ['c'] },
       { vendorCode: 'empty', models: [] },

@@ -70,13 +70,14 @@ pub trait CandidateFilter: Send + Sync {
     ) -> FilterDecision;
 }
 
-/// 模型访问门禁：分组/供应商/账号三级黑白名单，以及分组支持范围。
+/// 模型访问门禁：分组支持模型/禁止模型、供应商/账号黑白名单，以及分组支持范围。
 ///
-/// - 分组级黑白名单与分组支持范围（`supported_vendors`/`supported_models`）是
-///   本次请求的固定作用域：命中禁止、或模型不在供应范围内，整单拒绝；
+/// - 分组级禁止模型、支持模型与分组支持范围（`supported_vendors`/`supported_models`）是
+///   同一份支持模型声明的两个执行面：分组只中转其支持模型内的模型，命中禁止、
+///   或模型不在支持范围/支持模型内，整单拒绝；
 /// - 供应商级/账号级黑白名单针对单个候选：命中只淘汰该候选，保留其余账号
 ///   参与故障转移；全部候选都被淘汰时才返回禁止错误；
-/// - 黑名单优先于白名单；模型名按全部 wire 拼写匹配，避免别名绕过。
+/// - 禁止模型优先于支持模型；模型名按全部 wire 拼写匹配，避免别名绕过。
 pub struct ModelAccessFilter;
 
 impl CandidateFilter for ModelAccessFilter {
@@ -93,9 +94,9 @@ impl CandidateFilter for ModelAccessFilter {
             return FilterDecision::Continue(candidates);
         };
         let vendor_code = ctx.requested_model_vendor_code.as_deref();
-        // 黑白名单按全部拼写匹配：管理端按规范名配置，客户端却可能以
+        // 黑白名单/支持模型按全部拼写匹配：管理端按规范名配置，客户端却可能以
         // 冒号/OpenRouter wire 格式传同一模型——只按原始名匹配会让别名
-        // 拼写绕过黑名单（访问控制失效）或被白名单误拒。catalog key 已在
+        // 拼写绕过禁止模型（访问控制失效）或被支持模型误拒。catalog key 已在
         // 规划阶段解析，直接复用，避免按请求名二次猜测。
         let spellings = crate::application::upstream_route_selector::model_access_spellings(
             ctx.catalog,
@@ -125,7 +126,7 @@ impl CandidateFilter for ModelAccessFilter {
                     }
                 }
                 // 分组支持范围（供应声明）属于同一固定作用域：声明外的模型
-                // 不派发。放在黑白名单之后，禁止语义优先于“不经营”。
+                // 不派发。放在禁止/支持模型之后，禁止语义优先于“不经营”。
                 if let Some(message) = crate::application::upstream_route_selector::account_group_support_rejection(
                     ctx.catalog,
                     group_id,

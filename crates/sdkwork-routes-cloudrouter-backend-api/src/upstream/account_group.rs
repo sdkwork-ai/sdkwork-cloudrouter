@@ -1520,13 +1520,15 @@ fn generate_group_code() -> RequestResult<String> {
     Ok(format!("group-{:016x}", u64::from_be_bytes(bytes)))
 }
 
-/// 白名单是分组唯一的「允许清单」：请求显式携带 `modelWhitelist` 时，
-/// `supportedVendors` / `supportedModels` 由它在服务端派生（与控制台
-/// `groupInput` 的派生同口径，但此处强制执行，而不是依赖每个客户端自觉）。
-/// 否则两个字段可以被写成不一致的两份声明，路由又同时执行白名单与支持
-/// 范围，结果是运营看不懂的双重限制。未携带白名单时保持请求给出的
-/// `supported_*` 原样（旧客户端只写支持范围的路径不变）。
-fn supported_from_whitelist(
+/// 支持模型是分组唯一的允许侧声明：分组只中转其支持模型清单内的模型。
+/// `modelWhitelist` 是该清单的历史字段名，与 `supportedModels` 是同一份
+/// 清单的两种入参（控制台两者都写、内容恒一致）。服务端以这份清单为唯一
+/// 来源派生 `supportedVendors` 并写入路由访问控制的允许条目（与控制台
+/// `groupInput` 的派生同口径，此处强制执行，而不是依赖每个客户端自觉），
+/// 避免两个字段写成不一致的两份声明、路由再同时执行两遍造成双重限制。
+/// 两者都未携带时保持请求给出的 `supportedVendors` 或既有声明不变
+/// （只更新整 vendor 声明的旧客户端路径不变）。
+fn vendors_from_supported_models(
     entries: &[sdkwork_cloudrouter_router_service::ports::AdminUpstreamModelListEntry],
 ) -> RequestResult<Vec<String>> {
     supported_vendors(Some(
@@ -1544,17 +1546,33 @@ fn create_command(
     allowed_tags: &[String],
 ) -> RequestResult<SaveAdminUpstreamAccountGroupCommand> {
     let whitelist_present = request.model_whitelist.is_some();
-    let model_whitelist = model_list("accountGroup", request.model_whitelist)?;
+    let supported_models_present = request.supported_models.is_some();
+    // 支持模型清单（见 `vendors_from_supported_models`）：历史字段
+    // `modelWhitelist` 与 `supportedModels` 二选一入参，归一为同一份清单，
+    // 并同时作为路由访问控制的允许条目与供应范围声明，单源派生。
+    let model_whitelist = model_list(
+        "accountGroup",
+        request.model_whitelist.or(request.supported_models),
+    )?;
     let (supported_vendors, supported_models) = if whitelist_present {
         (
-            supported_from_whitelist(&model_whitelist)?,
+            vendors_from_supported_models(&model_whitelist)?,
+            model_whitelist.clone(),
+        )
+    } else if supported_models_present {
+        let mut vendor_values = request.supported_vendors.clone().unwrap_or_default();
+        vendor_values.extend(
+            model_whitelist
+                .iter()
+                .map(|entry| entry.vendor_code.clone())
+                .collect::<Vec<_>>(),
+        );
+        (
+            supported_vendors(Some(vendor_values))?,
             model_whitelist.clone(),
         )
     } else {
-        (
-            supported_vendors(request.supported_vendors)?,
-            model_list("accountGroup", request.supported_models)?,
-        )
+        (supported_vendors(request.supported_vendors)?, Vec::new())
     };
     Ok(SaveAdminUpstreamAccountGroupCommand {
         subject,
@@ -1615,16 +1633,35 @@ fn update_command(
     request: AccountGroupUpdateRequest,
     allowed_tags: &[String],
 ) -> RequestResult<SaveAdminUpstreamAccountGroupCommand> {
-    // 白名单显式出现在请求里 → 支持范围由它派生（见 `supported_from_whitelist`）；
-    // 未出现 → 保持既有「支持范围独立字段」语义，缺省保留、显式给出才覆盖。
+    // 支持模型清单显式出现在请求里（历史字段 `modelWhitelist` 或
+    // `supportedModels`，见 `vendors_from_supported_models`）→ 供应范围与
+    // 访问允许条目都由这份清单派生；两者都未出现 → 保持既有声明，
+    // `supportedVendors` 仍可独立更新（整 vendor 声明）。
     let whitelist_present = request.model_whitelist.is_some();
-    let model_whitelist = match model_list("accountGroup", request.model_whitelist)? {
-        entries if whitelist_present => entries,
-        _ => existing.model_whitelist.clone(),
+    let supported_models_present = request.supported_models.is_some();
+    let model_whitelist = if whitelist_present || supported_models_present {
+        model_list(
+            "accountGroup",
+            request.model_whitelist.or(request.supported_models),
+        )?
+    } else {
+        existing.model_whitelist.clone()
     };
     let (supported_vendors, supported_models) = if whitelist_present {
         (
-            supported_from_whitelist(&model_whitelist)?,
+            vendors_from_supported_models(&model_whitelist)?,
+            model_whitelist.clone(),
+        )
+    } else if supported_models_present {
+        let mut vendor_values = request.supported_vendors.clone().unwrap_or_default();
+        vendor_values.extend(
+            model_whitelist
+                .iter()
+                .map(|entry| entry.vendor_code.clone())
+                .collect::<Vec<_>>(),
+        );
+        (
+            supported_vendors(Some(vendor_values))?,
             model_whitelist.clone(),
         )
     } else {
@@ -1633,10 +1670,7 @@ fn update_command(
                 Some(values) => supported_vendors(Some(values))?,
                 None => existing.supported_vendors.clone(),
             },
-            match request.supported_models {
-                Some(values) => model_list("accountGroup", Some(values))?,
-                None => existing.supported_models.clone(),
-            },
+            existing.supported_models.clone(),
         )
     };
     Ok(SaveAdminUpstreamAccountGroupCommand {
@@ -2145,7 +2179,7 @@ mod support_derivation_tests {
 
     #[test]
     fn create_with_whitelist_derives_the_support_scope_from_it() {
-        // 白名单是唯一允许清单：同请求里互相矛盾的 `supported_*` 必须让位
+        // 支持模型是唯一允许侧清单：同请求里互相矛盾的 `supported_*` 必须让位
         // 于服务端派生结果，否则路由同时执行两份声明，运营看不懂。
         let mut request = create_request();
         request.model_whitelist = Some(vec![entry("OpenAI", &["gpt-4o"])]);
@@ -2160,7 +2194,9 @@ mod support_derivation_tests {
     }
 
     #[test]
-    fn create_without_whitelist_keeps_the_explicit_support_scope() {
+    fn create_with_supported_models_derives_the_access_allow_list() {
+        // 只写支持模型（新口径单源）：访问允许条目由同一份清单派生，分组只
+        // 中转清单内模型，不再出现「供应范围收窄但访问控制放行」的不一致。
         let mut request = create_request();
         request.supported_vendors = Some(vec!["Anthropic".to_owned()]);
         request.supported_models = Some(vec![entry("anthropic", &["claude-3"])]);
@@ -2169,7 +2205,7 @@ mod support_derivation_tests {
             .expect("create command");
         assert_eq!(vec!["anthropic"], command.supported_vendors);
         assert_eq!(vec![stored("anthropic", &["claude-3"])], command.supported_models);
-        assert!(command.model_whitelist.is_empty());
+        assert_eq!(command.supported_models, command.model_whitelist);
     }
 
     #[test]
@@ -2202,6 +2238,38 @@ mod support_derivation_tests {
             vec![stored("openai", &["gpt-4o", "o3"])],
             command.supported_models
         );
+    }
+
+    #[test]
+    fn update_with_supported_models_replaces_scope_and_allow_list() {
+        // 只写支持模型替换清单：旧 vendor（anthropic）不再被保留，分组只
+        // 支持新清单内的模型，访问允许条目与供应范围同步替换。
+        let request = AccountGroupUpdateRequest {
+            group_name: None,
+            description: None,
+            group_type: None,
+            routing_strategy: None,
+            fallback_mode: None,
+            priority: None,
+            supported_vendors: None,
+            sale_multiplier: None,
+            environment: None,
+            supported_models: Some(vec![entry("openai", &["gpt-4o"])]),
+            modalities: None,
+            tags: None,
+            model_blacklist: None,
+            model_whitelist: None,
+            is_default: None,
+            status: None,
+            billing_policy: None,
+            billing_schedule: None,
+        };
+
+        let command = update_command(subject(), existing_item(), 1, request, &[])
+            .expect("update command");
+        assert_eq!(vec!["openai"], command.supported_vendors);
+        assert_eq!(vec![stored("openai", &["gpt-4o"])], command.supported_models);
+        assert_eq!(command.supported_models, command.model_whitelist);
     }
 
     #[test]

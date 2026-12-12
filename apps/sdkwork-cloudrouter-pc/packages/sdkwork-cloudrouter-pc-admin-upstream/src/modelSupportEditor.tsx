@@ -10,9 +10,9 @@ import {
   missingCandidateModels,
   modelsOutsideCatalog,
   modelKey,
-  normalizeWhitelistEntries,
+  normalizeSupportedModelEntries,
   removeModelName,
-} from './modelWhitelist';
+} from './modelSupport';
 
 type Translate = ReturnType<typeof useTranslation>['t'];
 
@@ -23,10 +23,10 @@ function asGroupType(value: string): GroupType {
   return (GROUP_TYPES as readonly string[]).includes(value) ? (value as GroupType) : 'mixed';
 }
 
-const WHITELIST_KEY_PREFIX = 'admin.upstream.accountGroup.whitelist';
+const SUPPORTED_MODELS_KEY_PREFIX = 'admin.upstream.accountGroup.supportedModels';
 
 /**
- * 账号分组白名单的模型选择器。
+ * 账号分组支持模型的模型选择器（分组只中转这里配置支持的模型）。
  *
  * 交互目标：
  * - 从目录添加供应商后自动带出该供应商在当前分组类型下的**全部**模型；
@@ -39,7 +39,7 @@ const WHITELIST_KEY_PREFIX = 'admin.upstream.accountGroup.whitelist';
  * 候选目录按 `分组类型 + vendor` 缓存在组件内部，账号分组弹窗只负责持有
  * 条目本身；黑名单与供应商抽屉仍使用旧的紧凑编辑器。
  */
-export function ModelWhitelistEditor({
+export function ModelSupportEditor({
   entries,
   vendors,
   groupType,
@@ -53,7 +53,7 @@ export function ModelWhitelistEditor({
   groupType: string;
   className?: string;
   onChange: (entries: UpstreamAccountGroupModelListEntry[]) => void;
-  /** 「允许模型」页签的徽标使用实际可放行的模型数（全部模型按目录数量计）。 */
+  /** 「支持模型」页签的徽标使用实际可放行的模型数（全部模型按目录数量计）。 */
   onModelCountChange?: (count: number) => void;
 }) {
   const { t } = useTranslation();
@@ -74,7 +74,7 @@ export function ModelWhitelistEditor({
   const [pickerQuery, setPickerQuery] = useState('');
   const pickerRef = useRef<HTMLDivElement | null>(null);
 
-  const normalizedEntries = useMemo(() => normalizeWhitelistEntries(entries), [entries]);
+  const normalizedEntries = useMemo(() => normalizeSupportedModelEntries(entries), [entries]);
   const selectedVendorKeys = useMemo(
     () => new Set(normalizedEntries.map((entry) => entry.vendorCode.toLowerCase())),
     [normalizedEntries],
@@ -250,7 +250,7 @@ export function ModelWhitelistEditor({
     )));
   }, []);
 
-  const label = (suffix: string) => `${WHITELIST_KEY_PREFIX}.${suffix}`;
+  const label = (suffix: string) => `${SUPPORTED_MODELS_KEY_PREFIX}.${suffix}`;
 
   return (
     <div className={`grid gap-3 rounded-lg border border-emerald-200 bg-emerald-50/40 p-3 dark:border-emerald-500/20 dark:bg-emerald-500/5 ${className ?? ''}`}>
@@ -399,7 +399,7 @@ function VendorModelCard({
   onRemoveVendor: () => void;
   t: Translate;
 }) {
-  const keyPrefix = WHITELIST_KEY_PREFIX;
+  const keyPrefix = SUPPORTED_MODELS_KEY_PREFIX;
   const listId = useId();
   const [draft, setDraft] = useState('');
   const [suggestOpen, setSuggestOpen] = useState(false);
@@ -535,7 +535,7 @@ function VendorModelCard({
           {candidates !== undefined && candidates !== null && candidates.length > 0 ? (
             <>
               <p className="mt-1 text-[10px] text-emerald-700/80 dark:text-emerald-300/80">
-                {t(labelOf('catalogAllAllowed'), { count: candidates.length })}
+                {t(labelOf('catalogAllSupported'), { count: candidates.length })}
               </p>
               <div className="mt-1 flex flex-wrap gap-1">
                 {candidates.map((model) => (
@@ -582,7 +582,7 @@ function VendorModelCard({
                 onChangeModels([]);
               }}
             >
-              {t(labelOf('allowAll'))}
+              {t(labelOf('supportAll'))}
             </button>
           </span>
         </div>

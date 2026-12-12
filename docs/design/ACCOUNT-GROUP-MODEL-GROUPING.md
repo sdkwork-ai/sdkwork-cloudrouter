@@ -57,15 +57,24 @@ provider 精确匹配优先于通配；同优先级歧义 fail-closed。
 
 ## 2. 支持范围语义
 
-> **2026-12-04 变更：支持范围已并入白名单。** UI 上分组只有「白名单（允许模型）」
-> 与「黑名单（禁止模型）」两个清单，分组表单不再单独编辑 `supportedVendors` /
-> `supportedModels`。保存时 `supportedVendors` / `supportedModels` 由白名单派生，
-> 因此两者永远一致。下面的判定语义保持不变（向量仍由 `AccountGroupSupportScope`
-> 表达），只是它的**输入来源**从独立表单改成了白名单。
+> **2026-12-04 变更：支持范围已并入支持模型。** UI 上分组只有「支持模型」
+> 与「禁止模型（黑名单）」两个清单，分组表单不再单独编辑 `supportedVendors` /
+> `supportedModels`。保存时 `supportedVendors` / `supportedModels` 由支持模型
+> 清单派生，因此两者永远一致。下面的判定语义保持不变（向量仍由 `AccountGroupSupportScope`
+> 表达），只是它的**输入来源**从独立表单改成了支持模型清单。
 >
 > **2026-12-10：派生改为服务端强制。** 请求显式携带 `modelWhitelist` 时，
-> backend-api 的创建/更新命令从白名单派生 `supported_*`，同请求里矛盾的
-> `supported_*` 被忽略；未携带白名单时保持显式 `supported_*` 语义不变。
+> backend-api 的创建/更新命令从支持模型派生 `supported_*`，同请求里矛盾的
+> `supported_*` 被忽略；未携带时保持显式 `supported_*` 语义不变。
+>
+> **2026-12-12：术语统一为「支持模型」，派生改为双向单源。** 分组允许侧不再
+> 称白名单，就叫支持模型（`supported_models`）：分组只中转其支持模型清单内
+> 的模型。wire 字段 `modelWhitelist` 是同一份支持模型清单的历史字段名，与
+> `supportedModels` 为同一声明的两种入参；backend-api 任一入参给出清单时，
+> 供应范围与路由访问允许条目都由这份清单派生（只写 `supportedModels` 不再
+> 留下访问控制放行的不一致镜像），整 vendor-only 声明（只给 `supportedVendors`）
+> 保持原样。管理端编辑器已更名为 `ModelSupportEditor`（页签「支持模型」）；
+> 禁止模型（黑名单）仍是独立硬禁止。细则见 `ROUTING-MODEL-ACCESS.md` §8 第 24 项。
 > 同日回归修复：SQL 目录索引此前从不查询厂商索引（整厂商声明分组在会话
 > 路径被误排除）、声明拼写（目录键 vs 裸名）敏感、头部显式选组被绑定序
 > 重建丢弃，细则见 `docs/architecture/ROUTING-MODEL-ACCESS.md` §8。
@@ -75,7 +84,7 @@ provider 精确匹配优先于通配；同优先级歧义 fail-closed。
 supported_vendors 有值            → 只在该 vendor 集合内
 supported_models 有值             → 只在该 (vendor, model) 集合内
 model_blacklist（deny）           → 最终硬约束，命中断言 ModelForbidden，不尝试其他分组
-model_whitelist（allow）非空      → 最终硬约束（UI 已并入「支持范围」页签的替代者）
+支持模型（allow，与 supported_models 同源）非空 → 最终硬约束：分组只中转清单内模型（历史字段名 model_whitelist）
 ```
 
 判定分两个阶段，**不可合并**：
@@ -168,13 +177,14 @@ trait 方法：`supported_group_ids_for_model()` / `account_group_support_scope(
 
 ## 5. 管理端
 
-### 5.1 分组表单「支持范围」→ 已并入「允许模型」页签
+### 5.1 分组表单「支持范围」→ 已并入「支持模型」页签
 
-> **2026-12-04 起**：分组表单右侧只剩两个清单 —— **「允许模型」（白名单）** 与
+> **2026-12-04 起**：分组表单右侧只剩两个清单 —— **「支持模型」** 与
 > **「禁止模型」（黑名单）**。原「支持范围」编辑器（`AccountGroupSupportEditor`）
-> 已删除，支持范围改由白名单派生。
+> 已删除，支持范围改由支持模型清单派生。2026-12-12 起编辑器更名为
+> `ModelSupportEditor`，页签文案统一为「支持模型」（不再称白名单）。
 
-白名单编辑器的行为：
+支持模型编辑器的行为：
 
 - **选择供应商 → 自动填入该供应商在当前分组类型下的全部模型**。候选来自
   `initialization_preview`（`groupType` 参数），前端不重复实现模态词表；
@@ -288,6 +298,17 @@ response: { vendors: string[], models: UpstreamAccountGroupModelListEntry[] }
 | `UpstreamAccountGroupBinding.cost_multiplier_override`（`sdkwork-models`） | 删除 |
 | `ResolvedModelPrice.account_group_cost_multiplier` | 删除；售价侧本就只读分组 |
 | `matchesMultiplierRange` 的成本维度 | 删除；分组不再有成本倍率 |
+
+### 10.5 2026-12-12：术语统一为「支持模型」与双向单源派生（取代 10.4 的命名口径）
+
+10.4 的「白名单」只是当时对支持模型清单的旧称呼，现废止该叫法：
+
+| 面 | 变更 |
+| --- | --- |
+| 命名 | 分组允许侧统一称「支持模型」（`supported_models`），不再称白名单；管理端页签、编辑器（`ModelSupportEditor`）、i18n 键（`accountGroup.supportedModels.*`）与价格页筛选口径同步。禁止侧仍称禁止模型（黑名单），是独立硬禁止。 |
+| backend-api | 创建/更新命令以支持模型清单为单源：`modelWhitelist` 或 `supportedModels` 任一给出清单时，`supported_*` 与访问允许条目都由它派生（此前只写 `supportedModels` 时访问控制不跟随）；两者皆缺时保持既有声明，整 vendor-only 声明不变。 |
+| wire 兼容 | `modelWhitelist` 字段名保留为历史名称与 `supportedModels` 同值提交，语义已统一为支持模型清单；后续如需删除该历史字段名，须走契约变更与 SDK 重生成（不在本次范围）。 |
+| 路由 | 分组只中转其支持模型清单内的模型：候选池由支持范围索引收窄、选号前由支持模型/禁止模型硬门禁复核（`ROUTING-MODEL-ACCESS.md` §8 第 24 项）。 |
 
 ### 10.1 顺带修复的既有技术债
 

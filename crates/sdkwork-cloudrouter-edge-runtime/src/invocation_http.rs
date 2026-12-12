@@ -1099,7 +1099,7 @@ fn apply_gateway_dispatch_defaults<C>(
                 )
             })
             .collect::<Vec<_>>();
-        // 分组模型黑白名单：禁止的模型不进入可见列表（与路由执行一致）
+        // 分组支持模型/禁止模型：不支持或禁止的模型不进入可见列表（与路由执行一致）
         let model_access = catalog.account_group_model_access(account_group_id);
         let scope = catalog
             .list_upstream_account_groups()

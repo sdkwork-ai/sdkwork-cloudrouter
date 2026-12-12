@@ -1,11 +1,11 @@
 import type { UpstreamAccountGroupModelListEntry } from '@sdkwork/cloudrouter-pc-admin-core/sdk';
 
 /**
- * 白名单模型 item 的纯数据操作。
+ * 分组支持模型 item 的纯数据操作。
  *
  * 目录与运营输入的模型名在大小写和空白上并不一致（`DeepSeek-Chat` /
  * `deepseek-chat`），但它们在网关里是同一个模型。所有去重、查找、过滤都
- * 走 `modelKey`，避免同一模型以两种写法出现在白名单里。
+ * 走 `modelKey`，避免同一模型以两种写法出现在支持模型清单里。
  */
 export function modelKey(model: string): string {
   return model.trim().toLowerCase();
@@ -32,7 +32,7 @@ export function removeModelName(models: readonly string[], model: string): strin
   return models.filter((item) => modelKey(item) !== key);
 }
 
-/** 目录里尚未加入白名单的模型，保持目录顺序。 */
+/** 目录里尚未加入支持模型的模型，保持目录顺序。 */
 export function missingCandidateModels(
   selected: readonly string[],
   candidates: readonly string[],
@@ -71,10 +71,10 @@ export function filterCandidateModels(
 }
 
 /**
- * 归一化白名单条目：去空 vendor、合并重复 vendor、模型去重。
+ * 归一化支持模型条目：去空 vendor、合并重复 vendor、模型去重。
  * 旧数据或复制操作可能留下重复条目，渲染前收敛成一条，避免同一 vendor 两张卡片。
  */
-export function normalizeWhitelistEntries(
+export function normalizeSupportedModelEntries(
   entries: readonly UpstreamAccountGroupModelListEntry[],
 ): UpstreamAccountGroupModelListEntry[] {
   const byVendor = new Map<string, UpstreamAccountGroupModelListEntry>();
@@ -93,9 +93,9 @@ export function normalizeWhitelistEntries(
   return [...byVendor.values()];
 }
 
-/** 白名单里已显式列出的模型总数（不含「全部模型」条目的目录数量）。 */
-export function whitelistModelCount(
+/** 支持模型里已显式列出的模型总数（不含「全部模型」条目的目录数量）。 */
+export function supportedModelCount(
   entries: readonly UpstreamAccountGroupModelListEntry[],
 ): number {
-  return normalizeWhitelistEntries(entries).reduce((sum, entry) => sum + entry.models.length, 0);
+  return normalizeSupportedModelEntries(entries).reduce((sum, entry) => sum + entry.models.length, 0);
 }

@@ -271,7 +271,7 @@ function pricingGroupHasSupplyDeclaration(group: PricingGroupOption): boolean {
  * 一个模型的全部可匹配写法（小写）：原文、catalog key 全文、裸模型 id
  * （首个 `/` 之后与最后一个 `/` 之后两种剥离）、以及 `vendor/` 限定形式。
  * 与后端 `SupportedModelEntry::lists_model` 的 basename 等价 + 目录键等价，
- * 用于对齐管理端白名单的写入习惯（裸名与 `vendor/model` 都会写入）。
+ * 用于对齐管理端支持模型的写入习惯（裸名与 `vendor/model` 都会写入）。
  */
 function modelSpellings(model: string, vendorCode: string): string[] {
   const normalized = model.trim().toLowerCase();
@@ -368,7 +368,7 @@ export function pricingGroupSupportsVendor(
  * - 其余为否。
  *
  * 模型匹配同时接受模型库的 catalog key（`vendor/model`）与裸模型 id，
- * 因为管理端白名单两种写法都会写入。
+ * 因为管理端支持模型两种写法都会写入。
  */
 export function pricingGroupSupportsModel(
   group: PricingGroupOption,
@@ -466,13 +466,13 @@ function comparePricingGroupsByMultiplier(
  * 账号分组供应范围索引（高性能查询面）。
  *
  * 一次构建 `O(分组声明总量)`，此后按模型查询是哈希命中而非逐组重扫：
- * - `byModel`：带模型白名单的分组，按 `vendor + 模型拼写` 键入（拼写已展开）；
+ * - `byModel`：带支持模型清单的分组，按 `vendor + 模型拼写` 键入（拼写已展开）；
  * - `byVendor`：整 vendor 声明的分组（`supported_models` 空条目，或只列
  *   vendor 未收窄模型），按 vendor 键入，命中即覆盖该 vendor 全部模型；
  * - `unconstrained`：未声明任何供应范围的分组（沿用后端语义：不限模型）。
  *
  * 分组若在某 vendor 下有非空模型条目，**只**进 `byModel`、绝不进该 vendor
- * 的 `byVendor`——否则整 vendor 声明会把白名单收窄的模型重新放行，这与
+ * 的 `byVendor`——否则整 vendor 声明会把支持模型收窄的模型重新放行，这与
  * 后端「模型条目优先」规则一致（见 `index_account_group_support`）。
  */
 export interface PricingGroupSupportIndex {
