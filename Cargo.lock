@@ -5380,6 +5380,7 @@ dependencies = [
  "sdkwork-routes-skills-app-api",
  "sdkwork-routes-skills-backend-api",
  "sdkwork-skills-database-host",
+ "sdkwork-utils-rust",
  "sdkwork-web-bootstrap",
  "sdkwork-web-contract",
  "sdkwork-web-core",
@@ -9570,6 +9571,7 @@ dependencies = [
  "axum",
  "base64 0.22.1",
  "hmac 0.12.1",
+ "sdkwork-utils-rust",
  "sdkwork-web-core",
  "sha2 0.10.9",
 ]

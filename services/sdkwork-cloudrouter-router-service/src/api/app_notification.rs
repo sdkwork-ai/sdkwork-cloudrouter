@@ -31,6 +31,11 @@ const MAX_APP_ID_LEN: usize = 128;
 const MAX_NOTIFICATION_ID_LEN: usize = 128;
 const MAX_NOTIFICATION_CURSOR_LEN: usize = 1024;
 const MAX_NOTIFICATION_CURSOR_EPOCH_MICROS: i64 = 253_402_300_799_999_999;
+/// Upper bound on rows a legacy `page`-only request may make the handler
+/// walk keyset pages past. Deployed offset-era clients page shallowly
+/// (first page plus load-more); anything deeper must switch to the cursor
+/// contract instead of amplifying one request into unbounded page walks.
+const MAX_LEGACY_PAGE_OFFSET: i64 = 10_000;
 
 #[derive(Clone)]
 struct AppNotificationState {
@@ -188,9 +193,14 @@ async fn list_notifications(
         Ok(subject) => subject,
         Err(error) => return error.into_response(),
     };
-    // Cursor mode (PAGINATION_SPEC §3): `page` navigation is not offered on
-    // this list, and `page` must not be combined with `cursor`.
-    if query.page.is_some() {
+    // Cursor mode is canonical (PAGINATION_SPEC §3, API_SPEC §14.1): `page`
+    // and `cursor` must never be combined in one request. Offset-era
+    // clients deployed before the cursor migration still send `page`
+    // alone (BirdCoder <= 0.2.3 polls ?page=1 every minute and answered
+    // every poll with this 400); accept that legacy shape without a cursor
+    // by walking keyset pages to the requested offset, bounded by
+    // MAX_LEGACY_PAGE_OFFSET. `page` + `cursor` stays refused.
+    if query.page.is_some() && query.cursor.is_some() {
         return bad_request(
             "page must not be combined with cursor pagination; omit page and pass cursor",
         );
@@ -202,6 +212,25 @@ async fn list_notifications(
     let cursor = match query.cursor.as_deref().map(decode_notification_cursor).transpose() {
         Ok(cursor) => cursor,
         Err(message) => return bad_request(&message),
+    };
+    let legacy_offset = match query.page {
+        None | Some(1) => 0,
+        Some(page) if page > 1 => {
+            match (page - 1)
+                .checked_mul(page_size)
+                .filter(|offset| *offset <= MAX_LEGACY_PAGE_OFFSET)
+            {
+                Some(offset) => offset,
+                None => {
+                    return bad_request(
+                        "page is beyond the legacy pagination bound; omit page and pass cursor",
+                    );
+                }
+            }
+        }
+        Some(_) => {
+            return bad_request("page must be a positive page number; omit page and pass cursor");
+        }
     };
     let Some(subject) = subject else {
         return json_success_list_response(
@@ -220,17 +249,17 @@ async fn list_notifications(
     };
     let include_archived = query.include_archived.unwrap_or(false);
 
-    match state
-        .store
-        .list_notifications(AppNotificationQuery {
-            subject,
-            app_id,
-            include_archived,
-            cursor,
-            page_size,
-        })
-        .await
-    {
+    let queried = list_notification_window(
+        &state.store,
+        subject,
+        &app_id,
+        include_archived,
+        cursor,
+        page_size,
+        legacy_offset,
+    )
+    .await;
+    match queried {
         Ok(items) => {
             let next_cursor = match items.next_cursor.as_ref().map(encode_notification_cursor) {
                 Some(Ok(cursor)) => Some(cursor),
@@ -250,6 +279,48 @@ async fn list_notifications(
             )
         }
         Err(error) => app_notification_error("app notifications are unavailable", error),
+    }
+}
+
+/// Fetch one cursor page, walking keyset pages past `legacy_offset` rows
+/// when an offset-era client sent `page` instead of a cursor. Each fetch
+/// stays bounded by `page_size` and discarded pages are dropped chunk by
+/// chunk, so memory never exceeds one page. With `legacy_offset == 0` this
+/// is exactly one store call on the canonical cursor path.
+async fn list_notification_window(
+    store: &Arc<dyn AppNotificationStore + Send + Sync>,
+    subject: AppNotificationSubject,
+    app_id: &str,
+    include_archived: bool,
+    cursor: Option<AppNotificationCursor>,
+    page_size: i64,
+    legacy_offset: i64,
+) -> Result<AppNotificationItems, DomainError> {
+    let mut remaining = legacy_offset;
+    let mut walking_cursor = cursor;
+    loop {
+        let fetched = store
+            .list_notifications(AppNotificationQuery {
+                subject,
+                app_id: app_id.to_owned(),
+                include_archived,
+                cursor: walking_cursor,
+                page_size,
+            })
+            .await?;
+        if remaining == 0 {
+            return Ok(fetched);
+        }
+        let Some(next_cursor) = fetched.next_cursor.clone().filter(|_| fetched.has_more) else {
+            return Ok(AppNotificationItems::new(
+                Vec::new(),
+                None,
+                false,
+                fetched.page_size,
+            ));
+        };
+        remaining -= (fetched.items.len() as i64).min(remaining);
+        walking_cursor = Some(next_cursor);
     }
 }
 

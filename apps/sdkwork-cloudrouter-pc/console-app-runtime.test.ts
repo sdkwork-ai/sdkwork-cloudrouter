@@ -821,7 +821,7 @@ test("console messages service reads message items returned by the generated app
     async (captured) => {
       const result = await MessagesService.fetchMessages();
 
-      assert.equal(captured[0].url, "/app/v3/api/notification/notifications?include_archived=false&page=1&page_size=50");
+      assert.equal(captured[0].url, "/app/v3/api/notification/notifications?include_archived=false&page_size=20");
       assert.deepEqual(result.map((item) => item.id), ["msg-1"]);
     },
     { authenticated: true },
@@ -900,7 +900,7 @@ test("shared notification service reads notification items returned by the gener
     async (captured) => {
       const result = await NotificationService.fetchNotifications();
 
-      assert.equal(captured[0].url, "/app/v3/api/notification/notifications?include_archived=false&page=1&page_size=50");
+      assert.equal(captured[0].url, "/app/v3/api/notification/notifications?include_archived=false&page_size=20");
       // Surface classification rejects identity projection headers with 40001;
       // the portal SDK boundary must never emit them on the notification path.
       const headerNames = Object.keys(captured[0].headers).map((name) => name.toLowerCase());
