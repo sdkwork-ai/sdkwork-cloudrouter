@@ -18,8 +18,10 @@ import {
 import { createHomeContentRuntime } from "./packages/sdkwork-cloudrouter-pc-home/src/content/home-content.ts";
 import {
   createCloudRouterDownloadMenuModel,
+  downloadArchitectureLabel,
   downloadPlatformLabel,
 } from "./packages/sdkwork-cloudrouter-pc-home/src/downloads/downloadMenu.ts";
+import { resolveCloudRouterLocaleFromCandidates } from "./packages/sdkwork-cloudrouter-pc-i18n/src/locale-resolution.ts";
 import {
   detectSdkworkDownloadArchitecture,
   detectSdkworkDownloadPlatform,
@@ -133,6 +135,136 @@ test("home hero mounts the hover download trigger in its CTA row instead of a wi
     false,
     "the hero CTA row carries only the primary action and the download trigger",
   );
+  // The popover must paint above the stats bar and the following sections: the CTA row carries
+  // the top stacking layer, and the hero section clips only horizontally so the downward
+  // popover is not cut at the section edge.
+  assert.ok(
+    heroSource.includes("relative z-[100] flex flex-col"),
+    "the hero CTA row must sit on the top stacking layer so its popover is never covered",
+  );
+  assert.ok(
+    heroSource.includes("overflow-x-clip"),
+    "the hero section must clip only horizontally, otherwise it cuts the downward popover",
+  );
+  assert.equal(heroSource.includes("overflow-hidden"), false);
+});
+
+test("home downloads mirror the BirdCoder2 portal homepage presentation", () => {
+  const downloadSectionSource = readPortalSource("./packages/sdkwork-cloudrouter-pc-home/src/components/DownloadSection.tsx");
+  const iconSource = readPortalSource("./packages/sdkwork-cloudrouter-pc-home/src/downloads/DownloadPlatformIcon.tsx");
+
+  // Both surfaces are Birdcoder: the hero trigger wears the portal hero palette (deep navy
+  // in light mode, brand blue in dark mode) instead of the old white/lobster treatments, and
+  // the bottom section falls back to the shared menu's default blue pill like the portal
+  // footer trigger.
+  assert.ok(
+    downloadSectionSource.includes("bg-[#0B1B36]"),
+    "the hero trigger must use the portal hero palette",
+  );
+  assert.ok(
+    downloadSectionSource.includes("triggerClassName={variant === 'section' ? undefined : HERO_TRIGGER_CLASS_NAME}"),
+    "the section variant must use the shared default trigger",
+  );
+  assert.equal(
+    downloadSectionSource.includes("SECTION_TRIGGER_CLASS_NAME"),
+    false,
+    "the lobster section trigger is gone",
+  );
+
+  // Trigger copy carries OS + architecture like the portal's "Download for {os} ({arch})",
+  // and the coming-soon state swaps in the clock glyph.
+  assert.ok(
+    downloadSectionSource.includes("downloadArchitectureLabel(detected.architecture)"),
+    "the trigger label must include the detected architecture",
+  );
+  assert.ok(
+    downloadSectionSource.includes("home.downloadComingSoonFor"),
+    "the coming-soon trigger label must mirror the portal copy",
+  );
+  assert.ok(
+    downloadSectionSource.includes("<Clock"),
+    "the coming-soon trigger must carry the clock glyph",
+  );
+
+  // Placements mirror the portal: hero centered/downward/flyout-right, bottom section
+  // right-aligned/upward/flyout-left (the portal footer pattern).
+  assert.ok(
+    downloadSectionSource.includes("align={variant === 'section' ? 'right' : 'center'}"),
+    "section placement must right-align like the portal footer",
+  );
+  assert.ok(
+    downloadSectionSource.includes("submenuSide={variant === 'section' ? 'left' : 'right'}"),
+    "the section flyout must open left like the portal footer",
+  );
+
+  // Every platform row carries a mark, and the submenu headings follow the portal pattern.
+  assert.ok(
+    downloadSectionSource.includes("<DownloadPlatformIcon"),
+    "platform rows must render a platform mark",
+  );
+  assert.ok(iconSource.includes("case 'windows':"), "the icon set covers the catalog platforms");
+  assert.ok(
+    downloadSectionSource.includes("home.download.archSubmenuTitle"),
+    "desktop flyouts use the portal architecture heading",
+  );
+  assert.ok(
+    downloadSectionSource.includes("home.download.mobileSubmenuTitle"),
+    "mobile flyouts use the portal device/channel heading",
+  );
+});
+
+test("download architecture labels match the portal trigger token", () => {
+  assert.equal(downloadArchitectureLabel("arm64"), "ARM64");
+  assert.equal(downloadArchitectureLabel("x64"), "x64");
+  assert.equal(downloadArchitectureLabel("universal"), "Universal");
+  assert.equal(downloadArchitectureLabel("unknown"), "Universal");
+});
+
+test("initial locale follows the browser/OS language list unless the visitor picked one", () => {
+  // Explicit picks (the Navbar/AdminHeader language switchers) always win.
+  assert.equal(resolveCloudRouterLocaleFromCandidates("zh-CN", ["en-US"]), "zh-CN");
+  assert.equal(resolveCloudRouterLocaleFromCandidates("fr-FR", ["zh-CN"]), "fr-FR");
+
+  // Without a pick, the ordered browser/OS preference list decides: first supported entry
+  // wins, unsupported entries are skipped rather than guessed, and script/region variants
+  // collapse onto the supported tag for their language.
+  assert.equal(resolveCloudRouterLocaleFromCandidates(null, ["zh-TW", "en-US"]), "zh-CN");
+  assert.equal(resolveCloudRouterLocaleFromCandidates(null, ["it-IT", "ja-JP"]), "ja-JP");
+  assert.equal(resolveCloudRouterLocaleFromCandidates(null, ["de-DE"]), "de-DE");
+  assert.equal(resolveCloudRouterLocaleFromCandidates(null, ["ko-KR"]), "ko-KR");
+  assert.equal(resolveCloudRouterLocaleFromCandidates(null, ["en-GB"]), "en-US");
+  assert.equal(resolveCloudRouterLocaleFromCandidates(null, []), "en-US");
+  assert.equal(resolveCloudRouterLocaleFromCandidates("", ["zh-CN"]), "zh-CN");
+
+  // The live sync is mounted in the app bootstrap and re-resolves on `languagechange`,
+  // guarded by the explicit-pick check so a manual choice is never overridden.
+  const mainSource = readPortalSource("./src/main.tsx");
+  const syncSource = readPortalSource("./src/CloudRouterLocaleAutoSync.tsx");
+  assert.ok(
+    mainSource.includes("<CloudRouterLocaleAutoSync />"),
+    "the locale auto-sync must be mounted inside the i18n provider",
+  );
+  assert.ok(
+    syncSource.includes("'languagechange'"),
+    "the auto-sync must listen for browser/OS language changes",
+  );
+  assert.ok(
+    syncSource.includes("readCloudRouterExplicitLocale()"),
+    "the auto-sync must never override an explicit pick",
+  );
+});
+
+test("the download popover is pinned to the top layer in both homepage placements", () => {
+  const downloadSectionSource = readPortalSource("./packages/sdkwork-cloudrouter-pc-home/src/components/DownloadSection.tsx");
+
+  assert.ok(
+    downloadSectionSource.includes('panelClassName="z-[100]"'),
+    "the shared menu surface must be raised above the fixed header and page sections",
+  );
+  assert.ok(
+    downloadSectionSource.includes("relative z-[100] border-t"),
+    "the bottom download section must carry the top stacking layer for its upward popover",
+  );
 });
 
 /**
@@ -212,6 +344,16 @@ test("download catalog cards map onto hover menu groups by edition and platform"
     "the detected platform + architecture artifact is highlighted",
   );
   assert.equal(windows?.current, true, "the visitor's platform row is marked current");
+  assert.equal(
+    model.platformById.get("cloud-router-desktop::windows"),
+    "windows",
+    "the model exposes each row's platform so the view can render its mark",
+  );
+  assert.equal(
+    windows?.note,
+    undefined,
+    "rows carry no generic note box, matching the portal submenu shape",
+  );
 
   const mobile = model.groups[2];
   const harmony = mobile?.platforms.find((platform) => platform.id === "cloud-router-mobile::harmonyos");

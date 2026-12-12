@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Clock } from 'lucide-react';
 import { SdkworkDownloadMenu } from '@sdkwork/appbase-pc-react/download';
 import {
   detectSdkworkDownloadTarget,
+  resolveSdkworkDownloadCardActions,
   type SdkworkDetectedDownloadTarget,
   type SdkworkDownloadAction,
   type SdkworkDownloadCard,
@@ -21,10 +23,12 @@ import {
 } from '../downloads/cloudRouterDownloads';
 import {
   createCloudRouterDownloadMenuModel,
+  downloadArchitectureLabel,
   downloadPlatformLabel,
   isCloudRouterDownloadActionAvailable,
   type CloudRouterDownloadMenuEntry,
 } from '../downloads/downloadMenu';
+import { DownloadPlatformIcon } from '../downloads/DownloadPlatformIcon';
 import { useDriveDownloadUrls } from '../downloads/useDriveDownloadUrls';
 import { useHomeContent } from '../content/useHomeContent';
 import { useDeploymentsCatalog } from '../downloads/useDeploymentsCatalog.ts';
@@ -39,11 +43,13 @@ interface DownloadPanelProps {
   variant?: 'compact' | 'hero' | 'section';
 }
 
+// Both products are Birdcoder, so the trigger wears the portal homepage's hero treatment:
+// deep-navy pill in light mode, brand blue in dark mode. Only the padding/type scale stays
+// local — the hero CTA row pairs this trigger with the larger lobster primary action, and
+// the bottom section variant below drops the custom class entirely for the shared menu's
+// default blue pill, exactly like the portal footer trigger.
 const HERO_TRIGGER_CLASS_NAME =
-  'inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full border border-slate-200 bg-white/80 px-8 py-4 font-semibold text-slate-900 backdrop-blur-sm transition-all hover:bg-white hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lobster-500 dark:border-white/10 dark:bg-white/10 dark:text-white dark:hover:bg-white/20';
-
-const SECTION_TRIGGER_CLASS_NAME =
-  'inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full bg-lobster-500 px-8 py-4 font-semibold text-white shadow-lg shadow-lobster-500/25 transition-all hover:bg-lobster-600 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lobster-500';
+  'inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#0B1B36] px-8 py-4 font-semibold text-white transition-all hover:bg-[#162C54] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B1B36] dark:bg-[#2563EB] dark:hover:bg-[#1D4ED8] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.2),0_12px_30px_-10px_rgba(37,99,235,0.55)] dark:focus-visible:ring-[#38BDF8]';
 
 /**
  * The homepage download affordance: one hover-revealed popover instead of a card grid.
@@ -54,6 +60,12 @@ const SECTION_TRIGGER_CLASS_NAME =
  * The `hero` variant is a bare trigger for the hero CTA row; the `section` variant keeps the
  * operator-titled download section at the foot of the page with the same trigger, opening
  * upward so the popover never spills past the page end.
+ *
+ * Placement, trigger treatment, row marks, and submenu copy mirror the BirdCoder2 portal
+ * homepage's download affordances (hero: centered, downward, flyout right; footer: right
+ * aligned, upward, flyout left) so the two Birdcoder surfaces present downloads identically.
+ * Portal-only catalog features with no counterpart here (mini-program QR, device-form
+ * filters) are not synthesized — they appear only when the catalog carries the data.
  */
 export function DownloadPanel({
   className,
@@ -177,18 +189,73 @@ export function DownloadPanel({
     link.remove();
   };
 
+  // Trigger copy mirrors the BirdCoder2 portal homepage: the detected OS and architecture in
+  // the label, or the coming-soon form (with a clock glyph) when the visitor's own platform
+  // has no available artifact yet.
+  const desktopCardId = cards.find((card) => card.kind === 'desktop')?.id ?? cards[0]?.id;
+  const detectedEntries = desktopCardId && detected.platform !== 'generic'
+    ? model.entriesByPlatformId.get(`${desktopCardId}::${detected.platform}`)
+    : undefined;
+  const isDetectedComingSoon = detectedEntries !== undefined
+    && detectedEntries.length > 0
+    && detectedEntries.every((entry) => !isCloudRouterDownloadActionAvailable(entry.action));
+
   const triggerLabel = detected.platform !== 'generic'
-    ? translateDownloadText('home.downloadFor', {
-      defaultValue: 'Download for {{os}}',
-      os: downloadPlatformLabel(detected.platform),
-    })
+    ? isDetectedComingSoon
+      ? translateDownloadText('home.downloadComingSoonFor', {
+        defaultValue: '{{os}} · Coming Soon',
+        os: downloadPlatformLabel(detected.platform),
+      })
+      : translateDownloadText('home.downloadFor', {
+        defaultValue: 'Download for {{os}} ({{arch}})',
+        os: downloadPlatformLabel(detected.platform),
+        arch: downloadArchitectureLabel(detected.architecture),
+      })
     : translateDownloadText('home.download.cta', 'Download');
+
+  // Row marks and submenu titles follow the portal homepage's download menu: a platform glyph
+  // on every row, and "{Platform} · Select CPU architecture" (or the device/channel variant
+  // for the mobile edition) as the flyout heading, with the release tag kept ahead of the
+  // selection hint so the published version stays visible.
+  const cardKindById = new Map(cards.map((card) => [card.id, card.kind]));
+  const menuGroups = model.groups.map((group) => ({
+    ...group,
+    platforms: group.platforms.map((platform) => {
+      const platformKind = model.platformById.get(platform.id);
+      const entries = model.entriesByPlatformId.get(platform.id) ?? [];
+      const comingSoon = platform.status === 'coming-soon';
+      const isMobile = cardKindById.get(group.id) === 'mobile';
+      const versionTag = entries[0]?.action.releaseTag
+        ?? (entries[0]?.action.version ? `v${entries[0].action.version}` : undefined);
+      const hintCore = comingSoon
+        ? entries[0]?.action.unavailableLabel
+        : translateDownloadText(
+          isMobile ? 'home.download.mobileSubmenuHint' : 'home.download.selectArchHint',
+          isMobile ? 'Phone, Tablet HD & app stores' : 'Default matches your browser',
+        );
+      return {
+        ...platform,
+        icon: platformKind ? <DownloadPlatformIcon platform={platformKind} /> : platform.icon,
+        submenuTitle: comingSoon
+          ? `${platform.label} · ${translateDownloadText('home.download.unavailable', 'coming soon')}`
+          : `${platform.label} · ${translateDownloadText(
+            isMobile ? 'home.download.mobileSubmenuTitle' : 'home.download.archSubmenuTitle',
+            isMobile ? 'Device & install channel' : 'Select CPU architecture',
+          )}`,
+        ...(hintCore
+          ? {
+            submenuHint: versionTag && !comingSoon ? `${versionTag} · ${hintCore}` : hintCore,
+          }
+          : {}),
+      };
+    }),
+  }));
 
   const menu = (
     <SdkworkDownloadMenu
       activePlatformId={activePlatformId ?? model.defaultActivePlatformId}
-      align="center"
-      groups={model.groups}
+      align={variant === 'section' ? 'right' : 'center'}
+      groups={menuGroups}
       labels={{
         allOptions: translateDownloadText('home.download.allOptions', 'View all download options'),
         comingSoon: translateDownloadText('home.download.unavailable', 'coming soon'),
@@ -203,23 +270,37 @@ export function DownloadPanel({
         }
       }}
       onSelectPlatform={(platformId) => {
+        const isAlreadyActive = (activePlatformId ?? model.defaultActivePlatformId) === platformId;
         setActivePlatformId(platformId);
-        // A row with exactly one available artifact downloads straight from the click; rows
-        // with several artifacts only raise their submenu (hover/focus already activated it,
-        // and this keeps touch taps on the same path instead of guessing an architecture).
-        const available = (model.entriesByPlatformId.get(platformId) ?? []).filter((entry) =>
-          isCloudRouterDownloadActionAvailable(entry.action)
+        // Portal parity: small screens expand the row accordion on the first tap, and every
+        // other row tap downloads that platform's primary artifact resolved for the visitor's
+        // CPU — the catalog's own resolver picks the architecture, so the click never guesses.
+        if (typeof window !== 'undefined' && window.innerWidth < 768 && !isAlreadyActive) {
+          return;
+        }
+        const entries = model.entriesByPlatformId.get(platformId) ?? [];
+        const firstEntry = entries[0];
+        if (!firstEntry) {
+          return;
+        }
+        const { primaryAction } = resolveSdkworkDownloadCardActions(
+          firstEntry.card,
+          model.platformById.get(platformId) ?? 'generic',
+          detected.architecture,
         );
-        if (available.length === 1) {
-          runDownload(available[0]);
+        const primaryEntry = entries.find((entry) => entry.action.id === primaryAction.id);
+        if (primaryEntry && isCloudRouterDownloadActionAvailable(primaryEntry.action)) {
+          runDownload(primaryEntry);
         }
       }}
       onTriggerPrimary={() => {
-        if (model.primary) {
+        if (!isDetectedComingSoon && model.primary) {
           runDownload(model.primary);
         }
       }}
+      panelClassName="z-[100]"
       placement={variant === 'section' ? 'top' : 'bottom'}
+      submenuSide={variant === 'section' ? 'left' : 'right'}
       testIds={{
         trigger: 'home-download-trigger',
         menu: 'home-download-menu',
@@ -227,7 +308,8 @@ export function DownloadPanel({
         option: (platformId, optionId) => `home-download-option-${platformId}-${optionId}`,
       }}
       triggerAriaLabel={triggerLabel}
-      triggerClassName={variant === 'section' ? SECTION_TRIGGER_CLASS_NAME : HERO_TRIGGER_CLASS_NAME}
+      triggerClassName={variant === 'section' ? undefined : HERO_TRIGGER_CLASS_NAME}
+      triggerIcon={isDetectedComingSoon ? <Clock className="w-4 h-4 shrink-0" /> : undefined}
       triggerLabel={triggerLabel}
       wrapperClassName={variant === 'section' ? undefined : `relative inline-flex${className ? ` ${className}` : ''}`}
     />
@@ -239,7 +321,7 @@ export function DownloadPanel({
 
   return (
     <section
-      className={`border-t border-slate-200 bg-slate-50 py-24 dark:border-white/5 dark:bg-[#050505]${className ? ` ${className}` : ''}`}
+      className={`relative z-[100] border-t border-slate-200 bg-slate-50 py-24 dark:border-white/5 dark:bg-[#050505]${className ? ` ${className}` : ''}`}
       id="download"
     >
       <div className="mx-auto w-full max-w-7xl px-6 md:px-8 lg:px-12">

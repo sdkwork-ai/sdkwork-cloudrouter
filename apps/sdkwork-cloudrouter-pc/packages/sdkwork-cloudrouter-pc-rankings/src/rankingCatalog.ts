@@ -269,7 +269,7 @@ export const DEFAULT_RANKING_SNAPSHOT_SOURCE: RankingSnapshotSource = {
   generatedAt: '2026-05-07T00:00:00.000Z',
   refreshIntervalSeconds: 3600,
   nextRefreshAt: '2026-05-07T01:00:00.000Z',
-  cacheMaxAgeSeconds: 60,
+  cacheMaxAgeSeconds: 300,
   historyAnchorDate: '2026-05-07',
   sourceTables: ['ai_model_rank_snapshot'],
   rankScope: 'global',
@@ -451,7 +451,30 @@ export function deriveRankingDisplayRows(
 ): RankingDisplayModel[] {
   const activeWeekData = history[activeWeekIndex] ?? history.at(-1);
   if (!activeWeekData) {
-    return [];
+    // No published history (e.g. the very first usage snapshot): fall back
+    // to each row's measured snapshot volume instead of rendering an empty
+    // leaderboard. Volumes stay real measured values; nothing is invented.
+    const fallbackRows = filteredRankings
+      .map((model) => ({
+        ...model,
+        currentVolume: Math.max(0, model.baseVolume),
+      }))
+      .sort((first, second) => first.rank - second.rank || second.currentVolume - first.currentVolume)
+      .map((model, index) => ({
+        ...model,
+        displayRank: index + 1,
+        calculatedPrevRank: index + 1,
+      }));
+    const previousRanks = new Map(
+      filteredRankings
+        .map((model) => ({ id: model.id, prevRank: model.prevRank, volume: Math.max(0, model.baseVolume) }))
+        .sort((first, second) => first.prevRank - second.prevRank || second.volume - first.volume)
+        .map((model, index) => [model.id, index + 1] as const),
+    );
+    return fallbackRows.map((model) => ({
+      ...model,
+      calculatedPrevRank: previousRanks.get(model.id) ?? model.displayRank,
+    }));
   }
   const previousWeekData = activeWeekIndex > 0 ? history[activeWeekIndex - 1] : null;
 

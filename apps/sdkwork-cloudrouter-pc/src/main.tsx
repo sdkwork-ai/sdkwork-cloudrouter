@@ -9,6 +9,7 @@ import {
   resolveCloudRouterInitialLocale,
 } from '@sdkwork/cloudrouter-pc-i18n';
 import App from './App.tsx';
+import { CloudRouterLocaleAutoSync } from './CloudRouterLocaleAutoSync.tsx';
 import { PortalQueryProvider, PortalErrorBoundary, cloudRouterDocumentsReferenceRuntime } from '@sdkwork/cloudroutes-pc-commons';
 import { configureCloudRouterDomainServiceProviders } from '@sdkwork/cloudroutes-pc-commons/domain-service-providers';
 import { configureCloudRouterLogBackendSdkClient } from './admin/logSdkHostWiring.ts';
@@ -50,6 +51,7 @@ createRoot(document.getElementById('root')!).render(
         locale={resolveCloudRouterInitialLocale()}
         syncDocumentLanguage
       >
+        <CloudRouterLocaleAutoSync />
         <DocumentsReferenceRuntimeProvider value={cloudRouterDocumentsReferenceRuntime}>
           {/* The error boundary must live inside the i18n provider so its
               labels resolve through the provider's i18next instance. */}

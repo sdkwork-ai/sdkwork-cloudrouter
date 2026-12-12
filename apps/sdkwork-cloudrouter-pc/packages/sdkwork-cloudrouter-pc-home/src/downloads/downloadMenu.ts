@@ -34,6 +34,8 @@ export interface CloudRouterDownloadMenuModel {
   groups: readonly SdkworkDownloadMenuGroup[];
   /** The installer's `cardId::platform` menu id for every option lookup. */
   entriesByPlatformId: ReadonlyMap<string, readonly CloudRouterDownloadMenuEntry[]>;
+  /** Menu id -> catalog platform, so the view can render the per-platform row mark. */
+  platformById: ReadonlyMap<string, SdkworkDownloadPlatform>;
   /** `${platformId}::${optionId}` -> the downloadable entry behind that menu option. */
   entryByOptionKey: ReadonlyMap<string, CloudRouterDownloadMenuEntry>;
   /** Row the menu should open on — the visitor's platform in the desktop edition when present. */
@@ -56,6 +58,23 @@ const PLATFORM_LABELS: Readonly<Record<SdkworkDownloadPlatform, string>> = {
 
 export function downloadPlatformLabel(platform: SdkworkDownloadPlatform): string {
   return PLATFORM_LABELS[platform];
+}
+
+/**
+ * Short architecture token for the trigger label, matching the BirdCoder2 portal's
+ * `Download for {os} ({arch})` copy: ARM64 is shouted, x64 stays lowercase, and anything
+ * unproven (universal or unknown) collapses to Universal rather than guessing a CPU.
+ */
+export function downloadArchitectureLabel(
+  architecture: SdkworkDetectedDownloadTarget['architecture'],
+): string {
+  if (architecture === 'arm64') {
+    return 'ARM64';
+  }
+  if (architecture === 'x64') {
+    return 'x64';
+  }
+  return 'Universal';
 }
 
 export function isCloudRouterDownloadActionAvailable(action: SdkworkDownloadAction): boolean {
@@ -111,6 +130,7 @@ export function createCloudRouterDownloadMenuModel(
   const groups: SdkworkDownloadMenuGroup[] = [];
   const entriesByPlatformId = new Map<string, CloudRouterDownloadMenuEntry[]>();
   const entryByOptionKey = new Map<string, CloudRouterDownloadMenuEntry>();
+  const platformById = new Map<string, SdkworkDownloadPlatform>();
 
   for (const card of cards) {
     // A card without actions cannot be projected; the catalog normalizer already drops those,
@@ -142,6 +162,7 @@ export function createCloudRouterDownloadMenuModel(
       const entries = entriesByPlatform.get(platform) ?? [];
       const platformId = `${card.id}::${platform}`;
       entriesByPlatformId.set(platformId, entries);
+      platformById.set(platformId, platform);
       for (const entry of entries) {
         entryByOptionKey.set(`${platformId}::${entry.action.id}`, entry);
       }
@@ -157,7 +178,6 @@ export function createCloudRouterDownloadMenuModel(
         current: detected.platform === platform,
         submenuTitle: `${card.title} · ${label}`,
         ...(versionTag ? { submenuHint: versionTag } : {}),
-        note: card.description,
         options: entries.map((entry) => toMenuOption(entry, entry.action.id === primaryAction.id)),
       };
     });
@@ -197,5 +217,12 @@ export function createCloudRouterDownloadMenuModel(
     }
   }
 
-  return { groups, entriesByPlatformId, entryByOptionKey, defaultActivePlatformId, primary };
+  return {
+    groups,
+    entriesByPlatformId,
+    entryByOptionKey,
+    platformById,
+    defaultActivePlatformId,
+    primary,
+  };
 }

@@ -36,7 +36,7 @@ export function Hero() {
   };
 
   return (
-    <section className="relative overflow-hidden pt-32 pb-20 md:pt-44 md:pb-28">
+    <section className="relative overflow-x-clip pt-32 pb-20 md:pt-44 md:pb-28">
       <div className="relative mx-auto w-full max-w-7xl px-6 md:px-8 lg:px-12">
         <div className="mx-auto max-w-4xl text-center">
           <motion.div
@@ -75,7 +75,7 @@ export function Hero() {
 
           <motion.div
             animate={{ opacity: 1, y: 0 }}
-            className="flex flex-col flex-wrap items-center justify-center gap-4 sm:flex-row"
+            className="relative z-[100] flex flex-col flex-wrap items-center justify-center gap-4 sm:flex-row"
             initial={{ opacity: 0, y: 20 }}
             transition={{ duration: 0.5, delay: 0.3 }}
           >

@@ -63,7 +63,7 @@ class RankingsRuntimeStandardTest(unittest.TestCase):
         self.assertIn("vendorCode: selectedVendorCode", page_source)
         self.assertIn("modality: activeBackendModality", page_source)
         self.assertIn("searchQuery", page_source)
-        self.assertIn("limit: 200", page_source)
+        self.assertIn("pageSize: 200", page_source)
         self.assertIn("vendorOptions.vendorCodesByLabel", page_source)
         self.assertIn("rankings.snapshotBenchmark", page_source)
         self.assertIn("rankings.benchmarkIndex", page_source)

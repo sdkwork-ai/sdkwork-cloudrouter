@@ -88,7 +88,7 @@ test("ranking snapshot metadata is explicit and does not imply realtime data", (
     generatedAt: "2026-05-07T00:00:00.000Z",
     refreshIntervalSeconds: 3600,
     nextRefreshAt: "2026-05-07T01:00:00.000Z",
-    cacheMaxAgeSeconds: 60,
+    cacheMaxAgeSeconds: 300,
     historyAnchorDate: "2026-05-07",
     sourceTables: ["ai_model_rank_snapshot"],
     rankScope: "global",
@@ -485,6 +485,94 @@ test("ranking service maps backend history identities to stable series keys and 
         ["Claude 3.7 Sonnet", 900],
       ]);
       assert.deepEqual(view.chartKeys, ["Others", anthropicKey, openAiKey]);
+    },
+  );
+});
+
+test("ranking service passes published history through without synthesizing volumes", async () => {
+  await withAppSdkFetch(
+    (url) => {
+      const requestUrl = new URL(url, "http://localhost");
+      assert.equal(requestUrl.pathname, "/app/v3/api/ai/model_rankings");
+      return {
+        source: {
+          sourceLabel: "Published model ranking snapshot",
+          sourceDescription: "Catalog-imported rankings carry rank but no usage volume.",
+          observedAt: "2026-06-03T08:00:00.000Z",
+          snapshotDate: "2026-06-03",
+          snapshotPeriod: "daily",
+          windowStart: "2026-06-03T00:00:00.000Z",
+          windowEnd: "2026-06-03T23:59:59.999Z",
+          generatedAt: "2026-06-03T08:00:00.000Z",
+          refreshIntervalSeconds: 3600,
+          nextRefreshAt: "2026-06-03T09:00:00.000Z",
+          cacheMaxAgeSeconds: 60,
+          sourceTables: ["ai_model_rank_snapshot"],
+          rankScope: "commercial-default",
+        },
+        items: [
+          {
+            id: "openai/gpt-5.5",
+            rank: 1,
+            prevRank: 1,
+            name: "gpt-5.5",
+            vendor: "OpenAI",
+            vendorCode: "openai",
+            modality: "LLM",
+            baseVolume: 0,
+            requests: 0,
+            tokens: 0,
+            cost: 0,
+            currency: "USD",
+            costIndicator: 3,
+            latency: 0,
+            color: "#10b981",
+            isNew: false,
+            strengths: [],
+          },
+          {
+            id: "anthropic/claude-sonnet",
+            rank: 2,
+            prevRank: 2,
+            name: "claude-sonnet",
+            vendor: "Anthropic",
+            vendorCode: "anthropic",
+            modality: "LLM",
+            baseVolume: 0,
+            requests: 0,
+            tokens: 0,
+            cost: 0,
+            currency: "USD",
+            costIndicator: 3,
+            latency: 0,
+            color: "#f97316",
+            isNew: false,
+            strengths: [],
+          },
+        ],
+        history: [
+          {
+            date: "2026-06-03",
+            index: 0,
+            entries: [
+              { catalogKey: "openai/gpt-5.5", model: "gpt-5.5", rank: 1, volume: 0, color: "#10b981" },
+              { catalogKey: "anthropic/claude-sonnet", model: "claude-sonnet", rank: 2, volume: 0, color: "#f97316" },
+            ],
+          },
+        ],
+      };
+    },
+    async () => {
+      const snapshot = await RankingService.fetchModelRankings();
+
+      // Real-usage statistics only: the service must surface the published
+      // history exactly as measured and never invent trend volumes. Rows
+      // like these (zero measured volume) are filtered out by the backend
+      // read model, which only serves usage-generated snapshots.
+      assert.equal(snapshot.history.length, 1);
+      assert.equal(snapshot.history[0].name, "2026-06-03");
+      assert.equal(snapshot.history[0][rankingHistoryKey({ id: "openai/gpt-5.5" })], 0);
+      assert.equal(snapshot.history[0][rankingHistoryKey({ id: "anthropic/claude-sonnet" })], 0);
     },
   );
 });
@@ -1233,6 +1321,20 @@ test("ranking display rows honor the server snapshot rank over week volume", () 
   assert.deepEqual(rows.map((model) => [model.id, model.displayRank, model.calculatedPrevRank]), [
     ["high", 1, 2],
     ["low", 2, 1],
+  ]);
+});
+
+test("ranking display rows fall back to measured snapshot volume when no history is published", () => {
+  const low = rankingModel({ id: "low", rank: 2, prevRank: 1, name: "low", baseVolume: 5000 });
+  const high = rankingModel({ id: "high", rank: 1, prevRank: 2, name: "high", baseVolume: 1200 });
+
+  const rows = deriveRankingDisplayRows([low, high], [], 0);
+
+  // First-ever usage snapshot: no history series exists yet, so rows use
+  // each model's measured snapshot volume and its published prevRank.
+  assert.deepEqual(rows.map((model) => [model.id, model.currentVolume, model.displayRank, model.calculatedPrevRank]), [
+    ["high", 1200, 1, 2],
+    ["low", 5000, 2, 1],
   ]);
 });
 

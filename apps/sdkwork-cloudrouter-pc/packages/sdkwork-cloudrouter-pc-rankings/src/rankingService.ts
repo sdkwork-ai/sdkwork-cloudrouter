@@ -153,21 +153,19 @@ function normalizeRankingHistory(
   data: ApiRecord,
   items: readonly RankingModel[],
 ): RankingHistoryWeek[] {
+  // Rankings are real-usage statistics: only the server-published history
+  // (daily worker snapshots) is shown. The client never fabricates trend
+  // volumes; when no history is published the leaderboard falls back to
+  // each snapshot row's own measured volume (see deriveRankingDisplayRows).
   const historyKeyByIdentity = createRankingHistoryIdentityMap(items);
   const history = readRecordArray(data, 'history')
     .map((point) => normalizeRankingHistoryPoint(point, historyKeyByIdentity))
     .filter((point): point is RankingHistoryWeek => point !== null)
     .sort((first, second) => first.rawDate - second.rawDate || first.index - second.index);
-  if (history.length > 0) {
-    return history.map((point, index) => ({
-      ...point,
-      index,
-    }));
-  }
-  if (items.length === 0) {
-    return [];
-  }
-  return [];
+  return history.map((point, index) => ({
+    ...point,
+    index,
+  }));
 }
 
 function normalizeRankingHistoryPoint(

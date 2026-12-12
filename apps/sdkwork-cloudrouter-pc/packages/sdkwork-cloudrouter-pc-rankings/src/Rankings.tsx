@@ -258,7 +258,7 @@ export function Rankings() {
     return () => {
       cancelled = true;
     };
-  }, [rankingReloadVersion, rankingSearchQuery, selectedVendorCode]);
+  }, [activeBackendModality, rankingReloadVersion, rankingSearchQuery, selectedVendorCode]);
 
   useEffect(() => {
     // Keep `?modality=` in sync so the active tab survives refresh and is shareable.
