@@ -6801,6 +6801,7 @@ dependencies = [
  "sdkwork-database-id",
  "sdkwork-iam-context-service",
  "sdkwork-iam-module-registry",
+ "sdkwork-utils-rust",
  "serde_json",
  "sha2 0.10.9",
  "sqlx",
@@ -8918,6 +8919,7 @@ dependencies = [
  "sdkwork-intelligence-mcp-service",
  "sdkwork-mcp-contract",
  "sdkwork-routes-mcp-shared",
+ "sdkwork-utils-rust",
  "sdkwork-web-axum",
  "sdkwork-web-bootstrap",
  "sdkwork-web-core",
@@ -8957,6 +8959,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sqlx",
+ "tracing",
 ]
 
 [[package]]
@@ -9029,6 +9032,7 @@ dependencies = [
  "sdkwork-intelligence-memory-service",
  "sdkwork-memory-contract",
  "sdkwork-routes-memory-support",
+ "sdkwork-utils-rust",
  "sdkwork-web-axum",
  "sdkwork-web-core",
  "serde",
