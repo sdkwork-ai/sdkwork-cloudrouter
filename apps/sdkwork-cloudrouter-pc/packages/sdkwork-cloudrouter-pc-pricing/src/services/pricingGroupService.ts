@@ -59,8 +59,8 @@ export async function fetchPricingGroups(signal?: AbortSignal): Promise<PricingG
  * groups_for_model`）：模态、模型黑名单、声明支持范围与可调用账号可达性
  * 全部通过才算数，与模型重新按模型 ID 查询的语义一致。
  *
- * 该接口要求登录会话（组织成员面），匿名访客会失败——调用方据此回退到声明
- * 口径的本地过滤，不影响官方价格展示。返回 `拼写键 → 分组 code 列表`，
+ * 该接口要求登录会话（组织成员面），匿名访客会失败——失败即成员关系为空，
+ * 价格页模型行不显示分组卡片（不按声明兜底）。返回 `拼写键 → 分组 code 列表`，
  * 拼写键由 {@link pricingModelMembershipKeys} 展开（catalog key / 裸模型 id /
  * `vendor/model`），与价格行端的查找共用同一套规则。
  */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPricingGroupsByModel } from '../types/pricingGroup';
+import { buildPricingGroupsByModelFromMembership } from '../types/pricingGroup';
 import { normalizePricingGroups, normalizePricingModelGroupMembership } from './pricingGroupService';
 
 describe('normalizePricingGroups', () => {
@@ -90,12 +90,12 @@ describe('normalizePricingGroups', () => {
     expect(group?.supportedModels).toEqual({});
   });
 
-  it('keeps per-model group cards filtered to each group declared models (regression)', () => {
+  it('keeps per-model group cards to the membership queried by model id (regression)', () => {
     // End-to-end anchor for the reported defect "every model lists every
-    // group": the AppRoutingAccountGroup wire shape (supportedVendors +
-    // supportedModels entries) must survive normalization and drive the
-    // per-model filtering, so a group declaring only gpt-5 never appears on
-    // the o3 row, and a model no group declares gets an empty list.
+    // group": per-model cards come only from the membership queried by model
+    // id (model-group catalog), never from group declarations. gpt5-pool is
+    // in gpt-5's membership only, so o3 gets no groups even though both
+    // pools declare openai support; an empty membership yields no groups.
     const groups = normalizePricingGroups([
       {
         groupCode: 'gpt5-pool',
@@ -117,14 +117,40 @@ describe('normalizePricingGroups', () => {
         supportedModels: [{ vendorCode: 'anthropic', models: [] }],
       },
     ]);
-    const byModel = buildPricingGroupsByModel(groups, [
-      { key: 'openai:gpt-5', vendorCode: 'openai', models: ['openai/gpt-5'], categories: ['llm'] },
-      { key: 'openai:o3', vendorCode: 'openai', models: ['openai/o3'], categories: ['llm'] },
-      { key: 'anthropic:claude-sonnet-4', vendorCode: 'anthropic', models: ['anthropic/claude-sonnet-4'], categories: ['llm'] },
-    ]);
+    const membership = normalizePricingModelGroupMembership({
+      modalities: [
+        {
+          modality: 'text',
+          vendors: [
+            {
+              vendorCode: 'openai',
+              models: [
+                { model: 'gpt-5', catalogKey: 'openai/gpt-5', vendorCode: 'openai', groups: [{ groupCode: 'gpt5-pool' }] },
+              ],
+            },
+            {
+              vendorCode: 'anthropic',
+              models: [
+                { model: 'claude-sonnet-4', catalogKey: 'anthropic/claude-sonnet-4', vendorCode: 'anthropic', groups: [{ groupCode: 'claude-pool' }] },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    const byModel = buildPricingGroupsByModelFromMembership(groups, [
+      { key: 'openai:gpt-5', vendorCode: 'openai', models: ['openai/gpt-5'] },
+      { key: 'openai:o3', vendorCode: 'openai', models: ['openai/o3'] },
+      { key: 'anthropic:claude-sonnet-4', vendorCode: 'anthropic', models: ['anthropic/claude-sonnet-4'] },
+    ], membership);
     expect(byModel.get('openai:gpt-5')?.map((item) => item.code)).toEqual(['gpt5-pool']);
     expect(byModel.get('openai:o3')).toEqual([]);
     expect(byModel.get('anthropic:claude-sonnet-4')?.map((item) => item.code)).toEqual(['claude-pool']);
+
+    const unqueried = buildPricingGroupsByModelFromMembership(groups, [
+      { key: 'openai:gpt-5', vendorCode: 'openai', models: ['openai/gpt-5'] },
+    ], new Map());
+    expect(unqueried.get('openai:gpt-5')).toEqual([]);
   });
 
   it('normalizes the model group catalog into a per-model membership map', () => {

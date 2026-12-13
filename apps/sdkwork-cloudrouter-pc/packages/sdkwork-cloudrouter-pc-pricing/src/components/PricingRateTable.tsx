@@ -23,9 +23,9 @@ interface PricingRateTableProps {
   selectedKeys: ReadonlySet<string>;
   onToggleSelection: (rate: OfficialPricingRate) => void;
   /**
-   * 每个模型行实际被支持的账号分组（已按各分组声明的支持范围过滤并按倍率
+   * 每个模型行实际被支持的账号分组（按模型 ID 查询的成员关系命中并按倍率
    * 排序；无分组支持的模型不在 map 中或为空数组，只渲染官方价格卡片）。
-   * 由页面用供应范围索引一次算齐，表格只做 O(1) 查表，不再逐行重扫全部分组。
+   * 由页面一次算齐，表格只做 O(1) 查表，不再逐行重扫全部分组。
    */
   groupsByModel: ReadonlyMap<string, readonly PricingGroupOption[]>;
 }

@@ -21,12 +21,9 @@ import type {
   PricingCategoryCode,
 } from '../types/pricing';
 import {
-  buildPricingGroupRateMatcher,
   buildPricingGroupTagFacets,
-  buildPricingGroupsByModel,
   buildPricingGroupsByModelFromMembership,
   hasPricingGroupSelection,
-  pricingRateCategories,
   resolveSelectedPricingGroups,
   type PricingGroupOption,
   type PricingGroupSelection,
@@ -37,6 +34,8 @@ import { pricingRateIsActiveAt, pricingRateVariantKey, pricingRateVariantLabel }
 const DEFAULT_PAGE_SIZE = 40;
 const SEARCH_DEBOUNCE_MILLIS = 300;
 const MISMATCH_HINT_MILLIS = 4000;
+/** 成员关系尚未查到（加载中/匿名不可见/读取失败）时的空表：查不到即无分组，不兜底。 */
+const EMPTY_MEMBERSHIP: ReadonlyMap<string, readonly string[]> = new Map();
 
 export function PricingPage() {
   const { t } = useTranslation();
@@ -57,8 +56,9 @@ export function PricingPage() {
   const [mismatchHint, setMismatchHint] = useState<string | null>(null);
   const [pricingGroups, setPricingGroups] = useState<PricingGroupOption[]>([]);
   const [groupCatalogState, setGroupCatalogState] = useState<'loading' | 'ready' | 'failed'>('loading');
-  // 按模型 ID 查询的账号分组成员关系（后端权威口径）。null 表示目录不可用
-  // （匿名访客或读取失败），此时回退到按分组声明的本地过滤。
+  // 按模型 ID 查询的账号分组成员关系（后端权威口径），是每行分组列的唯一
+  // 来源。null 表示尚未查到（加载中/匿名不可见/读取失败）——按空表处理，
+  // 查不到的模型只显示官方卡片，不按分组声明兜底。
   const [modelGroupMembership, setModelGroupMembership] = useState<Map<string, string[]> | null>(null);
   const [groupSelection, setGroupSelection] = useState<PricingGroupSelection>({
     types: [],
@@ -97,7 +97,7 @@ export function PricingPage() {
   }, []);
 
   // 模型分组成员关系只加载一次：登录会话下按模型 ID 权威查询每个模型实际被
-  // 哪些账号分组支持；匿名/失败时静默回退声明口径，不影响官方价格。
+  // 哪些账号分组支持。匿名/失败时成员关系为空，模型行不显示任何分组卡片。
   useEffect(() => {
     const controller = new AbortController();
     fetchPricingModelGroupMembership(controller.signal)
@@ -112,10 +112,6 @@ export function PricingPage() {
 
   const groupTagFacets = useMemo(() => buildPricingGroupTagFacets(pricingGroups), [pricingGroups]);
   const groupFilterActive = hasPricingGroupSelection(groupSelection);
-  const groupMatcher = useMemo(
-    () => buildPricingGroupRateMatcher(pricingGroups, groupSelection),
-    [groupSelection, pricingGroups],
-  );
   // 表格列：未筛选时展示全部公开分组，筛选后只保留命中的分组列。
   const activeGroups = useMemo(
     () => (groupFilterActive ? resolveSelectedPricingGroups(pricingGroups, groupSelection) : pricingGroups),
@@ -202,76 +198,53 @@ export function PricingPage() {
     ? vendorFacetCache.vendors
     : (catalog?.vendors ?? []);
   const totalItems = catalog?.pageInfo.totalItems ?? '0';
-  // 模型行身份（vendor + 模型拼写 + 价格分类）：权威成员关系与回退口径共用。
+  // 模型行身份（vendor + 模型拼写）：供按模型 ID 查成员关系使用。
   const modelIdentities = useMemo(
     () =>
       groupRatesByModel(catalog?.items ?? []).map((model) => {
         const models = new Set<string>();
-        const categories = new Set<string>();
         for (const rate of model.rates) {
           models.add(rate.catalogKey?.trim() || rate.resourceCode);
-          for (const category of pricingRateCategories(rate)) {
-            categories.add(category);
-          }
         }
         return {
           key: model.key,
           vendorCode: model.rates[0]?.vendorCode ?? '',
           models: [...models],
-          categories: [...categories],
         };
       }),
     [catalog?.items],
   );
-  // 权威口径：按模型 ID 查询每个模型实际被哪些账号分组支持（目录可用时）。
-  // 分组筛选生效时展示列与可见行都与所选分组取交集；无任何分组支持的模型
-  // 得到空数组，只渲染官方卡片。目录不可用（匿名/失败）时为 null 走回退口径。
-  const authoritativeGroupsByModel = useMemo(() => {
-    if (modelGroupMembership === null) return null;
-    return buildPricingGroupsByModelFromMembership(pricingGroups, modelIdentities, modelGroupMembership);
-  }, [modelGroupMembership, modelIdentities, pricingGroups]);
+  // 按模型 ID 查询的成员关系是分组列的唯一来源：成员关系查不到（加载中/
+  // 匿名/失败）时为空表，模型行只显示官方卡片，不存在任何声明口径兜底。
+  const membershipGroupsByModel = useMemo(
+    () =>
+      buildPricingGroupsByModelFromMembership(
+        pricingGroups,
+        modelIdentities,
+        modelGroupMembership ?? EMPTY_MEMBERSHIP,
+      ),
+    [modelGroupMembership, modelIdentities, pricingGroups],
+  );
   const visibleItems = useMemo(() => {
     const items = catalog?.items ?? [];
-    if (authoritativeGroupsByModel !== null) {
-      if (!groupFilterActive) return items;
-      const activeCodes = new Set(activeGroups.map((group) => group.code));
-      return items.filter((rate) =>
-        (authoritativeGroupsByModel.get(compareKeyOf(rate)) ?? []).some((group) => activeCodes.has(group.code)),
-      );
-    }
-    return items.filter((rate) => groupMatcher(rate));
-  }, [activeGroups, authoritativeGroupsByModel, catalog?.items, groupFilterActive, groupMatcher]);
-  // 每个模型行实际支持的分组：权威成员关系优先（按模型 ID 查得），不可用时
-  // 用供应范围索引按分组声明一次算齐。表格只查表，不逐行重扫全部分组。
+    if (!groupFilterActive) return items;
+    const activeCodes = new Set(activeGroups.map((group) => group.code));
+    return items.filter((rate) =>
+      (membershipGroupsByModel.get(compareKeyOf(rate)) ?? []).some((group) => activeCodes.has(group.code)),
+    );
+  }, [activeGroups, catalog?.items, groupFilterActive, membershipGroupsByModel]);
+  // 每个模型行实际支持的分组：仅来自按模型 ID 查得的成员关系；分组筛选
+  // 生效时再与所选分组取交集。表格只查表，不逐行重扫全部分组。
   const groupsByModel = useMemo(() => {
-    if (authoritativeGroupsByModel !== null) {
-      if (!groupFilterActive) return authoritativeGroupsByModel;
-      const activeCodes = new Set(activeGroups.map((group) => group.code));
-      return new Map(
-        [...authoritativeGroupsByModel].map(([key, groups]) => [
-          key,
-          groups.filter((group) => activeCodes.has(group.code)),
-        ]),
-      );
-    }
-    const identities = groupRatesByModel(visibleItems).map((model) => {
-      const models = new Set<string>();
-      const categories = new Set<string>();
-      for (const rate of model.rates) {
-        models.add(rate.catalogKey?.trim() || rate.resourceCode);
-        for (const category of pricingRateCategories(rate)) {
-          categories.add(category);
-        }
-      }
-      return {
-        key: model.key,
-        vendorCode: model.rates[0]?.vendorCode ?? '',
-        models: [...models],
-        categories: [...categories],
-      };
-    });
-    return buildPricingGroupsByModel(activeGroups, identities);
-  }, [activeGroups, authoritativeGroupsByModel, groupFilterActive, visibleItems]);
+    if (!groupFilterActive) return membershipGroupsByModel;
+    const activeCodes = new Set(activeGroups.map((group) => group.code));
+    return new Map(
+      [...membershipGroupsByModel].map(([key, groups]) => [
+        key,
+        groups.filter((group) => activeCodes.has(group.code)),
+      ]),
+    );
+  }, [activeGroups, groupFilterActive, membershipGroupsByModel]);
   const changeCategory = (nextCategory: PricingCategoryCode) => {
     setCategory(nextCategory);
     setPage(1);
