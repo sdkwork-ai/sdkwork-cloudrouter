@@ -21,9 +21,9 @@ serverName = ["platform-dev.birdcoder.com"]
 include = ["snippets/adaptive-web.named-locations.conf"]
 
 [http.server.tls]
-certFile = "/etc/sdkwork/certs/letsencrypt/platform-dev.birdcoder.com/fullchain.pem"
-certKeyFile = "/etc/sdkwork/certs/letsencrypt/platform-dev.birdcoder.com/privkey.pem"
-chainFile = "/etc/sdkwork/certs/letsencrypt/platform-dev.birdcoder.com/chain.pem"
+certFile = "/etc/sdkwork/certs/platform-dev.birdcoder.com/fullchain.pem"
+certKeyFile = "/etc/sdkwork/certs/platform-dev.birdcoder.com/privkey.pem"
+chainFile = "/etc/sdkwork/certs/platform-dev.birdcoder.com/chain.pem"
 protocols = ["TLSv1.2", "TLSv1.3"]
 
 [[http.server.location]]

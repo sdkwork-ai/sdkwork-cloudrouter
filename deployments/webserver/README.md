@@ -85,3 +85,18 @@ sudo systemctl enable --now \
 Without the mirror, a missed hashed chunk still answers 404 instead of a misleading
 `text/html` 200, and the loader reports a missing module rather than a MIME type
 mismatch.
+
+## Certificates
+
+<!-- SDKWORK-CERTIFICATE-DEPLOYMENT: v1 -->
+Authority: [`../../../sdkwork-specs/CERTIFICATE_SPEC.md`](../../../sdkwork-specs/CERTIFICATE_SPEC.md).
+
+Coverage keys in this module: `sdkwork.com`, `birdcoder.com`, `dtupay.com`, `noaper.com`, `sdkwork.cn`, `birdcoder.cn`, `dtupay.cn`, `noaper.cn`, `skubc.com`, `skubc.cn`, `zowalk.com`, `zowalk.cn`, `offer86.com`, `offer86.cn`, `86offer.com`, `86offer.cn`. A shared wildcard is referenced here;
+this module does not request or store its own copy of the same certificate.
+
+- Inventory: `/etc/sdkwork/certs/<coverage-key>/`; a wildcard `*.sdkwork.com` is stored under `sdkwork.com/`.
+- Generate on the host (a wildcard requires `dns-01`):
+  `../../../sdkwork-specs/bin/cert-generate.sh --domain '*.sdkwork.com' --ca acme --email ops@example.com --dns-provider cloudflare`
+- Verify: `../../../sdkwork-specs/bin/cert-verify.sh --certs-root /etc/sdkwork/certs --require-wildcard`.
+- Reload: `sdkwork-webserver tls reload --coverage-key sdkwork.com`.
+- Containers mount `/etc/sdkwork/certs:ro`; they never run ACME.

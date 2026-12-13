@@ -11,7 +11,12 @@
     "capability": "router",
     "surface": "gateway",
     "status": "standardizing",
-    "languages": ["rust", "typescript", "javascript", "python"],
+    "languages": [
+      "rust",
+      "typescript",
+      "javascript",
+      "python"
+    ],
     "generated": false,
     "private": true,
     "manifests": [
@@ -106,6 +111,11 @@
       "file": "TEST_SPEC.md",
       "path": "../sdkwork-specs/TEST_SPEC.md",
       "purpose": "Contract, security, composition, runtime, and release evidence."
+    },
+    {
+      "file": "CERTIFICATE_SPEC.md",
+      "path": "../sdkwork-specs/CERTIFICATE_SPEC.md",
+      "purpose": "Certificate inventory, wildcard coverage key, issuance, renewal, and TLS serving rules."
     }
   ],
   "contracts": {
