@@ -1112,6 +1112,7 @@ fn apply_gateway_dispatch_defaults<C>(
             if !sdkwork_cloudrouter_router_service::application::model_reachable_via_routes(
                 catalog,
                 model,
+                account_group_id,
                 &callable_refs,
             ) {
                 return true;

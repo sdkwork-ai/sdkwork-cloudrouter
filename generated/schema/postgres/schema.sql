@@ -1,6 +1,6 @@
 -- Generated from docs/schema-registry/sdkwork-cloudrouter.tables.yaml.
 -- Registry version: 0.5.0.
--- Registry SHA-256: 2b9caa814bec5675c0c3c15502ac69781c69b3127e5f93bb1ad5226a9f391a5e.
+-- Registry SHA-256: 547fbb2f01796b631d4c29f2e3518455a073f7fb0022998730091e264b859280.
 -- Dialect: postgres.
 -- Materialize: python -B -m tools.schema_compiler --dialect postgres --materialize.
 -- Do not edit by hand; update Schema Registry and regenerate.
@@ -1402,6 +1402,7 @@ CREATE TABLE IF NOT EXISTS ai_upstream_account_group (
     billing_type INTEGER,
     capacity_limit BIGINT,
     allowed_origin JSONB,
+    vendor_code VARCHAR(64),
     supported_vendors JSONB NOT NULL DEFAULT '[]'::jsonb,
     supported_models JSONB NOT NULL DEFAULT '[]'::jsonb,
     modalities JSONB NOT NULL DEFAULT '[]'::jsonb,
@@ -1427,6 +1428,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_upstream_account_group_scope_id ON ai_up
 CREATE INDEX IF NOT EXISTS idx_ai_upstream_account_group_tenant_status_updated ON ai_upstream_account_group (tenant_id, organization_id, status, updated_at, id);
 CREATE INDEX IF NOT EXISTS idx_ai_upstream_account_group_pricing ON ai_upstream_account_group (tenant_id, organization_id, pricing_plan_id, status, updated_at, id);
 CREATE INDEX IF NOT EXISTS idx_ai_upstream_account_group_supported_vendors ON ai_upstream_account_group (supported_vendors);
+CREATE INDEX IF NOT EXISTS idx_ai_upstream_account_group_vendor ON ai_upstream_account_group (tenant_id, organization_id, vendor_code, status, id);
 
 CREATE TABLE IF NOT EXISTS ai_upstream_account_group_member (
     id BIGINT NOT NULL PRIMARY KEY,

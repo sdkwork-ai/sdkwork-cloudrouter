@@ -123,19 +123,56 @@ impl ModelGroupRoutingIndex {
     where
         C: PricingCatalog + ?Sized,
     {
-        let default_group_ids = user_id
-            .map(|user_id| {
-                self.effective_default_group_ids(
-                    catalog,
-                    model,
-                    tenant_id,
-                    organization_id,
-                    user_id,
-                )
-            })
-            .unwrap_or_default();
-        self.groups
+        self.groups_for_model_with_effective_default(
+            catalog,
+            model,
+            tenant_id,
+            organization_id,
+            user_id,
+            modality,
+        )
+        .0
+    }
+
+    /// Like [`Self::groups_for_model`], but also returns the effective explicit
+    /// default `(ids, source)` from the same support pass. The support check
+    /// (modality + access policy + declared scope + account reachability) is
+    /// the expensive part and must run once per group per model: the console
+    /// catalog previously recomputed it a second time via
+    /// [`Self::effective_default`] just to recover the default's source.
+    pub fn groups_for_model_with_effective_default<C>(
+        &self,
+        catalog: &C,
+        model: &AiModel,
+        tenant_id: i64,
+        organization_id: i64,
+        user_id: Option<i64>,
+        modality: Option<SessionAccountGroupModality>,
+    ) -> (Vec<ModelGroupOption>, Option<(Vec<i64>, String)>)
+    where
+        C: PricingCatalog + ?Sized,
+    {
+        let supported: Vec<&SessionAccountGroup> = self
+            .groups
             .iter()
+            .filter(|group| self.group_supports_model(catalog, group, model))
+            .collect();
+        let supported_ids: Vec<i64> = supported.iter().map(|group| group.group.id).collect();
+        let effective = user_id.and_then(|user_id| {
+            self.effective_default_with_supported_ids(
+                model,
+                tenant_id,
+                organization_id,
+                user_id,
+                &supported_ids,
+            )
+        });
+        let default_group_ids: &[i64] = effective
+            .as_ref()
+            .map(|(ids, _)| ids.as_slice())
+            .unwrap_or(&[]);
+        let groups = supported
+            .into_iter()
             .filter(|group| {
                 crate::domain::upstream_account_group_in_subject_scope(
                     &group.group,
@@ -148,7 +185,6 @@ impl ModelGroupRoutingIndex {
                     account_group_can_serve_modality(&group.modality_scope, modality)
                 })
             })
-            .filter(|group| self.group_supports_model(catalog, group, model))
             .map(|group| ModelGroupOption {
                 group_id: group.group.id,
                 group_code: group.group.code.clone(),
@@ -161,7 +197,8 @@ impl ModelGroupRoutingIndex {
                 // already uses for the same number.
                 sale_multiplier: Some(group.group.sale_multiplier.to_fixed_string(2)),
             })
-            .collect()
+            .collect();
+        (groups, effective)
     }
 
     /// True when the group has a callable account that can reach the model,
@@ -204,7 +241,7 @@ impl ModelGroupRoutingIndex {
             .iter()
             .filter_map(|index| self.routes.get(*index))
             .collect::<Vec<_>>();
-        model_reachable_via_routes(catalog, model, &callable)
+        model_reachable_via_routes(catalog, model, group.group.id, &callable)
     }
 
     /// Effective **explicit** user default group ids for one model, in failover
@@ -244,21 +281,41 @@ impl ModelGroupRoutingIndex {
     where
         C: PricingCatalog + ?Sized,
     {
-        let modality = model_primary_modality(model);
-        let keys = [model.model.clone(), model.catalog_key.clone()];
-        let vendors = [model.vendor_code.clone()];
         let supported = self
             .groups
             .iter()
             .filter(|group| self.group_supports_model(catalog, group, model))
             .map(|group| group.group.id)
             .collect::<Vec<_>>();
+        self.effective_default_with_supported_ids(
+            model,
+            tenant_id,
+            organization_id,
+            user_id,
+            &supported,
+        )
+    }
+
+    /// [`Self::effective_default`] over a caller-supplied support set, so a
+    /// caller that already ran the support pass (the group listing) does not
+    /// pay for it twice. Rule filtering and scope precedence are unchanged.
+    fn effective_default_with_supported_ids(
+        &self,
+        model: &AiModel,
+        tenant_id: i64,
+        organization_id: i64,
+        user_id: i64,
+        supported_ids: &[i64],
+    ) -> Option<(Vec<i64>, String)> {
+        let modality = model_primary_modality(model);
+        let keys = [model.model.clone(), model.catalog_key.clone()];
+        let vendors = [model.vendor_code.clone()];
         let mut rules = self
             .user_routes
             .iter()
             .filter(|rule| rule.belongs_to(tenant_id, organization_id, user_id))
             .filter(|rule| crate::domain::rule_matches_request(rule, modality, &keys, &vendors))
-            .filter(|rule| supported.contains(&rule.account_group_id))
+            .filter(|rule| supported_ids.contains(&rule.account_group_id))
             .collect::<Vec<_>>();
         rules.sort_by_key(|rule| (rule.priority, rule.account_group_id));
         for scope in [
@@ -359,7 +416,8 @@ pub fn route_is_callable(route: &UpstreamAccountRoute) -> bool {
         && route.is_account_healthy()
 }
 
-/// True when at least one of `routes` can serve `model`.
+/// True when at least one of `routes` can serve `model` **for the group**
+/// `account_group_id`.
 ///
 /// Two authorities are consulted, because the runtime snapshot and the
 /// in-memory test catalog carry membership differently:
@@ -369,9 +427,16 @@ pub fn route_is_callable(route: &UpstreamAccountRoute) -> bool {
 /// * the route's resource entitlements (`ai_resource_binding` →
 ///   `UpstreamResourceEntitlement`), which is how the SQL snapshot represents
 ///   "this account is entitled to serve this catalog model".
+///
+/// Entitlements are issued per (group, account) binding, so only the binding
+/// to `account_group_id` counts: the same account bound to another group with
+/// a matching entitlement must not make the model reachable for this group
+/// (that leak listed groups as serving models routing would never dispatch
+/// to them, and crossed groups in every listing built on this predicate).
 pub fn model_reachable_via_routes<C>(
     catalog: &C,
     model: &AiModel,
+    account_group_id: i64,
     routes: &[&UpstreamAccountRoute],
 ) -> bool
 where
@@ -382,7 +447,11 @@ where
     }
     let model_keys = [model.model.as_str(), model.catalog_key.as_str()];
     let serviceable = routes.iter().any(|route| {
-        route.account_group_bindings.iter().any(|binding| {
+        route
+            .account_group_bindings
+            .iter()
+            .filter(|binding| binding.account_group_id == account_group_id)
+            .any(|binding| {
             binding
                 .resource_entitlements
                 .as_ref()
@@ -586,7 +655,7 @@ where
         {
             return true;
         }
-        let groups = index.groups_for_model(
+        let (groups, effective) = index.groups_for_model_with_effective_default(
             catalog,
             model,
             tenant_id,
@@ -597,8 +666,6 @@ where
         if groups.is_empty() {
             return true;
         }
-        let effective =
-            index.effective_default(catalog, model, tenant_id, organization_id, user_id);
         let default_group_codes = effective
             .as_ref()
             .map(|(ids, _)| {
@@ -879,7 +946,7 @@ where
         .filter(|group| {
             let empty: Vec<&crate::domain::UpstreamAccountRoute> = Vec::new();
             let callable = callable_by_group.get(&group.group.id).unwrap_or(&empty);
-            model_reachable_via_routes(catalog, model, callable)
+            model_reachable_via_routes(catalog, model, group.group.id, callable)
         })
         .map(|group| group.group.id)
         .collect()
@@ -1072,6 +1139,46 @@ mod tests {
                 .iter()
                 .map(|group| group.group_id)
                 .collect::<Vec<_>>()
+        );
+    }
+
+    #[test]
+    fn entitlements_do_not_leak_across_groups_sharing_one_account() {
+        // 回归：同一账号同时绑定两个分组时，权益按 (分组, 账号) 绑定下发。
+        // 模型可达性必须只看当前分组的那份绑定；此前遍历路由的全部绑定，
+        // 分组 20 会借分组 10 绑定上的 gpt-4o 权益被列为支持 gpt-4o（串组），
+        // 而选路按分组绑定筛选时根本派发不到该账号。
+        let mut catalog = InMemoryPricingCatalog::default();
+        catalog.add_vendor(ModelVendorDefinition::new(
+            "openai",
+            ModelVendor::OpenAi,
+            "OpenAI",
+        ));
+        let model = AiModel::new("gpt-4o", "GPT-4o", "openai", vec!["chat"]);
+        catalog.add_model(model.clone());
+        catalog.add_upstream_account_group(group(10, "default-group", true));
+        catalog.add_upstream_account_group(group(20, "backup-group", false));
+        catalog.set_upstream_account_group_modality_scope(10, AccountGroupModalityScope::mixed());
+        catalog.set_upstream_account_group_modality_scope(20, AccountGroupModalityScope::mixed());
+        // One shared account: group 10's binding entitles gpt-4o, group 20's
+        // binding entitles only a model outside this catalog.
+        let mut shared_route = entitlement_route(1003, 10, "openai/gpt-4o");
+        shared_route.account_group_bindings.push(
+            UpstreamAccountGroupBinding::new(20, 10, 100).with_resource_entitlements(vec![
+                UpstreamResourceEntitlement::new("anthropic/claude-sonnet-4", "model")
+                    .with_route_kind("model"),
+            ]),
+        );
+        catalog.add_upstream_account_route(shared_route);
+        let index = ModelGroupRoutingIndex::build(&catalog);
+        let groups = index.groups_for_model(&catalog, &model, TENANT_ID, 0, None, None);
+        assert_eq!(
+            vec![10],
+            groups
+                .iter()
+                .map(|group| group.group_id)
+                .collect::<Vec<_>>(),
+            "group 20's own binding entitles only a non-catalog model; it must not borrow group 10's entitlement"
         );
     }
 

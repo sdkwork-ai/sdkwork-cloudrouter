@@ -196,7 +196,7 @@ where
     let callable_refs = callable_accounts.iter().collect::<Vec<_>>();
     let mut by_vendor: BTreeMap<String, (String, Vec<GatewayVendorModel>)> = BTreeMap::new();
     catalog.visit_models(None, &mut |model| {
-        if !crate::application::model_reachable_via_routes(catalog, model, &callable_refs) {
+        if !crate::application::model_reachable_via_routes(catalog, model, account_group_id, &callable_refs) {
             return true;
         }
         if let Some(access) = model_access.as_ref() {

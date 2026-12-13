@@ -325,8 +325,7 @@ struct DefaultAdminUpstreamAccountSeed {
 #[derive(Debug, Clone)]
 struct DefaultAdminUpstreamAccountGroupSeed {
     group_code: String,
-    /// Display name asserted by seed tests; inserts use the i18n JSON.
-    #[allow(dead_code)]
+    /// Display name written to `group_name` (the i18n JSON rides alongside).
     group_name: String,
     group_name_i18n: String,
     group_type: &'static str,
@@ -2753,7 +2752,7 @@ async fn import_postgres_default_admin_upstream_topology(
                 group_code, group_name, group_name_i18n, description, group_type,
                 routing_strategy, fallback_mode, priority, environment,
                 pricing_plan_code, sale_multiplier,
-                billing_type, allowed_origin, supported_vendors, supported_models, modalities, tags,
+                billing_type, allowed_origin, vendor_code, supported_vendors, supported_models, modalities, tags,
                 is_default
             ) VALUES (
                 $1, $2, $3, $4, $5, 1, $6::jsonb,
@@ -2762,7 +2761,7 @@ async fn import_postgres_default_admin_upstream_topology(
                 -- price-first is the documented default.
                 'least_cost', 'sequential', $12, 1,
                 'standard', 1.000000000000,
-                1, '[]'::jsonb, $13::jsonb, '[]'::jsonb, $14::jsonb, $15::jsonb,
+                1, '[]'::jsonb, $17, $13::jsonb, '[]'::jsonb, $14::jsonb, $15::jsonb,
                 $16
             )
             ON CONFLICT (tenant_id, organization_id, group_code) DO UPDATE SET
@@ -2781,6 +2780,7 @@ async fn import_postgres_default_admin_upstream_topology(
                 sale_multiplier = EXCLUDED.sale_multiplier,
                 billing_type = EXCLUDED.billing_type,
                 allowed_origin = EXCLUDED.allowed_origin,
+                vendor_code = EXCLUDED.vendor_code,
                 supported_vendors = EXCLUDED.supported_vendors,
                 modalities = EXCLUDED.modalities,
                 tags = EXCLUDED.tags,
@@ -2805,7 +2805,7 @@ async fn import_postgres_default_admin_upstream_topology(
         .bind(DEFAULT_ADMIN_DATA_SCOPE)
         .bind(&metadata)
         .bind(group.group_code.as_str())
-        .bind(&supported_vendors_json)
+        .bind(group.group_name.as_str())
         .bind(group.group_name_i18n.as_str())
         .bind(format!(
             "Default routing group authorized for {}",
@@ -2817,6 +2817,7 @@ async fn import_postgres_default_admin_upstream_topology(
         .bind(modalities_json)
         .bind(tags_json)
         .bind(group.is_default)
+        .bind(group.vendor_code.as_deref())
         .execute(&mut **tx)
         .await?;
 
