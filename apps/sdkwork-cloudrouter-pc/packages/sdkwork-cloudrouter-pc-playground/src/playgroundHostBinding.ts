@@ -44,6 +44,15 @@ export interface PlaygroundWorkbenchLocation {
 export interface PlaygroundWorkbenchPort {
   resolveLocation: () => PlaygroundWorkbenchLocation | undefined;
   navigateToTab: (tab: string) => void;
+  /**
+   * Pushes the portal path of the membership (`Go Pro`) surface.
+   *
+   * The Token Plan is not a Playground surface: the portal owns it as its own
+   * route, so the rail hands the destination to the host instead of rendering a
+   * second, in-workbench copy. Absent means the workbench keeps its in-memory
+   * fallback.
+   */
+  navigateToMembership?: () => void;
 }
 
 /** Where the binder installs the port and how it announces a committed location. */
@@ -63,6 +72,14 @@ export interface BindPlaygroundWorkbenchNavigationOptions {
    * surface, its creation mode, or an open overlay.
    */
   announceHostLocationChange?: boolean;
+  /**
+   * Portal path of the Token Plan page.
+   *
+   * When set, the rail's membership entry navigates to that page, which keeps
+   * `Go Pro` on one canonical surface (the portal route) instead of opening a
+   * workbench-local copy. Leave it unset for a host with no Token Plan route.
+   */
+  membershipPath?: string;
 }
 
 /**
@@ -78,6 +95,7 @@ export function bindPlaygroundWorkbenchNavigation(
   options: BindPlaygroundWorkbenchNavigationOptions = {},
 ): () => void {
   const port = createPlaygroundNavigationPort(binding);
+  const membershipPath = options.membershipPath;
 
   sink.configure({
     resolveLocation: () => port.resolveLocation(),
@@ -90,6 +108,11 @@ export function bindPlaygroundWorkbenchNavigation(
       }
       port.navigateToTab(tab);
     },
+    ...(membershipPath ? {
+      navigateToMembership: () => {
+        binding.navigate(membershipPath);
+      },
+    } : {}),
   });
 
   if (options.announceHostLocationChange !== false) {

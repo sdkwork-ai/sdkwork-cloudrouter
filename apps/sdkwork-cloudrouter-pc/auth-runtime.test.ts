@@ -119,6 +119,19 @@ function readPortalSourceFiles(relativeDirectory: string): Array<{ relativePath:
   return files;
 }
 
+/**
+ * The auth settings page is split across the shell and the `auth-settings/`
+ * feature directory; structural assertions inspect the whole feature instead
+ * of one file.
+ */
+function readAuthSettingsPageSource(): string {
+  return [
+    readPortalFile("./packages/sdkwork-cloudrouter-pc-admin-site/src/CloudRouterAuthSettingsPage.tsx"),
+    ...readPortalSourceFiles("./packages/sdkwork-cloudrouter-pc-admin-site/src/auth-settings/")
+      .map((file) => file.source),
+  ].join("\n");
+}
+
 function readI18nResourceFiles(): Array<{ relativePath: string; source: string }> {
   const resourcesRoot = new URL("./packages/sdkwork-cloudrouter-pc-i18n/src/resources/", import.meta.url);
   if (!existsSync(resourcesRoot)) {
@@ -1305,7 +1318,7 @@ test("portal exposes backend-backed admin auth settings configuration", () => {
   const adminHostSource = readPortalFile("./src/admin/cloudRouterAdminHostMount.tsx");
   const adminRegistrySource = readAdminRegistrySource();
   const iamContributionSource = readPortalFile("./packages/sdkwork-cloudrouter-pc-admin-iam/src/iamAdminContribution.ts");
-  const settingsPageSource = readPortalFile("./packages/sdkwork-cloudrouter-pc-admin-site/src/CloudRouterAuthSettingsPage.tsx");
+  const settingsPageSource = readAuthSettingsPageSource();
   const settingsServiceSource = readPortalFile("./packages/sdkwork-cloudrouter-pc-admin-site/src/AuthSettingsService.ts");
   const routeClassificationSource = readPortalFile("../../docs/schema-registry/frontend-route-classification.yaml");
 
@@ -1343,7 +1356,7 @@ test("portal exposes backend-backed admin auth settings configuration", () => {
 });
 
 test("admin auth settings page localizes visible copy and uses the available content width", () => {
-  const settingsPageSource = readPortalFile("./packages/sdkwork-cloudrouter-pc-admin-site/src/CloudRouterAuthSettingsPage.tsx");
+  const settingsPageSource = readAuthSettingsPageSource();
   const i18nSource = readI18nResourceSource();
 
   for (const key of [
@@ -1441,14 +1454,25 @@ test("admin auth settings page localizes visible copy and uses the available con
     "md:h-[calc(100vh-128px)]",
     "md:max-h-[calc(100vh-128px)]",
     "data-admin-auth-settings-body",
-    "data-admin-auth-settings-main",
-    "data-admin-auth-settings-right",
-    "xl:grid-cols-[minmax(0,1fr)_minmax(380px,0.78fr)]",
-    "xl:overflow-hidden",
-    "xl:overflow-y-auto",
+    "data-admin-auth-settings-tabs",
+    "data-admin-auth-settings-panel",
+    "data-admin-auth-settings-invite",
     "custom-scrollbar",
   ]) {
     assert.ok(settingsPageSource.includes(expected), `missing adaptive admin auth settings marker: ${expected}`);
+  }
+
+  // Top tabs are the navigation model: the strip must expose the tablist/tab
+  // contract and the active panel must be addressable for assistive technology.
+  for (const expected of [
+    'role="tablist"',
+    'role="tab"',
+    'role="tabpanel"',
+    "aria-selected",
+    "aria-controls",
+    "aria-labelledby",
+  ]) {
+    assert.ok(settingsPageSource.includes(expected), `missing auth settings tab contract marker: ${expected}`);
   }
 });
 
@@ -1548,6 +1572,92 @@ test("admin auth settings clears a WeChat association and falls back to the URL 
   assert.equal(request.qrLoginEnabled, false);
   assert.equal(request.wechat?.officialAccount, null);
   assert.equal(request.wechat?.miniProgram, null);
+});
+
+test("admin auth settings saves only the edited tabs through the PATCH contract", async () => {
+  const {
+    findAuthSettingsSectionIssue,
+    toAuthSettingsForm,
+    toAuthSettingsRequest,
+    toAuthSettingsSectionRequest,
+  } = await loadAuthSettingsPageModule();
+  const form = toAuthSettingsForm(authRuntimeSettingsFixture());
+
+  // A tab-scoped save carries that tab's fields only; untouched sections stay
+  // with the stored snapshot the backend merges into.
+  assert.deepEqual(toAuthSettingsSectionRequest(form, ["oauthLogin"]), {
+    oauthLoginEnabled: true,
+    oauthProviders: ["github"],
+    oauthRegion: "overseas",
+  });
+  assert.deepEqual(toAuthSettingsSectionRequest(form, ["invite"]), {
+    inviteCodePolicy: { registerRequired: false, loginRequired: false },
+  });
+  const loginPatch = toAuthSettingsSectionRequest(form, ["login"]);
+  assert.deepEqual(loginPatch.loginMethods, ["password", "emailCode"]);
+  assert.equal("wechat" in loginPatch, false);
+  assert.equal("accountScopePolicy" in loginPatch, false);
+  assert.equal("oauthProviders" in loginPatch, false);
+
+  // The QR-only left rail is coupled to the QR surface: even if the stored
+  // snapshot had it disabled, saving the login tab persists the enablement.
+  const qrOnlyPatch = toAuthSettingsSectionRequest(
+    { ...form, qrLoginEnabled: false, leftRailMode: "qr-only" },
+    ["login"],
+  );
+  assert.equal(qrOnlyPatch.leftRailMode, "qr-only");
+  assert.equal(qrOnlyPatch.qrLoginEnabled, true);
+
+  // The full payload remains available and still validates every section.
+  const full = toAuthSettingsRequest(form);
+  assert.ok("wechat" in full);
+  assert.ok("accountScopePolicy" in full);
+  assert.ok("oauthProviders" in full);
+
+  // Pre-save guards only inspect the sections being saved, so an invalid edit
+  // parked on another tab cannot block this save.
+  assert.equal(findAuthSettingsSectionIssue(form, ["login"]), null);
+  assert.deepEqual(
+    findAuthSettingsSectionIssue({ ...form, sessionTtlDays: 0 }, ["login"]),
+    { key: "admin.authSettings.errors.sessionTtlRange", options: { max: 30 } },
+  );
+  assert.equal(findAuthSettingsSectionIssue({ ...form, sessionTtlDays: 0 }, ["invite"]), null);
+  assert.equal(
+    findAuthSettingsSectionIssue(
+      {
+        ...form,
+        accountScopePolicy: {
+          personalLoginEnabled: false,
+          enterpriseLoginEnabled: false,
+          personalRegistrationEnabled: true,
+          enterpriseRegistrationEnabled: false,
+        },
+      },
+      ["accountTypes"],
+    )?.key,
+    "admin.authSettings.errors.accountTypesLoginRequired",
+  );
+  assert.equal(
+    findAuthSettingsSectionIssue(
+      { ...form, qrLoginType: "official", wechat: { ...form.wechat, officialAccount: null } },
+      ["qrLogin"],
+    )?.key,
+    "admin.authSettings.errors.qrOfficialAccountRequired",
+  );
+  // The pre-save guard follows the same effective value as the request.
+  assert.equal(
+    findAuthSettingsSectionIssue(
+      {
+        ...form,
+        qrLoginEnabled: false,
+        leftRailMode: "qr-only",
+        qrLoginType: "official",
+        wechat: { ...form.wechat, officialAccount: null },
+      },
+      ["qrLogin"],
+    )?.key,
+    "admin.authSettings.errors.qrOfficialAccountRequired",
+  );
 });
 
 test("scan-login URL is composed by the system from the configured domain", async () => {

@@ -48,6 +48,17 @@ export type PlaygroundCreationMode = keyof typeof PLAYGROUND_CREATION_PATHS;
 /** Root path of the Playground area. */
 export const PLAYGROUND_ROOT_PATH = '/playground';
 
+/**
+ * Portal path of the Token Plan page.
+ *
+ * The Playground rail's membership (`Go Pro`) entry is the one sidebar entry
+ * that leaves the Playground: the portal owns the Token Plan page as a route of
+ * its own, so the rail pushes this path instead of flipping workbench state that
+ * a reload would lose. Both the shell route table (`AppShellLayout`) and the
+ * Playground navigation port resolve through this constant.
+ */
+export const TOKEN_PLAN_PATH = '/token-plan';
+
 /** Path of the conversation deep link (`/c/:conversationId`), kept for compatibility. */
 export const PLAYGROUND_CONVERSATION_PATH_PREFIX = '/c/';
 

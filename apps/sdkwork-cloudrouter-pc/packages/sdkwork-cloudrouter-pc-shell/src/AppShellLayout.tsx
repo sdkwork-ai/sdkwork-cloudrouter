@@ -7,6 +7,7 @@ import {
   isPlaygroundPathname,
   PLAYGROUND_CREATION_PATHS,
   PLAYGROUND_TAB_PATHS,
+  TOKEN_PLAN_PATH,
 } from './playgroundPaths';
 
 export type AppShellRouteProps = {
@@ -170,7 +171,7 @@ export function AppShellLayout({
           <Route path={`${PLAYGROUND_CREATION_PATHS.music}/*`} element={<Playground />} />
           <Route path="/playground/*" element={<Navigate replace to={PLAYGROUND_TAB_PATHS.chat_session} />} />
           <Route path="/c/:conversationId" element={<Playground />} />
-          <Route path="/token-plan" element={<TokenPlan />} />
+          <Route path={TOKEN_PLAN_PATH} element={<TokenPlan />} />
           {extraRoutes}
         </Routes>
       </div>

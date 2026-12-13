@@ -256,7 +256,11 @@ test("console business host mounts T1 domain wallet, membership, coupon, checkou
   assert.match(membershipPageSource, /data-membership-monochrome-overview/);
   assert.doesNotMatch(membershipPageSource, /createSdkworkMembership(?:Backdrop|Glass|Hero|Panel|Tone)Style/);
   assert.doesNotMatch(membershipPageSource, /Membership(?:Benefits|Levels|Plans)Section/);
-  assert.match(shellSource, /path="\/token-plan"/);
+  // The Token Plan route and the Playground rail's membership (`Go Pro`) exit
+  // both resolve through the one shell constant, so the path cannot be declared
+  // twice.
+  assert.match(shellSource, /path=\{TOKEN_PLAN_PATH\}/);
+  assert.match(shellSource, /TOKEN_PLAN_PATH/);
   assert.match(publicMenuSource, /\/token-plan/);
   assert.match(publicMenuSource, /nav\.tokenPlan/);
   // The Token Bank balance is an account fact, so it renders inside the

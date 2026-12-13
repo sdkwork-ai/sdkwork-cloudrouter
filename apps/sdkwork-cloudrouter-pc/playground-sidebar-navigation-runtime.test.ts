@@ -33,6 +33,7 @@ import { isPlaygroundTab } from './packages/sdkwork-cloudrouter-pc-playground/sr
 import {
   PLAYGROUND_CREATION_PATHS,
   PLAYGROUND_TAB_PATHS,
+  TOKEN_PLAN_PATH,
 } from './packages/sdkwork-cloudrouter-pc-shell/src/playgroundPaths.ts';
 
 const DEFAULT_TAB = 'chat_session';
@@ -161,6 +162,40 @@ test('a location that keeps the surface is not announced', () => {
   );
 
   assert.deepEqual(recorded.calls, ['configure']);
+});
+
+test('the rail membership entry leaves for the portal Token Plan route', () => {
+  const recorded = createRecordingSink();
+  const pushed: string[] = [];
+
+  const unbind = bindPlaygroundWorkbenchNavigation(
+    {
+      pathname: PLAYGROUND_TAB_PATHS.chat_session,
+      navigate: (to) => {
+        pushed.push(to);
+      },
+    },
+    recorded.sink,
+    { membershipPath: TOKEN_PLAN_PATH },
+  );
+
+  recorded.installed()?.navigateToMembership?.();
+  // The portal owns the Token Plan page, so `Go Pro` is a real route change and
+  // never an in-workbench state flip that a reload would lose.
+  assert.deepEqual(pushed, [TOKEN_PLAN_PATH]);
+  assert.equal(TOKEN_PLAN_PATH, '/token-plan');
+
+  unbind();
+});
+
+test('a host without a Token Plan route keeps the in-memory membership fallback', () => {
+  const recorded = createRecordingSink();
+  bindPlaygroundWorkbenchNavigation(
+    { pathname: PLAYGROUND_TAB_PATHS.chat_session, navigate: () => {} },
+    recorded.sink,
+  );
+
+  assert.equal(recorded.installed()?.navigateToMembership, undefined);
 });
 
 test('only the surfaces the portal publishes are addressable', () => {

@@ -11,6 +11,7 @@
 
 import type { NavigateFunction } from 'react-router-dom';
 import { configureAgentsPlaygroundNavigation } from '@sdkwork/agents-pc-playground';
+import { TOKEN_PLAN_PATH } from '@sdkwork/cloudrouter-pc-shell/playgroundPaths';
 import {
   bindPlaygroundWorkbenchNavigation,
   type BindPlaygroundWorkbenchNavigationOptions,
@@ -56,7 +57,13 @@ export function bindPlaygroundTabNavigation(
       },
       notifyHostLocationChange: notifyEmbeddedWorkbenchOfHostLocation,
     },
-    options,
+    {
+      // The portal owns the Token Plan as its own route, so the rail's
+      // membership (`Go Pro`) entry leaves the Playground instead of opening a
+      // second copy of the purchase page inside the workbench.
+      membershipPath: TOKEN_PLAN_PATH,
+      ...options,
+    },
   );
 }
 
