@@ -165,6 +165,9 @@ pub(super) struct ListQuery {
     #[serde(rename = "page_size")]
     pub page_size: Option<i64>,
     pub q: Option<String>,
+    /// Supplier-list only: suppliers whose supported-vendor declaration
+    /// contains this vendor code.
+    pub vendor_code: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -218,9 +221,16 @@ pub(super) fn list_query(
         .map(|value| normalize_visible_text(value, "q", MAX_SEARCH_LENGTH))
         .transpose()?
         .filter(|value| !value.is_empty());
+    let vendor_code = query
+        .vendor_code
+        .map(|value| normalize_visible_text(value, "vendor_code", MAX_CODE_LENGTH))
+        .transpose()?
+        .filter(|value| !value.is_empty())
+        .map(|value| value.to_ascii_lowercase());
     Ok(AdminUpstreamListQuery {
         subject,
         q,
+        vendor_code,
         page,
         page_size,
         offset,

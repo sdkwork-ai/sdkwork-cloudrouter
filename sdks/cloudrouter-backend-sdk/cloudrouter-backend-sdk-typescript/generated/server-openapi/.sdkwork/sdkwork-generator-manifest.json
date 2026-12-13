@@ -536,7 +536,7 @@
     },
     {
       "path": "src/types/create-upstream-supplier-request.ts",
-      "sha256": "9215f7fad65e241d8fb398fcc42c52bb9d15211bf252d6d6589a5cbe67f2b9d4"
+      "sha256": "6ef6e4fd14843742d0c110d4b7fe56aeab115b2c83e51cba48ece59cd3e7a48e"
     },
     {
       "path": "src/types/data-center-audit-page.ts",
@@ -892,7 +892,7 @@
     },
     {
       "path": "src/types/update-upstream-supplier-request.ts",
-      "sha256": "707d46443e69cb2d42b00d988bb1d55772d07823b6302db7d4dac50748ae5b1b"
+      "sha256": "a3965b2557daa2af19d4d85038c229ed5864e1232fc5c3e1649fdd03ba58be69"
     },
     {
       "path": "src/types/upstream-account-credential-item-response.ts",
@@ -1168,7 +1168,7 @@
     },
     {
       "path": "src/types/upstream-supplier.ts",
-      "sha256": "a468950cfc07f1bd3728a9679d6ea30d828ab994e8fc38f521ab7f201f2452c7"
+      "sha256": "f663141bb623ed526e0a96cdd374b3634ac4f776bfb4784f964886e8a83fb3d6"
     },
     {
       "path": "src/types/usage-attribution-view.ts",

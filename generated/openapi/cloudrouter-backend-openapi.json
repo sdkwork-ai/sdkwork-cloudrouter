@@ -7700,6 +7700,17 @@
             ],
             "type": "string"
           },
+          "supportedVendorCodes": {
+            "description": "Supported vendor codes field on create upstream supplier request.",
+            "items": {
+              "description": "Supported vendor codes field on create upstream supplier request.",
+              "maxLength": 64,
+              "type": "string"
+            },
+            "maxItems": 50,
+            "type": "array",
+            "nullable": true
+          },
           "websiteUrl": {
             "description": "Website url field on create upstream supplier request.",
             "maxLength": 2048,
@@ -14930,6 +14941,17 @@
             ],
             "type": "string"
           },
+          "supportedVendorCodes": {
+            "description": "Supported vendor codes field on update upstream supplier request.",
+            "items": {
+              "description": "Supported vendor codes field on update upstream supplier request.",
+              "maxLength": 64,
+              "type": "string"
+            },
+            "maxItems": 50,
+            "type": "array",
+            "nullable": true
+          },
           "websiteUrl": {
             "description": "Website url field on update upstream supplier request.",
             "maxLength": 2048,
@@ -18105,6 +18127,16 @@
             ],
             "type": "string"
           },
+          "supportedVendorCodes": {
+            "description": "Supported vendor codes field on upstream supplier.",
+            "items": {
+              "description": "Supported vendor codes field on upstream supplier.",
+              "maxLength": 64,
+              "type": "string"
+            },
+            "maxItems": 50,
+            "type": "array"
+          },
           "updatedAt": {
             "description": "Updated at field on upstream supplier.",
             "format": "date-time",
@@ -18136,6 +18168,7 @@
           "description",
           "supplierType",
           "defaultVendorCode",
+          "supportedVendorCodes",
           "defaultBaseUrl",
           "adapterCode",
           "protocolCode",
@@ -24631,6 +24664,16 @@
             "required": false,
             "schema": {
               "maxLength": 256,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Vendor code query parameter.",
+            "in": "query",
+            "name": "vendor_code",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
               "type": "string"
             }
           }

@@ -500,6 +500,7 @@ async fn seed_routing_topology(
             uuid: "e2e-supplier-openrouter".to_owned(),
             supplier_code: SUPPLIER_CODE.to_owned(),
             default_vendor_code: Some("openai".to_owned()),
+            supported_vendor_codes: vec!["openai".to_owned()],
             default_base_url: Some(provider_a_base_url.to_owned()),
             supplier_name: "OpenRouter E2E".to_owned(),
             display_name: "OpenRouter E2E".to_owned(),

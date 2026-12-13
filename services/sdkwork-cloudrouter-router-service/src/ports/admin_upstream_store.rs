@@ -17,6 +17,9 @@ pub struct AdminUpstreamSubject {
 pub struct AdminUpstreamListQuery {
     pub subject: AdminUpstreamSubject,
     pub q: Option<String>,
+    /// Supplier-only filter: keep suppliers whose supported-vendor
+    /// declaration contains this vendor code. Other lists ignore it.
+    pub vendor_code: Option<String>,
     pub page: i64,
     pub page_size: i64,
     pub offset: i64,
@@ -77,6 +80,11 @@ pub struct AdminUpstreamSupplierItem {
     pub description: Option<String>,
     pub supplier_type: String,
     pub default_vendor_code: Option<String>,
+    /// Declared vendors this supplier can serve, normalized (trimmed,
+    /// lowercased, deduplicated). An official supplier declares exactly its
+    /// `default_vendor_code`; a relay supplier declares every vendor it
+    /// relays for. Empty means "not declared" on legacy rows.
+    pub supported_vendor_codes: Vec<String>,
     pub default_base_url: Option<String>,
     pub adapter_code: String,
     pub protocol_code: String,
@@ -146,6 +154,11 @@ pub struct SaveAdminUpstreamSupplierCommand {
     pub description: Option<String>,
     pub supplier_type: String,
     pub default_vendor_code: Option<String>,
+    /// Declared vendors this supplier can serve, normalized (trimmed,
+    /// lowercased, deduplicated). An official supplier declares exactly its
+    /// `default_vendor_code`; a relay supplier declares every vendor it
+    /// relays for. Empty means "not declared" on legacy rows.
+    pub supported_vendor_codes: Vec<String>,
     pub default_base_url: Option<String>,
     pub adapter_code: String,
     pub protocol_code: String,

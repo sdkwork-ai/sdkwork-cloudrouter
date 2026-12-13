@@ -1,6 +1,6 @@
 -- Generated from docs/schema-registry/sdkwork-cloudrouter.tables.yaml.
 -- Registry version: 0.5.0.
--- Registry SHA-256: 547fbb2f01796b631d4c29f2e3518455a073f7fb0022998730091e264b859280.
+-- Registry SHA-256: 19976bd746cb16f2926eddc1a87e371549d12ed4c1b03b404dd3fbbc252e2727.
 -- Dialect: postgres.
 -- Materialize: python -B -m tools.schema_compiler --dialect postgres --materialize.
 -- Do not edit by hand; update Schema Registry and regenerate.
@@ -1190,6 +1190,7 @@ CREATE TABLE IF NOT EXISTS ai_upstream_supplier (
     docs_url VARCHAR(512),
     website_url VARCHAR(512),
     default_vendor_code VARCHAR(64),
+    supported_vendor_codes JSONB NOT NULL DEFAULT '[]'::jsonb,
     supplier_type VARCHAR(32) NOT NULL DEFAULT 'official',
     adapter_code VARCHAR(64) NOT NULL,
     protocol_code VARCHAR(64) NOT NULL,
@@ -1201,7 +1202,8 @@ CREATE TABLE IF NOT EXISTS ai_upstream_supplier (
     sort_order INTEGER NOT NULL DEFAULT 100,
     supported_resources JSONB NOT NULL DEFAULT '[]'::jsonb,
     CONSTRAINT ck_ai_upstream_supplier_tenant_scope CHECK (tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)),
-    CONSTRAINT ck_ai_upstream_supplier_type CHECK (supplier_type IN ('official', 'relay'))
+    CONSTRAINT ck_ai_upstream_supplier_type CHECK (supplier_type IN ('official', 'relay')),
+    CONSTRAINT ck_ai_upstream_supplier_supported_vendor_codes CHECK (jsonb_typeof(supported_vendor_codes) = 'array')
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_upstream_supplier_uuid ON ai_upstream_supplier (uuid);

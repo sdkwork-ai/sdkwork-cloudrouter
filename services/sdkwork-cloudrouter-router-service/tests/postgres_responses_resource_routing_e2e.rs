@@ -384,6 +384,7 @@ async fn seed_routing_topology(
             uuid: "e2e-supplier-openrouter-responses".to_owned(),
             supplier_code: SUPPLIER_CODE.to_owned(),
             default_vendor_code: Some("openai".to_owned()),
+            supported_vendor_codes: vec!["openai".to_owned()],
             default_base_url: Some(provider_a_base_url.to_owned()),
             supplier_name: "OpenRouter E2E Responses".to_owned(),
             display_name: "OpenRouter E2E Responses".to_owned(),
@@ -1154,6 +1155,7 @@ async fn disabling_responses_primary_account_fails_over_and_re_enable_restores_r
         .list_accounts(AdminUpstreamListQuery {
             subject: subject.clone(),
             q: None,
+            vendor_code: None,
             page: 1,
             page_size: 100,
             offset: 0,

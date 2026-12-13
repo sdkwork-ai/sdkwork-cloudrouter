@@ -5701,6 +5701,8 @@ frontend_operations:
           type: array
           maxItems: 32
           items: { type: string, minLength: 1, maxLength: 64 }
+      - name: model_type
+        schema: { type: string, enum: [chat, image, audio, video, embedding, music, sound-effect] }
   - route: /admin/model/mappings
     source: ../sdkwork-models/apps/sdkwork-models-pc/packages/sdkwork-models-pc-admin-catalog/src/modelService.ts
     operation: fetchModelOptionsPage

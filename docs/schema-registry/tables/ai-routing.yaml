@@ -1017,6 +1017,9 @@ tables:
     docs_url: string(512)
     website_url: string(512)
     default_vendor_code: string(64)
+    supported_vendor_codes:
+      type: json
+      constraints: NOT NULL DEFAULT '[]'::jsonb
     supplier_type:
       type: string(32)
       constraints: NOT NULL DEFAULT 'official'
@@ -1053,6 +1056,8 @@ tables:
   check_constraints:
   - name: ck_ai_upstream_supplier_type
     expression: supplier_type IN ('official', 'relay')
+  - name: ck_ai_upstream_supplier_supported_vendor_codes
+    expression: jsonb_typeof(supported_vendor_codes) = 'array'
   indexes:
   - name: uk_ai_upstream_supplier_scope_id
     unique: true

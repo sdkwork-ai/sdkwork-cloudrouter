@@ -2,8 +2,8 @@ use sqlx::postgres::PgRow;
 use sqlx::{PgPool, Postgres, Transaction};
 
 use super::shared::{
-    column, conflict, not_found, parse_protocols, record_routing_change, search_pattern,
-    store_error, validate_upstream_base_url, DEFAULT_DATA_SCOPE,
+    column, conflict, not_found, parse_protocols, parse_vendor_codes, record_routing_change,
+    search_pattern, store_error, validate_upstream_base_url, DEFAULT_DATA_SCOPE,
 };
 use crate::domain::{DomainError, DomainResult};
 use crate::infrastructure::sql::runtime_id::next_cloud_runtime_id;
@@ -21,6 +21,7 @@ const SUPPLIER_COLUMNS: &str = r#"
     supplier.description,
     supplier.supplier_type,
     supplier.default_vendor_code,
+    supplier.supported_vendor_codes,
     supplier.default_base_url,
     supplier.adapter_code,
     supplier.protocol_code,
@@ -124,11 +125,16 @@ pub(super) async fn list(
                 OR supplier_name ILIKE $3 ESCAPE '\'
                 OR display_name ILIKE $3 ESCAPE '\'
           )
+          AND (
+                $4::text IS NULL
+                OR supported_vendor_codes @> jsonb_build_array($4::text)
+          )
         "#,
     )
     .bind(query.subject.tenant_id)
     .bind(query.subject.organization_id)
     .bind(pattern.as_deref())
+    .bind(query.vendor_code.as_deref())
     .fetch_one(pool)
     .await
     .map_err(|error| store_error("failed to count upstream suppliers", error))?;
@@ -146,6 +152,10 @@ pub(super) async fn list(
                 OR supplier.supplier_name ILIKE $3 ESCAPE '\'
                 OR supplier.display_name ILIKE $3 ESCAPE '\'
           )
+          AND (
+                $6::text IS NULL
+                OR supplier.supported_vendor_codes @> jsonb_build_array($6::text)
+          )
         ORDER BY supplier.sort_order ASC, supplier.updated_at DESC, supplier.id ASC
         LIMIT $4 OFFSET $5
         "#
@@ -156,6 +166,7 @@ pub(super) async fn list(
         .bind(pattern.as_deref())
         .bind(query.page_size)
         .bind(query.offset)
+        .bind(query.vendor_code.as_deref())
         .fetch_all(pool)
         .await
         .map_err(|error| store_error("failed to list upstream suppliers", error))?;
@@ -462,16 +473,16 @@ async fn insert(
             id, uuid, tenant_id, organization_id, data_scope, status,
             created_at, updated_at, version, metadata,
             supplier_code, supplier_name, display_name, description,
-            supplier_type, default_vendor_code, default_base_url, adapter_code, protocol_code, protocols,
+            supplier_type, default_vendor_code, supported_vendor_codes, default_base_url, adapter_code, protocol_code, protocols,
             website_url, docs_url,
             region_code, environment, sort_order
         ) VALUES (
             $1, $2, $3, $4, $5, $6,
             $7::timestamptz, $7::timestamptz, 0, '{}'::jsonb,
             $8, $9, $10, $11,
-            $12, $13, $14, $15, $16, $17,
-            $18, $19,
-            $20, $21, $22
+            $12, $13, $14, $15, $16, $17, $18,
+            $19, $20,
+            $21, $22, $23
         )
         "#,
     )
@@ -488,6 +499,7 @@ async fn insert(
     .bind(command.description.as_deref().map(str::trim))
     .bind(command.supplier_type.trim())
     .bind(command.default_vendor_code.as_deref().map(str::trim))
+    .bind(serde_json::to_value(&command.supported_vendor_codes).map_err(store_error_json)?)
     .bind(command.default_base_url.as_deref().map(str::trim))
     .bind(command.adapter_code.trim())
     .bind(command.protocol_code.trim())
@@ -567,7 +579,8 @@ async fn update(
             version = version + 1,
             updated_at = $14::timestamptz,
             protocols = $19::jsonb,
-            default_base_url = $20
+            default_base_url = $20,
+            supported_vendor_codes = $21::jsonb
         WHERE tenant_id = $15 AND organization_id = $16
           AND id = $17 AND version = $18 AND deleted_at IS NULL
         "#,
@@ -592,6 +605,7 @@ async fn update(
     .bind(expected_version)
     .bind(serde_json::to_value(&command.protocols).map_err(store_error_json)?)
     .bind(command.default_base_url.as_deref().map(str::trim))
+    .bind(serde_json::to_value(&command.supported_vendor_codes).map_err(store_error_json)?)
     .execute(&mut **tx)
     .await
     .map_err(|error| store_error("failed to update upstream supplier", error))?;
@@ -667,6 +681,11 @@ fn map_row(row: PgRow) -> DomainResult<AdminUpstreamSupplierItem> {
             "default_vendor_code",
             "failed to map upstream supplier default vendor code",
         )?,
+        supported_vendor_codes: parse_vendor_codes(column(
+            &row,
+            "supported_vendor_codes",
+            "failed to map upstream supplier supported vendor codes",
+        )?)?,
         default_base_url: column(
             &row,
             "default_base_url",

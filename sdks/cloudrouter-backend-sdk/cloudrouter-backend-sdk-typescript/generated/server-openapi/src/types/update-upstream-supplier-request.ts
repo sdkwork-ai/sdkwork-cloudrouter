@@ -33,6 +33,8 @@ export interface UpdateUpstreamSupplierRequest {
   supplierName?: string;
   /** Supplier type field on update upstream supplier request. */
   supplierType?: 'official' | 'relay';
+  /** Supported vendor codes field on update upstream supplier request. */
+  supportedVendorCodes?: string[] | null;
   /** Website url field on update upstream supplier request. */
   websiteUrl?: string | null;
 }

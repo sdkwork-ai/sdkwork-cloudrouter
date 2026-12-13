@@ -29,6 +29,8 @@ const MAX_NAME_LENGTH: usize = 200;
 const MAX_DESCRIPTION_LENGTH: usize = 4_000;
 /** 官方 vendor 上限，与 OpenAPI 契约 maxItems 保持一致 */
 const MAX_ENDPOINT_VENDORS: usize = 9;
+/** 供应商级支持厂商声明上限，与账号分组 supportedVendors 的上界保持一致 */
+const MAX_SUPPORTED_VENDOR_CODES: usize = 50;
 const SUPPLIER_CREATE_IDEMPOTENCY_SCOPE: i64 = 1_000_001;
 
 #[derive(Debug, Deserialize)]
@@ -40,6 +42,7 @@ struct SupplierCreateRequest {
     description: Option<String>,
     supplier_type: String,
     default_vendor_code: Option<String>,
+    supported_vendor_codes: Option<Vec<String>>,
     default_base_url: Option<String>,
     adapter_code: String,
     protocols: Vec<ProtocolConfigInput>,
@@ -61,6 +64,7 @@ struct SupplierUpdateRequest {
     description: Option<String>,
     supplier_type: Option<String>,
     default_vendor_code: Option<String>,
+    supported_vendor_codes: Option<Vec<String>>,
     default_base_url: Option<String>,
     adapter_code: Option<String>,
     protocols: Option<Vec<ProtocolConfigInput>>,
@@ -141,6 +145,7 @@ struct SupplierResponse {
     description: Option<String>,
     supplier_type: String,
     default_vendor_code: Option<String>,
+    supported_vendor_codes: Vec<String>,
     default_base_url: Option<String>,
     adapter_code: String,
     protocol_code: String,
@@ -563,6 +568,12 @@ fn create_command(
             "defaultVendorCode is required for official suppliers",
         ));
     }
+    let supported_vendor_codes = resolve_supported_vendor_codes(
+        request.supported_vendor_codes,
+        &supplier_type,
+        default_vendor_code.as_deref(),
+        None,
+    )?;
     let protocols = protocol_configs(request.protocols)?;
     let protocol_code = primary_protocol_code(&protocols);
     Ok(SaveAdminUpstreamSupplierCommand {
@@ -583,6 +594,7 @@ fn create_command(
         description: optional_text(request.description, "description", MAX_DESCRIPTION_LENGTH)?,
         supplier_type,
         default_vendor_code,
+        supported_vendor_codes,
         default_base_url: optional_https_base_url(
             request.default_base_url,
             "defaultBaseUrl",
@@ -626,6 +638,12 @@ fn update_command(
             "defaultVendorCode is required for official suppliers",
         ));
     }
+    let supported_vendor_codes = resolve_supported_vendor_codes(
+        request.supported_vendor_codes,
+        &supplier_type,
+        default_vendor_code.as_deref(),
+        Some(&existing.supported_vendor_codes),
+    )?;
     let protocols = match request.protocols {
         Some(inputs) => protocol_configs(inputs)?,
         None => existing.protocols,
@@ -661,6 +679,7 @@ fn update_command(
         },
         supplier_type,
         default_vendor_code,
+        supported_vendor_codes,
         default_base_url: match request.default_base_url {
             Some(value) => optional_https_base_url(
                 Some(value),
@@ -970,6 +989,78 @@ fn endpoint_vendor_codes(value: Option<Vec<String>>) -> RequestResult<Vec<String
     Ok(codes)
 }
 
+/**
+ * Resolves the supplier-level supported-vendor declaration.
+ *
+ * Normalization mirrors the account-group `supportedVendors` rules (trimmed,
+ * lowercased, deduplicated, bounded): vendor codes are catalog identifiers
+ * and must not accumulate case variants of the same vendor.
+ *
+ * - Official suppliers serve exactly their own vendor: the declaration is
+ *   derived from the resolved `default_vendor_code`; an explicit input that
+ *   disagrees is rejected instead of silently rewritten.
+ * - Relay suppliers declare every vendor they can serve (multi-select). An
+ *   omitted input keeps the existing declaration on update and means "not
+ *   declared" on create; an explicit empty list clears the declaration.
+ */
+fn resolve_supported_vendor_codes(
+    input: Option<Vec<String>>,
+    supplier_type: &str,
+    default_vendor_code: Option<&str>,
+    existing: Option<&[String]>,
+) -> RequestResult<Vec<String>> {
+    let normalized = normalize_supported_vendor_codes(input)?;
+    if supplier_type == "official" {
+        let Some(code) = default_vendor_code else {
+            // Unreachable: official creation/update rejects a missing default
+            // vendor before this resolution runs.
+            return Ok(existing.map(<[String]>::to_vec).unwrap_or_default());
+        };
+        let expected = vec![code.trim().to_ascii_lowercase()];
+        if let Some(declared) = &normalized {
+            if declared != &expected {
+                return Err(problem_keyed(
+                    SdkWorkResultCode::InvalidParameter,
+                    "validation.admin.upstream.supplier.supportedVendorCodes.officialMismatch",
+                    serde_json::json!({ "defaultVendorCode": expected[0] }),
+                    "supportedVendorCodes for an official supplier must declare exactly its defaultVendorCode",
+                ));
+            }
+        }
+        return Ok(expected);
+    }
+    Ok(normalized
+        .or_else(|| existing.map(<[String]>::to_vec))
+        .unwrap_or_default())
+}
+
+fn normalize_supported_vendor_codes(
+    input: Option<Vec<String>>,
+) -> RequestResult<Option<Vec<String>>> {
+    let Some(values) = input else {
+        return Ok(None);
+    };
+    if values.len() > MAX_SUPPORTED_VENDOR_CODES {
+        return Err(problem_keyed(
+            SdkWorkResultCode::InvalidParameter,
+            "validation.admin.upstream.supplier.supportedVendorCodes.maxItems",
+            serde_json::json!({ "max": MAX_SUPPORTED_VENDOR_CODES }),
+            format!(
+                "supportedVendorCodes must contain at most {MAX_SUPPORTED_VENDOR_CODES} items"
+            ),
+        ));
+    }
+    let mut normalized: Vec<String> = Vec::new();
+    for value in values {
+        let value = required_text(value, "supportedVendorCodes", MAX_CODE_LENGTH)?
+            .to_ascii_lowercase();
+        if !normalized.contains(&value) {
+            normalized.push(value);
+        }
+    }
+    Ok(Some(normalized))
+}
+
 impl From<AdminUpstreamSupplierItem> for SupplierResponse {
     fn from(item: AdminUpstreamSupplierItem) -> Self {
         Self {
@@ -981,6 +1072,7 @@ impl From<AdminUpstreamSupplierItem> for SupplierResponse {
             description: item.description,
             supplier_type: item.supplier_type,
             default_vendor_code: item.default_vendor_code,
+            supported_vendor_codes: item.supported_vendor_codes,
             default_base_url: item.default_base_url,
             adapter_code: item.adapter_code,
             protocol_code: item.protocol_code,
@@ -1034,6 +1126,123 @@ impl From<AdminUpstreamSupplierEndpointItem> for EndpointResponse {
             status: item.status,
             vendor_codes: item.vendor_codes,
         }
+    }
+}
+
+#[cfg(test)]
+mod supported_vendor_codes_tests {
+    use super::*;
+
+    fn subject() -> sdkwork_cloudrouter_router_service::ports::AdminUpstreamSubject {
+        sdkwork_cloudrouter_router_service::ports::AdminUpstreamSubject {
+            tenant_id: 100001,
+            organization_id: 200001,
+            operator_id: 300001,
+            operator_type: 1,
+        }
+    }
+
+    fn create_request(
+        supplier_type: &str,
+        default_vendor_code: Option<&str>,
+        supported_vendor_codes: Option<Vec<String>>,
+    ) -> SupplierCreateRequest {
+        SupplierCreateRequest {
+            supplier_code: None,
+            supplier_name: "Supplier".to_owned(),
+            display_name: None,
+            description: None,
+            supplier_type: supplier_type.to_owned(),
+            default_vendor_code: default_vendor_code.map(str::to_owned),
+            supported_vendor_codes,
+            default_base_url: None,
+            adapter_code: "openai".to_owned(),
+            protocols: vec![ProtocolConfigInput {
+                protocol_code: "openai_chat_completions".to_owned(),
+                base_url: "https://api.example.com/v1".to_owned(),
+            }],
+            model_blacklist: None,
+            model_whitelist: None,
+            website_url: None,
+            docs_url: None,
+            region_code: None,
+            environment: None,
+            sort_order: None,
+            status: None,
+        }
+    }
+
+    #[test]
+    fn relay_declaration_is_normalized_and_deduplicated() {
+        let command = create_command(
+            subject(),
+            "test-uuid".to_owned(),
+            create_request(
+                "relay",
+                None,
+                Some(vec![
+                    " OpenAI ".to_owned(),
+                    "anthropic".to_owned(),
+                    "OPENAI".to_owned(),
+                ]),
+            ),
+        )
+        .expect("relay create");
+        assert_eq!(
+            command.supported_vendor_codes,
+            vec!["openai".to_owned(), "anthropic".to_owned()]
+        );
+    }
+
+    #[test]
+    fn relay_declaration_defaults_to_undeclared() {
+        let command = create_command(
+            subject(),
+            "test-uuid".to_owned(),
+            create_request("relay", None, None),
+        )
+        .expect("relay create");
+        assert!(command.supported_vendor_codes.is_empty());
+    }
+
+    #[test]
+    fn official_declaration_is_derived_from_default_vendor() {
+        let command = create_command(
+            subject(),
+            "test-uuid".to_owned(),
+            create_request("official", Some("OpenAI"), None),
+        )
+        .expect("official create");
+        assert_eq!(command.supported_vendor_codes, vec!["openai".to_owned()]);
+    }
+
+    #[test]
+    fn official_declaration_must_match_default_vendor() {
+        let error = create_command(
+            subject(),
+            "test-uuid".to_owned(),
+            create_request(
+                "official",
+                Some("openai"),
+                Some(vec!["anthropic".to_owned()]),
+            ),
+        )
+        .expect_err("official mismatch must be rejected");
+        assert!(!error.into_response().status().is_success());
+    }
+
+    #[test]
+    fn declaration_is_bounded() {
+        let values = (0..=MAX_SUPPORTED_VENDOR_CODES)
+            .map(|index| format!("vendor-{index}"))
+            .collect();
+        let error = create_command(
+            subject(),
+            "test-uuid".to_owned(),
+            create_request("relay", None, Some(values)),
+        )
+        .expect_err("oversized declaration must be rejected");
+        assert!(!error.into_response().status().is_success());
     }
 }
 

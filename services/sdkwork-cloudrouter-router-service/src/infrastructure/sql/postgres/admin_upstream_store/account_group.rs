@@ -653,14 +653,14 @@ async fn update(
     .bind(command.status)
     .bind(command.is_default)
     .bind(command.billing_policy.as_ref().map(serde_json::Value::to_string))
-    .bind(&command.billing_schedule.time_zone)
-    .bind(&command.billing_schedule.peak_windows)
-    .bind(&command.billing_schedule.holiday_dates)
     .bind(&command.requested_at)
     .bind(command.subject.tenant_id)
     .bind(command.subject.organization_id)
     .bind(account_group_id)
     .bind(expected_version)
+    .bind(&command.billing_schedule.time_zone)
+    .bind(&command.billing_schedule.peak_windows)
+    .bind(&command.billing_schedule.holiday_dates)
     .execute(&mut **tx)
     .await
     .map_err(|error| store_error("failed to update upstream account group", error))?;

@@ -42,6 +42,7 @@ async fn postgres_upstream_store_enforces_scope_concurrency_and_secret_safety() 
             uuid: "test-upstream-supplier-openai".to_owned(),
             supplier_code: "openai".to_owned(),
             default_vendor_code: None,
+            supported_vendor_codes: vec!["openai".to_owned()],
             default_base_url: Some("https://default.openai.com/v1".to_owned()),
             supplier_name: "OpenAI".to_owned(),
             display_name: "OpenAI Official".to_owned(),
@@ -68,6 +69,8 @@ async fn postgres_upstream_store_enforces_scope_concurrency_and_secret_safety() 
         Some("https://default.openai.com/v1".to_owned()),
         supplier.default_base_url
     );
+    // 支持厂商声明持久化：保存与重读一致
+    assert_eq!(vec!["openai".to_owned()], supplier.supported_vendor_codes);
 
     let auth_methods = store
         .replace_supplier_auth_methods(
@@ -588,6 +591,7 @@ async fn postgres_upstream_store_creates_initial_credential_atomically_with_acco
             uuid: "test-upstream-supplier-atomic".to_owned(),
             supplier_code: "atomic-openai".to_owned(),
             default_vendor_code: None,
+            supported_vendor_codes: vec!["openai".to_owned()],
             default_base_url: None,
             supplier_name: "Atomic OpenAI".to_owned(),
             display_name: "Atomic OpenAI Official".to_owned(),
@@ -784,6 +788,7 @@ async fn postgres_upstream_store_account_resources_scope_runtime_routes() {
             uuid: "test-upstream-supplier-scope".to_owned(),
             supplier_code: "scope-openai".to_owned(),
             default_vendor_code: None,
+            supported_vendor_codes: vec!["openai".to_owned()],
             default_base_url: None,
             supplier_name: "Scope OpenAI".to_owned(),
             display_name: "Scope OpenAI Official".to_owned(),
@@ -882,7 +887,7 @@ async fn postgres_upstream_store_account_resources_scope_runtime_routes() {
             timeout_ms: None,
             status: 1,
             billing_mode: "prepay".to_owned(),
-            mock_enabled: None,
+            mock_enabled: Some(true),
             model_blacklist: Vec::new(),
             model_whitelist: Vec::new(),
             api_key: Some("sk-scope-initial".to_owned()),
@@ -1234,6 +1239,7 @@ async fn postgres_upstream_store_stale_preferred_endpoint_does_not_block_edits()
             uuid: "test-upstream-supplier-stale-preferred".to_owned(),
             supplier_code: "stale-supplier".to_owned(),
             default_vendor_code: None,
+            supported_vendor_codes: vec!["openai".to_owned()],
             default_base_url: None,
             supplier_name: "Stale preferred supplier".to_owned(),
             display_name: "Stale preferred supplier".to_owned(),
@@ -1514,6 +1520,7 @@ fn list_query(subject: AdminUpstreamSubject) -> AdminUpstreamListQuery {
     AdminUpstreamListQuery {
         subject,
         q: None,
+        vendor_code: None,
         page: 1,
         page_size: 20,
         offset: 0,

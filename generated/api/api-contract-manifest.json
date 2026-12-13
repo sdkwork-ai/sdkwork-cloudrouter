@@ -1600,6 +1600,23 @@
             "type": "array"
           },
           "style": "form"
+        },
+        {
+          "in": "query",
+          "name": "model_type",
+          "required": false,
+          "schema": {
+            "enum": [
+              "chat",
+              "image",
+              "audio",
+              "video",
+              "embedding",
+              "music",
+              "sound-effect"
+            ],
+            "type": "string"
+          }
         }
       ],
       "query_parameters_declared": true,

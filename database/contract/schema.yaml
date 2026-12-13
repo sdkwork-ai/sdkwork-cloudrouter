@@ -8338,6 +8338,11 @@ tables:
         required: false
         postgres_type: VARCHAR(64)
         constraints: ''
+      supported_vendor_codes:
+        type: json
+        required: true
+        postgres_type: JSONB
+        constraints: NOT NULL DEFAULT '[]'::jsonb
       supplier_type:
         type: string(32)
         required: true
@@ -8415,6 +8420,10 @@ tables:
         type: check
         columns: []
         expression: supplier_type IN ('official', 'relay')
+      - name: ck_ai_upstream_supplier_supported_vendor_codes
+        type: check
+        columns: []
+        expression: jsonb_typeof(supported_vendor_codes) = 'array'
     indexes:
       - name: uk_ai_upstream_supplier_uuid
         columns: *id069

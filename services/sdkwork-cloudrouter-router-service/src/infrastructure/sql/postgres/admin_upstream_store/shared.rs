@@ -24,6 +24,21 @@ pub(super) fn parse_protocols(
         .map_err(|error| DomainError::new(format!("failed to parse upstream protocols: {error}")))
 }
 
+/** 供应商支持厂商声明 JSONB 数组 → 厂商编码列表（规范化：去空、去重、保序） */
+pub(super) fn parse_vendor_codes(value: serde_json::Value) -> DomainResult<Vec<String>> {
+    let items: Vec<String> = serde_json::from_value(value).map_err(|error| {
+        DomainError::new(format!("failed to parse upstream supported vendor codes: {error}"))
+    })?;
+    let mut codes: Vec<String> = Vec::with_capacity(items.len());
+    for item in items {
+        let code = item.trim().to_ascii_lowercase();
+        if !code.is_empty() && !codes.contains(&code) {
+            codes.push(code);
+        }
+    }
+    Ok(codes)
+}
+
 pub(super) fn store_error(context: &str, error: sqlx::Error) -> DomainError {
     redacted_store_error(context, error)
 }
