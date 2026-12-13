@@ -1,7 +1,7 @@
 export { PricingPage } from './pages/PricingPage';
 export { PRICING_ROUTE_PATH, pricingRoutes } from './routes/pricingRoutes';
 export { fetchOfficialPricingRates } from './services/pricingService';
-export { fetchPricingGroups } from './services/pricingGroupService';
+export { fetchPricingGroups, fetchPricingModelGroupMembership } from './services/pricingGroupService';
 export type * from './types/pricing';
 export type {
   PricingGroupOption,

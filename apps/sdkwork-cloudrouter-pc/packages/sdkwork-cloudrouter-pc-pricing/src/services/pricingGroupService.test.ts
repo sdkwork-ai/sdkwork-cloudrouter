@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildPricingGroupsByModel } from '../types/pricingGroup';
-import { normalizePricingGroups } from './pricingGroupService';
+import { normalizePricingGroups, normalizePricingModelGroupMembership } from './pricingGroupService';
 
 describe('normalizePricingGroups', () => {
   it('keeps enabled groups with tags, modalities and multipliers', () => {
@@ -125,6 +125,63 @@ describe('normalizePricingGroups', () => {
     expect(byModel.get('openai:gpt-5')?.map((item) => item.code)).toEqual(['gpt5-pool']);
     expect(byModel.get('openai:o3')).toEqual([]);
     expect(byModel.get('anthropic:claude-sonnet-4')?.map((item) => item.code)).toEqual(['claude-pool']);
+  });
+
+  it('normalizes the model group catalog into a per-model membership map', () => {
+    const membership = normalizePricingModelGroupMembership({
+      modalities: [
+        {
+          modality: 'audio',
+          vendors: [
+            {
+              vendorCode: 'alibaba',
+              vendorName: 'Alibaba',
+              models: [
+                {
+                  model: 'cosyvoice-v2',
+                  catalogKey: 'alibaba/cosyvoice-v2',
+                  vendorCode: 'alibaba',
+                  groups: [
+                    { groupCode: 'alibaba.audio' },
+                    { groupCode: 'default-group' },
+                    { groupCode: 'alibaba.audio' },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          modality: 'text',
+          vendors: [
+            {
+              vendorCode: 'deepseek',
+              models: [
+                { model: 'deepseek-chat', catalogKey: 'deepseek/deepseek-chat', vendorCode: 'deepseek', groups: [{ groupCode: 'deepseek.text' }] },
+                { model: 'no-groups', catalogKey: 'deepseek/no-groups', vendorCode: 'deepseek', groups: [] },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    // catalog key 与裸模型 id 两种拼写都能查到同一组分组（去重后）。
+    expect(membership.get('alibaba/cosyvoice-v2')).toEqual(['alibaba.audio', 'default-group']);
+    expect(membership.get('cosyvoice-v2')).toEqual(['alibaba.audio', 'default-group']);
+    expect(membership.get('deepseek/deepseek-chat')).toEqual(['deepseek.text']);
+    // 没有任何分组的模型不建条目，查询端得到空数组。
+    expect(membership.has('deepseek/no-groups')).toBe(false);
+  });
+
+  it('tolerates malformed model group catalog payloads', () => {
+    expect(normalizePricingModelGroupMembership(null).size).toBe(0);
+    expect(normalizePricingModelGroupMembership({}).size).toBe(0);
+    expect(normalizePricingModelGroupMembership({ modalities: 'broken' }).size).toBe(0);
+    expect(
+      normalizePricingModelGroupMembership({
+        modalities: [{ vendors: [{ models: [{ groups: [{ groupCode: 'x' }] }] }] }],
+      }).size,
+    ).toBe(0);
   });
 
   it('unions the model lists of repeated rows for one vendor', () => {

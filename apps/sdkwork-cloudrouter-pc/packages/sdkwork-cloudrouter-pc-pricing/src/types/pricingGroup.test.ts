@@ -4,6 +4,7 @@ import {
   buildPricingGroupTagFacets,
   buildPricingGroupTypeFacets,
   buildPricingGroupsByModel,
+  buildPricingGroupsByModelFromMembership,
   EMPTY_PRICING_GROUP_SELECTION,
   filterPricingGroups,
   hasPricingGroupSelection,
@@ -116,6 +117,33 @@ describe('pricing group rate matching', () => {
   it('treats unrestricted groups as matching every rate', () => {
     const unrestricted = group({ vendorCode: '', modalities: [] });
     expect(pricingGroupMatchesRate(unrestricted, rate(['all', 'image'], { vendorCode: 'anthropic' }))).toBe(true);
+  });
+
+  it('does not leak text groups onto the catch-all other category (cosyvoice regression)', () => {
+    // 截图回归：cosyvoice-v2 的费率主分类是兜底的 `other`（TTS 字符计量），
+    // 阿里云文本分组与未声明厂商的 DeepSeek 文本分组都不得出现在其模型行下。
+    // 此前 `text` 模态映射包含 `other`，文本分组因此命中全部 `other` 模型。
+    const cosyvoice = rate(['all', 'other'], {
+      vendorCode: 'alibaba',
+      resourceCode: 'cosyvoice-v2',
+      catalogKey: 'alibaba/cosyvoice-v2',
+    });
+    const alibabaText = group({
+      code: 'alibaba.text',
+      vendorCode: 'alibaba',
+      modalities: ['text'],
+      supportedVendors: ['alibaba'],
+    });
+    expect(pricingGroupMatchesRate(alibabaText, cosyvoice)).toBe(false);
+
+    const deepseekPeak = group({
+      code: 'deepseek-peak',
+      vendorCode: '',
+      modalities: ['text'],
+      supportedVendors: [],
+      supportedModels: {},
+    });
+    expect(pricingGroupMatchesRate(deepseekPeak, cosyvoice)).toBe(false);
   });
 
   it('keeps every rate when no group filter is selected', () => {
@@ -346,6 +374,37 @@ describe('pricing groups by model (indexed per-model query)', () => {
   it('returns an empty group list when no group supports the model', () => {
     const byModel = buildPricingGroupsByModel(groups, [
       { key: 'google:gemini-2.5-pro', vendorCode: 'google', models: ['google/gemini-2.5-pro'], categories: ['llm'] },
+    ]);
+    expect(byModel.get('google:gemini-2.5-pro')).toEqual([]);
+  });
+
+  it('queries groups by model id from the authoritative membership, not declarations', () => {
+    // 按模型 ID 查询的成员关系是唯一依据：未声明任何支持范围的 DeepSeek 文本
+    // 分组只要不在 cosyvoice 的成员名单里就不出现，与声明口径无关。
+    const membershipGroups = [
+      group({ code: 'deepseek-peak-0.3', name: 'DeepSeek peak 0.3', saleMultiplier: '0.3', vendorCode: '', modalities: ['text'], supportedVendors: [], supportedModels: {} }),
+      group({ code: 'alibaba.text', name: 'Alibaba Text', saleMultiplier: '1', vendorCode: 'alibaba', modalities: ['text'], supportedVendors: ['alibaba'], supportedModels: {} }),
+      group({ code: 'alibaba.audio', name: 'Alibaba Audio', saleMultiplier: '0.8', vendorCode: 'alibaba', modalities: ['audio'], supportedVendors: ['alibaba'], supportedModels: {} }),
+      group({ code: 'default-group', name: 'Default', saleMultiplier: '1', vendorCode: '', modalities: [], supportedVendors: [], supportedModels: {} }),
+    ];
+    const membership = new Map<string, string[]>([
+      ['alibaba/cosyvoice-v2', ['alibaba.audio', 'default-group']],
+      ['cosyvoice-v2', ['alibaba.audio', 'default-group']],
+      ['deepseek/deepseek-chat', ['deepseek-peak-0.3', 'default-group']],
+      ['deepseek-chat', ['deepseek-peak-0.3', 'default-group']],
+    ]);
+    const byModel = buildPricingGroupsByModelFromMembership(membershipGroups, [
+      { key: 'alibaba:cosyvoice-v2', vendorCode: 'alibaba', models: ['alibaba/cosyvoice-v2'], categories: ['other'] },
+      { key: 'deepseek:deepseek-chat', vendorCode: 'deepseek', models: ['deepseek/deepseek-chat'], categories: ['llm'] },
+      { key: 'google:gemini-2.5-pro', vendorCode: 'google', models: ['google/gemini-2.5-pro'], categories: ['llm'] },
+    ], membership);
+    expect(byModel.get('alibaba:cosyvoice-v2')?.map((item) => item.code)).toEqual([
+      'alibaba.audio',
+      'default-group',
+    ]);
+    expect(byModel.get('deepseek:deepseek-chat')?.map((item) => item.code)).toEqual([
+      'deepseek-peak-0.3',
+      'default-group',
     ]);
     expect(byModel.get('google:gemini-2.5-pro')).toEqual([]);
   });

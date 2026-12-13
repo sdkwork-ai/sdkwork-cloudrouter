@@ -7,7 +7,11 @@ import {
   readStringArray,
   type ApiRecord,
 } from '@sdkwork/cloudroutes-pc-commons/runtime';
-import type { PricingGroupOption, PricingGroupSupportedModels } from '../types/pricingGroup';
+import {
+  pricingModelMembershipKeys,
+  type PricingGroupOption,
+  type PricingGroupSupportedModels,
+} from '../types/pricingGroup';
 
 /** 一次读取的公开分组数量（接口上限 200）。 */
 const PRICING_GROUP_PAGE_SIZE = 200;
@@ -43,6 +47,64 @@ export async function fetchPricingGroups(signal?: AbortSignal): Promise<PricingG
     if (!hasMore && pageInfoHasTotal(records.length, pageInfo)) break;
   }
   return normalizePricingGroups(records);
+}
+
+/**
+ * 读取按模型查询的账号分组成员关系（后端权威口径）。
+ *
+ * 价格页此前只按分组自声明的支持范围（`supportedVendors`/`supportedModels`，
+ * 未声明 = 不限）推导「哪些分组支持这个模型」，未声明的分组因此出现在每个
+ * 模型行上。权威答案在服务端的模型分组目录
+ * （`GET /ai/routing/model_group_catalog` → `ModelGroupRoutingIndex::
+ * groups_for_model`）：模态、模型黑名单、声明支持范围与可调用账号可达性
+ * 全部通过才算数，与模型重新按模型 ID 查询的语义一致。
+ *
+ * 该接口要求登录会话（组织成员面），匿名访客会失败——调用方据此回退到声明
+ * 口径的本地过滤，不影响官方价格展示。返回 `拼写键 → 分组 code 列表`，
+ * 拼写键由 {@link pricingModelMembershipKeys} 展开（catalog key / 裸模型 id /
+ * `vendor/model`），与价格行端的查找共用同一套规则。
+ */
+export async function fetchPricingModelGroupMembership(
+  signal?: AbortSignal,
+): Promise<Map<string, string[]>> {
+  const client = getCloudRouterAppSdkClient();
+  const result = await client.ai.routing.modelGroupCatalog.retrieve({}, { signal });
+  return normalizePricingModelGroupMembership(result);
+}
+
+/**
+ * 把模型分组目录（模态 → 厂商 → 模型 → 分组）归一化为成员关系表。
+ * 纯函数，便于单测覆盖脏数据；无法解析的条目跳过而不是中断整页。
+ */
+export function normalizePricingModelGroupMembership(catalog: unknown): Map<string, string[]> {
+  const membership = new Map<string, Set<string>>();
+  const root = readApiRecord(catalog);
+  const modalitiesRecord = readRecordArray(root, 'modalities').length > 0
+    ? root
+    : readApiRecord(root.item);
+  for (const modality of readRecordArray(modalitiesRecord, 'modalities')) {
+    for (const vendor of readRecordArray(modality, 'vendors')) {
+      const vendorCode = readString(vendor, 'vendorCode').trim().toLowerCase();
+      for (const model of readRecordArray(vendor, 'models')) {
+        const modelVendor = readString(model, 'vendorCode').trim().toLowerCase() || vendorCode;
+        const spellings = new Set<string>([
+          ...pricingModelMembershipKeys(readString(model, 'catalogKey'), modelVendor),
+          ...pricingModelMembershipKeys(readString(model, 'model'), modelVendor),
+        ]);
+        if (spellings.size === 0) continue;
+        const codes = readRecordArray(model, 'groups')
+          .map((group) => readString(group, 'groupCode').trim())
+          .filter((code) => code.length > 0);
+        if (codes.length === 0) continue;
+        for (const spelling of spellings) {
+          const bucket = membership.get(spelling) ?? new Set<string>();
+          for (const code of codes) bucket.add(code);
+          membership.set(spelling, bucket);
+        }
+      }
+    }
+  }
+  return new Map([...membership].map(([key, codes]) => [key, [...codes]]));
 }
 
 /** `pageInfo.totalItems` 已拉齐时停止翻页（旧响应缺少 `hasMore` 时的兜底）。 */

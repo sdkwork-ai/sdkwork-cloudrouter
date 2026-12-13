@@ -168,11 +168,17 @@ export function buildPricingGroupTypeFacets(
 
 /**
  * 模态到价格分类的映射：分组声明的模态决定它能服务哪些价格分类。
- * `text` 覆盖全部文本类计量（LLM / 向量嵌入 / API 调用 / 其他文本资源），
  * `audio` 同时覆盖音频与音效。
+ *
+ * `text` 只映射到文本类主分类（LLM / 向量嵌入）。后端的 `other` 是兜底分类
+ * （见 `official_pricing_catalog_read_store` 的 `CATEGORY_CODES_SQL`：操作类型
+ * 与计量前缀都未命中时落入 `other`，TTS 字符计量等音频资源也在其中），`api`
+ * 只是叠加在主分类之上的次级分类——两者都不是模态。把 `other`/`api` 归给
+ * `text` 会让每个文本分组出现在每一个未归类模型上（截图回归：阿里云 TTS
+ * 模型行下串出 DeepSeek 文本分组、阿里云文本分组），故不得包含。
  */
 const MODALITY_CATEGORIES: Record<string, readonly PricingCategoryCode[]> = {
-  text: ['llm', 'embedding', 'api', 'other'],
+  text: ['llm', 'embedding'],
   image: ['image'],
   video: ['video'],
   audio: ['audio', 'sound'],
@@ -600,6 +606,54 @@ export function buildPricingGroupsByModel(
       model.key,
       pricingGroupsServingModel(index, model.vendorCode, model.models, model.categories),
     );
+  }
+  return result;
+}
+
+/**
+ * 一个模型身份在成员关系表中的全部查找键（小写）：原文、catalog key 全文、
+ * 裸模型 id 与 `vendor/` 限定形式。目录端（model group catalog）与价格行端
+ * 共用同一套展开规则，避免两侧拼写不一致导致按模型 ID 查不到分组。
+ */
+export function pricingModelMembershipKeys(model: string, vendorCode: string): string[] {
+  return modelSpellings(model, vendorCode.trim().toLowerCase());
+}
+
+/**
+ * 按模型 ID 查询到的账号分组成员关系（后端权威口径）算齐每行分组。
+ *
+ * `membership` 由 `GET /ai/routing/model_group_catalog` 归一化而来：键是
+ * {@link pricingModelMembershipKeys} 展开的模型拼写，值是实际能服务该模型的
+ * 分组 code（后端 `ModelGroupRoutingIndex::groups_for_model` 已同时校验模态、
+ * 模型黑名单、声明的支持范围与可调用账号可达性）。这与仅按分组声明
+ * （`supportedVendors`/`supportedModels`，未声明即不限）推导的回退口径不同：
+ * 未声明的分组在回退口径下会出现在每个模型上，而成员关系只列真正能服务的
+ * 分组。目录里没有该模型的，返回空数组——只渲染官方价格卡片，不虚构分组。
+ * 分组对象本身（名称/倍率/标签）仍取自价格页的分组目录，目录外的 code 丢弃。
+ */
+export function buildPricingGroupsByModelFromMembership(
+  groups: readonly PricingGroupOption[],
+  models: readonly PricingModelGroupIdentity[],
+  membership: ReadonlyMap<string, readonly string[]>,
+): Map<string, PricingGroupOption[]> {
+  const groupsByCode = new Map(groups.map((group) => [group.code.toLowerCase(), group]));
+  const result = new Map<string, PricingGroupOption[]>();
+  for (const model of models) {
+    const vendor = model.vendorCode.trim().toLowerCase();
+    const codes = new Set<string>();
+    for (const rawModel of model.models) {
+      for (const spelling of modelSpellings(rawModel, vendor)) {
+        for (const code of membership.get(spelling) ?? []) {
+          const normalized = code.trim().toLowerCase();
+          if (normalized.length > 0) codes.add(normalized);
+        }
+      }
+    }
+    const serving = [...codes].flatMap((code) => {
+      const group = groupsByCode.get(code);
+      return group ? [group] : [];
+    });
+    result.set(model.key, serving.sort(comparePricingGroupsByMultiplier));
   }
   return result;
 }

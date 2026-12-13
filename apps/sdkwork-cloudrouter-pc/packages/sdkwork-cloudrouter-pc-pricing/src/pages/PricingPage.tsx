@@ -12,7 +12,7 @@ import {
   PricingLoadingState,
 } from '../components/PricingState';
 import { fetchOfficialPricingRates } from '../services/pricingService';
-import { fetchPricingGroups } from '../services/pricingGroupService';
+import { fetchPricingGroups, fetchPricingModelGroupMembership } from '../services/pricingGroupService';
 import { compareKeyOf, groupRatesByModel, rateCategory } from '../types/compare';
 import type {
   OfficialPricingCatalogResponse,
@@ -24,6 +24,7 @@ import {
   buildPricingGroupRateMatcher,
   buildPricingGroupTagFacets,
   buildPricingGroupsByModel,
+  buildPricingGroupsByModelFromMembership,
   hasPricingGroupSelection,
   pricingRateCategories,
   resolveSelectedPricingGroups,
@@ -56,6 +57,9 @@ export function PricingPage() {
   const [mismatchHint, setMismatchHint] = useState<string | null>(null);
   const [pricingGroups, setPricingGroups] = useState<PricingGroupOption[]>([]);
   const [groupCatalogState, setGroupCatalogState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  // 按模型 ID 查询的账号分组成员关系（后端权威口径）。null 表示目录不可用
+  // （匿名访客或读取失败），此时回退到按分组声明的本地过滤。
+  const [modelGroupMembership, setModelGroupMembership] = useState<Map<string, string[]> | null>(null);
   const [groupSelection, setGroupSelection] = useState<PricingGroupSelection>({
     types: [],
     tags: [],
@@ -88,6 +92,20 @@ export function PricingPage() {
         if (controller.signal.aborted) return;
         setPricingGroups([]);
         setGroupCatalogState('failed');
+      });
+    return () => controller.abort();
+  }, []);
+
+  // 模型分组成员关系只加载一次：登录会话下按模型 ID 权威查询每个模型实际被
+  // 哪些账号分组支持；匿名/失败时静默回退声明口径，不影响官方价格。
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchPricingModelGroupMembership(controller.signal)
+      .then((membership) => {
+        if (!controller.signal.aborted) setModelGroupMembership(membership);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setModelGroupMembership(null);
       });
     return () => controller.abort();
   }, []);
@@ -184,13 +202,58 @@ export function PricingPage() {
     ? vendorFacetCache.vendors
     : (catalog?.vendors ?? []);
   const totalItems = catalog?.pageInfo.totalItems ?? '0';
-  const visibleItems = useMemo(
-    () => (catalog?.items ?? []).filter((rate) => groupMatcher(rate)),
-    [catalog?.items, groupMatcher],
+  // 模型行身份（vendor + 模型拼写 + 价格分类）：权威成员关系与回退口径共用。
+  const modelIdentities = useMemo(
+    () =>
+      groupRatesByModel(catalog?.items ?? []).map((model) => {
+        const models = new Set<string>();
+        const categories = new Set<string>();
+        for (const rate of model.rates) {
+          models.add(rate.catalogKey?.trim() || rate.resourceCode);
+          for (const category of pricingRateCategories(rate)) {
+            categories.add(category);
+          }
+        }
+        return {
+          key: model.key,
+          vendorCode: model.rates[0]?.vendorCode ?? '',
+          models: [...models],
+          categories: [...categories],
+        };
+      }),
+    [catalog?.items],
   );
-  // 每个模型行实际支持的分组：用供应范围索引一次算齐（按分组声明的支持模型
-  // 过滤），表格只查表。没有任何分组支持的模型得到空数组，只渲染官方卡片。
+  // 权威口径：按模型 ID 查询每个模型实际被哪些账号分组支持（目录可用时）。
+  // 分组筛选生效时展示列与可见行都与所选分组取交集；无任何分组支持的模型
+  // 得到空数组，只渲染官方卡片。目录不可用（匿名/失败）时为 null 走回退口径。
+  const authoritativeGroupsByModel = useMemo(() => {
+    if (modelGroupMembership === null) return null;
+    return buildPricingGroupsByModelFromMembership(pricingGroups, modelIdentities, modelGroupMembership);
+  }, [modelGroupMembership, modelIdentities, pricingGroups]);
+  const visibleItems = useMemo(() => {
+    const items = catalog?.items ?? [];
+    if (authoritativeGroupsByModel !== null) {
+      if (!groupFilterActive) return items;
+      const activeCodes = new Set(activeGroups.map((group) => group.code));
+      return items.filter((rate) =>
+        (authoritativeGroupsByModel.get(compareKeyOf(rate)) ?? []).some((group) => activeCodes.has(group.code)),
+      );
+    }
+    return items.filter((rate) => groupMatcher(rate));
+  }, [activeGroups, authoritativeGroupsByModel, catalog?.items, groupFilterActive, groupMatcher]);
+  // 每个模型行实际支持的分组：权威成员关系优先（按模型 ID 查得），不可用时
+  // 用供应范围索引按分组声明一次算齐。表格只查表，不逐行重扫全部分组。
   const groupsByModel = useMemo(() => {
+    if (authoritativeGroupsByModel !== null) {
+      if (!groupFilterActive) return authoritativeGroupsByModel;
+      const activeCodes = new Set(activeGroups.map((group) => group.code));
+      return new Map(
+        [...authoritativeGroupsByModel].map(([key, groups]) => [
+          key,
+          groups.filter((group) => activeCodes.has(group.code)),
+        ]),
+      );
+    }
     const identities = groupRatesByModel(visibleItems).map((model) => {
       const models = new Set<string>();
       const categories = new Set<string>();
@@ -208,7 +271,7 @@ export function PricingPage() {
       };
     });
     return buildPricingGroupsByModel(activeGroups, identities);
-  }, [activeGroups, visibleItems]);
+  }, [activeGroups, authoritativeGroupsByModel, groupFilterActive, visibleItems]);
   const changeCategory = (nextCategory: PricingCategoryCode) => {
     setCategory(nextCategory);
     setPage(1);
