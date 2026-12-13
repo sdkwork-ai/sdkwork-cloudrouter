@@ -141,6 +141,7 @@ test("membership package services request one generated SDK page and preserve se
       priceAmount: "69.90",
       currencyCode: "CNY",
       durationDays: "30",
+      externalId: "1001",
       status: "active",
     }]],
     ["/backend/v3/api/memberships/plans", [{

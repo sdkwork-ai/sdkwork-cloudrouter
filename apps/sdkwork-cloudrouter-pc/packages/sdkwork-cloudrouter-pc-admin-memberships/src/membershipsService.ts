@@ -132,6 +132,14 @@ export interface MembershipsAdminPackageItem {
   priceAmount: string;
   currencyCode: string;
   durationDays: number;
+  /** Backend-assigned package external id used by order creation and grants. */
+  externalId: string;
+  /** Minimum purchasable seat quantity for per-seat team packages. */
+  seatMin: number;
+  /** Maximum purchasable seat quantity for per-seat team packages. */
+  seatMax: number;
+  /** Membership points every assigned seat receives per billing period. */
+  seatPointsAmount: number;
   /** Purchase recurrence cycle (`once` marks a one-time purchase). */
   billingCycle: string;
   recurrenceCycle: string;
@@ -717,6 +725,80 @@ export async function allocateMembershipsAdminTeamSeats(
   );
 }
 
+/** Calendar unit of one operator-granted seat subscription term. */
+export type MembershipsAdminTeamTermUnit = 'day' | 'month' | 'year';
+
+/**
+ * Operator input for opening an organization seat subscription.
+ *
+ * `packageId` names a sellable team token package; `durationUnit` and
+ * `durationValue` describe a calendar term (a one-month term ends on the same
+ * day of the next month). `requestId` is the idempotency key, so a retry after
+ * a timeout returns the subscription already granted.
+ */
+export interface MembershipsAdminTeamSubscriptionGrantInput {
+  organizationId: string;
+  packageId: string;
+  seats: number;
+  durationUnit: MembershipsAdminTeamTermUnit;
+  durationValue: number;
+  extendExisting: boolean;
+  reason?: string;
+  requestId: string;
+}
+
+/** Per-unit term bounds mirrored from the backend command validation. */
+export const MEMBERSHIPS_ADMIN_TEAM_TERM_LIMITS: Record<MembershipsAdminTeamTermUnit, number> = {
+  day: 3650,
+  month: 120,
+  year: 10,
+};
+
+/**
+ * Opens or extends an organization (team) seat subscription.
+ *
+ * This is the trial provisioning path: no order and no payment are created,
+ * the term expires at the requested calendar end, and the lifecycle sweep
+ * expires it without a renewal grace period.
+ */
+export async function grantMembershipsAdminTeamSubscription(
+  input: MembershipsAdminTeamSubscriptionGrantInput,
+): Promise<MembershipsAdminTeamSubscription> {
+  const organizationId = input.organizationId.trim();
+  if (!organizationId) {
+    throw new Error('organizationId is required');
+  }
+  // Package ids are int64 on the wire; keep the decimal string end to end so an
+  // id past 2^53 never rounds through a JavaScript number.
+  const packageId = input.packageId.trim();
+  if (!/^[1-9][0-9]*$/.test(packageId)) {
+    throw new Error('packageId must be a positive int64 decimal string');
+  }
+  const seats = requiredPositiveInteger(input.seats, 'seats');
+  if (seats > 10_000) {
+    throw new Error('seats must not exceed 10000');
+  }
+  const durationValue = requiredPositiveInteger(input.durationValue, 'durationValue');
+  if (durationValue > MEMBERSHIPS_ADMIN_TEAM_TERM_LIMITS[input.durationUnit]) {
+    throw new Error('durationValue is outside the accepted term range');
+  }
+  const requestId = input.requestId.trim();
+  if (!requestId) {
+    throw new Error('requestId is required');
+  }
+  const result = await getSdkworkMembershipBackendSdkClient().memberships.teamSubscriptions.grant({
+    organizationId,
+    packageId,
+    seats: String(seats),
+    durationUnit: input.durationUnit,
+    durationValue: String(durationValue),
+    extendExisting: input.extendExisting,
+    ...(input.reason?.trim() ? { reason: input.reason.trim() } : {}),
+    idempotencyKey: requestId,
+  });
+  return toMembershipsAdminTeamSubscription(result as unknown as ApiRecord);
+}
+
 async function backendMembershipsRechargePackagesList(params?: Parameters<BackendRechargesService['packages']['list']>[0]) {
   return getCloudRouterBackendSdkClient().recharges.packages.list(params);
 }
@@ -1095,6 +1177,14 @@ function normalizeAdminPackage(value: unknown): MembershipsAdminPackageItem {
     priceAmount: readString(item, 'priceAmount').trim() || '0',
     currencyCode: readString(item, 'currencyCode').trim() || 'CNY',
     durationDays,
+    externalId: readRequiredNonNegativeInt64String(
+      item,
+      'externalId',
+      'Membership package external id is required',
+    ),
+    seatMin: Math.max(1, readNumber(item, 'seatMin', 1)),
+    seatMax: Math.max(readNumber(item, 'seatMin', 1), readNumber(item, 'seatMax', 500)),
+    seatPointsAmount: Math.max(0, readNumber(item, 'seatPointsAmount', 0)),
     billingCycle: recurrenceCycle,
     recurrenceCycle,
     discount: readNumber(item, 'discount', 100),

@@ -393,6 +393,68 @@ export const adminMembershipsMessages = {
     'admin.commerce.memberships.tokenBankRates.withdrawal.rateLabel': 'Compute Credits per cash unit',
     'admin.commerce.memberships.tokenBankRates.withdrawal.save': 'Save Withdrawal Rate',
     'admin.commerce.memberships.tokenBankRates.withdrawal.error': 'Withdrawal rate could not be saved',
+    'admin.commerce.memberships.seatGrant.action': 'Open seat subscription',
+    'admin.commerce.memberships.seatGrant.title': 'Open seat subscription',
+    'admin.commerce.memberships.seatGrant.renewTitle': 'Extend seat subscription',
+    'admin.commerce.memberships.seatGrant.description':
+      'Grant {{organization}} a team token subscription without an order. The subscription expires automatically at the end of the term.',
+    'admin.commerce.memberships.seatGrant.loading': 'Loading team packages...',
+    'admin.commerce.memberships.seatGrant.loadError': 'The team packages could not be loaded.',
+    'admin.commerce.memberships.seatGrant.organization': 'Organization',
+    'admin.commerce.memberships.seatGrant.currentTitle': 'Current subscription',
+    'admin.commerce.memberships.seatGrant.expiresOn': 'expires {{date}}',
+    'admin.commerce.memberships.seatGrant.extendHint':
+      'The new term starts when the current term ends.',
+    'admin.commerce.memberships.seatGrant.package': 'Team package',
+    'admin.commerce.memberships.seatGrant.packagePlaceholder': 'Select a team token package',
+    'admin.commerce.memberships.seatGrant.packageRequired': 'Select a team package.',
+    'admin.commerce.memberships.seatGrant.noPackages':
+      'No sellable team token package is available. Publish one in the membership catalog first.',
+    'admin.commerce.memberships.seatGrant.currentPlanUnavailable':
+      'The current plan has no sellable package. Publish one before extending.',
+    'admin.commerce.memberships.seatGrant.seats': 'Seats',
+    'admin.commerce.memberships.seatGrant.seatsHint':
+      'Between {{min}} and {{max}} seats for this package.',
+    'admin.commerce.memberships.seatGrant.seatsRequired': 'Enter a seat count.',
+    'admin.commerce.memberships.seatGrant.seatsRange':
+      'Seats must be between {{min}} and {{max}}.',
+    'admin.commerce.memberships.seatGrant.unit': 'Unit',
+    'admin.commerce.memberships.seatGrant.unitDay': 'Days',
+    'admin.commerce.memberships.seatGrant.unitMonth': 'Months',
+    'admin.commerce.memberships.seatGrant.unitYear': 'Years',
+    'admin.commerce.memberships.seatGrant.termValue': 'Length',
+    'admin.commerce.memberships.seatGrant.termHint':
+      'Calendar months and years end on the same day; a 1-month term opened on Jan 31 ends on Feb 28.',
+    'admin.commerce.memberships.seatGrant.termRange':
+      'The term must be between 1 and {{max}}.',
+    'admin.commerce.memberships.seatGrant.reason': 'Note',
+    'admin.commerce.memberships.seatGrant.reasonHint':
+      'Stored in the subscription change log for audit.',
+    'admin.commerce.memberships.seatGrant.reasonPlaceholder':
+      'Optional note for the subscription change log',
+    'admin.commerce.memberships.seatGrant.preview': 'Summary',
+    'admin.commerce.memberships.seatGrant.previewPackage': 'Package',
+    'admin.commerce.memberships.seatGrant.previewSeats': 'Seats',
+    'admin.commerce.memberships.seatGrant.previewTerm': 'Term',
+    'admin.commerce.memberships.seatGrant.previewExpires': 'Expires at',
+    'admin.commerce.memberships.seatGrant.autoExpire':
+      'When the term ends, the subscription expires automatically (no grace period) and its seats stop being licensed.',
+    'admin.commerce.memberships.seatGrant.submit': 'Open subscription',
+    'admin.commerce.memberships.seatGrant.renewSubmit': 'Extend subscription',
+    'admin.commerce.memberships.seatGrant.error':
+      'The seat subscription could not be opened.',
+    'admin.commerce.memberships.seatGrant.successTitle': 'Seat subscription opened',
+    'admin.commerce.memberships.seatGrant.successDescription':
+      '{{organization}} can now use the team plan.',
+    'admin.commerce.memberships.seatGrant.successExpireHint':
+      'The subscription expires automatically at the time below; no grace period is added.',
+    'admin.commerce.memberships.seatGrant.assignHint':
+      'Seats are licensed per member. Assign them to the customer organization in Commerce → Organization seats.',
+    'admin.commerce.memberships.seatGrant.successPlan': 'Plan',
+    'admin.commerce.memberships.seatGrant.successStatus': 'Status',
+    'admin.commerce.memberships.seatGrant.successSeats': 'Seats',
+    'admin.commerce.memberships.seatGrant.successExpires': 'Expires at',
+    'admin.commerce.memberships.seatGrant.done': 'Done',
   },
   zh: {
     'admin.commerce.memberships.loading': '正在加载会员记录...',
@@ -783,5 +845,59 @@ export const adminMembershipsMessages = {
     'admin.commerce.memberships.tokenBankRates.withdrawal.rateLabel': '每单位现金算力额度',
     'admin.commerce.memberships.tokenBankRates.withdrawal.save': '保存提现汇率',
     'admin.commerce.memberships.tokenBankRates.withdrawal.error': '提现汇率保存失败',
+    'admin.commerce.memberships.seatGrant.action': '开通席位订阅',
+    'admin.commerce.memberships.seatGrant.title': '开通席位订阅',
+    'admin.commerce.memberships.seatGrant.renewTitle': '续期席位订阅',
+    'admin.commerce.memberships.seatGrant.description':
+      '无需下单即可为 {{organization}} 开通团队 Token 订阅，订阅将在到期时间自动过期。',
+    'admin.commerce.memberships.seatGrant.loading': '正在加载团队套餐...',
+    'admin.commerce.memberships.seatGrant.loadError': '团队套餐加载失败。',
+    'admin.commerce.memberships.seatGrant.organization': '组织',
+    'admin.commerce.memberships.seatGrant.currentTitle': '当前订阅',
+    'admin.commerce.memberships.seatGrant.expiresOn': '{{date}} 到期',
+    'admin.commerce.memberships.seatGrant.extendHint': '新时长将从当前订阅到期时间开始计算。',
+    'admin.commerce.memberships.seatGrant.package': '团队套餐',
+    'admin.commerce.memberships.seatGrant.packagePlaceholder': '请选择团队 Token 套餐',
+    'admin.commerce.memberships.seatGrant.packageRequired': '请选择团队套餐。',
+    'admin.commerce.memberships.seatGrant.noPackages':
+      '当前没有可售的团队 Token 套餐，请先在会员目录中上架套餐。',
+    'admin.commerce.memberships.seatGrant.currentPlanUnavailable':
+      '当前套餐已无在售套餐，请先上架套餐后再续期。',
+    'admin.commerce.memberships.seatGrant.seats': '席位',
+    'admin.commerce.memberships.seatGrant.seatsHint': '该套餐支持 {{min}} 至 {{max}} 个席位。',
+    'admin.commerce.memberships.seatGrant.seatsRequired': '请输入席位数量。',
+    'admin.commerce.memberships.seatGrant.seatsRange': '席位数量需在 {{min}} 至 {{max}} 之间。',
+    'admin.commerce.memberships.seatGrant.unit': '单位',
+    'admin.commerce.memberships.seatGrant.unitDay': '天',
+    'admin.commerce.memberships.seatGrant.unitMonth': '月',
+    'admin.commerce.memberships.seatGrant.unitYear': '年',
+    'admin.commerce.memberships.seatGrant.termValue': '数量',
+    'admin.commerce.memberships.seatGrant.termHint':
+      '按自然月/年计算到期时间；1 月 31 日开通 1 个月将在 2 月 28 日到期。',
+    'admin.commerce.memberships.seatGrant.termRange': '时长需在 1 至 {{max}} 之间。',
+    'admin.commerce.memberships.seatGrant.reason': '备注',
+    'admin.commerce.memberships.seatGrant.reasonHint': '备注将写入订阅变更审计日志。',
+    'admin.commerce.memberships.seatGrant.reasonPlaceholder': '可选的订阅变更备注',
+    'admin.commerce.memberships.seatGrant.preview': '开通预览',
+    'admin.commerce.memberships.seatGrant.previewPackage': '套餐',
+    'admin.commerce.memberships.seatGrant.previewSeats': '席位',
+    'admin.commerce.memberships.seatGrant.previewTerm': '时长',
+    'admin.commerce.memberships.seatGrant.previewExpires': '到期时间',
+    'admin.commerce.memberships.seatGrant.autoExpire':
+      '到期后订阅将自动过期（无宽限期），席位同时停止授权。',
+    'admin.commerce.memberships.seatGrant.submit': '开通订阅',
+    'admin.commerce.memberships.seatGrant.renewSubmit': '续期订阅',
+    'admin.commerce.memberships.seatGrant.error': '席位订阅开通失败。',
+    'admin.commerce.memberships.seatGrant.successTitle': '席位订阅已开通',
+    'admin.commerce.memberships.seatGrant.successDescription': '{{organization}} 现在可以使用该团队套餐。',
+    'admin.commerce.memberships.seatGrant.successExpireHint':
+      '订阅将在下方时间自动过期，不会追加宽限期。',
+    'admin.commerce.memberships.seatGrant.assignHint':
+      '席位按成员授权，请在「商务 → 组织席位」中为客户组织分配席位。',
+    'admin.commerce.memberships.seatGrant.successPlan': '套餐',
+    'admin.commerce.memberships.seatGrant.successStatus': '状态',
+    'admin.commerce.memberships.seatGrant.successSeats': '席位',
+    'admin.commerce.memberships.seatGrant.successExpires': '到期时间',
+    'admin.commerce.memberships.seatGrant.done': '完成',
   },
 } satisfies I18nMessageBundle;

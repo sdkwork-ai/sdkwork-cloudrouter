@@ -16,6 +16,9 @@ import type { SdkworkIamService } from '@sdkwork/iam-service';
 import { loadDeployedMiniProgramApps } from '@sdkwork/cloudrouter-pc-admin-application/deploy-mini-program-apps';
 
 import { getCloudRouterIamAdminService } from './iamService';
+// Organization-keyed commercial action: the IAM organization table injects it
+// through a render prop so the IAM workspace never learns about commerce.
+import { OrganizationSeatSubscriptionAction } from '@sdkwork/cloudrouter-pc-admin-memberships/seat-subscription-action';
 
 export { IAM_ADMIN_DEFAULT_PATH } from './iamAdminContribution';
 
@@ -211,10 +214,19 @@ const LazyIamOrganizationsAdmin = lazy(async () => {
         [],
       );
       const navigate = useNavigate();
+      const canGrantSeatSubscription = can('commerce.memberships.manage');
       return (
         <SdkworkIamOrganizationAdminWorkspace
           controller={controller}
           driveUploadImageService={driveUploadImageService}
+          renderOrganizationRowActions={canGrantSeatSubscription
+            ? (organization) => (
+              <OrganizationSeatSubscriptionAction
+                organizationId={organization.organizationId}
+                organizationName={organization.name}
+              />
+            )
+            : undefined}
           onOpenApplications={(organization) =>
             navigate(`/admin/iam/organizations/${encodeURIComponent(organization.organizationId)}/applications`)}
           onOpenDetail={(organization) =>

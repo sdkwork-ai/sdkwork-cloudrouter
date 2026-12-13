@@ -11,5 +11,17 @@
   "dependencies": {
     "@sdkwork/appbase-pc-react": "workspace:*",
     "@sdkwork/cloudroutes-pc-commons": "workspace:*"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.tsx",
+      "import": "./src/index.tsx",
+      "default": "./src/index.tsx"
+    },
+    "./seat-subscription-action": {
+      "types": "./src/components/OrganizationSeatSubscriptionAction.tsx",
+      "import": "./src/components/OrganizationSeatSubscriptionAction.tsx",
+      "default": "./src/components/OrganizationSeatSubscriptionAction.tsx"
+    }
   }
 }

@@ -1,0 +1,274 @@
+/**
+ * DOM regression for the operator seat-subscription dialog.
+ *
+ * It renders the real dialog against a mocked membership backend, submits the
+ * default form, and asserts the grant payload names the package's int64
+ * external id plus the calendar term, then shows the automatic-expiry summary.
+ *
+ * @vitest-environment jsdom
+ */
+
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string, second?: unknown, third?: Record<string, unknown>) => {
+      const template = typeof second === 'string' ? second : key
+      const options = (typeof second === 'object' ? second : third) as
+        | Record<string, unknown>
+        | undefined
+      if (!options) {
+        return template
+      }
+      return template.replace(/\{\{(\w+)\}\}/g, (_match, name: string) =>
+        String(options[name] ?? ''),
+      )
+    },
+    i18n: { language: 'en-US', resolvedLanguage: 'en-US' },
+  }),
+}))
+
+const { GrantTeamSubscriptionDialog } = await import(
+  './packages/sdkwork-cloudrouter-pc-admin-memberships/src/components/GrantTeamSubscriptionDialog.tsx'
+)
+const { OrganizationSeatSubscriptionAction } = await import(
+  './packages/sdkwork-cloudrouter-pc-admin-memberships/src/components/OrganizationSeatSubscriptionAction.tsx'
+)
+const {
+  clearStoredAppSessionToken,
+  storeAppSessionFromResult,
+} = await import('./packages/sdkwork-cloudroutes-pc-commons/src/app-session-token.ts')
+const { resetCloudRouterSdkClients } = await import(
+  './packages/sdkwork-cloudroutes-pc-commons/src/sdk-clients.ts'
+)
+
+const originalFetch = globalThis.fetch
+
+interface Capture {
+  grantBody?: Record<string, unknown>
+}
+
+interface MockOptions {
+  currentSubscription?: Record<string, unknown>
+}
+
+function json(data: unknown, status = 200): Response {
+  return new Response(JSON.stringify({ code: 0, data, traceId: 'test-trace' }), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  })
+}
+
+function installDialogMock(capture: Capture, options: MockOptions = {}): void {
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
+    const path = new URL(url, 'http://sdkwork.test').pathname
+    if (path.includes('/auth/sessions') || path.includes('/app/v3/api/auth')) {
+      return json({ accessToken: 'dialog-test-access', authToken: 'dialog-test-auth' })
+    }
+    if (path.endsWith('/memberships/packages')) {
+      return json({
+        items: [
+          {
+            id: 'pkg-storage-1',
+            externalId: '9007199254740993',
+            code: 'team-monthly',
+            packageGroupId: 'group-team',
+            planId: 'plan-team',
+            name: 'Team Monthly',
+            priceAmount: '99.00',
+            currencyCode: 'CNY',
+            durationDays: '30',
+            seatMin: '5',
+            seatMax: '20',
+            seatPointsAmount: '1000',
+            category: 'token',
+            audience: 'team',
+            billingCycle: 'month',
+            discount: 100,
+            status: 'active',
+          },
+        ],
+        pageInfo: {
+          mode: 'offset',
+          page: 1,
+          pageSize: 200,
+          totalItems: '1',
+          totalPages: 1,
+          hasMore: false,
+        },
+      })
+    }
+    if (path.endsWith('/memberships/team_subscriptions')) {
+      return json({
+        items: options.currentSubscription ? [options.currentSubscription] : [],
+        pageInfo: {
+          mode: 'offset',
+          page: 1,
+          pageSize: 1,
+          totalItems: '0',
+          totalPages: 0,
+          hasMore: false,
+        },
+      })
+    }
+    if (path.endsWith('/memberships/team_subscriptions/grant')) {
+      capture.grantBody = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>
+      return json(
+        {
+          item: {
+            subscriptionId: '9007199254740995',
+            organizationId: '1001',
+            planId: 'plan-team',
+            planName: 'Team Plan',
+            status: 'active',
+            startsAt: '2026-12-14 00:00:00',
+            expiresAt: '2027-01-14 00:00:00',
+            seatsPurchased: '5',
+            seatsUsed: '0',
+            seatsAvailable: '5',
+            seatPolicy: 'strict',
+            autoAssignSeat: true,
+            ownerUserId: '42',
+            organizationBindingStatus: 'bound',
+            createdAt: '2026-12-14 00:00:00',
+            updatedAt: '2026-12-14 00:00:00',
+          },
+        },
+        201,
+      )
+    }
+    return json({
+      items: [],
+      pageInfo: {
+        mode: 'offset',
+        page: 1,
+        pageSize: 20,
+        totalItems: '0',
+        totalPages: 0,
+        hasMore: false,
+      },
+    })
+  }) as typeof fetch
+}
+
+describe('operator seat subscription dialog', () => {
+  beforeEach(() => {
+    clearStoredAppSessionToken()
+    storeAppSessionFromResult({
+      code: 0,
+      data: { accessToken: 'dialog-test-access', authToken: 'dialog-test-auth' },
+    })
+    resetCloudRouterSdkClients()
+  })
+
+  afterEach(() => {
+    cleanup()
+    clearStoredAppSessionToken()
+    resetCloudRouterSdkClients()
+    globalThis.fetch = originalFetch
+  })
+
+  it('submits the package external id and calendar term, then reports automatic expiry', async () => {
+    const capture: Capture = {}
+    installDialogMock(capture)
+    render(
+      <GrantTeamSubscriptionDialog
+        organizationId="1001"
+        organizationName="Acme Trials"
+        onClose={() => undefined}
+      />,
+    )
+
+    await waitFor(() => {
+      expect(screen.getAllByText(/Team Monthly/).length).toBeGreaterThan(0)
+    })
+
+    const form = document.querySelector<HTMLFormElement>(
+      'form#organization-seat-subscription-grant-form',
+    )
+    expect(form).toBeTruthy()
+    fireEvent.submit(form as HTMLFormElement)
+
+    await waitFor(() => {
+      expect(screen.getByText('Seat subscription opened')).toBeTruthy()
+    })
+    expect(capture.grantBody).toMatchObject({
+      organizationId: '1001',
+      packageId: '9007199254740993',
+      seats: '5',
+      durationUnit: 'month',
+      durationValue: '1',
+      extendExisting: false,
+    })
+    expect(screen.getByText(/expires automatically/)).toBeTruthy()
+  })
+
+  it('extends a running subscription from its current expiry instead of opening a new term', async () => {
+    const capture: Capture = {}
+    installDialogMock(capture, {
+      currentSubscription: {
+        subscriptionId: '9007199254740997',
+        organizationId: '1001',
+        planId: 'plan-team',
+        planName: 'Team Plan',
+        status: 'active',
+        startsAt: '2026-01-01 00:00:00',
+        expiresAt: '2099-01-01 00:00:00',
+        seatsPurchased: '8',
+        seatsUsed: '2',
+        seatsAvailable: '6',
+        seatPolicy: 'strict',
+        autoAssignSeat: true,
+        ownerUserId: '42',
+        organizationBindingStatus: 'bound',
+        createdAt: '2026-01-01 00:00:00',
+        updatedAt: '2026-01-01 00:00:00',
+      },
+    })
+    render(
+      <GrantTeamSubscriptionDialog
+        organizationId="1001"
+        organizationName="Acme Trials"
+        onClose={() => undefined}
+      />,
+    )
+
+    await waitFor(() => {
+      expect(screen.getByText('Extend seat subscription')).toBeTruthy()
+    })
+    expect(screen.getByText(/Current subscription/)).toBeTruthy()
+    const seatsInput = screen.getByDisplayValue('8')
+    expect(seatsInput).toBeTruthy()
+
+    const form = document.querySelector<HTMLFormElement>(
+      'form#organization-seat-subscription-grant-form',
+    )
+    fireEvent.submit(form as HTMLFormElement)
+
+    await waitFor(() => {
+      expect(screen.getByText('Seat subscription opened')).toBeTruthy()
+    })
+    expect(capture.grantBody).toMatchObject({
+      organizationId: '1001',
+      packageId: '9007199254740993',
+      seats: '8',
+      extendExisting: true,
+    })
+  })
+
+  it('opens the dialog from the organization row action', async () => {
+    installDialogMock({})
+    render(
+      <OrganizationSeatSubscriptionAction
+        organizationId="1001"
+        organizationName="Acme Trials"
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open seat subscription' }))
+    await screen.findByText(/Grant Acme Trials a team token subscription/)
+    expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+})
