@@ -54,6 +54,7 @@ import {
 } from "../components/AppCenterListShell";
 import { ApplicationIntegrationDrawer } from "../components/ApplicationIntegrationDrawer";
 import { ApplicationRowActionsMenu } from "../components/ApplicationRowActionsMenu";
+import { AppDownloadSettingsDrawer } from "../components/AppDownloadSettingsDrawer";
 import { AppListingDetailDrawer } from "../components/AppListingDetailDrawer";
 import { AppListingBatchDelistDialog } from "../components/AppListingBatchDelistDialog";
 import { AppListingStatusDialog } from "../components/AppListingStatusDialog";
@@ -90,6 +91,7 @@ import {
 import {
   getAppStoreListingService,
 } from "../services/appstore-listings";
+import type { AppDownloadProfileService } from "../services/app-download-profile";
 import {
   DEFAULT_DEPLOY_APP_LIST_FILTER,
   DEFAULT_DEPLOY_APP_PAGE_SIZE,
@@ -243,6 +245,7 @@ export function ApplicationManagementPage({
   backTo,
   categoryService,
   correctKind,
+  downloadProfileService,
   integrations,
   issueToken,
   listingService,
@@ -271,6 +274,8 @@ export function ApplicationManagementPage({
   categoryService?: AppStoreCategoryService;
   /** Test/extension seam: override the draft app-kind correction transport. */
   correctKind?: (appId: string, kind: DeployAppKind) => Promise<void>;
+  /** Test/extension seam: override the App Store download-profile transport. */
+  downloadProfileService?: AppDownloadProfileService;
   /** Test/extension seam: override the application integration transport. */
   integrations?: ApplicationIntegrationService;
   /** Test/extension seam: override access-token issuance. */
@@ -393,6 +398,10 @@ export function ApplicationManagementPage({
   // The deploy row whose release ledger drawer is open. It is the same
   // per-application command family as the update dialog, not a page view.
   const [releasesTarget, setReleasesTarget] = useState<ApplicationRecord>();
+  // The App Store row whose storefront download settings are open. Scan targets
+  // belong to the catalog application, so the command is offered on App Store
+  // rows only.
+  const [downloadSettingsTarget, setDownloadSettingsTarget] = useState<ApplicationRecord>();
   // Draft endpoint-kind correction: the target row, the chosen kind, its
   // in-flight state, and the last failure. The deploy API guards the change, so
   // a conflict carries a specific explanation instead of a generic error.
@@ -1760,6 +1769,9 @@ export function ApplicationManagementPage({
                     onConfiguration={configurationRouteFor(item)}
                     onCorrectKind={() => openKindCorrection(item)}
                     onDetail={detailRouteFor(item)}
+                    onDownloadSettings={item.groupId === "app-store" && item.appId
+                      ? () => setDownloadSettingsTarget(item)
+                      : undefined}
                     onIntegration={(kind) => openIntegration(item, kind)}
                     onReleases={item.groupId === "deploy"
                       ? () => setReleasesTarget(item)
@@ -2053,6 +2065,22 @@ export function ApplicationManagementPage({
             setReloadToken((token) => token + 1);
           }}
           service={listingServiceRef.current ?? getAppStoreListingService()}
+        />
+      ) : null}
+
+      {downloadSettingsTarget?.appId ? (
+        <AppDownloadSettingsDrawer
+          appId={downloadSettingsTarget.appId}
+          appName={downloadSettingsTarget.name}
+          messages={messages}
+          onClose={() => setDownloadSettingsTarget(undefined)}
+          onSaved={() => {
+            setListingNotice({
+              text: messages.downloadSettings.notices.saved,
+              tone: "success",
+            });
+          }}
+          service={downloadProfileService}
         />
       ) : null}
 

@@ -6,6 +6,7 @@ import type {
 } from "./application-catalog";
 import type { DeploymentHistoryMessages } from "./deployment-history-messages";
 import type { DownloadCatalogMessages } from "./download-catalog-messages";
+import type { AppDownloadSettingsMessages } from "./app-download-profile";
 import type { AppUpdateMessages } from "./app-update-target-messages";
 import type { ApplicationConfigMessages } from "./application-config";
 import type {
@@ -377,6 +378,11 @@ export interface ApplicationCatalogMessages {
   deploymentHistory: DeploymentHistoryMessages;
   /** Update & download management copy. */
   downloadCatalog: DownloadCatalogMessages;
+  /**
+   * Per-application download settings of the App Store detail page: the mobile
+   * app and mini-program scan targets the storefront encodes into codes.
+   */
+  downloadSettings: AppDownloadSettingsMessages;
   /**
    * Per-application configuration page copy: the extensible sidebar shell and
    * the login-verification section it hosts.

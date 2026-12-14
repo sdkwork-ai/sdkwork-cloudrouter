@@ -816,6 +816,62 @@ export const zh: ApplicationCatalogMessages = {
       DRAFT: "草稿",
     },
   },
+  downloadSettings: {
+    title: "下载设置",
+    description:
+      "设置应用商店下载详情页的扫码目标：移动端 App 二维码与小程序二维码。留空表示不在商店展示该扫码入口。",
+    appLabel: "应用",
+    detailPathLabel: "下载详情页",
+    detailPathHint: "该路径在 SDKWork 应用商店站点下访问，按应用 ID 直达。",
+    fields: {
+      mobileAppQrUrl: {
+        label: "移动端 App 二维码链接",
+        placeholder: "https://appstore.example.com/app/my-app",
+        hint: "扫码后打开的绝对 http(s) 地址；留空则不展示移动端二维码。",
+      },
+      miniprogramQrUrl: {
+        label: "小程序二维码链接",
+        placeholder: "https://appstore.example.com/mp/miniprogram-wechat/my-app",
+        hint: "扫码后打开的小程序落地页，需为绝对 http(s) 地址。",
+      },
+      miniprogramPlatformCode: {
+        label: "小程序平台",
+        none: "不指定",
+        options: {
+          wechat: "微信小程序",
+          alipay: "支付宝小程序",
+          douyin: "抖音小程序",
+          qq: "QQ 小程序",
+        },
+      },
+    },
+    status: {
+      neverConfigured: "尚未配置扫码链接，商店将回退到平台发布记录中的扫码地址。",
+      updatedAtTemplate: "最近更新：{updatedAt} · {updatedBy}",
+    },
+    actions: {
+      cancel: "取消",
+      loading: "正在读取下载设置…",
+      save: "保存",
+      saving: "保存中…",
+      retry: "重试",
+    },
+    errors: {
+      load: "读取下载设置失败，请稍后重试。",
+      forbidden: "当前账号没有维护下载设置的权限。",
+      unavailable: "下载设置服务暂不可用，请稍后重试。",
+      save: "保存下载设置失败，已保留原有配置。",
+    },
+    notices: {
+      saved: "下载设置已保存。",
+    },
+    issues: {
+      "mobile-qr-invalid": "请填写以 http:// 或 https:// 开头的绝对地址。",
+      "miniprogram-qr-invalid": "请填写以 http:// 或 https:// 开头的绝对地址。",
+      "miniprogram-platform-invalid": "请选择支持的小程序平台。",
+      "miniprogram-platform-requires-url": "指定小程序平台前需要先填写小程序二维码链接。",
+    },
+  },
   applicationConfig: {
     action: "应用配置",
     title: "应用配置",

@@ -455,6 +455,7 @@ function mapDeployApplication(value: unknown): ApplicationRecord | undefined {
 /** Project one store listing row into the catalog row vocabulary. */
 function mapStoreListing(value: {
   listingId: string;
+  appId?: string;
   displayName?: string;
   listingCode?: string;
   iconMediaResourceId?: string;
@@ -479,6 +480,7 @@ function mapStoreListing(value: {
   return {
     groupId: "app-store",
     id,
+    ...(optionalString(value.appId) ? { appId: optionalString(value.appId) } : {}),
     name: value.displayName ?? value.listingCode ?? id,
     ...(value.listingCode ? { reference: value.listingCode } : {}),
     ...(value.iconMediaResourceId ? { iconMediaResourceId: value.iconMediaResourceId } : {}),

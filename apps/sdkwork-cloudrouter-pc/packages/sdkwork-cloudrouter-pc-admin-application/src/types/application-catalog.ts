@@ -163,6 +163,13 @@ export type ApplicationCatalogLoaderResult =
 export interface ApplicationRecord {
   /** Stable identity within the group. */
   id: string;
+  /**
+   * Catalog application identity (`appstore_application.id`).
+   *
+   * Present on App Store rows only. The storefront download detail page is
+   * addressed by this value, so the row's download-settings command needs it.
+   */
+  appId?: string;
   groupId: ApplicationGroupId;
   /** Primary display name. */
   name: string;

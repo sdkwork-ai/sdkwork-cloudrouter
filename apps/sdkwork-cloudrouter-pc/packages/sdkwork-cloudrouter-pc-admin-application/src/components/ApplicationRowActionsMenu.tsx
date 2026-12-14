@@ -1,4 +1,4 @@
-import { CreditCard, ExternalLink, GitBranch, History, KeyRound, MessageCircle, RefreshCw, Settings2, SlidersHorizontal, Smartphone, Wrench } from "lucide-react";
+import { CreditCard, Download, ExternalLink, GitBranch, History, KeyRound, MessageCircle, RefreshCw, Settings2, SlidersHorizontal, Smartphone, Wrench } from "lucide-react";
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@sdkwork/ui-pc-react";
 
 import type { ApplicationCatalogMessages } from "../i18n";
@@ -30,6 +30,7 @@ export function ApplicationRowActionsMenu({
   onConfiguration,
   onCorrectKind,
   onDetail,
+  onDownloadSettings,
   onIntegration,
   onReleases,
   onRetryIdentity,
@@ -47,6 +48,13 @@ export function ApplicationRowActionsMenu({
   onCorrectKind?: () => void;
   /** Open the deployment application's detail page; absent for non-deploy rows. */
   onDetail?: () => void;
+  /**
+   * Open the storefront download settings of an App Store row.
+   *
+   * Only a row with a catalog application id has a download detail page, so the
+   * command is absent for deploy and IAM rows.
+   */
+  onDownloadSettings?: () => void;
   onIntegration: (kind: ApplicationIntegrationKind) => void;
   /** Open this deploy application's release ledger drawer. */
   onReleases?: (() => void) | undefined;
@@ -120,6 +128,15 @@ export function ApplicationRowActionsMenu({
           >
             <History className="h-4 w-4" />
             {messages.appUpdate.actions.releases}
+          </DropdownMenuItem>
+        ) : null}
+        {onDownloadSettings ? (
+          <DropdownMenuItem
+            data-application-download-settings="open"
+            onSelect={onDownloadSettings}
+          >
+            <Download className="h-4 w-4" />
+            {messages.downloadSettings.title}
           </DropdownMenuItem>
         ) : null}
         {miniProgramFirst ? miniProgramItem : officialAccountItem}

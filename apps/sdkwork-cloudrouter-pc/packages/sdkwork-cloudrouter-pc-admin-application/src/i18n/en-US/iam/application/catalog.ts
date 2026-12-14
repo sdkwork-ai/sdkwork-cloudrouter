@@ -816,6 +816,65 @@ export const en: ApplicationCatalogMessages = {
       DRAFT: "Draft",
     },
   },
+  downloadSettings: {
+    title: "Download settings",
+    description:
+      "Set the scan targets of the App Store download detail page: the mobile-app and mini-program codes. Leave a target empty to hide that entry.",
+    appLabel: "Application",
+    detailPathLabel: "Download detail page",
+    detailPathHint:
+      "This path is served by the SDKWork App Store and addresses one application by id.",
+    fields: {
+      mobileAppQrUrl: {
+        label: "Mobile-app code link",
+        placeholder: "https://appstore.example.com/app/my-app",
+        hint: "Absolute http(s) address the code opens; leave empty to hide the mobile-app code.",
+      },
+      miniprogramQrUrl: {
+        label: "Mini-program code link",
+        placeholder: "https://appstore.example.com/mp/miniprogram-wechat/my-app",
+        hint: "Landing page the mini-program code opens; must be an absolute http(s) address.",
+      },
+      miniprogramPlatformCode: {
+        label: "Mini-program platform",
+        none: "Unspecified",
+        options: {
+          wechat: "WeChat Mini Program",
+          alipay: "Alipay Mini Program",
+          douyin: "Douyin Mini Program",
+          qq: "QQ Mini Program",
+        },
+      },
+    },
+    status: {
+      neverConfigured:
+        "No scan link configured yet; the storefront falls back to the scan address in the platform release record.",
+      updatedAtTemplate: "Last updated {updatedAt} · {updatedBy}",
+    },
+    actions: {
+      cancel: "Cancel",
+      loading: "Loading download settings…",
+      save: "Save",
+      saving: "Saving…",
+      retry: "Retry",
+    },
+    errors: {
+      load: "Failed to load download settings. Try again.",
+      forbidden: "This account cannot maintain download settings.",
+      unavailable: "Download settings are temporarily unavailable. Try again.",
+      save: "Failed to save download settings; the stored configuration is unchanged.",
+    },
+    notices: {
+      saved: "Download settings saved.",
+    },
+    issues: {
+      "mobile-qr-invalid": "Enter an absolute address starting with http:// or https://.",
+      "miniprogram-qr-invalid": "Enter an absolute address starting with http:// or https://.",
+      "miniprogram-platform-invalid": "Choose a supported mini-program platform.",
+      "miniprogram-platform-requires-url":
+        "Enter the mini-program code link before naming a platform.",
+    },
+  },
   applicationConfig: {
     action: "Configure application",
     title: "Application configuration",

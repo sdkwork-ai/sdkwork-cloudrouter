@@ -13,6 +13,7 @@ import type {
   ApplicationRecord,
   AppStoreListingService,
 } from "../src";
+import type { AppDownloadProfileService } from "../src/services/app-download-profile";
 
 /**
  * Unified application management regression.
@@ -90,6 +91,7 @@ function renderPage(props: {
   issueToken?: ReturnType<typeof vi.fn>;
   correctKind?: ((appId: string, kind: string) => Promise<void>) | ReturnType<typeof vi.fn>;
   listingService?: AppStoreListingService;
+  downloadProfileService?: AppDownloadProfileService;
   permissionScope?: readonly string[];
   showViewNav?: boolean;
   loaders: ReturnType<typeof createLoaders>;
@@ -105,6 +107,7 @@ function renderPage(props: {
                 activeView={props.activeView}
                 backTo="/admin/iam/tenants"
                 correctKind={props.correctKind as never}
+                downloadProfileService={props.downloadProfileService}
                 issueToken={props.issueToken as never}
                 listingService={props.listingService}
                 loaders={props.loaders}
@@ -572,5 +575,66 @@ describe("application management page", () => {
     expect(screen.getByRole("columnheader", { name: "所在分类" })).toBeTruthy();
     expect(screen.getByText("效率")).toBeTruthy();
     expect(screen.getByText("工具")).toBeTruthy();
+  });
+
+  it("opens download settings only on an App Store row with an application id", async () => {
+    const loaders = createLoaders();
+    loaders["app-store"].mockResolvedValue([
+      { ...appStoreApplication, appId: "acme-notes", name: "Acme Notes" },
+      { ...appStoreApplication, id: "library-9", name: "No App Id" },
+    ]);
+    const downloadProfileService: AppDownloadProfileService = {
+      retrieve: vi.fn().mockResolvedValue({ appId: "acme-notes", version: 0 }),
+      save: vi.fn(),
+    };
+    const resolveContext = vi.fn().mockResolvedValue({ tenantId: "tenant-1", tenantName: "Acme" });
+    renderPage({
+      activeView: "app-store",
+      downloadProfileService,
+      loaders,
+      resolveContext,
+      showViewNav: false,
+      tenantId: "tenant-1",
+    });
+
+    await screen.findByText("Acme Notes");
+    const rowActionGroups = document.querySelectorAll("[data-application-row-actions]");
+    const triggers = within(rowActionGroups[0] as HTMLElement).getAllByRole("button", {
+      name: "应用配置",
+    });
+    // Row 1 carries an application id and offers the command; row 2 does not.
+    fireEvent.pointerDown(triggers[0]!, { button: 0, ctrlKey: false, pointerType: "mouse" });
+    expect(await screen.findByRole("menuitem", { name: "下载设置" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("menuitem", { name: "下载设置" }));
+
+    expect(await screen.findByText("/app/acme-notes")).toBeTruthy();
+    expect(downloadProfileService.retrieve).toHaveBeenCalledWith("acme-notes");
+
+    cleanup();
+    renderPage({
+      activeView: "app-store",
+      downloadProfileService,
+      loaders: {
+        ...loaders,
+        "app-store": vi.fn().mockResolvedValue([
+          { ...appStoreApplication, id: "library-9", name: "No App Id" },
+        ]),
+      },
+      resolveContext,
+      showViewNav: false,
+      tenantId: "tenant-1",
+    });
+    await screen.findByText("No App Id");
+    fireEvent.pointerDown(
+      within(document.querySelector("[data-application-row-actions]") as HTMLElement).getByRole(
+        "button",
+        { name: "应用配置" },
+      ),
+      { button: 0, ctrlKey: false, pointerType: "mouse" },
+    );
+    // The menu itself is open (the access-token command is always offered), but
+    // a row without a catalog application id has no download detail page.
+    await screen.findByRole("menuitem", { name: "访问令牌" });
+    expect(screen.queryByRole("menuitem", { name: "下载设置" })).toBeNull();
   });
 });

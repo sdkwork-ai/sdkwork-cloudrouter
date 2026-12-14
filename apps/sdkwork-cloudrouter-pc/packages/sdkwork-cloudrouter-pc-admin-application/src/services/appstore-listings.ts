@@ -211,6 +211,7 @@ function mapListing(value: unknown): AppStoreListing | undefined {
   if (!listingId) {
     return undefined;
   }
+  const appId = readString(record.appId ?? record.app_id);
   const displayName = readString(record.displayName ?? record.display_name ?? record.name ?? record.title);
   const listingCode = readString(record.listingCode ?? record.listing_code ?? record.code);
   const iconMediaResourceId = readString(
@@ -235,6 +236,7 @@ function mapListing(value: unknown): AppStoreListing | undefined {
   const updatedAt = readString(record.updatedAt ?? record.updated_at);
   return {
     listingId,
+    ...(appId ? { appId } : {}),
     ...(listingCode ? { listingCode } : {}),
     displayName: displayName ?? listingCode ?? listingId,
     ...(iconMediaResourceId ? { iconMediaResourceId } : {}),

@@ -23,6 +23,14 @@ export interface AppStoreListingCategory {
 export interface AppStoreListing {
   listingId: string;
   listingCode?: string;
+  /**
+   * Catalog application identity (`appstore_application.id`).
+   *
+   * The download settings of the storefront detail page are keyed by it, and the
+   * listing payload carries it as `appId`, so the row command needs no extra
+   * lookup.
+   */
+  appId?: string;
   displayName: string;
   /** Storefront icon media reference (Assets/Drive asset id), when uploaded. */
   iconMediaResourceId?: string;
