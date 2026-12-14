@@ -350,3 +350,101 @@ ALTER TABLE <catalog_record>
 - 共享 Featured 路由由 `sdkwork-plugins` App API 持有，其 `?scope=skill|mcp|expert` 仍是对插件仓 `ai_featured_shelf` 表的通用读面，不能读取其他目录的租户策略；各目录的真实消费路由已分别按各自表/策略实现（MCP 专用路由、Agents 集合、Plugins 市场；Skills 没有独立 App Featured 路由）。该通用跨 scope 读面应在后续版本限制为 `scope=plugin` 或建立跨服务可见性协调契约，避免被误用为其他目录的消费者入口。
 - Appstore 的 `user_store` 分享卡片和旧 `appstore_expert_catalog` 展示面未纳入 listing 角色策略；它们不是本轮企业应用管理页的 listing 目录入口，若要作为“应用/专家”消费面发布，需要另行接入同一可见性谓词。
 - 全仓既有测试/校验仍存在与本轮无关的失败：Agents 全 lib 测试中的模型/provider 基线失败、Skills/MCP/Plugins 部分 API operation 命名校验失败，以及工作树里其他未提交改动引起的 i18n 目录校验失败。本轮针对性测试和编译检查均通过，交付不含对这些既有问题的修复。
+
+## 12. 修复后二次回归（2026-12-14 22:50）
+
+### 12.1 结论
+
+核心目录记录行（Expert、SkillPackage、Plugin、MCP Server、Appstore Listing）的
+角色可见性已经修复并有测试覆盖；但按**最终用户消费入口**重新走查后，仍有以下
+未被前面记录行测试覆盖的边界：
+
+| 目录 | 当前状态 | 结论 |
+| --- | --- | --- |
+| 专家 | Agents 专家目录/团队/集合已按角色过滤；Appstore 仍另有一套 `appstore_expert_catalog` 花名册，没有角色字段 | Agents 面可用；如果 Appstore AI Hub 的“专家”是产品专家页，则该面未实现 |
+| 技能 | 技能包、技能目录、包内资源的消费读取已按角色过滤；技能专有精选架没有注册独立 App 路由，平台共享 Featured 路由的 `scope=skill` 不读取技能策略 | 主目录可用；精选架消费面不能宣称完整 |
+| 插件 | plugin scope 记录和精选架过滤已修复，总数一致；共享 Featured 路由的 `scope=mcp/expert/skill` 仍直接返回插件仓内的对应行 | plugin 主面可用；共享跨 scope 读面仍是缺口 |
+| 连接器 | MCP Server 记录、详情、子资源、MCP 专用精选架已按角色过滤；但消费端“连接器市场”主要调 `/app/v3/api/mcp/catalog/entries` 及 `catalog/snapshot`，该 CatalogEntry 模型没有角色策略/授予 | **连接器消费主路径仍不满足千人千面**，是商业验收阻断项 |
+| 应用 | Listing 列表、搜索、详情、推荐、榜单、精选、安装/下载门禁均已按角色过滤；`user_store` 分享卡片不按 listing 角色过滤 | Listing 主目录可用；分享卡片仍可能泄漏受限 listing 信息 |
+
+### 12.2 现有代码的直接证据与影响
+
+1. **连接器 CatalogEntry 没有角色可见性（P1，连接器阻断）**
+   - `sdkwork-mcp/.../sdkwork-routes-mcp-app-api/src/lib.rs` 的
+     `list_catalog_entries_handler` / `get_catalog_entry_handler` 只传 tenant、organization
+    、query，不传 viewer roles 或 VisibilityFilter。
+   - `sdkwork-intelligence-mcp-repository-sqlx/src/postgres.rs` 的
+     `list_catalog_entries` / `get_catalog_entry` 只按发布状态、组织、分类、关键词过滤；
+     `ai_mcp_catalog_server` 挂载和 `catalog/snapshot` 也没有角色过滤。
+   - 实际消费者：`sdkwork-agents` 的 PC/H5/小程序 ConnectorService 调用
+     `mcp.listCatalogEntries`（如 `sdkwork-agents-mini-program/.../ConnectorService.ts:207`、
+     `sdkwork-agents-h5/src/bootstrap/ports.ts:1207`）。因此把角色授予放在 MCP Server 上，
+     并不能保护用户实际看到的连接器市场条目。
+   - 需要选定唯一归属：如果“连接器”产品对象是 CatalogEntry，就给
+     `ai_mcp_catalog_entry` 增加同样的策略/授予/role_restricted 并过滤 list、detail、
+     snapshot 及嵌套 mount；若 Entry 只是 Server 的展示壳，就在 Entry 查询里按
+     Server 可见性过滤 mount，剔除全部 mount 不可见的 Entry，并让 snapshot 按角色
+     重算而不是共享租户级缓存。
+
+2. **Appstore `user_store` 分享卡片绕过 listing 角色策略（P1）**
+   - `sdkwork-appstore/.../user_store_repository.rs` 的
+     `SqlxListingCardProvider::resolve_listing_cards` 只检查 listing 的 active、
+     storefront visible、deleted，不检查 `role_restricted`/grant。
+   - 分享 token 可能是匿名/跨用户能力，不能用“分享者能看”替代“访问者角色能看”。
+     必须把访问者的服务端 IAM roles 传入卡片查询/分享读取；不可见 listing 的卡片和
+     对应条目不能返回（不能只把标题置空而保留可枚举 ID）。
+   - 只影响共享视图；所有者自己的个人 store/library 历史仍保留。
+
+3. **Appstore 旧 `appstore_expert_catalog` 花名册未接入角色策略（按产品入口判定）**
+   - Appstore PC/H5/Mini Program 的 AI Hub 专家页使用 `catalog.listExperts`，数据来自
+     `appstore_expert_catalog`；该表没有 policy/grant，消费端也没有角色过滤。
+   - 若产品“专家”指这个列表，则上述 Agents 专家修复不能代表该页面已千人千面。
+     应二选一：把它迁到/代理到 Agents 专家目录，或给 `appstore_expert_catalog` 增加
+     独立策略、授予与管理入口。不要让两个专家目录长期拥有不同可见性语义。
+
+4. **共享 Featured 路由仍跨目录无策略（P2）**
+   - `sdkwork-plugins/.../sdkwork-routes-plugins-app-api/src/handlers.rs` 只在
+     `scope == "plugin"` 时执行自身/成员过滤；`scope=skill|mcp|expert` 直接返回插件仓
+     `ai_featured_shelf` 中的行。插件仓读不到其他目录的 tenant policy，不能正确判断。
+   - `sdkwork-skills` App API 没有声明 `/app/v3/api/featured_shelves`，因此技能专项
+     精选架的 App 消费没有独立受控路由；如果产品要展示精选架，需要由技能自己
+     提供消费路由（避免与网关同路径冲突）或让共享路由拿到技能策略解析器。
+   - 推荐收敛：共享插件路由只服务 `scope=plugin`；其余目录走自己已实现的专用路由
+     （MCP 已有，专家已有 collections），技能若需要则补自己的路由。不要把 `scope`
+     当作跨目录授权捷径。
+
+5. **Skills/Plugins/MCP App API 契约仍暴露 `role_codes`，但服务端已忽略（P2 契约债）**
+   - 三个 App OpenAPI 仍声明 `role_codes` 查询参数（例如
+     `sdkwork-skills/apis/app-api/skills/skills-app-api.openapi.json:83`、
+     `sdkwork-plugins/apis/app-api/plugins/plugins-app-api.openapi.json:88`、
+     `sdkwork-mcp/apis/app-api/mcp/mcp-app-api.openapi.json:513`），描述为调用者 IAM
+     角色 scope；但消费者 catalog SQL 已不用该参数，角色只取 principal。
+   - 这不是当前越权漏洞（忽略不会放宽），但会让 SDK 消费者误以为传入角色会生效，
+     也与“角色只来自会话、客户端不能指定”的目标合同不一致。Agents 已移除 App
+     参数；其余三个目录应按同一方式更新 OpenAPI/SDK，或显式标记 deprecated/ignored。
+
+### 12.3 完整落地判定与顺序
+
+1. **先修连接器 CatalogEntry**：这是用户实际连接器市场入口，未修则不能说
+   “连接器已千人千面”。迁移策略表、入口授予、查询谓词、snapshot 角色化，并补
+   list/detail/snapshot/无角色/命中/不命中/跨租户测试。
+2. **修 Appstore 分享卡片**：把 viewer roles 传到 user-store 的卡片读取；共享视图
+   过滤、个人库保留；补匿名分享 + 受限 listing + 撤销角色场景。
+3. **产品确认专家名录归属**：若 Appstore AI Hub 是目标“专家”，补独立策略或合并到
+   Agents；否则在接口/产品文档中明确该陈列不是“专家目录”。
+4. **收敛 Featured 路由与 App API 角色参数合同**，分别补技能/跨 scope 的回归测试。
+5. 上述完成后，按第 2–6 节的统一判定式和第 8 节矩阵重跑：任意记录可见性都只能由
+   tenant + 受众/生命周期 + `role_restriction_enabled` + `principal.role_codes()`
+   决定；列表、计数、详情、搜索、推荐、精选、分享和安装入口必须同源。
+
+### 12.4 本次二次回归已确认的修复（未发现回退）
+
+- 五个 Rust 仓库工作树在提交后保持干净（除用户自身其他未提交改动）；最近提交为
+  `e47b189`（Agents）、`0ea573c`（Skills）、`0402945`（Plugins）、`0f65c4f`（MCP）、
+  `89c7b936`（Appstore）。
+- 代码扫描确认：四个目录不再使用 `VisibilityPolicyCache`；Agents 消费 SQL 不再有
+  `cardinality(...)=0 OR` fail-open；各目录 App context 均从
+  `principal.role_codes()` 投影，不使用权限 Scope 或客户端 query 角色。
+- 上轮验证结果仍适用于该代码状态：五仓 `cargo check --workspace --all-targets`
+  通过；Agents/MCP/Plugins 的真库专项测试通过；Appstore 全 workspace 测试通过；
+  企业管理应用包 node/Vitest/typecheck 通过。
