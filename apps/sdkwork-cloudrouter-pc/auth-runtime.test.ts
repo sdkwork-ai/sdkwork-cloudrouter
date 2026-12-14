@@ -681,10 +681,13 @@ test("cloud router auth controller reuses appbase runtime while preserving app S
   assert.doesNotMatch(configSource, /oauthProviders:\s*\[[^\]]*'google'/);
   assert.doesNotMatch(configSource, /oauthProviders:\s*\[[^\]]*'github'/);
   assert.match(configSource, /qrLoginEnabled:\s*true/);
-  // A configuration read that fails must not widen the auth surface: the
-  // fallback offers password sign-in and no registration channels, so an
-  // operator's disabled registration methods stay disabled.
-  assert.match(configSource, /registerMethods:\s*\[\]/);
+  // A configuration read that fails must not silently remove registration:
+  // the fallback advertises the platform's default channels, and the IAM
+  // registration endpoint still enforces the saved policy on submit.
+  assert.match(configSource, /registerMethods:\s*\['username', 'email', 'phone'\]/);
+  // Both account types may register by default; the saved policy overrides
+  // this as soon as it loads.
+  assert.match(configSource, /enterpriseRegistrationEnabled:\s*true/);
   assert.match(configSource, /recoveryMethods:\s*\['email', 'phone'\]/);
   assert.match(configSource, /fetchCloudRouterAuthRuntimeSettings/);
   assert.doesNotMatch(configSource, /fetchCloudRouterAuthSettings/);

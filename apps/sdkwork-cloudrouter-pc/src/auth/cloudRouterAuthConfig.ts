@@ -25,25 +25,28 @@ const BACKEND_QR_LOGIN_TYPES = ['web', 'official', 'mini'] as const satisfies re
 export const DEFAULT_CLOUD_ROUTER_AUTH_RUNTIME_CONFIG: SdkworkAuthRuntimeConfig = {
   // A runtime document that cannot be read must not advertise an account type
   // the deployment may have switched off; the read model below fills this from
-  // the saved policy, and this default only covers the first paint.
+  // the saved policy. Both account types default to open because the platform
+  // default policy opens them, and the registration endpoint still enforces the
+  // saved policy on submit.
   accountScopePolicy: {
     personalLoginEnabled: true,
     enterpriseLoginEnabled: true,
     personalRegistrationEnabled: true,
-    enterpriseRegistrationEnabled: false,
+    enterpriseRegistrationEnabled: true,
   },
   leftRailMode: 'highlights-only',
   loginMethods: ['password'],
   oauthLoginEnabled: false,
   oauthProviders: [],
   qrLoginEnabled: true,
-  // A configuration that cannot be read must not widen the auth surface.
-  // Advertising registration channels here would silently re-enable flows the
-  // operator switched off (`/admin/site/auth`), so the closed default offers
-  // none: the sign-in form stays usable and registration appears only once the
-  // real settings load.
+  // Registration is part of the product's default sign-in experience. The
+  // saved settings still override this list the moment they load, and the IAM
+  // registration endpoint enforces the saved policy, so a first paint (or a
+  // failed settings read) must not silently remove the only way to create an
+  // account. Hiding it behind a closed default made a transient read failure
+  // indistinguishable from "registration disabled by the operator".
   recoveryMethods: ['email', 'phone'],
-  registerMethods: [],
+  registerMethods: ['username', 'email', 'phone'],
   verificationPolicy: {
     emailCodeLoginEnabled: false,
     emailRegistrationVerificationRequired: false,

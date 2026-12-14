@@ -160,8 +160,8 @@ async fn unrelated_auth_settings_update_keeps_the_login_lifetime() {
     assert_eq!(7, payload["data"]["sessionTtlDays"]);
 }
 
-/// A deployment that never saved a policy offers both login channels and keeps
-/// enterprise self-service registration opt-in.
+/// A deployment that never saved a policy offers both login channels and both
+/// self-service registration channels.
 #[tokio::test]
 async fn auth_settings_default_account_scope_policy_offers_both_login_channels() {
     let (status, payload) = settings_request(router_with_max(30), "GET", Body::empty()).await;
@@ -171,7 +171,7 @@ async fn auth_settings_default_account_scope_policy_offers_both_login_channels()
     assert_eq!(true, policy["personalLoginEnabled"]);
     assert_eq!(true, policy["enterpriseLoginEnabled"]);
     assert_eq!(true, policy["personalRegistrationEnabled"]);
-    assert_eq!(false, policy["enterpriseRegistrationEnabled"]);
+    assert_eq!(true, policy["enterpriseRegistrationEnabled"]);
 }
 
 #[tokio::test]

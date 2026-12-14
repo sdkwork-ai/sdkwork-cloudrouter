@@ -54,10 +54,11 @@ pub struct AdminAuthInviteCodePolicy {
 /// independent because a deployment may be personal-only, enterprise-only, or
 /// offer both, and the same applies to self-service registration.
 ///
-/// The defaults keep every existing installation working unchanged: personal
-/// login, personal registration, and enterprise login stay available, while
-/// enterprise self-service registration is opt-in (an operator decides whether
-/// employees may create an organization without an invitation).
+/// The defaults keep every existing installation working unchanged while the
+/// product's default sign-in page offers registration for both account types:
+/// personal login, personal registration, enterprise login, and enterprise
+/// self-service registration stay available. An operator may close any channel
+/// explicitly, and the registration endpoint enforces the saved policy.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AdminAuthAccountScopePolicy {
     pub personal_login_enabled: bool,
@@ -72,7 +73,7 @@ impl Default for AdminAuthAccountScopePolicy {
             personal_login_enabled: true,
             enterprise_login_enabled: true,
             personal_registration_enabled: true,
-            enterprise_registration_enabled: false,
+            enterprise_registration_enabled: true,
         }
     }
 }

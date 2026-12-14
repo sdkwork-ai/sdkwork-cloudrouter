@@ -166,14 +166,15 @@ export const WECHAT_ENV_OPTIONS: Array<{ labelKey: string, value: WechatEnv }> =
 ];
 
 export const DEFAULT_AUTH_SETTINGS_FORM: AuthSettingsForm = {
-  // Defaults keep every existing deployment working unchanged: both login
-  // channels stay open and personal registration stays available, while
-  // enterprise self-service registration is opt-in.
+  // Defaults follow the platform policy: both login channels are open and both
+  // account types may self-register, so a deployment that never saved its own
+  // policy still offers personal and enterprise registration on the sign-in
+  // page. An operator can close either registration channel explicitly.
   accountScopePolicy: {
     personalLoginEnabled: true,
     enterpriseLoginEnabled: true,
     personalRegistrationEnabled: true,
-    enterpriseRegistrationEnabled: false,
+    enterpriseRegistrationEnabled: true,
   },
   leftRailMode: 'highlights-only',
   loginMethods: ['password'],
