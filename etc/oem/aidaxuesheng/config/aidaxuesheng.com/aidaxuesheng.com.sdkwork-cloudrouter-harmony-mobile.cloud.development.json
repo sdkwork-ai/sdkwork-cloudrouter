@@ -1,0 +1,22 @@
+{
+  "environment": "development",
+  "deploymentProfile": "cloud",
+  "profileId": "cloud.development",
+  "runtimeTarget": "harmony-native",
+  "router": {
+    "appApiBaseUrl": "https://api-dev.aidaxuesheng.com/app/v3/api",
+    "backendApiBaseUrl": "https://api-dev.aidaxuesheng.com/backend/v3/api"
+  },
+  "appbase": {
+    "appApiBaseUrl": "https://api-dev.aidaxuesheng.com",
+    "loginUrl": "https://api-dev.aidaxuesheng.com"
+  },
+  "metadata": {
+    "profileBinding": "runtime-configurable",
+    "applicationPublicHttpUrl": "https://platform-dev.aidaxuesheng.com"
+  },
+  "SDKWORK_ACCESS_TOKEN": "eyJhbGciOiJub25lIiwia2lkIjoicHVibGljLWFwcC10b2tlbiIsInR5cCI6IkpXVCJ9.eyJhcHBfaWQiOiIzOTA5MDg0NzAyNjM1NDk5NTIiLCJhdWQiOiIzOTA5MDg0NzAyNjM1NDk5NTIiLCJkZXBsb3ltZW50X21vZGUiOiJzYWFzIiwiZGVwbG95bWVudF9wcm9maWxlIjoiY2xvdWQiLCJlbnZpcm9ubWVudCI6ImRldmVsb3BtZW50IiwiZXhwIjowLCJpYXQiOjE3NjcyMjU2MDAsImlzcyI6InNka3dvcmstaWFtLXB1YmxpYyIsImxvZ2luX3Njb3BlIjoiVEVOQU5UIiwib3JnYW5pemF0aW9uX2lkIjoiMCIsIm93bmVyc2hpcF9zY29wZSI6IlRFTkFOVCIsInBlcm1pc3Npb25fc2NvcGUiOlsiaWFtOnNlbGYiXSwicnVudGltZV90YXJnZXQiOiJoYXJtb255LW5hdGl2ZSIsInNlc3Npb25faWQiOiJib290c3RyYXAtcHVibGljLTM5MDkwODQ3MDI2MzU0OTk1Mi1jbG91ZC5kZXZlbG9wbWVudCIsInRlbmFudF9pZCI6IjEwMDAwMSIsInRva2VuX2NsYXNzIjoiYXBwbGljYXRpb24iLCJ0b2tlbl90eXBlIjoiYWNjZXNzIiwidG9rZW5fdmVyc2lvbiI6MSwidXNlcl9pZCI6IjAifQ.public",
+  "SDKWORK_OEM": "aidaxuesheng",
+  "SDKWORK_OEM_BINDING_SHA256": "b76756de0588da6714d25981d077d5b7d49528d0b1b1d07dfbb7528140ff136d",
+  "SDKWORK_BRAND_NAME": "爱大学生"
+}

@@ -27,6 +27,11 @@ import {
   validateInstallPackagePlan,
 } from './plan-cloud-router-install-packages.mjs';
 import { resolveRegionDefaultLocale } from './lib/cloud-router-region.mjs';
+import {
+  prepareCloudRouterOemContext,
+  resolveCloudRouterOem,
+  splitOemDomainArgs,
+} from './lib/oem-domain.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -84,6 +89,7 @@ Options:
   --check              Validate the package build plan.
   --dry-run            Print the package build plan without writing archives.
   --json               Print machine-readable JSON.
+  --oem-domain <domain>  Explicit OEM binding domain (required for an actual build).
   -h, --help           Show this help.
 `);
 }
@@ -624,6 +630,15 @@ function createPackageManifest(buildPlan, artifactFiles, generatedArtifacts = []
     artifacts: artifactFiles,
     generatedArtifacts,
     security: buildPlan.package.security,
+    ...(buildPlan.oem
+      ? {
+        oem: {
+          key: buildPlan.oem.key,
+          domain: buildPlan.oem.domain,
+          bindingSha256: buildPlan.oem.digest,
+        },
+      }
+      : {}),
   };
 }
 
@@ -1767,11 +1782,21 @@ function renderInstallPackageBuildPlan(buildPlan) {
 }
 
 async function main(argv = process.argv.slice(2)) {
-  const settings = parseInstallPackageBuildArgs(argv);
+  const { args: parserArgs } = splitOemDomainArgs(argv);
+  const settings = parseInstallPackageBuildArgs(parserArgs);
   if (settings.help) {
     printHelp();
     return 0;
   }
+  const oem = resolveCloudRouterOem({
+    argv,
+    rootDir: workspaceRoot,
+    required: !(settings.check || settings.dryRun),
+  });
+  if (oem && !settings.check && !settings.dryRun) {
+    prepareCloudRouterOemContext({ rootDir: workspaceRoot, domain: oem.domain });
+  }
+  settings.oem = oem;
 
   if (settings.all) {
     return await runAllInstallPackageBuilds(settings);
@@ -1785,6 +1810,7 @@ async function main(argv = process.argv.slice(2)) {
     root: workspaceRoot,
     requireStagedFiles: !settings.dryRun,
   });
+  buildPlan.oem = oem;
   const issues = validateInstallPackageBuildPlan(buildPlan);
 
   if (settings.json && (settings.dryRun || settings.check)) {
@@ -1839,6 +1865,9 @@ async function runAllInstallPackageBuilds(settings) {
     root: workspaceRoot,
     requireStagedFiles: !settings.dryRun,
   }));
+  for (const plan of plans) {
+    plan.oem = settings.oem ?? null;
+  }
   const issues = plans.flatMap((plan) =>
     validateInstallPackageBuildPlan(plan).map((issue) => `${plan.package.id}: ${issue}`)
   );

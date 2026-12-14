@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -10,6 +11,7 @@ import 'package:sdkwork_iam_flutter_mobile_auth/sdkwork_iam_flutter_mobile_auth.
 import 'bootstrap/auth_runtime_config.dart';
 import 'bootstrap/iam_auth_data_source.dart';
 import 'console/console_shell.dart';
+import 'qr_scan_login_page.dart';
 import 'runtime_scope.dart';
 
 enum _AuthStage { login, register, forgotPassword, contextSelection }
@@ -34,12 +36,82 @@ class CloudRouterAuthGate extends StatefulWidget {
   State<CloudRouterAuthGate> createState() => _CloudRouterAuthGateState();
 }
 
-class _CloudRouterAuthGateState extends State<CloudRouterAuthGate> {
+class _CloudRouterAuthGateState extends State<CloudRouterAuthGate>
+    with WidgetsBindingObserver {
   late CloudRouterSession _session;
   CloudRouterIamAuthDataSource? _dataSource;
   IamFlutterMobileAuthController? _authController;
   Future<_AuthBootstrap>? _bootstrap;
   _AuthStage _stage = _AuthStage.login;
+  IamFlutterMobileQrScanPayload? _pendingQrScan;
+  bool _completingQrScan = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _handleDeepLink(WidgetsBinding.instance.platformDispatcher.defaultRouteName);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  Future<bool> didPushRouteInformation(RouteInformation routeInformation) async {
+    final bool handled = await super.didPushRouteInformation(routeInformation);
+    _handleDeepLink(routeInformation.uri.toString());
+    return handled;
+  }
+
+  void _handleDeepLink(String rawRoute) {
+    final IamFlutterMobileQrScanPayload? payload =
+        IamFlutterMobileQrScanPayload.tryParse(rawRoute);
+    if (payload == null) return;
+    _pendingQrScan = payload;
+    if (mounted) {
+      setState(() {
+        if (payload.isRegistration) {
+          _stage = _AuthStage.register;
+        }
+      });
+    }
+    unawaited(_completePendingQrScan());
+  }
+
+  Future<void> _completePendingQrScan() async {
+    final IamFlutterMobileQrScanPayload? payload = _pendingQrScan;
+    final CloudRouterIamAuthDataSource? dataSource = _dataSource;
+    if (payload == null || dataSource == null || _completingQrScan) return;
+    if (!_session.authenticated &&
+        (dataSource.currentSession?.accessToken ?? '').isEmpty) {
+      return;
+    }
+    _completingQrScan = true;
+    try {
+      await dataSource.completeQrLogin(
+        sessionKey: payload.sessionKey,
+        scanToken: payload.scanToken,
+        pollSecret: payload.pollSecret,
+      );
+      _pendingQrScan = null;
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('QR login authorized for desktop.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('QR login authorization failed: $error')),
+        );
+      }
+    } finally {
+      _completingQrScan = false;
+    }
+  }
 
   @override
   void didChangeDependencies() {
@@ -47,11 +119,24 @@ class _CloudRouterAuthGateState extends State<CloudRouterAuthGate> {
     final runtime = CloudRouterRuntimeScope.of(context);
     if (_dataSource == null) {
       _session = runtime.session;
-      _dataSource = CloudRouterIamAuthDataSource(runtime.sdkClients);
+      final initialSession = runtime.session.authenticated
+          ? IamFlutterMobileAuthSession(
+              accessToken: runtime.session.accessToken,
+              authToken: runtime.session.authToken,
+              organizationId: runtime.session.organizationId,
+              tenantId: runtime.session.tenantId,
+              userId: runtime.session.subject,
+            )
+          : null;
+      _dataSource = CloudRouterIamAuthDataSource(
+        runtime.sdkClients,
+        session: initialSession,
+      );
       _authController = IamFlutterMobileAuthController(
         service: IamFlutterMobileAuthService(dataSource: _dataSource),
       );
       _bootstrap = _loadBootstrap(runtime.sdkClients);
+      unawaited(_completePendingQrScan());
     }
   }
 
@@ -89,6 +174,22 @@ class _CloudRouterAuthGateState extends State<CloudRouterAuthGate> {
         subject: session?.userId,
       );
     });
+    unawaited(_completePendingQrScan());
+  }
+
+  Future<void> _openQrScanner() async {
+    final CloudRouterIamAuthDataSource? dataSource = _dataSource;
+    if (dataSource == null) return;
+    final bool? completed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => CloudRouterQrScanLoginPage(dataSource: dataSource),
+      ),
+    );
+    if (completed == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('QR login authorized for desktop.')),
+      );
+    }
   }
 
   void _handleContextSelectionRequired(
@@ -113,7 +214,28 @@ class _CloudRouterAuthGateState extends State<CloudRouterAuthGate> {
   @override
   Widget build(BuildContext context) {
     if (_session.authenticated) {
-      return ConsoleShell(session: _session, onSignOut: _signOut);
+      return Stack(
+        children: <Widget>[
+          ConsoleShell(session: _session, onSignOut: _signOut),
+          Positioned(
+            right: 16,
+            bottom: 88,
+            child: SafeArea(
+              child: Material(
+                elevation: 4,
+                color: Theme.of(context).colorScheme.primary,
+                shape: const CircleBorder(),
+                child: IconButton(
+                  tooltip: '扫码授权登录',
+                  onPressed: _openQrScanner,
+                  icon: const Icon(Icons.qr_code_scanner),
+                  color: Theme.of(context).colorScheme.onPrimary,
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
     }
     final bootstrap = _bootstrap;
     if (bootstrap == null) {

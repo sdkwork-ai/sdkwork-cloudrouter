@@ -70,6 +70,11 @@
       "types": "./src/accountBinding/CloudRouterIamAccountBindingSettings.tsx",
       "import": "./src/accountBinding/CloudRouterIamAccountBindingSettings.tsx",
       "default": "./src/accountBinding/CloudRouterIamAccountBindingSettings.tsx"
+    },
+    "./scan-login-settings": {
+      "types": "./src/scanLogin/CloudRouterIamScanLoginSettings.tsx",
+      "import": "./src/scanLogin/CloudRouterIamScanLoginSettings.tsx",
+      "default": "./src/scanLogin/CloudRouterIamScanLoginSettings.tsx"
     }
   }
 }

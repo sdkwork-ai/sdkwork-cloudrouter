@@ -17,6 +17,12 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import {
+  oemBuildEnvironment,
+  prepareCloudRouterOemContext,
+  resolveCloudRouterOem,
+  splitOemDomainArgs,
+} from './lib/oem-domain.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -91,6 +97,7 @@ Options:
   --environment <test|production>  Lifecycle environment (default production)
   --version <version>              Release version recorded in the build output
   --output-root <dir>              Output root for dist/cloud-web/<environment>
+  --oem-domain <domain>            Explicit OEM binding domain (required for a build)
   --dry-run                        Print the resolved build plan without running
   -h, --help                       Show this help
 `);
@@ -123,10 +130,19 @@ async function runStep(step) {
 }
 
 async function main() {
-  const settings = parseArgs(process.argv.slice(2));
+  const { args: parserArgs } = splitOemDomainArgs(process.argv.slice(2));
+  const settings = parseArgs(parserArgs);
   if (settings.help) {
     printHelp();
     return;
+  }
+  const oem = resolveCloudRouterOem({
+    argv: process.argv.slice(2),
+    rootDir: REPO_ROOT,
+    required: !settings.dryRun,
+  });
+  if (oem && !settings.dryRun) {
+    prepareCloudRouterOemContext({ rootDir: REPO_ROOT, domain: oem.domain });
   }
 
   const portalEnvFile = path.join(
@@ -171,7 +187,7 @@ async function main() {
     args,
     cwd: REPO_ROOT,
     env: {
-      ...process.env,
+      ...oemBuildEnvironment(process.env, oem),
       ...(settings.version
         ? { SDKWORK_PACKAGE_VERSION: settings.version }
         : {}),

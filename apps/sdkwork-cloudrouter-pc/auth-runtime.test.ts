@@ -1479,6 +1479,23 @@ test("admin auth settings page localizes visible copy and uses the available con
   }
 });
 
+test("admin auth settings QR tab embeds the IAM scan-login configuration editor", () => {
+  const qrSectionSource = readPortalFile(
+    "./packages/sdkwork-cloudrouter-pc-admin-site/src/auth-settings/sections/QrLoginSection.tsx",
+  );
+  const wrapperSource = readPortalFile(
+    "./packages/sdkwork-cloudrouter-pc-admin-iam/src/scanLogin/CloudRouterIamScanLoginSettings.tsx",
+  );
+  const wrapperPackage = readPortalFile(
+    "./packages/sdkwork-cloudrouter-pc-admin-iam/package.json",
+  );
+  assert.match(qrSectionSource, /@sdkwork\/cloudrouter-pc-admin-iam\/scan-login-settings/);
+  assert.match(qrSectionSource, /<CloudRouterIamScanLoginSettings\s*\/>/);
+  assert.match(wrapperSource, /SdkworkIamOauthScanLoginSettingsPage/);
+  assert.match(wrapperSource, /createSdkworkIamOauthAdminController/);
+  assert.match(wrapperPackage, /"\.\/scan-login-settings"/);
+});
+
 test("admin auth settings associates OAuth-managed WeChat accounts with the QR channel", async () => {
   const { toAuthSettingsForm, toAuthSettingsRequest } = await loadAuthSettingsPageModule();
   const form = toAuthSettingsForm(authRuntimeSettingsFixture({

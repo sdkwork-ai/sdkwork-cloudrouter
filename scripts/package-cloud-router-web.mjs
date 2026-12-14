@@ -16,6 +16,11 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 import { createZip } from './archive-cloud-router-sdks.mjs';
+import {
+  checkCloudRouterOemContext,
+  resolveCloudRouterOem,
+  splitOemDomainArgs,
+} from './lib/oem-domain.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -104,6 +109,7 @@ Options:
   --version <version>              Release version (default $env:SDKWORK_PACKAGE_VERSION)
   --source-root <dir>              Bundle source root (default dist/cloud-web/<environment>)
   --output-dir <dir>               Output directory (default dist/install-packages)
+  --oem-domain <domain>            Explicit OEM binding domain (required for a package)
   --dry-run                        Print the resolved package plan without writing
   -h, --help                       Show this help
 `);
@@ -143,10 +149,19 @@ function archiveNameFor(environment, version) {
 }
 
 async function main() {
-  const settings = parseArgs(process.argv.slice(2));
+  const { args: parserArgs } = splitOemDomainArgs(process.argv.slice(2));
+  const settings = parseArgs(parserArgs);
   if (settings.help) {
     printHelp();
     return;
+  }
+  const oem = resolveCloudRouterOem({
+    argv: process.argv.slice(2),
+    rootDir: REPO_ROOT,
+    required: !settings.dryRun,
+  });
+  if (oem && !settings.dryRun) {
+    checkCloudRouterOemContext({ rootDir: REPO_ROOT, domain: oem.domain });
   }
 
   const archiveName = archiveNameFor(settings.environment, settings.version);
@@ -182,6 +197,15 @@ async function main() {
     application: 'sdkwork-cloudrouter',
     environment: settings.environment,
     version: settings.version,
+    ...(oem
+      ? {
+        oem: {
+          key: oem.key,
+          domain: oem.domain,
+          bindingSha256: oem.digest,
+        },
+      }
+      : {}),
     archiveName,
     fileCount: entries.length,
     archiveSha256: sha256(zipData),
@@ -205,6 +229,13 @@ async function main() {
       : 'web-universal-cloud-browser-zip',
     environment: settings.environment,
     version: settings.version,
+    ...(oem
+      ? {
+        oemKey: oem.key,
+        oemDomain: oem.domain,
+        oemBindingSha256: oem.digest,
+      }
+      : {}),
     archiveName,
     archiveSha256: manifest.archiveSha256,
     manifest: path.basename(manifestPath),

@@ -38,6 +38,7 @@ dependencies:
     path: packages/sdkwork_cloudrouter_flutter_mobile_console_community
   sdkwork_cloudrouter_flutter_mobile_console_profile:
     path: packages/sdkwork_cloudrouter_flutter_mobile_console_profile
+  mobile_scanner: ^7.5.1
 
 dev_dependencies:
   flutter_test:

@@ -23,6 +23,7 @@
       "root": "apps/sdkwork-cloudrouter-pc",
       "format": "vite",
       "runtimeTarget": "browser",
+      "coHosted": true,
       "identityPrefixes": [
         "VITE_SDKWORK_CLOUDROUTER_ROUTER"
       ],
@@ -169,7 +170,41 @@
       "root": "apps/sdkwork-cloudrouter-h5",
       "format": "vite",
       "runtimeTarget": "browser",
-      "bindings": {},
+      "coHosted": true,
+      "bindings": {
+        "VITE_SDKWORK_CLOUDROUTER_ROUTER_APPLICATION_PUBLIC_HTTP_URL": [
+          "VITE_SDKWORK_CLOUDROUTER_ROUTER_APPLICATION_PUBLIC_HTTP_URL",
+          "SDKWORK_CLOUDROUTER_ROUTER_APPLICATION_PUBLIC_HTTP_URL"
+        ],
+        "VITE_SDKWORK_CLOUDROUTER_ROUTER_PLATFORM_API_GATEWAY_HTTP_URL": {
+          "sources": [
+            "VITE_SDKWORK_CLOUDROUTER_ROUTER_PLATFORM_API_GATEWAY_HTTP_URL",
+            "SDKWORK_CLOUDROUTER_ROUTER_PLATFORM_API_GATEWAY_HTTP_URL"
+          ],
+          "required": false
+        },
+        "VITE_CLOUDROUTER_APP_API_BASE_URL": {
+          "sources": [
+            "VITE_CLOUDROUTER_APP_API_BASE_URL",
+            "SDKWORK_CLOUDROUTER_ROUTER_PLATFORM_API_GATEWAY_HTTP_URL"
+          ],
+          "required": false
+        },
+        "VITE_CLOUDROUTER_BACKEND_API_BASE_URL": {
+          "sources": [
+            "VITE_CLOUDROUTER_BACKEND_API_BASE_URL",
+            "SDKWORK_CLOUDROUTER_ROUTER_PLATFORM_API_GATEWAY_HTTP_URL"
+          ],
+          "required": false
+        },
+        "VITE_CLOUDROUTER_OPEN_API_BASE_URL": {
+          "sources": [
+            "VITE_CLOUDROUTER_OPEN_API_BASE_URL",
+            "SDKWORK_CLOUDROUTER_ROUTER_PLATFORM_API_GATEWAY_HTTP_URL"
+          ],
+          "required": false
+        }
+      },
       "accessToken": {
         "appIdEnv": "SDKWORK_DEPLOY_APPLICATION_ID",
         "tenantId": "100001",

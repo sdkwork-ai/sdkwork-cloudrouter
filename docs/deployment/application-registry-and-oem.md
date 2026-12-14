@@ -97,49 +97,48 @@ the deployment environment comes from `SDKWORK_ENVIRONMENT` at startup.
 
 ## OEM deployment
 
-Copy `deployments/oem/oem.profile.example.json` per OEM customer and set the
-branding and domain fields:
+OEM deployments are declared once in `etc/oem/oem.catalog.json` and `etc/oem/<key>/oem.json`
+(`sdkwork-specs/OEM_DEPLOYMENT_SPEC.md`). The binding owns the brand, public domain, lifecycle
+API/Deploy/IAM origins, tenant/organization, cluster reference, and every surface anchor. Do not
+create per-customer overlay files under `deployments/oem/`.
 
-```json
-{
-  "applications": {
-    "sdkwork-cloudrouter": {
-      "name": "Acme Router",
-      "displayName": "Acme Router Console",
-      "primaryDomain": "router.oem.example.com"
-    }
-  }
-}
+Each build selects one binding by its explicit OEM domain:
+
+```sh
+node ../sdkwork-specs/tools/oem-build-context.mjs --root . --oem-domain sdkwork.com
+node ../sdkwork-specs/tools/oem-build-context.mjs --root . --oem-domain sdkwork.com --check
+pnpm build:pc:prod:cloud -- --oem-domain sdkwork.com
+pnpm build:container -- --oem-domain sdkwork.com
+pnpm install:package:build -- --oem-domain sdkwork.com
+bin/docker-image.sh build --image-tag <version> --oem-domain sdkwork.com
 ```
 
-The fast path keeps the application identities unchanged, so the committed
-public application tokens stay valid and only names/domains change.
-
-`tenantId`, `organizationId`, `domainSuffix`, `appIdPrefix`, and per-app
-`appId`/`permissions` overrides are supported as well, but they change the
-application identity: regenerate the client env profiles for the new identity
-with `sdkwork-specs/tools/materialize-client-env.mjs` before building the
-frontends, otherwise the browser keeps sending tokens for the previous
-identity. `dist/application-registry/application-registry.json` carries the
-matching `tokens` map for that environment.
+`--oem-domain` (or `SDKWORK_OEM_DOMAIN`) is required for online build and packaging. The catalog
+default is not a release selection; missing, unknown, staged, or key/domain-mismatched selections
+fail before output. The standard materializer writes the domain-named config set under
+`etc/oem/<key>/config/<domain>/`; files are named
+`<domain>.<surfaceId>.<profileId>.<env|json>` and the manifest records the binding digest and each
+file hash. Runtime carriers inside the package keep their canonical names.
 
 Build and deploy the OEM bundle:
 
 ```sh
-SDKWORK_OEM_PROFILE_FILE=deployments/oem/acme.profile.json \
-  bin/docker-image.sh build --image-tag <version>
-
-bin/docker-deploy.sh install --environment production --yes
-bin/docker-deploy.sh status --environment production
+bin/docker-image.sh build --image-tag <version> --oem-domain <customer-domain>
+bin/docker-deploy.sh install --environment production --oem-domain <customer-domain> --yes
+bin/docker-deploy.sh status --environment production --oem-domain <customer-domain>
 bin/doctor.sh --environment production
 ```
 
-The build materializes a branded registry (tenant/domain/name/app-id) and the
-matching public application tokens; registration initializes the OEM database on
-first start. Applications that keep their `app_id` keep the committed tokens;
-applications whose `app_id` is rewritten receive tokens in
-`dist/application-registry/application-registry.json` (`tokens` map) for that
-environment.
+The build validates the selected binding, materializes the topology profiles, canonical client
+carriers, and domain-named surface config set, and records the OEM identity in package metadata.
+Application registration still initializes the selected tenant/application identities on first
+start; the standard OEM binding is the deployment authority, not the retired overlay file path.
+
+Deploy the artifact built for the same domain, and use the OEM env configuration generated for
+that domain (`etc/oem/<key>/config/<domain>/`). Never deploy a canonical default-brand build and
+rewrite its base URL: the canonical build embeds the default brand's public application token, so
+the customer IAM server rejects it with `40103 invalid or expired IAM access token`. A deployment
+without `--oem-domain` fails before SSH and tells you which OEM env configuration to materialize.
 
 ## Notes
 

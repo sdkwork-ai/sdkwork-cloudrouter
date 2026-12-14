@@ -7,6 +7,11 @@ import path from 'node:path';
 import process from 'node:process';
 import { promisify } from 'node:util';
 import { RELEASE_ENVIRONMENT_CONTRACT } from './release-environment-contract.mjs';
+import {
+  checkCloudRouterOemContext,
+  resolveCloudRouterOem,
+  splitOemDomainArgs,
+} from './lib/oem-domain.mjs';
 
 const execFileAsync = promisify(execFile);
 
@@ -56,6 +61,7 @@ Options:
   --env-file <path>    Merge release environment values from a dotenv file.
   --json               Print machine-readable JSON.
   --dry-run            Print the check plan without running local probes.
+  --oem-domain <domain>  Explicit OEM domain for the release binding (required).
   -h, --help           Show this help.
 `);
 }
@@ -871,13 +877,20 @@ function buildDryRunProbes(platform = process.platform) {
 }
 
 async function main() {
-  const settings = parseArgs(process.argv.slice(2));
+  const { args: parserArgs } = splitOemDomainArgs(process.argv.slice(2));
+  const settings = parseArgs(parserArgs);
   if (settings.help) {
     printHelp();
     return;
   }
 
   const workspaceRoot = path.resolve(import.meta.dirname, '..');
+  const oem = resolveCloudRouterOem({
+    argv: process.argv.slice(2),
+    rootDir: workspaceRoot,
+    required: true,
+  });
+  checkCloudRouterOemContext({ rootDir: workspaceRoot, domain: oem.domain });
   let env = process.env;
   if (settings.envFile) {
     const envFileContent = await readReleaseEnvFile(settings.envFile, workspaceRoot);

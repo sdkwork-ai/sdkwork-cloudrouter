@@ -13,6 +13,12 @@
   "scripts": {
     "workflow:materialize-client-env": "node ../sdkwork-specs/tools/materialize-client-env.mjs --root .",
     "check:client-env": "node ../sdkwork-specs/tools/materialize-client-env.mjs --root . --check",
+    "oem:context": "node ../sdkwork-specs/tools/oem-build-context.mjs --root .",
+    "oem:refresh-access-token": "node ../sdkwork-specs/tools/oem-access-token-refresh.mjs --root .",
+    "check:oem-binding": "node ../sdkwork-specs/tools/check-oem-binding-standard.mjs --root . --all --require-materialized",
+    "check:brand-domains": "node ../sdkwork-specs/tools/check-brand-domains.mjs --root .",
+    "check:oem-surface-config": "node ../sdkwork-specs/tools/oem-surface-config.mjs --root . --all --check",
+    "workflow:oem:new": "node ../sdkwork-specs/tools/oem-scaffold.mjs --root .",
     "check:deploy-application-anchor": "node scripts/check-deploy-application-anchor.mjs --require-materialized",
     "check:cors-standard": "node ../sdkwork-specs/tools/check-cors-standard.mjs --root .",
     "install:deps:ensure": "node scripts/lib/ensure-cloud-router-node-deps.mjs",

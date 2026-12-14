@@ -13,11 +13,11 @@ on:
       tag:
         description: Release tag or source ref to package.
         required: true
-        default: v0.4.13
+        default: v0.1.0
       package_version:
         description: Package version used in artifact names and manifests.
         required: true
-        default: 0.4.13
+        default: 0.1.0
       deployment_profile:
         description: Deployment profile filter.
         required: true
@@ -108,12 +108,16 @@ on:
         description: Package format filter.
         required: true
         default: all
+      oem_domain:
+        description: Explicit OEM domain for this OEM-hosting repository.
+        required: false
+        type: string
+        default: ''
       deploy:
         description: Run configured deployment environments after packaging.
         required: true
         default: false
         type: boolean
-
 
 permissions:
   contents: write
@@ -136,6 +140,7 @@ jobs:
       profile: ${{ github.event.inputs.profile || 'all' }}
       variant: ${{ github.event.inputs.variant || 'all' }}
       format: ${{ github.event.inputs.format || 'all' }}
+      oem_domain: ${{ github.event.inputs.oem_domain || vars.SDKWORK_OEM_DOMAIN }}
       publish_release: true
       upload_artifact: true
       deploy: ${{ github.event.inputs.deploy == 'true' || github.event_name == 'release' }}
@@ -151,8 +156,6 @@ jobs:
                     "SDKWORK_APPSTORE_REF": "${{ vars.SDKWORK_APPSTORE_REF }}",
                     "SDKWORK_ASSETS_REF": "${{ vars.SDKWORK_ASSETS_REF }}",
                     "SDKWORK_AUDIO_REF": "${{ vars.SDKWORK_AUDIO_REF }}",
-                    "SDKWORK_MCP_REF": "${{ vars.SDKWORK_MCP_REF }}",
-                    "SDKWORK_PLUGINS_REF": "${{ vars.SDKWORK_PLUGINS_REF }}",
                     "SDKWORK_CATALOG_REF": "${{ vars.SDKWORK_CATALOG_REF }}",
                     "SDKWORK_CLOUDROUTER_REF": "${{ vars.SDKWORK_CLOUDROUTER_REF }}",
                     "SDKWORK_COMMUNITY_REF": "${{ vars.SDKWORK_COMMUNITY_REF }}",
@@ -178,12 +181,14 @@ jobs:
                     "SDKWORK_MEMORY_REF": "${{ vars.SDKWORK_MEMORY_REF }}",
                     "SDKWORK_MERCHANDISE_REF": "${{ vars.SDKWORK_MERCHANDISE_REF }}",
                     "SDKWORK_MESSAGING_REF": "${{ vars.SDKWORK_MESSAGING_REF }}",
+                    "SDKWORK_MCP_REF": "${{ vars.SDKWORK_MCP_REF }}",
                     "SDKWORK_MODELS_REF": "${{ vars.SDKWORK_MODELS_REF }}",
                     "SDKWORK_MUSIC_REF": "${{ vars.SDKWORK_MUSIC_REF }}",
                     "SDKWORK_NEWS_REF": "${{ vars.SDKWORK_NEWS_REF }}",
                     "SDKWORK_ORDER_REF": "${{ vars.SDKWORK_ORDER_REF }}",
                     "SDKWORK_PARTNER_REF": "${{ vars.SDKWORK_PARTNER_REF }}",
                     "SDKWORK_PAYMENT_REF": "${{ vars.SDKWORK_PAYMENT_REF }}",
+                    "SDKWORK_PLUGINS_REF": "${{ vars.SDKWORK_PLUGINS_REF }}",
                     "SDKWORK_PROMOTION_REF": "${{ vars.SDKWORK_PROMOTION_REF }}",
                     "SDKWORK_PROMPTS_REF": "${{ vars.SDKWORK_PROMPTS_REF }}",
                     "SDKWORK_RPC_FRAMEWORK_REF": "${{ vars.SDKWORK_RPC_FRAMEWORK_REF }}",

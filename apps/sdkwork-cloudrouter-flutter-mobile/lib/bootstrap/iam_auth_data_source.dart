@@ -10,14 +10,54 @@ import 'package:sdkwork_iam_flutter_mobile_auth/sdkwork_iam_flutter_mobile_auth.
 class CloudRouterIamAuthDataSource
     implements
         IamFlutterMobileAuthDataSource,
-        IamFlutterMobileAuthExtendedDataSource {
-  CloudRouterIamAuthDataSource(this.clients)
-      : iamClient = createCloudRouterIamClient(clients);
+        IamFlutterMobileAuthExtendedDataSource,
+        IamFlutterMobileAuthQrDataSource {
+  CloudRouterIamAuthDataSource(this.clients, {IamFlutterMobileAuthSession? session})
+      : iamClient = createCloudRouterIamClient(clients),
+        _session = session {
+    _applyIamTokens(session);
+  }
 
   final CloudRouterAppSdkClients clients;
   final iam_sdk.SdkworkAppClient iamClient;
 
   IamFlutterMobileAuthSession? _session;
+
+  void _applyIamTokens(IamFlutterMobileAuthSession? session) {
+    iamClient.setAccessToken(session?.accessToken ?? '');
+    iamClient.setAuthToken(session?.authToken ?? '');
+  }
+
+  @override
+  Future<void> completeQrLogin({
+    required String sessionKey,
+    String? scanToken,
+    String? pollSecret,
+  }) async {
+    await iamClient.oauth.deviceAuthorizationsSessionCompletionsCreate(
+      sessionKey,
+      <String, dynamic>{
+        if (pollSecret != null && pollSecret.isNotEmpty) 'pollSecret': pollSecret,
+        if (scanToken != null && scanToken.isNotEmpty) 'scanToken': scanToken,
+      },
+    );
+  }
+
+  /// Parses a scanned QR content string and completes the desktop session.
+  Future<void> completeQrLoginFromContent(String content) {
+    final IamFlutterMobileQrScanPayload? payload =
+        IamFlutterMobileQrScanPayload.tryParse(content);
+    if (payload == null) {
+      return Future<void>.error(
+        const FormatException('The scanned content is not a scan-login QR code.'),
+      );
+    }
+    return completeQrLogin(
+      sessionKey: payload.sessionKey,
+      scanToken: payload.scanToken,
+      pollSecret: payload.pollSecret,
+    );
+  }
 
   @override
   IamFlutterMobileAuthSession? get currentSession => _session;
@@ -26,12 +66,14 @@ class CloudRouterIamAuthDataSource
   Future<IamFlutterMobileLoginResult> signInWithPassword({
     required String password,
     required String username,
+    String? accountType,
   }) async {
     return _loginResult(await requestCloudRouterPasswordSession(
       clients: clients,
       iamClient: iamClient,
       account: username,
       password: password,
+      accountType: accountType,
     ));
   }
 
@@ -39,12 +81,14 @@ class CloudRouterIamAuthDataSource
   Future<IamFlutterMobileLoginResult> signInWithCode({
     required String account,
     required String code,
+    String? accountType,
   }) async {
     return _loginResult(await requestCloudRouterCodeSession(
       clients: clients,
       iamClient: iamClient,
       account: account,
       code: code,
+      accountType: accountType,
     ));
   }
 
@@ -94,6 +138,7 @@ class CloudRouterIamAuthDataSource
     final IamFlutterMobileAuthSession session =
         parseIamFlutterMobileAuthSession(data);
     _session = session;
+    _applyIamTokens(session);
     return session;
   }
 
@@ -106,6 +151,7 @@ class CloudRouterIamAuthDataSource
     }
     clients.client.setAccessToken('');
     clients.client.setAuthToken('');
+    _applyIamTokens(null);
     _session = null;
   }
 
@@ -137,6 +183,7 @@ class CloudRouterIamAuthDataSource
     final IamFlutterMobileAuthSession session =
         parseIamFlutterMobileAuthSession(data);
     _session = session;
+    _applyIamTokens(session);
     return IamFlutterMobileLoginSessionResult(session);
   }
 }

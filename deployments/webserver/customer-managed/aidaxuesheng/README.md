@@ -1,10 +1,18 @@
-# Cloud Router — aidaxuesheng customer-managed edge (cloud.production)
+# Cloud Router — aidaxuesheng cloud edge (cloud.production)
 
 Deployment kit for serving the Cloud Router PC/H5 **cloud** production
-bundles on the customer-managed domain `aidaxuesheng.com`
-(OEM_DEPLOYMENT_SPEC.md §2.3/§2.5: a customer registrable domain is
-deployment data — it is **not** added to the product family registry
-(`etc/brand-domains.json` bases / topology `cloudPublicHosts`)).
+bundles on `aidaxuesheng.com` (OEM_DEPLOYMENT_SPEC.md). `aidaxuesheng.com` is a
+framework-registered base, so it is declared in `etc/brand-domains.json`
+`bases`; the release-enabled OEM binding is `etc/oem/aidaxuesheng/oem.json`.
+
+Use only the OEM env configuration generated for `aidaxuesheng.com`:
+`etc/oem/aidaxuesheng/config/aidaxuesheng.com/aidaxuesheng.com.<surfaceId>.cloud.production.env`.
+That file carries the customer API origin and the aidaxuesheng public
+application token. Never build a canonical `sdkwork.com` bundle and rebind its
+base URL or token afterward: the resulting bundle still carries the SDKWork
+token, which `api.aidaxuesheng.com` rejects with
+`40103 invalid or expired IAM access token`. `rebind-runtime-env.mjs` is
+retired and now fails with this guidance.
 
 | Name | Role | Served by |
 | --- | --- | --- |
@@ -22,22 +30,22 @@ There is no per-surface hostname.
 
 ```bash
 cd sdkwork-cloudrouter
-NODE_OPTIONS="--require /opt/source/sdkwork-space/.deploy-aidaxuesheng/tools/fs-copy-fallback.cjs" \
-  node ../sdkwork-specs/tools/build-browser-client.mjs --root . --architecture pc --environment prod --deployment-profile cloud
-NODE_OPTIONS="--require /opt/source/sdkwork-space/.deploy-aidaxuesheng/tools/fs-copy-fallback.cjs" \
-  node ../sdkwork-specs/tools/build-browser-client.mjs --root . --architecture h5 --environment prod --deployment-profile cloud
-# Equivalent canonical scripts: pnpm build:pc:prod:cloud / pnpm build:h5:prod:cloud
+node ../sdkwork-specs/tools/oem-build-context.mjs --root . --oem-domain aidaxuesheng.com
+node ../sdkwork-specs/tools/build-browser-client.mjs --root . --architecture pc \
+  --environment prod --deployment-profile cloud --oem-domain aidaxuesheng.com
+node ../sdkwork-specs/tools/build-browser-client.mjs --root . --architecture h5 \
+  --environment prod --deployment-profile cloud --oem-domain aidaxuesheng.com
+# Equivalent canonical scripts: pnpm build:pc:prod:cloud -- --oem-domain aidaxuesheng.com
+# and pnpm build:h5:prod:cloud -- --oem-domain aidaxuesheng.com
 ```
 
-Then rebind the deployment-time runtime-env documents to the customer API
-origin (customer origin first in `cloudApiBaseUrls` and every `*BaseUrl`
-family string; PC `runtime-env.js` single-origin values replaced):
+Verify the OEM env file, public token claims, and built runtime documents
+before deployment (the same gate runs automatically in step 1 of the deploy
+script):
 
 ```bash
-node deployments/webserver/customer-managed/aidaxuesheng/rebind-runtime-env.mjs \
-  --api-origin https://api.aidaxuesheng.com \
-  apps/sdkwork-cloudrouter-pc/dist/cloud/prod \
-  apps/sdkwork-cloudrouter-h5/dist/cloud/prod
+node scripts/check-cloud-router-oem-build.mjs \
+  --root . --oem-domain aidaxuesheng.com --environment production
 ```
 
 ## Deploy + regression (one command)

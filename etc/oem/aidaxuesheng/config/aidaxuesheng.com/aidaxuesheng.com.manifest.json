@@ -1,0 +1,396 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.oem.surface-config-set",
+  "oem": {
+    "key": "aidaxuesheng",
+    "domain": "aidaxuesheng.com",
+    "bindingSha256": "b76756de0588da6714d25981d077d5b7d49528d0b1b1d07dfbb7528140ff136d",
+    "bindingPath": "etc/oem/aidaxuesheng/oem.json"
+  },
+  "files": [
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-flutter-mobile.cloud.demo.json",
+      "format": "flutter",
+      "profileId": "cloud.demo",
+      "runtimeTarget": "flutter-android",
+      "sha256": "b7e6226e1013dba27a5402d4a90e9d903c31f058735b6703598590d9e1c50c89",
+      "surfaceId": "sdkwork-cloudrouter-flutter-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-flutter-mobile.cloud.development.json",
+      "format": "flutter",
+      "profileId": "cloud.development",
+      "runtimeTarget": "flutter-android",
+      "sha256": "329acbe6d02690a00ee79f58e178bbd868f6077b7688b3f20c98f0e1cfaf59cf",
+      "surfaceId": "sdkwork-cloudrouter-flutter-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-flutter-mobile.cloud.production.json",
+      "format": "flutter",
+      "profileId": "cloud.production",
+      "runtimeTarget": "flutter-android",
+      "sha256": "55b1bed8ce1c9fed9fd3c641f703eea882b3d184282a1a86e4bd3e9c8f6a496f",
+      "surfaceId": "sdkwork-cloudrouter-flutter-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-flutter-mobile.cloud.staging.json",
+      "format": "flutter",
+      "profileId": "cloud.staging",
+      "runtimeTarget": "flutter-android",
+      "sha256": "2a7edb7bb40bb9d1b1fe1c99057592bdc9ab4aec595a68ad74bf45b0a0f3bd4f",
+      "surfaceId": "sdkwork-cloudrouter-flutter-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-flutter-mobile.cloud.test.json",
+      "format": "flutter",
+      "profileId": "cloud.test",
+      "runtimeTarget": "flutter-android",
+      "sha256": "5cb7f437a51f52e3803ae43c627f10145c0b94d9347f1c34d38171f2da5aea0b",
+      "surfaceId": "sdkwork-cloudrouter-flutter-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-flutter-mobile.standalone.demo.json",
+      "format": "flutter",
+      "profileId": "standalone.demo",
+      "runtimeTarget": "flutter-android",
+      "sha256": "491259d2a3c06ba5344b84c2479979dca6c27778c45345323c7213000cd99c8e",
+      "surfaceId": "sdkwork-cloudrouter-flutter-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-flutter-mobile.standalone.development.json",
+      "format": "flutter",
+      "profileId": "standalone.development",
+      "runtimeTarget": "flutter-android",
+      "sha256": "ecfd22b0c4af995bee03ae83a4470682f898410274cbb617fd72eefbcae4334f",
+      "surfaceId": "sdkwork-cloudrouter-flutter-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-flutter-mobile.standalone.production.json",
+      "format": "flutter",
+      "profileId": "standalone.production",
+      "runtimeTarget": "flutter-android",
+      "sha256": "85faa31da32e9e5c6fdbe44a61e49ae6d4ec4254ba54197b2e7f67a2c704a8a6",
+      "surfaceId": "sdkwork-cloudrouter-flutter-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-flutter-mobile.standalone.staging.json",
+      "format": "flutter",
+      "profileId": "standalone.staging",
+      "runtimeTarget": "flutter-android",
+      "sha256": "eb89634ee45e324401441eeebe064710e1909d103deeff3f1c717918fde630f5",
+      "surfaceId": "sdkwork-cloudrouter-flutter-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-flutter-mobile.standalone.test.json",
+      "format": "flutter",
+      "profileId": "standalone.test",
+      "runtimeTarget": "flutter-android",
+      "sha256": "6c4d99a72fbd7344d29324f70a9c3573af4778e31edf75930400dd2c55246455",
+      "surfaceId": "sdkwork-cloudrouter-flutter-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-h5.cloud.demo.env",
+      "format": "vite",
+      "profileId": "cloud.demo",
+      "runtimeTarget": "browser",
+      "sha256": "d4592426083f6e9a26b4317f6a0c9b2e8191f89a5f9ba0e1123e941abd08c8c2",
+      "surfaceId": "sdkwork-cloudrouter-h5"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-h5.cloud.development.env",
+      "format": "vite",
+      "profileId": "cloud.development",
+      "runtimeTarget": "browser",
+      "sha256": "34ef095822c02fd501738ce2d3d41b227066efbd3dd4936682a155e496137faa",
+      "surfaceId": "sdkwork-cloudrouter-h5"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-h5.cloud.production.env",
+      "format": "vite",
+      "profileId": "cloud.production",
+      "runtimeTarget": "browser",
+      "sha256": "d8864e64be095346bccb8b489e4f226a5bc9ae358724dc7ebfb1e91c9d82d815",
+      "surfaceId": "sdkwork-cloudrouter-h5"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-h5.cloud.staging.env",
+      "format": "vite",
+      "profileId": "cloud.staging",
+      "runtimeTarget": "browser",
+      "sha256": "1e55aedf4370cc78d4b8bfa4fc3a337bff3150116358275a378fe6bbbdeeb281",
+      "surfaceId": "sdkwork-cloudrouter-h5"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-h5.cloud.test.env",
+      "format": "vite",
+      "profileId": "cloud.test",
+      "runtimeTarget": "browser",
+      "sha256": "f268fe0c3b53bb1754f5d900552e6bafc945eeeb986e4a62e6f20a082d2324cd",
+      "surfaceId": "sdkwork-cloudrouter-h5"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-h5.standalone.demo.env",
+      "format": "vite",
+      "profileId": "standalone.demo",
+      "runtimeTarget": "browser",
+      "sha256": "e7891698dbc9c6da3af3cd95e932dac6185430d60787b5f3053909bbf6de59ad",
+      "surfaceId": "sdkwork-cloudrouter-h5"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-h5.standalone.development.env",
+      "format": "vite",
+      "profileId": "standalone.development",
+      "runtimeTarget": "browser",
+      "sha256": "e3aa3aa2ce35b407e7e1e7468fc62253f5ed847ad07b30b166227aafd3c988f5",
+      "surfaceId": "sdkwork-cloudrouter-h5"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-h5.standalone.production.env",
+      "format": "vite",
+      "profileId": "standalone.production",
+      "runtimeTarget": "browser",
+      "sha256": "4d73cea3644db0fba1ea8f603b5108b9e5e397f1ddea19a393409b94780dbbbd",
+      "surfaceId": "sdkwork-cloudrouter-h5"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-h5.standalone.staging.env",
+      "format": "vite",
+      "profileId": "standalone.staging",
+      "runtimeTarget": "browser",
+      "sha256": "e5779245086bb20231bebbec66ff833fde98e69a88d96333d63f5793b8633bf4",
+      "surfaceId": "sdkwork-cloudrouter-h5"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-h5.standalone.test.env",
+      "format": "vite",
+      "profileId": "standalone.test",
+      "runtimeTarget": "browser",
+      "sha256": "68ae50bfdcd15a55253818b168e5477fc3776ca4b78f239222f548505fd8aa1a",
+      "surfaceId": "sdkwork-cloudrouter-h5"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-harmony-mobile.cloud.demo.json",
+      "format": "harmony-native",
+      "profileId": "cloud.demo",
+      "runtimeTarget": "harmony-native",
+      "sha256": "62f10e85f63d2fc229ab96ed20af5772873782e7fcd958bdd2a2779147eff2fa",
+      "surfaceId": "sdkwork-cloudrouter-harmony-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-harmony-mobile.cloud.development.json",
+      "format": "harmony-native",
+      "profileId": "cloud.development",
+      "runtimeTarget": "harmony-native",
+      "sha256": "297b2d0bb42831c6794e01705003714aae07f61a928a919a5ecbf5501839f577",
+      "surfaceId": "sdkwork-cloudrouter-harmony-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-harmony-mobile.cloud.production.json",
+      "format": "harmony-native",
+      "profileId": "cloud.production",
+      "runtimeTarget": "harmony-native",
+      "sha256": "53bbc7a4658240745888171317b143907a72938bc25a7c4d42e15942f54c948d",
+      "surfaceId": "sdkwork-cloudrouter-harmony-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-harmony-mobile.cloud.staging.json",
+      "format": "harmony-native",
+      "profileId": "cloud.staging",
+      "runtimeTarget": "harmony-native",
+      "sha256": "59053829792ed7a77bc2eb3131602eae9a6ecc6be43c6e2210241907d2d1db21",
+      "surfaceId": "sdkwork-cloudrouter-harmony-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-harmony-mobile.cloud.test.json",
+      "format": "harmony-native",
+      "profileId": "cloud.test",
+      "runtimeTarget": "harmony-native",
+      "sha256": "d1f086f47da8bf8d1fd205fcda4c06a00998c3e0f2ba77558f4c6a0a82f830b2",
+      "surfaceId": "sdkwork-cloudrouter-harmony-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-harmony-mobile.standalone.demo.json",
+      "format": "harmony-native",
+      "profileId": "standalone.demo",
+      "runtimeTarget": "harmony-native",
+      "sha256": "d32869d175aff80df099acdea4c4519f678295a04396d90b3083ab4930ddf4c3",
+      "surfaceId": "sdkwork-cloudrouter-harmony-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-harmony-mobile.standalone.development.json",
+      "format": "harmony-native",
+      "profileId": "standalone.development",
+      "runtimeTarget": "harmony-native",
+      "sha256": "cd91b9d653d77e3419166b5555bf2235ea4a963e34f7da6c9bced3400253b7f8",
+      "surfaceId": "sdkwork-cloudrouter-harmony-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-harmony-mobile.standalone.production.json",
+      "format": "harmony-native",
+      "profileId": "standalone.production",
+      "runtimeTarget": "harmony-native",
+      "sha256": "54917e2facab45c0f8b4271af09dce4ee5c1bc33ce21c2990554e5506e75c9ec",
+      "surfaceId": "sdkwork-cloudrouter-harmony-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-harmony-mobile.standalone.staging.json",
+      "format": "harmony-native",
+      "profileId": "standalone.staging",
+      "runtimeTarget": "harmony-native",
+      "sha256": "1daf7e41b7a395d7ca3353659986acae8ac2ae7443deea9a5cc1e8df376263d3",
+      "surfaceId": "sdkwork-cloudrouter-harmony-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-harmony-mobile.standalone.test.json",
+      "format": "harmony-native",
+      "profileId": "standalone.test",
+      "runtimeTarget": "harmony-native",
+      "sha256": "627e362ea398ee382a20d3257eb177acf3e06347bd11efc939b0a3a1ff2fb5d4",
+      "surfaceId": "sdkwork-cloudrouter-harmony-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-mini-program.cloud.demo.json",
+      "format": "mini-program",
+      "profileId": "cloud.demo",
+      "runtimeTarget": "mini-program",
+      "sha256": "dae3bac629d3dc9348e37bb577f3035db522b184d0d8fd33e1530b3e089ab834",
+      "surfaceId": "sdkwork-cloudrouter-mini-program"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-mini-program.cloud.development.json",
+      "format": "mini-program",
+      "profileId": "cloud.development",
+      "runtimeTarget": "mini-program",
+      "sha256": "554bdd57bb355129903385ebcd62544331e64097d0bea959bbc02b5e8ad7164c",
+      "surfaceId": "sdkwork-cloudrouter-mini-program"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-mini-program.cloud.production.json",
+      "format": "mini-program",
+      "profileId": "cloud.production",
+      "runtimeTarget": "mini-program",
+      "sha256": "82bc23ac81187bbf511059d44972824a31579ec006c09ae51b179659afbac4a7",
+      "surfaceId": "sdkwork-cloudrouter-mini-program"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-mini-program.cloud.staging.json",
+      "format": "mini-program",
+      "profileId": "cloud.staging",
+      "runtimeTarget": "mini-program",
+      "sha256": "b58d4e88bfae7486283149d32c00dfc095c407ae74d57ddffb6e8f7cc6411a0d",
+      "surfaceId": "sdkwork-cloudrouter-mini-program"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-mini-program.cloud.test.json",
+      "format": "mini-program",
+      "profileId": "cloud.test",
+      "runtimeTarget": "mini-program",
+      "sha256": "788092d166f945185ead2f47432059df2f4635e43ddf563604f0d73a54c99c53",
+      "surfaceId": "sdkwork-cloudrouter-mini-program"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-mini-program.standalone.demo.json",
+      "format": "mini-program",
+      "profileId": "standalone.demo",
+      "runtimeTarget": "mini-program",
+      "sha256": "b9731499293f93fe1e6c30addb3e2041f4676c95645a80fd0f81a0a1ff69edea",
+      "surfaceId": "sdkwork-cloudrouter-mini-program"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-mini-program.standalone.development.json",
+      "format": "mini-program",
+      "profileId": "standalone.development",
+      "runtimeTarget": "mini-program",
+      "sha256": "01b755cffdcfbcc860367b50791f84989ef3276ec136f9175f90acee8c9d6e9b",
+      "surfaceId": "sdkwork-cloudrouter-mini-program"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-mini-program.standalone.production.json",
+      "format": "mini-program",
+      "profileId": "standalone.production",
+      "runtimeTarget": "mini-program",
+      "sha256": "18d4d0b3096b51edd28ef76e977362daf487423a569e2839f5bf979c17539193",
+      "surfaceId": "sdkwork-cloudrouter-mini-program"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-mini-program.standalone.staging.json",
+      "format": "mini-program",
+      "profileId": "standalone.staging",
+      "runtimeTarget": "mini-program",
+      "sha256": "ca4530aa88b2e18f36c602e592f418532082878ad2472fdbb91f29a1cf2800c2",
+      "surfaceId": "sdkwork-cloudrouter-mini-program"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-mini-program.standalone.test.json",
+      "format": "mini-program",
+      "profileId": "standalone.test",
+      "runtimeTarget": "mini-program",
+      "sha256": "4b56caa4cbd909d844b9cfed8abb66bc199f988455fffe6cd311e5d27603d85f",
+      "surfaceId": "sdkwork-cloudrouter-mini-program"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-pc.cloud.demo.env",
+      "format": "vite",
+      "profileId": "cloud.demo",
+      "runtimeTarget": "browser",
+      "sha256": "5f3afc033ce69052bffe1624aaae40e0dd04f24ff0b2d1cc697e911187a9dd1a",
+      "surfaceId": "sdkwork-cloudrouter-pc"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-pc.cloud.development.env",
+      "format": "vite",
+      "profileId": "cloud.development",
+      "runtimeTarget": "browser",
+      "sha256": "c2a11d61c900003269d48b3feed7282b798fd2a1fd985f5235b8e4dbd5c68d25",
+      "surfaceId": "sdkwork-cloudrouter-pc"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-pc.cloud.production.env",
+      "format": "vite",
+      "profileId": "cloud.production",
+      "runtimeTarget": "browser",
+      "sha256": "c273a40e6205e50af447ae8e8e850ad802c9772d9f293edb25b1334115b2d7c3",
+      "surfaceId": "sdkwork-cloudrouter-pc"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-pc.cloud.staging.env",
+      "format": "vite",
+      "profileId": "cloud.staging",
+      "runtimeTarget": "browser",
+      "sha256": "249c74af272c88857c8d43e6243174912d6b6cfc6247d942bde7415276e56c3e",
+      "surfaceId": "sdkwork-cloudrouter-pc"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-pc.cloud.test.env",
+      "format": "vite",
+      "profileId": "cloud.test",
+      "runtimeTarget": "browser",
+      "sha256": "45f64e234a7c0bdf3d58c1f3ef0bc6a68586bae86b5193cde2a49c95801442a5",
+      "surfaceId": "sdkwork-cloudrouter-pc"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-pc.standalone.demo.env",
+      "format": "vite",
+      "profileId": "standalone.demo",
+      "runtimeTarget": "browser",
+      "sha256": "acd9e97496a8cf490db7f525b8d0ba888a2d046ccb339c17edf53fb207723718",
+      "surfaceId": "sdkwork-cloudrouter-pc"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-pc.standalone.staging.env",
+      "format": "vite",
+      "profileId": "standalone.staging",
+      "runtimeTarget": "browser",
+      "sha256": "5cec14014a43f675ac2a8957cdc7da9bd4beda9fef245facb191efbe26ce9fff",
+      "surfaceId": "sdkwork-cloudrouter-pc"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-cloudrouter-pc.standalone.test.env",
+      "format": "vite",
+      "profileId": "standalone.test",
+      "runtimeTarget": "browser",
+      "sha256": "5819b4e5cca3be5b0caffe6570dfe985d451f07e810ce405a6d63f3cb9211859",
+      "surfaceId": "sdkwork-cloudrouter-pc"
+    }
+  ]
+}

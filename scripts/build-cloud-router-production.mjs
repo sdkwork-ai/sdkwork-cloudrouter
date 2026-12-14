@@ -9,6 +9,12 @@ import {
   productionGatewayBinaryPath,
 } from './cloud-router-production-artifacts.mjs';
 import { ensureCloudRouterBrowserProductionEnv } from './dev/cloud-router-application-env.mjs';
+import {
+  oemBuildEnvironment,
+  prepareCloudRouterOemContext,
+  resolveCloudRouterOem,
+  splitOemDomainArgs,
+} from './lib/oem-domain.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -33,6 +39,7 @@ Build production portal assets and the Rust standalone gateway binary.
 
 Options:
   --dry-run       Print the build plan without executing commands.
+  --oem-domain <domain>  Select and validate the OEM binding (required for a production build).
   -h, --help      Show this help.
 `);
 }
@@ -169,8 +176,9 @@ function createProductionBuildPlan(
     {
       // IAM application registry shipped as `etc/iam` in the install package and
       // container image: the gateway registers/provisions every application
-      // identity in the database on startup (idempotent). OEM builds pass
-      // SDKWORK_OEM_PROFILE_FILE to re-brand tenant/domain/name/app-id.
+      // identity in the database on startup (idempotent). OEM identity reaches
+      // this lane through the selected binding/build context, never a legacy
+      // overlay file path.
       label: 'IAM application registry',
       command: 'node',
       args: [
@@ -178,9 +186,6 @@ function createProductionBuildPlan(
         '--workspace', path.resolve(root, '..'),
         '--environment', String(env.SDKWORK_ENVIRONMENT ?? 'production').trim() || 'production',
         '--out', path.join(root, 'dist', 'application-registry'),
-        ...(env.SDKWORK_OEM_PROFILE_FILE
-          ? ['--oem', String(env.SDKWORK_OEM_PROFILE_FILE)]
-          : []),
       ],
       env,
       cwd: root,
@@ -355,20 +360,26 @@ async function runStep(step) {
 }
 
 async function main(argv = process.argv.slice(2)) {
-  const settings = parseProductionBuildArgs(argv);
+  const { args: parserArgs } = splitOemDomainArgs(argv);
+  const settings = parseProductionBuildArgs(parserArgs);
   if (settings.help) {
     printHelp();
     return;
   }
+  // The explicit argument and SDKWORK_OEM_DOMAIN both go through the standard
+  // release resolver; the catalog default is not a production build input.
+  const oem = resolveCloudRouterOem({ argv, required: true, rootDir: workspaceRoot });
+  prepareCloudRouterOemContext({ rootDir: workspaceRoot, domain: oem.domain });
+  const productionEnv = oemBuildEnvironment(process.env, oem);
 
-  const plan = createProductionBuildPlan(settings, process.env, process.platform, workspaceRoot);
-  for (const line of renderProductionBuildPlan(plan, process.env, process.platform, workspaceRoot)) {
+  const plan = createProductionBuildPlan(settings, productionEnv, process.platform, workspaceRoot);
+  for (const line of renderProductionBuildPlan(plan, productionEnv, process.platform, workspaceRoot)) {
     console.log(line);
   }
   if (settings.dryRun) {
     return;
   }
-  ensureCloudRouterBrowserProductionEnv({ workspaceRoot });
+  ensureCloudRouterBrowserProductionEnv({ workspaceRoot, env: productionEnv });
   for (const step of plan) {
     if (typeof step.skip === 'function' && step.skip(workspaceRoot)) {
       console.error(`[build-production] ${step.label}: skipped (dist output already present)`);

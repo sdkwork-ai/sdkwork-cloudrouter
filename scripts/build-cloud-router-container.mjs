@@ -41,6 +41,11 @@ import {
   stat as statFile,
   writeFile,
 } from 'node:fs/promises';
+import {
+  prepareCloudRouterOemContext,
+  resolveCloudRouterOem,
+  splitOemDomainArgs,
+} from './lib/oem-domain.mjs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
@@ -105,6 +110,7 @@ Options:
                        SDKWORK_CONTAINER_REGISTRY_USERNAME and
                        SDKWORK_CONTAINER_REGISTRY_PASSWORD.
   --require-repo-digest  Reject a local-only image manifest during validation.
+  --oem-domain <domain>  Explicit OEM binding domain (required for an actual build).
   --validate-manifest  Validate dist/container-image.json without building.
   --check              Validate the build plan without building.
   --dry-run            Print the build plan without writing files.
@@ -507,6 +513,7 @@ async function buildInstallPackage(plan) {
     '--output-dir',
     plan.packageOutputDir,
     '--json',
+    ...(plan.oem ? ['--oem-domain', plan.oem.domain] : []),
   ];
   const { stdout } = await execFileAsync(process.execPath, args, { cwd: workspaceRoot });
   const result = JSON.parse(stdout);
@@ -740,6 +747,15 @@ async function writeImageManifest(plan, archive, identity) {
     sizeBytes: identity.sizeBytes,
     sizeHuman: humanSize(identity.sizeBytes),
     buildDate: new Date().toISOString(),
+    ...(plan.oem
+      ? {
+        oem: {
+          key: plan.oem.key,
+          domain: plan.oem.domain,
+          bindingSha256: plan.oem.digest,
+        },
+      }
+      : {}),
   };
   await writeFile(plan.manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
   if (manifest.repoDigest) {
@@ -799,10 +815,19 @@ async function validateRecordedImageManifest(settings) {
 }
 
 async function main(argv = process.argv.slice(2)) {
-  const settings = parseBuildContainerArgs(argv);
+  const { args: parserArgs } = splitOemDomainArgs(argv);
+  const settings = parseBuildContainerArgs(parserArgs);
   if (settings.help) {
     printHelp();
     return 0;
+  }
+  const oem = resolveCloudRouterOem({
+    argv,
+    rootDir: workspaceRoot,
+    required: !(settings.check || settings.dryRun || settings.validateManifest),
+  });
+  if (oem && !settings.check && !settings.dryRun && !settings.validateManifest) {
+    prepareCloudRouterOemContext({ rootDir: workspaceRoot, domain: oem.domain });
   }
   if (settings.validateManifest) {
     await validateRecordedImageManifest(settings);
@@ -810,6 +835,7 @@ async function main(argv = process.argv.slice(2)) {
   }
 
   const plan = createBuildPlan(settings);
+  plan.oem = oem;
   const lines = renderBuildPlan(plan);
   if (settings.json && (settings.dryRun || settings.check)) {
     console.log(JSON.stringify({ ok: plan.issues.length === 0, issues: plan.issues, plan }, null, 2));

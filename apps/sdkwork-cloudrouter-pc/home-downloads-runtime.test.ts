@@ -229,11 +229,14 @@ test("initial locale follows the browser/OS language list unless the visitor pic
   // wins, unsupported entries are skipped rather than guessed, and script/region variants
   // collapse onto the supported tag for their language.
   assert.equal(resolveCloudRouterLocaleFromCandidates(null, ["zh-TW", "en-US"]), "zh-CN");
+  assert.equal(resolveCloudRouterLocaleFromCandidates(null, ["zh", "en-US"]), "zh-CN");
+  assert.equal(resolveCloudRouterLocaleFromCandidates(null, ["zh-Hans-CN"]), "zh-CN");
   assert.equal(resolveCloudRouterLocaleFromCandidates(null, ["it-IT", "ja-JP"]), "ja-JP");
   assert.equal(resolveCloudRouterLocaleFromCandidates(null, ["de-DE"]), "de-DE");
   assert.equal(resolveCloudRouterLocaleFromCandidates(null, ["ko-KR"]), "ko-KR");
   assert.equal(resolveCloudRouterLocaleFromCandidates(null, ["en-GB"]), "en-US");
-  assert.equal(resolveCloudRouterLocaleFromCandidates(null, []), "en-US");
+  assert.equal(resolveCloudRouterLocaleFromCandidates(null, ["it-IT"]), "zh-CN");
+  assert.equal(resolveCloudRouterLocaleFromCandidates(null, []), "zh-CN");
   assert.equal(resolveCloudRouterLocaleFromCandidates("", ["zh-CN"]), "zh-CN");
 
   // The live sync is mounted in the app bootstrap and re-resolves on `languagechange`,

@@ -33,6 +33,14 @@ configureCloudRouterPartnerBackendSdkClient();
 configureCloudRouterMessagingBackendSdkClient();
 configureCloudRouterHardwareBackendSdkClient();
 
+const initialLocale = resolveCloudRouterInitialLocale();
+if (typeof document !== 'undefined') {
+  // The SDK locale boundary reads `<html lang>` at request time. Set it before
+  // the first render so bootstrap requests use the auto-detected locale rather
+  // than the static HTML default.
+  document.documentElement.lang = initialLocale;
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <PortalQueryProvider>
@@ -48,7 +56,7 @@ createRoot(document.getElementById('root')!).render(
         ]}
         config={cloudRouterI18nRuntimeConfig}
         defaultVariables={{ platformName: 'Cloud Router' }}
-        locale={resolveCloudRouterInitialLocale()}
+        locale={initialLocale}
         syncDocumentLanguage
       >
         <CloudRouterLocaleAutoSync />

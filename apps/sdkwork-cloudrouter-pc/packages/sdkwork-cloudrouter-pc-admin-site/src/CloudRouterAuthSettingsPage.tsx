@@ -155,9 +155,7 @@ export function CloudRouterAuthSettingsPage() {
           ) : null}
           {activeTab === 'qrLogin' ? (
             <QrLoginSection
-              catalog={controller.catalog}
               form={controller.form}
-              onReloadCatalog={controller.reloadCatalog}
               updateForm={controller.updateForm}
             />
           ) : null}

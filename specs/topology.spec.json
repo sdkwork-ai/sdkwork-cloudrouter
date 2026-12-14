@@ -880,6 +880,7 @@
       "httpHost": "router.sdkwork.com",
       "httpHosts": [
         "router.sdkwork.com",
+        "cloudrouter.sdkwork.com",
         "router.birdcoder.com",
         "router.dtupay.com",
         "router.noaper.com",
@@ -894,14 +895,14 @@
         "router.offer86.com",
         "router.offer86.cn",
         "router.86offer.com",
-        "router.86offer.cn",
-        "cloudrouter.sdkwork.com"
+        "router.86offer.cn"
       ],
       "note": "multi-base-domain binding per APP_RUNTIME_TOPOLOGY_NAMING.md section 9; cloudrouter.sdkwork.com is a transition alias",
       "environments": {
         "development": {
           "httpHosts": [
             "router-dev.sdkwork.com",
+            "cloudrouter-dev.sdkwork.com",
             "router-dev.birdcoder.com",
             "router-dev.dtupay.com",
             "router-dev.noaper.com",
@@ -916,13 +917,13 @@
             "router-dev.offer86.com",
             "router-dev.offer86.cn",
             "router-dev.86offer.com",
-            "router-dev.86offer.cn",
-            "cloudrouter-dev.sdkwork.com"
+            "router-dev.86offer.cn"
           ]
         },
         "test": {
           "httpHosts": [
             "router-test.sdkwork.com",
+            "cloudrouter-test.sdkwork.com",
             "router-test.birdcoder.com",
             "router-test.dtupay.com",
             "router-test.noaper.com",
@@ -937,13 +938,13 @@
             "router-test.offer86.com",
             "router-test.offer86.cn",
             "router-test.86offer.com",
-            "router-test.86offer.cn",
-            "cloudrouter-test.sdkwork.com"
+            "router-test.86offer.cn"
           ]
         },
         "staging": {
           "httpHosts": [
             "router-staging.sdkwork.com",
+            "cloudrouter-staging.sdkwork.com",
             "router-staging.birdcoder.com",
             "router-staging.dtupay.com",
             "router-staging.noaper.com",
@@ -958,13 +959,13 @@
             "router-staging.offer86.com",
             "router-staging.offer86.cn",
             "router-staging.86offer.com",
-            "router-staging.86offer.cn",
-            "cloudrouter-staging.sdkwork.com"
+            "router-staging.86offer.cn"
           ]
         },
         "demo": {
           "httpHosts": [
             "router-demo.sdkwork.com",
+            "cloudrouter-demo.sdkwork.com",
             "router-demo.birdcoder.com",
             "router-demo.dtupay.com",
             "router-demo.noaper.com",
@@ -979,8 +980,7 @@
             "router-demo.offer86.com",
             "router-demo.offer86.cn",
             "router-demo.86offer.com",
-            "router-demo.86offer.cn",
-            "cloudrouter-demo.sdkwork.com"
+            "router-demo.86offer.cn"
           ]
         }
       }

@@ -76,6 +76,10 @@ test('portal bootstrap composes Cloud Router and Agents catalogs through the SDK
     new URL('./packages/sdkwork-cloudrouter-pc-i18n/src/index.ts', import.meta.url),
     'utf8',
   );
+  const localeResolutionSource = readFileSync(
+    new URL('./packages/sdkwork-cloudrouter-pc-i18n/src/locale-resolution.ts', import.meta.url),
+    'utf8',
+  );
   const resourcesSource = readFileSync(
     new URL('./packages/sdkwork-cloudrouter-pc-i18n/src/resources/index.ts', import.meta.url),
     'utf8',
@@ -92,9 +96,10 @@ test('portal bootstrap composes Cloud Router and Agents catalogs through the SDK
   assert.match(resourcesSource, /@sdkwork\/cloudrouter-pc-admin-pricing\/i18n/);
   assert.match(resourcesSource, /adminDomainCenterMessages/);
   assert.match(resourcesSource, /pricingAdminMessages/);
-  assert.match(i18nSource, /defineSdkworkI18nRuntimeConfig/);
-  assert.match(i18nSource, /defaultLocale: 'en-US'/);
-  assert.match(i18nSource, /fallbackLocale: 'en-US'/);
+  assert.match(localeResolutionSource, /defineSdkworkI18nRuntimeConfig/);
+  assert.match(localeResolutionSource, /defaultLocale: 'zh-CN'/);
+  assert.match(localeResolutionSource, /fallbackLocale: 'zh-CN'/);
+  assert.match(i18nSource, /defaultLocale: 'zh-CN'/);
   for (const locale of ['en-US', 'zh-CN', 'de-DE', 'fr-FR', 'ja-JP', 'ko-KR', 'ru-RU']) {
     assert.match(i18nSource, new RegExp(`['"]${locale}['"]`));
   }

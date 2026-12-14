@@ -80,7 +80,9 @@ sdkwork_image_build() {
   # (its own default 'cloudrouter:local' carries no registry); it stages the
   # install package, unpacks it, docker-builds, and records the digest in
   # dist/container-image.json (RELEASE_SPEC.md §4.1 evidence).
-  sdkwork_local_run pnpm build:container --tag "${ref}"
+  local args=(pnpm build:container --tag "${ref}")
+  if [[ -n "${SDKWORK_BIN_OEM_DOMAIN:-}" ]]; then args+=(--oem-domain "${SDKWORK_BIN_OEM_DOMAIN}"); fi
+  sdkwork_local_run "${args[@]}"
 }
 
 # ----------------------------------------------------------------------------
@@ -90,6 +92,14 @@ sdkwork_build_app() {
   local app_type="$1" environment="$2" profile="$3"
   local alias
   alias="$(sdkwork_environment_alias "${environment}")"
+  if [[ -f "${SDKWORK_MODULE_ROOT}/etc/oem/oem.catalog.json" && -z "${SDKWORK_BIN_OEM_DOMAIN:-}" ]]; then
+    sdkwork_die "${SDKWORK_BIN_E_ENV}" \
+      "OEM hosting is enabled for ${SDKWORK_MODULE_ID}; online build requires --oem-domain <domain> (or SDKWORK_OEM_DOMAIN). Use the OEM env config at etc/oem/<key>/config/<domain>/<domain>.<surfaceId>.<profileId>.<env|json>; materialize it with node ${SDKWORK_SPECS_ROOT}/tools/oem-build-context.mjs --root . --oem-domain <domain>."
+  fi
+  if [[ -n "${SDKWORK_BIN_OEM_DOMAIN:-}" ]]; then
+    sdkwork_local_run node "${SDKWORK_SPECS_ROOT}/tools/oem-build-context.mjs" \
+      --root "${SDKWORK_MODULE_ROOT}" --oem-domain "${SDKWORK_BIN_OEM_DOMAIN}"
+  fi
   case "${app_type}" in
     pc|h5)
       # Canonical Adaptive Web build runner (PNPM_SCRIPT_SPEC.md §4.2);
@@ -104,6 +114,7 @@ sdkwork_build_app() {
       # Opt-out escape hatch for pre-existing cross-repo type debt; default
       # stays strict (typecheck runs).
       if [[ "${SDKWORK_BROWSER_SKIP_TYPECHECK:-0}" == "1" ]]; then args+=(--skip-typecheck); fi
+      if [[ -n "${SDKWORK_BIN_OEM_DOMAIN:-}" ]]; then args+=(--oem-domain "${SDKWORK_BIN_OEM_DOMAIN}"); fi
       sdkwork_local_run "${args[@]}" ;;
     server)
       sdkwork_local_run cargo build --release ;;
@@ -119,16 +130,22 @@ sdkwork_package_app() {
   local app_type="$1" environment="$2" profile="$3" out="$4"
   local alias
   alias="$(sdkwork_environment_alias "${environment}")"
+  if [[ -f "${SDKWORK_MODULE_ROOT}/etc/oem/oem.catalog.json" && -z "${SDKWORK_BIN_OEM_DOMAIN:-}" ]]; then
+    sdkwork_die "${SDKWORK_BIN_E_ENV}" \
+      "OEM hosting is enabled for ${SDKWORK_MODULE_ID}; online packaging requires --oem-domain <domain> (or SDKWORK_OEM_DOMAIN). Use the OEM env config at etc/oem/<key>/config/<domain>/<domain>.<surfaceId>.<profileId>.<env|json>; materialize it with node ${SDKWORK_SPECS_ROOT}/tools/oem-build-context.mjs --root . --oem-domain <domain>."
+  fi
   case "${app_type}" in
     pc|h5)
       local src="${SDKWORK_MODULE_ROOT}/apps/sdkwork-cloudrouter-${app_type}/dist/${profile}/${alias}"
       sdkwork_require_dir "${src}" "run: bin/apps-build.sh ${app_type} ${environment}:${profile}"
       sdkwork_tar_artifact "${src}" \
-        "${out}/sdkwork-cloudrouter-${app_type}-${profile}-${alias}.tar.gz" ;;
+        "${out}/sdkwork-cloudrouter-${app_type}-${profile}-${alias}-${SDKWORK_BIN_OEM_DOMAIN}.tar.gz" ;;
     server)
       # Install-package builder produces dist/install-packages/* (container
       # install packages + manifest); collect the archives into --out.
-      sdkwork_local_run node scripts/build-cloud-router-install-package.mjs
+      local args=(node scripts/build-cloud-router-install-package.mjs)
+      if [[ -n "${SDKWORK_BIN_OEM_DOMAIN:-}" ]]; then args+=(--oem-domain "${SDKWORK_BIN_OEM_DOMAIN}"); fi
+      sdkwork_local_run "${args[@]}"
       sdkwork_collect_artifact "${SDKWORK_MODULE_ROOT}/dist/install-packages" "${out}" '*.tar.gz' ;;
     *)
       sdkwork_die "${SDKWORK_BIN_E_ENV}" "unsupported app type '${app_type}'" ;;
@@ -167,7 +184,9 @@ sdkwork_installer_app() {
       # formats fall back to the container channel guidance.
       case "${format}" in
         ""|tar|tar.gz)
-          sdkwork_local_run node scripts/build-cloud-router-install-package.mjs
+          local args=(node scripts/build-cloud-router-install-package.mjs)
+          if [[ -n "${SDKWORK_BIN_OEM_DOMAIN:-}" ]]; then args+=(--oem-domain "${SDKWORK_BIN_OEM_DOMAIN}"); fi
+          sdkwork_local_run "${args[@]}"
           sdkwork_collect_artifact "${SDKWORK_MODULE_ROOT}/dist/install-packages" "${out}" '*.tar.gz' ;;
         *)
           sdkwork_die "${SDKWORK_BIN_E_ENV}" \

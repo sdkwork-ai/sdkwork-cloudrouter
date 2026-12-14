@@ -58,6 +58,11 @@ import {
   RUNTIME_CONFIG_TEMPLATE_PATH,
   validateInstallPackagePlan,
 } from './plan-cloud-router-install-packages.mjs';
+import {
+  prepareCloudRouterOemContext,
+  resolveCloudRouterOem,
+  splitOemDomainArgs,
+} from './lib/oem-domain.mjs';
 
 const execFileAsync = promisify(execFile);
 const __filename = fileURLToPath(import.meta.url);
@@ -93,6 +98,7 @@ Options:
   --check              Validate the native installer build plan.
   --dry-run            Print the native installer build plan without writing packages.
   --json               Print machine-readable JSON.
+  --oem-domain <domain>  Explicit OEM binding domain (required for an actual build).
   -h, --help           Show this help.
 `);
 }
@@ -1487,11 +1493,21 @@ function renderNativeInstallerBuildPlan(plan) {
 }
 
 async function main(argv = process.argv.slice(2)) {
-  const settings = parseNativeInstallerBuildArgs(argv);
+  const { args: parserArgs } = splitOemDomainArgs(argv);
+  const settings = parseNativeInstallerBuildArgs(parserArgs);
   if (settings.help) {
     printHelp();
     return 0;
   }
+  const oem = resolveCloudRouterOem({
+    argv,
+    rootDir: workspaceRoot,
+    required: !(settings.check || settings.dryRun),
+  });
+  if (oem && !settings.check && !settings.dryRun) {
+    prepareCloudRouterOemContext({ rootDir: workspaceRoot, domain: oem.domain });
+  }
+  settings.oem = oem;
   if (settings.all) {
     return await runAllNativeInstallerBuilds(settings);
   }
@@ -1504,6 +1520,10 @@ async function main(argv = process.argv.slice(2)) {
     root: workspaceRoot,
     requireStagedFiles: !settings.dryRun,
   });
+  plan.oem = oem;
+  if (plan.archiveBuildPlan) {
+    plan.archiveBuildPlan.oem = oem;
+  }
   const issues = settings.dryRun
     ? validateNativeInstallerBuildPlanForDryRun(plan)
     : validateNativeInstallerBuildPlan(plan);
@@ -1558,6 +1578,12 @@ async function runAllNativeInstallerBuilds(settings) {
     root: workspaceRoot,
     requireStagedFiles: !settings.dryRun,
   }));
+  for (const plan of plans) {
+    plan.oem = settings.oem ?? null;
+    if (plan.archiveBuildPlan) {
+      plan.archiveBuildPlan.oem = settings.oem ?? null;
+    }
+  }
   const issues = plans.flatMap((plan) =>
     (settings.dryRun ? validateNativeInstallerBuildPlanForDryRun(plan) : validateNativeInstallerBuildPlan(plan))
       .map((issue) => `${plan.package.id}: ${issue}`)

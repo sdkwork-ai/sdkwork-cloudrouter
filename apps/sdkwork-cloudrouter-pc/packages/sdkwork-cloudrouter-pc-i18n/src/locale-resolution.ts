@@ -12,8 +12,8 @@ export const CLOUD_ROUTER_EXPLICIT_LOCALE_STORAGE_KEY = 'user_explicit_lang';
 
 export const cloudRouterI18nRuntimeConfig = defineSdkworkI18nRuntimeConfig({
   activeLocales: ['en-US', 'zh-CN', 'de-DE', 'fr-FR', 'ja-JP', 'ko-KR', 'ru-RU'],
-  defaultLocale: 'en-US',
-  fallbackLocale: 'en-US',
+  defaultLocale: 'zh-CN',
+  fallbackLocale: 'zh-CN',
   loadingStrategy: 'eager-core-lazy-feature',
   supportedLocales: ['en-US', 'zh-CN', 'de-DE', 'fr-FR', 'ja-JP', 'ko-KR', 'ru-RU'],
 });
@@ -36,10 +36,10 @@ export function readCloudRouterExplicitLocale(): string | null {
 }
 
 /**
- * Pure precedence core: an explicit pick wins, otherwise the first browser language that
- * maps to a supported locale (the `navigator.languages` preference order, which is the
- * order the browser/OS exposes). Candidates that normalize to the default locale only win
- * when they actually are English; unsupported entries are skipped, never guessed.
+ * Pure precedence core: an explicit pick wins, otherwise the first browser language whose
+ * language is supported (`navigator.languages` preference order, then broader language
+ * variants such as `zh-TW` mapped to the supported language tag). Unsupported entries are
+ * skipped, never mistaken for the default locale; when none match, `zh-CN` is returned.
  */
 export function resolveCloudRouterLocaleFromCandidates(
   explicitLocale: string | null | undefined,
@@ -50,15 +50,16 @@ export function resolveCloudRouterLocaleFromCandidates(
   }
 
   for (const candidate of browserLanguages) {
-    if (!candidate) {
+    const normalizedCandidate = candidate?.trim().replace(/_/g, '-').toLowerCase();
+    if (!normalizedCandidate) {
       continue;
     }
-    const resolvedLocale = normalizeSdkworkLocale(candidate, cloudRouterI18nRuntimeConfig);
-    if (
-      resolvedLocale !== cloudRouterI18nRuntimeConfig.defaultLocale
-      || candidate.toLowerCase().startsWith('en')
-    ) {
-      return resolvedLocale;
+    const language = normalizedCandidate.split('-')[0];
+    const languageIsSupported = cloudRouterI18nRuntimeConfig.supportedLocales.some(
+      (supportedLocale) => supportedLocale.toLowerCase().split('-')[0] === language,
+    );
+    if (languageIsSupported) {
+      return normalizeSdkworkLocale(candidate, cloudRouterI18nRuntimeConfig);
     }
   }
 

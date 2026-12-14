@@ -97,23 +97,24 @@ class _PlaygroundService implements AgentsConversationService {
   Future<String> resolveDefaultModel({String? preferred}) async => 'gpt-5';
 
   @override
-  Future<List<AgentsConversationSession>> listSessions() async =>
+  Future<List<AgentsConversationSession>> listSessions({String? agentId}) async =>
       const <AgentsConversationSession>[];
 
   @override
-  Future<AgentsConversationSession> createSession(String title) async {
+  Future<AgentsConversationSession> createSession(String title, {String? agentId}) async {
     throw UnimplementedError();
   }
 
   @override
-  Future<void> renameSession(String sessionId, String title) async {}
+  Future<void> renameSession(String sessionId, String title, {String? agentId}) async {}
 
   @override
-  Future<void> deleteSession(String sessionId) async {}
+  Future<void> deleteSession(String sessionId, {String? agentId}) async {}
 
   @override
   Future<AgentsConversationMessagePage> listMessages(
     String sessionId, {
+    String? agentId,
     String? cursor,
   }) async {
     return const AgentsConversationMessagePage(items: [], hasMore: false);

@@ -86,11 +86,13 @@ export function resolveCloudRouterBootstrapCredentialPath({
   environment,
   homeDir,
   deploymentProfile = 'standalone',
+  oemDomain = process.env.SDKWORK_OEM_DOMAIN,
 } = {}) {
   const lifecycle = normalizeCloudRouterLifecycleEnvironment(environment);
   return credentialBundlePath({
     applicationCode: 'cloudrouter',
     profileId: `${deploymentProfile}.${lifecycle}`,
     ...(homeDir ? { homeDir } : {}),
+    ...(String(oemDomain ?? '').trim() ? { oemDomain: String(oemDomain).trim().toLowerCase() } : {}),
   });
 }

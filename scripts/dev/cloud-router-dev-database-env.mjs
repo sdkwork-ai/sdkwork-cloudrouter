@@ -120,7 +120,10 @@ function postgresKindFromUrl(databaseUrl) {
 function rejectRetiredDatabaseKeys(env) {
   for (const name of Object.keys(env)) {
     const retiredScopedKey = /^SDKWORK_.+_DATABASE_/u.test(name)
-      && !name.startsWith('SDKWORK_DATABASE_');
+      && !name.startsWith('SDKWORK_DATABASE_')
+      // OEM binding metadata names the selected cluster/database profile; it
+      // is not a runtime database connection setting.
+      && !name.startsWith('SDKWORK_OEM_');
     if (retiredScopedKey) {
       throw new Error(
         `${name} is retired; use the workspace-scoped SDKWORK_DATABASE_* contract`,

@@ -74,6 +74,10 @@ export function App() {
               target the IAM server emits (`/auth/login?session_key=…`). The
               OAuth flow never lands here: its login step is `/oauth/login`. */}
           <Route path="/auth/login" element={<ConsoleSignInRoute />} />
+          {/* Scan-login fallback / universal-link entry (`/auth/qr/<sessionKey>`).
+              The IAM QR URL also carries the session key in the query, so the
+              shared H5 login surface resolves the same scan context here. */}
+          <Route path="/auth/qr/:sessionKey" element={<ConsoleSignInRoute />} />
           {/* Shared IAM H5 OAuth callback: the IAM login surface redirects the
               browser to this real path, which the history router renders
               directly so the same screen resumes the session exchange. */}

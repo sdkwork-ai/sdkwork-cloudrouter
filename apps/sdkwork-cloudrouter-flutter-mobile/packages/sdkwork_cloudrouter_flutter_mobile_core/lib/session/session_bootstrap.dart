@@ -21,6 +21,7 @@ Future<Map<String, dynamic>> requestCloudRouterPasswordSession({
   required iam_sdk.SdkworkAppClient iamClient,
   required String account,
   required String password,
+  String? accountType,
 }) {
   return _createSession(
     clients: clients,
@@ -28,6 +29,7 @@ Future<Map<String, dynamic>> requestCloudRouterPasswordSession({
     command: iam_sdk.AppbaseSessionCreateCommand(
       username: account,
       password: password,
+      loginScope: _loginScopeForAccountType(accountType),
     ),
   );
 }
@@ -38,6 +40,7 @@ Future<Map<String, dynamic>> requestCloudRouterCodeSession({
   required iam_sdk.SdkworkAppClient iamClient,
   required String account,
   required String code,
+  String? accountType,
 }) {
   final bool phone = !account.contains('@');
   return _createSession(
@@ -46,10 +49,22 @@ Future<Map<String, dynamic>> requestCloudRouterCodeSession({
     command: iam_sdk.AppbaseSessionCreateCommand(
       code: code,
       grantType: phone ? 'phone_code' : 'email_code',
+      loginScope: _loginScopeForAccountType(accountType),
       email: phone ? null : account,
       phone: phone ? account : null,
     ),
   );
+}
+
+String? _loginScopeForAccountType(String? accountType) {
+  switch (accountType) {
+    case 'enterprise':
+      return 'ORGANIZATION';
+    case 'personal':
+      return 'TENANT';
+    default:
+      return null;
+  }
 }
 
 /// Registers an account and unwraps the resulting session payload.

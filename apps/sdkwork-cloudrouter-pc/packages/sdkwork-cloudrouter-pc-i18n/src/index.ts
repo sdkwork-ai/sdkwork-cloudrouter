@@ -11,7 +11,7 @@ export {
 } from './locale-resolution.ts';
 
 export const cloudRouterI18nCatalog = createSdkworkMessageCatalog({
-  defaultLocale: 'en-US',
+  defaultLocale: 'zh-CN',
   locales: {
     'de-DE': resources.de.translation,
     'en-US': resources.en.translation,
