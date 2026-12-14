@@ -1,10 +1,12 @@
 # Cloud Router — aidaxuesheng customer-managed edge (cloud.production)
 
 Deployment kit for serving the Cloud Router PC/H5 **cloud** production
-bundles on the customer-managed domain `aidaxuesheng.com`
-(OEM_DEPLOYMENT_SPEC.md §2.3/§2.5: a customer registrable domain is
-deployment data — it is **not** added to the product family registry
-(`etc/brand-domains.json` bases / topology `cloudPublicHosts`)).
+bundles for the OEM binding `aidaxuesheng` on `aidaxuesheng.com`
+(OEM_DEPLOYMENT_SPEC.md §2.1/§3/§4: `aidaxuesheng.com` is a
+framework-registered brand base, declared first in
+`etc/brand-domains.json` `bases`/`primary` and bound by
+`etc/oem/aidaxuesheng/oem.json` — the catalog default, so every
+build selects it unless `--oem` names another binding).
 
 | Name | Role | Served by |
 | --- | --- | --- |
@@ -20,25 +22,39 @@ There is no per-surface hostname.
 
 ## Build (enhanced: typecheck included)
 
+The OEM env configuration is the committed binding
+(`etc/oem/aidaxuesheng/oem.json`) plus the materialized profiles it
+produces. After any binding change, re-materialize (highest-precedence
+OEM layer — topology first, then client env, per
+OEM_DEPLOYMENT_SPEC.md §2.5.3 step 4 / §5):
+
 ```bash
 cd sdkwork-cloudrouter
-NODE_OPTIONS="--require /opt/source/sdkwork-space/.deploy-aidaxuesheng/tools/fs-copy-fallback.cjs" \
-  node ../sdkwork-specs/tools/build-browser-client.mjs --root . --architecture pc --environment prod --deployment-profile cloud
-NODE_OPTIONS="--require /opt/source/sdkwork-space/.deploy-aidaxuesheng/tools/fs-copy-fallback.cjs" \
-  node ../sdkwork-specs/tools/build-browser-client.mjs --root . --architecture h5 --environment prod --deployment-profile cloud
-# Equivalent canonical scripts: pnpm build:pc:prod:cloud / pnpm build:h5:prod:cloud
+SDKWORK_OEM=aidaxuesheng node ../sdkwork-specs/tools/materialize-topology-env.mjs --root .
+SDKWORK_OEM=aidaxuesheng node ../sdkwork-specs/tools/materialize-client-env.mjs --root .
+node ../sdkwork-specs/tools/check-oem-binding-standard.mjs --root . --all --require-materialized
+node ../sdkwork-specs/tools/check-brand-domains.mjs --root .
 ```
 
-Then rebind the deployment-time runtime-env documents to the customer API
-origin (customer origin first in `cloudApiBaseUrls` and every `*BaseUrl`
-family string; PC `runtime-env.js` single-origin values replaced):
+Build both surfaces with the binding selected. The build bakes the
+OEM identity into the runtime-env documents (`SDKWORK_OEM`,
+`SDKWORK_OEM_BINDING_SHA256`, `SDKWORK_BRAND_NAME`) and replaces every
+`*ApiBaseUrl` origin with the binding's single production origin
+`https://api.aidaxuesheng.com` (OEM_DEPLOYMENT_SPEC.md §5) — no
+post-build rebind step exists or is needed
+(`rebind-runtime-env.mjs` remains only as a legacy fallback for
+non-OEM canonical bundles):
 
 ```bash
-node deployments/webserver/customer-managed/aidaxuesheng/rebind-runtime-env.mjs \
-  --api-origin https://api.aidaxuesheng.com \
-  apps/sdkwork-cloudrouter-pc/dist/cloud/prod \
-  apps/sdkwork-cloudrouter-h5/dist/cloud/prod
+NODE_OPTIONS="--require /opt/source/sdkwork-space/.deploy-aidaxuesheng/tools/fs-copy-fallback.cjs" \
+  node ../sdkwork-specs/tools/build-browser-client.mjs --root . --architecture pc --environment prod --deployment-profile cloud --oem aidaxuesheng
+NODE_OPTIONS="--require /opt/source/sdkwork-space/.deploy-aidaxuesheng/tools/fs-copy-fallback.cjs" \
+  node ../sdkwork-specs/tools/build-browser-client.mjs --root . --architecture h5 --environment prod --deployment-profile cloud --oem aidaxuesheng
 ```
+
+(With `aidaxuesheng` as the catalog default, the canonical
+`pnpm build:pc:prod:cloud` / `pnpm build:h5:prod:cloud` scripts select
+the same binding; pass `--oem aidaxuesheng` explicitly for provenance.)
 
 ## Deploy + regression (one command)
 

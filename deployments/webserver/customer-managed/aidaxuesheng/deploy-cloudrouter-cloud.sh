@@ -25,7 +25,7 @@ RELEASE_DIR="$(mktemp -d "/tmp/opencode/cloudrouter-aidaxuesheng-${STAMP}.XXXXXX
 PC_DIST="${REPO}/apps/sdkwork-cloudrouter-pc/dist/cloud/prod"
 H5_DIST="${REPO}/apps/sdkwork-cloudrouter-h5/dist/cloud/prod"
 
-echo "[1/6] verify local cloud production bundles (rebound to api.aidaxuesheng.com)"
+echo "[1/6] verify local cloud production bundles (OEM aidaxuesheng binding baked in)"
 for dist in "${PC_DIST}" "${H5_DIST}"; do
   [ -f "${dist}/index.html" ] || { echo "MISSING ${dist}/index.html (run pnpm build:pc:prod:cloud / build:h5:prod:cloud first)"; exit 1; }
   [ -f "${dist}/runtime-env.json" ] || { echo "MISSING ${dist}/runtime-env.json"; exit 1; }
@@ -38,7 +38,7 @@ node -e '
     if (e.environment !== "production" || e.deploymentProfile !== "cloud" || e.profileId !== "cloud.production")
       throw new Error(k + " wrong runtime-env profile: " + JSON.stringify(e));
     if (e.cloudApiBaseUrls?.[0] !== "https://api.aidaxuesheng.com")
-      throw new Error(k + " customer API origin is not first (run rebind-runtime-env.mjs): " + e.cloudApiBaseUrls?.[0]);
+      throw new Error(k + " customer API origin is not first (build with --oem aidaxuesheng): " + e.cloudApiBaseUrls?.[0]);
   }
 ' "${PC_DIST}" "${H5_DIST}"
 
