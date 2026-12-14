@@ -407,3 +407,6 @@ catalog:
   esbuild: ^0.28.0
   pnpm: ^10.33.0
   turbo: ^2.9.4
+overrides:
+  react: 19.3.1
+  react-dom: 19.3.1
