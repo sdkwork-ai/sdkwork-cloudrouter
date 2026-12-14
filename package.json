@@ -226,7 +226,9 @@
       "@types/react-dom": "^19.0.0",
       "@sdkwork/sdk-common": "workspace:*",
       "vitest@4>vite": "catalog:",
-      "@sdkwork/utils": "workspace:*"
+      "@sdkwork/utils": "workspace:*",
+      "react": "19.3.1",
+      "react-dom": "19.3.1"
     },
     "packageExtensions": {
       "@sdkwork/log-pc-admin-request-log": {
