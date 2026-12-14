@@ -27,7 +27,7 @@
                                    │
 请求 ── IAM 适配器解析会话 ──► WebRequestPrincipal.scopes.role_codes
                                    │
-目录 App-API ──► 读租户策略（缓存）──► VisibilityFilter
+目录 App-API ──► 每次读取租户策略 ──► VisibilityFilter（仅用服务端角色）
                                    │
                         SQL: role_restricted 标志 + 授予表 EXISTS
                                    │
@@ -37,7 +37,7 @@
 - 角色解析：`sdkwork-iam-web-adapter` 在 `project_context` 中调用
   `resolve_standard_role_codes`，带 5 秒有界缓存；解析失败按“无角色”处理（只会收窄，不会放宽）。
 - 角色投影：`WebScopeContext.role_codes`，规范化（trim/lowercase/sort/dedupe）。
-- 目录策略：每个目录数据库一张 `*_visibility_policy`（按租户），读多写少，进程内 TTL 缓存 + 管理端写入时失效。
+- 目录策略：每个目录数据库一张 `*_visibility_policy`（按租户），消费请求每次读取主键行；不使用进程内 TTL 缓存，使策略开关在同进程与多实例下一次读取即生效。
 - 目录授予：每个目录数据库一张 `*_visibility_grant`，主键 `(tenant_id, resource_id, role_code)`，反向索引 `(tenant_id, role_code, resource_id)`。
 - 记录表：保留 `visibility` 受众范围；新增 `role_restricted BOOLEAN NOT NULL DEFAULT FALSE`，与授予同事务维护。
 
@@ -82,6 +82,11 @@ ALTER TABLE <catalog>_record
 - `role_restricted = true`：仅当查看者持有至少一个授予角色时可见。
 - 查看者角色为空：只能看到开放记录，永远看不到受限记录。
 
+空角色数组是“没有任何 IAM 角色”，不是消费者侧的“全部数据”视图。安全谓词不得复用
+`CatalogViewQuery` 的 `role_codes`（其空值表示全量）语义，也不得写成
+`cardinality(roles) = 0 OR ...`；该短路会把受限记录暴露给无角色调用者。开放记录由
+`role_restricted = FALSE` 放行，受限记录必须真正命中 `EXISTS`。
+
 SQL 谓词由 `data_visibility::role_restricted_predicate` 生成：
 
 ```sql
@@ -120,7 +125,7 @@ SQL 谓词由 `data_visibility::role_restricted_predicate` 生成：
 
 - 需要该目录的管理权限。
 - `expectedVersion` 冲突返回 `409`（`ProblemDetail`）。
-- 成功后 `version + 1`，并使进程内策略缓存失效。
+- 成功后 `version + 1`；下一次消费读取立即使用新值（策略不缓存）。
 
 记录创建/更新命令保留 `allowedRoleCodes: string[]`：
 
@@ -132,16 +137,22 @@ SQL 谓词由 `data_visibility::role_restricted_predicate` 生成：
 
 - 列表/详情不再读取 `role_codes` 查询参数；角色只来自
   `WebRequestPrincipal.scopes.role_codes`。
+- 目录记录读取必须同时满足既有受众/发布状态与角色谓词；分页总数、搜索、精选/
+  集合成员、推荐、建议与安装/调用入口使用同一过滤后的集合。
+- 精选架/集合同时校验架子自身与每个成员的 grant；过滤后再计算总数，成员全部不可见时
+  不返回空架。管理端保持全量。
 - 响应不暴露其他用户的角色配置；`allowedRoleCodes` 仅管理端返回。
 
 ## 6. 安全与性能
 
 - 角色来源单一：IAM 会话 → 适配器 → principal；query/header 的角色一律忽略。
 - 解析失败 fail-closed：按无角色处理。
-- 策略缓存 TTL ≤ 30s，写路径主动失效；角色缓存 TTL 5s。
+- 目录策略不缓存，写后下一次消费读取立即生效；角色缓存 TTL 5s，角色解析失败
+  按空角色处理。
 - 列表过滤是索引化 `EXISTS`，开放行由 `role_restricted` 标志短路。
 - 授权写入与 `role_restricted` 同事务，任何一侧失败整体回滚。
 - 管理端列表是管理视图，不因查看者角色隐藏记录；消费端才应用策略。
+- 精选架、集合和按 ID 的子资源同样是安全边界，不能只在主列表上过滤。
 
 ## 7. 管理端体验
 
@@ -169,6 +180,15 @@ Agent 目录按“对齐行为”接入：
 - 新增 `agent_visibility_policy` 租户开关；
 - 消费列表按开关决定是否应用角色过滤，管理端列表与 owner 列表不受影响；
 - 后续如需要，可沿用本文件第 8 节的迁移模式把 Agent 授予迁移到规范化表。
+
+应用（Appstore listing）目录沿用统一模型，但该模块的租户/资源 ID 是 TEXT：
+
+- 表为 `appstore_listing_visibility_policy`、`appstore_listing_visibility_grant`，
+  记录表 `appstore_application_listing` 增 `role_restricted`；
+- 管理端 `GET/PUT /backend/v3/api/appstore/catalog/visibility_policy` 与
+  `PUT /backend/v3/api/listings/{listingId}/role_grants`；
+- 消费端 listing 搜索/详情、首页、精选、集合、榜单、推荐、建议、相似/编辑、
+  安装与下载入口按同一谓词过滤；已安装 library 历史不被目录隐藏。
 
 ## 9. 验收
 
