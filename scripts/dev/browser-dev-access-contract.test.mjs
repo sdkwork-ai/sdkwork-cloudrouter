@@ -263,8 +263,8 @@ test('[cloud.production] prod surface keeps the same-origin document and fans ou
   );
   assert.equal(
     delivery.apiTargetOrigin,
-    'https://api.sdkwork.com',
-    'the production fan-out target is the domain edge, never loopback',
+    'https://api.aidaxuesheng.com',
+    'the production fan-out target is the OEM binding domain edge, never loopback',
   );
   assert.equal(delivery.browserVisibleOrigin, 'http://127.0.0.1:4734');
   assert.deepEqual(

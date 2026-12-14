@@ -1,8 +1,9 @@
 {
   "schemaVersion": 1,
   "kind": "sdkwork.brand-domains",
-  "primary": "sdkwork.com",
+  "primary": "aidaxuesheng.com",
   "bases": [
+    "aidaxuesheng.com",
     "sdkwork.com",
     "birdcoder.com",
     "dtupay.com",
@@ -18,7 +19,6 @@
     "offer86.com",
     "offer86.cn",
     "86offer.com",
-    "86offer.cn",
-    "aidaxuesheng.com"
+    "86offer.cn"
   ]
 }

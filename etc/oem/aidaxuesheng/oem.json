@@ -24,80 +24,78 @@
   "environments": {
     "development": {
       "apiBaseUrl": "https://api-dev.aidaxuesheng.com",
-      "applicationBaseUrl": "https://platform-dev.aidaxuesheng.com",
       "deployBaseUrl": "https://api-dev.aidaxuesheng.com",
       "iamBaseUrl": "https://api-dev.aidaxuesheng.com",
       "tenantId": "100001",
       "organizationId": "0",
       "publicHosts": [
-        "platform-dev.aidaxuesheng.com"
+        "aidaxuesheng.com"
       ]
     },
     "test": {
       "apiBaseUrl": "https://api-test.aidaxuesheng.com",
-      "applicationBaseUrl": "https://platform-test.aidaxuesheng.com",
       "deployBaseUrl": "https://api-test.aidaxuesheng.com",
       "iamBaseUrl": "https://api-test.aidaxuesheng.com",
       "tenantId": "100001",
       "organizationId": "0",
       "publicHosts": [
-        "platform-test.aidaxuesheng.com"
+        "aidaxuesheng.com"
       ]
     },
     "staging": {
       "apiBaseUrl": "https://api-staging.aidaxuesheng.com",
-      "applicationBaseUrl": "https://platform-staging.aidaxuesheng.com",
       "deployBaseUrl": "https://api-staging.aidaxuesheng.com",
       "iamBaseUrl": "https://api-staging.aidaxuesheng.com",
       "tenantId": "100001",
       "organizationId": "0",
       "publicHosts": [
-        "platform-staging.aidaxuesheng.com"
+        "aidaxuesheng.com"
       ]
     },
     "demo": {
       "apiBaseUrl": "https://api-demo.aidaxuesheng.com",
-      "applicationBaseUrl": "https://platform-demo.aidaxuesheng.com",
       "deployBaseUrl": "https://api-demo.aidaxuesheng.com",
       "iamBaseUrl": "https://api-demo.aidaxuesheng.com",
       "tenantId": "100001",
       "organizationId": "0",
       "publicHosts": [
-        "platform-demo.aidaxuesheng.com"
+        "aidaxuesheng.com"
       ]
     },
     "production": {
       "apiBaseUrl": "https://api.aidaxuesheng.com",
-      "applicationBaseUrl": "https://platform.aidaxuesheng.com",
       "deployBaseUrl": "https://api.aidaxuesheng.com",
       "iamBaseUrl": "https://api.aidaxuesheng.com",
       "tenantId": "100001",
       "organizationId": "0",
       "publicHosts": [
-        "platform.aidaxuesheng.com"
+        "aidaxuesheng.com"
       ]
     }
+  },
+  "repository": {
+    "deployApplicationId": "390908468464193536"
   },
   "surfaces": {
     "sdkwork-cloudrouter-pc": {
       "deployApplicationId": "390908472088072192",
-      "deployApplicationUuid": "824331d6-d34e-46db-a7f9-744b612847f5"
-    },
-    "sdkwork-cloudrouter-flutter-mobile": {
-      "deployApplicationId": "390908468459999232",
-      "deployApplicationUuid": "a377ab6d-1424-48a9-a344-ab89f68cc2ff"
-    },
-    "sdkwork-cloudrouter-mini-program": {
-      "deployApplicationId": "390908471949660160",
-      "deployApplicationUuid": "18b0d9f8-d96e-4ba6-85d3-96e30da24d79"
+      "primaryDomain": "platform{envSuffix}.{suffix}"
     },
     "sdkwork-cloudrouter-h5": {
       "deployApplicationId": "390908470204829696",
-      "deployApplicationUuid": "f22dbea1-3b45-4e0b-b3b1-7a2404039a2e"
+      "primaryDomain": "h5{envSuffix}.{suffix}"
+    },
+    "sdkwork-cloudrouter-flutter-mobile": {
+      "deployApplicationId": "390908468459999232",
+      "primaryDomain": "app{envSuffix}.{suffix}"
+    },
+    "sdkwork-cloudrouter-mini-program": {
+      "deployApplicationId": "390908471949660160",
+      "primaryDomain": "mp{envSuffix}.{suffix}"
     },
     "sdkwork-cloudrouter-harmony-mobile": {
       "deployApplicationId": "390908470263549952",
-      "deployApplicationUuid": "8ee198e6-25e1-478c-af49-94acf9f61fe9"
+      "primaryDomain": "harmony{envSuffix}.{suffix}"
     }
   },
   "tokens": {
@@ -105,9 +103,5 @@
       "iam:self"
     ],
     "ownershipScope": "TENANT"
-  },
-  "repository": {
-    "deployApplicationId": "390908468464193536",
-    "deployApplicationUuid": "a2f417ef-2eac-4053-877d-2b4be8fc88af"
   }
 }

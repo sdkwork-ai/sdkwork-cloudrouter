@@ -1,12 +1,8 @@
 {
   "schemaVersion": 1,
   "kind": "sdkwork.oem.catalog",
-  "default": "sdkwork",
+  "default": "aidaxuesheng",
   "oems": {
-    "sdkwork": {
-      "label": "SDKWork Cloud Router",
-      "binding": "sdkwork/oem.json"
-    },
     "aidaxuesheng": {
       "label": "爱大学生",
       "binding": "aidaxuesheng/oem.json"
@@ -14,6 +10,10 @@
     "birdcoder": {
       "label": "BirdCoder",
       "binding": "birdcoder/oem.json"
+    },
+    "sdkwork": {
+      "label": "SDKWork Cloud Router",
+      "binding": "sdkwork/oem.json"
     }
   }
 }

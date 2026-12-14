@@ -879,6 +879,7 @@
     "application.public-ingress": {
       "httpHost": "router.sdkwork.com",
       "httpHosts": [
+        "router.aidaxuesheng.com",
         "router.sdkwork.com",
         "cloudrouter.sdkwork.com",
         "router.birdcoder.com",
@@ -901,6 +902,7 @@
       "environments": {
         "development": {
           "httpHosts": [
+            "router-dev.aidaxuesheng.com",
             "router-dev.sdkwork.com",
             "cloudrouter-dev.sdkwork.com",
             "router-dev.birdcoder.com",
@@ -922,6 +924,7 @@
         },
         "test": {
           "httpHosts": [
+            "router-test.aidaxuesheng.com",
             "router-test.sdkwork.com",
             "cloudrouter-test.sdkwork.com",
             "router-test.birdcoder.com",
@@ -943,6 +946,7 @@
         },
         "staging": {
           "httpHosts": [
+            "router-staging.aidaxuesheng.com",
             "router-staging.sdkwork.com",
             "cloudrouter-staging.sdkwork.com",
             "router-staging.birdcoder.com",
@@ -964,6 +968,7 @@
         },
         "demo": {
           "httpHosts": [
+            "router-demo.aidaxuesheng.com",
             "router-demo.sdkwork.com",
             "cloudrouter-demo.sdkwork.com",
             "router-demo.birdcoder.com",
@@ -990,6 +995,7 @@
       "environments": {
         "development": {
           "httpHosts": [
+            "api-dev.aidaxuesheng.com",
             "api-dev.sdkwork.com",
             "api-dev.birdcoder.com",
             "api-dev.dtupay.com",
@@ -1010,6 +1016,7 @@
         },
         "test": {
           "httpHosts": [
+            "api-test.aidaxuesheng.com",
             "api-test.sdkwork.com",
             "api-test.birdcoder.com",
             "api-test.dtupay.com",
@@ -1030,6 +1037,7 @@
         },
         "staging": {
           "httpHosts": [
+            "api-staging.aidaxuesheng.com",
             "api-staging.sdkwork.com",
             "api-staging.birdcoder.com",
             "api-staging.dtupay.com",
@@ -1050,6 +1058,7 @@
         },
         "demo": {
           "httpHosts": [
+            "api-demo.aidaxuesheng.com",
             "api-demo.sdkwork.com",
             "api-demo.birdcoder.com",
             "api-demo.dtupay.com",
@@ -1070,6 +1079,7 @@
         }
       },
       "httpHosts": [
+        "api.aidaxuesheng.com",
         "api.sdkwork.com",
         "api.birdcoder.com",
         "api.dtupay.com",
@@ -1093,6 +1103,7 @@
       "environments": {
         "development": {
           "httpHosts": [
+            "router-admin-dev.aidaxuesheng.com",
             "router-admin-dev.sdkwork.com",
             "router-admin-dev.birdcoder.com",
             "router-admin-dev.dtupay.com",
@@ -1113,6 +1124,7 @@
         },
         "test": {
           "httpHosts": [
+            "router-admin-test.aidaxuesheng.com",
             "router-admin-test.sdkwork.com",
             "router-admin-test.birdcoder.com",
             "router-admin-test.dtupay.com",
@@ -1133,6 +1145,7 @@
         },
         "staging": {
           "httpHosts": [
+            "router-admin-staging.aidaxuesheng.com",
             "router-admin-staging.sdkwork.com",
             "router-admin-staging.birdcoder.com",
             "router-admin-staging.dtupay.com",
@@ -1153,6 +1166,7 @@
         },
         "demo": {
           "httpHosts": [
+            "router-admin-demo.aidaxuesheng.com",
             "router-admin-demo.sdkwork.com",
             "router-admin-demo.birdcoder.com",
             "router-admin-demo.dtupay.com",
@@ -1173,6 +1187,7 @@
         }
       },
       "httpHosts": [
+        "router-admin.aidaxuesheng.com",
         "router-admin.sdkwork.com",
         "router-admin.birdcoder.com",
         "router-admin.dtupay.com",
@@ -1196,6 +1211,7 @@
       "environments": {
         "development": {
           "httpHosts": [
+            "router-open-dev.aidaxuesheng.com",
             "router-open-dev.sdkwork.com",
             "router-open-dev.birdcoder.com",
             "router-open-dev.dtupay.com",
@@ -1216,6 +1232,7 @@
         },
         "test": {
           "httpHosts": [
+            "router-open-test.aidaxuesheng.com",
             "router-open-test.sdkwork.com",
             "router-open-test.birdcoder.com",
             "router-open-test.dtupay.com",
@@ -1236,6 +1253,7 @@
         },
         "staging": {
           "httpHosts": [
+            "router-open-staging.aidaxuesheng.com",
             "router-open-staging.sdkwork.com",
             "router-open-staging.birdcoder.com",
             "router-open-staging.dtupay.com",
@@ -1256,6 +1274,7 @@
         },
         "demo": {
           "httpHosts": [
+            "router-open-demo.aidaxuesheng.com",
             "router-open-demo.sdkwork.com",
             "router-open-demo.birdcoder.com",
             "router-open-demo.dtupay.com",
@@ -1276,6 +1295,7 @@
         }
       },
       "httpHosts": [
+        "router-open.aidaxuesheng.com",
         "router-open.sdkwork.com",
         "router-open.birdcoder.com",
         "router-open.dtupay.com",

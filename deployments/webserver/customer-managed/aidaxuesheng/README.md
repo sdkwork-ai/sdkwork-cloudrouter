@@ -1,18 +1,12 @@
-# Cloud Router — aidaxuesheng cloud edge (cloud.production)
+# Cloud Router — aidaxuesheng customer-managed edge (cloud.production)
 
 Deployment kit for serving the Cloud Router PC/H5 **cloud** production
-bundles on `aidaxuesheng.com` (OEM_DEPLOYMENT_SPEC.md). `aidaxuesheng.com` is a
-framework-registered base, so it is declared in `etc/brand-domains.json`
-`bases`; the release-enabled OEM binding is `etc/oem/aidaxuesheng/oem.json`.
-
-Use only the OEM env configuration generated for `aidaxuesheng.com`:
-`etc/oem/aidaxuesheng/config/aidaxuesheng.com/aidaxuesheng.com.<surfaceId>.cloud.production.env`.
-That file carries the customer API origin and the aidaxuesheng public
-application token. Never build a canonical `sdkwork.com` bundle and rebind its
-base URL or token afterward: the resulting bundle still carries the SDKWork
-token, which `api.aidaxuesheng.com` rejects with
-`40103 invalid or expired IAM access token`. `rebind-runtime-env.mjs` is
-retired and now fails with this guidance.
+bundles for the OEM binding `aidaxuesheng` on `aidaxuesheng.com`
+(OEM_DEPLOYMENT_SPEC.md §2.1/§3/§4: `aidaxuesheng.com` is a
+framework-registered brand base, declared first in
+`etc/brand-domains.json` `bases`/`primary` and bound by
+`etc/oem/aidaxuesheng/oem.json` — the catalog default, so every
+build selects it unless `--oem` names another binding).
 
 | Name | Role | Served by |
 | --- | --- | --- |
@@ -28,25 +22,39 @@ There is no per-surface hostname.
 
 ## Build (enhanced: typecheck included)
 
+The OEM env configuration is the committed binding
+(`etc/oem/aidaxuesheng/oem.json`) plus the materialized profiles it
+produces. After any binding change, re-materialize (highest-precedence
+OEM layer — topology first, then client env, per
+OEM_DEPLOYMENT_SPEC.md §2.5.3 step 4 / §5):
+
 ```bash
 cd sdkwork-cloudrouter
-node ../sdkwork-specs/tools/oem-build-context.mjs --root . --oem-domain aidaxuesheng.com
-node ../sdkwork-specs/tools/build-browser-client.mjs --root . --architecture pc \
-  --environment prod --deployment-profile cloud --oem-domain aidaxuesheng.com
-node ../sdkwork-specs/tools/build-browser-client.mjs --root . --architecture h5 \
-  --environment prod --deployment-profile cloud --oem-domain aidaxuesheng.com
-# Equivalent canonical scripts: pnpm build:pc:prod:cloud -- --oem-domain aidaxuesheng.com
-# and pnpm build:h5:prod:cloud -- --oem-domain aidaxuesheng.com
+SDKWORK_OEM=aidaxuesheng node ../sdkwork-specs/tools/materialize-topology-env.mjs --root .
+SDKWORK_OEM=aidaxuesheng node ../sdkwork-specs/tools/materialize-client-env.mjs --root .
+node ../sdkwork-specs/tools/check-oem-binding-standard.mjs --root . --all --require-materialized
+node ../sdkwork-specs/tools/check-brand-domains.mjs --root .
 ```
 
-Verify the OEM env file, public token claims, and built runtime documents
-before deployment (the same gate runs automatically in step 1 of the deploy
-script):
+Build both surfaces with the binding selected. The build bakes the
+OEM identity into the runtime-env documents (`SDKWORK_OEM`,
+`SDKWORK_OEM_BINDING_SHA256`, `SDKWORK_BRAND_NAME`) and replaces every
+`*ApiBaseUrl` origin with the binding's single production origin
+`https://api.aidaxuesheng.com` (OEM_DEPLOYMENT_SPEC.md §5) — no
+post-build rebind step exists or is needed
+(`rebind-runtime-env.mjs` remains only as a legacy fallback for
+non-OEM canonical bundles):
 
 ```bash
-node scripts/check-cloud-router-oem-build.mjs \
-  --root . --oem-domain aidaxuesheng.com --environment production
+NODE_OPTIONS="--require /opt/source/sdkwork-space/.deploy-aidaxuesheng/tools/fs-copy-fallback.cjs" \
+  node ../sdkwork-specs/tools/build-browser-client.mjs --root . --architecture pc --environment prod --deployment-profile cloud --oem aidaxuesheng
+NODE_OPTIONS="--require /opt/source/sdkwork-space/.deploy-aidaxuesheng/tools/fs-copy-fallback.cjs" \
+  node ../sdkwork-specs/tools/build-browser-client.mjs --root . --architecture h5 --environment prod --deployment-profile cloud --oem aidaxuesheng
 ```
+
+(With `aidaxuesheng` as the catalog default, the canonical
+`pnpm build:pc:prod:cloud` / `pnpm build:h5:prod:cloud` scripts select
+the same binding; pass `--oem aidaxuesheng` explicitly for provenance.)
 
 ## Deploy + regression (one command)
 

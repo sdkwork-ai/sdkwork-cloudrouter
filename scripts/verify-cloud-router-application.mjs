@@ -464,10 +464,14 @@ function buildPrecommitVerificationPlan(env = process.env) {
  * the clippy invocation, which lints the crates this repository owns").
  */
 function ownedRustPackageArgs(env) {
+  // Plan construction must not depend on the caller handing us a complete
+  // process environment (unit tests pass a partial env): cargo is located
+  // through PATH, so inherit it when the supplied env does not carry one.
+  const spawnEnv = { ...env, PATH: env.PATH ?? process.env.PATH ?? '' };
   const metadata = JSON.parse(
     spawnSync('cargo', ['metadata', '--format-version', '1', '--no-deps'], {
       encoding: 'utf8',
-      env,
+      env: spawnEnv,
       maxBuffer: 256 * 1024 * 1024,
     }).stdout,
   );

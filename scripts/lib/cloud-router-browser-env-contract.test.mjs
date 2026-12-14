@@ -37,12 +37,15 @@ const ALL_PROFILES = [
   'cloud.production',
 ];
 
+// The catalog-default OEM binding (etc/oem/aidaxuesheng/oem.json) leads the
+// registered brand family (etc/brand-domains.json primary), so the derived
+// cloud API family starts at the aidaxuesheng gateway host in every lifecycle.
 const CLOUD_PRIMARY_HOST_BY_ENVIRONMENT = Object.freeze({
-  development: 'api-dev.sdkwork.com',
-  test: 'api-test.sdkwork.com',
-  staging: 'api-staging.sdkwork.com',
-  demo: 'api-demo.sdkwork.com',
-  production: 'api.sdkwork.com',
+  development: 'api-dev.aidaxuesheng.com',
+  test: 'api-test.aidaxuesheng.com',
+  staging: 'api-staging.aidaxuesheng.com',
+  demo: 'api-demo.aidaxuesheng.com',
+  production: 'api.aidaxuesheng.com',
 });
 
 function parseTopologyEnv(profileId) {

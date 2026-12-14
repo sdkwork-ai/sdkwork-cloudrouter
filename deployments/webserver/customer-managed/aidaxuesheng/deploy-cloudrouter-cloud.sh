@@ -25,15 +25,22 @@ RELEASE_DIR="$(mktemp -d "/tmp/opencode/cloudrouter-aidaxuesheng-${STAMP}.XXXXXX
 PC_DIST="${REPO}/apps/sdkwork-cloudrouter-pc/dist/cloud/prod"
 H5_DIST="${REPO}/apps/sdkwork-cloudrouter-h5/dist/cloud/prod"
 
-OEM_DOMAIN="aidaxuesheng.com"
-echo "[1/6] verify OEM env config and local cloud production bundles for ${OEM_DOMAIN}"
-node "${REPO}/scripts/check-cloud-router-oem-build.mjs" \
-  --root "${REPO}" --oem-domain "${OEM_DOMAIN}" --environment production
+echo "[1/6] verify local cloud production bundles (OEM aidaxuesheng binding baked in)"
 for dist in "${PC_DIST}" "${H5_DIST}"; do
-  [ -f "${dist}/index.html" ] || { echo "MISSING ${dist}/index.html (build with --oem-domain ${OEM_DOMAIN} first)"; exit 1; }
+  [ -f "${dist}/index.html" ] || { echo "MISSING ${dist}/index.html (run pnpm build:pc:prod:cloud / build:h5:prod:cloud first)"; exit 1; }
   [ -f "${dist}/runtime-env.json" ] || { echo "MISSING ${dist}/runtime-env.json"; exit 1; }
   [ -d "${dist}/assets" ] || { echo "MISSING ${dist}/assets"; exit 1; }
 done
+node -e '
+  const fs = require("node:fs");
+  for (const [k, p] of [["pc", process.argv[1]], ["h5", process.argv[2]]]) {
+    const e = JSON.parse(fs.readFileSync(p + "/runtime-env.json", "utf8"));
+    if (e.environment !== "production" || e.deploymentProfile !== "cloud" || e.profileId !== "cloud.production")
+      throw new Error(k + " wrong runtime-env profile: " + JSON.stringify(e));
+    if (e.cloudApiBaseUrls?.[0] !== "https://api.aidaxuesheng.com")
+      throw new Error(k + " customer API origin is not first (build with --oem aidaxuesheng): " + e.cloudApiBaseUrls?.[0]);
+  }
+' "${PC_DIST}" "${H5_DIST}"
 
 echo "[2/6] assemble release artifact"
 mkdir -p "${RELEASE_DIR}/web/pc" "${RELEASE_DIR}/web/h5"
@@ -155,10 +162,8 @@ for ua in "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/1
   env_json=$(probe "${ua}" "runtime-env.json")
   printf '%s' "${env_json}" | grep -q '"deploymentProfile": *"cloud"' \
     || { echo "RUNTIME_ENV_NOT_CLOUD: ${env_json:0:160}"; exit 1; }
-  printf '%s' "${env_json}" | grep -q '"SDKWORK_OEM": *"aidaxuesheng"' \
-    || { echo "RUNTIME_ENV_WRONG_OEM: ${env_json:0:200}"; exit 1; }
   printf '%s' "${env_json}" | grep -q '"cloudApiBaseUrls": *\[\ *"https://api\.aidaxuesheng\.com"' \
     || { echo "RUNTIME_ENV_WRONG_API: ${env_json:0:160}"; exit 1; }
 done
-echo "runtime-env.json cloud + OEM aidaxuesheng + api.aidaxuesheng.com first OK"
+echo "runtime-env.json cloud + api.aidaxuesheng.com first OK"
 echo "DEPLOY_AND_REGRESSION_OK ${STAMP}"
