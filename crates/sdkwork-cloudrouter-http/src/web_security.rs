@@ -1,5 +1,7 @@
 use sdkwork_cloudrouter_config::StartupInstallMode;
-use sdkwork_web_core::{CorsPolicy, SecurityPolicy, WebEnvironment};
+use sdkwork_web_core::{
+    registered_subdomain_hosts_from_lookup, CorsPolicy, SecurityPolicy, WebEnvironment,
+};
 
 fn parse_environment(value: Option<String>) -> WebEnvironment {
     match value
@@ -157,6 +159,24 @@ pub(crate) fn apply_cors_env_overrides(
             cors.allow_private_network = value;
         }
     }
+    // Registered sub-domain rule (`CORS_SPEC.md` section 5.1): deployments
+    // that opt in via `SDKWORK_CORS_SUBDOMAIN_BASE_DOMAINS` trust every host
+    // under those registered bases at the gateway edge. The embedding
+    // pipeline must evaluate the same rule or it rejects first-party
+    // sub-domain origins (deep-link `platform.<base>` consoles) with a
+    // 40301 `failedStage: cors` problem while edge preflights pass.
+    match registered_subdomain_hosts_from_lookup(lookup) {
+        Ok(Some(hosts)) => match cors.clone().with_registered_subdomain_hosts(hosts) {
+            Ok(configured) => *cors = configured,
+            Err(error) => {
+                tracing::error!(%error, "registered sub-domain CORS hosts are invalid; keeping exact origins");
+            }
+        },
+        Ok(None) => {}
+        Err(error) => {
+            tracing::error!(%error, "registered sub-domain CORS configuration is invalid; keeping exact origins");
+        }
+    }
 }
 
 fn parse_env_bool(value: &str) -> Option<bool> {
@@ -197,6 +217,31 @@ mod tests {
         assert_eq!(Some(7200), cors.max_age);
         assert!(!cors.allow_credentials);
         assert!(cors.allow_private_network);
+    }
+
+    #[test]
+    fn registered_subdomain_env_admits_first_party_subdomain_origins() {
+        let mut cors = CorsPolicy::default();
+        let values = HashMap::from([
+            (
+                "SDKWORK_CORS_SUBDOMAIN_BASE_DOMAINS",
+                "sdkwork.com,aidaxuesheng.com",
+            ),
+            ("SDKWORK_CORS_SUBDOMAIN_SCHEMES", "http,https"),
+        ]);
+        let lookup = |key: &str| values.get(key).map(|value| (*value).to_owned());
+        super::apply_cors_env_overrides(&mut cors, &WebEnvironment::Prod, &lookup);
+
+        cors.validate_origin_value("https://platform.aidaxuesheng.com")
+            .expect("first-level sub-domain origin must be admitted");
+        cors.validate_origin_value("https://deep.sub.aidaxuesheng.com")
+            .expect("second-level sub-domain origin must be admitted");
+        cors.validate_origin_value("http://platform.aidaxuesheng.com")
+            .expect("configured http scheme must be admitted");
+        assert!(
+            cors.validate_origin_value("https://evil.example.com").is_err(),
+            "unregistered base domains must remain rejected"
+        );
     }
 
     #[test]
