@@ -28,8 +28,6 @@
     "@sdkwork/community-sdk-ports": "workspace:*",
     "@sdkwork/drive-upload-image-core": "workspace:*",
     "i18next": "catalog:",
-    "react": "catalog:",
-    "react-dom": "catalog:",
     "react-i18next": "catalog:",
     "react-router-dom": "catalog:"
   },
@@ -44,5 +42,9 @@
     "capability": "community",
     "surface": "h5",
     "status": "ready"
+  },
+  "peerDependencies": {
+    "react": "catalog:",
+    "react-dom": "catalog:"
   }
 }

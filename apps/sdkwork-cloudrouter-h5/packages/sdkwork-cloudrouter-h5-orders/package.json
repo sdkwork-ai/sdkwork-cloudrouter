@@ -39,8 +39,6 @@
     "@sdkwork/ui-mobile-react": "workspace:*",
     "i18next": "catalog:",
     "qrcode": "catalog:",
-    "react": "catalog:",
-    "react-dom": "catalog:",
     "react-i18next": "catalog:",
     "react-router": "catalog:",
     "react-router-dom": "catalog:"
@@ -49,5 +47,9 @@
     "@types/qrcode": "catalog:",
     "@types/react": "catalog:",
     "typescript": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "catalog:",
+    "react-dom": "catalog:"
   }
 }

@@ -27,7 +27,9 @@
     "@sdkwork/cloudrouter-contracts": "workspace:*",
     "@sdkwork/cloudrouter-h5-commons": "workspace:*",
     "@sdkwork/cloudrouter-h5-i18n": "workspace:*",
-    "@sdkwork/cloudrouter-service": "workspace:*",
+    "@sdkwork/cloudrouter-service": "workspace:*"
+  },
+  "peerDependencies": {
     "react": "catalog:"
   }
 }

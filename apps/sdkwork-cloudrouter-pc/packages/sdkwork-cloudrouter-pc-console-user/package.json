@@ -13,7 +13,6 @@
     "@sdkwork/iam-enterprise-certification-core": "workspace:*",
     "@sdkwork/iam-pc-enterprise-certification": "workspace:*",
     "lucide-react": "catalog:",
-    "react": "catalog:",
     "react-i18next": "catalog:"
   },
   "exports": {
@@ -22,5 +21,8 @@
       "import": "./src/index.ts",
       "default": "./src/index.ts"
     }
+  },
+  "peerDependencies": {
+    "react": "catalog:"
   }
 }

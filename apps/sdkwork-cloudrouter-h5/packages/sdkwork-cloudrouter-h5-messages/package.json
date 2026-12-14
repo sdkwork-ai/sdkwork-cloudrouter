@@ -27,7 +27,9 @@
     "@sdkwork/cloudrouter-h5-core": "workspace:*",
     "@sdkwork/im-sdk": "workspace:*",
     "lucide-react": "catalog:",
-    "react": "catalog:",
     "react-router-dom": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "catalog:"
   }
 }

@@ -25,7 +25,9 @@
   },
   "dependencies": {
     "@sdkwork/settings-core": "workspace:*",
-    "@sdkwork/settings-mobile-react": "workspace:*",
+    "@sdkwork/settings-mobile-react": "workspace:*"
+  },
+  "peerDependencies": {
     "react": "catalog:"
   }
 }

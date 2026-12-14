@@ -40,12 +40,14 @@
     "@sdkwork/utils": "workspace:*",
     "i18next": "catalog:",
     "lucide-react": "catalog:",
-    "react": "catalog:",
-    "react-dom": "catalog:",
     "react-i18next": "catalog:"
   },
   "devDependencies": {
     "@types/react": "catalog:",
     "typescript": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "catalog:",
+    "react-dom": "catalog:"
   }
 }

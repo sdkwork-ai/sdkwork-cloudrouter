@@ -19,8 +19,6 @@
   "dependencies": {
     "@sdkwork/partner-app-sdk": "workspace:*",
     "@sdkwork/partner-pc-join": "workspace:*",
-    "react": "catalog:",
-    "react-dom": "catalog:",
     "@sdkwork/cloudroutes-pc-commons": "workspace:*"
   },
   "devDependencies": {
@@ -34,5 +32,9 @@
     "domain": "commerce",
     "capability": "partner",
     "status": "ready"
+  },
+  "peerDependencies": {
+    "react": "catalog:",
+    "react-dom": "catalog:"
   }
 }

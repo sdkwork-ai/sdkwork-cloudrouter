@@ -16,12 +16,14 @@
     "@stripe/stripe-js": "^9.13.0",
     "lucide-react": "catalog:",
     "qrcode": "catalog:",
-    "react": "catalog:",
     "react-i18next": "catalog:"
   },
   "devDependencies": {
     "@types/qrcode": "catalog:",
     "@types/react": "catalog:",
     "typescript": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "catalog:"
   }
 }

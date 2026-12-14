@@ -26,7 +26,9 @@
   "dependencies": {
     "@sdkwork/agents-app-sdk": "workspace:*",
     "@sdkwork/agents-h5-playground": "workspace:*",
-    "@sdkwork/cloudrouter-h5-core": "workspace:*",
+    "@sdkwork/cloudrouter-h5-core": "workspace:*"
+  },
+  "peerDependencies": {
     "react": "catalog:"
   }
 }
