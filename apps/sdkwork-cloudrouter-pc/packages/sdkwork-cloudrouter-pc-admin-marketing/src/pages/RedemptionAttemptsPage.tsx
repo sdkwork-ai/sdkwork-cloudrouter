@@ -47,9 +47,33 @@ const redemptionFailureCodeLabels: Record<string, { key: string; fallback: strin
     key: 'admin.marketing.enums.redemptionFailureCode.code_unavailable',
     fallback: 'Code invalid or unavailable',
   },
+  code_organization_mismatch: {
+    key: 'admin.marketing.enums.redemptionFailureCode.code_organization_mismatch',
+    fallback: 'Code belongs to another organization',
+  },
+  code_not_started: {
+    key: 'admin.marketing.enums.redemptionFailureCode.code_not_started',
+    fallback: 'Coupon not active yet',
+  },
+  code_expired: {
+    key: 'admin.marketing.enums.redemptionFailureCode.code_expired',
+    fallback: 'Coupon code expired',
+  },
+  code_disabled: {
+    key: 'admin.marketing.enums.redemptionFailureCode.code_disabled',
+    fallback: 'Coupon disabled',
+  },
   issue_limit_reached: {
     key: 'admin.marketing.enums.redemptionFailureCode.issue_limit_reached',
     fallback: 'Issue limit reached',
+  },
+  code_already_redeemed: {
+    key: 'admin.marketing.enums.redemptionFailureCode.code_already_redeemed',
+    fallback: 'Coupon already redeemed',
+  },
+  code_already_redeemed_by_subject: {
+    key: 'admin.marketing.enums.redemptionFailureCode.code_already_redeemed_by_subject',
+    fallback: 'Already redeemed by this account',
   },
   per_user_limit_reached: {
     key: 'admin.marketing.enums.redemptionFailureCode.per_user_limit_reached',
@@ -86,6 +110,14 @@ const redemptionFailureCodeLabels: Record<string, { key: string; fallback: strin
   audience_not_eligible: {
     key: 'admin.marketing.enums.redemptionFailureCode.audience_not_eligible',
     fallback: 'Audience not eligible',
+  },
+  benefit_delivery_failed: {
+    key: 'admin.marketing.enums.redemptionFailureCode.benefit_delivery_failed',
+    fallback: 'Benefit delivery failed',
+  },
+  benefit_changed: {
+    key: 'admin.marketing.enums.redemptionFailureCode.benefit_changed',
+    fallback: 'Benefit changed',
   },
 };
 

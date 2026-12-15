@@ -108,7 +108,13 @@ describe('RedemptionAttemptsPage rows', () => {
   it('labels every known failure code and falls back to the raw value for unknown codes', async () => {
     const failureCases: Array<[string, string]> = [
       ['code_unavailable', 'Code invalid or unavailable'],
+      ['code_organization_mismatch', 'Code belongs to another organization'],
+      ['code_not_started', 'Coupon not active yet'],
+      ['code_expired', 'Coupon code expired'],
+      ['code_disabled', 'Coupon disabled'],
       ['issue_limit_reached', 'Issue limit reached'],
+      ['code_already_redeemed', 'Coupon already redeemed'],
+      ['code_already_redeemed_by_subject', 'Already redeemed by this account'],
       ['per_user_limit_reached', 'Per-user limit reached'],
       ['idempotency_conflict', 'Idempotency conflict'],
       ['redemption_in_progress', 'Redemption in progress'],
@@ -118,6 +124,8 @@ describe('RedemptionAttemptsPage rows', () => {
       ['coupon_not_redeemable', 'Coupon no longer redeemable'],
       ['coupon_expired', 'Coupon expired'],
       ['audience_not_eligible', 'Audience not eligible'],
+      ['benefit_delivery_failed', 'Benefit delivery failed'],
+      ['benefit_changed', 'Benefit changed'],
       ['mystery_code', 'mystery_code'],
     ];
     mockAttempts(failureCases.map(([failureCode], index) => ({
