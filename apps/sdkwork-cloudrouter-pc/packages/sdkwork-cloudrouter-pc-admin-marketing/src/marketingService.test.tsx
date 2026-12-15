@@ -475,14 +475,22 @@ describe('buildCodeBatchCreateRequest', () => {
 });
 
 describe('coupon redemption scope payloads', () => {
-  it('defaults organization-created coupons to global redemption', () => {
+  it('leaves the scope unset so the server applies the creator-specific default', () => {
     const { offerRequest } = buildCouponOfferCreateRequests(
       baseSubscriptionValues(),
       'idem-scope-default',
     );
-    expect(offerRequest.redemptionScope).toBe('GLOBAL');
+    expect(offerRequest.redemptionScope).toBeUndefined();
     expect(offerRequest.redemptionOrganizationIds).toEqual([]);
     expect(offerRequest.redemptionCityCodes).toEqual([]);
+  });
+
+  it('preserves an explicit global scope for an organization user', () => {
+    const { offerRequest } = buildCouponOfferCreateRequests(
+      baseSubscriptionValues({ redemptionScope: 'GLOBAL' }),
+      'idem-scope-explicit-global',
+    );
+    expect(offerRequest.redemptionScope).toBe('GLOBAL');
   });
 
   it('normalizes specified organizations and cities for the backend', () => {

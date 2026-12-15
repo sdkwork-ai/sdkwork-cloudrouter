@@ -49,7 +49,10 @@ const INITIAL_VALUES: CouponOfferCreateFormValues = {
   offerType: 'COUPON',
   description: '',
   audienceScope: 'ALL',
-  redemptionScope: 'GLOBAL',
+  // Empty means "use the creator default": tenant-level super administrators
+  // create globally usable coupons, organization users create coupons usable
+  // only inside their issuing organization.
+  redemptionScope: '',
   redemptionOrganizationIds: [],
   redemptionCityCodes: [],
   combinability: 'EXCLUSIVE',
@@ -777,16 +780,17 @@ export function CouponOfferCreateDrawerForm({
           )}
         >
           <select
-            value={values.redemptionScope ?? 'GLOBAL'}
+            value={values.redemptionScope ?? ''}
             onChange={(event) => update('redemptionScope', event.target.value)}
             className={marketingSelectClassName}
           >
+            <option value="">{t('admin.marketing.enums.redemptionScope.DEFAULT', 'Default on create (super admin: global; organization user: current organization)')}</option>
             <option value="GLOBAL">{t('admin.marketing.enums.redemptionScope.GLOBAL', 'Global')}</option>
             <option value="SPECIFIED_ORGANIZATIONS">{t('admin.marketing.enums.redemptionScope.SPECIFIED_ORGANIZATIONS', 'Specified organizations')}</option>
             <option value="CURRENT_ORGANIZATION">{t('admin.marketing.enums.redemptionScope.CURRENT_ORGANIZATION', 'Issuing organization only')}</option>
           </select>
         </MarketingField>
-        {(values.redemptionScope ?? 'GLOBAL') === 'SPECIFIED_ORGANIZATIONS' ? (
+        {values.redemptionScope === 'SPECIFIED_ORGANIZATIONS' ? (
           <MarketingField
             label={t('admin.marketing.coupon.form.redemptionOrganizations', 'Allowed organization IDs')}
             hint={t('admin.marketing.coupon.form.redemptionOrganizationsHint', 'Separate multiple organization ids with commas. Include 0 to allow tenant-level redemption.')}

@@ -1087,17 +1087,18 @@ function buildCouponOfferRequestPayload(
   // 接受的十进制主单位形态；非法组合会抛错，绝不静默改写。
   const discountTerms = buildCouponDiscountTerms(values);
   const redemptionScope =
-    values.redemptionScope === 'SPECIFIED_ORGANIZATIONS'
+    values.redemptionScope === 'GLOBAL'
+    || values.redemptionScope === 'SPECIFIED_ORGANIZATIONS'
     || values.redemptionScope === 'CURRENT_ORGANIZATION'
       ? values.redemptionScope
-      : 'GLOBAL';
+      : undefined;
   return {
     campaignId: values.campaignId?.trim() || undefined,
     offerType: values.offerType,
     displayName: values.displayName,
     description: values.description || null,
     audienceScope: values.audienceScope,
-    redemptionScope,
+    ...(redemptionScope ? { redemptionScope } : {}),
     redemptionOrganizationIds:
       redemptionScope === 'SPECIFIED_ORGANIZATIONS'
         ? (values.redemptionOrganizationIds ?? []).map((value) => value.trim()).filter(Boolean)
