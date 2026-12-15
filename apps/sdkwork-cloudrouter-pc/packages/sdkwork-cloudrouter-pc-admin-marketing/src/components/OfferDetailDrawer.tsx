@@ -193,6 +193,26 @@ export function OfferDetailDrawer({ offerId, onClose, onEdit }: OfferDetailDrawe
           <DetailRow label={t('admin.marketing.coupon.form.name', 'Coupon Name')} value={offer['displayName']} />
           <DetailRow label={t('admin.col.type', 'Type')} value={marketingEnumLabel(offer['offerType'], 'admin.marketing.enums.offerType', t)} />
           <DetailRow label={t('admin.col.audience', 'Audience')} value={marketingEnumLabel(offer['audienceScope'], 'admin.marketing.enums.audience', t)} />
+          <DetailRow
+            label={t('admin.marketing.coupon.form.redemptionScope', 'Redemption Scope')}
+            value={marketingEnumLabel(
+              offer['redemptionScope'] ?? 'GLOBAL',
+              'admin.marketing.enums.redemptionScope',
+              t,
+            )}
+          />
+          {Array.isArray(offer['redemptionOrganizationIds']) && offer['redemptionOrganizationIds'].length > 0 ? (
+            <DetailRow
+              label={t('admin.marketing.coupon.form.redemptionOrganizations', 'Allowed organization IDs')}
+              value={offer['redemptionOrganizationIds'].join(', ')}
+            />
+          ) : null}
+          {Array.isArray(offer['redemptionCityCodes']) && offer['redemptionCityCodes'].length > 0 ? (
+            <DetailRow
+              label={t('admin.marketing.coupon.form.redemptionCities', 'Allowed city codes')}
+              value={offer['redemptionCityCodes'].join(', ')}
+            />
+          ) : null}
           <DetailRow label={t('admin.marketing.coupon.form.combinability', 'Combinability')} value={marketingEnumLabel(offer['combinability'], 'admin.marketing.enums.combinability', t)} />
           <DetailRow label={t('admin.marketing.coupon.form.goodsScope', 'Goods Scope')} value={marketingEnumLabel(offer['goodsScope'], 'admin.marketing.enums.goodsScope', t)} />
           <DetailRow label={t('admin.marketing.coupon.form.priority', 'Priority')} value={offer['priority']} />

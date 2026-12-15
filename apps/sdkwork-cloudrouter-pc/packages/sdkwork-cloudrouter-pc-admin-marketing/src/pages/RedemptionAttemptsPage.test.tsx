@@ -126,6 +126,8 @@ describe('RedemptionAttemptsPage rows', () => {
       ['audience_not_eligible', 'Audience not eligible'],
       ['benefit_delivery_failed', 'Benefit delivery failed'],
       ['benefit_changed', 'Benefit changed'],
+      ['city_required', 'City code required'],
+      ['city_not_eligible', 'City not eligible'],
       ['mystery_code', 'mystery_code'],
     ];
     mockAttempts(failureCases.map(([failureCode], index) => ({

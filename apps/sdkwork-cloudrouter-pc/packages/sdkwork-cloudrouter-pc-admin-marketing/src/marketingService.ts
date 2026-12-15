@@ -796,6 +796,12 @@ export interface CouponOfferCreateFormValues {
   offerType: string;
   description?: string;
   audienceScope: string;
+  /** Who may redeem the coupon; defaults to GLOBAL. */
+  redemptionScope?: string;
+  /** Organization allow-list for SPECIFIED_ORGANIZATIONS. */
+  redemptionOrganizationIds?: string[];
+  /** Optional city allow-list; empty means no city restriction. */
+  redemptionCityCodes?: string[];
   combinability: string;
   goodsScope: string;
   priority: number;
@@ -1080,12 +1086,25 @@ function buildCouponOfferRequestPayload(
   // 满减/折扣条款：缺省为 `NONE`（仅权益），金额/百分数在这里归一化成后端
   // 接受的十进制主单位形态；非法组合会抛错，绝不静默改写。
   const discountTerms = buildCouponDiscountTerms(values);
+  const redemptionScope =
+    values.redemptionScope === 'SPECIFIED_ORGANIZATIONS'
+    || values.redemptionScope === 'CURRENT_ORGANIZATION'
+      ? values.redemptionScope
+      : 'GLOBAL';
   return {
     campaignId: values.campaignId?.trim() || undefined,
     offerType: values.offerType,
     displayName: values.displayName,
     description: values.description || null,
     audienceScope: values.audienceScope,
+    redemptionScope,
+    redemptionOrganizationIds:
+      redemptionScope === 'SPECIFIED_ORGANIZATIONS'
+        ? (values.redemptionOrganizationIds ?? []).map((value) => value.trim()).filter(Boolean)
+        : [],
+    redemptionCityCodes: (values.redemptionCityCodes ?? [])
+      .map((value) => value.trim().toUpperCase())
+      .filter(Boolean),
     combinability: values.combinability,
     goodsScope: values.goodsScope,
     priority: values.priority,
@@ -1848,6 +1867,9 @@ export function offerRecordToFormValues(
     offerType: String(record['offerType'] ?? 'COUPON'),
     description: record['description'] ? String(record['description']) : '',
     audienceScope: String(record['audienceScope'] ?? 'ALL'),
+    redemptionScope: String(record['redemptionScope'] ?? 'GLOBAL'),
+    redemptionOrganizationIds: readStringList(record['redemptionOrganizationIds']),
+    redemptionCityCodes: readStringList(record['redemptionCityCodes']),
     combinability: String(record['combinability'] ?? 'EXCLUSIVE'),
     goodsScope: String(record['goodsScope'] ?? 'ALL'),
     priority: Number(record['priority'] ?? 100),
@@ -1897,6 +1919,16 @@ function readOptionalRecordText(value: unknown): string | undefined {
   }
   const text = String(value).trim();
   return text.length > 0 ? text : undefined;
+}
+
+/** Reads a string allow-list from the generated SDK response shape. */
+function readStringList(value: unknown): string[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value
+    .map((item) => (typeof item === 'string' ? item.trim() : ''))
+    .filter((item) => item.length > 0);
 }
 
 /**

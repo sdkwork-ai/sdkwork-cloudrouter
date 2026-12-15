@@ -49,6 +49,9 @@ const INITIAL_VALUES: CouponOfferCreateFormValues = {
   offerType: 'COUPON',
   description: '',
   audienceScope: 'ALL',
+  redemptionScope: 'GLOBAL',
+  redemptionOrganizationIds: [],
+  redemptionCityCodes: [],
   combinability: 'EXCLUSIVE',
   goodsScope: 'ALL',
   priority: 100,
@@ -91,6 +94,16 @@ const positiveIntegerPattern = /^[1-9][0-9]*$/;
 const nonNegativeIntegerPattern = /^(0|[1-9][0-9]*)$/;
 /** 正金额（最多两位小数，现金券以元输入）。 */
 const positiveMoneyPattern = /^(0|[1-9][0-9]*)(\.[0-9]{1,2})?$/;
+
+/** Splits a comma/newline separated operator input into unique tokens. */
+function parseTokenList(value: string): string[] {
+  return [...new Set(
+    value
+      .split(/[\s,，]+/u)
+      .map((token) => token.trim())
+      .filter((token) => token.length > 0),
+  )];
+}
 
 /**
  * 抵扣条款校验失败码 → i18n 文案。文案镜像后端 `validate_discount_terms`，
@@ -755,6 +768,53 @@ export function CouponOfferCreateDrawerForm({
             <option value="NEW_USER">{t('admin.marketing.enums.audience.NEW_USER', 'New users')}</option>
             <option value="RETURNING_USER">{t('admin.marketing.enums.audience.RETURNING_USER', 'Returning users')}</option>
           </select>
+        </MarketingField>
+        <MarketingField
+          label={t('admin.marketing.coupon.form.redemptionScope', 'Redemption Scope')}
+          hint={t(
+            'admin.marketing.coupon.form.redemptionScopeHint',
+            'Global is the default, including tenant-level (organization 0) redemption. Choose the issuing organization only when the coupon must stay internal.',
+          )}
+        >
+          <select
+            value={values.redemptionScope ?? 'GLOBAL'}
+            onChange={(event) => update('redemptionScope', event.target.value)}
+            className={marketingSelectClassName}
+          >
+            <option value="GLOBAL">{t('admin.marketing.enums.redemptionScope.GLOBAL', 'Global')}</option>
+            <option value="SPECIFIED_ORGANIZATIONS">{t('admin.marketing.enums.redemptionScope.SPECIFIED_ORGANIZATIONS', 'Specified organizations')}</option>
+            <option value="CURRENT_ORGANIZATION">{t('admin.marketing.enums.redemptionScope.CURRENT_ORGANIZATION', 'Issuing organization only')}</option>
+          </select>
+        </MarketingField>
+        {(values.redemptionScope ?? 'GLOBAL') === 'SPECIFIED_ORGANIZATIONS' ? (
+          <MarketingField
+            label={t('admin.marketing.coupon.form.redemptionOrganizations', 'Allowed organization IDs')}
+            hint={t('admin.marketing.coupon.form.redemptionOrganizationsHint', 'Separate multiple organization ids with commas. Include 0 to allow tenant-level redemption.')}
+          >
+            <input
+              type="text"
+              value={(values.redemptionOrganizationIds ?? []).join(', ')}
+              onChange={(event) =>
+                update('redemptionOrganizationIds', parseTokenList(event.target.value))
+              }
+              className={marketingInputClassName}
+              placeholder="0, 390920000000000001"
+            />
+          </MarketingField>
+        ) : null}
+        <MarketingField
+          label={t('admin.marketing.coupon.form.redemptionCities', 'Allowed city codes')}
+          hint={t('admin.marketing.coupon.form.redemptionCitiesHint', 'Leave empty to allow every city. Separate multiple city codes with commas; redemption then requires a matching cityCode.')}
+        >
+          <input
+            type="text"
+            value={(values.redemptionCityCodes ?? []).join(', ')}
+            onChange={(event) =>
+              update('redemptionCityCodes', parseTokenList(event.target.value).map((value) => value.toUpperCase()))
+            }
+            className={marketingInputClassName}
+            placeholder="310000, 110000"
+          />
         </MarketingField>
         <MarketingField label={t('admin.marketing.coupon.form.startsAt', 'Starts At')} required>
           <input

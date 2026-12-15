@@ -119,6 +119,14 @@ const redemptionFailureCodeLabels: Record<string, { key: string; fallback: strin
     key: 'admin.marketing.enums.redemptionFailureCode.benefit_changed',
     fallback: 'Benefit changed',
   },
+  city_required: {
+    key: 'admin.marketing.enums.redemptionFailureCode.city_required',
+    fallback: 'City code required',
+  },
+  city_not_eligible: {
+    key: 'admin.marketing.enums.redemptionFailureCode.city_not_eligible',
+    fallback: 'City not eligible',
+  },
 };
 
 /** 权益类型词表：复用优惠券表单的账户口径；未知值原样展示。 */

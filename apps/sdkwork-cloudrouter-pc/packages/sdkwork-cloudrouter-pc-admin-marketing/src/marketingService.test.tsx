@@ -473,3 +473,29 @@ describe('buildCodeBatchCreateRequest', () => {
     ]);
   });
 });
+
+describe('coupon redemption scope payloads', () => {
+  it('defaults organization-created coupons to global redemption', () => {
+    const { offerRequest } = buildCouponOfferCreateRequests(
+      baseSubscriptionValues(),
+      'idem-scope-default',
+    );
+    expect(offerRequest.redemptionScope).toBe('GLOBAL');
+    expect(offerRequest.redemptionOrganizationIds).toEqual([]);
+    expect(offerRequest.redemptionCityCodes).toEqual([]);
+  });
+
+  it('normalizes specified organizations and cities for the backend', () => {
+    const { offerRequest } = buildCouponOfferCreateRequests(
+      baseSubscriptionValues({
+        redemptionScope: 'SPECIFIED_ORGANIZATIONS',
+        redemptionOrganizationIds: ['0', '390920000000000001'],
+        redemptionCityCodes: ['310000', ' shanghai '],
+      }),
+      'idem-scope-specified',
+    );
+    expect(offerRequest.redemptionScope).toBe('SPECIFIED_ORGANIZATIONS');
+    expect(offerRequest.redemptionOrganizationIds).toEqual(['0', '390920000000000001']);
+    expect(offerRequest.redemptionCityCodes).toEqual(['310000', 'SHANGHAI']);
+  });
+});
