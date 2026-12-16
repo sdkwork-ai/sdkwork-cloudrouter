@@ -1,7 +1,7 @@
 //! Site settings read cache: process-local snapshot + cross-replica version stamp.
 //!
 //! `GET /backend/v3/api/system/site/settings` and
-//! `GET /app/v3/api/system/site/runtime` are read on **every** portal page load, but
+//! `GET /app/v3/api/system/app/runtime` are read on **every** portal page load, but
 //! `PostgresSiteSettingsStore` answers each one with its own
 //! `SELECT ... FROM ops_config_snapshot ... LIMIT 1` plus a JSON decode. With a
 //! `SDKWORK_DATABASE_MAX_CONNECTIONS` pool of tens of connections, fan-out page loads
@@ -121,20 +121,23 @@ enum SiteSettingsCacheKey {
         organization_id: i64,
         operator_id: i64,
         operator_type: i32,
+        app_id: Option<String>,
     },
     Scope {
         tenant_code: Option<String>,
         organization_code: Option<String>,
+        app_id: Option<String>,
     },
 }
 
 impl SiteSettingsCacheKey {
-    fn from_subject(subject: &SiteSettingsSubject) -> Self {
+    fn from_subject(subject: &SiteSettingsSubject, app_id: &Option<String>) -> Self {
         Self::Subject {
             tenant_id: subject.tenant_id,
             organization_id: subject.organization_id,
             operator_id: subject.operator_id,
             operator_type: subject.operator_type,
+            app_id: app_id.clone(),
         }
     }
 
@@ -142,6 +145,7 @@ impl SiteSettingsCacheKey {
         Self::Scope {
             tenant_code: query.tenant_code.clone(),
             organization_code: query.organization_code.clone(),
+            app_id: query.app_id.clone(),
         }
     }
 }
@@ -429,7 +433,7 @@ impl SiteSettingsStore for CachedSiteSettingsStore {
         query: GetSiteSettingsQuery,
     ) -> SiteSettingsFuture<'a, SiteSettings> {
         Box::pin(async move {
-            let key = SiteSettingsCacheKey::from_subject(&query.subject);
+            let key = SiteSettingsCacheKey::from_subject(&query.subject, &query.app_id);
             self.read_through(key, self.inner.get_site_settings(query))
                 .await
         })
@@ -556,6 +560,7 @@ mod tests {
                 operator_id: 1,
                 operator_type: 1,
             },
+            app_id: None,
         }
     }
 
@@ -563,6 +568,7 @@ mod tests {
         GetSiteSettingsScopeQuery {
             tenant_code: Some("acme".to_owned()),
             organization_code: None,
+            app_id: None,
         }
     }
 
@@ -579,6 +585,7 @@ mod tests {
             settings: SiteSettings::default(),
             request_id: "request-1".to_owned(),
             requested_at: "2026-09-22T00:00:00Z".to_owned(),
+            app_id: None,
         }
     }
 
@@ -679,6 +686,32 @@ mod tests {
             2,
             inner.reads(),
             "each cache identity keeps its own snapshot"
+        );
+    }
+
+    #[tokio::test]
+    async fn app_scoped_reads_do_not_alias_the_site_or_other_apps() {
+        let inner = Arc::new(CountingStore::new(Duration::ZERO));
+        let (_cached, store) = build(
+            inner.clone(),
+            None,
+            DEFAULT_SITE_SETTINGS_CACHE_REVALIDATE_INTERVAL,
+            DEFAULT_SITE_SETTINGS_CACHE_TTL,
+        );
+        let mut birdcoder = subject_query();
+        birdcoder.app_id = Some("sdkwork-birdcoder".to_owned());
+        let mut cloudrouter = subject_query();
+        cloudrouter.app_id = Some("sdkwork-cloudrouter".to_owned());
+
+        store.get_site_settings(subject_query()).await.unwrap();
+        store.get_site_settings(birdcoder.clone()).await.unwrap();
+        store.get_site_settings(birdcoder).await.unwrap();
+        store.get_site_settings(cloudrouter).await.unwrap();
+
+        assert_eq!(
+            3,
+            inner.reads(),
+            "the site document and each application keep separate cache entries"
         );
     }
 

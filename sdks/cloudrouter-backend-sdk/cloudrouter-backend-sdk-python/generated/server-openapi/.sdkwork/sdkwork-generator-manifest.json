@@ -56,7 +56,7 @@
     },
     {
       "path": "sdkwork_cloudrouter_backend_sdk/api/ai.py",
-      "sha256": "7acb4f43b67612ff348a640b4dcc31eefcfe7f469aba56481a8b6725ef8f06e6"
+      "sha256": "bcae9365a0c653f2d367cd6633f940374dce49244d9dd605429caba3ef8e33fd"
     },
     {
       "path": "sdkwork_cloudrouter_backend_sdk/api/billing.py",
@@ -84,7 +84,7 @@
     },
     {
       "path": "sdkwork_cloudrouter_backend_sdk/api/system.py",
-      "sha256": "b81aad5bcfed96c031918846092545b91464b19af2aee2444cab104999f75177"
+      "sha256": "2ceed1f09fef52e09bdb8e2a254aaa202acb74c279225f81e97758864befde4f"
     },
     {
       "path": "sdkwork_cloudrouter_backend_sdk/client.py",
@@ -96,7 +96,7 @@
     },
     {
       "path": "sdkwork_cloudrouter_backend_sdk/models/__init__.py",
-      "sha256": "5fb7d750c67544845a355f079aad9b03fc628fbb2aee61717be73652426d4a16"
+      "sha256": "0b071615f00cec9d5a5a0eab20b919c8abae017a0893bd1abeeb108fe83c04dd"
     },
     {
       "path": "sdkwork_cloudrouter_backend_sdk/models/admin_analytics_insight.py",
@@ -135,6 +135,14 @@
       "sha256": "3b3465557ed6dfa12187582e1f564407938b6394e4f17341271b0db1218c0563"
     },
     {
+      "path": "sdkwork_cloudrouter_backend_sdk/models/admin_app_settings_response.py",
+      "sha256": "1d249249b11f844ccc71bbda91e2eb91a0de8dcfa7e690a9c76a14265b73d1d3"
+    },
+    {
+      "path": "sdkwork_cloudrouter_backend_sdk/models/admin_app_settings_update_request.py",
+      "sha256": "e486aedc79e3f7fe06de8bf14e11fd00706de4d408032bfbc18216960572005d"
+    },
+    {
       "path": "sdkwork_cloudrouter_backend_sdk/models/admin_auth_invite_code_policy_update_request.py",
       "sha256": "fbb727e1bae89abd34e0814c0beb077fd2928fe0d64d8c5771ed9042b0bfd979"
     },
@@ -144,19 +152,11 @@
     },
     {
       "path": "sdkwork_cloudrouter_backend_sdk/models/admin_auth_settings_response.py",
-      "sha256": "894c503bdb91360ad74168f0129b3f736e3ae456c32e6b64568dd877c63f6551"
+      "sha256": "94ed55158577cad026d5ba16fecb179a38e88bcaeb7bc0b3dc823667dc734ca4"
     },
     {
       "path": "sdkwork_cloudrouter_backend_sdk/models/admin_auth_settings_update_request.py",
-      "sha256": "fbe9661833f62625903e195690a8c6e0444d1959d51a674a10839a39d7ce56cc"
-    },
-    {
-      "path": "sdkwork_cloudrouter_backend_sdk/models/admin_cors_settings_response.py",
-      "sha256": "7e73db61e486488f0a86784d4ee0d8707972c066eb2b322b003ba87938cc8bb4"
-    },
-    {
-      "path": "sdkwork_cloudrouter_backend_sdk/models/admin_cors_settings_update_request.py",
-      "sha256": "9c7e99f5c2491bf8fa96bb5654a5c8380f2027c66bd6893976a42f135e742fd4"
+      "sha256": "f99e467e1624d4ce638c4cde70ba45a2fbc6cc5d2a570d0f3b9011cf239d4f1a"
     },
     {
       "path": "sdkwork_cloudrouter_backend_sdk/models/admin_dashboard_overview.py",
@@ -412,7 +412,7 @@
     },
     {
       "path": "sdkwork_cloudrouter_backend_sdk/models/ai_collection_create_request.py",
-      "sha256": "726dd6eb6678c4454febcdeb6ac3fbdaa84c2ed799ee8c1097a18cd353aab1af"
+      "sha256": "98e7502cb515ce303823cd6fafd26e8a04ce7cd5f74fe6c43b17fb16b6ca87bb"
     },
     {
       "path": "sdkwork_cloudrouter_backend_sdk/models/ai_collection_item_input.py",
@@ -448,15 +448,23 @@
     },
     {
       "path": "sdkwork_cloudrouter_backend_sdk/models/ai_collection_update_request.py",
-      "sha256": "363b12e9d5d7db00354d78e8d5b5683fabee9454a16b780987f841b9aa60cc2f"
+      "sha256": "9350b22faf83ff490ed30d55c317825fba695c033fc82f555b6f267482e5ff74"
     },
     {
       "path": "sdkwork_cloudrouter_backend_sdk/models/ai_collection.py",
-      "sha256": "ddfa41f5a7612833ddbcc7f0535242b5e2997e2c195a59df08734f27888f42c9"
+      "sha256": "1e4cfd2ce374e0537c1aa9f47f8cbc7bd44b2caf57f4d449c865c11a7edefbd7"
     },
     {
       "path": "sdkwork_cloudrouter_backend_sdk/models/analytics_admin_overview_retrieve_result.py",
       "sha256": "c6b6cdd707f94a849a3f1b2bf06591d52fe345e1905436797b2bd6f3dcbf11c7"
+    },
+    {
+      "path": "sdkwork_cloudrouter_backend_sdk/models/app_settings_retrieve_result.py",
+      "sha256": "490b56282dcbdf85eb03d7c8fc1566174983e185b7c034f72970d235363e077f"
+    },
+    {
+      "path": "sdkwork_cloudrouter_backend_sdk/models/app_settings_update_result.py",
+      "sha256": "b011bea8c4754ba73e89e3ca8d6031dd456ca5cf0e08159ac7ff1f0f23649c65"
     },
     {
       "path": "sdkwork_cloudrouter_backend_sdk/models/auth_settings_retrieve_result.py",
@@ -563,24 +571,20 @@
       "sha256": "43bf49ba1d456143a66cba65a91fbf8b3f344587ce2260879d1e845057ce0180"
     },
     {
-      "path": "sdkwork_cloudrouter_backend_sdk/models/cors_settings_retrieve_result.py",
-      "sha256": "83f8136e88905713a124e8bbb6026033f1e3d47c260520a44fd5002e369f2459"
-    },
-    {
-      "path": "sdkwork_cloudrouter_backend_sdk/models/cors_settings_update_result.py",
-      "sha256": "e1286f02836977d32736211272e4c5ea9adc49c260eb57aefbf6f4a117df3c6f"
-    },
-    {
       "path": "sdkwork_cloudrouter_backend_sdk/models/create_upstream_account_credential_request.py",
       "sha256": "62e7e1bda8d201cae208e589fbb5934ed6d08727d22bcf5ffd505d525e280f38"
     },
     {
       "path": "sdkwork_cloudrouter_backend_sdk/models/create_upstream_account_group_request.py",
-      "sha256": "403abc75082d386325ef295d3e38555b79688e623e4d510b4511802d7a665a53"
+      "sha256": "0c8fcd476299954606c3436919cea8aec610f18ad1ff72105ccb6ad5c07f774e"
+    },
+    {
+      "path": "sdkwork_cloudrouter_backend_sdk/models/create_upstream_account_group_tag_request.py",
+      "sha256": "e281c0ca30bdbab84efc595e60b9b5f6b0d10a2ff3307175e0543cb9010200be"
     },
     {
       "path": "sdkwork_cloudrouter_backend_sdk/models/create_upstream_account_request.py",
-      "sha256": "1c75a3c8aed4b837c2800312c604019aa8b8dc8d974603122996bf3304152f52"
+      "sha256": "8a8c37cbc352daa46e6d2b54373e766598ddd1914e946b7de587a21357b9f661"
     },
     {
       "path": "sdkwork_cloudrouter_backend_sdk/models/create_upstream_supplier_recharge_order_request.py",
@@ -1019,6 +1023,10 @@
       "sha256": "f67940ff6326c703138785122a1d1a86663f293400f0340cbe52722520cf630f"
     },
     {
+      "path": "sdkwork_cloudrouter_backend_sdk/models/reactivate_upstream_account_credential_request.py",
+      "sha256": "205d9f84fc9ab6b380f2561d8a07117d23c6ee27c089b4da669b16cb49c6645c"
+    },
+    {
       "path": "sdkwork_cloudrouter_backend_sdk/models/recharge_package_mutation_request.py",
       "sha256": "9df096e4c1b1c054ca7bd61e5df80a32b5bd42229321f902dbd15fa34cee4554"
     },
@@ -1192,11 +1200,15 @@
     },
     {
       "path": "sdkwork_cloudrouter_backend_sdk/models/update_upstream_account_group_request.py",
-      "sha256": "81cf5bb8edd1242cff875011e01b02b896ce784a5910aa0794b09b9d4c81d447"
+      "sha256": "7d1837318ef7861204e8b7ea8d520b83d8fad7badd0334f2dc4fa4a627aa5e44"
+    },
+    {
+      "path": "sdkwork_cloudrouter_backend_sdk/models/update_upstream_account_group_tag_request.py",
+      "sha256": "69f97ba8388d68c18a0becb2485c129d4b524a31d8af0d70684e8f0476fe82be"
     },
     {
       "path": "sdkwork_cloudrouter_backend_sdk/models/update_upstream_account_request.py",
-      "sha256": "9e4ded336fceba452b69bd2dfaa24e99aa4458ee45e545e493f27055d16130c0"
+      "sha256": "5478af0fda7b38f891fbec90e6557c5ea2b56a7cd5e722c11cc491931aacc736"
     },
     {
       "path": "sdkwork_cloudrouter_backend_sdk/models/update_upstream_supplier_request.py",
@@ -1211,16 +1223,24 @@
       "sha256": "e095380ccf424a41181c3b529a14dbe5f2e873274e7766c692da838ef86a5063"
     },
     {
-      "path": "sdkwork_cloudrouter_backend_sdk/models/upstream_account_credential_secret_item_response.py",
-      "sha256": "30da191a79cfa4769744dd987b66a17fe8b4257c5b942fd28c3e9aa3eef8e855"
-    },
-    {
-      "path": "sdkwork_cloudrouter_backend_sdk/models/upstream_account_credential_secret.py",
-      "sha256": "a3c279ffb35b419559acb656e9e4eca7e92d74056721a792d4cf75fbd0625e8d"
-    },
-    {
       "path": "sdkwork_cloudrouter_backend_sdk/models/upstream_account_credential.py",
       "sha256": "fdf761f63693b548a1d3fc1b729e028be163615f4530446e81968c6d8a2e656c"
+    },
+    {
+      "path": "sdkwork_cloudrouter_backend_sdk/models/upstream_account_group_billing_peak_window.py",
+      "sha256": "2298ddf0133bbd4838edcb0c2cd27bb36af55b3ade80df0c3802148f0c167219"
+    },
+    {
+      "path": "sdkwork_cloudrouter_backend_sdk/models/upstream_account_group_billing_schedule.py",
+      "sha256": "08737ed3a011309133ff093112552f8b237e904631ca8c0b5e2680e926a190ab"
+    },
+    {
+      "path": "sdkwork_cloudrouter_backend_sdk/models/upstream_account_group_initialization_preview_request.py",
+      "sha256": "678f32f493d5c00592c00d921aede3c9a22d52e599e2bf6871319c8083af0ef5"
+    },
+    {
+      "path": "sdkwork_cloudrouter_backend_sdk/models/upstream_account_group_initialization_preview_response.py",
+      "sha256": "eec92e34409e8c89dd463437f27e65d2d0e44d7b3730a742dbb15bd995e78c98"
     },
     {
       "path": "sdkwork_cloudrouter_backend_sdk/models/upstream_account_group_item_response.py",
@@ -1240,7 +1260,7 @@
     },
     {
       "path": "sdkwork_cloudrouter_backend_sdk/models/upstream_account_group_member_input.py",
-      "sha256": "3d9796f6624c7bf37c03a23becbb1ff9783115a79165e6a87e27bb184855a439"
+      "sha256": "ef0fc4e6e2a3c1e474b64523f8325c9302ce5d5fc12ea4ad11b578314ae543d4"
     },
     {
       "path": "sdkwork_cloudrouter_backend_sdk/models/upstream_account_group_member_list_response.py",
@@ -1248,7 +1268,7 @@
     },
     {
       "path": "sdkwork_cloudrouter_backend_sdk/models/upstream_account_group_member.py",
-      "sha256": "f4cde169d4113f6c49998ca9e7cd4574d02671bead5c731cb02c0f268f5a83f7"
+      "sha256": "45e8552faffc73c22d5fd395f92bc07b25f4dbb2695bf4804aec71cf5c564d51"
     },
     {
       "path": "sdkwork_cloudrouter_backend_sdk/models/upstream_account_group_model_list_entry.py",
@@ -1276,7 +1296,7 @@
     },
     {
       "path": "sdkwork_cloudrouter_backend_sdk/models/upstream_account_group_resource_price_input.py",
-      "sha256": "4c708c8ff5d11bd1929f170d28b668b6a56cc7c9a7c9b1177d4adb07fe579015"
+      "sha256": "c54bcdd5cf51095ede8e81e6b97993d2c9df0e65756e4a449f65bc87d079ac03"
     },
     {
       "path": "sdkwork_cloudrouter_backend_sdk/models/upstream_account_group_resource_price_list_response.py",
@@ -1284,7 +1304,7 @@
     },
     {
       "path": "sdkwork_cloudrouter_backend_sdk/models/upstream_account_group_resource_price.py",
-      "sha256": "45602b31624620b72c2ab3bc4399a3ea876371a7ab5d564db4a919a82a66fcb6"
+      "sha256": "22fce6341275680ec17afc5839ef24c2109b3f21eb436eff8e1cee33b8b70881"
     },
     {
       "path": "sdkwork_cloudrouter_backend_sdk/models/upstream_account_group_route_explanation_response.py",
@@ -1295,8 +1315,28 @@
       "sha256": "9fb7cb623c73373719413cf1e13c31785d5d31f34769ad30c1e52cfe0c2b2d66"
     },
     {
+      "path": "sdkwork_cloudrouter_backend_sdk/models/upstream_account_group_tag_list_response.py",
+      "sha256": "18e7b10a99dbe0d756d66642d65e038f099f3e2f40e0e13da644dc884a1df2c9"
+    },
+    {
+      "path": "sdkwork_cloudrouter_backend_sdk/models/upstream_account_group_tag.py",
+      "sha256": "c6f35a39addf16d9cfbfa3203d6cf0e5380d939880921bf70d19c2f0155d3e81"
+    },
+    {
+      "path": "sdkwork_cloudrouter_backend_sdk/models/upstream_account_group_tags_create_result.py",
+      "sha256": "f17fb5dc39259ec45e55b839ec6525edc654699098787205bb5278ac98a739e7"
+    },
+    {
+      "path": "sdkwork_cloudrouter_backend_sdk/models/upstream_account_group_tags_list_result.py",
+      "sha256": "0d11f410935b51c86f570297cd167283944a55748657245bd05a9c9547e87647"
+    },
+    {
+      "path": "sdkwork_cloudrouter_backend_sdk/models/upstream_account_group_tags_update_result.py",
+      "sha256": "ed1be6a776e7e8fe18bf154f09fe71b254b8bb8feb4e545b3e42992ae72c3593"
+    },
+    {
       "path": "sdkwork_cloudrouter_backend_sdk/models/upstream_account_group.py",
-      "sha256": "cce826eaa9014a171a34c80fc83cc5c11272b96e4b481a35b6a9c4dae9bc17ea"
+      "sha256": "f25f1b20b0f7fd53b44756a03f85984e9c3986feb710137fc6734142fb1654d7"
     },
     {
       "path": "sdkwork_cloudrouter_backend_sdk/models/upstream_account_groups_create_result.py",
@@ -1305,6 +1345,10 @@
     {
       "path": "sdkwork_cloudrouter_backend_sdk/models/upstream_account_groups_explain_result.py",
       "sha256": "9ab00eeb953600798fc404855b0800e06682fd7e03389f6eb692482abe6ebcfa"
+    },
+    {
+      "path": "sdkwork_cloudrouter_backend_sdk/models/upstream_account_groups_initialization_preview_result.py",
+      "sha256": "28e39cf7e16e09d6553a7f57ffb5199b5e9b9b8db4417b5fd7913c392947c194"
     },
     {
       "path": "sdkwork_cloudrouter_backend_sdk/models/upstream_account_groups_list_result.py",
@@ -1372,7 +1416,7 @@
     },
     {
       "path": "sdkwork_cloudrouter_backend_sdk/models/upstream_account.py",
-      "sha256": "03531451a786705fbaabbaf8dcfd148179a6d489ff73652495af258328093b8f"
+      "sha256": "00f8ae8b3beb74bc959789d314e81a71df560e0a4f6e2dfa10ea35bbb8a180dd"
     },
     {
       "path": "sdkwork_cloudrouter_backend_sdk/models/upstream_accounts_create_result.py",
@@ -1387,8 +1431,8 @@
       "sha256": "35475fc8b9c4c68d8f6d560c5fb60f5237183304ef01f83e61c041cbc6c07630"
     },
     {
-      "path": "sdkwork_cloudrouter_backend_sdk/models/upstream_accounts_credentials_secrets_retrieve_result.py",
-      "sha256": "5b63286239d99e6ffd671fee8654f661dadfc125945f29990f271f473cb06998"
+      "path": "sdkwork_cloudrouter_backend_sdk/models/upstream_accounts_credentials_reactivate_result.py",
+      "sha256": "89ca8a098349d5a391e5ed57494de59d0537d0cf4b2deb54712a13510f3ce442"
     },
     {
       "path": "sdkwork_cloudrouter_backend_sdk/models/upstream_accounts_list_result.py",

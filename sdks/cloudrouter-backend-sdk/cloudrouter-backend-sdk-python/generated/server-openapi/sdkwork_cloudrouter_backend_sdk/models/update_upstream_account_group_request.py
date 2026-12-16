@@ -2,11 +2,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Optional, List, Dict, Any
 
+if TYPE_CHECKING:
+    from .upstream_account_group_billing_schedule import UpstreamAccountGroupBillingSchedule
+
 
 @dataclass
 class UpdateUpstreamAccountGroupRequest:
     """Update upstream account group request schema exposed by Cloud Router."""
-    cost_multiplier: Optional[str] = None
+    billing_schedule: Optional[UpstreamAccountGroupBillingSchedule] = None
     description: Optional[str] = None
     environment: Optional[int] = None
     fallback_mode: Optional[str] = None
@@ -20,5 +23,6 @@ class UpdateUpstreamAccountGroupRequest:
     routing_strategy: Optional[str] = None
     sale_multiplier: Optional[str] = None
     status: Optional[int] = None
+    supported_models: Optional[List[Dict[str, Any]]] = None
+    supported_vendors: Optional[List[str]] = None
     tags: Optional[List[str]] = None
-    vendor_code: Optional[str] = None

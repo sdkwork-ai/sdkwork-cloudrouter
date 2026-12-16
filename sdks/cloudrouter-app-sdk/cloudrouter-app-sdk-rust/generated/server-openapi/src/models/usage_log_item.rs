@@ -1,12 +1,8 @@
 use serde::{Deserialize, Serialize};
 
-use crate::models::{UsageAttributionView};
-
 /// Usage log item schema exposed by Cloud Router.
 #[derive(Serialize, Deserialize, Debug, Clone, Default)]
 pub struct UsageLogItem {
-    pub attribution: UsageAttributionView,
-
     /// Base input price field on usage log item.
     #[serde(rename = "baseInputPrice")]
     pub base_input_price: String,

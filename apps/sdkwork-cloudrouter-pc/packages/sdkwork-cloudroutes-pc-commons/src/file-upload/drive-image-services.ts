@@ -1,7 +1,6 @@
 import { uuid } from '@sdkwork/utils/id';
 import {
   assertDriveUploadImageDeclaration,
-  createDriveNodesImagePreviewReader,
   createDriveUploadImageService,
   parseDriveImageUri,
   type DriveUploadImageDeclaration,
@@ -14,8 +13,9 @@ import {
 } from '@sdkwork/drive-upload-image-core';
 
 import type { CloudRouterMediaKind, CloudRouterMediaResource } from '../media-resource.ts';
+import { readApiRecord } from '../api-result.ts';
 import { readMediaResourceUrl, toExternalUrlMediaResource } from '../media-resource.ts';
-import { attachDriveShareToken, isDriveMediaResource } from '../drive-media.ts';
+import { attachDriveShareToken, isDriveMediaResource, resolveDriveMediaUrl } from '../drive-media.ts';
 import { getSdkworkDriveAppSdkClient } from '../sdk-clients.ts';
 import {
   getCloudRouterUploadSlot,
@@ -81,7 +81,7 @@ export interface CloudRouterDriveImageService extends DriveUploadImageService {
 }
 
 export interface CloudRouterDriveImageServiceOptions {
-  /** 覆盖是否创建只读分享链接；缺省跟随统一上传目录 slot 的 shareLink 归类。 */
+  /** Controlled uploads stay private by default. An explicit true publishes on demand. */
   publicShare?: boolean;
 }
 
@@ -116,20 +116,14 @@ const serviceCache = new Map<string, CloudRouterDriveImageService>();
 /**
  * 构造（并按 slot + 分享策略记忆化）注入共享 `DriveUploadImage` 组件的图片上传服务。
  *
- * uploader 与预览读取器绑定 `@sdkwork/drive-app-sdk` 客户端；slot 为公开展示
- * （目录 `shareLink: 'reader'`，与 `uploadCloudRouterFile` 今天的条件一致）时，
- * 上传成功后创建只读分享链接并回填 `metadata.drive.shareToken`。
+ * uploader 与预览读取器绑定 `@sdkwork/drive-app-sdk` 客户端。仅显式传入
+ * `publicShare: true` 时在选图完成后创建只读分享；表单未保存的草案不发公开链接。
  */
 export function getCloudRouterDriveImageService(
   slotCode: CloudRouterUploadSlotCode,
   options: CloudRouterDriveImageServiceOptions = {},
 ): CloudRouterDriveImageService {
-  const shareLinkMode = options.publicShare === undefined
-    ? undefined
-    : options.publicShare
-      ? 'reader'
-      : 'none';
-  const cacheKey = `${slotCode}:${shareLinkMode ?? ''}`;
+  const cacheKey = `${slotCode}:${options.publicShare === undefined ? 'draft' : options.publicShare ? 'reader' : 'none'}`;
   const cached = serviceCache.get(cacheKey);
   if (cached) {
     return cached;
@@ -139,13 +133,50 @@ export function getCloudRouterDriveImageService(
   const inner = createDriveUploadImageService({
     uploader: client.uploader,
     declaration: slotToDriveUploadImageDeclaration(slot),
-    previewReader: createDriveNodesImagePreviewReader(client.drive.nodes),
+    // Preview only this slot's freshly uploaded node, using an authenticated
+    // short-lived node grant instead of minting a public share for a draft.
+    previewReader: {
+      readImagePreview: async ({ nodeId, signal }) => {
+        if (signal?.aborted) {
+          return null;
+        }
+        try {
+          const result = await client.drive.nodes.downloadUrls.retrieve(nodeId, {
+            requestedTtlSeconds: 300,
+          }, signal ? { signal } : undefined);
+          const record = readApiRecord(result);
+          const url = readApiRecord(record.item ?? record).downloadUrl;
+          if (typeof url === 'string' && url !== '') return url;
+        } catch {
+          if (signal?.aborted) return null;
+        }
+        return resolveDriveMediaUrl({
+          kind: slot.mediaKind,
+          source: 'drive',
+          uri: `drive://spaces/${slot.appResourceId}/nodes/${nodeId}`,
+        }, signal);
+      },
+    },
   });
-  const effectiveShareLinkMode = shareLinkMode ?? slot.shareLink;
   const service: CloudRouterDriveImageService = {
     async upload(input) {
       const value = await inner.upload(input);
-      return toCloudRouterDriveImageValue(value, slot, effectiveShareLinkMode);
+      const result = await toCloudRouterDriveImageValue(value, slot);
+      const ref = parseDriveImageUri(value.uri);
+      // Controlled fields are drafts. Only an explicit publicShare request is
+      // published here; an unavailable share never turns a finished upload into
+      // a failed file selection. Saved public assets publish in the save action.
+      if (options.publicShare === true && ref !== null) {
+        const link = await Promise.resolve().then(() => client.drive.shareLinks.create(ref.nodeId, {
+          id: uuid(),
+          role: 'reader',
+        })).catch(() => null);
+        if (link?.token) {
+          const published = attachDriveShareToken(driveUploadImageValueToCloudRouterMediaResource(result)!, link.token);
+          return cloudRouterDriveImageValueFromMedia(published);
+        }
+      }
+      return result;
     },
     resolvePreview: (input) => inner.resolvePreview(input),
   };
@@ -156,7 +187,6 @@ export function getCloudRouterDriveImageService(
 async function toCloudRouterDriveImageValue(
   value: DriveUploadImageValue,
   slot: CloudRouterUploadSlot,
-  shareLinkMode: 'none' | 'reader',
 ): Promise<CloudRouterDriveImageValue> {
   if (value.source !== 'drive') {
     return { ...value, metadata: value.metadata ?? {} };
@@ -165,20 +195,25 @@ async function toCloudRouterDriveImageValue(
   if (ref === null) {
     return { ...value, metadata: value.metadata ?? {} };
   }
-  const driveMetadata = value.metadata?.drive;
+  const metadata = value.metadata ?? {};
+  const driveMetadata = readDriveMetadataRecord(metadata);
+  const originalFileName = optionalString(driveMetadata, 'originalFileName');
+  const contentType = optionalString(driveMetadata, 'contentType');
+  const contentLength = optionalString(driveMetadata, 'contentLength');
   let media: CloudRouterMediaResource = {
     id: ref.nodeId,
     kind: slot.mediaKind,
     source: 'drive',
     uri: value.uri,
-    ...(driveMetadata?.originalFileName === undefined
-      ? {}
-      : { fileName: driveMetadata.originalFileName }),
-    ...(driveMetadata?.contentType === undefined ? {} : { mimeType: driveMetadata.contentType }),
-    ...(driveMetadata?.contentLength === undefined ? {} : { sizeBytes: driveMetadata.contentLength }),
+    ...(originalFileName === undefined ? {} : { fileName: originalFileName }),
+    ...(contentType === undefined ? {} : { mimeType: contentType }),
+    ...(contentLength === undefined ? {} : { sizeBytes: contentLength }),
     metadata: {
+      ...metadata,
       drive: {
         ...driveMetadata,
+        spaceId: optionalString(driveMetadata, 'spaceId') ?? ref.spaceId,
+        nodeId: ref.nodeId,
         scene: slot.scene,
         source: slot.source,
         uploadProfileCode: slot.uploadProfileCode,
@@ -187,16 +222,9 @@ async function toCloudRouterDriveImageValue(
       uploadSlot: slot.code,
     },
   };
-  // 与 `uploadCloudRouterFile` 保持一致：公开展示 slot 上传后创建只读分享链接，
-  // 业务侧凭 `metadata.drive.shareToken` 换取下载地址。
-  if (shareLinkMode === 'reader' && ref.nodeId !== '') {
-    const client = getSdkworkDriveAppSdkClient();
-    const shareLink = await client.drive.shareLinks.create(ref.nodeId, {
-      id: uuid(),
-      role: 'reader',
-    });
-    media = attachDriveShareToken(media, shareLink.token);
-  }
+  // Keep the stable Drive reference private while editing. The uploader's value
+  // must remain JSON-serializable; the form may persist the reference and publish
+  // its own reader grant only when the business action is committed.
   return cloudRouterDriveImageValueFromMedia(media);
 }
 
@@ -228,21 +256,23 @@ function cloudRouterDriveImageValueFromMedia(
       drive: {
         spaceId: optionalString(drive, 'spaceId') ?? '',
         nodeId: optionalString(drive, 'nodeId') ?? '',
-        spaceType: optionalString(drive, 'spaceType'),
-        nodeVersion: optionalString(drive, 'nodeVersion'),
-        contentType: optionalString(drive, 'contentType'),
-        contentLength: optionalString(drive, 'contentLength'),
-        originalFileName: optionalString(drive, 'originalFileName'),
-        checksumSha256Hex: optionalString(drive, 'checksumSha256Hex'),
-        contentTypeGroup: optionalString(drive, 'contentTypeGroup'),
-        scene: optionalString(drive, 'scene'),
-        source: optionalString(drive, 'source'),
-        storageProviderId: optionalString(drive, 'storageProviderId'),
-        uploadProfileCode: optionalString(drive, 'uploadProfileCode'),
-        shareToken: optionalString(drive, 'shareToken'),
+        ...Object.fromEntries(Object.entries({
+          spaceType: optionalString(drive, 'spaceType'),
+          nodeVersion: optionalString(drive, 'nodeVersion'),
+          contentType: optionalString(drive, 'contentType'),
+          contentLength: optionalString(drive, 'contentLength'),
+          originalFileName: optionalString(drive, 'originalFileName'),
+          checksumSha256Hex: optionalString(drive, 'checksumSha256Hex'),
+          contentTypeGroup: optionalString(drive, 'contentTypeGroup'),
+          scene: optionalString(drive, 'scene'),
+          source: optionalString(drive, 'source'),
+          storageProviderId: optionalString(drive, 'storageProviderId'),
+          uploadProfileCode: optionalString(drive, 'uploadProfileCode'),
+          shareToken: optionalString(drive, 'shareToken'),
+        }).filter(([, value]) => value !== undefined)),
       },
-      uploadCategory: optionalString(metadata, 'uploadCategory'),
-      uploadSlot: optionalString(metadata, 'uploadSlot'),
+      ...(optionalString(metadata, 'uploadCategory') === undefined ? {} : { uploadCategory: optionalString(metadata, 'uploadCategory') }),
+      ...(optionalString(metadata, 'uploadSlot') === undefined ? {} : { uploadSlot: optionalString(metadata, 'uploadSlot') }),
     },
   };
 }
@@ -263,19 +293,7 @@ export function cloudRouterMediaResourceToDriveUploadImageValue(
     return {
       uri: media.uri ?? '',
       source: 'drive',
-      metadata: {
-        ...metadata,
-        drive: {
-          spaceId: optionalString(drive, 'spaceId') ?? '',
-          nodeId: optionalString(drive, 'nodeId') ?? '',
-          spaceType: optionalString(drive, 'spaceType'),
-          nodeVersion: optionalString(drive, 'nodeVersion'),
-          contentType: optionalString(drive, 'contentType'),
-          contentLength: optionalString(drive, 'contentLength'),
-          originalFileName: optionalString(drive, 'originalFileName'),
-          checksumSha256Hex: optionalString(drive, 'checksumSha256Hex'),
-        },
-      },
+      metadata,
     };
   }
   const url = readMediaResourceUrl(media);
@@ -299,18 +317,44 @@ export function driveUploadImageValueToCloudRouterMediaResource(
     return undefined;
   }
   if (value.source !== 'drive') {
-    return toExternalUrlMediaResource(uri, kind);
+    if (value.source !== 'external') return toExternalUrlMediaResource(uri, kind);
+    const external = toExternalUrlMediaResource(uri, kind);
+    if (external) return external;
+    const metadata = typeof value.metadata?.external === 'object' && value.metadata.external !== null && !Array.isArray(value.metadata.external)
+      ? value.metadata.external as Record<string, string | number | boolean | null | unknown[]> : undefined;
+    return {
+      ...(metadata === undefined ? {} : { metadata }),
+      kind,
+      source: uri.startsWith('data:') ? 'data_url' : 'external_url',
+      url: uri,
+      publicUrl: uri,
+    };
   }
   const ref = parseDriveImageUri(uri);
-  const drive = value.metadata?.drive;
+  const drive = readDriveMetadataRecord(value.metadata);
+  const spaceId = optionalString(drive, 'spaceId') ?? ref?.spaceId;
+  const nodeId = optionalString(drive, 'nodeId') ?? ref?.nodeId;
+  const originalFileName = optionalString(drive, 'originalFileName');
+  const contentType = optionalString(drive, 'contentType');
+  const contentLength = optionalString(drive, 'contentLength');
   return {
     ...(ref === null ? {} : { id: ref.nodeId }),
     kind,
     source: 'drive',
     uri,
-    ...(drive?.originalFileName === undefined ? {} : { fileName: drive.originalFileName }),
-    ...(drive?.contentType === undefined ? {} : { mimeType: drive.contentType }),
-    ...(drive?.contentLength === undefined ? {} : { sizeBytes: drive.contentLength }),
-    metadata: value.metadata ?? {},
+    ...(originalFileName === undefined ? {} : { fileName: originalFileName }),
+    ...(contentType === undefined ? {} : { mimeType: contentType }),
+    ...(contentLength === undefined ? {} : { sizeBytes: contentLength }),
+    metadata: {
+      ...value.metadata,
+      drive: {
+        ...Object.fromEntries(Object.entries(drive).filter(([, fieldValue]) => fieldValue !== undefined)),
+        ...(spaceId ? { spaceId } : {}),
+        ...(nodeId ? { nodeId } : {}),
+        ...(originalFileName ? { originalFileName } : {}),
+        ...(contentType ? { contentType } : {}),
+        ...(contentLength ? { contentLength } : {}),
+      },
+    },
   };
 }

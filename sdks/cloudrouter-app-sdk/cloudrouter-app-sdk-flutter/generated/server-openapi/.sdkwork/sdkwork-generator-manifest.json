@@ -28,7 +28,7 @@
     },
     {
       "path": "lib/app_client.dart",
-      "sha256": "62c90979d47fb6ddcd40bc85943bc3cbb8747bb0f51ab94c4bc982ae5c245ad7"
+      "sha256": "e1723dbadbef819af2f2820db16b5fb74280b7f6211567aa3dc127920fd2362e"
     },
     {
       "path": "lib/cloudrouter_app_sdk.dart",
@@ -36,19 +36,19 @@
     },
     {
       "path": "lib/src/api/ai.dart",
-      "sha256": "736921e35e769557fc2320c07456bf574aa80c2e4970141d8cb28cc5bc5161f5"
+      "sha256": "2f9d889cf2de56f3bbff447a80547a11941d55f748a79dda770ce91053c89d96"
     },
     {
       "path": "lib/src/api/api.dart",
-      "sha256": "27c66da2ff740f65d86792bb908a4daf1ba34fafd9032d1327df88a6142398ee"
+      "sha256": "b271864f1b42ce1b612f1d382bc98fe59c2dc46ab4aae15eb442f3e655da5fc6"
     },
     {
       "path": "lib/src/api/iam.dart",
-      "sha256": "d64b8c364f8dd76ec4fafcbbc028f378004780d0d2dd6f7b0b89af2e4d3d9152"
+      "sha256": "a8d75332ee9a5928cf94ac05fd33ff508f24d213a767d92b0e533783a02e997e"
     },
     {
       "path": "lib/src/api/notification.dart",
-      "sha256": "8c8547ba073512865c1fc7ff59aac55f8bb808e63cb0eafffffacb3792c7bcad"
+      "sha256": "3b3ac77064dca38111ae2d0fb7a95880ad5b3290f15a1e5093c8e0713b188220"
     },
     {
       "path": "lib/src/api/paths.dart",
@@ -60,11 +60,11 @@
     },
     {
       "path": "lib/src/api/runtime.dart",
-      "sha256": "1935388989d0f9a47709042dcb51dba41f72bf5e3631070101a3f1d83d793ff7"
+      "sha256": "b1eb22fa63a3079d6dce2c0b11954da2ad8d5d46889976562bc9756b66fa330c"
     },
     {
       "path": "lib/src/api/system.dart",
-      "sha256": "c06b2d38dc33ea6882e5d8c5c0f4c8e70343ebae901b0cea2e14f5f765376a2b"
+      "sha256": "09415e23f86159a230655e8c92ab95a2811f9793b07d047526cdaeafee797610"
     },
     {
       "path": "lib/src/http/client.dart",
@@ -72,7 +72,7 @@
     },
     {
       "path": "lib/src/models.dart",
-      "sha256": "cacbd8d165805bf9c0723b6278bb769a37034134b33425cfb8a3971f54d0a2c2"
+      "sha256": "196037ebe5b47aedd136418c52e83a8473e76cc16136482c1ce8bbbc9881e157"
     },
     {
       "path": "LICENSE",
@@ -88,7 +88,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "60e006f40b4130a3ee88515b752d5e0558f64a096c3e5781669f13fef7870e4d"
+      "sha256": "55a512100e5ca6b3124ab5879fcbbb3217c0da23c919fe1f06465b841ae92061"
     },
     {
       "path": "sdkwork-sdk.json",

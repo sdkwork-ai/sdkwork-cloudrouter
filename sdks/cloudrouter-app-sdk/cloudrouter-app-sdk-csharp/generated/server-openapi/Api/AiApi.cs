@@ -16,111 +16,170 @@ namespace Sdkwork.CloudRouter.App.Api
         }
 
         /// <summary>
-        /// List
+        /// List dashboard overview
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.App.Models.ChannelGroupsListResult?> ChannelGroupsListAsync()
-        {
-            return await _client.GetAsync<Sdkwork.CloudRouter.App.Models.ChannelGroupsListResult>(ApiPaths.AppPath("/ai/channel_groups"));
-        }
-
-        /// <summary>
-        /// Retrieve
-        /// </summary>
-        public async Task<Sdkwork.CloudRouter.App.Models.DashboardOverviewRetrieveResult?> DashboardOverviewRetrieveAsync()
-        {
-            return await _client.GetAsync<Sdkwork.CloudRouter.App.Models.DashboardOverviewRetrieveResult>(ApiPaths.AppPath("/ai/dashboard/overview"));
-        }
-
-        /// <summary>
-        /// List
-        /// </summary>
-        public async Task<Sdkwork.CloudRouter.App.Models.GatewayTracesListResult?> GatewayTracesListAsync()
-        {
-            return await _client.GetAsync<Sdkwork.CloudRouter.App.Models.GatewayTracesListResult>(ApiPaths.AppPath("/ai/gateway/traces"));
-        }
-
-        /// <summary>
-        /// List
-        /// </summary>
-        public async Task<Sdkwork.CloudRouter.App.Models.ModelRankingsListResult?> ModelRankingsListAsync(string? rankScope = null, string? vendorCode = null, string? modality = null, string? q = null, int? pageSize = null)
+        public async Task<Sdkwork.CloudRouter.App.Models.DashboardOverviewRetrieveResult?> DashboardOverviewRetrieveAsync(string? timeRange = null, string? startTime = null, string? endTime = null)
         {
             var queryString = BuildQueryString(new[]
             {
-                new QueryParameterSpec("rank_scope", rankScope, "form", true, false, null),
-                new QueryParameterSpec("vendor_code", vendorCode, "form", true, false, null),
-                new QueryParameterSpec("modality", modality, "form", true, false, null),
+                new QueryParameterSpec("time_range", timeRange, "form", true, false, null),
+                new QueryParameterSpec("start_time", startTime, "form", true, false, null),
+                new QueryParameterSpec("end_time", endTime, "form", true, false, null),
+            });
+            return await _client.GetAsync<Sdkwork.CloudRouter.App.Models.DashboardOverviewRetrieveResult>(ApiPaths.AppendQueryString(ApiPaths.AppPath("/ai/dashboard/overview"), queryString));
+        }
+
+        /// <summary>
+        /// List traces
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.App.Models.GatewayTracesListResult?> GatewayTracesListAsync(string? cursor = null, int? pageSize = null, string? q = null)
+        {
+            var queryString = BuildQueryString(new[]
+            {
+                new QueryParameterSpec("cursor", cursor, "form", true, false, null),
+                new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
                 new QueryParameterSpec("q", q, "form", true, false, null),
+            });
+            return await _client.GetAsync<Sdkwork.CloudRouter.App.Models.GatewayTracesListResult>(ApiPaths.AppendQueryString(ApiPaths.AppPath("/ai/gateway/traces"), queryString));
+        }
+
+        /// <summary>
+        /// List official pricing rates
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.App.Models.PricingRatesListResult?> PricingRatesListAsync(string? category = null, string? q = null, string? vendorCode = null, string? regionCode = null, string? meterCode = null, string? currencyCode = null, int? page = null, int? pageSize = null)
+        {
+            var queryString = BuildQueryString(new[]
+            {
+                new QueryParameterSpec("category", category, "form", true, false, null),
+                new QueryParameterSpec("q", q, "form", true, false, null),
+                new QueryParameterSpec("vendor_code", vendorCode, "form", true, false, null),
+                new QueryParameterSpec("region_code", regionCode, "form", true, false, null),
+                new QueryParameterSpec("meter_code", meterCode, "form", true, false, null),
+                new QueryParameterSpec("currency_code", currencyCode, "form", true, false, null),
+                new QueryParameterSpec("page", page, "form", true, false, null),
                 new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
             });
-            return await _client.GetAsync<Sdkwork.CloudRouter.App.Models.ModelRankingsListResult>(ApiPaths.AppendQueryString(ApiPaths.AppPath("/ai/model_rankings"), queryString));
+            return await _client.GetAsync<Sdkwork.CloudRouter.App.Models.PricingRatesListResult>(ApiPaths.AppendQueryString(ApiPaths.AppPath("/ai/pricing/rates"), queryString));
         }
 
         /// <summary>
-        /// List
+        /// List routing account groups
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.App.Models.ModelVendorsListResult?> ModelVendorsListAsync()
-        {
-            return await _client.GetAsync<Sdkwork.CloudRouter.App.Models.ModelVendorsListResult>(ApiPaths.AppPath("/ai/model_vendors"));
-        }
-
-        /// <summary>
-        /// List
-        /// </summary>
-        public async Task<Sdkwork.CloudRouter.App.Models.ModelsListResult?> ModelsListAsync(int? page = null, int? pageSize = null, string? q = null, string? billingMeter = null, List<string>? vendorCodes = null, List<string>? modalities = null, List<string>? capabilities = null, List<string>? categories = null, List<string>? groups = null)
+        public async Task<Sdkwork.CloudRouter.App.Models.RoutingAccountGroupsListResult?> RoutingAccountGroupsListAsync(int? page = null, int? pageSize = null, string? q = null)
         {
             var queryString = BuildQueryString(new[]
             {
                 new QueryParameterSpec("page", page, "form", true, false, null),
                 new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
                 new QueryParameterSpec("q", q, "form", true, false, null),
-                new QueryParameterSpec("billing_meter", billingMeter, "form", true, false, null),
-                new QueryParameterSpec("vendor_codes", vendorCodes, "form", false, false, null),
-                new QueryParameterSpec("modalities", modalities, "form", false, false, null),
-                new QueryParameterSpec("capabilities", capabilities, "form", false, false, null),
-                new QueryParameterSpec("categories", categories, "form", false, false, null),
-                new QueryParameterSpec("groups", groups, "form", false, false, null),
             });
-            return await _client.GetAsync<Sdkwork.CloudRouter.App.Models.ModelsListResult>(ApiPaths.AppendQueryString(ApiPaths.AppPath("/ai/models"), queryString));
+            return await _client.GetAsync<Sdkwork.CloudRouter.App.Models.RoutingAccountGroupsListResult>(ApiPaths.AppendQueryString(ApiPaths.AppPath("/ai/routing/account_groups"), queryString));
         }
 
         /// <summary>
-        /// List
+        /// List routing API keys
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.App.Models.RoutingApiKeysListResult?> RoutingApiKeysListAsync()
+        public async Task<Sdkwork.CloudRouter.App.Models.RoutingApiKeysListResult?> RoutingApiKeysListAsync(int? page = null, int? pageSize = null, string? q = null)
         {
-            return await _client.GetAsync<Sdkwork.CloudRouter.App.Models.RoutingApiKeysListResult>(ApiPaths.AppPath("/ai/routing/api_keys"));
+            var queryString = BuildQueryString(new[]
+            {
+                new QueryParameterSpec("page", page, "form", true, false, null),
+                new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
+                new QueryParameterSpec("q", q, "form", true, false, null),
+            });
+            return await _client.GetAsync<Sdkwork.CloudRouter.App.Models.RoutingApiKeysListResult>(ApiPaths.AppendQueryString(ApiPaths.AppPath("/ai/routing/api_keys"), queryString));
         }
 
         /// <summary>
-        /// List
+        /// List model group catalog
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.App.Models.RoutingChannelsListResult?> RoutingChannelsListAsync()
+        public async Task<Sdkwork.CloudRouter.App.Models.RoutingModelGroupCatalogRetrieveResult?> RoutingModelGroupCatalogRetrieveAsync(string? modality = null, string? vendorCode = null)
         {
-            return await _client.GetAsync<Sdkwork.CloudRouter.App.Models.RoutingChannelsListResult>(ApiPaths.AppPath("/ai/routing/channels"));
+            var queryString = BuildQueryString(new[]
+            {
+                new QueryParameterSpec("modality", modality, "form", true, false, null),
+                new QueryParameterSpec("vendor_code", vendorCode, "form", true, false, null),
+            });
+            return await _client.GetAsync<Sdkwork.CloudRouter.App.Models.RoutingModelGroupCatalogRetrieveResult>(ApiPaths.AppendQueryString(ApiPaths.AppPath("/ai/routing/model_group_catalog"), queryString));
         }
 
         /// <summary>
-        /// List
+        /// List model group defaults
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.App.Models.RoutingRequestTracesListResult?> RoutingRequestTracesListAsync()
+        public async Task<Sdkwork.CloudRouter.App.Models.RoutingModelGroupDefaultsRetrieveResult?> RoutingModelGroupDefaultsRetrieveAsync()
         {
-            return await _client.GetAsync<Sdkwork.CloudRouter.App.Models.RoutingRequestTracesListResult>(ApiPaths.AppPath("/ai/routing/request_traces"));
+            return await _client.GetAsync<Sdkwork.CloudRouter.App.Models.RoutingModelGroupDefaultsRetrieveResult>(ApiPaths.AppPath("/ai/routing/model_group_defaults"));
         }
 
         /// <summary>
-        /// List
+        /// Set model group default
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.App.Models.RoutingUsageListResult?> RoutingUsageListAsync()
+        public async Task<Sdkwork.CloudRouter.App.Models.RoutingModelGroupDefaultsUpdateResult?> RoutingModelGroupDefaultsUpdateAsync(Sdkwork.CloudRouter.App.Models.AppRoutingModelGroupDefaultRequest body)
         {
-            return await _client.GetAsync<Sdkwork.CloudRouter.App.Models.RoutingUsageListResult>(ApiPaths.AppPath("/ai/routing/usage"));
+            return await _client.PutAsync<Sdkwork.CloudRouter.App.Models.RoutingModelGroupDefaultsUpdateResult>(ApiPaths.AppPath("/ai/routing/model_group_defaults"), body, null, null, "application/json");
         }
 
         /// <summary>
-        /// List
+        /// List model groups
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.App.Models.UsageLogsListResult?> UsageLogsListAsync()
+        public async Task<Sdkwork.CloudRouter.App.Models.RoutingModelGroupsRetrieveResult?> RoutingModelGroupsRetrieveAsync(string model)
         {
-            return await _client.GetAsync<Sdkwork.CloudRouter.App.Models.UsageLogsListResult>(ApiPaths.AppPath("/ai/usage/logs"));
+            var queryString = BuildQueryString(new[]
+            {
+                new QueryParameterSpec("model", model, "form", true, false, null),
+            });
+            return await _client.GetAsync<Sdkwork.CloudRouter.App.Models.RoutingModelGroupsRetrieveResult>(ApiPaths.AppendQueryString(ApiPaths.AppPath("/ai/routing/model_groups"), queryString));
+        }
+
+        /// <summary>
+        /// List routing request traces
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.App.Models.RoutingRequestTracesListResult?> RoutingRequestTracesListAsync(string? cursor = null, int? pageSize = null, string? q = null)
+        {
+            var queryString = BuildQueryString(new[]
+            {
+                new QueryParameterSpec("cursor", cursor, "form", true, false, null),
+                new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
+                new QueryParameterSpec("q", q, "form", true, false, null),
+            });
+            return await _client.GetAsync<Sdkwork.CloudRouter.App.Models.RoutingRequestTracesListResult>(ApiPaths.AppendQueryString(ApiPaths.AppPath("/ai/routing/request_traces"), queryString));
+        }
+
+        /// <summary>
+        /// List routing usage
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.App.Models.RoutingUsageRetrieveResult?> RoutingUsageRetrieveAsync()
+        {
+            return await _client.GetAsync<Sdkwork.CloudRouter.App.Models.RoutingUsageRetrieveResult>(ApiPaths.AppPath("/ai/routing/usage"));
+        }
+
+        /// <summary>
+        /// List settlements dashboard
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.App.Models.SettlementsDashboardRetrieveResult?> SettlementsDashboardRetrieveAsync(string? year = null)
+        {
+            var queryString = BuildQueryString(new[]
+            {
+                new QueryParameterSpec("year", year, "form", true, false, null),
+            });
+            return await _client.GetAsync<Sdkwork.CloudRouter.App.Models.SettlementsDashboardRetrieveResult>(ApiPaths.AppendQueryString(ApiPaths.AppPath("/ai/settlements/dashboard"), queryString));
+        }
+
+        /// <summary>
+        /// List logs
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.App.Models.UsageLogsListResult?> UsageLogsListAsync(string? cursor = null, int? pageSize = null, string? q = null, string? status = null, string? startTime = null, string? endTime = null)
+        {
+            var queryString = BuildQueryString(new[]
+            {
+                new QueryParameterSpec("cursor", cursor, "form", true, false, null),
+                new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
+                new QueryParameterSpec("q", q, "form", true, false, null),
+                new QueryParameterSpec("status", status, "form", true, false, null),
+                new QueryParameterSpec("start_time", startTime, "form", true, false, null),
+                new QueryParameterSpec("end_time", endTime, "form", true, false, null),
+            });
+            return await _client.GetAsync<Sdkwork.CloudRouter.App.Models.UsageLogsListResult>(ApiPaths.AppendQueryString(ApiPaths.AppPath("/ai/usage/logs"), queryString));
         }
 
 

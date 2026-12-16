@@ -137,6 +137,13 @@ function useSkillFeaturedShelfPort(): FeaturedShelfPort {
  * presentation, no Skills business rules, and no generated-SDK import of its
  * own — the package CRUD surface, category binding and their styles all come
  * from `@sdkwork/skills-pc-admin`.
+ *
+ * The create-skill flow owned by that shared page supports the three artifact
+ * sources at once (ZIP archive through sdkwork-drive, a Git repository path,
+ * and an existing sdkwork-drive directory) behind tabs. The source
+ * `SkillsClientsProvider` below supplies both the Skills backend client and the
+ * Drive client those tabs need, so the Cloud Router console inherits the
+ * multi-source create flow without a second implementation.
  */
 export function SkillsAdminPage({
   grantedPermissions,

@@ -105,7 +105,7 @@ export function ConsoleRuntimeProvider({ configuration: runtimeConfiguration, ch
   );
   // One shared branding read feeds the navbar, home, sign-in page, and document
   // title. Operators configure the name/logo in `/admin/site`, the same
-  // `system.site.runtime` authority the PC portal uses.
+  // `system.app.runtime` authority the PC portal uses.
   const branding = useH5SiteBranding();
   // The IAM H5 auth screens own the credential UI and the session commit. The
   // host only mirrors a committed session into the CloudRouter stores/TokenManager.

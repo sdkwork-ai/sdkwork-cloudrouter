@@ -27,6 +27,7 @@ import {
 } from './MembershipFormControls';
 
 interface GrantTeamSubscriptionDialogProps {
+  dialogId?: string;
   organizationId: string;
   organizationName: string;
   onClose: () => void;
@@ -66,6 +67,7 @@ function subscriptionIsRunning(
  * fulfillment pipeline.
  */
 export function GrantTeamSubscriptionDialog({
+  dialogId,
   organizationId,
   organizationName,
   onClose,
@@ -383,6 +385,7 @@ export function GrantTeamSubscriptionDialog({
 
   return (
     <MembershipDialog
+      dialogId={dialogId}
       isOpen
       onClose={onClose}
       title={isExtending

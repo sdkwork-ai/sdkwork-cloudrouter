@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 interface MembershipDialogProps {
+  dialogId?: string;
   title: string;
   description?: string;
   isOpen: boolean;
@@ -17,6 +18,7 @@ interface MembershipDialogProps {
 }
 
 export function MembershipDialog({
+  dialogId,
   title,
   description,
   isOpen,
@@ -42,17 +44,20 @@ export function MembershipDialog({
       }}
     >
       <section
+        id={dialogId}
         role="dialog"
         aria-modal="true"
         aria-labelledby="membership-dialog-title"
         className={`flex max-h-full w-full ${widthClassName} flex-col overflow-hidden rounded-xl bg-white shadow-2xl dark:bg-slate-950`}
         onClick={(event) => event.stopPropagation()}
+        aria-describedby={description ? 'membership-dialog-description' : undefined}
+        tabIndex={-1}
       >
         <div className="flex items-start justify-between border-b border-slate-200 px-6 py-5 dark:border-white/10">
           <div>
             <h3 id="membership-dialog-title" className="text-base font-semibold text-slate-900 dark:text-white">{title}</h3>
             {description ? (
-              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{description}</p>
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400" id="membership-dialog-description">{description}</p>
             ) : null}
           </div>
           <button

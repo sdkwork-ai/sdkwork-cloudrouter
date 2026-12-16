@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 
-import type { SiteRuntimeSettingsResponse } from '@sdkwork/cloudrouter-app-sdk';
+import type { AppRuntimeSettingsResponse } from '@sdkwork/cloudrouter-app-sdk';
 
 import { getCloudRouterH5AppSdkClient } from '../sdk/sdkClients.js';
 
 /**
  * The brand identity the H5 renderer paints in its navbar and home.
  *
- * Values come from the same `system.site.runtime` document the PC portal reads
+ * Values come from the same `system.app.runtime` document the PC portal reads
  * (`/admin/site` is the operator authority), so one published site name/logo
  * applies to every CloudRouter surface. The shipped defaults keep the app
  * branded before the first read lands (and when the read is unavailable, e.g.
@@ -57,7 +57,7 @@ function readMediaUrl(media: { url?: string; publicUrl?: string } | null | undef
   return typeof url === 'string' && url.trim().length > 0 ? url.trim() : undefined;
 }
 
-function normalizeBranding(settings: SiteRuntimeSettingsResponse | null | undefined): H5SiteBranding {
+function normalizeBranding(settings: AppRuntimeSettingsResponse | null | undefined): H5SiteBranding {
   const siteName = readConfigured(settings?.siteName, DEFAULT_H5_SITE_BRANDING.siteName);
   const shortName = readConfigured(settings?.shortName, siteName);
   const description = readConfigured(settings?.description, DEFAULT_H5_SITE_BRANDING.description);
@@ -98,8 +98,8 @@ export function fetchH5SiteBranding(): Promise<H5SiteBranding> {
     return pendingBranding;
   }
   pendingBranding = Promise.resolve()
-    .then(() => getCloudRouterH5AppSdkClient().system.site.runtime.retrieve(
-      undefined,
+    .then(() => getCloudRouterH5AppSdkClient().system.app.runtime.retrieve(
+      { appId: "sdkwork-cloudrouter" },
       { timeout: BRANDING_TIMEOUT_MILLIS },
     ))
     .then((settings) => {

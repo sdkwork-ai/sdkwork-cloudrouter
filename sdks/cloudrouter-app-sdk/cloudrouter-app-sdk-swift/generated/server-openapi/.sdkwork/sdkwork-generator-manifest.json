@@ -12,7 +12,7 @@
   "generatedFiles": [
     {
       "path": "bin/publish-core.mjs",
-      "sha256": "98ad0918a78bfbe22bf8f12fec709b0bed545b9e01edd40f5e4abf31a23378a5"
+      "sha256": "6c2553df857f332f1a19e552f24b3320632d898eea5bd7a75fa5dc13a84b141b"
     },
     {
       "path": "bin/publish.ps1",
@@ -36,55 +36,51 @@
     },
     {
       "path": "README.md",
-      "sha256": "9d2b4ce10a79d6585a7edde295005f9e398c4e57dc531d7472863f94a5d3100d"
+      "sha256": "fd76a288f5bc45c2da354386c15c114b060301afa5837a13c77a643281c6405a"
     },
     {
       "path": "sdkwork-sdk.json",
-      "sha256": "4e33408e8ab3daa24c49bd20f311eb0f2cef5ee7e941c750a970b45375bc7e12"
+      "sha256": "bb98f3d243dbe6924f085596fc14c2f80e6a2b74f20718ca444814bbb9c642f5"
     },
     {
       "path": "Sources/API/AiApi.swift",
-      "sha256": "af75778591fac7abfe96145205b9ef1e461c1d4d6ca475cf98ebe9f15fa09cb6"
+      "sha256": "492bd99e9ba98529b72de1bc9348718c0c8a8dc149a364c9daa42a7df63a404a"
     },
     {
       "path": "Sources/API/API.swift",
-      "sha256": "e235fd1e6c5cbcc97b74f33504123177449a09fa52a444053ea401e64b519324"
+      "sha256": "31515e00236e923fa1fa01ed243d8dc804734e0413f360f0b3235b6b4d304811"
     },
     {
       "path": "Sources/API/ApiPaths.swift",
       "sha256": "f978f942e51e38e4d2f20612672d0139ffb021ce9cba32b52a75c4c7b7b1b277"
     },
     {
-      "path": "Sources/API/ChatApi.swift",
-      "sha256": "1f89b65e462ab3a45228c2a32c9b3cea3c0f14daec67af707cfb7ed2517e6cc3"
-    },
-    {
       "path": "Sources/API/IamApi.swift",
-      "sha256": "46b0a40d6e8f4d1fb89567fbedfbf807a79cde0235ab93a8a8f4fc071a8bcd64"
+      "sha256": "277e7b1cfbac768982cc26c10cbcd308e012ec8a7f5a08f528c2a65f764d6438"
     },
     {
       "path": "Sources/API/NotificationApi.swift",
-      "sha256": "5f448d4affc3032a766b1a69192f313a51e5ebaa4af14f132be5120c151dd33d"
+      "sha256": "70cc9c53002aa34685534a9f1e72baa252621db24cc9ad8e7178d72be77afa9b"
     },
     {
       "path": "Sources/API/RuntimeApi.swift",
-      "sha256": "f6dd3e0a8b6da73ef132ef7bf4352b24700250077671f159f7615ec2415039a3"
+      "sha256": "9a50734f9acbc055caa43c92deb8bb07db3edb61572a50c61c1c95b917f68fd8"
     },
     {
       "path": "Sources/API/SystemApi.swift",
-      "sha256": "6158795384cba68289395355ed941c1cfef9154dc9f3de3fe0c79a107f42c977"
+      "sha256": "f43bdcfe2dddee94b225dff04fa1ac7b0566d360e76608abb29d6243edb9d6d4"
     },
     {
       "path": "Sources/HTTP/HttpClient.swift",
-      "sha256": "1bf6cd5c7aa0964a38c0e701185540a129e8653987a6f11521055c9beb1d7b9a"
+      "sha256": "2b9bed2b9bf16c7f305e6b8c8d5463832ad28cb6788007f52e3147f488ef7f50"
     },
     {
       "path": "Sources/Models.swift",
-      "sha256": "7705d50b372f40fe0c74b7c7863601974e34561e551277e09792e9f69cdb1fa8"
+      "sha256": "050197d781aa2d8283887b3772d71782e6a4b7eeca5748de85588fbf4e4a3e4f"
     },
     {
       "path": "Sources/SdkworkAppClient.swift",
-      "sha256": "b2ae363c66ffc6a9021744d056b241027d7c1b35c9318aeaa48ce79bc7c6cffd"
+      "sha256": "f8ede7fbb5df2d1a979fa586a8dd7f02a3d1940768eb92772459be5633288113"
     }
   ],
   "scaffoldFiles": [

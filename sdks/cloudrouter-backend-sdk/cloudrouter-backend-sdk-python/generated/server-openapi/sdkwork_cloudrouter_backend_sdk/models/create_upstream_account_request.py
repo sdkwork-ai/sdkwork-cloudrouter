@@ -19,6 +19,7 @@ class CreateUpstreamAccountRequest:
     default_base_url: Optional[str] = None
     environment: Optional[int] = None
     external_account_id: Optional[str] = None
+    mock_enabled: Optional[bool] = None
     preferred_endpoint_id: Optional[str] = None
     protocols: Optional[List[LlmProtocolConfig]] = None
     quota_limit: Optional[str] = None

@@ -27,7 +27,7 @@ func main() {
 client.SetAccessToken("your-access-token")
 
     // Use the SDK
-    result, err := client.Ai.ChannelGroupsList()
+    result, err := client.Ai.RoutingModelGroupDefaultsRetrieve()
     if err != nil {
         panic(err)
     }
@@ -55,42 +55,19 @@ client.SetHeader("X-Custom-Header", "value")
 
 ## API Modules
 
-- `client.System` - system API
 - `client.Ai` - ai API
-- `client.Chat` - chat API
 - `client.Iam` - iam API
 - `client.Notification` - notification API
 - `client.Runtime` - runtime API
+- `client.System` - system API
 
 ## Usage Examples
-
-### system
-
-```go
-// List
-result, err := client.System.AfterSalesRequestsList()
-if err != nil {
-    panic(err)
-}
-fmt.Println(result)
-```
 
 ### ai
 
 ```go
-// List
-result, err := client.Ai.ChannelGroupsList()
-if err != nil {
-    panic(err)
-}
-fmt.Println(result)
-```
-
-### chat
-
-```go
-// List
-result, err := client.Chat.ConversationsList()
+// List model group defaults
+result, err := client.Ai.RoutingModelGroupDefaultsRetrieve()
 if err != nil {
     panic(err)
 }
@@ -100,8 +77,8 @@ fmt.Println(result)
 ### iam
 
 ```go
-// List
-result, err := client.Iam.ApiKeysList()
+// List settings
+result, err := client.Iam.UsersSettingsRetrieve()
 if err != nil {
     panic(err)
 }
@@ -111,8 +88,14 @@ fmt.Println(result)
 ### notification
 
 ```go
-// List
-result, err := client.Notification.NotificationsList()
+// List notifications
+params := map[string]interface{}{
+    "app_id": "app_id",
+    "include_archived": false,
+    "cursor": "cursor",
+    "page_size": 4,
+}
+result, err := client.Notification.NotificationsList(params)
 if err != nil {
     panic(err)
 }
@@ -122,8 +105,33 @@ fmt.Println(result)
 ### runtime
 
 ```go
-// List
-result, err := client.Runtime.InvocationsList()
+// List runtime invocations
+params := map[string]interface{}{
+    "cursor": "cursor",
+    "page_size": 2,
+    "conversation_id": "conversation_id",
+    "chat_turn_id": "chat_turn_id",
+    "agent_session_id": "agent_session_id",
+    "runtime": "runtime",
+    "status": "pending",
+}
+result, err := client.Runtime.InvocationsList(params)
+if err != nil {
+    panic(err)
+}
+fmt.Println(result)
+```
+
+### system
+
+```go
+// List site branding
+params := map[string]interface{}{
+    "tenant_code": "tenant_code",
+    "organization_code": "organization_code",
+    "app_id": "app_id",
+}
+result, err := client.System.AppRuntimeRetrieve(params)
 if err != nil {
     panic(err)
 }
@@ -133,7 +141,7 @@ fmt.Println(result)
 ## Error Handling
 
 ```go
-_, err := client.Ai.ChannelGroupsList()
+_, err := client.Ai.RoutingModelGroupDefaultsRetrieve()
 if err != nil {
     // Handle error
     fmt.Println("Error:", err)

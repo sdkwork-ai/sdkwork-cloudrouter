@@ -18,6 +18,22 @@ public class SystemApi {
         return try await client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/analytics/admin/overview"), query), responseType: AnalyticsAdminOverviewRetrieveResult.self)
     }
 
+    /// Retrieve app settings
+    public func appSettingsRetrieve(appId: String) async throws -> AppSettingsRetrieveResult? {
+        let query = buildQueryString([
+            QueryParameterSpec(name: "app_id", value: appId, style: "form", explode: true, allowReserved: false, contentType: nil)
+        ])
+        return try await client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/app/settings"), query), responseType: AppSettingsRetrieveResult.self)
+    }
+
+    /// Update app settings
+    public func appSettingsUpdate(body: AdminAppSettingsUpdateRequest, appId: String) async throws -> AppSettingsUpdateResult? {
+        let query = buildQueryString([
+            QueryParameterSpec(name: "app_id", value: appId, style: "form", explode: true, allowReserved: false, contentType: nil)
+        ])
+        return try await client.patch(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/app/settings"), query), body: body, params: nil, headers: nil, contentType: "application/json", responseType: AppSettingsUpdateResult.self)
+    }
+
     /// List cloud router auth settings
     public func authSettingsRetrieve() async throws -> AuthSettingsRetrieveResult? {
         return try await client.get(ApiPaths.backendPath("/system/auth/settings"), responseType: AuthSettingsRetrieveResult.self)
@@ -85,19 +101,6 @@ public class SystemApi {
     /// List API key chain policy
     public func chainsPolicyApiKeyRetrieve(apiKeyId: String) async throws -> ChainsPolicyApiKeyRetrieveResult? {
         return try await client.get(ApiPaths.backendPath("/system/chains/policy/keys/\(serializePathParameter(apiKeyId, PathParameterSpec(name: "apiKeyId", style: "simple", explode: false)))"), responseType: ChainsPolicyApiKeyRetrieveResult.self)
-    }
-
-    /// List cors settings
-    public func corsSettingsRetrieve(environment: String? = nil) async throws -> CorsSettingsRetrieveResult? {
-        let query = buildQueryString([
-            QueryParameterSpec(name: "environment", value: environment, style: "form", explode: true, allowReserved: false, contentType: nil)
-        ])
-        return try await client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/cors/settings"), query), responseType: CorsSettingsRetrieveResult.self)
-    }
-
-    /// Update cors settings
-    public func corsSettingsUpdate(body: AdminCorsSettingsUpdateRequest) async throws -> CorsSettingsUpdateResult? {
-        return try await client.patch(ApiPaths.backendPath("/system/cors/settings"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: CorsSettingsUpdateResult.self)
     }
 
     /// List dashboard data

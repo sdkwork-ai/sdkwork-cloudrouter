@@ -31,7 +31,7 @@ fun main() = runBlocking {
 client.setAccessToken("your-access-token")
 
     // Use the SDK
-    val result = client.ai.channelGroupsList()
+    val result = client.ai.routingModelGroupDefaultsRetrieve()
     println(result)
 }
 ```
@@ -53,60 +53,71 @@ val client = SdkworkAppClient(config)
 
 ## API Modules
 
-- `client.system` - system API
 - `client.ai` - ai API
-- `client.chat` - chat API
 - `client.iam` - iam API
 - `client.notification` - notification API
 - `client.runtime` - runtime API
+- `client.system` - system API
 
 ## Usage Examples
-
-### system
-
-```kotlin
-// List
-val result = client.system.afterSalesRequestsList()
-println(result)
-```
 
 ### ai
 
 ```kotlin
-// List
-val result = client.ai.channelGroupsList()
-println(result)
-```
-
-### chat
-
-```kotlin
-// List
-val result = client.chat.conversationsList()
+// List model group defaults
+val result = client.ai.routingModelGroupDefaultsRetrieve()
 println(result)
 ```
 
 ### iam
 
 ```kotlin
-// List
-val result = client.iam.apiKeysList()
+// List settings
+val result = client.iam.usersSettingsRetrieve()
 println(result)
 ```
 
 ### notification
 
 ```kotlin
-// List
-val result = client.notification.notificationsList()
+// List notifications
+val params = linkedMapOf<String, Any>(
+    "app_id" to "1",
+    "include_archived" to false,
+    "cursor" to "cursor",
+    "page_size" to 4
+)
+val result = client.notification.notificationsList(params)
 println(result)
 ```
 
 ### runtime
 
 ```kotlin
-// List
-val result = client.runtime.invocationsList()
+// List runtime invocations
+val params = linkedMapOf<String, Any>(
+    "cursor" to "cursor",
+    "page_size" to 2,
+    "conversation_id" to "1",
+    "chat_turn_id" to "1",
+    "agent_session_id" to "1",
+    "runtime" to "runtime",
+    "status" to "pending"
+)
+val result = client.runtime.invocationsList(params)
+println(result)
+```
+
+### system
+
+```kotlin
+// List site branding
+val params = linkedMapOf<String, Any>(
+    "tenant_code" to "ok",
+    "organization_code" to "ok",
+    "app_id" to "1"
+)
+val result = client.system.appRuntimeRetrieve(params)
 println(result)
 ```
 
@@ -117,7 +128,7 @@ import kotlinx.coroutines.runBlocking
 
 fun main() = runBlocking {
     try {
-        val result = client.ai.channelGroupsList()
+        val result = client.ai.routingModelGroupDefaultsRetrieve()
         println(result)
     } catch (e: Exception) {
         println("Error: ${e.message}")

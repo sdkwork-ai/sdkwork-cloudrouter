@@ -1,8 +1,15 @@
 use serde::{Deserialize, Serialize};
 
+use crate::models::{UpstreamAccountGroupBillingSchedule};
+
 /// Update upstream account group request schema exposed by Cloud Router.
 #[derive(Serialize, Deserialize, Debug, Clone, Default)]
 pub struct UpdateUpstreamAccountGroupRequest {
+    /// Peak/off-peak schedule of the group. Omit to keep the stored schedule; send null to clear it.
+    #[serde(rename = "billingSchedule")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub billing_schedule: Option<UpstreamAccountGroupBillingSchedule>,
+
     /// Description field on update upstream account group request.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,

@@ -6,7 +6,9 @@ public class ProblemDetail {
     private Integer code;
     private String detail;
     private List<FieldError> errors;
+    private String i18nKey;
     private String instance;
+    private String locale;
     private Integer status;
     private String title;
     private String traceId;
@@ -36,12 +38,28 @@ public class ProblemDetail {
         this.errors = errors;
     }
 
+    public String getI18nKey() {
+        return this.i18nKey;
+    }
+
+    public void setI18nKey(String i18nKey) {
+        this.i18nKey = i18nKey;
+    }
+
     public String getInstance() {
         return this.instance;
     }
 
     public void setInstance(String instance) {
         this.instance = instance;
+    }
+
+    public String getLocale() {
+        return this.locale;
+    }
+
+    public void setLocale(String locale) {
+        this.locale = locale;
     }
 
     public Integer getStatus() {

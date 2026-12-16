@@ -253,15 +253,14 @@ function inferApiSurfaceLabel(routePath) {
 }
 
 function inferSdkworkPermission(operation, routePath) {
-  if (operation['x-sdkwork-permission']) {
-    return undefined;
-  }
   const operationId = String(operation.operationId ?? '').trim();
   if (!operationId) {
     return undefined;
   }
 
   const explicitPermissions = {
+    'app.settings.retrieve': 'cloudrouter.site_settings.read',
+    'app.settings.update': 'cloudrouter.site_settings.manage',
     'installation.status.retrieve': 'cloudrouter.system.read',
     'monitor.alerts.list': 'cloudrouter.system.read',
     'monitor.nodes.list': 'cloudrouter.system.read',
@@ -275,6 +274,9 @@ function inferSdkworkPermission(operation, routePath) {
   };
   if (explicitPermissions[operationId]) {
     return explicitPermissions[operationId];
+  }
+  if (operation['x-sdkwork-permission']) {
+    return undefined;
   }
 
   const parts = operationId.split('.');

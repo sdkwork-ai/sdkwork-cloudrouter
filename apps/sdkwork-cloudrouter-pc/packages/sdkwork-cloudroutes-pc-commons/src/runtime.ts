@@ -43,6 +43,7 @@ export * from './sdk-locale.ts';
 export * from './media-resource.ts';
 export * from './drive-media.ts';
 export * from './file-upload/index.ts';
+export { createDriveMediaRuntimePort } from './drive-media-runtime-port.ts';
 export * from './messaging-verification-service.ts';
 export * from './notificationService.ts';
 export * from './portal-auth.ts';

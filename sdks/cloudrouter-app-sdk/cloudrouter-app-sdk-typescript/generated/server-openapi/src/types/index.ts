@@ -30,6 +30,8 @@ export type { AppRoutingSupportedModelEntry } from './app-routing-supported-mode
 export type { AppRoutingUsageData } from './app-routing-usage-data';
 export type { AppRoutingUsageSnapshot } from './app-routing-usage-snapshot';
 
+export type { AppRuntimeSettingsResponse } from './app-runtime-settings-response';
+
 export type { CompleteRuntimeInvocationRequest } from './complete-runtime-invocation-request';
 export type { CreateApiKeyRequest } from './create-api-key-request';
 export type { CreateApiKeyResponse } from './create-api-key-response';
@@ -100,8 +102,6 @@ export type { SettlementBill } from './settlement-bill';
 export type { SettlementChartPoint } from './settlement-chart-point';
 
 export type { SettlementsDashboardSnapshot } from './settlements-dashboard-snapshot';
-
-export type { SiteRuntimeSettingsResponse } from './site-runtime-settings-response';
 export type { UpdateApiKeyRequest } from './update-api-key-request';
 export type { UpdateApiKeyResponse } from './update-api-key-response';
 export type { UpdateSettingsNotificationsRequest } from './update-settings-notifications-request';

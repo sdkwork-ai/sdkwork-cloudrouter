@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Optional, List, Dict, Any
 
 if TYPE_CHECKING:
-    from .no_data import NoData
+    from .app_routing_api_key_list_response import AppRoutingApiKeyListResponse
 
 
 @dataclass

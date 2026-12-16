@@ -7,77 +7,122 @@ public class AiApi {
         self.client = client
     }
 
-    /// List
-    public func channelGroupsList() async throws -> ChannelGroupsListResult? {
-        return try await client.get(ApiPaths.appPath("/ai/channel_groups"), responseType: ChannelGroupsListResult.self)
-    }
-
-    /// Retrieve
-    public func dashboardOverviewRetrieve() async throws -> DashboardOverviewRetrieveResult? {
-        return try await client.get(ApiPaths.appPath("/ai/dashboard/overview"), responseType: DashboardOverviewRetrieveResult.self)
-    }
-
-    /// List
-    public func gatewayTracesList() async throws -> GatewayTracesListResult? {
-        return try await client.get(ApiPaths.appPath("/ai/gateway/traces"), responseType: GatewayTracesListResult.self)
-    }
-
-    /// List
-    public func modelRankingsList(rankScope: String? = nil, vendorCode: String? = nil, modality: String? = nil, q: String? = nil, pageSize: Int? = nil) async throws -> ModelRankingsListResult? {
+    /// List dashboard overview
+    public func dashboardOverviewRetrieve(timeRange: String? = nil, startTime: String? = nil, endTime: String? = nil) async throws -> DashboardOverviewRetrieveResult? {
         let query = buildQueryString([
-            QueryParameterSpec(name: "rank_scope", value: rankScope, style: "form", explode: true, allowReserved: false, contentType: nil),
-            QueryParameterSpec(name: "vendor_code", value: vendorCode, style: "form", explode: true, allowReserved: false, contentType: nil),
-            QueryParameterSpec(name: "modality", value: modality, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "time_range", value: timeRange, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "start_time", value: startTime, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "end_time", value: endTime, style: "form", explode: true, allowReserved: false, contentType: nil)
+        ])
+        return try await client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/dashboard/overview"), query), responseType: DashboardOverviewRetrieveResult.self)
+    }
+
+    /// List traces
+    public func gatewayTracesList(cursor: String? = nil, pageSize: Int? = nil, q: String? = nil) async throws -> GatewayTracesListResult? {
+        let query = buildQueryString([
+            QueryParameterSpec(name: "cursor", value: cursor, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "page_size", value: pageSize, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "q", value: q, style: "form", explode: true, allowReserved: false, contentType: nil)
+        ])
+        return try await client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/gateway/traces"), query), responseType: GatewayTracesListResult.self)
+    }
+
+    /// List official pricing rates
+    public func pricingRatesList(category: String? = nil, q: String? = nil, vendorCode: String? = nil, regionCode: String? = nil, meterCode: String? = nil, currencyCode: String? = nil, page: Int? = nil, pageSize: Int? = nil) async throws -> PricingRatesListResult? {
+        let query = buildQueryString([
+            QueryParameterSpec(name: "category", value: category, style: "form", explode: true, allowReserved: false, contentType: nil),
             QueryParameterSpec(name: "q", value: q, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "vendor_code", value: vendorCode, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "region_code", value: regionCode, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "meter_code", value: meterCode, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "currency_code", value: currencyCode, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "page", value: page, style: "form", explode: true, allowReserved: false, contentType: nil),
             QueryParameterSpec(name: "page_size", value: pageSize, style: "form", explode: true, allowReserved: false, contentType: nil)
         ])
-        return try await client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/model_rankings"), query), responseType: ModelRankingsListResult.self)
+        return try await client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/pricing/rates"), query), responseType: PricingRatesListResult.self)
     }
 
-    /// List
-    public func modelVendorsList() async throws -> ModelVendorsListResult? {
-        return try await client.get(ApiPaths.appPath("/ai/model_vendors"), responseType: ModelVendorsListResult.self)
-    }
-
-    /// List
-    public func modelsList(page: Int? = nil, pageSize: Int? = nil, q: String? = nil, billingMeter: String? = nil, vendorCodes: [String]? = nil, modalities: [String]? = nil, capabilities: [String]? = nil, categories: [String]? = nil, groups: [String]? = nil) async throws -> ModelsListResult? {
+    /// List routing account groups
+    public func routingAccountGroupsList(page: Int? = nil, pageSize: Int? = nil, q: String? = nil) async throws -> RoutingAccountGroupsListResult? {
         let query = buildQueryString([
             QueryParameterSpec(name: "page", value: page, style: "form", explode: true, allowReserved: false, contentType: nil),
             QueryParameterSpec(name: "page_size", value: pageSize, style: "form", explode: true, allowReserved: false, contentType: nil),
-            QueryParameterSpec(name: "q", value: q, style: "form", explode: true, allowReserved: false, contentType: nil),
-            QueryParameterSpec(name: "billing_meter", value: billingMeter, style: "form", explode: true, allowReserved: false, contentType: nil),
-            QueryParameterSpec(name: "vendor_codes", value: vendorCodes, style: "form", explode: false, allowReserved: false, contentType: nil),
-            QueryParameterSpec(name: "modalities", value: modalities, style: "form", explode: false, allowReserved: false, contentType: nil),
-            QueryParameterSpec(name: "capabilities", value: capabilities, style: "form", explode: false, allowReserved: false, contentType: nil),
-            QueryParameterSpec(name: "categories", value: categories, style: "form", explode: false, allowReserved: false, contentType: nil),
-            QueryParameterSpec(name: "groups", value: groups, style: "form", explode: false, allowReserved: false, contentType: nil)
+            QueryParameterSpec(name: "q", value: q, style: "form", explode: true, allowReserved: false, contentType: nil)
         ])
-        return try await client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/models"), query), responseType: ModelsListResult.self)
+        return try await client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/routing/account_groups"), query), responseType: RoutingAccountGroupsListResult.self)
     }
 
-    /// List
-    public func routingApiKeysList() async throws -> RoutingApiKeysListResult? {
-        return try await client.get(ApiPaths.appPath("/ai/routing/api_keys"), responseType: RoutingApiKeysListResult.self)
+    /// List routing API keys
+    public func routingApiKeysList(page: Int? = nil, pageSize: Int? = nil, q: String? = nil) async throws -> RoutingApiKeysListResult? {
+        let query = buildQueryString([
+            QueryParameterSpec(name: "page", value: page, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "page_size", value: pageSize, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "q", value: q, style: "form", explode: true, allowReserved: false, contentType: nil)
+        ])
+        return try await client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/routing/api_keys"), query), responseType: RoutingApiKeysListResult.self)
     }
 
-    /// List
-    public func routingChannelsList() async throws -> RoutingChannelsListResult? {
-        return try await client.get(ApiPaths.appPath("/ai/routing/channels"), responseType: RoutingChannelsListResult.self)
+    /// List model group catalog
+    public func routingModelGroupCatalogRetrieve(modality: String? = nil, vendorCode: String? = nil) async throws -> RoutingModelGroupCatalogRetrieveResult? {
+        let query = buildQueryString([
+            QueryParameterSpec(name: "modality", value: modality, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "vendor_code", value: vendorCode, style: "form", explode: true, allowReserved: false, contentType: nil)
+        ])
+        return try await client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/routing/model_group_catalog"), query), responseType: RoutingModelGroupCatalogRetrieveResult.self)
     }
 
-    /// List
-    public func routingRequestTracesList() async throws -> RoutingRequestTracesListResult? {
-        return try await client.get(ApiPaths.appPath("/ai/routing/request_traces"), responseType: RoutingRequestTracesListResult.self)
+    /// List model group defaults
+    public func routingModelGroupDefaultsRetrieve() async throws -> RoutingModelGroupDefaultsRetrieveResult? {
+        return try await client.get(ApiPaths.appPath("/ai/routing/model_group_defaults"), responseType: RoutingModelGroupDefaultsRetrieveResult.self)
     }
 
-    /// List
-    public func routingUsageList() async throws -> RoutingUsageListResult? {
-        return try await client.get(ApiPaths.appPath("/ai/routing/usage"), responseType: RoutingUsageListResult.self)
+    /// Set model group default
+    public func routingModelGroupDefaultsUpdate(body: AppRoutingModelGroupDefaultRequest) async throws -> RoutingModelGroupDefaultsUpdateResult? {
+        return try await client.put(ApiPaths.appPath("/ai/routing/model_group_defaults"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: RoutingModelGroupDefaultsUpdateResult.self)
     }
 
-    /// List
-    public func usageLogsList() async throws -> UsageLogsListResult? {
-        return try await client.get(ApiPaths.appPath("/ai/usage/logs"), responseType: UsageLogsListResult.self)
+    /// List model groups
+    public func routingModelGroupsRetrieve(model: String) async throws -> RoutingModelGroupsRetrieveResult? {
+        let query = buildQueryString([
+            QueryParameterSpec(name: "model", value: model, style: "form", explode: true, allowReserved: false, contentType: nil)
+        ])
+        return try await client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/routing/model_groups"), query), responseType: RoutingModelGroupsRetrieveResult.self)
+    }
+
+    /// List routing request traces
+    public func routingRequestTracesList(cursor: String? = nil, pageSize: Int? = nil, q: String? = nil) async throws -> RoutingRequestTracesListResult? {
+        let query = buildQueryString([
+            QueryParameterSpec(name: "cursor", value: cursor, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "page_size", value: pageSize, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "q", value: q, style: "form", explode: true, allowReserved: false, contentType: nil)
+        ])
+        return try await client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/routing/request_traces"), query), responseType: RoutingRequestTracesListResult.self)
+    }
+
+    /// List routing usage
+    public func routingUsageRetrieve() async throws -> RoutingUsageRetrieveResult? {
+        return try await client.get(ApiPaths.appPath("/ai/routing/usage"), responseType: RoutingUsageRetrieveResult.self)
+    }
+
+    /// List settlements dashboard
+    public func settlementsDashboardRetrieve(year: String? = nil) async throws -> SettlementsDashboardRetrieveResult? {
+        let query = buildQueryString([
+            QueryParameterSpec(name: "year", value: year, style: "form", explode: true, allowReserved: false, contentType: nil)
+        ])
+        return try await client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/settlements/dashboard"), query), responseType: SettlementsDashboardRetrieveResult.self)
+    }
+
+    /// List logs
+    public func usageLogsList(cursor: String? = nil, pageSize: Int? = nil, q: String? = nil, status: String? = nil, startTime: String? = nil, endTime: String? = nil) async throws -> UsageLogsListResult? {
+        let query = buildQueryString([
+            QueryParameterSpec(name: "cursor", value: cursor, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "page_size", value: pageSize, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "q", value: q, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "status", value: status, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "start_time", value: startTime, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "end_time", value: endTime, style: "form", explode: true, allowReserved: false, contentType: nil)
+        ])
+        return try await client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/usage/logs"), query), responseType: UsageLogsListResult.self)
     }
 
 

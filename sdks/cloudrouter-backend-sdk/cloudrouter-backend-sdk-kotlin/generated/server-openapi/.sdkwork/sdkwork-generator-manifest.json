@@ -83,6 +83,14 @@
       "sha256": "844ffa8e9961001fc36ddb123c2835d1b5f67efbcc447eca149a28f616c14608"
     },
     {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/AdminAppSettingsResponse.kt",
+      "sha256": "5fe5b56b4ced4d61b29f23a2d5c0e1cd9fe2f8b65a92df2ca85af1d153bedcca"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/AdminAppSettingsUpdateRequest.kt",
+      "sha256": "5b817449531e06ed9877329fb914427d9cab2f18818a265f844e0256ee19a706"
+    },
+    {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/AdminAuthInviteCodePolicy.kt",
       "sha256": "f004be0c7c9a9b79c7de0c09354ac18d6d96037dceedf80b0a97d343c47b3994"
     },
@@ -92,19 +100,11 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/AdminAuthSettingsResponse.kt",
-      "sha256": "8854ecaf965ca59fa53ba0d9d8b66383d53037defec8b6811db970f1eee5cf5a"
+      "sha256": "cb77ef15c93c6656750f75f987a4755d6ab54173d68b30875fad09dc000ec60f"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/AdminAuthSettingsUpdateRequest.kt",
-      "sha256": "5e7c568840e1f93b57dd74384c02da91d57f8f2778c9b957afce086f767db406"
-    },
-    {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/AdminCorsSettingsResponse.kt",
-      "sha256": "f0e45042af2bb9efee994a27568687885600741f4fdf1150775835b9ad1c3139"
-    },
-    {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/AdminCorsSettingsUpdateRequest.kt",
-      "sha256": "795705d8ae228345f79ce664112ae682120774bad8e10db0e5c75e50dfb15487"
+      "sha256": "9ab329c1148e21428557aa5024093ff20e8f4db11d2a421d34e8f5940da296dd"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/AdminDashboardOverview.kt",
@@ -336,7 +336,7 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/AiCollection.kt",
-      "sha256": "7dc380521852be7f63d4f937159ba29300821fa65968f5c5298021203cf8b960"
+      "sha256": "edd7c5cda36320459e8fe90173e99f41bbcbe9d692aa0ec1c315ed9351d96f8b"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/AiCollectionCapabilityCounts.kt",
@@ -364,7 +364,7 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/AiCollectionCreateRequest.kt",
-      "sha256": "961feaddd4267a9867d29c11a6c94937e675b9da9da9d23dcab53aa0b3922e9e"
+      "sha256": "ba73efac28a02e0502aa1beb0be9cc90e1eea0fbcfa620deccf75fa3ff7eba7d"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/AiCollectionItem.kt",
@@ -400,7 +400,7 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/AiCollectionUpdateRequest.kt",
-      "sha256": "f4a48a3a027e7bdb3416967e4ac98adb0ac5c654fb50998ef680602c1da0157b"
+      "sha256": "25ab70202c45fb081c1be01545c5314f87f99950b82e93c8dae65954e1cc41f4"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/AnalyticsAdminOverviewRetrieveResult.kt",
@@ -408,7 +408,7 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/api/AiApi.kt",
-      "sha256": "51d083324510728b9daf28389e6f0c5a171ec4d9d7bab9f1564cb62e4e250cc1"
+      "sha256": "2c814f9b20d704b220f9af8f0a2a2e70e14c5a9c6ff8b74b557ca4422a735f4e"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/api/Api.kt",
@@ -444,7 +444,15 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/api/SystemApi.kt",
-      "sha256": "b5b1dc05e661208b28ce1b04f14057c14e53b1e045369de0877c84d7074df6a2"
+      "sha256": "e3f6a5a9d48d48fa470ec97d2eb464bb344f829375a000ed90f996756068abf1"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/AppSettingsRetrieveResult.kt",
+      "sha256": "52511cb640dbf0bc97011d1391c95e2a6041330fd1f6f38db15baf3f35e31f72"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/AppSettingsUpdateResult.kt",
+      "sha256": "061ab571df9eb987f40afc7e64125d9ace08393425e65168364f02c489c51165"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/AuthSettingsRetrieveResult.kt",
@@ -551,24 +559,20 @@
       "sha256": "646d716612f1b898c889526b5955cf697483187c1809a0b256833a5c62303f3f"
     },
     {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/CorsSettingsRetrieveResult.kt",
-      "sha256": "a0861ddf3cc9cb849bf23f0b2a169816375a8fe229e293472091cc995b8829ff"
-    },
-    {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/CorsSettingsUpdateResult.kt",
-      "sha256": "7653f5b5310300b3b9ad1430a6eeca42f7b66338163d82f1f2c08b9be98393a3"
-    },
-    {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/CreateUpstreamAccountCredentialRequest.kt",
       "sha256": "c9d044c5b0a39031d408f62734dd2da3e19d5f97b83703fc54a4cf97dd4f9b6e"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/CreateUpstreamAccountGroupRequest.kt",
-      "sha256": "6ac2c56ce716e1862988800eac0599d0387ba3a01ddec8e874ebc26fa65e73ee"
+      "sha256": "e4a1e6108a420ba3761c2a9ffb8bf6497c3fe79f189cb2fbe19059c7104f1006"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/CreateUpstreamAccountGroupTagRequest.kt",
+      "sha256": "f1dd6cbea85eaf081bc99eed0e7bf03b8ccdf70779e75632f6ec47a5e6588b1b"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/CreateUpstreamAccountRequest.kt",
-      "sha256": "efcd506a6ff42520d6c8b0d13bc9e542141927331ea9bddccd696b296604113c"
+      "sha256": "b9f8275841035be0d2ff1b172f3e4ef39d46d114cccb422bfb2919f54c04283a"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/CreateUpstreamSupplierRechargeOrderRequest.kt",
@@ -1011,6 +1015,10 @@
       "sha256": "81ea1b032a261375818d493f30bfc00149fa276805dc5d4c863535639311c763"
     },
     {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/ReactivateUpstreamAccountCredentialRequest.kt",
+      "sha256": "15d41ca1971d1f164414a81477b6b6698cf2291e35f89105c5adae887f7c09f0"
+    },
+    {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/RechargePackageMutationRequest.kt",
       "sha256": "f7900c257bf32b516670e90d96e8976963d3007fc01602363a05b9408f7d5902"
     },
@@ -1188,11 +1196,15 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/UpdateUpstreamAccountGroupRequest.kt",
-      "sha256": "5166a10c4e9bcb97b96891135e733e3fb72d1a05eeb45e9974ee5937adfa0a29"
+      "sha256": "9d70b3f733e2676085746154da0dd612b1e4198761389ff16de2c78e81851fce"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/UpdateUpstreamAccountGroupTagRequest.kt",
+      "sha256": "5bf25e532e93d7f4a8c2ee63124451bcc765a9fff870549d38a6bbe3ede7f9d8"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/UpdateUpstreamAccountRequest.kt",
-      "sha256": "f13be7da291ed047d772d3a0ad18dd01e2188100672b7c317ee0b07b5b390ab9"
+      "sha256": "1ad3b51d041a005ac5371dff91681e3d2e9b11a41dc7135b2f4cda7617162436"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/UpdateUpstreamSupplierRequest.kt",
@@ -1200,7 +1212,7 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/UpstreamAccount.kt",
-      "sha256": "a6f6a7a964da0999a5a3fafc6357a2d6606380f4f641e8fdaa19aba861dd2ce7"
+      "sha256": "f3b5a0c17c526bc33d10e24e873541290505b57e656236ff575c241bd04fd3f5"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/UpstreamAccountCredential.kt",
@@ -1215,16 +1227,24 @@
       "sha256": "259d6460705e834ae4a0b04a27ef4aafab18266af81ade6f025c2497122c8626"
     },
     {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/UpstreamAccountCredentialSecret.kt",
-      "sha256": "92e4c12e1fc399b0a479fd7d2f3624fb0f0d31a2225f7c9d3fac6b84b7256dfe"
-    },
-    {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/UpstreamAccountCredentialSecretItemResponse.kt",
-      "sha256": "4db60775e2fdf335672764745859347ecc8bddfec4ba529d8604f2d2e0d84912"
-    },
-    {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/UpstreamAccountGroup.kt",
-      "sha256": "1212bef9af87b09bc6affdae841887df0b8154f84ea688d6cfee4d60e49fa2a7"
+      "sha256": "98fe613f9bbde974346890900eb330bca948ff352a6eb12f4096551c16704058"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/UpstreamAccountGroupBillingPeakWindow.kt",
+      "sha256": "6d54a1b93b1a230d722a98d65da7c413fce0fe27e3fb41c9a0a302ad4fde722d"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/UpstreamAccountGroupBillingSchedule.kt",
+      "sha256": "782f00b4298551be3a04b5d65b4ec5059e19de3b8cfb2703a7e1c84a377f4dd8"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/UpstreamAccountGroupInitializationPreviewRequest.kt",
+      "sha256": "0ea1c71da7acc54b90ffdd18d86135ddf9e1fcb21c9ef9e30bc0af0184d09256"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/UpstreamAccountGroupInitializationPreviewResponse.kt",
+      "sha256": "185539eddac6635785ac4a2f43fc7828042127f6f466e82aa837d49a49acab0e"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/UpstreamAccountGroupItemResponse.kt",
@@ -1236,7 +1256,7 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/UpstreamAccountGroupMember.kt",
-      "sha256": "99598049243ed8b1bf461254bbdff29660235eb70cda97062abe28f2a169c982"
+      "sha256": "5f5c86ced28ecfb5421c9434e1f1db604442e846bb29b9bb5920d4ea831fb3aa"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/UpstreamAccountGroupMemberCollection.kt",
@@ -1248,7 +1268,7 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/UpstreamAccountGroupMemberInput.kt",
-      "sha256": "5b24ac9b0105bf30167c2236c9c7e5b24ee8864074517ee97e67ad8d91e6bcf1"
+      "sha256": "1ee3b6504438587ac074e30377fa2a31b47449aa2edfe4b25a2cab239f715473"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/UpstreamAccountGroupMemberListResponse.kt",
@@ -1272,7 +1292,7 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/UpstreamAccountGroupResourcePrice.kt",
-      "sha256": "257bd72b47aacb647496385defc683c8b3a6a024e8365d64ce2e80f0cb188ec5"
+      "sha256": "b845843f747e10e96125c8ede155b92cecdf4223bac3d6998da7c332cc6abcd1"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/UpstreamAccountGroupResourcePriceCollection.kt",
@@ -1284,7 +1304,7 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/UpstreamAccountGroupResourcePriceInput.kt",
-      "sha256": "72a7f1a5540b57463794faf548c02ebdf7f68ae3635c676875103c4e971df3e7"
+      "sha256": "e42d618e705db01bf72d6537928bef590117faa205f0283974786772117b32c0"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/UpstreamAccountGroupResourcePriceListResponse.kt",
@@ -1305,6 +1325,10 @@
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/UpstreamAccountGroupsExplainResult.kt",
       "sha256": "3dac464a9fb13c45d7b9cbccf7cafd23cebf11a6f8cb6245eb415820926cb3ae"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/UpstreamAccountGroupsInitializationPreviewResult.kt",
+      "sha256": "500fc74a028416df2717015d2995191f6a75654810ffea80cb0f94090c631910"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/UpstreamAccountGroupsListResult.kt",
@@ -1343,6 +1367,26 @@
       "sha256": "e45fda3f25f911dd75fce926ed7cffce58eb55601b047977a22b4dcc3f182e06"
     },
     {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/UpstreamAccountGroupTag.kt",
+      "sha256": "67c8b0d8cdfe52bd136a4dce1a6274cc0291d49097afdf2a97bc4a9e904e1095"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/UpstreamAccountGroupTagListResponse.kt",
+      "sha256": "bdd42c1a28168a2c5321c82904fc528d2b0826efd92f33b43f2bc1295c63afdb"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/UpstreamAccountGroupTagsCreateResult.kt",
+      "sha256": "e09b56a0d499b7f5a0280d37c4a456c5117cbffb50c14728ad9a8851d0f0d9b6"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/UpstreamAccountGroupTagsListResult.kt",
+      "sha256": "05dc8410936ca7670ff5a4af342f35c02e894fea0bc0c2430a4f044ddb99c74b"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/UpstreamAccountGroupTagsUpdateResult.kt",
+      "sha256": "8cb1116c0f7a1058e03cdebde53fe05855896c747cad683e15bab4fa4741e71b"
+    },
+    {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/UpstreamAccountItemResponse.kt",
       "sha256": "a8be23335bd00f7420518c027d113abdb1d09f74a9ae3ea8d13dd4b34d4622e6"
     },
@@ -1375,8 +1419,8 @@
       "sha256": "f21a3ea0d153f6da5f0793ad36a3d60ba61905e38e78c4e8876bec040beb6c4e"
     },
     {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/UpstreamAccountsCredentialsSecretsRetrieveResult.kt",
-      "sha256": "bd0e84d1d0a9f2a5a989463d3f8368b2725f454c5c403886af88e47ebcf55dba"
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/UpstreamAccountsCredentialsReactivateResult.kt",
+      "sha256": "11356635d996c02c670f1db49aa63d28038bc3053e8ae21d969408d42264ae02"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/backend/UpstreamAccountsListResult.kt",

@@ -169,6 +169,13 @@ pub struct SiteSettings {
     /// `homepage`: the portal owns the module catalog, while the service only guarantees that
     /// the value is a bounded JSON object. An empty object means "use the shipped defaults".
     pub admin_modules: Value,
+
+    /// Whether clients should expose the membership/token-plan commerce surface.
+    ///
+    /// Defaults to `true` so an older deployment that never saves settings keeps offering
+    /// the feature it shipped with. Clients hide the entry point and refuse the purchase
+    /// flows when the operator turns this off.
+    pub membership_enabled: bool,
 }
 
 impl Default for SiteSettings {
@@ -245,6 +252,7 @@ impl Default for SiteSettings {
             homepage: json!({}),
             downloads: json!({}),
             admin_modules: json!({}),
+            membership_enabled: true,
         }
     }
 }
@@ -413,12 +421,18 @@ fn empty_media_resource(kind: &str) -> Value {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GetSiteSettingsQuery {
     pub subject: SiteSettingsSubject,
+    /// Product application key whose settings are read. `None` reads the legacy
+    /// deployment-wide document.
+    pub app_id: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GetSiteSettingsScopeQuery {
     pub tenant_code: Option<String>,
     pub organization_code: Option<String>,
+    /// Product application key whose settings are read. `None` reads the legacy
+    /// deployment-wide document.
+    pub app_id: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -429,6 +443,9 @@ pub struct UpdateSiteSettingsCommand {
     pub settings: SiteSettings,
     pub request_id: String,
     pub requested_at: String,
+    /// Product application key whose settings are written. `None` writes the
+    /// legacy deployment-wide document.
+    pub app_id: Option<String>,
 }
 
 pub trait SiteSettingsStore {
@@ -487,6 +504,11 @@ mod tests {
         let de = settings.localized_for(Some("de-DE"));
         assert_eq!("Cloud Router", de.site_name);
         assert_eq!(base_footer, de.footer_copyright);
+    }
+
+    #[test]
+    fn membership_commerce_is_enabled_unless_an_operator_turns_it_off() {
+        assert!(SiteSettings::default().membership_enabled);
     }
 
     /// A locale with no entry, a blank entry and an absent locale all publish the base copy —

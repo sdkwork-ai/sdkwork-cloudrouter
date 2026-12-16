@@ -16,9 +16,9 @@ impl RuntimeApi {
     }
 
     /// List runtime invocations
-    pub async fn invocations_list(&self, page: Option<i64>, page_size: Option<i64>, conversation_id: Option<&str>, chat_turn_id: Option<&str>, agent_session_id: Option<&str>, runtime: Option<&str>, status: Option<&str>) -> Result<RuntimeInvocationListResponse, SdkworkError> {
+    pub async fn invocations_list(&self, cursor: Option<&str>, page_size: Option<i64>, conversation_id: Option<&str>, chat_turn_id: Option<&str>, agent_session_id: Option<&str>, runtime: Option<&str>, status: Option<&str>) -> Result<RuntimeInvocationListResponse, SdkworkError> {
         let query = build_query_string(&[
-            QueryParameterSpec::new("page", page, "form", true, false, None),
+            QueryParameterSpec::new("cursor", cursor, "form", true, false, None),
             QueryParameterSpec::new("page_size", page_size, "form", true, false, None),
             QueryParameterSpec::new("conversation_id", conversation_id, "form", true, false, None),
             QueryParameterSpec::new("chat_turn_id", chat_turn_id, "form", true, false, None),

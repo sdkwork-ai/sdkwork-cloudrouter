@@ -36,6 +36,8 @@
       "deploy.apps.read",
       "deploy.apps.write",
       "deploy.deployments.read",
+      "deploy.downloads.read",
+      "deploy.downloads.write",
       "deploy.scaffoldCategories.read",
       "deploy.scaffoldCategories.write",
       "deploy.scaffolds.read",

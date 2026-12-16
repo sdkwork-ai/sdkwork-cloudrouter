@@ -61,7 +61,7 @@ Gateway 热路径只做必要工作：
 | rate bucket | token bucket/leaky bucket | 内存 | Redis + local fast path | TTL |
 | site settings | 站点设置文档的进程内快照 + 跨副本失效戳 | 进程内快照 | Redis 版本戳 + 进程内快照 | 写入时发布时间戳 |
 
-site settings 一行说明：`/app/v3/api/system/site/runtime` 与 `/backend/v3/api/system/site/settings`
+site settings 一行说明：`/app/v3/api/system/app/runtime` 与 `/backend/v3/api/system/site/settings`
 在每次控制台页面加载时都会被读取，因此读路径加了两级缓存。进程内保存文档快照（`SiteSettings` 无
 serde 实现，故不落共享 JSON 缓存），跨副本失效依靠 `site.settings.version` 的时间戳比对；写操作清空
 本进程快照并发布新戳，其他副本在 `revalidate_interval` 内发现戳变化即淘汰本地快照。同键冷读由每键
@@ -198,7 +198,7 @@ P1 上线前至少压测：
 8. usage fact 写入和 finalize。
 9. console usage/dashboard 查询。
 10. admin monitor 查询。
-11. `/app/v3/api/system/site/runtime` 首屏高并发（站点设置读缓存的命中率、跨副本失效延迟，以及冷读合并是否真的把并发降到一次源读取）。
+11. `/app/v3/api/system/app/runtime` 首屏高并发（站点设置读缓存的命中率、跨副本失效延迟，以及冷读合并是否真的把并发降到一次源读取）。
 
 报告必须包含：
 
@@ -220,4 +220,3 @@ P1 上线前至少压测：
 5. 禁止没有压测证据就宣称高性能。
 6. 禁止把 desktop 结果套用到 server/docker/kubernetes。
 7. 禁止为性能绕过账户、配额、审计和安全。
-

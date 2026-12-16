@@ -54,6 +54,7 @@ import {
 } from "../components/AppCenterListShell";
 import { ApplicationIntegrationDrawer } from "../components/ApplicationIntegrationDrawer";
 import { ApplicationRowActionsMenu } from "../components/ApplicationRowActionsMenu";
+import { ApplicationSsoSettingsDrawer } from "../components/ApplicationSsoSettings";
 import { AppDownloadSettingsDrawer } from "../components/AppDownloadSettingsDrawer";
 import { AppListingDetailDrawer } from "../components/AppListingDetailDrawer";
 import { AppListingBatchDelistDialog } from "../components/AppListingBatchDelistDialog";
@@ -402,6 +403,8 @@ export function ApplicationManagementPage({
   // belong to the catalog application, so the command is offered on App Store
   // rows only.
   const [downloadSettingsTarget, setDownloadSettingsTarget] = useState<ApplicationRecord>();
+  // The deploy row whose environment-scoped IAM SSO switch/origin is open.
+  const [ssoSettingsTarget, setSsoSettingsTarget] = useState<ApplicationRecord>();
   // Draft endpoint-kind correction: the target row, the chosen kind, its
   // in-flight state, and the last failure. The deploy API guards the change, so
   // a conflict carries a specific explanation instead of a generic error.
@@ -1039,8 +1042,11 @@ export function ApplicationManagementPage({
    * The path carries the IAM deploy-application anchor (`deployApplicationId`,
    * the value credential entry resolves and the login policy is keyed by);
    * the Deployments application id rides along as the `app` query parameter
-   * because the download catalog links by that id. A row without the anchor
-   * has no IAM login policy to configure, so the command is not offered.
+   * because the download catalog links by that id. The list action lands on
+   * the runtime section so operators can reach the application's feature
+   * switches (including membership commerce) without hunting through sections.
+   * A row without the anchor has no IAM configuration to open, so the command
+   * is not offered.
    */
   const configurationRouteFor = (application: ApplicationRecord): (() => void) | undefined => {
     if (application.groupId !== "deploy" || !application.deployApplicationId) {
@@ -1049,7 +1055,7 @@ export function ApplicationManagementPage({
     const anchor = application.deployApplicationId;
     const deployAppId = application.id;
     return () => navigate(
-      `/admin/applications/${encodeURIComponent(anchor)}/configuration?app=${encodeURIComponent(deployAppId)}`,
+      `/admin/applications/${encodeURIComponent(anchor)}/configuration/runtime?app=${encodeURIComponent(deployAppId)}`,
     );
   };
 
@@ -1728,6 +1734,9 @@ export function ApplicationManagementPage({
             onSelectedRowIdsChange={(rowIds) => setAppStoreSelectedRowIds(rowIds.map(String))}
             rowActions={(item) => {
               const deployApplication = resolveDeployApplicationForRecord(item, deployApplications);
+              const ssoApplicationId =
+                item.deployApplicationId ?? deployApplication?.deployApplicationId;
+              const ssoEnvironment = item.environment ?? deployApplication?.environment;
               const openHistory = historyRouteFor(item);
               return (
                 <div className="flex items-center justify-end gap-2 whitespace-nowrap" data-application-row-actions>
@@ -1775,6 +1784,15 @@ export function ApplicationManagementPage({
                     onIntegration={(kind) => openIntegration(item, kind)}
                     onReleases={item.groupId === "deploy"
                       ? () => setReleasesTarget(item)
+                      : undefined}
+                    onSsoSettings={item.groupId === "deploy"
+                      && ssoApplicationId
+                      && ssoEnvironment
+                      ? () => setSsoSettingsTarget({
+                          ...item,
+                          deployApplicationId: ssoApplicationId,
+                          environment: ssoEnvironment,
+                        })
                       : undefined}
                     onRetryIdentity={() => void retryIdentity(item)}
                     onSource={() => setSourceTarget(item)}
@@ -2081,6 +2099,18 @@ export function ApplicationManagementPage({
             });
           }}
           service={downloadProfileService}
+        />
+      ) : null}
+
+      {ssoSettingsTarget?.deployApplicationId && ssoSettingsTarget.environment ? (
+        <ApplicationSsoSettingsDrawer
+          applicationId={ssoSettingsTarget.deployApplicationId}
+          appName={ssoSettingsTarget.name}
+          environment={ssoSettingsTarget.environment}
+          onClose={() => setSsoSettingsTarget(undefined)}
+          onSaved={() => {
+            setSsoSettingsTarget(undefined);
+          }}
         />
       ) : null}
 

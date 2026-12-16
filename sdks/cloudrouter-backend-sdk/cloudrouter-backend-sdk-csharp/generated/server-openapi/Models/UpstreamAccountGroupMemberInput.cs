@@ -7,7 +7,6 @@ namespace Sdkwork.CloudRouter.Backend.Models
     public class UpstreamAccountGroupMemberInput
     {
         public string AccountId { get; set; }
-        public string? CostMultiplierOverride { get; set; }
         public bool? Enabled { get; set; }
         public int? Priority { get; set; }
         public int? RoutingWeight { get; set; }

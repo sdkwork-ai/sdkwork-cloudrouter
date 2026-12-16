@@ -1,4 +1,4 @@
-import { CreditCard, Download, ExternalLink, GitBranch, History, KeyRound, MessageCircle, RefreshCw, Settings2, SlidersHorizontal, Smartphone, Wrench } from "lucide-react";
+import { CreditCard, Download, ExternalLink, GitBranch, Globe2, History, KeyRound, MessageCircle, RefreshCw, Settings2, SlidersHorizontal, Smartphone, Wrench } from "lucide-react";
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@sdkwork/ui-pc-react";
 
 import type { ApplicationCatalogMessages } from "../i18n";
@@ -34,6 +34,7 @@ export function ApplicationRowActionsMenu({
   onIntegration,
   onReleases,
   onRetryIdentity,
+  onSsoSettings,
   onSource,
 }: {
   appKind?: string;
@@ -59,6 +60,8 @@ export function ApplicationRowActionsMenu({
   /** Open this deploy application's release ledger drawer. */
   onReleases?: (() => void) | undefined;
   onRetryIdentity: () => void;
+  /** Open the environment-scoped SSO settings when the row has an IAM anchor. */
+  onSsoSettings?: () => void;
   onSource: () => void;
 }) {
   const surface = resolveApplicationIntegrationSurface(appKind);
@@ -119,6 +122,15 @@ export function ApplicationRowActionsMenu({
           >
             <SlidersHorizontal className="h-4 w-4" />
             {messages.applicationConfig.action}
+          </DropdownMenuItem>
+        ) : null}
+        {onSsoSettings ? (
+          <DropdownMenuItem
+            data-application-sso-settings-action="open"
+            onSelect={() => onSsoSettings()}
+          >
+            <Globe2 className="h-4 w-4" />
+            {messages.applicationConfig.sso.action}
           </DropdownMenuItem>
         ) : null}
         {onReleases ? (

@@ -4,6 +4,7 @@ import { Heart, MessageCircle, Trash2 } from 'lucide-react';
 
 import type { Post } from '../runtime.ts';
 import { CircleAvatar } from './CommunityShell.tsx';
+import { CommunityMediaImage } from './CommunityMediaImage.tsx';
 
 /** One post card with reactions, inline comments, and a comments composer. */
 export function PostCard({
@@ -44,7 +45,7 @@ export function PostCard({
       {post.images && post.images.length > 0 ? (
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
           {post.images.map((image) => (
-            <img key={image} src={image} alt="" className="h-32 w-full rounded-lg object-cover" loading="lazy" />
+            <CommunityMediaImage key={image} uri={image} alt="" className="h-32 w-full rounded-lg object-cover" />
           ))}
         </div>
       ) : null}

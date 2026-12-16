@@ -43,6 +43,7 @@ describe('createSpaceBrowserUploader', () => {
     expect(hoisted.upload).toHaveBeenCalledWith(
       expect.objectContaining({
         slot: 'admin-drive-space-file',
+        appResourceId: 'space-001',
         spaceId: 'space-001',
         parentNodeId: 'folder-001',
       }),

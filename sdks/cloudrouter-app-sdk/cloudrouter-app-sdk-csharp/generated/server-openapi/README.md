@@ -26,7 +26,7 @@ var client = new SdkworkAppClient(config);
 client.SetAuthToken("your-auth-token");
 client.SetAccessToken("your-access-token");
 
-var result = await client.Ai.ChannelGroupsListAsync();
+var result = await client.Ai.RoutingModelGroupDefaultsRetrieveAsync();
 Console.WriteLine(result);
 ```
 
@@ -50,60 +50,74 @@ client.SetHeader("X-Custom-Header", "value");
 
 ## API Modules
 
-- `client.System` - system API
 - `client.Ai` - ai API
-- `client.Chat` - chat API
 - `client.Iam` - iam API
 - `client.Notification` - notification API
 - `client.Runtime` - runtime API
+- `client.System` - system API
 
 ## Usage Examples
-
-### system
-
-```csharp
-// List
-var result = await client.System.AfterSalesRequestsListAsync();
-Console.WriteLine(result);
-```
 
 ### ai
 
 ```csharp
-// List
-var result = await client.Ai.ChannelGroupsListAsync();
-Console.WriteLine(result);
-```
-
-### chat
-
-```csharp
-// List
-var result = await client.Chat.ConversationsListAsync();
+// List model group defaults
+var result = await client.Ai.RoutingModelGroupDefaultsRetrieveAsync();
 Console.WriteLine(result);
 ```
 
 ### iam
 
 ```csharp
-// List
-var result = await client.Iam.ApiKeysListAsync();
+// List settings
+var result = await client.Iam.UsersSettingsRetrieveAsync();
 Console.WriteLine(result);
 ```
 
 ### notification
 
 ```csharp
-// List
-var result = await client.Notification.NotificationsListAsync();
+// List notifications
+var query = new Dictionary<string, object>
+{
+    ["app_id"] = "1",
+    ["include_archived"] = false,
+    ["cursor"] = "cursor",
+    ["page_size"] = 4,
+};
+var result = await client.Notification.NotificationsListAsync(query);
 Console.WriteLine(result);
 ```
 
 ### runtime
 
 ```csharp
-// List
-var result = await client.Runtime.InvocationsListAsync();
+// List runtime invocations
+var query = new Dictionary<string, object>
+{
+    ["cursor"] = "cursor",
+    ["page_size"] = 2,
+    ["conversation_id"] = "1",
+    ["chat_turn_id"] = "1",
+    ["agent_session_id"] = "1",
+    ["runtime"] = "runtime",
+    ["status"] = "pending",
+};
+var result = await client.Runtime.InvocationsListAsync(query);
+Console.WriteLine(result);
+```
+
+### system
+
+```csharp
+// List site branding
+var query = new Dictionary<string, object>
+{
+    ["tenant_code"] = "ok",
+    ["organization_code"] = "ok",
+    ["app_id"] = "1",
+};
+var result = await client.System.AppRuntimeRetrieveAsync(query);
 Console.WriteLine(result);
 ```
 
@@ -112,7 +126,7 @@ Console.WriteLine(result);
 ```csharp
 try
 {
-    await client.Ai.ChannelGroupsListAsync();
+    await client.Ai.RoutingModelGroupDefaultsRetrieveAsync();
 }
 catch (HttpRequestException ex)
 {

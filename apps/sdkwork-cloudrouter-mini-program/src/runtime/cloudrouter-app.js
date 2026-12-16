@@ -693,264 +693,7 @@ async function withRetry(fn, config = {}) {
   throw lastError;
 }
 
-// ../../../sdkwork-sdk-commons/sdkwork-sdk-common-typescript/dist/utils/url.js
-var DEFAULT_BASE_URL_ENV_KEY = "SDKWORK_API_BASE_URL";
-var DEPLOYMENT_MODE_ENV_KEYS = [
-  "SDKWORK_DEPLOY_MODE",
-  "SDKWORK_DEPLOYMENT_PROFILE",
-  "VITE_SDKWORK_DEPLOY_MODE",
-  "VITE_SDKWORK_DEPLOYMENT_PROFILE"
-];
-var ENV_SUFFIXES = [
-  {
-    label: "dev",
-    suffix: "-dev"
-  },
-  {
-    label: "test",
-    suffix: "-test"
-  },
-  {
-    label: "staging",
-    suffix: "-staging"
-  }
-];
-function readRuntimeEnv(key) {
-  var _a, _b, _c, _d, _e;
-  const bridgeValue = (_a = globalThis["SDKWORK_RUNTIME_ENV"]) == null ? void 0 : _a[key];
-  if (typeof bridgeValue === "string" && bridgeValue.length > 0) return bridgeValue;
-  const viteValue = (_c = (_b = globalThis["import.meta"]) == null ? void 0 : _b.env) == null ? void 0 : _c[key];
-  if (typeof viteValue === "string" && viteValue.length > 0) return viteValue;
-  const processValue = (_e = (_d = globalThis["process"]) == null ? void 0 : _d.env) == null ? void 0 : _e[key];
-  if (typeof processValue === "string" && processValue.length > 0) return processValue;
-}
-function splitBaseUrls(value) {
-  return (typeof value === "string" ? value : value.join(",")).split(/[,;]/).map((item) => item.trim()).filter((item) => item.length > 0);
-}
-function getEnvironmentLabel(hostname) {
-  const host = (hostname || "").toLowerCase();
-  if (!host) return "development";
-  if (isLocalhost(host) || isIpAddress(host)) return "development";
-  for (const { label, suffix } of ENV_SUFFIXES) if (host.includes(suffix + ".")) return label;
-  return "production";
-}
-function getBrand(hostname) {
-  const host = (hostname || "").toLowerCase();
-  const parts = host.split(".").filter((p) => p.length > 0);
-  if (parts.length < 2) return host || "";
-  return parts.slice(-2).join(".");
-}
-function getApiHostForEnvironment(environmentLabel, brand) {
-  const env = environmentLabel.toLowerCase();
-  return `${env === "production" ? "api." : `api-${env}.`}${brand.toLowerCase().replace(/^\.+|\.+$/g, "")}`;
-}
-function normalizeDeploymentMode(value) {
-  const normalized = (value != null ? value : "").trim().toLowerCase();
-  if (normalized === "cloud" || normalized === "standalone") return normalized;
-}
-function resolveDeploymentMode(options = {}) {
-  var _a, _b;
-  const explicit = normalizeDeploymentMode(options.mode);
-  if (explicit) return explicit;
-  const readEnv2 = (_a = options.readEnv) != null ? _a : readRuntimeEnv;
-  for (const key of (_b = options.modeEnvKeys) != null ? _b : DEPLOYMENT_MODE_ENV_KEYS) {
-    const fromEnv = normalizeDeploymentMode(readEnv2(key));
-    if (fromEnv) return fromEnv;
-  }
-  return "cloud";
-}
-function resolveApiHost(options) {
-  var _a, _b, _c;
-  const hostname = ((_a = options.hostname) != null ? _a : "").trim().toLowerCase();
-  if (!hostname) return "";
-  const environment = ((_b = options.environment) != null ? _b : getEnvironmentLabel(hostname)).toLowerCase();
-  if (environment === "development") return hostname;
-  if (((_c = options.mode) != null ? _c : "cloud") === "standalone") return hostname;
-  return getApiHostForEnvironment(environment, getBrand(hostname));
-}
-function resolveApiPort(options) {
-  var _a, _b, _c, _d, _e;
-  const hostname = ((_a = options.hostname) != null ? _a : "").trim().toLowerCase();
-  if (!hostname) return "";
-  if (((_b = options.environment) != null ? _b : getEnvironmentLabel(hostname)).toLowerCase() !== "development") return "";
-  if (((_c = options.mode) != null ? _c : "cloud") === "standalone") return ((_d = options.currentPort) != null ? _d : "").trim();
-  return ((_e = options.devPort) != null ? _e : "3910").trim();
-}
-function resolveBaseUrl(options = {}) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i;
-  const readEnv2 = (_a = options.readEnv) != null ? _a : readRuntimeEnv;
-  const candidates = options.baseUrls ? splitBaseUrls(options.baseUrls) : splitBaseUrls((_c = readEnv2((_b = options.envKey) != null ? _b : DEFAULT_BASE_URL_ENV_KEY)) != null ? _c : "");
-  const currentHost = ((_d = options.hostname) != null ? _d : getCurrentHostname()).trim().toLowerCase();
-  const currentProtocol = ((_e = options.protocol) != null ? _e : getCurrentProtocol()).trim().toLowerCase() || "https";
-  const currentPort = ((_f = options.port) != null ? _f : getCurrentPort()).trim();
-  const mode = resolveDeploymentMode({
-    mode: options.mode,
-    modeEnvKeys: options.modeEnvKeys,
-    readEnv: readEnv2
-  });
-  const environmentLabel = getEnvironmentLabel(currentHost);
-  const devPort = ((_h = (_g = options.devPort) != null ? _g : readEnv2("SDKWORK_API_DEV_PORT")) != null ? _h : "3910").trim();
-  const normalizeCandidate = options.preservePath ? removeTrailingSlash : toBaseOrigin;
-  const targetHost = resolveApiHost({
-    hostname: currentHost,
-    mode,
-    environment: environmentLabel,
-    devPort
-  });
-  const targetPort = resolveApiPort({
-    hostname: currentHost,
-    mode,
-    environment: environmentLabel,
-    currentPort,
-    devPort
-  });
-  const derivedUrl = targetHost ? `${currentProtocol}://${targetHost}${targetPort ? `:${targetPort}` : ""}` : "";
-  const result = (url, reason) => ({
-    url,
-    reason,
-    mode,
-    environment: environmentLabel,
-    host: targetHost
-  });
-  if (candidates.length === 0) return derivedUrl ? result(derivedUrl, "derived-from-host") : result("", "empty");
-  const parts = candidates.map((candidate) => ({
-    candidate,
-    ...candidateParts(candidate)
-  }));
-  const relativeCandidate = parts.find((item) => item.candidate.startsWith("/") && !item.candidate.startsWith("//"));
-  if (relativeCandidate) return {
-    ...result(relativeCandidate.candidate.replace(/\/+$/u, "") || "/", "same-origin-relative"),
-    host: ""
-  };
-  const exact = parts.find((item) => item.host === targetHost && item.port === targetPort && item.protocol.toLowerCase() === currentProtocol);
-  if (exact) return result(normalizeCandidate(exact.candidate), "current-host-match");
-  const sameHostPort = parts.find((item) => item.host === targetHost && item.port === targetPort);
-  if (sameHostPort) return result(normalizeCandidate(alignCandidateProtocol(sameHostPort.candidate, currentProtocol)), "current-host-match");
-  const sameHost = parts.find((item) => item.host === targetHost && (!item.port || !targetPort));
-  if (sameHost) return result(normalizeCandidate(alignCandidateProtocol(sameHost.candidate, currentProtocol)), "current-host-match");
-  if (environmentLabel === "development") {
-    const localCandidate = parts.find((item) => item.host.length > 0 && (isLocalhost(item.host) || isIpAddress(item.host)));
-    if (localCandidate) return result(normalizeCandidate(localCandidate.candidate), "development-local-candidate");
-  }
-  if (derivedUrl) return result(derivedUrl, "derived-from-host");
-  return result(normalizeCandidate((_i = candidates[0]) != null ? _i : ""), "fallback-first");
-}
-function resolveBaseUrlWithAlignProtocol(options = {}) {
-  const resolution = resolveBaseUrl(options);
-  if (typeof window === "undefined") return resolution;
-  const aligned = alignBaseUrlToPageProtocol(resolution.url);
-  if (aligned === resolution.url) return resolution;
-  return {
-    ...resolution,
-    url: aligned
-  };
-}
-function alignBaseUrlToPageProtocol(url, options = {}) {
-  var _a;
-  const aligned = alignCandidateProtocol(url, ((_a = options.protocol) != null ? _a : getCurrentProtocol()).replace(/:$/u, "").toLowerCase() || "https");
-  if (aligned === url) return url;
-  try {
-    const parsed = new URL(aligned);
-    if (parsed.pathname === "/" && !parsed.search && !parsed.hash) return parsed.origin;
-    return parsed.toString().replace(/\/$/u, "");
-  } catch {
-    return aligned;
-  }
-}
-function alignCandidateProtocol(candidate, currentProtocol) {
-  const parts = candidateParts(candidate);
-  if (!parts.host || !parts.protocol || parts.protocol === currentProtocol) return candidate;
-  const rewritable = (scheme) => scheme === "http" || scheme === "https";
-  if (!rewritable(parts.protocol) || !rewritable(currentProtocol)) return candidate;
-  return setProtocol(candidate, currentProtocol);
-}
-function candidateParts(candidate) {
-  if (!isAbsolute(candidate)) return {
-    protocol: "",
-    host: "",
-    port: ""
-  };
-  try {
-    const parsed = new URL(candidate);
-    return {
-      protocol: parsed.protocol.replace(":", "").toLowerCase(),
-      host: parsed.hostname.toLowerCase(),
-      port: parsed.port
-    };
-  } catch {
-    return {
-      protocol: "",
-      host: "",
-      port: ""
-    };
-  }
-}
-function toBaseOrigin(url) {
-  try {
-    const parsed = new URL(url);
-    parsed.pathname = "";
-    parsed.search = "";
-    parsed.hash = "";
-    return parsed.origin;
-  } catch {
-    return url.replace(/\/+$/, "");
-  }
-}
-function getCurrentHostname() {
-  if (typeof window !== "undefined" && window.location) return window.location.hostname;
-  return "";
-}
-function getCurrentProtocol() {
-  if (typeof window !== "undefined" && window.location) return window.location.protocol.replace(":", "");
-  return "https";
-}
-function getCurrentPort() {
-  var _a;
-  if (typeof window !== "undefined" && window.location) return (_a = window.location.port) != null ? _a : "";
-  return "";
-}
-function isAbsolute(url) {
-  return /^[a-z][a-z\d+\-.]*:\/\//i.test(url);
-}
-function getHostname(url) {
-  try {
-    return new URL(url).hostname;
-  } catch {
-    return "";
-  }
-}
-function setProtocol(url, protocol) {
-  try {
-    const parsed = new URL(url);
-    parsed.protocol = protocol.endsWith(":") ? protocol : `${protocol}:`;
-    return parsed.href;
-  } catch {
-    return url;
-  }
-}
-function isLocalhost(url) {
-  const hostname = hostnameOf(url).toLowerCase();
-  return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1" || hostname.startsWith("192.168.") || hostname.startsWith("10.") || hostname.startsWith("172.");
-}
-function isIpAddress(url) {
-  const hostname = hostnameOf(url);
-  return /^(\d{1,3}\.){3}\d{1,3}$/.test(hostname) || /^\[?([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}\]?$/.test(hostname);
-}
-function hostnameOf(url) {
-  if (isAbsolute(url)) return getHostname(url);
-  return url;
-}
-function removeTrailingSlash(url) {
-  try {
-    const parsed = new URL(url);
-    parsed.pathname = parsed.pathname.replace(/\/+$/, "") || "/";
-    return parsed.href;
-  } catch {
-    return url.replace(/\/+$/, "") || "/";
-  }
-}
-
-// ../../../sdkwork-sdk-commons/sdkwork-sdk-common-typescript/dist/sdkwork-utils/packages/sdkwork-utils-typescript/src/runtime/random.js
+// ../../../sdkwork-sdk-commons/sdkwork-sdk-common-typescript/dist/sdkwork-memory/node_modules/.pnpm/@sdkwork_utils@0.11.0/node_modules/@sdkwork/utils/dist/runtime/random.js
 function getCrypto() {
   const crypto = globalThis.crypto;
   if (!(crypto == null ? void 0 : crypto.getRandomValues)) throw new Error("Web Crypto API is not available in this environment.");
@@ -962,20 +705,16 @@ function randomBytes(length) {
   return bytes;
 }
 function randomUuid() {
-  var _a, _b;
   const crypto = getCrypto();
-  if (typeof crypto.randomUUID === "function") try {
-    return crypto.randomUUID.call(crypto);
-  } catch {
-  }
+  if (crypto.randomUUID) return crypto.randomUUID();
   const bytes = randomBytes(16);
-  bytes[6] = ((_a = bytes[6]) != null ? _a : 0) & 15 | 64;
-  bytes[8] = ((_b = bytes[8]) != null ? _b : 0) & 63 | 128;
+  bytes[6] = bytes[6] & 15 | 64;
+  bytes[8] = bytes[8] & 63 | 128;
   const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-// ../../../sdkwork-sdk-commons/sdkwork-sdk-common-typescript/dist/sdkwork-utils/packages/sdkwork-utils-typescript/src/id.js
+// ../../../sdkwork-sdk-commons/sdkwork-sdk-common-typescript/dist/sdkwork-memory/node_modules/.pnpm/@sdkwork_utils@0.11.0/node_modules/@sdkwork/utils/dist/id.js
 function uuid() {
   return randomUuid();
 }
@@ -2448,6 +2187,263 @@ var TIME_UNITS_IN_MS = {
   year: 365 * MILLISECONDS_IN_DAY
 };
 
+// ../../../sdkwork-sdk-commons/sdkwork-sdk-common-typescript/dist/utils/url.js
+var DEFAULT_BASE_URL_ENV_KEY = "SDKWORK_API_BASE_URL";
+var DEPLOYMENT_MODE_ENV_KEYS = [
+  "SDKWORK_DEPLOY_MODE",
+  "SDKWORK_DEPLOYMENT_PROFILE",
+  "VITE_SDKWORK_DEPLOY_MODE",
+  "VITE_SDKWORK_DEPLOYMENT_PROFILE"
+];
+var ENV_SUFFIXES = [
+  {
+    label: "dev",
+    suffix: "-dev"
+  },
+  {
+    label: "test",
+    suffix: "-test"
+  },
+  {
+    label: "staging",
+    suffix: "-staging"
+  }
+];
+function readRuntimeEnv(key) {
+  var _a, _b, _c, _d, _e;
+  const bridgeValue = (_a = globalThis["SDKWORK_RUNTIME_ENV"]) == null ? void 0 : _a[key];
+  if (typeof bridgeValue === "string" && bridgeValue.length > 0) return bridgeValue;
+  const viteValue = (_c = (_b = globalThis["import.meta"]) == null ? void 0 : _b.env) == null ? void 0 : _c[key];
+  if (typeof viteValue === "string" && viteValue.length > 0) return viteValue;
+  const processValue = (_e = (_d = globalThis["process"]) == null ? void 0 : _d.env) == null ? void 0 : _e[key];
+  if (typeof processValue === "string" && processValue.length > 0) return processValue;
+}
+function splitBaseUrls(value) {
+  return (typeof value === "string" ? value : value.join(",")).split(/[,;]/).map((item) => item.trim()).filter((item) => item.length > 0);
+}
+function getEnvironmentLabel(hostname) {
+  const host = (hostname || "").toLowerCase();
+  if (!host) return "development";
+  if (isLocalhost(host) || isIpAddress(host)) return "development";
+  for (const { label, suffix } of ENV_SUFFIXES) if (host.includes(suffix + ".")) return label;
+  return "production";
+}
+function getBrand(hostname) {
+  const host = (hostname || "").toLowerCase();
+  const parts = host.split(".").filter((p) => p.length > 0);
+  if (parts.length < 2) return host || "";
+  return parts.slice(-2).join(".");
+}
+function getApiHostForEnvironment(environmentLabel, brand) {
+  const env = environmentLabel.toLowerCase();
+  return `${env === "production" ? "api." : `api-${env}.`}${brand.toLowerCase().replace(/^\.+|\.+$/g, "")}`;
+}
+function normalizeDeploymentMode(value) {
+  const normalized = (value != null ? value : "").trim().toLowerCase();
+  if (normalized === "cloud" || normalized === "standalone") return normalized;
+}
+function resolveDeploymentMode(options = {}) {
+  var _a, _b;
+  const explicit = normalizeDeploymentMode(options.mode);
+  if (explicit) return explicit;
+  const readEnv2 = (_a = options.readEnv) != null ? _a : readRuntimeEnv;
+  for (const key of (_b = options.modeEnvKeys) != null ? _b : DEPLOYMENT_MODE_ENV_KEYS) {
+    const fromEnv = normalizeDeploymentMode(readEnv2(key));
+    if (fromEnv) return fromEnv;
+  }
+  return "cloud";
+}
+function resolveApiHost(options) {
+  var _a, _b, _c;
+  const hostname = ((_a = options.hostname) != null ? _a : "").trim().toLowerCase();
+  if (!hostname) return "";
+  const environment = ((_b = options.environment) != null ? _b : getEnvironmentLabel(hostname)).toLowerCase();
+  if (environment === "development") return hostname;
+  if (((_c = options.mode) != null ? _c : "cloud") === "standalone") return hostname;
+  return getApiHostForEnvironment(environment, getBrand(hostname));
+}
+function resolveApiPort(options) {
+  var _a, _b, _c, _d, _e;
+  const hostname = ((_a = options.hostname) != null ? _a : "").trim().toLowerCase();
+  if (!hostname) return "";
+  if (((_b = options.environment) != null ? _b : getEnvironmentLabel(hostname)).toLowerCase() !== "development") return "";
+  if (((_c = options.mode) != null ? _c : "cloud") === "standalone") return ((_d = options.currentPort) != null ? _d : "").trim();
+  return ((_e = options.devPort) != null ? _e : "3910").trim();
+}
+function resolveBaseUrl(options = {}) {
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i;
+  const readEnv2 = (_a = options.readEnv) != null ? _a : readRuntimeEnv;
+  const candidates = options.baseUrls ? splitBaseUrls(options.baseUrls) : splitBaseUrls((_c = readEnv2((_b = options.envKey) != null ? _b : DEFAULT_BASE_URL_ENV_KEY)) != null ? _c : "");
+  const currentHost = ((_d = options.hostname) != null ? _d : getCurrentHostname()).trim().toLowerCase();
+  const currentProtocol = ((_e = options.protocol) != null ? _e : getCurrentProtocol()).trim().toLowerCase() || "https";
+  const currentPort = ((_f = options.port) != null ? _f : getCurrentPort()).trim();
+  const mode = resolveDeploymentMode({
+    mode: options.mode,
+    modeEnvKeys: options.modeEnvKeys,
+    readEnv: readEnv2
+  });
+  const environmentLabel = getEnvironmentLabel(currentHost);
+  const devPort = ((_h = (_g = options.devPort) != null ? _g : readEnv2("SDKWORK_API_DEV_PORT")) != null ? _h : "3910").trim();
+  const normalizeCandidate = options.preservePath ? removeTrailingSlash : toBaseOrigin;
+  const targetHost = resolveApiHost({
+    hostname: currentHost,
+    mode,
+    environment: environmentLabel,
+    devPort
+  });
+  const targetPort = resolveApiPort({
+    hostname: currentHost,
+    mode,
+    environment: environmentLabel,
+    currentPort,
+    devPort
+  });
+  const derivedUrl = targetHost ? `${currentProtocol}://${targetHost}${targetPort ? `:${targetPort}` : ""}` : "";
+  const result = (url, reason) => ({
+    url,
+    reason,
+    mode,
+    environment: environmentLabel,
+    host: targetHost
+  });
+  if (candidates.length === 0) return derivedUrl ? result(derivedUrl, "derived-from-host") : result("", "empty");
+  const parts = candidates.map((candidate) => ({
+    candidate,
+    ...candidateParts(candidate)
+  }));
+  const relativeCandidate = parts.find((item) => item.candidate.startsWith("/") && !item.candidate.startsWith("//"));
+  if (relativeCandidate) return {
+    ...result(relativeCandidate.candidate.replace(/\/+$/u, "") || "/", "same-origin-relative"),
+    host: ""
+  };
+  const exact = parts.find((item) => item.host === targetHost && item.port === targetPort && item.protocol.toLowerCase() === currentProtocol);
+  if (exact) return result(normalizeCandidate(exact.candidate), "current-host-match");
+  const sameHostPort = parts.find((item) => item.host === targetHost && item.port === targetPort);
+  if (sameHostPort) return result(normalizeCandidate(alignCandidateProtocol(sameHostPort.candidate, currentProtocol)), "current-host-match");
+  const sameHost = parts.find((item) => item.host === targetHost && (!item.port || !targetPort));
+  if (sameHost) return result(normalizeCandidate(alignCandidateProtocol(sameHost.candidate, currentProtocol)), "current-host-match");
+  if (environmentLabel === "development") {
+    const localCandidate = parts.find((item) => item.host.length > 0 && (isLocalhost(item.host) || isIpAddress(item.host)));
+    if (localCandidate) return result(normalizeCandidate(localCandidate.candidate), "development-local-candidate");
+  }
+  if (derivedUrl) return result(derivedUrl, "derived-from-host");
+  return result(normalizeCandidate((_i = candidates[0]) != null ? _i : ""), "fallback-first");
+}
+function resolveBaseUrlWithAlignProtocol(options = {}) {
+  const resolution = resolveBaseUrl(options);
+  if (typeof window === "undefined") return resolution;
+  const aligned = alignBaseUrlToPageProtocol(resolution.url);
+  if (aligned === resolution.url) return resolution;
+  return {
+    ...resolution,
+    url: aligned
+  };
+}
+function alignBaseUrlToPageProtocol(url, options = {}) {
+  var _a;
+  const aligned = alignCandidateProtocol(url, ((_a = options.protocol) != null ? _a : getCurrentProtocol()).replace(/:$/u, "").toLowerCase() || "https");
+  if (aligned === url) return url;
+  try {
+    const parsed = new URL(aligned);
+    if (parsed.pathname === "/" && !parsed.search && !parsed.hash) return parsed.origin;
+    return parsed.toString().replace(/\/$/u, "");
+  } catch {
+    return aligned;
+  }
+}
+function alignCandidateProtocol(candidate, currentProtocol) {
+  const parts = candidateParts(candidate);
+  if (!parts.host || !parts.protocol || parts.protocol === currentProtocol) return candidate;
+  const rewritable = (scheme) => scheme === "http" || scheme === "https";
+  if (!rewritable(parts.protocol) || !rewritable(currentProtocol)) return candidate;
+  return setProtocol(candidate, currentProtocol);
+}
+function candidateParts(candidate) {
+  if (!isAbsolute(candidate)) return {
+    protocol: "",
+    host: "",
+    port: ""
+  };
+  try {
+    const parsed = new URL(candidate);
+    return {
+      protocol: parsed.protocol.replace(":", "").toLowerCase(),
+      host: parsed.hostname.toLowerCase(),
+      port: parsed.port
+    };
+  } catch {
+    return {
+      protocol: "",
+      host: "",
+      port: ""
+    };
+  }
+}
+function toBaseOrigin(url) {
+  try {
+    const parsed = new URL(url);
+    parsed.pathname = "";
+    parsed.search = "";
+    parsed.hash = "";
+    return parsed.origin;
+  } catch {
+    return url.replace(/\/+$/, "");
+  }
+}
+function getCurrentHostname() {
+  if (typeof window !== "undefined" && window.location) return window.location.hostname;
+  return "";
+}
+function getCurrentProtocol() {
+  if (typeof window !== "undefined" && window.location) return window.location.protocol.replace(":", "");
+  return "https";
+}
+function getCurrentPort() {
+  var _a;
+  if (typeof window !== "undefined" && window.location) return (_a = window.location.port) != null ? _a : "";
+  return "";
+}
+function isAbsolute(url) {
+  return /^[a-z][a-z\d+\-.]*:\/\//i.test(url);
+}
+function getHostname(url) {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return "";
+  }
+}
+function setProtocol(url, protocol) {
+  try {
+    const parsed = new URL(url);
+    parsed.protocol = protocol.endsWith(":") ? protocol : `${protocol}:`;
+    return parsed.href;
+  } catch {
+    return url;
+  }
+}
+function isLocalhost(url) {
+  const hostname = hostnameOf(url).toLowerCase();
+  return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1" || hostname.startsWith("192.168.") || hostname.startsWith("10.") || hostname.startsWith("172.");
+}
+function isIpAddress(url) {
+  const hostname = hostnameOf(url);
+  return /^(\d{1,3}\.){3}\d{1,3}$/.test(hostname) || /^\[?([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}\]?$/.test(hostname);
+}
+function hostnameOf(url) {
+  if (isAbsolute(url)) return getHostname(url);
+  return url;
+}
+function removeTrailingSlash(url) {
+  try {
+    const parsed = new URL(url);
+    parsed.pathname = parsed.pathname.replace(/\/+$/, "") || "/";
+    return parsed.href;
+  } catch {
+    return url.replace(/\/+$/, "") || "/";
+  }
+}
+
 // ../../../sdkwork-sdk-commons/sdkwork-sdk-common-typescript/dist/http/stream-parser.js
 function extractStreamLines(buffer, flush = false) {
   const lines = [];
@@ -2567,7 +2563,9 @@ var BaseHttpClient = class {
     __publicField(this, "logger");
     __publicField(this, "cache");
     __publicField(this, "interceptors");
+    __publicField(this, "localeProvider");
     var _a, _b, _c, _d;
+    this.localeProvider = config.localeProvider;
     this.config = {
       baseUrl: config.baseUrl,
       timeout: (_a = config.timeout) != null ? _a : 3e4,
@@ -2626,6 +2624,9 @@ var BaseHttpClient = class {
   }
   setTokenManager(manager) {
     this.authConfig.tokenManager = manager;
+  }
+  setLocaleProvider(provider) {
+    this.localeProvider = provider;
   }
   setApiKey(apiKey) {
     var _a;
@@ -2712,11 +2713,18 @@ var BaseHttpClient = class {
     return url;
   }
   buildHeaders(config, skipAuth = false) {
+    var _a, _b;
     const headers = {
       "Content-Type": MIME_TYPES.JSON,
       ...this.config.headers,
       ...config.headers
     };
+    const locale = (_b = (_a = this.localeProvider) == null ? void 0 : _a.call(this)) == null ? void 0 : _b.trim();
+    if (locale) {
+      if (/[\r\n]/.test(locale)) throw new Error("Locale must not contain line breaks.");
+      for (const name of Object.keys(headers)) if (name.toLowerCase() === "accept-language") delete headers[name];
+      headers["Accept-Language"] = locale;
+    }
     if (!skipAuth && !config.skipAuth) {
       const authHeaders = buildAuthHeaders(this.authConfig.authMode, this.authConfig.apiKey, this.authConfig.tokenManager);
       Object.assign(headers, authHeaders);
@@ -4153,6 +4161,47 @@ var AiRoutingRequestTracesApi = class {
     return this.client.request(appendQueryString$4(appApiPath(`/ai/routing/request_traces`), query), { ...(requestOptions == null ? void 0 : requestOptions.signal) !== void 0 ? { signal: requestOptions.signal } : {}, ...(requestOptions == null ? void 0 : requestOptions.timeout) !== void 0 ? { timeout: requestOptions.timeout } : {}, method: "GET", sdkworkUnwrapKind: "page" });
   }
 };
+var AiRoutingModelGroupsApi = class {
+  constructor(client) {
+    __publicField(this, "client");
+    this.client = client;
+  }
+  /** List model groups */
+  async retrieve(params, requestOptions) {
+    const query = buildQueryString$4([
+      { name: "model", value: params.model, style: "form", explode: true, allowReserved: false }
+    ]);
+    return this.client.request(appendQueryString$4(appApiPath(`/ai/routing/model_groups`), query), { ...(requestOptions == null ? void 0 : requestOptions.signal) !== void 0 ? { signal: requestOptions.signal } : {}, ...(requestOptions == null ? void 0 : requestOptions.timeout) !== void 0 ? { timeout: requestOptions.timeout } : {}, method: "GET", sdkworkUnwrapKind: "item" });
+  }
+};
+var AiRoutingModelGroupDefaultsApi = class {
+  constructor(client) {
+    __publicField(this, "client");
+    this.client = client;
+  }
+  /** List model group defaults */
+  async retrieve(requestOptions) {
+    return this.client.request(appApiPath(`/ai/routing/model_group_defaults`), { ...(requestOptions == null ? void 0 : requestOptions.signal) !== void 0 ? { signal: requestOptions.signal } : {}, ...(requestOptions == null ? void 0 : requestOptions.timeout) !== void 0 ? { timeout: requestOptions.timeout } : {}, method: "GET", sdkworkUnwrapKind: "item" });
+  }
+  /** Set model group default */
+  async update(body, requestOptions) {
+    return this.client.request(appApiPath(`/ai/routing/model_group_defaults`), { ...(requestOptions == null ? void 0 : requestOptions.signal) !== void 0 ? { signal: requestOptions.signal } : {}, ...(requestOptions == null ? void 0 : requestOptions.timeout) !== void 0 ? { timeout: requestOptions.timeout } : {}, method: "PUT", body, contentType: "application/json", sdkworkUnwrapKind: "command" });
+  }
+};
+var AiRoutingModelGroupCatalogApi = class {
+  constructor(client) {
+    __publicField(this, "client");
+    this.client = client;
+  }
+  /** List model group catalog */
+  async retrieve(params, requestOptions) {
+    const query = buildQueryString$4([
+      { name: "modality", value: params == null ? void 0 : params.modality, style: "form", explode: true, allowReserved: false },
+      { name: "vendor_code", value: params == null ? void 0 : params.vendorCode, style: "form", explode: true, allowReserved: false }
+    ]);
+    return this.client.request(appendQueryString$4(appApiPath(`/ai/routing/model_group_catalog`), query), { ...(requestOptions == null ? void 0 : requestOptions.signal) !== void 0 ? { signal: requestOptions.signal } : {}, ...(requestOptions == null ? void 0 : requestOptions.timeout) !== void 0 ? { timeout: requestOptions.timeout } : {}, method: "GET", sdkworkUnwrapKind: "item" });
+  }
+};
 var AiRoutingApiKeysApi = class {
   constructor(client) {
     __publicField(this, "client");
@@ -4187,10 +4236,16 @@ var AiRoutingApi = class {
   constructor(client) {
     __publicField(this, "accountGroups");
     __publicField(this, "apiKeys");
+    __publicField(this, "modelGroupCatalog");
+    __publicField(this, "modelGroupDefaults");
+    __publicField(this, "modelGroups");
     __publicField(this, "requestTraces");
     __publicField(this, "usage");
     this.accountGroups = new AiRoutingAccountGroupsApi(client);
     this.apiKeys = new AiRoutingApiKeysApi(client);
+    this.modelGroupCatalog = new AiRoutingModelGroupCatalogApi(client);
+    this.modelGroupDefaults = new AiRoutingModelGroupDefaultsApi(client);
+    this.modelGroups = new AiRoutingModelGroupsApi(client);
     this.requestTraces = new AiRoutingRequestTracesApi(client);
     this.usage = new AiRoutingUsageApi(client);
   }
@@ -4397,48 +4452,24 @@ var IamUsersApi = class {
     this.settings = new IamUsersSettingsApi(client);
   }
 };
-var IamInvitesValidateApi = class {
+var IamAuthRuntimeApi = class {
   constructor(client) {
     __publicField(this, "client");
     this.client = client;
   }
-  /** Validate invite code */
-  async create(body, requestOptions) {
-    return this.client.request(appApiPath(`/iam/invites/validate`), { ...(requestOptions == null ? void 0 : requestOptions.signal) !== void 0 ? { signal: requestOptions.signal } : {}, ...(requestOptions == null ? void 0 : requestOptions.timeout) !== void 0 ? { timeout: requestOptions.timeout } : {}, method: "POST", body, contentType: "application/json", skipAuth: true, sdkworkUnwrapKind: "data" });
-  }
-};
-var IamInvitesClaimApi = class {
-  constructor(client) {
-    __publicField(this, "client");
-    this.client = client;
-  }
-  /** Claim invite relation */
-  async create(body, requestOptions) {
-    return this.client.request(appApiPath(`/iam/invites/claim`), { ...(requestOptions == null ? void 0 : requestOptions.signal) !== void 0 ? { signal: requestOptions.signal } : {}, ...(requestOptions == null ? void 0 : requestOptions.timeout) !== void 0 ? { timeout: requestOptions.timeout } : {}, method: "POST", body, contentType: "application/json", sdkworkUnwrapKind: "data" });
-  }
-};
-var IamInvitePolicyApi = class {
-  constructor(client) {
-    __publicField(this, "client");
-    this.client = client;
-  }
-  /** List invite policy */
+  /** List cloud router auth runtime config */
   async retrieve(params, requestOptions) {
     const query = buildQueryString$3([
       { name: "tenant_code", value: params == null ? void 0 : params.tenantCode, style: "form", explode: true, allowReserved: false },
       { name: "organization_code", value: params == null ? void 0 : params.organizationCode, style: "form", explode: true, allowReserved: false }
     ]);
-    return this.client.request(appendQueryString$3(appApiPath(`/iam/invite/policy`), query), { ...(requestOptions == null ? void 0 : requestOptions.signal) !== void 0 ? { signal: requestOptions.signal } : {}, ...(requestOptions == null ? void 0 : requestOptions.timeout) !== void 0 ? { timeout: requestOptions.timeout } : {}, method: "GET", skipAuth: true, sdkworkUnwrapKind: "data" });
+    return this.client.request(appendQueryString$3(appApiPath(`/iam/auth/runtime`), query), { ...(requestOptions == null ? void 0 : requestOptions.signal) !== void 0 ? { signal: requestOptions.signal } : {}, ...(requestOptions == null ? void 0 : requestOptions.timeout) !== void 0 ? { timeout: requestOptions.timeout } : {}, method: "GET", skipAuth: true, sdkworkUnwrapKind: "data" });
   }
 };
-var IamInviteApi = class {
+var IamAuthApi = class {
   constructor(client) {
-    __publicField(this, "policy");
-    __publicField(this, "claim");
-    __publicField(this, "validate");
-    this.policy = new IamInvitePolicyApi(client);
-    this.claim = new IamInvitesClaimApi(client);
-    this.validate = new IamInvitesValidateApi(client);
+    __publicField(this, "runtime");
+    this.runtime = new IamAuthRuntimeApi(client);
   }
 };
 var IamApiKeysApi = class {
@@ -4470,14 +4501,18 @@ var IamApiKeysApi = class {
   async update(apiKeyId, body, requestOptions) {
     return this.client.request(appApiPath(`/iam/api_keys/${serializePathParameter$2(apiKeyId, { name: "apiKeyId", style: "simple", explode: false })}`), { ...(requestOptions == null ? void 0 : requestOptions.signal) !== void 0 ? { signal: requestOptions.signal } : {}, ...(requestOptions == null ? void 0 : requestOptions.timeout) !== void 0 ? { timeout: requestOptions.timeout } : {}, method: "PATCH", body, contentType: "application/json", sdkworkUnwrapKind: "item" });
   }
+  /** Reveal key */
+  async reveal(apiKeyId, requestOptions) {
+    return this.client.request(appApiPath(`/iam/api_keys/${serializePathParameter$2(apiKeyId, { name: "apiKeyId", style: "simple", explode: false })}/reveal`), { ...(requestOptions == null ? void 0 : requestOptions.signal) !== void 0 ? { signal: requestOptions.signal } : {}, ...(requestOptions == null ? void 0 : requestOptions.timeout) !== void 0 ? { timeout: requestOptions.timeout } : {}, method: "POST", sdkworkUnwrapKind: "data" });
+  }
 };
 var IamApi = class {
   constructor(client) {
     __publicField(this, "apiKeys");
-    __publicField(this, "invite");
+    __publicField(this, "auth");
     __publicField(this, "users");
     this.apiKeys = new IamApiKeysApi(client);
-    this.invite = new IamInviteApi(client);
+    this.auth = new IamAuthApi(client);
     this.users = new IamUsersApi(client);
   }
 };
@@ -4728,7 +4763,7 @@ var NotificationApi = class {
     const query = buildQueryString$2([
       { name: "app_id", value: params == null ? void 0 : params.appId, style: "form", explode: true, allowReserved: false },
       { name: "include_archived", value: params == null ? void 0 : params.includeArchived, style: "form", explode: true, allowReserved: false },
-      { name: "page", value: params == null ? void 0 : params.page, style: "form", explode: true, allowReserved: false },
+      { name: "cursor", value: params == null ? void 0 : params.cursor, style: "form", explode: true, allowReserved: false },
       { name: "page_size", value: params == null ? void 0 : params.pageSize, style: "form", explode: true, allowReserved: false }
     ]);
     return this.client.request(appendQueryString$2(appApiPath(`/notification/notifications`), query), { ...(requestOptions == null ? void 0 : requestOptions.signal) !== void 0 ? { signal: requestOptions.signal } : {}, ...(requestOptions == null ? void 0 : requestOptions.timeout) !== void 0 ? { timeout: requestOptions.timeout } : {}, method: "GET", sdkworkUnwrapKind: "page" });
@@ -4960,7 +4995,7 @@ var RuntimeInvocationsApi = class {
   /** List runtime invocations */
   async list(params, requestOptions) {
     const query = buildQueryString$1([
-      { name: "page", value: params == null ? void 0 : params.page, style: "form", explode: true, allowReserved: false },
+      { name: "cursor", value: params == null ? void 0 : params.cursor, style: "form", explode: true, allowReserved: false },
       { name: "page_size", value: params == null ? void 0 : params.pageSize, style: "form", explode: true, allowReserved: false },
       { name: "conversation_id", value: params == null ? void 0 : params.conversationId, style: "form", explode: true, allowReserved: false },
       { name: "chat_turn_id", value: params == null ? void 0 : params.chatTurnId, style: "form", explode: true, allowReserved: false },
@@ -5136,7 +5171,7 @@ function encodeQueryValue$1(value, allowReserved) {
   }
   return encoded.replace(/%3A/gi, ":").replace(/%2F/gi, "/").replace(/%3F/gi, "?").replace(/%23/gi, "#").replace(/%5B/gi, "[").replace(/%5D/gi, "]").replace(/%40/gi, "@").replace(/%21/gi, "!").replace(/%24/gi, "$").replace(/%26/gi, "&").replace(/%27/gi, "'").replace(/%28/gi, "(").replace(/%29/gi, ")").replace(/%2A/gi, "*").replace(/%2B/gi, "+").replace(/%2C/gi, ",").replace(/%3B/gi, ";").replace(/%3D/gi, "=");
 }
-var SystemSiteRuntimeApi = class {
+var SystemAppRuntimeApi = class {
   constructor(client) {
     __publicField(this, "client");
     this.client = client;
@@ -5147,19 +5182,19 @@ var SystemSiteRuntimeApi = class {
       { name: "tenant_code", value: params == null ? void 0 : params.tenantCode, style: "form", explode: true, allowReserved: false },
       { name: "organization_code", value: params == null ? void 0 : params.organizationCode, style: "form", explode: true, allowReserved: false }
     ]);
-    return this.client.request(appendQueryString(appApiPath(`/system/site/runtime`), query), { ...(requestOptions == null ? void 0 : requestOptions.signal) !== void 0 ? { signal: requestOptions.signal } : {}, ...(requestOptions == null ? void 0 : requestOptions.timeout) !== void 0 ? { timeout: requestOptions.timeout } : {}, method: "GET", skipAuth: true, sdkworkUnwrapKind: "data" });
+    return this.client.request(appendQueryString(appApiPath(`/system/app/runtime`), query), { ...(requestOptions == null ? void 0 : requestOptions.signal) !== void 0 ? { signal: requestOptions.signal } : {}, ...(requestOptions == null ? void 0 : requestOptions.timeout) !== void 0 ? { timeout: requestOptions.timeout } : {}, method: "GET", skipAuth: true, sdkworkUnwrapKind: "data" });
   }
 };
-var SystemSiteApi = class {
+var SystemAppApi = class {
   constructor(client) {
     __publicField(this, "runtime");
-    this.runtime = new SystemSiteRuntimeApi(client);
+    this.runtime = new SystemAppRuntimeApi(client);
   }
 };
 var SystemApi = class {
   constructor(client) {
-    __publicField(this, "site");
-    this.site = new SystemSiteApi(client);
+    __publicField(this, "app");
+    this.app = new SystemAppApi(client);
   }
 };
 function createSystemApi(client) {
@@ -6787,6 +6822,45 @@ function appApiPath3(path) {
 }
 
 // ../../../sdkwork-drive/sdks/sdkwork-drive-app-sdk/sdkwork-drive-app-sdk-typescript/generated/server-openapi/src/api/drive.ts
+var DriveUploadsUsageApi = class {
+  constructor(client) {
+    __publicField(this, "client");
+    this.client = client;
+  }
+  async retrieve(requestOptions) {
+    return this.client.request(appApiPath3(`/drive/uploads/usage`), { ...(requestOptions == null ? void 0 : requestOptions.signal) !== void 0 ? { signal: requestOptions.signal } : {}, ...(requestOptions == null ? void 0 : requestOptions.timeout) !== void 0 ? { timeout: requestOptions.timeout } : {}, method: "GET", sdkworkUnwrapKind: "item" });
+  }
+};
+var DriveUploadsApi = class {
+  constructor(client) {
+    __publicField(this, "client");
+    __publicField(this, "usage");
+    this.client = client;
+    this.usage = new DriveUploadsUsageApi(client);
+  }
+  async list(params, requestOptions) {
+    const query = buildQueryString3([
+      { name: "page_size", value: params == null ? void 0 : params.pageSize, style: "form", explode: true, allowReserved: false },
+      { name: "page_token", value: params == null ? void 0 : params.pageToken, style: "form", explode: true, allowReserved: false }
+    ]);
+    return this.client.request(appendQueryString3(appApiPath3(`/drive/uploads`), query), { ...(requestOptions == null ? void 0 : requestOptions.signal) !== void 0 ? { signal: requestOptions.signal } : {}, ...(requestOptions == null ? void 0 : requestOptions.timeout) !== void 0 ? { timeout: requestOptions.timeout } : {}, method: "GET", sdkworkUnwrapKind: "page" });
+  }
+};
+var DriveScanUploadConfigApi = class {
+  constructor(client) {
+    __publicField(this, "client");
+    this.client = client;
+  }
+  async retrieve(requestOptions) {
+    return this.client.request(appApiPath3(`/drive/scan_upload/config`), { ...(requestOptions == null ? void 0 : requestOptions.signal) !== void 0 ? { signal: requestOptions.signal } : {}, ...(requestOptions == null ? void 0 : requestOptions.timeout) !== void 0 ? { timeout: requestOptions.timeout } : {}, method: "GET", sdkworkUnwrapKind: "item" });
+  }
+};
+var DriveScanUploadApi = class {
+  constructor(client) {
+    __publicField(this, "config");
+    this.config = new DriveScanUploadConfigApi(client);
+  }
+};
 var DriveWatchChannelsApi = class {
   constructor(client) {
     __publicField(this, "client");
@@ -7643,6 +7717,8 @@ var DriveApi = class {
     __publicField(this, "uploadSessions");
     __publicField(this, "uploader");
     __publicField(this, "watchChannels");
+    __publicField(this, "scanUpload");
+    __publicField(this, "uploads");
     this.changes = new DriveChangesApi(client);
     this.downloadPackages = new DriveDownloadPackagesApi(client);
     this.downloadTokens = new DriveDownloadTokensApi(client);
@@ -7675,6 +7751,8 @@ var DriveApi = class {
     this.uploadSessions = new DriveUploadSessionsApi(client);
     this.uploader = new DriveUploaderApi(client);
     this.watchChannels = new DriveWatchChannelsApi(client);
+    this.scanUpload = new DriveScanUploadApi(client);
+    this.uploads = new DriveUploadsApi(client);
   }
 };
 function createDriveApi(client) {
@@ -8402,7 +8480,7 @@ var DriveUploaderClient = class {
     const uploadProfileCode = request.uploadProfileCode || profile;
     const chunkSizeBytes = request.chunkSizeBytes || this.defaultChunkSizeBytes;
     const fileFingerprint = request.fileFingerprint || defaultFileFingerprint(originalFileName, contentType, request.file.size);
-    const taskId = request.taskId || `uploader-${fileFingerprint}`;
+    const taskId = typeof request.taskId === "string" && request.taskId.trim() ? request.taskId.trim() : makeUploaderId("uploader");
     return {
       ...request,
       id: request.id || makeUploaderId("upload-item"),
@@ -10649,22 +10727,22 @@ var SdkworkMemorySettingsStore = class {
 
 // ../../../sdkwork-appbase/packages/common/system/sdkwork-settings-core/src/view-model.ts
 function createRow(setting, input) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i;
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
   const dirty = (input.savedValues ? findSdkworkSettingsDirtyIds(
     input.catalog,
-    { [setting.id]: input.values[setting.id] },
-    { [setting.id]: input.savedValues[setting.id] }
+    { [setting.id]: (_a = input.values[setting.id]) != null ? _a : null },
+    { [setting.id]: (_b = input.savedValues[setting.id]) != null ? _b : null }
   ) : []).length > 0;
-  const issues = (_b = (_a = input.issuesBySettingId) == null ? void 0 : _a[setting.id]) != null ? _b : [];
+  const issues = (_d = (_c = input.issuesBySettingId) == null ? void 0 : _c[setting.id]) != null ? _d : [];
   return {
-    action: typeof ((_c = setting.metadata) == null ? void 0 : _c.action) === "string" ? setting.metadata.action : void 0,
+    action: typeof ((_e = setting.metadata) == null ? void 0 : _e.action) === "string" ? setting.metadata.action : void 0,
     customType: setting.customType,
     description: resolveSdkworkSettingDescription(setting, input.messages),
-    destructive: ((_d = setting.ui) == null ? void 0 : _d.destructive) === true,
+    destructive: ((_f = setting.ui) == null ? void 0 : _f.destructive) === true,
     dirty,
     disabled: setting.enabled === false,
     kind: setting.kind,
-    options: ((_e = setting.options) != null ? _e : []).map((option) => ({
+    options: ((_g = setting.options) != null ? _g : []).map((option) => ({
       disabled: option.disabled === true,
       label: resolveSdkworkSettingOptionTitle(option, input.messages),
       value: option.value
@@ -10672,13 +10750,13 @@ function createRow(setting, input) {
     placeholder: setting.placeholderKey ? resolveSdkworkSettingsMessage(input.messages, setting.placeholderKey) : setting.placeholder,
     requiresRestart: setting.requiresRestart === true,
     settingId: setting.id,
-    span: (_g = (_f = setting.ui) == null ? void 0 : _f.span) != null ? _g : "full",
+    span: (_i = (_h = setting.ui) == null ? void 0 : _h.span) != null ? _i : "full",
     title: resolveSdkworkSettingTitle(setting, input.messages),
-    unit: (_h = setting.ui) == null ? void 0 : _h.unit,
+    unit: (_j = setting.ui) == null ? void 0 : _j.unit,
     validationMessages: issues.map(
       (issue2) => resolveSdkworkSettingsValidationMessage(issue2, input.messages)
     ),
-    value: (_i = input.values[setting.id]) != null ? _i : setting.defaultValue
+    value: (_k = input.values[setting.id]) != null ? _k : setting.defaultValue
   };
 }
 function createSection(section, input, settingsBySection) {

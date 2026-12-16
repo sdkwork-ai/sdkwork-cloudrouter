@@ -12,7 +12,7 @@ use sqlx::PgPool;
 const POSTGRES_TEST_DATABASE_URL: &str = "SDKWORK_DATABASE_URL";
 
 /// The bootstrap defaults the public runtime read resolves to when the landing page calls
-/// `/app/v3/api/system/site/runtime` without tenant/organization query parameters.
+/// `/app/v3/api/system/app/runtime` without tenant/organization query parameters.
 const DEFAULT_TENANT_SQL_ID: i64 = 100_001;
 const ROOT_ORGANIZATION_SQL_ID: i64 = 0;
 
@@ -99,6 +99,7 @@ fn update_command(
         settings,
         request_id: format!("test-site-settings-request-{suffix}"),
         requested_at: requested_at.to_owned(),
+        app_id: None,
     }
 }
 
@@ -119,6 +120,7 @@ async fn postgres_site_settings_store_roundtrips_operator_writes_into_the_public
         .get_site_settings_for_scope(GetSiteSettingsScopeQuery {
             tenant_code: None,
             organization_code: None,
+            app_id: None,
         })
         .await
         .expect("default settings for a fresh database");
@@ -134,7 +136,10 @@ async fn postgres_site_settings_store_roundtrips_operator_writes_into_the_public
         .expect("write site settings snapshot");
 
     let admin_view = store
-        .get_site_settings(GetSiteSettingsQuery { subject: subject() })
+        .get_site_settings(GetSiteSettingsQuery {
+            subject: subject(),
+            app_id: None,
+        })
         .await
         .expect("admin read");
     assert_eq!("Acme Router", admin_view.site_name);
@@ -146,6 +151,7 @@ async fn postgres_site_settings_store_roundtrips_operator_writes_into_the_public
         .get_site_settings_for_scope(GetSiteSettingsScopeQuery {
             tenant_code: None,
             organization_code: None,
+            app_id: None,
         })
         .await
         .expect("public runtime read");
@@ -185,6 +191,7 @@ async fn postgres_site_settings_store_roundtrips_operator_writes_into_the_public
         .get_site_settings_for_scope(GetSiteSettingsScopeQuery {
             tenant_code: None,
             organization_code: None,
+            app_id: None,
         })
         .await
         .expect("public runtime read after republish");
@@ -197,6 +204,7 @@ async fn postgres_site_settings_store_roundtrips_operator_writes_into_the_public
         .get_site_settings_for_scope(GetSiteSettingsScopeQuery {
             tenant_code: Some("SDKWORK".to_owned()),
             organization_code: Some("does-not-exist".to_owned()),
+            app_id: None,
         })
         .await
         .expect_err("unknown organization must not resolve");

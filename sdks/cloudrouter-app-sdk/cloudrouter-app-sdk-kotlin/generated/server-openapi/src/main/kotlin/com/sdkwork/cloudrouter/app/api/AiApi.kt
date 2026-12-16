@@ -8,87 +8,134 @@ import com.sdkwork.cloudrouter.app.http.HttpClient
 
 class AiApi(private val client: HttpClient) {
 
-    /** List */
-    suspend fun channelGroupsList(): ChannelGroupsListResult? {
-        val raw = client.get(ApiPaths.appPath("/ai/channel_groups"))
-        return client.convertValue(raw, object : TypeReference<ChannelGroupsListResult>() {})
-    }
-
-    /** Retrieve */
-    suspend fun dashboardOverviewRetrieve(): DashboardOverviewRetrieveResult? {
-        val raw = client.get(ApiPaths.appPath("/ai/dashboard/overview"))
+    /** List dashboard overview */
+    suspend fun dashboardOverviewRetrieve(timeRange: String? = null, startTime: String? = null, endTime: String? = null): DashboardOverviewRetrieveResult? {
+        val query = buildQueryString(listOf(
+            QueryParameterSpec("time_range", timeRange, "form", true, false, null),
+            QueryParameterSpec("start_time", startTime, "form", true, false, null),
+            QueryParameterSpec("end_time", endTime, "form", true, false, null)
+        ))
+        val raw = client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/dashboard/overview"), query))
         return client.convertValue(raw, object : TypeReference<DashboardOverviewRetrieveResult>() {})
     }
 
-    /** List */
-    suspend fun gatewayTracesList(): GatewayTracesListResult? {
-        val raw = client.get(ApiPaths.appPath("/ai/gateway/traces"))
+    /** List traces */
+    suspend fun gatewayTracesList(cursor: String? = null, pageSize: Int? = null, q: String? = null): GatewayTracesListResult? {
+        val query = buildQueryString(listOf(
+            QueryParameterSpec("cursor", cursor, "form", true, false, null),
+            QueryParameterSpec("page_size", pageSize, "form", true, false, null),
+            QueryParameterSpec("q", q, "form", true, false, null)
+        ))
+        val raw = client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/gateway/traces"), query))
         return client.convertValue(raw, object : TypeReference<GatewayTracesListResult>() {})
     }
 
-    /** List */
-    suspend fun modelRankingsList(rankScope: String? = null, vendorCode: String? = null, modality: String? = null, q: String? = null, pageSize: Int? = null): ModelRankingsListResult? {
+    /** List official pricing rates */
+    suspend fun pricingRatesList(category: String? = null, q: String? = null, vendorCode: String? = null, regionCode: String? = null, meterCode: String? = null, currencyCode: String? = null, page: Int? = null, pageSize: Int? = null): PricingRatesListResult? {
         val query = buildQueryString(listOf(
-            QueryParameterSpec("rank_scope", rankScope, "form", true, false, null),
-            QueryParameterSpec("vendor_code", vendorCode, "form", true, false, null),
-            QueryParameterSpec("modality", modality, "form", true, false, null),
+            QueryParameterSpec("category", category, "form", true, false, null),
             QueryParameterSpec("q", q, "form", true, false, null),
+            QueryParameterSpec("vendor_code", vendorCode, "form", true, false, null),
+            QueryParameterSpec("region_code", regionCode, "form", true, false, null),
+            QueryParameterSpec("meter_code", meterCode, "form", true, false, null),
+            QueryParameterSpec("currency_code", currencyCode, "form", true, false, null),
+            QueryParameterSpec("page", page, "form", true, false, null),
             QueryParameterSpec("page_size", pageSize, "form", true, false, null)
         ))
-        val raw = client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/model_rankings"), query))
-        return client.convertValue(raw, object : TypeReference<ModelRankingsListResult>() {})
+        val raw = client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/pricing/rates"), query))
+        return client.convertValue(raw, object : TypeReference<PricingRatesListResult>() {})
     }
 
-    /** List */
-    suspend fun modelVendorsList(): ModelVendorsListResult? {
-        val raw = client.get(ApiPaths.appPath("/ai/model_vendors"))
-        return client.convertValue(raw, object : TypeReference<ModelVendorsListResult>() {})
-    }
-
-    /** List */
-    suspend fun modelsList(page: Int? = null, pageSize: Int? = null, q: String? = null, billingMeter: String? = null, vendorCodes: List<String>? = null, modalities: List<String>? = null, capabilities: List<String>? = null, categories: List<String>? = null, groups: List<String>? = null): ModelsListResult? {
+    /** List routing account groups */
+    suspend fun routingAccountGroupsList(page: Int? = null, pageSize: Int? = null, q: String? = null): RoutingAccountGroupsListResult? {
         val query = buildQueryString(listOf(
             QueryParameterSpec("page", page, "form", true, false, null),
             QueryParameterSpec("page_size", pageSize, "form", true, false, null),
-            QueryParameterSpec("q", q, "form", true, false, null),
-            QueryParameterSpec("billing_meter", billingMeter, "form", true, false, null),
-            QueryParameterSpec("vendor_codes", vendorCodes, "form", false, false, null),
-            QueryParameterSpec("modalities", modalities, "form", false, false, null),
-            QueryParameterSpec("capabilities", capabilities, "form", false, false, null),
-            QueryParameterSpec("categories", categories, "form", false, false, null),
-            QueryParameterSpec("groups", groups, "form", false, false, null)
+            QueryParameterSpec("q", q, "form", true, false, null)
         ))
-        val raw = client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/models"), query))
-        return client.convertValue(raw, object : TypeReference<ModelsListResult>() {})
+        val raw = client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/routing/account_groups"), query))
+        return client.convertValue(raw, object : TypeReference<RoutingAccountGroupsListResult>() {})
     }
 
-    /** List */
-    suspend fun routingApiKeysList(): RoutingApiKeysListResult? {
-        val raw = client.get(ApiPaths.appPath("/ai/routing/api_keys"))
+    /** List routing API keys */
+    suspend fun routingApiKeysList(page: Int? = null, pageSize: Int? = null, q: String? = null): RoutingApiKeysListResult? {
+        val query = buildQueryString(listOf(
+            QueryParameterSpec("page", page, "form", true, false, null),
+            QueryParameterSpec("page_size", pageSize, "form", true, false, null),
+            QueryParameterSpec("q", q, "form", true, false, null)
+        ))
+        val raw = client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/routing/api_keys"), query))
         return client.convertValue(raw, object : TypeReference<RoutingApiKeysListResult>() {})
     }
 
-    /** List */
-    suspend fun routingChannelsList(): RoutingChannelsListResult? {
-        val raw = client.get(ApiPaths.appPath("/ai/routing/channels"))
-        return client.convertValue(raw, object : TypeReference<RoutingChannelsListResult>() {})
+    /** List model group catalog */
+    suspend fun routingModelGroupCatalogRetrieve(modality: String? = null, vendorCode: String? = null): RoutingModelGroupCatalogRetrieveResult? {
+        val query = buildQueryString(listOf(
+            QueryParameterSpec("modality", modality, "form", true, false, null),
+            QueryParameterSpec("vendor_code", vendorCode, "form", true, false, null)
+        ))
+        val raw = client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/routing/model_group_catalog"), query))
+        return client.convertValue(raw, object : TypeReference<RoutingModelGroupCatalogRetrieveResult>() {})
     }
 
-    /** List */
-    suspend fun routingRequestTracesList(): RoutingRequestTracesListResult? {
-        val raw = client.get(ApiPaths.appPath("/ai/routing/request_traces"))
+    /** List model group defaults */
+    suspend fun routingModelGroupDefaultsRetrieve(): RoutingModelGroupDefaultsRetrieveResult? {
+        val raw = client.get(ApiPaths.appPath("/ai/routing/model_group_defaults"))
+        return client.convertValue(raw, object : TypeReference<RoutingModelGroupDefaultsRetrieveResult>() {})
+    }
+
+    /** Set model group default */
+    suspend fun routingModelGroupDefaultsUpdate(body: AppRoutingModelGroupDefaultRequest): RoutingModelGroupDefaultsUpdateResult? {
+        val raw = client.put(ApiPaths.appPath("/ai/routing/model_group_defaults"), body, null, null, "application/json")
+        return client.convertValue(raw, object : TypeReference<RoutingModelGroupDefaultsUpdateResult>() {})
+    }
+
+    /** List model groups */
+    suspend fun routingModelGroupsRetrieve(model: String): RoutingModelGroupsRetrieveResult? {
+        val query = buildQueryString(listOf(
+            QueryParameterSpec("model", model, "form", true, false, null)
+        ))
+        val raw = client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/routing/model_groups"), query))
+        return client.convertValue(raw, object : TypeReference<RoutingModelGroupsRetrieveResult>() {})
+    }
+
+    /** List routing request traces */
+    suspend fun routingRequestTracesList(cursor: String? = null, pageSize: Int? = null, q: String? = null): RoutingRequestTracesListResult? {
+        val query = buildQueryString(listOf(
+            QueryParameterSpec("cursor", cursor, "form", true, false, null),
+            QueryParameterSpec("page_size", pageSize, "form", true, false, null),
+            QueryParameterSpec("q", q, "form", true, false, null)
+        ))
+        val raw = client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/routing/request_traces"), query))
         return client.convertValue(raw, object : TypeReference<RoutingRequestTracesListResult>() {})
     }
 
-    /** List */
-    suspend fun routingUsageList(): RoutingUsageListResult? {
+    /** List routing usage */
+    suspend fun routingUsageRetrieve(): RoutingUsageRetrieveResult? {
         val raw = client.get(ApiPaths.appPath("/ai/routing/usage"))
-        return client.convertValue(raw, object : TypeReference<RoutingUsageListResult>() {})
+        return client.convertValue(raw, object : TypeReference<RoutingUsageRetrieveResult>() {})
     }
 
-    /** List */
-    suspend fun usageLogsList(): UsageLogsListResult? {
-        val raw = client.get(ApiPaths.appPath("/ai/usage/logs"))
+    /** List settlements dashboard */
+    suspend fun settlementsDashboardRetrieve(year: String? = null): SettlementsDashboardRetrieveResult? {
+        val query = buildQueryString(listOf(
+            QueryParameterSpec("year", year, "form", true, false, null)
+        ))
+        val raw = client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/settlements/dashboard"), query))
+        return client.convertValue(raw, object : TypeReference<SettlementsDashboardRetrieveResult>() {})
+    }
+
+    /** List logs */
+    suspend fun usageLogsList(cursor: String? = null, pageSize: Int? = null, q: String? = null, status: String? = null, startTime: String? = null, endTime: String? = null): UsageLogsListResult? {
+        val query = buildQueryString(listOf(
+            QueryParameterSpec("cursor", cursor, "form", true, false, null),
+            QueryParameterSpec("page_size", pageSize, "form", true, false, null),
+            QueryParameterSpec("q", q, "form", true, false, null),
+            QueryParameterSpec("status", status, "form", true, false, null),
+            QueryParameterSpec("start_time", startTime, "form", true, false, null),
+            QueryParameterSpec("end_time", endTime, "form", true, false, null)
+        ))
+        val raw = client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/usage/logs"), query))
         return client.convertValue(raw, object : TypeReference<UsageLogsListResult>() {})
     }
 

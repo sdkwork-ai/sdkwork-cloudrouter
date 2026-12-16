@@ -2,27 +2,27 @@ import 'package:sdkwork_common_flutter/sdkwork_common_flutter.dart';
 import 'src/http/client.dart';
 import 'src/api/ai.dart';
 import 'src/api/iam.dart';
-import 'src/api/system.dart';
 import 'src/api/notification.dart';
 import 'src/api/runtime.dart';
+import 'src/api/system.dart';
 
 class SdkworkAppClient {
   final HttpClient _httpClient;
 
   late final AiApi ai;
   late final IamApi iam;
-  late final SystemApi system;
   late final NotificationApi notification;
   late final RuntimeApi runtime;
+  late final SystemApi system;
 
   SdkworkAppClient({
     required SdkConfig config,
   }) : _httpClient = HttpClient(config: config) {
     ai = AiApi(_httpClient);
     iam = IamApi(_httpClient);
-    system = SystemApi(_httpClient);
     notification = NotificationApi(_httpClient);
     runtime = RuntimeApi(_httpClient);
+    system = SystemApi(_httpClient);
   }
 
   factory SdkworkAppClient.withBaseUrl({

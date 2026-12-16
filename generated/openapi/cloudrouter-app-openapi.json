@@ -1581,6 +1581,573 @@
         ],
         "type": "object"
       },
+      "AppRuntimeRetrieveResult": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SdkWorkApiResponse"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Object schema used by app runtime retrieve result.",
+            "properties": {
+              "data": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/AppRuntimeSettingsResponse"
+                  }
+                ],
+                "description": "Data field on app runtime retrieve result."
+              }
+            },
+            "required": [
+              "data"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "App runtime retrieve result schema exposed by Cloud Router.",
+        "x-operation-id": "app.runtime.retrieve"
+      },
+      "AppRuntimeSettingsResponse": {
+        "additionalProperties": false,
+        "description": "App runtime settings response schema exposed by Cloud Router.",
+        "name": "AppRuntimeSettingsResponse",
+        "properties": {
+          "accentColor": {
+            "description": "Accent color field on app runtime settings response.",
+            "pattern": "^#[0-9A-Fa-f]{3}(?:[0-9A-Fa-f]{3})?$",
+            "type": "string"
+          },
+          "adminModules": {
+            "additionalProperties": false,
+            "description": "Admin module navigation document authored from site settings.",
+            "properties": {
+              "modules": {
+                "description": "Modules field on app runtime settings response.",
+                "items": {
+                  "additionalProperties": false,
+                  "description": "Admin modules field on app runtime settings response.",
+                  "properties": {
+                    "enabled": {
+                      "description": "Enabled field on app runtime settings response.",
+                      "type": "boolean"
+                    },
+                    "id": {
+                      "description": "Id field on app runtime settings response.",
+                      "enum": [
+                        "home",
+                        "iam",
+                        "rtc",
+                        "tradeCenter",
+                        "notifyCenter",
+                        "membershipCenter",
+                        "communityCenter",
+                        "courseCenter",
+                        "rechargeCenter",
+                        "marketingCenter",
+                        "partnerCenter",
+                        "paymentCenter",
+                        "storageCenter",
+                        "operations"
+                      ],
+                      "maxLength": 64,
+                      "type": "string"
+                    },
+                    "visible": {
+                      "description": "Visible field on app runtime settings response.",
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "enabled",
+                    "visible"
+                  ],
+                  "type": "object"
+                },
+                "maxItems": 64,
+                "type": "array"
+              },
+              "version": {
+                "description": "Version field on app runtime settings response.",
+                "maximum": 1,
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "version",
+              "modules"
+            ],
+            "type": "object"
+          },
+          "brandColor": {
+            "description": "Brand color field on app runtime settings response.",
+            "pattern": "^#[0-9A-Fa-f]{3}(?:[0-9A-Fa-f]{3})?$",
+            "type": "string"
+          },
+          "communityGroupQrCode": {
+            "anyOf": [
+              {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/MediaResource"
+                  }
+                ],
+                "description": "Community group qr code variant using media resource."
+              },
+              {
+                "description": "Null variant accepted by community group qr code.",
+                "type": "null"
+              }
+            ],
+            "description": "Community group qr code field on app runtime settings response."
+          },
+          "communityGroupQrCodeEnabled": {
+            "description": "Community group qr code enabled field on app runtime settings response.",
+            "type": "boolean"
+          },
+          "customCss": {
+            "description": "Custom css field on app runtime settings response.",
+            "maxLength": 20000,
+            "type": "string"
+          },
+          "description": {
+            "description": "Description field on app runtime settings response.",
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "descriptionI18n": {
+            "additionalProperties": {
+              "description": "Description i18n field on app runtime settings response.",
+              "type": "string"
+            },
+            "description": "Description i18n field on app runtime settings response.",
+            "type": "object"
+          },
+          "docsUrl": {
+            "description": "Docs url field on app runtime settings response.",
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "douyinQrCode": {
+            "anyOf": [
+              {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/MediaResource"
+                  }
+                ],
+                "description": "Douyin qr code variant using media resource."
+              },
+              {
+                "description": "Null variant accepted by douyin qr code.",
+                "type": "null"
+              }
+            ],
+            "description": "Douyin qr code field on app runtime settings response."
+          },
+          "douyinQrCodeEnabled": {
+            "description": "Douyin qr code enabled field on app runtime settings response.",
+            "type": "boolean"
+          },
+          "downloads": {
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/JsonValue"
+                }
+              ],
+              "description": "Downloads field on app runtime settings response."
+            },
+            "description": "Downloads field on app runtime settings response.",
+            "type": "object"
+          },
+          "favicon": {
+            "anyOf": [
+              {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/MediaResource"
+                  }
+                ],
+                "description": "Favicon variant using media resource."
+              },
+              {
+                "description": "Null variant accepted by favicon.",
+                "type": "null"
+              }
+            ],
+            "description": "Favicon field on app runtime settings response."
+          },
+          "footerBrandEnabled": {
+            "description": "Footer brand enabled field on app runtime settings response.",
+            "type": "boolean"
+          },
+          "footerCompanyLinksEnabled": {
+            "description": "Footer company links enabled field on app runtime settings response.",
+            "type": "boolean"
+          },
+          "footerCopyright": {
+            "description": "Footer copyright field on app runtime settings response.",
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "footerCopyrightI18n": {
+            "additionalProperties": {
+              "description": "Footer copyright i18n field on app runtime settings response.",
+              "type": "string"
+            },
+            "description": "Footer copyright i18n field on app runtime settings response.",
+            "type": "object"
+          },
+          "footerLegalEnabled": {
+            "description": "Footer legal enabled field on app runtime settings response.",
+            "type": "boolean"
+          },
+          "footerNewsletterEnabled": {
+            "description": "Footer newsletter enabled field on app runtime settings response.",
+            "type": "boolean"
+          },
+          "footerProductLinksEnabled": {
+            "description": "Footer product links enabled field on app runtime settings response.",
+            "type": "boolean"
+          },
+          "footerQrCodesEnabled": {
+            "description": "Footer qr codes enabled field on app runtime settings response.",
+            "type": "boolean"
+          },
+          "footerResourceLinksEnabled": {
+            "description": "Footer resource links enabled field on app runtime settings response.",
+            "type": "boolean"
+          },
+          "footerSocialBilibiliEnabled": {
+            "description": "Footer social bilibili enabled field on app runtime settings response.",
+            "type": "boolean"
+          },
+          "footerSocialBilibiliUrl": {
+            "description": "Footer social bilibili url field on app runtime settings response.",
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "footerSocialDiscordEnabled": {
+            "description": "Footer social discord enabled field on app runtime settings response.",
+            "type": "boolean"
+          },
+          "footerSocialDiscordUrl": {
+            "description": "Footer social discord url field on app runtime settings response.",
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "footerSocialDouyinEnabled": {
+            "description": "Footer social douyin enabled field on app runtime settings response.",
+            "type": "boolean"
+          },
+          "footerSocialDouyinUrl": {
+            "description": "Footer social douyin url field on app runtime settings response.",
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "footerSocialEmailEnabled": {
+            "description": "Footer social email enabled field on app runtime settings response.",
+            "type": "boolean"
+          },
+          "footerSocialEmailUrl": {
+            "description": "Footer social email url field on app runtime settings response.",
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "footerSocialEnabled": {
+            "description": "Footer social enabled field on app runtime settings response.",
+            "type": "boolean"
+          },
+          "footerSocialGithubEnabled": {
+            "description": "Footer social github enabled field on app runtime settings response.",
+            "type": "boolean"
+          },
+          "footerSocialGithubUrl": {
+            "description": "Footer social github url field on app runtime settings response.",
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "footerSocialLinkedinEnabled": {
+            "description": "Footer social linkedin enabled field on app runtime settings response.",
+            "type": "boolean"
+          },
+          "footerSocialLinkedinUrl": {
+            "description": "Footer social linkedin url field on app runtime settings response.",
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "footerSocialTelegramEnabled": {
+            "description": "Footer social telegram enabled field on app runtime settings response.",
+            "type": "boolean"
+          },
+          "footerSocialTelegramUrl": {
+            "description": "Footer social telegram url field on app runtime settings response.",
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "footerSocialTwitterEnabled": {
+            "description": "Footer social twitter enabled field on app runtime settings response.",
+            "type": "boolean"
+          },
+          "footerSocialTwitterUrl": {
+            "description": "Footer social twitter url field on app runtime settings response.",
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "footerSocialWeiboEnabled": {
+            "description": "Footer social weibo enabled field on app runtime settings response.",
+            "type": "boolean"
+          },
+          "footerSocialWeiboUrl": {
+            "description": "Footer social weibo url field on app runtime settings response.",
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "footerSocialXiaohongshuEnabled": {
+            "description": "Footer social xiaohongshu enabled field on app runtime settings response.",
+            "type": "boolean"
+          },
+          "footerSocialXiaohongshuUrl": {
+            "description": "Footer social xiaohongshu url field on app runtime settings response.",
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "footerSocialYoutubeEnabled": {
+            "description": "Footer social youtube enabled field on app runtime settings response.",
+            "type": "boolean"
+          },
+          "footerSocialYoutubeUrl": {
+            "description": "Footer social youtube url field on app runtime settings response.",
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "footerSocialZhihuEnabled": {
+            "description": "Footer social zhihu enabled field on app runtime settings response.",
+            "type": "boolean"
+          },
+          "footerSocialZhihuUrl": {
+            "description": "Footer social zhihu url field on app runtime settings response.",
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "homepage": {
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/JsonValue"
+                }
+              ],
+              "description": "Homepage field on app runtime settings response."
+            },
+            "description": "Homepage field on app runtime settings response.",
+            "type": "object"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/MediaResource"
+                  }
+                ],
+                "description": "Icon variant using media resource."
+              },
+              {
+                "description": "Null variant accepted by icon.",
+                "type": "null"
+              }
+            ],
+            "description": "Icon field on app runtime settings response."
+          },
+          "icpRecordNumber": {
+            "description": "Icp record number field on app runtime settings response.",
+            "maxLength": 255,
+            "type": "string"
+          },
+          "icpRecordUrl": {
+            "description": "Icp record url field on app runtime settings response.",
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "logo": {
+            "anyOf": [
+              {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/MediaResource"
+                  }
+                ],
+                "description": "Logo variant using media resource."
+              },
+              {
+                "description": "Null variant accepted by logo.",
+                "type": "null"
+              }
+            ],
+            "description": "Logo field on app runtime settings response."
+          },
+          "membershipEnabled": {
+            "description": "Membership enabled field on app runtime settings response.",
+            "type": "boolean"
+          },
+          "officialAccountQrCode": {
+            "anyOf": [
+              {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/MediaResource"
+                  }
+                ],
+                "description": "Official account qr code variant using media resource."
+              },
+              {
+                "description": "Null variant accepted by official account qr code.",
+                "type": "null"
+              }
+            ],
+            "description": "Official account qr code field on app runtime settings response."
+          },
+          "officialAccountQrCodeEnabled": {
+            "description": "Official account qr code enabled field on app runtime settings response.",
+            "type": "boolean"
+          },
+          "policeRecordNumber": {
+            "description": "Police record number field on app runtime settings response.",
+            "maxLength": 255,
+            "type": "string"
+          },
+          "policeRecordUrl": {
+            "description": "Police record url field on app runtime settings response.",
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "privacyUrl": {
+            "description": "Privacy url field on app runtime settings response.",
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "seoDescription": {
+            "description": "Seo description field on app runtime settings response.",
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "seoDescriptionI18n": {
+            "additionalProperties": {
+              "description": "Seo description i18n field on app runtime settings response.",
+              "type": "string"
+            },
+            "description": "Seo description i18n field on app runtime settings response.",
+            "type": "object"
+          },
+          "seoTitle": {
+            "description": "Seo title field on app runtime settings response.",
+            "maxLength": 255,
+            "type": "string"
+          },
+          "seoTitleI18n": {
+            "additionalProperties": {
+              "description": "Seo title i18n field on app runtime settings response.",
+              "type": "string"
+            },
+            "description": "Seo title i18n field on app runtime settings response.",
+            "type": "object"
+          },
+          "shortName": {
+            "description": "Short name field on app runtime settings response.",
+            "maxLength": 255,
+            "type": "string"
+          },
+          "shortNameI18n": {
+            "additionalProperties": {
+              "description": "Short name i18n field on app runtime settings response.",
+              "type": "string"
+            },
+            "description": "Short name i18n field on app runtime settings response.",
+            "type": "object"
+          },
+          "siteName": {
+            "description": "Site name field on app runtime settings response.",
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string"
+          },
+          "siteNameI18n": {
+            "additionalProperties": {
+              "description": "Site name i18n field on app runtime settings response.",
+              "type": "string"
+            },
+            "description": "Site name i18n field on app runtime settings response.",
+            "type": "object"
+          },
+          "supportUrl": {
+            "description": "Support url field on app runtime settings response.",
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "termsUrl": {
+            "description": "Terms url field on app runtime settings response.",
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "videoChannelQrCode": {
+            "anyOf": [
+              {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/MediaResource"
+                  }
+                ],
+                "description": "Video channel qr code variant using media resource."
+              },
+              {
+                "description": "Null variant accepted by video channel qr code.",
+                "type": "null"
+              }
+            ],
+            "description": "Video channel qr code field on app runtime settings response."
+          },
+          "videoChannelQrCodeEnabled": {
+            "description": "Video channel qr code enabled field on app runtime settings response.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "siteName",
+          "siteNameI18n",
+          "shortName",
+          "shortNameI18n",
+          "description",
+          "descriptionI18n",
+          "logo",
+          "icon",
+          "favicon",
+          "brandColor",
+          "accentColor",
+          "footerCopyright",
+          "footerCopyrightI18n",
+          "icpRecordNumber",
+          "icpRecordUrl",
+          "policeRecordNumber",
+          "policeRecordUrl",
+          "seoTitle",
+          "seoTitleI18n",
+          "seoDescription",
+          "seoDescriptionI18n",
+          "supportUrl",
+          "docsUrl",
+          "privacyUrl",
+          "termsUrl",
+          "customCss",
+          "homepage",
+          "downloads",
+          "adminModules",
+          "membershipEnabled"
+        ],
+        "type": "object"
+      },
       "AuthRuntimeRetrieveResult": {
         "allOf": [
           {
@@ -5874,568 +6441,6 @@
         "required": [
           "chartData",
           "bills"
-        ],
-        "type": "object"
-      },
-      "SiteRuntimeRetrieveResult": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/SdkWorkApiResponse"
-          },
-          {
-            "additionalProperties": false,
-            "description": "Object schema used by site runtime retrieve result.",
-            "properties": {
-              "data": {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/SiteRuntimeSettingsResponse"
-                  }
-                ],
-                "description": "Data field on site runtime retrieve result."
-              }
-            },
-            "required": [
-              "data"
-            ],
-            "type": "object"
-          }
-        ],
-        "description": "Site runtime retrieve result schema exposed by Cloud Router.",
-        "x-operation-id": "site.runtime.retrieve"
-      },
-      "SiteRuntimeSettingsResponse": {
-        "additionalProperties": false,
-        "description": "Site runtime settings response schema exposed by Cloud Router.",
-        "name": "SiteRuntimeSettingsResponse",
-        "properties": {
-          "accentColor": {
-            "description": "Accent color field on site runtime settings response.",
-            "pattern": "^#[0-9A-Fa-f]{3}(?:[0-9A-Fa-f]{3})?$",
-            "type": "string"
-          },
-          "adminModules": {
-            "additionalProperties": false,
-            "description": "Admin module navigation document authored from site settings.",
-            "properties": {
-              "modules": {
-                "description": "Modules field on site runtime settings response.",
-                "items": {
-                  "additionalProperties": false,
-                  "description": "Admin modules field on site runtime settings response.",
-                  "properties": {
-                    "enabled": {
-                      "description": "Enabled field on site runtime settings response.",
-                      "type": "boolean"
-                    },
-                    "id": {
-                      "description": "Id field on site runtime settings response.",
-                      "enum": [
-                        "home",
-                        "iam",
-                        "rtc",
-                        "tradeCenter",
-                        "notifyCenter",
-                        "membershipCenter",
-                        "communityCenter",
-                        "courseCenter",
-                        "rechargeCenter",
-                        "marketingCenter",
-                        "partnerCenter",
-                        "paymentCenter",
-                        "storageCenter",
-                        "operations"
-                      ],
-                      "maxLength": 64,
-                      "type": "string"
-                    },
-                    "visible": {
-                      "description": "Visible field on site runtime settings response.",
-                      "type": "boolean"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "enabled",
-                    "visible"
-                  ],
-                  "type": "object"
-                },
-                "maxItems": 64,
-                "type": "array"
-              },
-              "version": {
-                "description": "Version field on site runtime settings response.",
-                "maximum": 1,
-                "minimum": 1,
-                "type": "integer"
-              }
-            },
-            "required": [
-              "version",
-              "modules"
-            ],
-            "type": "object"
-          },
-          "brandColor": {
-            "description": "Brand color field on site runtime settings response.",
-            "pattern": "^#[0-9A-Fa-f]{3}(?:[0-9A-Fa-f]{3})?$",
-            "type": "string"
-          },
-          "communityGroupQrCode": {
-            "anyOf": [
-              {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/MediaResource"
-                  }
-                ],
-                "description": "Community group qr code variant using media resource."
-              },
-              {
-                "description": "Null variant accepted by community group qr code.",
-                "type": "null"
-              }
-            ],
-            "description": "Community group qr code field on site runtime settings response."
-          },
-          "communityGroupQrCodeEnabled": {
-            "description": "Community group qr code enabled field on site runtime settings response.",
-            "type": "boolean"
-          },
-          "customCss": {
-            "description": "Custom css field on site runtime settings response.",
-            "maxLength": 20000,
-            "type": "string"
-          },
-          "description": {
-            "description": "Description field on site runtime settings response.",
-            "maxLength": 4096,
-            "type": "string"
-          },
-          "descriptionI18n": {
-            "additionalProperties": {
-              "description": "Description i18n field on site runtime settings response.",
-              "type": "string"
-            },
-            "description": "Description i18n field on site runtime settings response.",
-            "type": "object"
-          },
-          "docsUrl": {
-            "description": "Docs url field on site runtime settings response.",
-            "maxLength": 2048,
-            "type": "string"
-          },
-          "douyinQrCode": {
-            "anyOf": [
-              {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/MediaResource"
-                  }
-                ],
-                "description": "Douyin qr code variant using media resource."
-              },
-              {
-                "description": "Null variant accepted by douyin qr code.",
-                "type": "null"
-              }
-            ],
-            "description": "Douyin qr code field on site runtime settings response."
-          },
-          "douyinQrCodeEnabled": {
-            "description": "Douyin qr code enabled field on site runtime settings response.",
-            "type": "boolean"
-          },
-          "downloads": {
-            "additionalProperties": {
-              "allOf": [
-                {
-                  "$ref": "#/components/schemas/JsonValue"
-                }
-              ],
-              "description": "Downloads field on site runtime settings response."
-            },
-            "description": "Downloads field on site runtime settings response.",
-            "type": "object"
-          },
-          "favicon": {
-            "anyOf": [
-              {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/MediaResource"
-                  }
-                ],
-                "description": "Favicon variant using media resource."
-              },
-              {
-                "description": "Null variant accepted by favicon.",
-                "type": "null"
-              }
-            ],
-            "description": "Favicon field on site runtime settings response."
-          },
-          "footerBrandEnabled": {
-            "description": "Footer brand enabled field on site runtime settings response.",
-            "type": "boolean"
-          },
-          "footerCompanyLinksEnabled": {
-            "description": "Footer company links enabled field on site runtime settings response.",
-            "type": "boolean"
-          },
-          "footerCopyright": {
-            "description": "Footer copyright field on site runtime settings response.",
-            "maxLength": 4096,
-            "type": "string"
-          },
-          "footerCopyrightI18n": {
-            "additionalProperties": {
-              "description": "Footer copyright i18n field on site runtime settings response.",
-              "type": "string"
-            },
-            "description": "Footer copyright i18n field on site runtime settings response.",
-            "type": "object"
-          },
-          "footerLegalEnabled": {
-            "description": "Footer legal enabled field on site runtime settings response.",
-            "type": "boolean"
-          },
-          "footerNewsletterEnabled": {
-            "description": "Footer newsletter enabled field on site runtime settings response.",
-            "type": "boolean"
-          },
-          "footerProductLinksEnabled": {
-            "description": "Footer product links enabled field on site runtime settings response.",
-            "type": "boolean"
-          },
-          "footerQrCodesEnabled": {
-            "description": "Footer qr codes enabled field on site runtime settings response.",
-            "type": "boolean"
-          },
-          "footerResourceLinksEnabled": {
-            "description": "Footer resource links enabled field on site runtime settings response.",
-            "type": "boolean"
-          },
-          "footerSocialBilibiliEnabled": {
-            "description": "Footer social bilibili enabled field on site runtime settings response.",
-            "type": "boolean"
-          },
-          "footerSocialBilibiliUrl": {
-            "description": "Footer social bilibili url field on site runtime settings response.",
-            "maxLength": 2048,
-            "type": "string"
-          },
-          "footerSocialDiscordEnabled": {
-            "description": "Footer social discord enabled field on site runtime settings response.",
-            "type": "boolean"
-          },
-          "footerSocialDiscordUrl": {
-            "description": "Footer social discord url field on site runtime settings response.",
-            "maxLength": 2048,
-            "type": "string"
-          },
-          "footerSocialDouyinEnabled": {
-            "description": "Footer social douyin enabled field on site runtime settings response.",
-            "type": "boolean"
-          },
-          "footerSocialDouyinUrl": {
-            "description": "Footer social douyin url field on site runtime settings response.",
-            "maxLength": 2048,
-            "type": "string"
-          },
-          "footerSocialEmailEnabled": {
-            "description": "Footer social email enabled field on site runtime settings response.",
-            "type": "boolean"
-          },
-          "footerSocialEmailUrl": {
-            "description": "Footer social email url field on site runtime settings response.",
-            "maxLength": 2048,
-            "type": "string"
-          },
-          "footerSocialEnabled": {
-            "description": "Footer social enabled field on site runtime settings response.",
-            "type": "boolean"
-          },
-          "footerSocialGithubEnabled": {
-            "description": "Footer social github enabled field on site runtime settings response.",
-            "type": "boolean"
-          },
-          "footerSocialGithubUrl": {
-            "description": "Footer social github url field on site runtime settings response.",
-            "maxLength": 2048,
-            "type": "string"
-          },
-          "footerSocialLinkedinEnabled": {
-            "description": "Footer social linkedin enabled field on site runtime settings response.",
-            "type": "boolean"
-          },
-          "footerSocialLinkedinUrl": {
-            "description": "Footer social linkedin url field on site runtime settings response.",
-            "maxLength": 2048,
-            "type": "string"
-          },
-          "footerSocialTelegramEnabled": {
-            "description": "Footer social telegram enabled field on site runtime settings response.",
-            "type": "boolean"
-          },
-          "footerSocialTelegramUrl": {
-            "description": "Footer social telegram url field on site runtime settings response.",
-            "maxLength": 2048,
-            "type": "string"
-          },
-          "footerSocialTwitterEnabled": {
-            "description": "Footer social twitter enabled field on site runtime settings response.",
-            "type": "boolean"
-          },
-          "footerSocialTwitterUrl": {
-            "description": "Footer social twitter url field on site runtime settings response.",
-            "maxLength": 2048,
-            "type": "string"
-          },
-          "footerSocialWeiboEnabled": {
-            "description": "Footer social weibo enabled field on site runtime settings response.",
-            "type": "boolean"
-          },
-          "footerSocialWeiboUrl": {
-            "description": "Footer social weibo url field on site runtime settings response.",
-            "maxLength": 2048,
-            "type": "string"
-          },
-          "footerSocialXiaohongshuEnabled": {
-            "description": "Footer social xiaohongshu enabled field on site runtime settings response.",
-            "type": "boolean"
-          },
-          "footerSocialXiaohongshuUrl": {
-            "description": "Footer social xiaohongshu url field on site runtime settings response.",
-            "maxLength": 2048,
-            "type": "string"
-          },
-          "footerSocialYoutubeEnabled": {
-            "description": "Footer social youtube enabled field on site runtime settings response.",
-            "type": "boolean"
-          },
-          "footerSocialYoutubeUrl": {
-            "description": "Footer social youtube url field on site runtime settings response.",
-            "maxLength": 2048,
-            "type": "string"
-          },
-          "footerSocialZhihuEnabled": {
-            "description": "Footer social zhihu enabled field on site runtime settings response.",
-            "type": "boolean"
-          },
-          "footerSocialZhihuUrl": {
-            "description": "Footer social zhihu url field on site runtime settings response.",
-            "maxLength": 2048,
-            "type": "string"
-          },
-          "homepage": {
-            "additionalProperties": {
-              "allOf": [
-                {
-                  "$ref": "#/components/schemas/JsonValue"
-                }
-              ],
-              "description": "Homepage field on site runtime settings response."
-            },
-            "description": "Homepage field on site runtime settings response.",
-            "type": "object"
-          },
-          "icon": {
-            "anyOf": [
-              {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/MediaResource"
-                  }
-                ],
-                "description": "Icon variant using media resource."
-              },
-              {
-                "description": "Null variant accepted by icon.",
-                "type": "null"
-              }
-            ],
-            "description": "Icon field on site runtime settings response."
-          },
-          "icpRecordNumber": {
-            "description": "Icp record number field on site runtime settings response.",
-            "maxLength": 255,
-            "type": "string"
-          },
-          "icpRecordUrl": {
-            "description": "Icp record url field on site runtime settings response.",
-            "maxLength": 2048,
-            "type": "string"
-          },
-          "logo": {
-            "anyOf": [
-              {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/MediaResource"
-                  }
-                ],
-                "description": "Logo variant using media resource."
-              },
-              {
-                "description": "Null variant accepted by logo.",
-                "type": "null"
-              }
-            ],
-            "description": "Logo field on site runtime settings response."
-          },
-          "officialAccountQrCode": {
-            "anyOf": [
-              {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/MediaResource"
-                  }
-                ],
-                "description": "Official account qr code variant using media resource."
-              },
-              {
-                "description": "Null variant accepted by official account qr code.",
-                "type": "null"
-              }
-            ],
-            "description": "Official account qr code field on site runtime settings response."
-          },
-          "officialAccountQrCodeEnabled": {
-            "description": "Official account qr code enabled field on site runtime settings response.",
-            "type": "boolean"
-          },
-          "policeRecordNumber": {
-            "description": "Police record number field on site runtime settings response.",
-            "maxLength": 255,
-            "type": "string"
-          },
-          "policeRecordUrl": {
-            "description": "Police record url field on site runtime settings response.",
-            "maxLength": 2048,
-            "type": "string"
-          },
-          "privacyUrl": {
-            "description": "Privacy url field on site runtime settings response.",
-            "maxLength": 2048,
-            "type": "string"
-          },
-          "seoDescription": {
-            "description": "Seo description field on site runtime settings response.",
-            "maxLength": 4096,
-            "type": "string"
-          },
-          "seoDescriptionI18n": {
-            "additionalProperties": {
-              "description": "Seo description i18n field on site runtime settings response.",
-              "type": "string"
-            },
-            "description": "Seo description i18n field on site runtime settings response.",
-            "type": "object"
-          },
-          "seoTitle": {
-            "description": "Seo title field on site runtime settings response.",
-            "maxLength": 255,
-            "type": "string"
-          },
-          "seoTitleI18n": {
-            "additionalProperties": {
-              "description": "Seo title i18n field on site runtime settings response.",
-              "type": "string"
-            },
-            "description": "Seo title i18n field on site runtime settings response.",
-            "type": "object"
-          },
-          "shortName": {
-            "description": "Short name field on site runtime settings response.",
-            "maxLength": 255,
-            "type": "string"
-          },
-          "shortNameI18n": {
-            "additionalProperties": {
-              "description": "Short name i18n field on site runtime settings response.",
-              "type": "string"
-            },
-            "description": "Short name i18n field on site runtime settings response.",
-            "type": "object"
-          },
-          "siteName": {
-            "description": "Site name field on site runtime settings response.",
-            "maxLength": 255,
-            "minLength": 1,
-            "type": "string"
-          },
-          "siteNameI18n": {
-            "additionalProperties": {
-              "description": "Site name i18n field on site runtime settings response.",
-              "type": "string"
-            },
-            "description": "Site name i18n field on site runtime settings response.",
-            "type": "object"
-          },
-          "supportUrl": {
-            "description": "Support url field on site runtime settings response.",
-            "maxLength": 2048,
-            "type": "string"
-          },
-          "termsUrl": {
-            "description": "Terms url field on site runtime settings response.",
-            "maxLength": 2048,
-            "type": "string"
-          },
-          "videoChannelQrCode": {
-            "anyOf": [
-              {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/MediaResource"
-                  }
-                ],
-                "description": "Video channel qr code variant using media resource."
-              },
-              {
-                "description": "Null variant accepted by video channel qr code.",
-                "type": "null"
-              }
-            ],
-            "description": "Video channel qr code field on site runtime settings response."
-          },
-          "videoChannelQrCodeEnabled": {
-            "description": "Video channel qr code enabled field on site runtime settings response.",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "siteName",
-          "siteNameI18n",
-          "shortName",
-          "shortNameI18n",
-          "description",
-          "descriptionI18n",
-          "logo",
-          "icon",
-          "favicon",
-          "brandColor",
-          "accentColor",
-          "footerCopyright",
-          "footerCopyrightI18n",
-          "icpRecordNumber",
-          "icpRecordUrl",
-          "policeRecordNumber",
-          "policeRecordUrl",
-          "seoTitle",
-          "seoTitleI18n",
-          "seoDescription",
-          "seoDescriptionI18n",
-          "supportUrl",
-          "docsUrl",
-          "privacyUrl",
-          "termsUrl",
-          "customCss",
-          "homepage",
-          "downloads",
-          "adminModules"
         ],
         "type": "object"
       },
@@ -10961,10 +10966,10 @@
         "x-sdkwork-required-surface": "organizationMember"
       }
     },
-    "/app/v3/api/system/site/runtime": {
+    "/app/v3/api/system/app/runtime": {
       "get": {
         "description": "List site branding. Reads ops_config_snapshot. Writes none. File targets none.",
-        "operationId": "site.runtime.retrieve",
+        "operationId": "app.runtime.retrieve",
         "parameters": [
           {
             "description": "Tenant code query parameter.",
@@ -10985,6 +10990,17 @@
               "maxLength": 64,
               "type": "string"
             }
+          },
+          {
+            "description": "App id query parameter.",
+            "in": "query",
+            "name": "app_id",
+            "required": false,
+            "schema": {
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9._-]+$",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -10992,7 +11008,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SiteRuntimeRetrieveResult"
+                  "$ref": "#/components/schemas/AppRuntimeRetrieveResult"
                 }
               }
             },
@@ -11056,12 +11072,12 @@
         "x-sdkwork-auth-mode": "anonymous",
         "x-sdkwork-domain": "system",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
-        "x-sdkwork-resource": "site.runtime",
+        "x-sdkwork-resource": "app.runtime",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudroutes-pc-commons/src/siteBranding.ts",
         "x-write-tables": [],
         "x-sdkwork-request-context": "WebRequestContext",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
-        "x-sdkwork-permission": "cloudrouter.site_runtime.read"
+        "x-sdkwork-permission": "cloudrouter.app_runtime.read"
       }
     }
   },

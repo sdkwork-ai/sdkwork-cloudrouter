@@ -3,6 +3,7 @@ package com.sdkwork.cloudrouter.backend
 data class UpstreamAccountGroupResourcePrice(
     val accountGroupCodeSnapshot: String,
     val accountGroupId: String,
+    val billingSchedule: UpstreamAccountGroupBillingSchedule? = null,
     val catalogKey: String,
     val currencyCode: String,
     val effectiveFrom: String,

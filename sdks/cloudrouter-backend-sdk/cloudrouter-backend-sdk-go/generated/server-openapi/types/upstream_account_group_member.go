@@ -5,7 +5,6 @@ type UpstreamAccountGroupMember struct {
 	AccountCode string `json:"accountCode"`
 	AccountId string `json:"accountId"`
 	AccountName string `json:"accountName"`
-	CostMultiplierOverride string `json:"costMultiplierOverride"`
 	Enabled bool `json:"enabled"`
 	Id string `json:"id"`
 	Priority int `json:"priority"`

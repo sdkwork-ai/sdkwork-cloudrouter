@@ -27,6 +27,7 @@ import type {
   DownloadChannelOption,
   DownloadItemDraft,
   DownloadItemRecord,
+  DownloadSourceKind,
   DownloadSurfaceKind,
   DownloadUpdateDraft,
 } from "../types/download-catalog";
@@ -518,10 +519,23 @@ export function DownloadItemEditorDialog({
   const [uploadError, setUploadError] = useState<string>();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const upload = useCloudRouterUpload({ slot: "site-download-installer" });
+  const sourceKindRef = useRef<DownloadSourceKind>("url");
+  sourceKindRef.current = draft.sourceKind;
+  const uploadRequestRef = useRef(0);
+
+  // Switching the modal's contents or closing it invalidates progress/stalled work
+  // from that old form. The upload port is shared with the form's other inputs.
+  useEffect(() => {
+    uploadRequestRef.current += 1;
+    return () => { uploadRequestRef.current += 1; };
+  }, [open, surface, draft.sourceKind]);
+
 
   useEffect(() => {
     if (open) {
-      setDraft(initialRef.current ?? emptyItemDraft(surface));
+      const initialDraft = initialRef.current ?? emptyItemDraft(surface);
+      sourceKindRef.current = initialDraft.sourceKind;
+      setDraft(initialDraft);
       setIssues([]);
       setUploadError(undefined);
       upload.reset();
@@ -555,6 +569,10 @@ export function DownloadItemEditorDialog({
       return;
     }
     setUploadError(undefined);
+    const requestId = ++uploadRequestRef.current;
+    if (sourceKindRef.current !== "drive") {
+      return;
+    }
     const fileName = file.name.toLowerCase();
     if (!INSTALLER_EXTENSIONS.some((extension) => fileName.endsWith(extension))) {
       setUploadError(copy.fields.uploadInvalidType);
@@ -563,9 +581,20 @@ export function DownloadItemEditorDialog({
       }
       return;
     }
-    const uploaded = await upload.upload(file);
+    let uploaded: Awaited<ReturnType<typeof upload.upload>> | undefined;
+    try {
+      uploaded = await upload.upload(file);
+    } catch {
+      // The shared upload hook may reject or expose the failure through its own state.
+      // In either case a modal/source change detaches this old result, and its error
+      // must neither go unhandled nor leak into the form the operator is editing.
+    }
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
+    }
+    if (requestId !== uploadRequestRef.current || sourceKindRef.current !== "drive") {
+      fileInputRef.current?.focus();
+      return;
     }
     if (!uploaded) {
       setUploadError(upload.error ?? copy.fields.uploadError);
@@ -581,6 +610,14 @@ export function DownloadItemEditorDialog({
       sizeBytes: String(uploaded.file.sizeBytes),
       sourceKind: "drive",
     }));
+  };
+
+  const changeSourceKind = (kind: DownloadSourceKind) => {
+    sourceKindRef.current = kind;
+    patch({ sourceKind: kind });
+    setUploadError(undefined);
+    upload.reset();
+    fileInputRef.current?.focus();
   };
 
   const clearUpload = () => {
@@ -746,7 +783,7 @@ export function DownloadItemEditorDialog({
                     checked={draft.sourceKind === sourceKind}
                     disabled={busy}
                     name="download-source-kind"
-                    onChange={() => patch({ sourceKind })}
+                    onChange={() => changeSourceKind(sourceKind)}
                     type="radio"
                   />
                   {copy.sourceKinds[sourceKind]}
@@ -803,7 +840,11 @@ export function DownloadItemEditorDialog({
                     accept={INSTALLER_ACCEPT}
                     className="hidden"
                     disabled={busy}
-                    onChange={(event) => { void uploadInstaller(event.target.files?.[0]); }}
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+                      void uploadInstaller(file);
+                    }}
                     ref={fileInputRef}
                     type="file"
                   />

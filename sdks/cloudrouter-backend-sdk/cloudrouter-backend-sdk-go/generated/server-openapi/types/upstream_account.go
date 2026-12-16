@@ -12,6 +12,7 @@ type UpstreamAccount struct {
 	ExternalAccountId string `json:"externalAccountId"`
 	HealthStatus int `json:"healthStatus"`
 	Id string `json:"id"`
+	MockEnabled bool `json:"mockEnabled"`
 	PreferredEndpointId string `json:"preferredEndpointId"`
 	Protocols []LlmProtocolConfig `json:"protocols"`
 	QuotaLimit string `json:"quotaLimit"`

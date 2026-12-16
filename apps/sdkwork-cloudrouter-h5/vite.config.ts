@@ -2,13 +2,14 @@ import { resolveViteEnvironment, resolveLucideReactEntry } from '../../../sdkwor
 import { createBrowserRuntimeEnvVitePlugin } from '../../../sdkwork-specs/tools/browser-runtime-env-vite.mjs';
 import { buildBrowserDevRuntimeEnvDocument, resolveCredentialEntryLifecycleFromMode } from '../../scripts/lib/cloud-router-browser-env-contract.mjs';
 import { WORKSPACE_SOURCE_RESOLVE_EXTENSIONS } from '../../scripts/lib/workspace-source-resolution.mjs';
+import { createOemBrandAssetPlugin, resolveOemBrandingKey } from '../../scripts/lib/oem-brand-assets.mjs';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { createSdkworkCredentialEntryBootstrapVitePlugin, createSdkworkPublicApplicationAccessTokenVitePlugin } from '../../../sdkwork-iam/apps/sdkwork-iam-common/packages/sdkwork-iam-credential-entry/src/vite.ts';
 import { loadEnvFile } from '../../scripts/lib/merge-env-file.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { resolveBrowserDistOutDir } from '../../../sdkwork-specs/tools/browser-dist-layout.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -148,6 +149,10 @@ export default defineConfig(({ mode, command }) => ({
     react(),
     tailwindcss(),
     cloudrouterRuntimeEnvDocumentPlugin(mode),
+    createOemBrandAssetPlugin({
+      rootDir: path.resolve(__dirname, '../..'),
+      oemKey: resolveOemBrandingKey({ ...loadEnv(mode, __dirname, ''), ...process.env }),
+    }),
   ],
   build: {
     outDir: resolveBrowserDistOutDir(resolveViteEnvironment(mode), process.env.SDKWORK_DEPLOYMENT_PROFILE),

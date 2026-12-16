@@ -10,6 +10,7 @@ public class UpdateUpstreamAccountRequest {
     private String defaultBaseUrl;
     private Integer environment;
     private String externalAccountId;
+    private Boolean mockEnabled;
     private String preferredEndpointId;
     private List<LlmProtocolConfig> protocols;
     private String quotaLimit;
@@ -74,6 +75,14 @@ public class UpdateUpstreamAccountRequest {
 
     public void setExternalAccountId(String externalAccountId) {
         this.externalAccountId = externalAccountId;
+    }
+
+    public Boolean getMockEnabled() {
+        return this.mockEnabled;
+    }
+
+    public void setMockEnabled(Boolean mockEnabled) {
+        this.mockEnabled = mockEnabled;
     }
 
     public String getPreferredEndpointId() {

@@ -62,6 +62,7 @@ import {
   classifyDownloadCatalogError,
   countDownloadInstallers,
   countEnabledUpdates,
+  emptyCatalogDraft,
   getDownloadCatalogAdminService,
   isDownloadCatalogForbidden,
   itemDraftFrom,
@@ -142,10 +143,17 @@ type ReleaseState =
  * it reads the generated Deploy clients through the service seam.
  */
 export function DownloadManagementPage({
+  initialAppId,
   initialCatalogKey,
   onSelectCatalog,
   service,
 }: {
+  /**
+   * Deploy application this surface is embedded for (per-application config
+   * page). A newly created catalog starts linked to it; the operator can still
+   * change the link in the catalog dialog before saving.
+   */
+  initialAppId?: string | undefined;
   initialCatalogKey?: string | undefined;
   /** Host navigation so a selected catalog survives a refresh and can be shared. */
   onSelectCatalog?: (catalogKey: string) => void;
@@ -765,7 +773,11 @@ export function DownloadManagementPage({
         currentCatalogKey={dialog.kind === "edit-catalog" ? dialog.draft.catalogKey : undefined}
         error={dialogError}
         existingCatalogKeys={catalogs.map((row) => row.catalogKey)}
-        initial={dialog.kind === "edit-catalog" ? dialog.draft : undefined}
+        initial={dialog.kind === "edit-catalog"
+          ? dialog.draft
+          : initialAppId
+            ? { ...emptyCatalogDraft(), appId: initialAppId }
+            : undefined}
         messages={copy}
         mode={dialog.kind === "edit-catalog" ? "edit" : "create"}
         onClose={closeDialog}

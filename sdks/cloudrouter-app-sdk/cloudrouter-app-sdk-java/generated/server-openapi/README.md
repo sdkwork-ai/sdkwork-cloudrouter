@@ -35,7 +35,7 @@ public class Main {
 client.setAccessToken("your-access-token");
 
         // Use the SDK
-        ChannelGroupsListResult result = client.getAi().channelGroupsList();
+        RoutingModelGroupDefaultsRetrieveResult result = client.getAi().routingModelGroupDefaultsRetrieve();
         System.out.println(result);
     }
 }
@@ -61,60 +61,68 @@ client.getHttpClient().setHeader("X-Custom-Header", "value");
 
 ## API Modules
 
-- `client.getSystem()` - system API
 - `client.getAi()` - ai API
-- `client.getChat()` - chat API
 - `client.getIam()` - iam API
 - `client.getNotification()` - notification API
 - `client.getRuntime()` - runtime API
+- `client.getSystem()` - system API
 
 ## Usage Examples
-
-### system
-
-```java
-// List
-AfterSalesRequestsListResult result = client.getSystem().afterSalesRequestsList();
-System.out.println(result);
-```
 
 ### ai
 
 ```java
-// List
-ChannelGroupsListResult result = client.getAi().channelGroupsList();
-System.out.println(result);
-```
-
-### chat
-
-```java
-// List
-ConversationsListResult result = client.getChat().conversationsList();
+// List model group defaults
+RoutingModelGroupDefaultsRetrieveResult result = client.getAi().routingModelGroupDefaultsRetrieve();
 System.out.println(result);
 ```
 
 ### iam
 
 ```java
-// List
-ApiKeysListResult result = client.getIam().apiKeysList();
+// List settings
+UsersSettingsRetrieveResult result = client.getIam().usersSettingsRetrieve();
 System.out.println(result);
 ```
 
 ### notification
 
 ```java
-// List
-NotificationsListResult result = client.getNotification().notificationsList();
+// List notifications
+Map<String, Object> params = new LinkedHashMap<>();
+params.put("app_id", "1");
+params.put("include_archived", false);
+params.put("cursor", "cursor");
+params.put("page_size", 4);
+NotificationsListResult result = client.getNotification().notificationsList(params);
 System.out.println(result);
 ```
 
 ### runtime
 
 ```java
-// List
-InvocationsListResult result = client.getRuntime().invocationsList();
+// List runtime invocations
+Map<String, Object> params = new LinkedHashMap<>();
+params.put("cursor", "cursor");
+params.put("page_size", 2);
+params.put("conversation_id", "1");
+params.put("chat_turn_id", "1");
+params.put("agent_session_id", "1");
+params.put("runtime", "runtime");
+params.put("status", "pending");
+InvocationsListResult result = client.getRuntime().invocationsList(params);
+System.out.println(result);
+```
+
+### system
+
+```java
+// List site branding
+Map<String, Object> params = new LinkedHashMap<>();
+params.put("tenant_code", "ok");
+params.put("organization_code", "ok");
+params.put("app_id", "1");
+AppRuntimeRetrieveResult result = client.getSystem().appRuntimeRetrieve(params);
 System.out.println(result);
 ```
 
@@ -122,7 +130,7 @@ System.out.println(result);
 
 ```java
 try {
-    ChannelGroupsListResult result = client.getAi().channelGroupsList();
+    RoutingModelGroupDefaultsRetrieveResult result = client.getAi().routingModelGroupDefaultsRetrieve();
     System.out.println(result);
 } catch (Exception e) {
     System.err.println("Error: " + e.getMessage());

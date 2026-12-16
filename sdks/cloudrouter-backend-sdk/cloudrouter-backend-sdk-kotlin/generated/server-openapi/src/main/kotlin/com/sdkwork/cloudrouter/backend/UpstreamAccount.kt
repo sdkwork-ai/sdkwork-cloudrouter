@@ -11,6 +11,7 @@ data class UpstreamAccount(
     val externalAccountId: String,
     val healthStatus: Int,
     val id: String,
+    val mockEnabled: Boolean,
     val preferredEndpointId: String,
     val protocols: List<LlmProtocolConfig>,
     val quotaLimit: String,

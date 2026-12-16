@@ -8,6 +8,7 @@ import {
 } from "@sdkwork/deployments-pc-admin-app-detail";
 
 import { ApplicationIntegrationDrawer } from "../components/ApplicationIntegrationDrawer";
+import { ApplicationSsoLoginSettingsPanel } from "../components/ApplicationSsoSettings";
 import { AppSourceRemixDrawer } from "../components/AppSourceRemixDrawer";
 import { useApplicationCatalogMessages } from "../i18n";
 import { isApplicationCenterActionAllowed } from "../permissions/application-center-actions";
@@ -32,6 +33,7 @@ function toCatalogRecord(detail: DeployApplicationDetail): ApplicationRecord {
   const ownershipScope = normalizeDeployOwnershipScope(detail.ownershipScope ?? detail.ownerType);
   return {
     ...(detail.defaultEnvironment ? { environment: detail.defaultEnvironment } : {}),
+    ...(detail.deployApplicationId ? { deployApplicationId: detail.deployApplicationId } : {}),
     groupId: "deploy",
     id: detail.id,
     kind: detail.appKind,
@@ -118,6 +120,16 @@ export const CloudRouterDeployApplicationDetailPage: ComponentType =
           onBack={onBack}
           permissions={{ sourceRead: () => canReadSource, sourceWrite: () => canWriteSource }}
         />
+        {record?.deployApplicationId && record.environment ? (
+          <div className="px-4 pb-8 sm:px-6 lg:px-8">
+            <div className="rounded-[var(--sdk-radius-panel)] border border-[var(--sdk-color-border-default)] bg-[var(--sdk-color-surface-panel)] p-5 shadow-[var(--sdk-shadow-sm)] sm:p-6">
+              <ApplicationSsoLoginSettingsPanel
+                applicationId={record.deployApplicationId}
+                environment={record.environment}
+              />
+            </div>
+          </div>
+        ) : null}
         {integrationKind && record ? (
           <ApplicationIntegrationDrawer
             application={record}

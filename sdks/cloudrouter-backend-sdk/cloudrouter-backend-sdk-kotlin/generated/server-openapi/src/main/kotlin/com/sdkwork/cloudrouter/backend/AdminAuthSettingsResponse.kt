@@ -1,6 +1,7 @@
 package com.sdkwork.cloudrouter.backend
 
 data class AdminAuthSettingsResponse(
+    val accountScopePolicy: Map<String, Any>,
     val inviteCodePolicy: AdminAuthInviteCodePolicy,
     val leftRailMode: String,
     val loginMethods: List<String>,

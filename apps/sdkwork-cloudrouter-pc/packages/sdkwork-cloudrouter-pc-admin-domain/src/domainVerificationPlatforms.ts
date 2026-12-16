@@ -169,6 +169,70 @@ export function verificationFilePublicUrl(apexHostname: string, fileName: string
   return `https://${apexHostname}/${fileName}`;
 }
 
+export function verificationFileServedAt(
+  hostname: string | undefined,
+  fallbackHostname: string,
+  fileName: string,
+): string {
+  return verificationFilePublicUrl(hostname || fallbackHostname, fileName);
+}
+
+/** WeChat issues a token-only file at the root, without an HTML wrapper or redirect. */
+export function validateVerificationFileNameForPlatform(
+  platform: string,
+  rawFileName: string,
+): string | undefined {
+  const fileName = rawFileName.trim();
+  const spec = domainVerificationPlatform(platform);
+  if (!spec) return 'admin.domainCenter.validation.invalidPlatform';
+  if (!isServableVerificationFileName(fileName)) return 'admin.domainCenter.validation.invalidVerificationFileName';
+  if (!platformAcceptsExtension(platform, verificationFileExtension(fileName))) {
+    return 'admin.domainCenter.validation.verificationFilePlatformExtension';
+  }
+  if (spec.platform === 'WECHAT_OFFICIAL_ACCOUNT' || spec.platform === 'WECHAT_MINI_PROGRAM') {
+    if (!/^MP_verify_[A-Za-z0-9][A-Za-z0-9_-]*\.txt$/u.test(fileName)) {
+      return 'admin.domainCenter.validation.wechatVerificationFileName';
+    }
+  }
+  if (spec.platform === 'APPLE' && spec.fixedFileName && fileName !== spec.fixedFileName) {
+    return 'admin.domainCenter.validation.appleVerificationFileName';
+  }
+  return undefined;
+}
+
+/** The platform issues a proof, not an HTML page: do not trim, rewrap or decode its bytes. */
+export function validateVerificationFileContent(platform: string, content: string): string | undefined {
+  if (!content) return 'admin.domainCenter.validation.required';
+  if (new TextEncoder().encode(content).length > 4096) return 'admin.domainCenter.validation.tooLong';
+  if ([...content].some(ch => ch.charCodeAt(0) < 32 && ch !== '\n' && ch !== '\r' && ch !== '\t')) {
+    return 'admin.domainCenter.validation.invalidVerificationFileContent';
+  }
+  const trimmed = content.replace(/^\uFEFF/u, '').trim();
+  if (platform === 'WECHAT_OFFICIAL_ACCOUNT' || platform === 'WECHAT_MINI_PROGRAM') {
+    if (!trimmed || trimmed.length > 64 || /[\s<>:={};\\/]/u.test(trimmed)
+      || [...trimmed].some(ch => ch.charCodeAt(0) < 33 || ch.charCodeAt(0) > 126)) {
+      return 'admin.domainCenter.validation.wechatVerificationToken';
+    }
+  }
+  return undefined;
+}
+
+/** A scope is required for a file created from a DNS row; blank is never apex. */
+export function verificationFileCreateInput(
+  platform: string,
+  fileName: string,
+  content: string,
+  scope?: { hostnameId?: string; hostname?: string },
+): { platform: DomainVerificationFilePlatform; fileName: string; content: string; hostnameId?: string; hostname?: string } {
+  return {
+    platform: platform as DomainVerificationFilePlatform,
+    fileName: fileName.trim(),
+    content,
+    ...(scope?.hostnameId ? { hostnameId: scope.hostnameId } : {}),
+    ...(scope?.hostname ? { hostname: scope.hostname } : {}),
+  };
+}
+
 /**
  * Reads a picked file into the form. Refuses anything the server would refuse,
  * so the operator learns here instead of after a round trip.

@@ -6,7 +6,7 @@ namespace Sdkwork.CloudRouter.Backend.Models
 {
     public class UpstreamAccountGroup
     {
-        public string CostMultiplier { get; set; }
+        public UpstreamAccountGroupBillingSchedule? BillingSchedule { get; set; }
         public string Description { get; set; }
         public int Environment { get; set; }
         public string FallbackMode { get; set; }
@@ -23,10 +23,9 @@ namespace Sdkwork.CloudRouter.Backend.Models
         public string RoutingStrategy { get; set; }
         public string SaleMultiplier { get; set; }
         public int Status { get; set; }
-        public List<string>? Tags { get; set; }
-        public string UpdatedAt { get; set; }
-        public string Uuid { get; set; }
-        public string? VendorCode { get; set; }
+        public List<UpstreamAccountGroupModelListEntry> SupportedModels { get; set; }
+        public List<string> SupportedVendors { get; set; }
+        public List<string> Tags { get; set; }
         public string Version { get; set; }
     }
 }

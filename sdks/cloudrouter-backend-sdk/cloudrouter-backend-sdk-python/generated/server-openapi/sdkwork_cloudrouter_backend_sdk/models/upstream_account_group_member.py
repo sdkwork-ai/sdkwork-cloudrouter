@@ -9,7 +9,6 @@ class UpstreamAccountGroupMember:
     account_code: str
     account_id: str
     account_name: str
-    cost_multiplier_override: Optional[str]
     enabled: bool
     id: str
     priority: int

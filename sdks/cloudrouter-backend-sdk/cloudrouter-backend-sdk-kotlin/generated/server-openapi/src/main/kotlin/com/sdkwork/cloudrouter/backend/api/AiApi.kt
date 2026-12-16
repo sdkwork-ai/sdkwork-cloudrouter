@@ -105,6 +105,50 @@ class AiApi(private val client: HttpClient) {
         return client.convertValue(raw, object : TypeReference<CollectionsStatusUpdateResult>() {})
     }
 
+    /** List upstream account group tags */
+    suspend fun upstreamAccountGroupTagsList(includeDisabled: Boolean? = null): UpstreamAccountGroupTagsListResult? {
+        val query = buildQueryString(listOf(
+            QueryParameterSpec("include_disabled", includeDisabled, "form", true, false, null)
+        ))
+        val raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/ai/upstream_account_group_tags"), query))
+        return client.convertValue(raw, object : TypeReference<UpstreamAccountGroupTagsListResult>() {})
+    }
+
+    /** Create upstream account group tag */
+    suspend fun upstreamAccountGroupTagsCreate(body: CreateUpstreamAccountGroupTagRequest, idempotencyKey: String): UpstreamAccountGroupTagsCreateResult? {
+        val requestHeaders = buildRequestHeaders(
+            mapOf(
+                "Idempotency-Key" to HeaderParameterSpec(idempotencyKey, "simple", false, null),
+            ),
+            emptyMap()
+        )
+        val raw = client.post(ApiPaths.backendPath("/ai/upstream_account_group_tags"), body, null, requestHeaders, "application/json")
+        return client.convertValue(raw, object : TypeReference<UpstreamAccountGroupTagsCreateResult>() {})
+    }
+
+    /** Delete upstream account group tag */
+    suspend fun upstreamAccountGroupTagsDelete(accountGroupTagId: String, ifMatch: String): Unit {
+        val requestHeaders = buildRequestHeaders(
+            mapOf(
+                "If-Match" to HeaderParameterSpec(ifMatch, "simple", false, null),
+            ),
+            emptyMap()
+        )
+        client.delete(ApiPaths.backendPath("/ai/upstream_account_group_tags/${serializePathParameter(accountGroupTagId, PathParameterSpec("accountGroupTagId", "simple", false))}"), null, requestHeaders)
+    }
+
+    /** Update upstream account group tag */
+    suspend fun upstreamAccountGroupTagsUpdate(accountGroupTagId: String, body: UpdateUpstreamAccountGroupTagRequest, ifMatch: String): UpstreamAccountGroupTagsUpdateResult? {
+        val requestHeaders = buildRequestHeaders(
+            mapOf(
+                "If-Match" to HeaderParameterSpec(ifMatch, "simple", false, null),
+            ),
+            emptyMap()
+        )
+        val raw = client.patch(ApiPaths.backendPath("/ai/upstream_account_group_tags/${serializePathParameter(accountGroupTagId, PathParameterSpec("accountGroupTagId", "simple", false))}"), body, null, requestHeaders, "application/json")
+        return client.convertValue(raw, object : TypeReference<UpstreamAccountGroupTagsUpdateResult>() {})
+    }
+
     /** List upstream account groups */
     suspend fun upstreamAccountGroupsList(page: Int? = null, pageSize: Int? = null, q: String? = null): UpstreamAccountGroupsListResult? {
         val query = buildQueryString(listOf(
@@ -126,6 +170,12 @@ class AiApi(private val client: HttpClient) {
         )
         val raw = client.post(ApiPaths.backendPath("/ai/upstream_account_groups"), body, null, requestHeaders, "application/json")
         return client.convertValue(raw, object : TypeReference<UpstreamAccountGroupsCreateResult>() {})
+    }
+
+    /** Preview upstream account group initialization */
+    suspend fun upstreamAccountGroupsInitializationPreview(body: UpstreamAccountGroupInitializationPreviewRequest): UpstreamAccountGroupsInitializationPreviewResult? {
+        val raw = client.post(ApiPaths.backendPath("/ai/upstream_account_groups/initialization_preview"), body, null, null, "application/json")
+        return client.convertValue(raw, object : TypeReference<UpstreamAccountGroupsInitializationPreviewResult>() {})
     }
 
     /** Delete upstream account group */
@@ -297,10 +347,16 @@ class AiApi(private val client: HttpClient) {
         client.delete(ApiPaths.backendPath("/ai/upstream_accounts/${serializePathParameter(accountId, PathParameterSpec("accountId", "simple", false))}/credentials/${serializePathParameter(credentialId, PathParameterSpec("credentialId", "simple", false))}"))
     }
 
-    /** Reveal upstream account credential secret */
-    suspend fun upstreamAccountsCredentialsSecretsRetrieve(accountId: String, credentialId: String): UpstreamAccountsCredentialsSecretsRetrieveResult? {
-        val raw = client.get(ApiPaths.backendPath("/ai/upstream_accounts/${serializePathParameter(accountId, PathParameterSpec("accountId", "simple", false))}/credentials/${serializePathParameter(credentialId, PathParameterSpec("credentialId", "simple", false))}/secret"))
-        return client.convertValue(raw, object : TypeReference<UpstreamAccountsCredentialsSecretsRetrieveResult>() {})
+    /** Reactivate upstream account credential */
+    suspend fun upstreamAccountsCredentialsReactivate(accountId: String, credentialId: String, body: ReactivateUpstreamAccountCredentialRequest, idempotencyKey: String): UpstreamAccountsCredentialsReactivateResult? {
+        val requestHeaders = buildRequestHeaders(
+            mapOf(
+                "Idempotency-Key" to HeaderParameterSpec(idempotencyKey, "simple", false, null),
+            ),
+            emptyMap()
+        )
+        val raw = client.post(ApiPaths.backendPath("/ai/upstream_accounts/${serializePathParameter(accountId, PathParameterSpec("accountId", "simple", false))}/credentials/${serializePathParameter(credentialId, PathParameterSpec("credentialId", "simple", false))}/reactivate"), body, null, requestHeaders, "application/json")
+        return client.convertValue(raw, object : TypeReference<UpstreamAccountsCredentialsReactivateResult>() {})
     }
 
     /** List upstream account resources */

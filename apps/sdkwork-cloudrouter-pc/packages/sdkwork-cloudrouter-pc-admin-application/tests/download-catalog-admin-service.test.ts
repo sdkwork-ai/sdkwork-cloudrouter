@@ -13,6 +13,7 @@ import {
   emptyUpdateDraft,
   isSafeDownloadHref,
   mapDownloadCatalog,
+  mapDownloadCatalogSummary,
   normalizeDownloadHref,
   validateCardDraft,
   validateCatalogDraft,
@@ -133,6 +134,52 @@ describe("download catalog mapping", () => {
       provider: "deployments",
       rolloutPercentage: 25,
     });
+  });
+
+  it("carries the linked app id on catalog list summaries", async () => {
+    // The per-application configuration page finds its catalog by matching
+    // `appId` on the list summary, so the summary mapping must not drop it.
+    const summary = mapDownloadCatalogSummary({
+      appId: "app-uuid-1",
+      catalogKey: "birdcoder-desktop",
+      id: "catalog-1",
+      productKey: "birdcoder",
+      productName: "BirdCoder",
+      productVersion: "1.4.0",
+      revision: "7",
+      status: "PUBLISHED",
+      updatedAt: "2026-01-02T00:00:00Z",
+      version: "9",
+    });
+    expect(summary?.appId).toBe("app-uuid-1");
+
+    const service = createDownloadCatalogAdminService(transport({
+      downloads: {
+        ...transport().downloads,
+        downloadCatalog: {
+          list: vi.fn(async () => ({
+            items: [{
+              appId: "app-uuid-1",
+              catalogKey: "birdcoder-desktop",
+              id: "catalog-1",
+              productKey: "birdcoder",
+              productName: "BirdCoder",
+              productVersion: "1.4.0",
+              revision: "7",
+              status: "PUBLISHED",
+              updatedAt: "2026-01-02T00:00:00Z",
+              version: "9",
+            }],
+          })),
+          publish: vi.fn(async () => catalogPayload),
+          retrieve: vi.fn(async () => catalogPayload),
+          update: vi.fn(async () => catalogPayload),
+        },
+      },
+    }));
+    const rows = await service.listCatalogs();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.appId).toBe("app-uuid-1");
   });
 
   it("maps release pages without losing the has-more signal", async () => {

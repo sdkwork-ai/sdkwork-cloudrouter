@@ -14,15 +14,17 @@
 // @vitest-environment jsdom
 
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   backendDisablePromotionCode,
+  backendDisablePromotionCodesBulk,
+  backendPromotionCodeBatchesList,
   backendPromotionCodesList,
   backendReissuePromotionCode,
   backendRevealPromotionCode,
 } from '../marketingService';
-import { CodesPage } from './CodesPage';
+import { CodePoolList as CodesPage } from './CodesPage';
 
 vi.mock('react-i18next', () => {
   const translate = (key: string, fallback?: string, options?: Record<string, unknown>): string => {
@@ -37,7 +39,7 @@ vi.mock('react-i18next', () => {
 
 vi.mock('../usePromotionReferences', () => ({
   usePromotionReferences: () => ({
-    offerNames: {},
+    offerNames: { o1: 'Welcome coupon', o2: 'Renewal coupon' },
     stockNames: { s1: 'STK-1' },
     stockByOffer: {},
   }),
@@ -50,6 +52,8 @@ vi.mock('../marketingService', async (importOriginal) => {
     backendPromotionCodesList: vi.fn(),
     backendRevealPromotionCode: vi.fn(),
     backendDisablePromotionCode: vi.fn(),
+    backendDisablePromotionCodesBulk: vi.fn(),
+    backendPromotionCodeBatchesList: vi.fn(),
     backendReissuePromotionCode: vi.fn(),
   };
 });
@@ -112,8 +116,12 @@ beforeEach(() => {
   vi.mocked(backendPromotionCodesList).mockReset();
   vi.mocked(backendRevealPromotionCode).mockReset();
   vi.mocked(backendDisablePromotionCode).mockReset();
+  vi.mocked(backendDisablePromotionCodesBulk).mockReset();
   vi.mocked(backendReissuePromotionCode).mockReset();
+  vi.mocked(backendPromotionCodesList).mockReset();
   vi.mocked(backendPromotionCodesList).mockResolvedValue({ items: [codeRow], pageInfo } as never);
+  vi.mocked(backendPromotionCodeBatchesList).mockReset();
+  vi.mocked(backendPromotionCodeBatchesList).mockResolvedValue({ items: [{ id: 'b1', batchNo: 'BAT-01', offerId: 'o1', stockId: 's1' }], pageInfo } as never);
 });
 
 afterEach(() => {
@@ -158,7 +166,8 @@ describe('CodesPage list columns', () => {
     render(<CodesPage />);
 
     await screen.findByText(MASKED_CODE);
-    const headers = screen.getAllByRole('columnheader').map((header) => header.textContent);
+    // Exclude the empty-label checkbox column; the data columns retain their order.
+    const headers = screen.getAllByRole('columnheader').filter(header => header.textContent).map((header) => header.textContent);
     expect(headers[0]).toBe('Code');
     expect(headers[1]).toBe('Stock / Code No');
     expect(headers).toContain('Usage Status');
@@ -191,7 +200,7 @@ describe('CodesPage list columns', () => {
 
   it('shows an empty value instead of assuming unclaimed when the list has no usage status', async () => {
     vi.mocked(backendPromotionCodesList).mockResolvedValue({
-      items: [{ ...codeRow, usageStatus: undefined, usedAt: undefined }],
+      items: [{ ...codeRow, claimedQuantity: undefined, usageStatus: undefined, usedAt: undefined }],
       pageInfo,
     } as never);
     render(<CodesPage />);
@@ -627,7 +636,7 @@ describe('CodesPage reissue', () => {
       },
     });
     render(<CodesPage />);
-
+    await screen.findByText(MASKED_CODE);
     fireEvent.click(await screen.findByRole('button', { name: reissueButtonName }));
     await screen.findByRole('alertdialog');
     fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Leaked code' } });
@@ -639,7 +648,136 @@ describe('CodesPage reissue', () => {
     expect(screen.getByRole('button', { name: 'Copy trace ID' })).toBeInTheDocument();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     // 409 时列表保持不变：只保留首屏那一次加载，不因失败而刷新。
-    expect(backendPromotionCodesList).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(/Code reissued as/)).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText(MASKED_CODE)).toBeInTheDocument());
+    expect(backendPromotionCodesList).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('CodesPage pool filters and bulk actions', () => {
+  beforeEach(() => {
+    vi.mocked(backendPromotionCodesList).mockImplementation(async () => ({
+      items: [codeRow, { ...codeRow, id: 'c2', codeMasked: 'ABCD****WXYZ', claimedQuantity: 1, usageStatus: 'used' }],
+      pageInfo,
+    }) as never);
+    vi.mocked(backendPromotionCodeBatchesList).mockImplementation(async () => ({ items: [{ id: 'b1', batchNo: 'BAT-01', offerId: 'o1', stockId: 's1' }], pageInfo }) as never);
+    vi.mocked(backendPromotionCodesList).mockClear();
+  });
+
+  it('combines coupon, batch, status, usage and search filters and clears them together', async () => {
+    render(<CodesPage />);
+    await screen.findByText(MASKED_CODE);
+    await waitFor(() => expect(screen.getByLabelText('Filter by batch').getAttribute('list')).not.toBeNull());
+    const getIndexed = () => (vi.mocked(backendPromotionCodesList).mock.calls.at(-1)?.[0] ?? {}) as unknown as Record<string, string | number | undefined>;
+    const lastRequest = async (predicate: (params: Record<string, unknown>) => boolean) => {
+      await waitFor(() => expect(predicate((vi.mocked(backendPromotionCodesList).mock.calls.at(-1)?.[0] ?? {}) as Record<string, unknown>)).toBe(true), { timeout: 2500 });
+    };
+    fireEvent.change(screen.getByLabelText('Filter by coupon'), { target: { value: 'o1' } });
+    await lastRequest((params) => params.offerId === 'o1' && params.batchNo === undefined);
+    expect(getIndexed()['page']).toBe(1);
+    fireEvent.change(screen.getByLabelText('Filter by batch'), { target: { value: 'LOT-BY-NUMBER' } });
+    await lastRequest((params) => params.offerId === 'o1' && params.batchNo === 'LOT-BY-NUMBER');
+    fireEvent.change(screen.getByLabelText('All statuses'), { target: { value: 'active' } });
+    fireEvent.change(screen.getByLabelText('Filter by usage status'), { target: { value: 'unclaimed' } });
+    fireEvent.change(screen.getByLabelText('Search by code or code no'), { target: { value: 'CN-1' } });
+    await lastRequest((params) => params.q === 'CN-1' && params.status === 'active' && params.usageStatus === 'unclaimed');
+    expect({ offerId: getIndexed()['offerId'], batchNo: getIndexed()['batchNo'], status: getIndexed()['status'], usageStatus: getIndexed()['usageStatus'], q: getIndexed()['q'] }).toEqual({ offerId: 'o1', batchNo: 'LOT-BY-NUMBER', status: 'active', usageStatus: 'unclaimed', q: 'CN-1' });
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    await lastRequest((params) => params.offerId === undefined && params.batchNo === undefined && params.q === 'CN-1');
+    const indexed = getIndexed(); expect(indexed).toBeTruthy(); expect(indexed['offerId']).toBeUndefined(); expect(indexed['batchNo']).toBeUndefined(); expect(indexed['codeBatchId']).toBeUndefined();
+  });
+
+  it('discards an earlier coupon response when the selected coupon changes in flight', async () => {
+    let resolveEarlier: ((value: Awaited<ReturnType<typeof backendPromotionCodesList>>) => void) | undefined;
+    vi.mocked(backendPromotionCodesList).mockImplementation((params) => {
+      if (params?.offerId === 'o1') {
+        return new Promise((resolve) => { resolveEarlier = resolve; });
+      }
+      if (params?.offerId === 'o2') {
+        return Promise.resolve({
+          items: [{ ...codeRow, id: 'c2', codeMasked: 'NEW2****2222', codeLast4: '2222' }],
+          pageInfo,
+        }) as never;
+      }
+      return Promise.resolve({ items: [codeRow], pageInfo }) as never;
+    });
+    render(<CodesPage />);
+    await screen.findByText(MASKED_CODE);
+
+    fireEvent.change(screen.getByLabelText('Filter by coupon'), { target: { value: 'o1' } });
+    await waitFor(() => expect(resolveEarlier).toBeTypeOf('function'));
+    fireEvent.change(screen.getByLabelText('Filter by coupon'), { target: { value: 'o2' } });
+    await screen.findByText('NEW2****2222');
+
+    await act(async () => {
+      resolveEarlier?.({ items: [{ ...codeRow, codeMasked: 'OLD1****1111', codeLast4: '1111' }], pageInfo });
+      await Promise.resolve();
+    });
+    expect(screen.queryByText('OLD1****1111')).not.toBeInTheDocument();
+    expect(screen.getByText('NEW2****2222')).toBeInTheDocument();
+  });
+
+  it('selects only eligible rows and sends one explicit bulk disable transaction', async () => {
+    // Confirm the visible dialog before checking the single audited reconciliation request.
+    vi.mocked(backendDisablePromotionCodesBulk).mockResolvedValue({
+      items: [{ codeId: 'c1', status: 'disabled', codeMasked: MASKED_CODE, codeLast4: '4E21' }],
+      disabledCount: '1', skippedCount: '0', rejectedIds: [],
+    });
+    render(<CodesPage />);
+    fireEvent.click(await screen.findByRole('checkbox', { name: `Select code ${MASKED_CODE}` }));
+    // Eligible selection contains only the active code, not the used code.
+    expect(screen.getByRole('region', { name: 'Bulk actions' })).toHaveTextContent('1 selected');
+    fireEvent.click(screen.getByRole('button', { name: 'Disable selected' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent('Disable 1 selected codes?');
+    const confirm = within(dialog).getByRole('button', { name: 'Disable eligible codes' });
+    expect(confirm).toBeDisabled();
+    fireEvent.change(within(dialog).getByLabelText('Reason'), { target: { value: 'Leaked campaign code' } });
+    const readsBeforeSubmit = vi.mocked(backendPromotionCodesList).mock.calls.length;
+    fireEvent.click(confirm);
+    await waitFor(() => expect(backendDisablePromotionCodesBulk).toHaveBeenCalledWith(['c1'], 'Leaked campaign code'), { timeout: 2000 });
+    expect(backendDisablePromotionCodesBulk).toHaveBeenCalledTimes(1);
+    expect(backendDisablePromotionCode).not.toHaveBeenCalled();
+    expect(await screen.findByText('1 disabled, 0 already inactive, 0 claimed or not eligible, 0 not found.', {}, { timeout: 2000 })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(backendPromotionCodesList).toHaveBeenCalledTimes(readsBeforeSubmit + 1));
+    expect(vi.mocked(backendPromotionCodesList).mock.calls.at(-1)?.[0]).toEqual({ page: 1, pageSize: 20, q: '', status: undefined });
+    expect(screen.getAllByText(MASKED_CODE).length).toBeGreaterThan(0);
+    expect(document.body.textContent).not.toContain(FULL_CODE);
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+
+  it('reports partial results with trace id and preserves explicit selection after transport failure', async () => {
+    vi.mocked(backendDisablePromotionCodesBulk).mockRejectedValueOnce(new Error('Network unavailable')).mockResolvedValueOnce({
+      items: [{ codeId: 'c1', status: 'disabled', codeMasked: MASKED_CODE, codeLast4: '4E21' }],
+      disabledCount: '1', skippedCount: '1', rejectedIds: ['c-missing'],
+    });
+    render(<CodesPage />);
+    fireEvent.click(await screen.findByRole('checkbox', { name: `Select code ${MASKED_CODE}` }));
+    fireEvent.click(screen.getByRole('button', { name: 'Disable selected' }));
+    fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Recalled codes' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Disable eligible codes' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Network unavailable');
+    expect(backendDisablePromotionCodesBulk).toHaveBeenCalledTimes(1);
+    expect(within(screen.getByRole('alertdialog')).getByLabelText('Reason')).toHaveValue('Recalled codes');
+    const retry = screen.getByRole('button', { name: 'Disable eligible codes' });
+    expect(retry).toBeEnabled();
+    fireEvent.click(retry);
+    await waitFor(() => expect(backendDisablePromotionCodesBulk).toHaveBeenCalledTimes(2), { timeout: 2000 });
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument(), { timeout: 2000 });
+    expect(screen.queryByRole('region', { name: 'Bulk actions' })).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Select all on this page' })).not.toBeChecked();
+    expect(backendDisablePromotionCodesBulk).toHaveBeenCalledTimes(2);
+  });
+
+  it('selects at most all eligible rows on the page, clears on scope change, and supports explicit batch numbers', async () => {
+    render(<CodesPage />);
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Select all on this page' }));
+    expect(screen.getByRole('checkbox', { name: `Select code ${MASKED_CODE}` })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Select code ABCD****WXYZ' })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Select all on this page' })).toBePartiallyChecked();
+    fireEvent.change(screen.getByLabelText('Filter by batch'), { target: { value: 'BAT-NOT-LISTED' } });
+    await waitFor(() => expect(vi.mocked(backendPromotionCodesList).mock.calls.at(-1)?.[0]?.batchNo).toBe('BAT-NOT-LISTED'));
+    expect(screen.queryByRole('region', { name: 'Bulk actions' })).not.toBeInTheDocument();
   });
 });

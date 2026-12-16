@@ -31,6 +31,30 @@ namespace Sdkwork.CloudRouter.Backend.Api
         }
 
         /// <summary>
+        /// Retrieve app settings
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.AppSettingsRetrieveResult?> AppSettingsRetrieveAsync(string appId)
+        {
+            var queryString = BuildQueryString(new[]
+            {
+                new QueryParameterSpec("app_id", appId, "form", true, false, null),
+            });
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.AppSettingsRetrieveResult>(ApiPaths.AppendQueryString(ApiPaths.BackendPath("/system/app/settings"), queryString));
+        }
+
+        /// <summary>
+        /// Update app settings
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.AppSettingsUpdateResult?> AppSettingsUpdateAsync(Sdkwork.CloudRouter.Backend.Models.AdminAppSettingsUpdateRequest body, string appId)
+        {
+            var queryString = BuildQueryString(new[]
+            {
+                new QueryParameterSpec("app_id", appId, "form", true, false, null),
+            });
+            return await _client.PatchAsync<Sdkwork.CloudRouter.Backend.Models.AppSettingsUpdateResult>(ApiPaths.AppendQueryString(ApiPaths.BackendPath("/system/app/settings"), queryString), body, null, null, "application/json");
+        }
+
+        /// <summary>
         /// List cloud router auth settings
         /// </summary>
         public async Task<Sdkwork.CloudRouter.Backend.Models.AuthSettingsRetrieveResult?> AuthSettingsRetrieveAsync()
@@ -137,26 +161,6 @@ namespace Sdkwork.CloudRouter.Backend.Api
         public async Task<Sdkwork.CloudRouter.Backend.Models.ChainsPolicyApiKeyRetrieveResult?> ChainsPolicyApiKeyRetrieveAsync(string apiKeyId)
         {
             return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.ChainsPolicyApiKeyRetrieveResult>(ApiPaths.BackendPath($"/system/chains/policy/keys/{SerializePathParameter(apiKeyId, new PathParameterSpec("apiKeyId", "simple", false))}"));
-        }
-
-        /// <summary>
-        /// List cors settings
-        /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.CorsSettingsRetrieveResult?> CorsSettingsRetrieveAsync(string? environment = null)
-        {
-            var queryString = BuildQueryString(new[]
-            {
-                new QueryParameterSpec("environment", environment, "form", true, false, null),
-            });
-            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.CorsSettingsRetrieveResult>(ApiPaths.AppendQueryString(ApiPaths.BackendPath("/system/cors/settings"), queryString));
-        }
-
-        /// <summary>
-        /// Update cors settings
-        /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.CorsSettingsUpdateResult?> CorsSettingsUpdateAsync(Sdkwork.CloudRouter.Backend.Models.AdminCorsSettingsUpdateRequest body)
-        {
-            return await _client.PatchAsync<Sdkwork.CloudRouter.Backend.Models.CorsSettingsUpdateResult>(ApiPaths.BackendPath("/system/cors/settings"), body, null, null, "application/json");
         }
 
         /// <summary>

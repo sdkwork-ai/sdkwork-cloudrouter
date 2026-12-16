@@ -1,7 +1,7 @@
 import i18n from 'i18next';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { productCenterAdminMessages } from '../i18n/index.ts';
 import { ProductDetailPage } from './ProductDetailPage.tsx';
@@ -65,7 +65,7 @@ function createStubService(): ProductCenterService {
       status: 'active',
       version: '1',
     }]),
-    listMedia: async () => pageOf([]),
+    listMedia: vi.fn(async () => pageOf([])),
     listSkus: async () => pageOf([{
       id: 's-1',
       productId: 'p-1',
@@ -119,7 +119,13 @@ beforeAll(async () => {
   });
 });
 
-describe('ProductDetailPage', () => {
+describe('ProductDetailPage preview behavior', { timeout: 20_000 }, () => {
+  const testHost = globalThis as typeof globalThis & { __SDKWORK_DRIVE_APP_SDK_CLIENT__?: unknown };
+  beforeAll(() => {
+    testHost.__SDKWORK_DRIVE_APP_SDK_CLIENT__ ??= {
+      drive: { nodes: { downloadUrls: { retrieve: async () => ({ downloadUrl: 'https://cdn.example/product-preview-library.txt', expiresAtEpochMs: String(Date.now() + 600_000) }) } } },
+    };
+  });
   it('renders product facts, the category attribute editor, and the SKU matrix', async () => {
     render(
       <I18nextProvider i18n={i18n}>
@@ -133,5 +139,116 @@ describe('ProductDetailPage', () => {
     expect(screen.getByRole('combobox')).toBeTruthy();
     expect(await screen.findByText('P-1-01')).toBeTruthy();
     expect(await screen.findByText('Routers')).toBeTruthy();
+  });
+
+  beforeEach(() => {
+    testHost.__SDKWORK_DRIVE_APP_SDK_CLIENT__ = {
+      drive: { nodes: { downloadUrls: { retrieve: async () => ({ downloadUrl: 'https://cdn.example/product-preview-library.txt', expiresAtEpochMs: String(Date.now() + 600_000) }) } } },
+    };
+  });
+
+  afterEach(() => {
+    delete testHost.__SDKWORK_DRIVE_APP_SDK_CLIENT__;
+    vi.restoreAllMocks();
+  });
+
+  it('opens an uploaded document on demand, reads its actual bytes, and releases the preview dialog', { timeout: 12_000 }, async () => {
+    const service = createStubService();
+    const appSdk = (globalThis as typeof globalThis & { __SDKWORK_DRIVE_APP_SDK_CLIENT__?: unknown }).__SDKWORK_DRIVE_APP_SDK_CLIENT__;
+    const retrieve = vi.fn(async () => ({ downloadUrl: 'https://cdn.example/product-preview-library.txt', expiresAtEpochMs: String(Date.now() + 600_000) }));
+    (globalThis as typeof globalThis & { __SDKWORK_DRIVE_APP_SDK_CLIENT__?: unknown }).__SDKWORK_DRIVE_APP_SDK_CLIENT__ = { drive: { nodes: { downloadUrls: { retrieve } } } };
+    try {
+    const payload = new TextEncoder().encode('uploaded-document-content');
+    vi.spyOn(service, 'listMedia').mockResolvedValue(pageOf([{
+      id: 'media-doc',
+      ownerType: 'spu',
+      ownerId: 'p-1',
+      mediaRole: 'detail_image',
+      resourceSnapshot: {
+        id: 'resource-doc', kind: 'document', source: 'drive', uri: 'drive://spaces/space-1/nodes/node-doc',
+        metadata: { drive: { spaceId: 'space-1', nodeId: 'node-doc' } }, fileName: 'guide.txt', mimeType: 'text/plain', sizeBytes: String(payload.byteLength),
+      },
+    }, {
+      id: 'media-image',
+      ownerType: 'spu',
+      ownerId: 'p-1',
+      mediaRole: 'main_image',
+      resourceSnapshot: {
+        id: 'resource-image',
+        kind: 'image',
+        source: 'external_url',
+        url: 'https://cdn.example/image.png',
+        fileName: 'image.png',
+      },
+    }]));
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(payload, { status: 200 }));
+    const showModal = vi.fn(function (this: HTMLDialogElement) { this.setAttribute('open', ''); });
+    const closeModal = vi.fn(function (this: HTMLDialogElement) { this.removeAttribute('open'); });
+    HTMLDialogElement.prototype.showModal = showModal;
+    HTMLDialogElement.prototype.close = closeModal;
+
+    render(<I18nextProvider i18n={i18n}><ProductDetailPage productId="p-1" service={service} /></I18nextProvider>);
+
+    await screen.findByRole('heading', { name: 'Media' });
+    const open = (await screen.findByText('document')).closest('button');
+    expect(open).not.toBeNull();
+    const imageElement = document.querySelector('img');
+    expect(imageElement?.getAttribute('src')).toBe('https://cdn.example/image.png');
+    expect(imageElement?.closest('figure')?.textContent).toContain('Main image');
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(showModal).not.toHaveBeenCalled();
+
+    fireEvent.click(open);
+    expect(await screen.findByText('uploaded-document-content')).toBeTruthy();
+    expect(document.querySelectorAll('dialog')).toHaveLength(1);
+    expect(showModal).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith('https://cdn.example/product-preview-library.txt', { signal: expect.any(Object) });
+
+    fireEvent(await screen.findByRole('dialog'), new Event('cancel'));
+    await waitFor(() => expect(document.querySelector('dialog')).toBeNull());
+    expect(closeModal).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(open);
+    expect(await screen.findByText('uploaded-document-content')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(document.querySelector('dialog')).toBeNull());
+    expect(closeModal).toHaveBeenCalledTimes(2);
+    expect(retrieve).toHaveBeenCalledTimes(2);
+    } finally {
+      (globalThis as typeof globalThis & { __SDKWORK_DRIVE_APP_SDK_CLIENT__?: unknown }).__SDKWORK_DRIVE_APP_SDK_CLIENT__ = appSdk;
+      delete HTMLDialogElement.prototype.showModal;
+      delete HTMLDialogElement.prototype.close;
+    }
+  });
+
+  it('keeps the page usable and reports a failed read without leaving a dialog open', { timeout: 4_000 }, async () => {
+    const service = createStubService();
+    const appSdk = (globalThis as typeof globalThis & { __SDKWORK_DRIVE_APP_SDK_CLIENT__?: unknown }).__SDKWORK_DRIVE_APP_SDK_CLIENT__;
+    const retrieve = vi.fn(async () => ({ downloadUrl: 'https://cdn.example/product-preview-library.txt', expiresAtEpochMs: String(Date.now() + 600_000) }));
+    (globalThis as typeof globalThis & { __SDKWORK_DRIVE_APP_SDK_CLIENT__?: unknown }).__SDKWORK_DRIVE_APP_SDK_CLIENT__ = { drive: { nodes: { downloadUrls: { retrieve } } } };
+    try {
+    vi.spyOn(service, 'listMedia').mockResolvedValue(pageOf([{
+      id: 'media-doc',
+      ownerType: 'spu',
+      ownerId: 'p-1',
+      mediaRole: 'detail_image',
+      resourceSnapshot: { id: 'resource-doc', kind: 'document', source: 'drive', uri: 'drive://spaces/space-1/nodes/node-doc', metadata: { drive: { spaceId: 'space-1', nodeId: 'node-doc' } }, fileName: 'guide.pdf', mimeType: 'application/pdf' },
+    }]));
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(null, { status: 403 }));
+    const showModal = vi.fn();
+    HTMLDialogElement.prototype.showModal = showModal;
+
+    render(<I18nextProvider i18n={i18n}><ProductDetailPage productId="p-1" service={service} /></I18nextProvider>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open file', exact: true }, { timeout: 12000 }));
+
+    expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'File read failed');
+    expect(await screen.findByRole('button', { name: 'Open file', exact: true })).toBeTruthy();
+    expect(document.querySelector('dialog')).toBeNull();
+    expect(showModal).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledWith('https://cdn.example/product-preview-library.txt', { method: 'HEAD' });
+    } finally {
+      (globalThis as typeof globalThis & { __SDKWORK_DRIVE_APP_SDK_CLIENT__?: unknown }).__SDKWORK_DRIVE_APP_SDK_CLIENT__ = appSdk;
+      delete HTMLDialogElement.prototype.showModal;
+    }
   });
 });

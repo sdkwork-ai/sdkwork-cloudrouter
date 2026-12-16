@@ -4,6 +4,7 @@ package types
 type UpstreamAccountGroupResourcePrice struct {
 	AccountGroupCodeSnapshot string `json:"accountGroupCodeSnapshot"`
 	AccountGroupId string `json:"accountGroupId"`
+	BillingSchedule UpstreamAccountGroupBillingSchedule `json:"billingSchedule"`
 	CatalogKey string `json:"catalogKey"`
 	CurrencyCode string `json:"currencyCode"`
 	EffectiveFrom string `json:"effectiveFrom"`

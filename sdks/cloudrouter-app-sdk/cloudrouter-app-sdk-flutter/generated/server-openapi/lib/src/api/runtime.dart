@@ -12,9 +12,9 @@ class RuntimeApi {
   RuntimeApi(this._client);
 
   /// List runtime invocations
-  Future<InvocationsListResult?> invocationsList([int? page, int? pageSize, String? conversationId, String? chatTurnId, String? agentSessionId, String? runtime, String? status]) async {
+  Future<InvocationsListResult?> invocationsList([String? cursor, int? pageSize, String? conversationId, String? chatTurnId, String? agentSessionId, String? runtime, String? status]) async {
     final query = buildQueryString([
-      QueryParameterSpec('page', page, 'form', true, false, null),
+      QueryParameterSpec('cursor', cursor, 'form', true, false, null),
       QueryParameterSpec('page_size', pageSize, 'form', true, false, null),
       QueryParameterSpec('conversation_id', conversationId, 'form', true, false, null),
       QueryParameterSpec('chat_turn_id', chatTurnId, 'form', true, false, null),

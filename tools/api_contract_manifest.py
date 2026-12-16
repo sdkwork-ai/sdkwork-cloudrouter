@@ -929,6 +929,11 @@ class ApiContractManifestGenerator:
         segments = self._relative_path_segments(api_surface, api_path)
         if not segments:
             return api_path
+        # `/system/app/*` is the application-runtime configuration namespace
+        # (matching `/system/app/runtime` on the app surface). Keep its literal
+        # `app` segment instead of pluralizing it into `/system/apps/*`.
+        if segments[:2] == ["system", "app"]:
+            return api_path
         if self._is_standard_promotion_resource_path(segments):
             return api_path
         if api_surface == "app" and self._is_standard_appbase_resource_path(segments):

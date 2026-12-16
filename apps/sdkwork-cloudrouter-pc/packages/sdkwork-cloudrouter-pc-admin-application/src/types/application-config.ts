@@ -9,6 +9,7 @@
  *
  * | Group | Sections | Owner |
  * | --- | --- | --- |
+ * | 应用 | `runtime` | CloudRouter app runtime settings |
  * | 身份与登录 | `login-verification`, `access-token` | IAM |
  * | 渠道与集成 | `integrations` | Deploy resource links + IAM/payment catalogs |
  * | 发布与分发 | `downloads`, `updates` | Deployments catalog & update ledger |
@@ -23,6 +24,7 @@
 
 /** Configuration sections the page can render, in sidebar order. */
 export const APPLICATION_CONFIG_SECTION_IDS = [
+  "runtime",
   "login-verification",
   "access-token",
   "integrations",
@@ -35,6 +37,7 @@ export const APPLICATION_CONFIG_SECTION_IDS = [
 export type ApplicationConfigSectionId = (typeof APPLICATION_CONFIG_SECTION_IDS)[number];
 
 export type ApplicationConfigGroupId =
+  | "application"
   | "identity-access"
   | "channels"
   | "distribution"
@@ -48,6 +51,7 @@ export interface ApplicationConfigGroup {
 
 /** Sidebar grouping: capability areas in display order. */
 export const APPLICATION_CONFIG_GROUPS: readonly ApplicationConfigGroup[] = [
+  { id: "application", sectionIds: ["runtime"] },
   { id: "identity-access", sectionIds: ["login-verification", "access-token"] },
   { id: "channels", sectionIds: ["integrations"] },
   { id: "distribution", sectionIds: ["downloads", "updates"] },
@@ -90,16 +94,42 @@ export interface ApplicationLoginPolicyDraft {
   enterpriseRegistrationEnabled: boolean;
 }
 
+/** Environment-scoped application SSO switch and trusted SSO login origin. */
+export interface ApplicationSsoLoginPolicyRecord {
+  applicationId: string;
+  environment: string;
+  ssoLoginEnabled: boolean;
+  ssoLoginOrigin: string | null;
+  ssoAuthorityId: string | null;
+  ssoAuthorityRevision: string | null;
+  revision: string;
+  configured: boolean;
+  updatedBy?: string;
+  updatedAt?: string;
+}
+
+/** Editable SSO login draft. */
+export interface ApplicationSsoLoginPolicyDraft {
+  ssoLoginEnabled: boolean;
+  ssoLoginOrigin: string;
+}
+
 /** All messaging for the configuration page and its row entry point. */
 export interface ApplicationConfigMessages {
   /** Row-menu entry label. */
   action: string;
+  /** Small context label rendered above the page title. */
+  eyebrow: string;
   title: string;
   description: string;
   backToApplications: string;
   applicationIdLabel: string;
   deployAppIdLabel: string;
+  /** Accessible label of the copy control beside an identifier. */
+  copyId: string;
+  copiedId: string;
   groups: {
+    application: string;
     identityAccess: string;
     channels: string;
     distribution: string;
@@ -107,6 +137,7 @@ export interface ApplicationConfigMessages {
     source: string;
   };
   sections: {
+    runtime: string;
     loginVerification: string;
     accessToken: string;
     integrations: string;
@@ -187,10 +218,112 @@ export interface ApplicationConfigMessages {
     saveErrorForbidden: string;
     conflict: string;
   };
+  sso: {
+    action: string;
+    title: string;
+    description: string;
+    enabledLabel: string;
+    enabledHint: string;
+    originLabel: string;
+    originPlaceholder: string;
+    originHint: string;
+    configuredBadge: string;
+    defaultBadge: string;
+    revisionLabel: string;
+    updatedLabel: string;
+    authorityLabel: string;
+    save: string;
+    saving: string;
+    saved: string;
+    reload: string;
+    loading: string;
+    loadError: string;
+    loadErrorForbidden: string;
+    loadErrorUnavailable: string;
+    saveError: string;
+    saveErrorForbidden: string;
+    conflict: string;
+    originRequired: string;
+    localDefaultNote: string;
+    noRevokeNote: string;
+    close: string;
+  };
   downloads: {
     title: string;
     description: string;
     noCatalogLinked: string;
     openFullPage: string;
+  };
+  runtime: {
+    title: string;
+    description: string;
+    /** Where the values take effect. */
+    scopeNote: string;
+    identityHeading: string;
+    identityDescription: string;
+    appName: string;
+    appNamePlaceholder: string;
+    shortName: string;
+    descriptionField: string;
+    descriptionPlaceholder: string;
+    logoUrl: string;
+    iconUrl: string;
+    faviconUrl: string;
+    mediaUrlPlaceholder: string;
+    mediaHint: string;
+    preview: string;
+    previewLive: string;
+    previewBrowser: string;
+    previewFooter: string;
+    previewNoDescription: string;
+    previewNoFiling: string;
+    previewNoName: string;
+    brandColor: string;
+    accentColor: string;
+    colorHint: string;
+    filingHeading: string;
+    filingDescription: string;
+    icpRecordNumber: string;
+    icpRecordNumberPlaceholder: string;
+    icpRecordUrl: string;
+    icpRecordUrlPlaceholder: string;
+    policeRecordNumber: string;
+    policeRecordNumberPlaceholder: string;
+    policeRecordUrl: string;
+    policeRecordUrlPlaceholder: string;
+    seoHeading: string;
+    seoTitle: string;
+    seoDescription: string;
+    linksHeading: string;
+    footerCopyright: string;
+    supportUrl: string;
+    docsUrl: string;
+    privacyUrl: string;
+    termsUrl: string;
+    featuresHeading: string;
+    featuresDescription: string;
+    membershipEnabled: string;
+    membershipEnabledHint: string;
+    save: string;
+    saving: string;
+    saved: string;
+    saveShortcut: string;
+    unsavedChanges: string;
+    unsavedLeaveConfirm: string;
+    discard: string;
+    clearMedia: string;
+    colorPicker: string;
+    loading: string;
+    reload: string;
+    loadError: string;
+    saveError: string;
+    unchanged: string;
+    validation: {
+      required: string;
+      length: string;
+      color: string;
+      url: string;
+      control: string;
+    };
   };
 }

@@ -6,6 +6,7 @@ namespace Sdkwork.CloudRouter.Backend.Models
 {
     public class AdminAuthSettingsResponse
     {
+        public Dictionary<string, object> AccountScopePolicy { get; set; }
         public AdminAuthInviteCodePolicy InviteCodePolicy { get; set; }
         public string LeftRailMode { get; set; }
         public List<string> LoginMethods { get; set; }

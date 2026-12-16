@@ -2,9 +2,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
+  Check,
+  Copy,
   Download,
   GitBranch,
   KeyRound,
+  Palette,
   Plug,
   RefreshCw,
   Rocket,
@@ -23,6 +26,7 @@ import {
 
 import { useApplicationCatalogMessages } from "../i18n";
 import { DownloadManagementPage } from "./DownloadManagementPage";
+import { ApplicationRuntimeConfigSection } from "./ApplicationRuntimeConfigSection";
 import {
   AccessTokenConfigSection,
   DeploymentConfigSection,
@@ -36,6 +40,7 @@ import {
   resolveApplicationCatalogContext,
 } from "../services/application-catalog";
 import type { ApplicationIntegrationService } from "../types/application-integrations";
+import type { ApplicationRuntimeService } from "../services/application-runtime";
 import {
   getApplicationLoginPolicyService,
   isApplicationLoginPolicyConflict,
@@ -61,6 +66,7 @@ import type {
   ApplicationAccessTokenIssuer,
   ApplicationRecord,
 } from "../types/application-catalog";
+import type { DownloadCatalogSummaryRecord } from "../types/download-catalog";
 
 /** Route pattern the host mount registers for this page. */
 export const APPLICATION_CONFIGURATION_ROUTE = "/admin/applications/:appId/configuration/:section?";
@@ -73,6 +79,7 @@ const SECTION_ICONS: Record<ApplicationConfigSectionId, typeof KeyRound> = {
   downloads: Download,
   integrations: Plug,
   "login-verification": KeyRound,
+  runtime: Palette,
   "source-remix": GitBranch,
   updates: Rocket,
 };
@@ -122,6 +129,7 @@ export function ApplicationConfigPage({
   loginPolicyService,
   onOpenDownloadsPage,
   onSelectSection,
+  runtimeService,
   section,
 }: {
   accessTokenIssuer?: ApplicationAccessTokenIssuer;
@@ -135,14 +143,51 @@ export function ApplicationConfigPage({
   /** Open the standalone downloads route for the linked catalog, when known. */
   onOpenDownloadsPage?: (catalogKey?: string) => void;
   onSelectSection?: (section: ApplicationConfigSectionId) => void;
+  /** Test/extension seam for the runtime settings section's SDK service. */
+  runtimeService?: ApplicationRuntimeService;
   section: ApplicationConfigSectionId;
 }) {
   const messages = useApplicationCatalogMessages();
   const copy = messages.applicationConfig;
   const navigate = useNavigate();
+  const [runtimeDirty, setRuntimeDirty] = useState(false);
+  const handleRuntimeDirtyChange = useCallback((dirty: boolean) => {
+    setRuntimeDirty(dirty);
+  }, []);
+
+  /**
+   * Guards the two navigation exits that would discard an unsaved runtime
+   * draft: leaving the page and switching to another section. `window.confirm`
+   * is the platform's synchronous unsaved-changes gate; a missing confirm
+   * implementation (SSR / minimal DOM) must not block navigation.
+   */
+  const confirmLeaveRuntime = useCallback(() => {
+    if (!runtimeDirty) {
+      return true;
+    }
+    if (typeof window === "undefined" || typeof window.confirm !== "function") {
+      return true;
+    }
+    return window.confirm(copy.runtime.unsavedLeaveConfirm);
+  }, [copy.runtime.unsavedLeaveConfirm, runtimeDirty]);
+
+  const selectSection = useCallback(
+    (id: ApplicationConfigSectionId) => {
+      if (id === section) {
+        return;
+      }
+      if (section === "runtime" && !confirmLeaveRuntime()) {
+        return;
+      }
+      onSelectSection?.(id);
+    },
+    [confirmLeaveRuntime, onSelectSection, section],
+  );
 
   const sectionLabel = (id: ApplicationConfigSectionId): string => {
     switch (id) {
+      case "runtime":
+        return copy.sections.runtime;
       case "access-token":
         return copy.sections.accessToken;
       case "deployment":
@@ -162,6 +207,8 @@ export function ApplicationConfigPage({
 
   const groupLabel = (id: ApplicationConfigGroupId): string => {
     switch (id) {
+      case "application":
+        return copy.groups.application;
       case "channels":
         return copy.groups.channels;
       case "deployment":
@@ -175,104 +222,250 @@ export function ApplicationConfigPage({
     }
   };
 
+  const activeGroup = APPLICATION_CONFIG_GROUPS.find((group) =>
+    group.sectionIds.includes(section),
+  );
+
   return (
-    <div className="space-y-4" data-application-config-page>
-      <div className="flex flex-wrap items-center gap-3">
-        <Button
-          onClick={() => navigate("/admin/applications")}
-          size="sm"
-          type="button"
-          variant="outline"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          {copy.backToApplications}
-        </Button>
-        <div className="min-w-0">
-          <h1 className="flex items-center gap-2 text-base font-semibold text-[var(--sdk-color-text-primary)]">
-            <SlidersHorizontal className="h-4 w-4" />
-            {copy.title}
-          </h1>
-          <p className="text-sm text-[var(--sdk-color-text-muted)]">{copy.description}</p>
+    <div className="mx-auto w-full max-w-[1440px] space-y-5 pb-6" data-application-config-page>
+      <header className="relative overflow-hidden rounded-[var(--sdk-radius-panel)] border border-[var(--sdk-color-border-default)] bg-[var(--sdk-color-surface-panel)] shadow-[var(--sdk-shadow-sm)]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle at 92% 0%, color-mix(in srgb, var(--sdk-color-brand-primary) 16%, transparent), transparent 46%), radial-gradient(circle at 4% 100%, color-mix(in srgb, var(--sdk-color-brand-accent) 10%, transparent), transparent 40%)",
+          }}
+        />
+        <div className="relative flex flex-col gap-5 p-5 sm:p-6 xl:flex-row xl:items-end xl:justify-between">
+          <div className="flex min-w-0 items-start gap-3 sm:gap-4">
+            <Button
+              aria-label={copy.backToApplications}
+              className="shrink-0"
+              onClick={() => {
+                if (confirmLeaveRuntime()) {
+                  navigate("/admin/applications");
+                }
+              }}
+              size="icon"
+              title={copy.backToApplications}
+              type="button"
+              variant="outline"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
+            <div className="min-w-0 space-y-1.5">
+              <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--sdk-color-text-muted)]">
+                <SlidersHorizontal className="h-3 w-3" />
+                {copy.eyebrow}
+              </p>
+              <h1 className="truncate text-xl font-semibold tracking-tight text-[var(--sdk-color-text-primary)] sm:text-2xl">
+                {copy.title}
+              </h1>
+              <p className="max-w-2xl text-sm leading-6 text-[var(--sdk-color-text-secondary)]">
+                {copy.description}
+              </p>
+            </div>
+          </div>
+          <dl className="flex max-w-full flex-wrap gap-2 xl:max-w-[460px] xl:justify-end">
+            <IdentifierChip
+              copiedLabel={copy.copiedId}
+              copyLabel={copy.copyId}
+              label={copy.applicationIdLabel}
+              value={applicationId}
+            />
+            {deployAppId ? (
+              <IdentifierChip
+                copiedLabel={copy.copiedId}
+                copyLabel={copy.copyId}
+                label={copy.deployAppIdLabel}
+                value={deployAppId}
+              />
+            ) : null}
+          </dl>
         </div>
-      </div>
+      </header>
 
-      <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--sdk-color-text-muted)]">
-        <span>{copy.applicationIdLabel}</span>
-        <code className="select-all font-mono text-[var(--sdk-color-text-primary)]">
-          {applicationId}
-        </code>
-        {deployAppId ? (
-          <>
-            <span aria-hidden="true">·</span>
-            <span>{copy.deployAppIdLabel}</span>
-            <code className="select-all font-mono text-[var(--sdk-color-text-primary)]">
-              {deployAppId}
-            </code>
-          </>
-        ) : null}
-      </div>
-
-      <div className="flex items-start gap-4">
+      <div className="grid items-start gap-5 lg:grid-cols-[252px_minmax(0,1fr)]">
         <nav
           aria-label={copy.title}
-          className="w-52 shrink-0 rounded-lg border border-[var(--sdk-color-border)] p-2"
+          className="min-w-0 rounded-[var(--sdk-radius-panel)] border border-[var(--sdk-color-border-default)] bg-[var(--sdk-color-surface-panel)] p-2 shadow-[var(--sdk-shadow-sm)] lg:sticky lg:top-4"
           data-application-config-sections
         >
-          {APPLICATION_CONFIG_GROUPS.map((group) => (
-            <div className="mb-3 last:mb-0" data-application-config-group={group.id} key={group.id}>
-              <p className="px-2 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--sdk-color-text-muted)]">
-                {groupLabel(group.id)}
-              </p>
-              <ul className="space-y-1">
-                {group.sectionIds.map((id) => {
-                  const Icon = SECTION_ICONS[id];
-                  const active = id === section;
-                  return (
-                    <li key={id}>
-                      <Button
-                        aria-current={active ? "page" : undefined}
-                        className="w-full justify-start"
-                        data-application-config-section={id}
-                        onClick={() => onSelectSection?.(id)}
-                        size="sm"
-                        type="button"
-                        variant={active ? "secondary" : "ghost"}
-                      >
-                        <Icon className="h-3.5 w-3.5" />
-                        {sectionLabel(id)}
-                      </Button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
+          <div className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:gap-0 lg:overflow-visible lg:pb-0">
+            {APPLICATION_CONFIG_GROUPS.map((group, index) => (
+              <div
+                className={
+                  index > 0
+                    ? "shrink-0 lg:mt-2 lg:border-t lg:border-[var(--sdk-color-border-subtle)] lg:pt-2"
+                    : "shrink-0"
+                }
+                data-application-config-group={group.id}
+                key={group.id}
+              >
+                <p className="hidden px-3 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--sdk-color-text-muted)] lg:block">
+                  {groupLabel(group.id)}
+                </p>
+                <ul className="flex gap-1 lg:flex-col lg:gap-0.5">
+                  {group.sectionIds.map((id) => {
+                    const Icon = SECTION_ICONS[id];
+                    const active = id === section;
+                    return (
+                      <li key={id}>
+                        <Button
+                          aria-current={active ? "page" : undefined}
+                          className={
+                            active
+                              ? "relative h-9 w-full justify-start whitespace-nowrap bg-[var(--sdk-color-brand-primary-soft)] px-3 text-[13px] font-semibold text-[var(--sdk-color-text-primary)] hover:bg-[var(--sdk-color-brand-primary-soft)]"
+                              : "relative h-9 w-full justify-start whitespace-nowrap px-3 text-[13px] font-medium text-[var(--sdk-color-text-secondary)] hover:text-[var(--sdk-color-text-primary)]"
+                          }
+                          data-application-config-section={id}
+                          onClick={() => selectSection(id)}
+                          size="sm"
+                          type="button"
+                          variant="ghost"
+                        >
+                          {active ? (
+                            <span
+                              aria-hidden="true"
+                              className="absolute inset-y-2 start-0 w-[3px] rounded-full bg-[var(--sdk-color-brand-primary)]"
+                            />
+                          ) : null}
+                          <Icon
+                            className={
+                              active
+                                ? "h-4 w-4 shrink-0 text-[var(--sdk-color-brand-primary)]"
+                                : "h-4 w-4 shrink-0 text-[var(--sdk-color-text-muted)]"
+                            }
+                          />
+                          {sectionLabel(id)}
+                        </Button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </div>
         </nav>
 
-        <main className="min-w-0 flex-1">
-          {section === "login-verification" ? (
-            <LoginVerificationSection
-              applicationId={applicationId}
-              service={loginPolicyService}
-            />
-          ) : section === "downloads" ? (
-            <DownloadsSection
-              deployAppId={deployAppId}
-              onOpenDownloadsPage={onOpenDownloadsPage}
-              service={downloadService}
-            />
-          ) : RECORD_SECTION_IDS.has(section) ? (
+        <main className="min-w-0" data-application-config-active-group={activeGroup?.id}>
+          {section === "runtime" ? (
             <RecordConfigSectionGate
               applicationId={applicationId}
               deployAppId={deployAppId}
-              integrationService={integrationService}
-              issuer={accessTokenIssuer}
               loadRecord={loadRecord}
-              section={section}
+              onRuntimeDirtyChange={handleRuntimeDirtyChange}
+              runtimeService={runtimeService}
+              section="runtime"
             />
-          ) : null}
+          ) : (
+            <div
+              className="rounded-[var(--sdk-radius-panel)] border border-[var(--sdk-color-border-default)] bg-[var(--sdk-color-surface-panel)] p-5 shadow-[var(--sdk-shadow-sm)] sm:p-6"
+              data-application-config-surface
+            >
+              {section === "login-verification" ? (
+                <LoginVerificationSection
+                  applicationId={applicationId}
+                  service={loginPolicyService}
+                />
+              ) : section === "downloads" ? (
+                <DownloadsSection
+                  deployAppId={deployAppId}
+                  onOpenDownloadsPage={onOpenDownloadsPage}
+                  service={downloadService}
+                />
+              ) : RECORD_SECTION_IDS.has(section) ? (
+                <RecordConfigSectionGate
+                  applicationId={applicationId}
+                  deployAppId={deployAppId}
+                  integrationService={integrationService}
+                  issuer={accessTokenIssuer}
+                  loadRecord={loadRecord}
+                  section={section}
+                />
+              ) : null}
+            </div>
+          )}
         </main>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Copyable identifier chip in the page header.
+ *
+ * Identifier values are snowflakes past 2^53 and are copied verbatim — never
+ * parsed through `Number`; operators paste them into support threads and CLI
+ * commands, so a one-click copy with a temporary confirmation is the useful
+ * interaction. The clipboard API is optional (jsdom / non-secure contexts), and
+ * a copy attempt without it is a no-op instead of an error.
+ */
+function IdentifierChip({
+  copiedLabel,
+  copyLabel,
+  label,
+  value,
+}: {
+  copiedLabel: string;
+  copyLabel: string;
+  label: string;
+  value: string;
+}) {
+  const [copied, setCopied] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  useEffect(
+    () => () => {
+      if (timerRef.current !== undefined) {
+        clearTimeout(timerRef.current);
+      }
+    },
+    [],
+  );
+
+  const handleCopy = useCallback(() => {
+    const clipboard = typeof navigator === "undefined" ? undefined : navigator.clipboard;
+    if (!clipboard || !value) {
+      return;
+    }
+    void clipboard.writeText(value).then(
+      () => {
+        setCopied(true);
+        if (timerRef.current !== undefined) {
+          clearTimeout(timerRef.current);
+        }
+        timerRef.current = setTimeout(() => setCopied(false), 1500);
+      },
+      () => undefined,
+    );
+  }, [value]);
+
+  const actionLabel = copied ? copiedLabel : `${copyLabel} ${label}`;
+
+  return (
+    <div className="flex min-w-0 max-w-full items-center gap-2 rounded-[var(--sdk-radius-control)] border border-[var(--sdk-color-border-subtle)] bg-[var(--sdk-color-surface-panel-muted)] px-2.5 py-1.5">
+      <dt className="shrink-0 text-[11px] font-medium text-[var(--sdk-color-text-muted)]">{label}</dt>
+      <dd className="m-0 min-w-0">
+        <code
+          className="block max-w-[260px] select-all truncate font-mono text-[11px] tabular-nums text-[var(--sdk-color-text-primary)]"
+          title={value}
+        >
+          {value}
+        </code>
+      </dd>
+      <Button
+        aria-label={actionLabel}
+        className="h-6 w-6 shrink-0"
+        onClick={handleCopy}
+        size="icon"
+        title={actionLabel}
+        type="button"
+        variant="ghost"
+      >
+        {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+      </Button>
     </div>
   );
 }
@@ -338,6 +531,8 @@ function RecordConfigSectionGate({
   integrationService,
   issuer,
   loadRecord,
+  onRuntimeDirtyChange,
+  runtimeService,
   section,
 }: {
   applicationId: string;
@@ -345,6 +540,8 @@ function RecordConfigSectionGate({
   integrationService?: ApplicationIntegrationService;
   issuer?: ApplicationAccessTokenIssuer;
   loadRecord?: ApplicationConfigRecordLoader;
+  onRuntimeDirtyChange?: (dirty: boolean) => void;
+  runtimeService?: ApplicationRuntimeService;
   section: ApplicationConfigSectionId;
 }) {
   const messages = useApplicationCatalogMessages();
@@ -408,6 +605,14 @@ function RecordConfigSectionGate({
   };
 
   switch (section) {
+    case "runtime":
+      return (
+        <ApplicationRuntimeConfigSection
+          appId={runtimeAppIdForRecord(record)}
+          onDirtyChange={onRuntimeDirtyChange}
+          service={runtimeService}
+        />
+      );
     case "access-token":
       return <AccessTokenConfigSection context={context} issuer={issuer} record={record} />;
     case "deployment":
@@ -427,6 +632,23 @@ function RecordConfigSectionGate({
     default:
       return null;
   }
+}
+
+/**
+ * Resolve the product application key used by the per-application runtime
+ * document. The deployment slug is the product app key that clients send as
+ * `app_id`; metadata may carry an explicit key for older or imported records,
+ * and the deploy id is only a last-resort identity for unusual hosts.
+ */
+function runtimeAppIdForRecord(record: ApplicationRecord): string {
+  const metadata = record.metadata;
+  for (const key of ["appKey", "app_key", "slug"]) {
+    const value = metadata?.[key];
+    if (typeof value === "string" && value.trim() !== "") {
+      return value.trim();
+    }
+  }
+  return record.reference?.trim() || record.id;
 }
 
 async function loadApplicationRecordForConfig(
@@ -626,7 +848,7 @@ function LoginVerificationSection({
         <StatusNotice tone="warning">{copy.registrationClosedWarning}</StatusNotice>
       ) : null}
 
-      <div className="divide-y divide-[var(--sdk-color-border)] rounded-lg border border-[var(--sdk-color-border)]">
+      <div className="divide-y divide-[var(--sdk-color-border-default)] rounded-lg border border-[var(--sdk-color-border-default)]">
         <ChannelRow
           checked={draft.personalLoginEnabled}
           disabled={saving}
@@ -727,9 +949,11 @@ function ChannelRow({
 
 function SectionHeading({ description, title }: { description: string; title: string }) {
   return (
-    <div>
-      <h2 className="text-sm font-semibold text-[var(--sdk-color-text-primary)]">{title}</h2>
-      <p className="text-sm text-[var(--sdk-color-text-muted)]">{description}</p>
+    <div className="space-y-1">
+      <h2 className="text-base font-semibold tracking-tight text-[var(--sdk-color-text-primary)]">
+        {title}
+      </h2>
+      <p className="text-sm leading-6 text-[var(--sdk-color-text-secondary)]">{description}</p>
     </div>
   );
 }
@@ -764,35 +988,42 @@ function DownloadsSection({
   );
 
   const [selectedKey, setSelectedKey] = useState<string | undefined>(undefined);
-  const [linkedKey, setLinkedKey] = useState<string | null>(null);
-  const [linkedResolved, setLinkedResolved] = useState(false);
+  const [catalogs, setCatalogs] = useState<readonly DownloadCatalogSummaryRecord[]>([]);
+  const [catalogsResolved, setCatalogsResolved] = useState(false);
 
+  // Re-list when the embedded editor reports a new selection (for example after
+  // creating and linking a catalog here) so the linked state below reflects the
+  // server instead of the mount-time snapshot.
   useEffect(() => {
     let cancelled = false;
     void resolveService()
       .listCatalogs()
-      .then((catalogs) => {
+      .then((rows) => {
         if (cancelled) {
           return;
         }
+        setCatalogs(rows);
+        setCatalogsResolved(true);
         const linked = deployAppId
-          ? catalogs.find((catalog) => catalog.appId === deployAppId)
+          ? rows.find((catalog) => catalog.appId === deployAppId)
           : undefined;
-        setLinkedKey(linked?.catalogKey ?? null);
         if (linked) {
-          setSelectedKey(linked.catalogKey);
+          setSelectedKey((current) => current ?? linked.catalogKey);
         }
-        setLinkedResolved(true);
       })
       .catch(() => {
         if (!cancelled) {
-          setLinkedResolved(true);
+          setCatalogsResolved(true);
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [deployAppId, resolveService]);
+  }, [deployAppId, resolveService, selectedKey]);
+
+  const linkedKey = deployAppId
+    ? catalogs.find((catalog) => catalog.appId === deployAppId)?.catalogKey ?? null
+    : null;
 
   return (
     <section className="space-y-4" data-application-config-downloads>
@@ -809,10 +1040,11 @@ function DownloadsSection({
           </Button>
         ) : null}
       </div>
-      {linkedResolved && !linkedKey ? (
+      {catalogsResolved && !linkedKey ? (
         <StatusNotice tone="warning">{copy.noCatalogLinked}</StatusNotice>
       ) : null}
       <DownloadManagementPage
+        initialAppId={deployAppId}
         initialCatalogKey={selectedKey}
         onSelectCatalog={setSelectedKey}
         service={service}

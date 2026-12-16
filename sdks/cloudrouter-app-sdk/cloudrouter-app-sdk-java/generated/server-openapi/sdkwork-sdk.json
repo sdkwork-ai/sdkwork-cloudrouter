@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "language": "java",
   "sdkType": "app",
-  "packageName": "sdkwork-cloudrouter-app-sdk-generated-typescript",
-  "transportPackageName": "sdkwork-cloudrouter-app-sdk-generated-typescript",
-  "consumerPackageName": "@sdkwork/cloudrouter-app-sdk",
+  "packageName": "com.sdkwork.cloudrouter:cloudrouter-app-sdk",
+  "transportPackageName": "com.sdkwork.cloudrouter:cloudrouter-app-sdk",
+  "consumerPackageName": "com.sdkwork.cloudrouter:cloudrouter-app-sdk",
   "generator": "@sdkwork/sdk-generator",
   "capabilities": {
     "supportsGeneratedTests": true,

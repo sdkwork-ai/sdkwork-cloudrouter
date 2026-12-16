@@ -17,19 +17,14 @@ func NewAiApi(client *sdkhttp.Client) *AiApi {
     return &AiApi{client: client}
 }
 
-// List
-func (a *AiApi) ChannelGroupsList() (sdktypes.ChannelGroupsListResult, error) {
-    raw, err := a.client.Get(AppApiPath("/ai/channel_groups"), nil, nil)
-    if err != nil {
-        var zero sdktypes.ChannelGroupsListResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ChannelGroupsListResult](raw)
-}
-
-// Retrieve
-func (a *AiApi) DashboardOverviewRetrieve() (sdktypes.DashboardOverviewRetrieveResult, error) {
-    raw, err := a.client.Get(AppApiPath("/ai/dashboard/overview"), nil, nil)
+// List dashboard overview
+func (a *AiApi) DashboardOverviewRetrieve(timeRange *string, startTime *string, endTime *string) (sdktypes.DashboardOverviewRetrieveResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "time_range", Value: func() interface{} { if timeRange == nil { return nil }; return *timeRange }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "start_time", Value: func() interface{} { if startTime == nil { return nil }; return *startTime }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "end_time", Value: func() interface{} { if endTime == nil { return nil }; return *endTime }(), Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Get(AppendQueryString(AppApiPath("/ai/dashboard/overview"), query), nil, nil)
     if err != nil {
         var zero sdktypes.DashboardOverviewRetrieveResult
         return zero, err
@@ -37,9 +32,14 @@ func (a *AiApi) DashboardOverviewRetrieve() (sdktypes.DashboardOverviewRetrieveR
     return decodeResult[sdktypes.DashboardOverviewRetrieveResult](raw)
 }
 
-// List
-func (a *AiApi) GatewayTracesList() (sdktypes.GatewayTracesListResult, error) {
-    raw, err := a.client.Get(AppApiPath("/ai/gateway/traces"), nil, nil)
+// List traces
+func (a *AiApi) GatewayTracesList(cursor *string, pageSize *int, q *string) (sdktypes.GatewayTracesListResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "cursor", Value: func() interface{} { if cursor == nil { return nil }; return *cursor }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "q", Value: func() interface{} { if q == nil { return nil }; return *q }(), Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Get(AppendQueryString(AppApiPath("/ai/gateway/traces"), query), nil, nil)
     if err != nil {
         var zero sdktypes.GatewayTracesListResult
         return zero, err
@@ -47,57 +47,49 @@ func (a *AiApi) GatewayTracesList() (sdktypes.GatewayTracesListResult, error) {
     return decodeResult[sdktypes.GatewayTracesListResult](raw)
 }
 
-// List
-func (a *AiApi) ModelRankingsList(rankScope *string, vendorCode *string, modality *string, q *string, pageSize *int) (sdktypes.ModelRankingsListResult, error) {
+// List official pricing rates
+func (a *AiApi) PricingRatesList(category *string, q *string, vendorCode *string, regionCode *string, meterCode *string, currencyCode *string, page *int, pageSize *int) (sdktypes.PricingRatesListResult, error) {
     query := BuildQueryString([]QueryParameterSpec{
-        {Name: "rank_scope", Value: func() interface{} { if rankScope == nil { return nil }; return *rankScope }(), Style: "form", Explode: true, AllowReserved: false},
-        {Name: "vendor_code", Value: func() interface{} { if vendorCode == nil { return nil }; return *vendorCode }(), Style: "form", Explode: true, AllowReserved: false},
-        {Name: "modality", Value: func() interface{} { if modality == nil { return nil }; return *modality }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "category", Value: func() interface{} { if category == nil { return nil }; return *category }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "q", Value: func() interface{} { if q == nil { return nil }; return *q }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "vendor_code", Value: func() interface{} { if vendorCode == nil { return nil }; return *vendorCode }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "region_code", Value: func() interface{} { if regionCode == nil { return nil }; return *regionCode }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "meter_code", Value: func() interface{} { if meterCode == nil { return nil }; return *meterCode }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "currency_code", Value: func() interface{} { if currencyCode == nil { return nil }; return *currencyCode }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "page", Value: func() interface{} { if page == nil { return nil }; return *page }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
     })
-    raw, err := a.client.Get(AppendQueryString(AppApiPath("/ai/model_rankings"), query), nil, nil)
+    raw, err := a.client.Get(AppendQueryString(AppApiPath("/ai/pricing/rates"), query), nil, nil)
     if err != nil {
-        var zero sdktypes.ModelRankingsListResult
+        var zero sdktypes.PricingRatesListResult
         return zero, err
     }
-    return decodeResult[sdktypes.ModelRankingsListResult](raw)
+    return decodeResult[sdktypes.PricingRatesListResult](raw)
 }
 
-// List
-func (a *AiApi) ModelVendorsList() (sdktypes.ModelVendorsListResult, error) {
-    raw, err := a.client.Get(AppApiPath("/ai/model_vendors"), nil, nil)
-    if err != nil {
-        var zero sdktypes.ModelVendorsListResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.ModelVendorsListResult](raw)
-}
-
-// List
-func (a *AiApi) ModelsList(page *int, pageSize *int, q *string, billingMeter *string, vendorCodes []string, modalities []string, capabilities []string, categories []string, groups []string) (sdktypes.ModelsListResult, error) {
+// List routing account groups
+func (a *AiApi) RoutingAccountGroupsList(page *int, pageSize *int, q *string) (sdktypes.RoutingAccountGroupsListResult, error) {
     query := BuildQueryString([]QueryParameterSpec{
         {Name: "page", Value: func() interface{} { if page == nil { return nil }; return *page }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "q", Value: func() interface{} { if q == nil { return nil }; return *q }(), Style: "form", Explode: true, AllowReserved: false},
-        {Name: "billing_meter", Value: func() interface{} { if billingMeter == nil { return nil }; return *billingMeter }(), Style: "form", Explode: true, AllowReserved: false},
-        {Name: "vendor_codes", Value: func() interface{} { if vendorCodes == nil { return nil }; return *vendorCodes }(), Style: "form", Explode: false, AllowReserved: false},
-        {Name: "modalities", Value: func() interface{} { if modalities == nil { return nil }; return *modalities }(), Style: "form", Explode: false, AllowReserved: false},
-        {Name: "capabilities", Value: func() interface{} { if capabilities == nil { return nil }; return *capabilities }(), Style: "form", Explode: false, AllowReserved: false},
-        {Name: "categories", Value: func() interface{} { if categories == nil { return nil }; return *categories }(), Style: "form", Explode: false, AllowReserved: false},
-        {Name: "groups", Value: func() interface{} { if groups == nil { return nil }; return *groups }(), Style: "form", Explode: false, AllowReserved: false},
     })
-    raw, err := a.client.Get(AppendQueryString(AppApiPath("/ai/models"), query), nil, nil)
+    raw, err := a.client.Get(AppendQueryString(AppApiPath("/ai/routing/account_groups"), query), nil, nil)
     if err != nil {
-        var zero sdktypes.ModelsListResult
+        var zero sdktypes.RoutingAccountGroupsListResult
         return zero, err
     }
-    return decodeResult[sdktypes.ModelsListResult](raw)
+    return decodeResult[sdktypes.RoutingAccountGroupsListResult](raw)
 }
 
-// List
-func (a *AiApi) RoutingApiKeysList() (sdktypes.RoutingApiKeysListResult, error) {
-    raw, err := a.client.Get(AppApiPath("/ai/routing/api_keys"), nil, nil)
+// List routing API keys
+func (a *AiApi) RoutingApiKeysList(page *int, pageSize *int, q *string) (sdktypes.RoutingApiKeysListResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "page", Value: func() interface{} { if page == nil { return nil }; return *page }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "q", Value: func() interface{} { if q == nil { return nil }; return *q }(), Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Get(AppendQueryString(AppApiPath("/ai/routing/api_keys"), query), nil, nil)
     if err != nil {
         var zero sdktypes.RoutingApiKeysListResult
         return zero, err
@@ -105,19 +97,61 @@ func (a *AiApi) RoutingApiKeysList() (sdktypes.RoutingApiKeysListResult, error) 
     return decodeResult[sdktypes.RoutingApiKeysListResult](raw)
 }
 
-// List
-func (a *AiApi) RoutingChannelsList() (sdktypes.RoutingChannelsListResult, error) {
-    raw, err := a.client.Get(AppApiPath("/ai/routing/channels"), nil, nil)
+// List model group catalog
+func (a *AiApi) RoutingModelGroupCatalogRetrieve(modality *string, vendorCode *string) (sdktypes.RoutingModelGroupCatalogRetrieveResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "modality", Value: func() interface{} { if modality == nil { return nil }; return *modality }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "vendor_code", Value: func() interface{} { if vendorCode == nil { return nil }; return *vendorCode }(), Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Get(AppendQueryString(AppApiPath("/ai/routing/model_group_catalog"), query), nil, nil)
     if err != nil {
-        var zero sdktypes.RoutingChannelsListResult
+        var zero sdktypes.RoutingModelGroupCatalogRetrieveResult
         return zero, err
     }
-    return decodeResult[sdktypes.RoutingChannelsListResult](raw)
+    return decodeResult[sdktypes.RoutingModelGroupCatalogRetrieveResult](raw)
 }
 
-// List
-func (a *AiApi) RoutingRequestTracesList() (sdktypes.RoutingRequestTracesListResult, error) {
-    raw, err := a.client.Get(AppApiPath("/ai/routing/request_traces"), nil, nil)
+// List model group defaults
+func (a *AiApi) RoutingModelGroupDefaultsRetrieve() (sdktypes.RoutingModelGroupDefaultsRetrieveResult, error) {
+    raw, err := a.client.Get(AppApiPath("/ai/routing/model_group_defaults"), nil, nil)
+    if err != nil {
+        var zero sdktypes.RoutingModelGroupDefaultsRetrieveResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.RoutingModelGroupDefaultsRetrieveResult](raw)
+}
+
+// Set model group default
+func (a *AiApi) RoutingModelGroupDefaultsUpdate(body sdktypes.AppRoutingModelGroupDefaultRequest) (sdktypes.RoutingModelGroupDefaultsUpdateResult, error) {
+    raw, err := a.client.Put(AppApiPath("/ai/routing/model_group_defaults"), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.RoutingModelGroupDefaultsUpdateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.RoutingModelGroupDefaultsUpdateResult](raw)
+}
+
+// List model groups
+func (a *AiApi) RoutingModelGroupsRetrieve(model string) (sdktypes.RoutingModelGroupsRetrieveResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "model", Value: model, Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Get(AppendQueryString(AppApiPath("/ai/routing/model_groups"), query), nil, nil)
+    if err != nil {
+        var zero sdktypes.RoutingModelGroupsRetrieveResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.RoutingModelGroupsRetrieveResult](raw)
+}
+
+// List routing request traces
+func (a *AiApi) RoutingRequestTracesList(cursor *string, pageSize *int, q *string) (sdktypes.RoutingRequestTracesListResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "cursor", Value: func() interface{} { if cursor == nil { return nil }; return *cursor }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "q", Value: func() interface{} { if q == nil { return nil }; return *q }(), Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Get(AppendQueryString(AppApiPath("/ai/routing/request_traces"), query), nil, nil)
     if err != nil {
         var zero sdktypes.RoutingRequestTracesListResult
         return zero, err
@@ -125,19 +159,40 @@ func (a *AiApi) RoutingRequestTracesList() (sdktypes.RoutingRequestTracesListRes
     return decodeResult[sdktypes.RoutingRequestTracesListResult](raw)
 }
 
-// List
-func (a *AiApi) RoutingUsageList() (sdktypes.RoutingUsageListResult, error) {
+// List routing usage
+func (a *AiApi) RoutingUsageRetrieve() (sdktypes.RoutingUsageRetrieveResult, error) {
     raw, err := a.client.Get(AppApiPath("/ai/routing/usage"), nil, nil)
     if err != nil {
-        var zero sdktypes.RoutingUsageListResult
+        var zero sdktypes.RoutingUsageRetrieveResult
         return zero, err
     }
-    return decodeResult[sdktypes.RoutingUsageListResult](raw)
+    return decodeResult[sdktypes.RoutingUsageRetrieveResult](raw)
 }
 
-// List
-func (a *AiApi) UsageLogsList() (sdktypes.UsageLogsListResult, error) {
-    raw, err := a.client.Get(AppApiPath("/ai/usage/logs"), nil, nil)
+// List settlements dashboard
+func (a *AiApi) SettlementsDashboardRetrieve(year *string) (sdktypes.SettlementsDashboardRetrieveResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "year", Value: func() interface{} { if year == nil { return nil }; return *year }(), Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Get(AppendQueryString(AppApiPath("/ai/settlements/dashboard"), query), nil, nil)
+    if err != nil {
+        var zero sdktypes.SettlementsDashboardRetrieveResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.SettlementsDashboardRetrieveResult](raw)
+}
+
+// List logs
+func (a *AiApi) UsageLogsList(cursor *string, pageSize *int, q *string, status *string, startTime *string, endTime *string) (sdktypes.UsageLogsListResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "cursor", Value: func() interface{} { if cursor == nil { return nil }; return *cursor }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "q", Value: func() interface{} { if q == nil { return nil }; return *q }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "status", Value: func() interface{} { if status == nil { return nil }; return *status }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "start_time", Value: func() interface{} { if startTime == nil { return nil }; return *startTime }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "end_time", Value: func() interface{} { if endTime == nil { return nil }; return *endTime }(), Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Get(AppendQueryString(AppApiPath("/ai/usage/logs"), query), nil, nil)
     if err != nil {
         var zero sdktypes.UsageLogsListResult
         return zero, err

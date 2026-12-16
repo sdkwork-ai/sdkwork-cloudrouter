@@ -15,4 +15,6 @@ class ProblemDetail:
     type: str
     detail: Optional[str] = None
     errors: Optional[List[FieldError]] = None
+    i18n_key: Optional[str] = None
     instance: Optional[str] = None
+    locale: Optional[str] = None

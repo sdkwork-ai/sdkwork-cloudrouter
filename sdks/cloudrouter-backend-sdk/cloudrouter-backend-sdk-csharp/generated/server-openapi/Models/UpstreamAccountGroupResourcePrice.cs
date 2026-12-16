@@ -8,6 +8,7 @@ namespace Sdkwork.CloudRouter.Backend.Models
     {
         public string AccountGroupCodeSnapshot { get; set; }
         public string AccountGroupId { get; set; }
+        public UpstreamAccountGroupBillingSchedule? BillingSchedule { get; set; }
         public string CatalogKey { get; set; }
         public string CurrencyCode { get; set; }
         public string EffectiveFrom { get; set; }

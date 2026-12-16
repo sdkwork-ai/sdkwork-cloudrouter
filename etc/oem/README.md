@@ -69,6 +69,34 @@ kit's checks (`deployments/webserver/customer-managed/aidaxuesheng/README.md`). 
 `etc/oem/aidaxuesheng/config/aidaxuesheng.com/aidaxuesheng.com.<surfaceId>.cloud.production.env`,
 including that it carries the aidaxuesheng public application token, before deploying.
 
+## OEM brand artwork
+
+The PC and H5 renderers ship a fallback mark from their `public/` directory. An OEM replaces that
+mark with its own build-time artwork by adding files under `etc/oem/<key>/brand/`, where `<key>`
+is the catalog key of its binding (`aidaxuesheng`, `birdcoder`, `sdkwork`):
+
+| File | Replaces |
+| --- | --- |
+| `logo.png` (required when the directory exists) | `/brand/logo.png` — navbar, footer, admin header and auth mark |
+| `favicon-16.png` | `/favicon-16.png` |
+| `favicon-32.png` | `/favicon-32.png` |
+| `favicon.ico` | `/favicon.ico` |
+| `apple-touch-icon.png` | `/apple-touch-icon.png` (opaque, 180×180) |
+
+The selected build's `SDKWORK_OEM` (or the Vite profile's `VITE_SDKWORK_OEM`) chooses the directory.
+The Vite build copies the selected files over the bundled fallback assets, and the dev server
+serves them at the same URLs, so one OEM's build never ships another OEM's mark. An OEM without a
+`brand/` directory keeps the shipped fallback. An undeclared OEM key, or a `brand/` directory
+without `logo.png`, fails the build instead of falling back silently.
+
+`aidaxuesheng` ships the AI学伴 mascot taken from `sdkwork-daxuedazi` (`apps/desktop/build/icon.png`);
+the derivation is recorded in `aidaxuesheng/brand/README.md`. After changing artwork, rebuild the
+surface and verify the bundled bytes with:
+
+```bash
+node scripts/check-cloud-router-oem-build.mjs --oem-domain aidaxuesheng.com
+```
+
 ## Adding a customer
 
 1. Create a staged binding with `pnpm workflow:oem:new --key <key> --primary-domain <domain> ...`.

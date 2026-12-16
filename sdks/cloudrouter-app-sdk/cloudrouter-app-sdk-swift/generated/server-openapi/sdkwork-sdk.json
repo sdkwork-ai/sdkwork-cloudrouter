@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "language": "swift",
   "sdkType": "app",
-  "packageName": "sdkwork-cloudrouter-app-sdk-generated-typescript",
-  "transportPackageName": "sdkwork-cloudrouter-app-sdk-generated-typescript",
-  "consumerPackageName": "@sdkwork/cloudrouter-app-sdk",
+  "packageName": "CloudRouterAppSdk",
+  "transportPackageName": "CloudRouterAppSdk",
+  "consumerPackageName": "CloudRouterAppSdk",
   "generator": "@sdkwork/sdk-generator",
   "capabilities": {
     "supportsGeneratedTests": true,

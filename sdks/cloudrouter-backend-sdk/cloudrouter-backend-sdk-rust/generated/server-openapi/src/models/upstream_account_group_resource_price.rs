@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use crate::models::{UpstreamAccountGroupBillingSchedule};
+
 /// Upstream account group resource price schema exposed by Cloud Router.
 #[derive(Serialize, Deserialize, Debug, Clone, Default)]
 pub struct UpstreamAccountGroupResourcePrice {
@@ -10,6 +12,11 @@ pub struct UpstreamAccountGroupResourcePrice {
     /// Account group id field on upstream account group resource price.
     #[serde(rename = "accountGroupId")]
     pub account_group_id: String,
+
+    /// Peak/off-peak override of this price row; null when the row inherits the account group default.
+    #[serde(rename = "billingSchedule")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub billing_schedule: Option<UpstreamAccountGroupBillingSchedule>,
 
     /// Catalog key field on upstream account group resource price.
     #[serde(rename = "catalogKey")]

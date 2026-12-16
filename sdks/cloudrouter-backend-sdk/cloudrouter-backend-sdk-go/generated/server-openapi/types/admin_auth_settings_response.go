@@ -2,6 +2,7 @@ package types
 
 // AdminAuthSettingsResponse contract.
 type AdminAuthSettingsResponse struct {
+	AccountScopePolicy map[string]interface{} `json:"accountScopePolicy"`
 	InviteCodePolicy AdminAuthInviteCodePolicy `json:"inviteCodePolicy"`
 	LeftRailMode string `json:"leftRailMode"`
 	LoginMethods []string `json:"loginMethods"`

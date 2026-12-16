@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import {
   ShieldCheck,
   Wand2,
@@ -70,6 +70,8 @@ const EMPTY_RECORD_FORM: DomainDnsRecordForm = {
   recordLine: '',
 };
 
+const DomainVerificationWorkspace = lazy(() => import('../components/DomainVerificationWorkspace').then(module => ({ default: module.DomainVerificationWorkspace })));
+
 type RecordTypeFilter = DomainDnsRecordType | 'ALL';
 
 export function DomainDnsRecordsPage({
@@ -93,6 +95,7 @@ export function DomainDnsRecordsPage({
   const [syncing, setSyncing] = useState(false);
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [verificationOpen, setVerificationOpen] = useState(false);
   const locale = i18n.resolvedLanguage ?? 'en-US';
 
   useEffect(() => {
@@ -247,6 +250,9 @@ export function DomainDnsRecordsPage({
             <DomainSecondaryButton onClick={() => void sync()} disabled={!selectedZoneId || syncing}>
               <RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} />
               {t('admin.domainCenter.dns.actions.sync', 'Sync from provider')}
+            </DomainSecondaryButton>
+            <DomainSecondaryButton onClick={() => setVerificationOpen(open => !open)} disabled={!selectedZoneId}>
+              {t('admin.domainCenter.verificationFiles.open', 'Verification files')}
             </DomainSecondaryButton>
             <DomainPrimaryButton onClick={() => setEditorState({ mode: 'create' })} disabled={!selectedZoneId}>
               <Plus className="h-4 w-4" />
@@ -419,6 +425,11 @@ export function DomainDnsRecordsPage({
                     <div className="max-w-[360px] truncate font-mono text-[12px]" title={record.recordValue}>
                       {record.recordValue}
                     </div>
+                    {record.recordType === 'TXT' && <button type="button"
+                      onClick={() => { setHostSearch(record.recordName); setTypeFilter('TXT'); setVerificationOpen(true); }}
+                      className="mt-1 text-[11px] font-medium text-lobster-600 hover:underline">
+                      {t('admin.domainCenter.dns.actions.manageVerification', 'Manage verification files')}
+                    </button>}
                   </td>
                   <td className="px-4 py-3 tabular-nums">{record.ttlSeconds ?? '—'}</td>
                   <td className="px-4 py-3 tabular-nums">{record.priority ?? '—'}</td>
@@ -514,6 +525,24 @@ export function DomainDnsRecordsPage({
             records.reload();
           }}
         />
+      ) : null}
+
+      {verificationOpen && selectedZone ? (
+        <Suspense fallback={null}>
+          <DomainFormDialog
+            wide
+            onClose={() => setVerificationOpen(false)}
+            title={t('admin.domainCenter.verificationFiles.title', 'Verification files')}
+            description={t('admin.domainCenter.verificationFiles.title', 'Ownership verification files') + ' · ' + (selectedZone.apexHostname ?? '')}
+            footer={<DomainSecondaryButton onClick={() => setVerificationOpen(false)}>{t('common.actions.close', 'Close')}</DomainSecondaryButton>}
+          >
+            <DomainVerificationWorkspace
+              zone={selectedZone}
+              initialHostname={hostSearch}
+              onDnsChanged={() => records.reload()}
+            />
+          </DomainFormDialog>
+        </Suspense>
       ) : null}
 
       {deleteTarget ? (

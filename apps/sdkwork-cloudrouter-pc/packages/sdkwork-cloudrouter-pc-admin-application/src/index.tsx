@@ -32,6 +32,22 @@ export type {
   ApplicationLoginPolicyRecord,
 } from "./types/application-config";
 export type { ApplicationConfigRecordLoader } from "./pages/ApplicationConfigPage";
+export { ApplicationRuntimeConfigSection } from "./pages/ApplicationRuntimeConfigSection";
+export {
+  DEFAULT_APPLICATION_RUNTIME,
+  buildApplicationRuntimeUpdate,
+  getApplicationRuntimeService,
+  setApplicationRuntimeService,
+  toApplicationRuntimeForm,
+  validateApplicationRuntimeForm,
+} from "./services/application-runtime";
+export type {
+  ApplicationRuntimeField,
+  ApplicationRuntimeForm,
+  ApplicationRuntimeService,
+  ApplicationRuntimeValidationIssue,
+  ApplicationRuntimeValidationReason,
+} from "./services/application-runtime";
 export {
   ApplicationLoginPolicyError,
   classifyApplicationLoginPolicyError,

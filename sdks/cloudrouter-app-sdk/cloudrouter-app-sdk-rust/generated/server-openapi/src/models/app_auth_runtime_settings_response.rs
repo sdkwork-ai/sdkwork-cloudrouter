@@ -3,6 +3,11 @@ use serde::{Deserialize, Serialize};
 /// App auth runtime settings response schema exposed by Cloud Router.
 #[derive(Serialize, Deserialize, Debug, Clone, Default)]
 pub struct AppAuthRuntimeSettingsResponse {
+    /// Account scope policy field on app auth runtime settings response.
+    #[serde(rename = "accountScopePolicy")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub account_scope_policy: Option<serde_json::Value>,
+
     /// Invite code policy field on app auth runtime settings response.
     #[serde(rename = "inviteCodePolicy")]
     pub invite_code_policy: serde_json::Value,

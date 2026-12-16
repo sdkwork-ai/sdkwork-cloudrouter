@@ -47,8 +47,6 @@ export interface UpstreamSupplier {
   supplierName: string;
   /** Supplier type field on upstream supplier. */
   supplierType: 'official' | 'relay';
-  /** Supported vendor codes field on upstream supplier. */
-  supportedVendorCodes: string[];
   /** Updated at field on upstream supplier. */
   updatedAt: string;
   /** Uuid field on upstream supplier. */

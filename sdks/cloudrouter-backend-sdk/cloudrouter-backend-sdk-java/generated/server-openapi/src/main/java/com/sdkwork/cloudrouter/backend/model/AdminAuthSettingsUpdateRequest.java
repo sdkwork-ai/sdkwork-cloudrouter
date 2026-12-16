@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 public class AdminAuthSettingsUpdateRequest {
+    private Map<String, Object> accountScopePolicy;
     private AdminAuthInviteCodePolicyUpdateRequest inviteCodePolicy;
     private String leftRailMode;
     private List<String> loginMethods;
@@ -17,6 +18,14 @@ public class AdminAuthSettingsUpdateRequest {
     private Integer sessionTtlDays;
     private Map<String, String> verificationPolicy;
     private Map<String, String> wechat;
+
+    public Map<String, Object> getAccountScopePolicy() {
+        return this.accountScopePolicy;
+    }
+
+    public void setAccountScopePolicy(Map<String, Object> accountScopePolicy) {
+        this.accountScopePolicy = accountScopePolicy;
+    }
 
     public AdminAuthInviteCodePolicyUpdateRequest getInviteCodePolicy() {
         return this.inviteCodePolicy;

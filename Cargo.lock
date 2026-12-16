@@ -9356,6 +9356,8 @@ name = "sdkwork-routes-plugins-backend-api"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "base64 0.22.1",
+ "hex",
  "sdkwork-featured-contract",
  "sdkwork-iam-web-adapter",
  "sdkwork-intelligence-plugins-service",
@@ -9366,7 +9368,11 @@ dependencies = [
  "sdkwork-web-core",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "sqlx",
+ "thiserror 1.0.69",
+ "tokio",
+ "zip 2.6.1",
 ]
 
 [[package]]
@@ -9450,7 +9456,6 @@ dependencies = [
  "async-trait",
  "axum",
  "base64 0.22.1",
- "hex",
  "sdkwork-featured-contract",
  "sdkwork-intelligence-skills-service",
  "sdkwork-routes-skills-common",
@@ -9458,9 +9463,6 @@ dependencies = [
  "sdkwork-web-core",
  "serde",
  "serde_json",
- "serde_yaml",
- "sha2 0.10.9",
- "thiserror 1.0.69",
  "tokio",
  "zip 2.6.1",
 ]
@@ -9476,6 +9478,7 @@ dependencies = [
  "sdkwork-web-core",
  "serde",
  "serde_json",
+ "tokio",
 ]
 
 [[package]]
@@ -9483,6 +9486,8 @@ name = "sdkwork-routes-skills-common"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "base64 0.22.1",
+ "hex",
  "sdkwork-featured-contract",
  "sdkwork-intelligence-skills-service",
  "sdkwork-skills-contract",
@@ -9490,6 +9495,10 @@ dependencies = [
  "sdkwork-web-core",
  "serde",
  "serde_json",
+ "serde_yaml",
+ "sha2 0.10.9",
+ "thiserror 1.0.69",
+ "zip 2.6.1",
 ]
 
 [[package]]

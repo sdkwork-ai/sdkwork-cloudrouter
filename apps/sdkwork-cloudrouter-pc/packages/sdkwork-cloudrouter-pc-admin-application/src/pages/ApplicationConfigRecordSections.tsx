@@ -110,7 +110,7 @@ export function AccessTokenConfigSection({
           {issuing ? copy.issuing : copy.issue}
         </Button>
       ) : (
-        <div className="space-y-3 rounded-lg border border-[var(--sdk-color-border)] p-4">
+        <div className="space-y-3 rounded-lg border border-[var(--sdk-color-border-default)] p-4">
           <div className="space-y-1">
             <p className="text-xs font-medium text-[var(--sdk-color-text-muted)]">{copy.tokenLabel}</p>
             <code className="block select-all break-all font-mono text-xs text-[var(--sdk-color-text-primary)]">
@@ -319,7 +319,7 @@ export function DeploymentConfigSection({ record }: { record: ApplicationRecord 
         />
         <Server className="h-4 w-4 text-[var(--sdk-color-text-muted)]" />
       </div>
-      <dl className="grid grid-cols-[10rem_1fr] gap-x-4 gap-y-2 rounded-lg border border-[var(--sdk-color-border)] p-4 text-sm">
+      <dl className="grid grid-cols-[10rem_1fr] gap-x-4 gap-y-2 rounded-lg border border-[var(--sdk-color-border-default)] p-4 text-sm">
         {rows.map(([label, value]) => (
           <div className="contents" key={label}>
             <dt className="text-[var(--sdk-color-text-muted)]">{label}</dt>
@@ -383,9 +383,11 @@ export function SourceRemixConfigSection({ record }: { record: ApplicationRecord
 
 function SectionHeading({ description, title }: { description: string; title: string }) {
   return (
-    <div>
-      <h2 className="text-sm font-semibold text-[var(--sdk-color-text-primary)]">{title}</h2>
-      <p className="text-sm text-[var(--sdk-color-text-muted)]">{description}</p>
+    <div className="space-y-1">
+      <h2 className="text-base font-semibold tracking-tight text-[var(--sdk-color-text-primary)]">
+        {title}
+      </h2>
+      <p className="text-sm leading-6 text-[var(--sdk-color-text-secondary)]">{description}</p>
     </div>
   );
 }

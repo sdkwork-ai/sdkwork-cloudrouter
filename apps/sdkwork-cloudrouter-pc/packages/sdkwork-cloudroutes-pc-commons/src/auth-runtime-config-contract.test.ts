@@ -109,14 +109,14 @@ test('optional-credential catalog reads keep sending the dual-token pair', () =>
 
   // ...while the genuinely anonymous reads keep suppressing every credential.
   const systemSource = read(APP_SDK_SYSTEM);
-  const siteRuntimeCall = systemSource
+  const appRuntimeCall = systemSource
     .split('\n')
-    .find((line) => line.includes('/system/site/runtime'));
-  assert.ok(siteRuntimeCall, 'the generated app SDK must expose site.runtime.retrieve');
+    .find((line) => line.includes('/system/app/runtime'));
+  assert.ok(appRuntimeCall, 'the generated app SDK must expose app.runtime.retrieve');
   assert.match(
-    siteRuntimeCall,
+    appRuntimeCall,
     /skipAuth:\s*true/u,
-    'site.runtime.retrieve is anonymous and must not send stored credentials',
+    'app.runtime.retrieve is anonymous and must not send stored credentials',
   );
 });
 

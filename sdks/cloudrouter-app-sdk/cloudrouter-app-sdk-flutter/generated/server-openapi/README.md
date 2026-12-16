@@ -21,7 +21,7 @@ client.setAuthToken('your-auth-token');
 client.setAccessToken('your-access-token');
 
 // Use the SDK
-final result = await client.ai.agentsList();
+final result = await client.ai.routingModelGroupDefaultsRetrieve();
 print(result);
 ```
 
@@ -46,16 +46,16 @@ client.setHeader('X-Custom-Header', 'value');
 
 - `client.ai` - ai API
 - `client.iam` - iam API
-- `client.system` - system API
 - `client.notification` - notification API
 - `client.runtime` - runtime API
+- `client.system` - system API
 
 ## Usage Examples
 
 ### ai
 ```dart
-// Resolve console hardware agents
-final result = await client.ai.agentsList();
+// List model group defaults
+final result = await client.ai.routingModelGroupDefaultsRetrieve();
 print(result);
 ```
 
@@ -66,20 +66,13 @@ final result = await client.iam.usersSettingsRetrieve();
 print(result);
 ```
 
-### system
-```dart
-// Resolve console hardware devices
-final result = await client.system.iotDevicesList();
-print(result);
-```
-
 ### notification
 ```dart
 // List notifications
 final params = <String, dynamic>{
   'app_id': '1',
   'include_archived': false,
-  'page': 3,
+  'cursor': 'cursor',
   'page_size': 4,
 };
 final result = await client.notification.notificationsList(params);
@@ -90,7 +83,7 @@ print(result);
 ```dart
 // List runtime invocations
 final params = <String, dynamic>{
-  'page': 1,
+  'cursor': 'cursor',
   'page_size': 2,
   'conversation_id': '1',
   'chat_turn_id': '1',
@@ -102,11 +95,23 @@ final result = await client.runtime.invocationsList(params);
 print(result);
 ```
 
+### system
+```dart
+// List site branding
+final params = <String, dynamic>{
+  'tenant_code': 'ok',
+  'organization_code': 'ok',
+  'app_id': '1',
+};
+final result = await client.system.appRuntimeRetrieve(params);
+print(result);
+```
+
 ## Error Handling
 
 ```dart
 try {
-  final result = await client.ai.agentsList();
+  final result = await client.ai.routingModelGroupDefaultsRetrieve();
   print(result);
 } catch (e) {
   print('Error: $e');

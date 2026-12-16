@@ -1,6 +1,7 @@
 package api
 
 import (
+    "encoding/json"
     "fmt"
     "net/url"
     "strings"
@@ -16,9 +17,14 @@ func NewIamApi(client *sdkhttp.Client) *IamApi {
     return &IamApi{client: client}
 }
 
-// List
-func (a *IamApi) ApiKeysList() (sdktypes.ApiKeysListResult, error) {
-    raw, err := a.client.Get(AppApiPath("/iam/api_keys"), nil, nil)
+// List keys
+func (a *IamApi) ApiKeysList(page *int, pageSize *int, q *string) (sdktypes.ApiKeysListResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "page", Value: func() interface{} { if page == nil { return nil }; return *page }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "q", Value: func() interface{} { if q == nil { return nil }; return *q }(), Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Get(AppendQueryString(AppApiPath("/iam/api_keys"), query), nil, nil)
     if err != nil {
         var zero sdktypes.ApiKeysListResult
         return zero, err
@@ -26,9 +32,13 @@ func (a *IamApi) ApiKeysList() (sdktypes.ApiKeysListResult, error) {
     return decodeResult[sdktypes.ApiKeysListResult](raw)
 }
 
-// Create
-func (a *IamApi) ApiKeysCreate() (sdktypes.ApiKeysCreateResult, error) {
-    raw, err := a.client.Post(AppApiPath("/iam/api_keys"), nil, nil, nil, "")
+// Create key
+func (a *IamApi) ApiKeysCreate(body sdktypes.CreateApiKeyRequest, idempotencyKey string) (sdktypes.ApiKeysCreateResult, error) {
+    headers := BuildRequestHeaders(
+        map[string]ParameterSpec{"Idempotency-Key": ParameterSpec{Value: idempotencyKey, Style: "simple", Explode: false},},
+        map[string]ParameterSpec{},
+    )
+    raw, err := a.client.Post(AppApiPath("/iam/api_keys"), body, nil, headers, "application/json")
     if err != nil {
         var zero sdktypes.ApiKeysCreateResult
         return zero, err
@@ -36,19 +46,19 @@ func (a *IamApi) ApiKeysCreate() (sdktypes.ApiKeysCreateResult, error) {
     return decodeResult[sdktypes.ApiKeysCreateResult](raw)
 }
 
-// Delete
-func (a *IamApi) ApiKeysDelete(apiKeyId string) (sdktypes.ApiKeysDeleteResult, error) {
+// Delete key
+func (a *IamApi) ApiKeysDelete(apiKeyId string) (struct{}, error) {
     raw, err := a.client.Delete(AppApiPath(fmt.Sprintf("/iam/api_keys/%s", SerializePathParameter(apiKeyId, PathParameterSpec{Name: "apiKeyId", Style: "simple", Explode: false}))), nil, nil)
     if err != nil {
-        var zero sdktypes.ApiKeysDeleteResult
+        var zero struct{}
         return zero, err
     }
-    return decodeResult[sdktypes.ApiKeysDeleteResult](raw)
+    return decodeResult[struct{}](raw)
 }
 
-// Update
-func (a *IamApi) ApiKeysUpdate(apiKeyId string) (sdktypes.ApiKeysUpdateResult, error) {
-    raw, err := a.client.Patch(AppApiPath(fmt.Sprintf("/iam/api_keys/%s", SerializePathParameter(apiKeyId, PathParameterSpec{Name: "apiKeyId", Style: "simple", Explode: false}))), nil, nil, nil, "")
+// Update key
+func (a *IamApi) ApiKeysUpdate(apiKeyId string, body sdktypes.UpdateApiKeyRequest) (sdktypes.ApiKeysUpdateResult, error) {
+    raw, err := a.client.Patch(AppApiPath(fmt.Sprintf("/iam/api_keys/%s", SerializePathParameter(apiKeyId, PathParameterSpec{Name: "apiKeyId", Style: "simple", Explode: false}))), body, nil, nil, "application/json")
     if err != nil {
         var zero sdktypes.ApiKeysUpdateResult
         return zero, err
@@ -56,7 +66,31 @@ func (a *IamApi) ApiKeysUpdate(apiKeyId string) (sdktypes.ApiKeysUpdateResult, e
     return decodeResult[sdktypes.ApiKeysUpdateResult](raw)
 }
 
-// Retrieve
+// Reveal key
+func (a *IamApi) ApiKeysReveal(apiKeyId string) (sdktypes.ApiKeysRevealResult, error) {
+    raw, err := a.client.Post(AppApiPath(fmt.Sprintf("/iam/api_keys/%s/reveal", SerializePathParameter(apiKeyId, PathParameterSpec{Name: "apiKeyId", Style: "simple", Explode: false}))), nil, nil, nil, "")
+    if err != nil {
+        var zero sdktypes.ApiKeysRevealResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.ApiKeysRevealResult](raw)
+}
+
+// List cloud router auth runtime config
+func (a *IamApi) AuthRuntimeRetrieve(tenantCode *string, organizationCode *string) (sdktypes.AuthRuntimeRetrieveResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "tenant_code", Value: func() interface{} { if tenantCode == nil { return nil }; return *tenantCode }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "organization_code", Value: func() interface{} { if organizationCode == nil { return nil }; return *organizationCode }(), Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Request("GET", AppendQueryString(AppApiPath("/iam/auth/runtime"), query), nil, nil, nil, "", true, false)
+    if err != nil {
+        var zero sdktypes.AuthRuntimeRetrieveResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.AuthRuntimeRetrieveResult](raw)
+}
+
+// List settings
 func (a *IamApi) UsersSettingsRetrieve() (sdktypes.UsersSettingsRetrieveResult, error) {
     raw, err := a.client.Get(AppApiPath("/iam/users/settings"), nil, nil)
     if err != nil {
@@ -66,9 +100,9 @@ func (a *IamApi) UsersSettingsRetrieve() (sdktypes.UsersSettingsRetrieveResult, 
     return decodeResult[sdktypes.UsersSettingsRetrieveResult](raw)
 }
 
-// Update
-func (a *IamApi) UsersSettingsUpdate() (sdktypes.UsersSettingsUpdateResult, error) {
-    raw, err := a.client.Put(AppApiPath("/iam/users/settings"), nil, nil, nil, "")
+// Update settings
+func (a *IamApi) UsersSettingsUpdate(body sdktypes.UpdateSettingsRequest) (sdktypes.UsersSettingsUpdateResult, error) {
+    raw, err := a.client.Put(AppApiPath("/iam/users/settings"), body, nil, nil, "application/json")
     if err != nil {
         var zero sdktypes.UsersSettingsUpdateResult
         return zero, err
@@ -180,8 +214,214 @@ func PathPrefix(name string, style string) string {
     }
     return ""
 }
+type QueryParameterSpec struct {
+    Name          string
+    Value         interface{}
+    Style         string
+    Explode       bool
+    AllowReserved bool
+    ContentType   string
+}
+
+func BuildQueryString(parameters []QueryParameterSpec) string {
+    pairs := make([]string, 0)
+    for _, parameter := range parameters {
+        AppendSerializedParameter(&pairs, parameter)
+    }
+    return strings.Join(pairs, "&")
+}
+
+func AppendSerializedParameter(pairs *[]string, parameter QueryParameterSpec) {
+    if parameter.Value == nil {
+        return
+    }
+
+    if parameter.ContentType != "" {
+        encoded, _ := json.Marshal(parameter.Value)
+        *pairs = append(*pairs, url.QueryEscape(parameter.Name)+"="+EncodeQueryValue(string(encoded), parameter.AllowReserved))
+        return
+    }
+
+    style := parameter.Style
+    if style == "" {
+        style = "form"
+    }
+
+    switch value := parameter.Value.(type) {
+    case []string:
+        AppendArrayParameter(pairs, parameter.Name, stringSliceToInterface(value), style, parameter.Explode, parameter.AllowReserved)
+    case []int:
+        AppendArrayParameter(pairs, parameter.Name, intSliceToInterface(value), style, parameter.Explode, parameter.AllowReserved)
+    case []interface{}:
+        AppendArrayParameter(pairs, parameter.Name, value, style, parameter.Explode, parameter.AllowReserved)
+    case map[string]int:
+        AppendObjectParameter(pairs, parameter.Name, intMapToInterface(value), style, parameter.Explode, parameter.AllowReserved)
+    case map[string]string:
+        AppendObjectParameter(pairs, parameter.Name, stringMapToInterface(value), style, parameter.Explode, parameter.AllowReserved)
+    case map[string]interface{}:
+        if style == "deepObject" {
+            AppendDeepObjectParameter(pairs, parameter.Name, value, parameter.AllowReserved)
+        } else {
+            AppendObjectParameter(pairs, parameter.Name, value, style, parameter.Explode, parameter.AllowReserved)
+        }
+    default:
+        *pairs = append(*pairs, url.QueryEscape(parameter.Name)+"="+EncodeQueryValue(fmt.Sprint(value), parameter.AllowReserved))
+    }
+}
+
+func AppendArrayParameter(pairs *[]string, name string, value []interface{}, style string, explode bool, allowReserved bool) {
+    values := make([]string, 0, len(value))
+    for _, item := range value {
+        if item != nil {
+            values = append(values, fmt.Sprint(item))
+        }
+    }
+    if len(values) == 0 {
+        return
+    }
+    if style == "form" && explode {
+        for _, item := range values {
+            *pairs = append(*pairs, url.QueryEscape(name)+"="+EncodeQueryValue(item, allowReserved))
+        }
+        return
+    }
+    *pairs = append(*pairs, url.QueryEscape(name)+"="+EncodeQueryValue(strings.Join(values, ","), allowReserved))
+}
+
+func AppendObjectParameter(pairs *[]string, name string, value map[string]interface{}, style string, explode bool, allowReserved bool) {
+    entries := make([]string, 0, len(value)*2)
+    for key, item := range value {
+        if item == nil {
+            continue
+        }
+        if style == "form" && explode {
+            *pairs = append(*pairs, url.QueryEscape(key)+"="+EncodeQueryValue(fmt.Sprint(item), allowReserved))
+            continue
+        }
+        entries = append(entries, key, fmt.Sprint(item))
+    }
+    if len(entries) == 0 {
+        return
+    }
+    if !(style == "form" && explode) {
+        *pairs = append(*pairs, url.QueryEscape(name)+"="+EncodeQueryValue(strings.Join(entries, ","), allowReserved))
+    }
+}
+
+func AppendDeepObjectParameter(pairs *[]string, name string, value map[string]interface{}, allowReserved bool) {
+    for key, item := range value {
+        if item == nil {
+            continue
+        }
+        *pairs = append(*pairs, url.QueryEscape(fmt.Sprintf("%s[%s]", name, key))+"="+EncodeQueryValue(fmt.Sprint(item), allowReserved))
+    }
+}
+
+func EncodeQueryValue(value string, allowReserved bool) string {
+    encoded := url.QueryEscape(value)
+    if !allowReserved {
+        return encoded
+    }
+    replacements := map[string]string{
+        "%3A": ":", "%2F": "/", "%3F": "?", "%23": "#",
+        "%5B": "[", "%5D": "]", "%40": "@", "%21": "!",
+        "%24": "$", "%26": "&", "%27": "'", "%28": "(",
+        "%29": ")", "%2A": "*", "%2B": "+", "%2C": ",",
+        "%3B": ";", "%3D": "=",
+    }
+    for escaped, reserved := range replacements {
+        encoded = strings.ReplaceAll(encoded, escaped, reserved)
+    }
+    return encoded
+}
 
 
+type ParameterSpec struct {
+    Value       interface{}
+    Style       string
+    Explode     bool
+    ContentType string
+}
+
+func BuildRequestHeaders(headers map[string]ParameterSpec, cookies map[string]ParameterSpec) map[string]string {
+    requestHeaders := map[string]string{}
+    for name, parameter := range headers {
+        if serialized, ok := SerializeParameterValue(parameter); ok {
+            requestHeaders[name] = serialized
+        }
+    }
+
+    if cookieHeader := BuildCookieHeader(cookies); cookieHeader != "" {
+        if existing, ok := requestHeaders["Cookie"]; ok && existing != "" {
+            requestHeaders["Cookie"] = existing + "; " + cookieHeader
+        } else {
+            requestHeaders["Cookie"] = cookieHeader
+        }
+    }
+
+    if len(requestHeaders) == 0 {
+        return nil
+    }
+    return requestHeaders
+}
+
+func BuildCookieHeader(cookies map[string]ParameterSpec) string {
+    pairs := make([]string, 0, len(cookies))
+    for name, parameter := range cookies {
+        if serialized, ok := SerializeParameterValue(parameter); ok {
+            pairs = append(pairs, url.QueryEscape(name)+"="+url.QueryEscape(serialized))
+        }
+    }
+    return strings.Join(pairs, "; ")
+}
+
+func SerializeParameterValue(parameter ParameterSpec) (string, bool) {
+    value := parameter.Value
+    if value == nil {
+        return "", false
+    }
+    if parameter.ContentType != "" {
+        encoded, _ := json.Marshal(value)
+        return string(encoded), true
+    }
+    switch typed := value.(type) {
+    case string:
+        return typed, true
+    case fmt.Stringer:
+        return typed.String(), true
+    case []string:
+        return strings.Join(typed, ","), true
+    case []int:
+        values := make([]string, 0, len(typed))
+        for _, item := range typed {
+            values = append(values, fmt.Sprint(item))
+        }
+        return strings.Join(values, ","), true
+    case map[string]string:
+        return SerializeHeaderObject(stringMapToInterface(typed), parameter.Explode), true
+    case map[string]int:
+        return SerializeHeaderObject(intMapToInterface(typed), parameter.Explode), true
+    case map[string]interface{}:
+        return SerializeHeaderObject(typed, parameter.Explode), true
+    default:
+        return fmt.Sprint(value), true
+    }
+}
+
+func SerializeHeaderObject(values map[string]interface{}, explode bool) string {
+    serialized := make([]string, 0, len(values)*2)
+    for key, value := range values {
+        if value == nil {
+            continue
+        }
+        if explode {
+            serialized = append(serialized, key+"="+fmt.Sprint(value))
+        } else {
+            serialized = append(serialized, key, fmt.Sprint(value))
+        }
+    }
+    return strings.Join(serialized, ",")
+}
 func stringSliceToInterface(values []string) []interface{} {
     result := make([]interface{}, 0, len(values))
     for _, value := range values {

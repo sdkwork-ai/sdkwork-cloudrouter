@@ -9,7 +9,7 @@
     "protocol": "http",
     "packageName": "CloudRouterBackendSdk"
   },
-  "changeFingerprint": "de1a95f42d919e61bc8e5001b4fec1d90f8d4bc9341d223d403818b2c47456ef",
+  "changeFingerprint": "4990730f9bddafbb21232ee4381b77024ba84498698e6f3778c91b4750e7dc79",
   "changes": {
     "createdGeneratedFiles": [
       "bin/publish-core.mjs",

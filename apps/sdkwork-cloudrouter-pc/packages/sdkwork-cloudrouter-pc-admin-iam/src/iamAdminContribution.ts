@@ -72,6 +72,7 @@ export const IAM_ADMIN_MENU: CloudRouterIamAdminMenu = {
       groupKey: 'admin.menu.iam.accessControl',
       items: [
         { path: '/admin/iam/roles', labelKey: 'admin.menu.iam.roles', icon: UserCog },
+        { path: '/admin/iam/templates', labelKey: 'admin.menu.iam.templates', icon: ScrollText },
         { path: '/admin/iam/permissions', labelKey: 'admin.menu.iam.permissions', icon: ShieldCheck },
         { path: '/admin/iam/policies', labelKey: 'admin.menu.iam.policies', icon: ScrollText },
         { path: '/admin/iam/authorizations', labelKey: 'admin.menu.iam.authorizations', icon: KeySquare },
@@ -127,6 +128,7 @@ export const IAM_ADMIN_ROUTE_RECORDS: readonly CloudRouterIamAdminRouteRecord[] 
   { path: 'iam/organizations/:organizationId/structure', requiredPermission: 'iam.organizations.read' },
   { path: 'iam/organizations/:organizationId/applications', requiredPermission: 'iam.organizations.read' },
   { path: 'iam/roles', requiredPermission: 'iam.roles.read' },
+  { path: 'iam/templates', requiredPermission: 'iam.roles.read' },
   { path: 'iam/permissions', requiredPermission: 'iam.permissions.read' },
   { path: 'iam/policies', requiredPermission: 'iam.policies.read' },
   { path: 'iam/authorizations', requiredPermission: 'iam.role_bindings.read' },
@@ -161,6 +163,7 @@ export const IAM_ADMIN_PERMISSION_HINTS: readonly CloudRouterIamAdminPermissionH
   { pathPrefix: '/admin/iam/tenants', requiredPermission: 'iam.tenants.read' },
   { pathPrefix: '/admin/iam/organizations', requiredPermission: 'iam.organizations.read' },
   { pathPrefix: '/admin/iam/roles', requiredPermission: 'iam.roles.read' },
+  { pathPrefix: '/admin/iam/templates', requiredPermission: 'iam.roles.read' },
   { pathPrefix: '/admin/iam/permissions', requiredPermission: 'iam.permissions.read' },
   { pathPrefix: '/admin/iam/policies', requiredPermission: 'iam.policies.read' },
   { pathPrefix: '/admin/iam/authorizations', requiredPermission: 'iam.role_bindings.read' },

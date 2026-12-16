@@ -11,34 +11,17 @@ class SystemApi {
 
   SystemApi(this._client);
 
-  /// Resolve console hardware devices
-  Future<IotDevicesListResult?> iotDevicesList() async {
-    final response = await _client.get(ApiPaths.appPath('/iot/devices'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : IotDevicesListResult.fromJson(map);
-    })();
-  }
-
-  /// Resolve console hardware firmware
-  Future<IotFirmwareListResult?> iotFirmwareList() async {
-    final response = await _client.get(ApiPaths.appPath('/iot/firmware'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : IotFirmwareListResult.fromJson(map);
-    })();
-  }
-
   /// List site branding
-  Future<SiteRuntimeRetrieveResult?> siteRuntimeRetrieve([String? tenantCode, String? organizationCode]) async {
+  Future<AppRuntimeRetrieveResult?> appRuntimeRetrieve([String? tenantCode, String? organizationCode, String? appId]) async {
     final query = buildQueryString([
       QueryParameterSpec('tenant_code', tenantCode, 'form', true, false, null),
-      QueryParameterSpec('organization_code', organizationCode, 'form', true, false, null)
+      QueryParameterSpec('organization_code', organizationCode, 'form', true, false, null),
+      QueryParameterSpec('app_id', appId, 'form', true, false, null)
     ]);
-    final response = await _client.request('GET', ApiPaths.appendQueryString(ApiPaths.appPath('/system/site/runtime'), query), skipAuth: true);
+    final response = await _client.request('GET', ApiPaths.appendQueryString(ApiPaths.appPath('/system/app/runtime'), query), skipAuth: true);
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : SiteRuntimeRetrieveResult.fromJson(map);
+      return map == null ? null : AppRuntimeRetrieveResult.fromJson(map);
     })();
   }
 }

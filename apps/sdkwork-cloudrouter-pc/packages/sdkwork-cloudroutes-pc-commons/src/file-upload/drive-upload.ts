@@ -170,6 +170,12 @@ export async function uploadCloudRouterFile(
   });
 
   const uploadItem = result.uploadItem;
+  // A writeback may return an older asset id for the same task; publish the
+  // committed target node rather than an earlier version returned in uploadItem.
+  const committed = result.uploadSession.state === 'completed'
+    && result.uploadSession.spaceId === uploadItem.spaceId;
+  const spaceId = committed ? result.uploadSession.spaceId : uploadItem.spaceId;
+  const nodeId = committed ? result.uploadSession.nodeId || uploadItem.nodeId : uploadItem.nodeId;
   let media = uploadResultToDriveMediaResource(result, {
     kind: slot.mediaKind,
     category: slot.category,
@@ -177,8 +183,8 @@ export async function uploadCloudRouterFile(
   });
 
   let shareToken: string | undefined;
-  if (shareLinkMode === 'reader' && uploadItem.nodeId) {
-    const shareLink = await client.drive.shareLinks.create(uploadItem.nodeId, {
+  if (shareLinkMode === 'reader' && nodeId) {
+    const shareLink = await client.drive.shareLinks.create(nodeId, {
       id: uuid(),
       role: 'reader',
     });
@@ -191,8 +197,8 @@ export async function uploadCloudRouterFile(
     category,
     media,
     drive: {
-      spaceId: uploadItem.spaceId,
-      nodeId: uploadItem.nodeId,
+      spaceId,
+      nodeId,
       uploadItemId: uploadItem.id,
       uploadSessionId: result.uploadSession.id,
       ...(uploadItem.storageProviderId ? { storageProviderId: uploadItem.storageProviderId } : {}),

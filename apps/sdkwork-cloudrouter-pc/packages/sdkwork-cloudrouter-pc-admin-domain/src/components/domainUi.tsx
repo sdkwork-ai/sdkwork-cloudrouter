@@ -206,6 +206,7 @@ export function DomainTextInput({
   autoFocus = false,
   inputMode,
   max,
+  ariaLabel,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -216,6 +217,7 @@ export function DomainTextInput({
   autoFocus?: boolean;
   inputMode?: 'text' | 'numeric' | 'decimal';
   max?: string;
+  ariaLabel?: string;
 }) {
   return (
     <input
@@ -225,6 +227,7 @@ export function DomainTextInput({
       autoFocus={autoFocus}
       inputMode={inputMode}
       max={max}
+      aria-label={ariaLabel}
       placeholder={placeholder}
       onChange={(event) => onChange(event.target.value)}
       className={`${INPUT_CLASS} ${mono ? 'font-mono' : ''}`.trim()}

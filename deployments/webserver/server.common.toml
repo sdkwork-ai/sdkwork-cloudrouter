@@ -26,6 +26,7 @@ clientMaxBodySize = "1100m"
 serverTokens = "off"
 gzip = true
 include = ["snippets/adaptive-web.maps.conf"]
+raw = []
 
 [http.certificates]
 
@@ -136,4 +137,5 @@ sessionCache = "shared:SSL:10m"
 name = "gateway"
 loadBalancing = "least-connections"
 keepalive = 32
+
 

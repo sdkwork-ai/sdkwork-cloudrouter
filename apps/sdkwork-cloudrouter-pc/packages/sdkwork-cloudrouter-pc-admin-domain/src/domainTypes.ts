@@ -205,6 +205,14 @@ export type DomainVerificationFilePlatform =
   | 'GOOGLE'
   | 'CUSTOM';
 
+/** Public ownership TXT, independent from the platform's file content and policy. */
+/** Verified file scope; only the server-reported host is eligible for publication. */
+export interface DomainOwnershipTxt {
+  hostname?: string;
+  name?: string;
+  value?: string;
+}
+
 /** The seven operator surfaces of the Domain Center. */
 export type DomainCenterSectionId =
   | 'overview'

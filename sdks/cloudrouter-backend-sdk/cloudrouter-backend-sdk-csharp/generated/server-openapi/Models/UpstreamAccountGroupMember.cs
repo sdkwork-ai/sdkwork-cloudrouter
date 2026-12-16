@@ -9,7 +9,6 @@ namespace Sdkwork.CloudRouter.Backend.Models
         public string AccountCode { get; set; }
         public string AccountId { get; set; }
         public string AccountName { get; set; }
-        public string CostMultiplierOverride { get; set; }
         public bool Enabled { get; set; }
         public string Id { get; set; }
         public int Priority { get; set; }

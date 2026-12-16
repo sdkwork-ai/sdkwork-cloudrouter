@@ -6,7 +6,7 @@ use crate::api::base::{RequestHeaders};
 use crate::api::paths::app_path;
 use crate::api::paths::append_query_string;
 use crate::http::{SdkworkError, SdkworkHttpClient};
-use crate::models::{AppApiKeyItem, AppApiKeyListResponse, AppAuthRuntimeSettingsResponse, AppInviteClaimRequest, AppInviteClaimResponse, AppInvitePolicyResponse, AppInviteValidateRequest, AppInviteValidateResponse, CreateApiKeyRequest, CreateApiKeyResponse, SettingsDataResponse, UpdateApiKeyRequest, UpdateSettingsRequest, UpdateSettingsResponse};
+use crate::models::{AppApiKeyItem, AppApiKeyListResponse, AppApiKeyRevealResponse, AppAuthRuntimeSettingsResponse, CreateApiKeyRequest, CreateApiKeyResponse, SettingsDataResponse, UpdateApiKeyRequest, UpdateSettingsRequest, UpdateSettingsResponse};
 
 #[derive(Clone)]
 pub struct IamApi {
@@ -53,7 +53,13 @@ impl IamApi {
         self.client.patch(&path, Some(body), None, None, Some("application/json")).await
     }
 
-    /// List auth runtime config
+    /// Reveal key
+    pub async fn api_keys_reveal(&self, api_key_id: &str) -> Result<AppApiKeyRevealResponse, SdkworkError> {
+        let path = app_path(&format!("/iam/api_keys/{}/reveal", serialize_path_parameter(api_key_id, PathParameterSpec::new("apiKeyId", "simple", false))));
+        self.client.post(&path, Option::<&serde_json::Value>::None, None, None, None).await
+    }
+
+    /// List cloud router auth runtime config
     pub async fn auth_runtime_retrieve(&self, tenant_code: Option<&str>, organization_code: Option<&str>) -> Result<AppAuthRuntimeSettingsResponse, SdkworkError> {
         let query = build_query_string(&[
             QueryParameterSpec::new("tenant_code", tenant_code, "form", true, false, None),
@@ -61,28 +67,6 @@ impl IamApi {
         ]);
         let path = append_query_string(app_path(&"/iam/auth/runtime".to_string()), &query);
         self.client.request_method(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, true, false).await
-    }
-
-    /// List invite policy
-    pub async fn invite_policy_retrieve(&self, tenant_code: Option<&str>, organization_code: Option<&str>) -> Result<AppInvitePolicyResponse, SdkworkError> {
-        let query = build_query_string(&[
-            QueryParameterSpec::new("tenant_code", tenant_code, "form", true, false, None),
-            QueryParameterSpec::new("organization_code", organization_code, "form", true, false, None),
-        ]);
-        let path = append_query_string(app_path(&"/iam/invite/policy".to_string()), &query);
-        self.client.request_method(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, true, false).await
-    }
-
-    /// Claim invite relation
-    pub async fn invites_claim_create(&self, body: &AppInviteClaimRequest) -> Result<AppInviteClaimResponse, SdkworkError> {
-        let path = app_path(&"/iam/invites/claim".to_string());
-        self.client.post(&path, Some(body), None, None, Some("application/json")).await
-    }
-
-    /// Validate invite code
-    pub async fn invites_validate_create(&self, body: &AppInviteValidateRequest) -> Result<AppInviteValidateResponse, SdkworkError> {
-        let path = app_path(&"/iam/invites/validate".to_string());
-        self.client.request_method(Method::POST, &path, Some(body), None, None, Some("application/json"), true, false).await
     }
 
     /// List settings

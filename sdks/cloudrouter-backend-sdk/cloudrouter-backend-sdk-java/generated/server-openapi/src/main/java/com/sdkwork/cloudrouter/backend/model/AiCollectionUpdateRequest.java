@@ -4,10 +4,12 @@ import java.util.List;
 
 public class AiCollectionUpdateRequest {
     private String categoryId;
+    private String coverRef;
     private String description;
     private Boolean featured;
     private String iconRef;
     private String name;
+    private List<String> screenshotRefs;
     private Integer sortOrder;
     private String status;
     private String summary;
@@ -20,6 +22,14 @@ public class AiCollectionUpdateRequest {
 
     public void setCategoryId(String categoryId) {
         this.categoryId = categoryId;
+    }
+
+    public String getCoverRef() {
+        return this.coverRef;
+    }
+
+    public void setCoverRef(String coverRef) {
+        this.coverRef = coverRef;
     }
 
     public String getDescription() {
@@ -52,6 +62,14 @@ public class AiCollectionUpdateRequest {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    public List<String> getScreenshotRefs() {
+        return this.screenshotRefs;
+    }
+
+    public void setScreenshotRefs(List<String> screenshotRefs) {
+        this.screenshotRefs = screenshotRefs;
     }
 
     public Integer getSortOrder() {

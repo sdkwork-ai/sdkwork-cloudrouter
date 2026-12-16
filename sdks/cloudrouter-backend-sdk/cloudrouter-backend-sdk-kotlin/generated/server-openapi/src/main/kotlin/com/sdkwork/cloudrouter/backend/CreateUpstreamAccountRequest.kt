@@ -10,6 +10,7 @@ data class CreateUpstreamAccountRequest(
     val defaultBaseUrl: String? = null,
     val environment: Int? = null,
     val externalAccountId: String? = null,
+    val mockEnabled: Boolean? = null,
     val preferredEndpointId: String? = null,
     val protocols: List<LlmProtocolConfig>? = null,
     val quotaLimit: String? = null,

@@ -5,7 +5,7 @@ use reqwest::Method;
 use crate::api::paths::app_path;
 use crate::api::paths::append_query_string;
 use crate::http::{SdkworkError, SdkworkHttpClient};
-use crate::models::{NoData, SiteRuntimeSettingsResponse};
+use crate::models::{AppRuntimeSettingsResponse};
 
 #[derive(Clone)]
 pub struct SystemApi {
@@ -17,25 +17,14 @@ impl SystemApi {
         Self { client }
     }
 
-    /// Resolve console hardware devices
-    pub async fn iot_devices_list(&self) -> Result<NoData, SdkworkError> {
-        let path = app_path(&"/iot/devices".to_string());
-        self.client.get(&path, None, None).await
-    }
-
-    /// Resolve console hardware firmware
-    pub async fn iot_firmware_list(&self) -> Result<NoData, SdkworkError> {
-        let path = app_path(&"/iot/firmware".to_string());
-        self.client.get(&path, None, None).await
-    }
-
     /// List site branding
-    pub async fn site_runtime_retrieve(&self, tenant_code: Option<&str>, organization_code: Option<&str>) -> Result<SiteRuntimeSettingsResponse, SdkworkError> {
+    pub async fn app_runtime_retrieve(&self, tenant_code: Option<&str>, organization_code: Option<&str>, app_id: Option<&str>) -> Result<AppRuntimeSettingsResponse, SdkworkError> {
         let query = build_query_string(&[
             QueryParameterSpec::new("tenant_code", tenant_code, "form", true, false, None),
             QueryParameterSpec::new("organization_code", organization_code, "form", true, false, None),
+            QueryParameterSpec::new("app_id", app_id, "form", true, false, None),
         ]);
-        let path = append_query_string(app_path(&"/system/site/runtime".to_string()), &query);
+        let path = append_query_string(app_path(&"/system/app/runtime".to_string()), &query);
         self.client.request_method(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, true, false).await
     }
 

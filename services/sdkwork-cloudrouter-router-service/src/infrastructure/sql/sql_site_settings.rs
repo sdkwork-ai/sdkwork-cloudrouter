@@ -5,6 +5,10 @@ use crate::domain::{DomainError, DomainResult};
 use crate::ports::{SiteSettings, SiteSettingsI18n};
 
 pub(crate) const SITE_SETTINGS_SOURCE_TABLE: &str = "ops_site_runtime_settings";
+/// Source-table marker for per-application runtime documents stored in the same
+/// `ops_config_snapshot` ledger. The `appId` in the snapshot envelope identifies
+/// the owning product application.
+pub(crate) const APP_SETTINGS_SOURCE_TABLE: &str = "ops_app_runtime_settings";
 pub(crate) const SITE_SETTINGS_AUDIT_TARGET_TYPE: i32 = 66;
 pub(crate) const CONFIG_SCOPE_SITE: i32 = 40;
 pub(crate) const CONFIG_TYPE_SITE_SETTINGS: i32 = SITE_SETTINGS_AUDIT_TARGET_TYPE;
@@ -87,6 +91,8 @@ pub(crate) struct StoredSiteSettings {
     /// Operator-authored admin module navigation document. Same verbatim treatment as
     /// `homepage`.
     pub admin_modules: Value,
+    /// Whether the client exposes the membership/token-plan commerce surface.
+    pub membership_enabled: bool,
 }
 
 impl Default for StoredSiteSettings {
@@ -99,6 +105,8 @@ impl Default for StoredSiteSettings {
 #[serde(rename_all = "camelCase")]
 struct StoredSiteSettingsEnvelope {
     action: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    app_id: Option<String>,
     settings: StoredSiteSettings,
 }
 
@@ -174,6 +182,7 @@ impl From<SiteSettings> for StoredSiteSettings {
             homepage: value.homepage,
             downloads: value.downloads,
             admin_modules: value.admin_modules,
+            membership_enabled: value.membership_enabled,
         }
     }
 }
@@ -250,6 +259,7 @@ impl From<StoredSiteSettings> for SiteSettings {
             homepage: normalize_stored_content_document(value.homepage),
             downloads: normalize_stored_content_document(value.downloads),
             admin_modules: normalize_stored_content_document(value.admin_modules),
+            membership_enabled: value.membership_enabled,
         }
     }
 }
@@ -278,6 +288,19 @@ pub(crate) fn settings_payload(settings: &SiteSettings) -> DomainResult<String> 
 pub(crate) fn settings_snapshot_payload(settings: &SiteSettings) -> DomainResult<String> {
     serde_json::to_string(&StoredSiteSettingsEnvelope {
         action: Some("update_site_settings".to_owned()),
+        app_id: None,
+        settings: StoredSiteSettings::from(settings.clone()),
+    })
+    .map_err(|error| DomainError::new(error.to_string()))
+}
+
+pub(crate) fn app_settings_snapshot_payload(
+    app_id: &str,
+    settings: &SiteSettings,
+) -> DomainResult<String> {
+    serde_json::to_string(&StoredSiteSettingsEnvelope {
+        action: Some("update_app_settings".to_owned()),
+        app_id: Some(app_id.to_owned()),
         settings: StoredSiteSettings::from(settings.clone()),
     })
     .map_err(|error| DomainError::new(error.to_string()))
@@ -315,7 +338,10 @@ pub(crate) fn settings_from_payload(payload: &str) -> DomainResult<SiteSettings>
 
 #[cfg(test)]
 mod tests {
-    use super::{settings_from_payload, settings_payload, settings_snapshot_payload};
+    use super::{
+        app_settings_snapshot_payload, settings_from_payload, settings_payload,
+        settings_snapshot_payload,
+    };
     use crate::ports::SiteSettings;
 
     #[test]
@@ -547,6 +573,40 @@ mod tests {
                 decoded.admin_modules["modules"][1]["visible"].as_bool()
             );
         }
+    }
+
+    #[test]
+    fn settings_payload_round_trips_membership_visibility_and_backfills_legacy_true() {
+        let settings = SiteSettings {
+            membership_enabled: false,
+            ..SiteSettings::default()
+        };
+
+        for decoded in [
+            settings_from_payload(&settings_payload(&settings).unwrap()).unwrap(),
+            settings_from_payload(&settings_snapshot_payload(&settings).unwrap()).unwrap(),
+        ] {
+            assert!(!decoded.membership_enabled);
+        }
+
+        let legacy = settings_from_payload(
+            r##"{"action":"update_site_settings","settings":{"siteName":"Tenant Gateway"}}"##,
+        )
+        .unwrap();
+        assert!(legacy.membership_enabled);
+    }
+
+    #[test]
+    fn app_settings_snapshot_carries_the_owning_application_id() {
+        let settings = SiteSettings {
+            membership_enabled: false,
+            ..SiteSettings::default()
+        };
+        let payload = app_settings_snapshot_payload("sdkwork-birdcoder", &settings).unwrap();
+        let raw = serde_json::from_str::<serde_json::Value>(&payload).unwrap();
+        assert_eq!(Some("sdkwork-birdcoder"), raw["appId"].as_str());
+        assert_eq!(Some("update_app_settings"), raw["action"].as_str());
+        assert!(!settings_from_payload(&payload).unwrap().membership_enabled);
     }
 
     /// A payload from before the admin module manager existed must read back as "no authored

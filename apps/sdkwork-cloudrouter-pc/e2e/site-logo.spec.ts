@@ -104,7 +104,7 @@ async function preparePortal(
       await fulfill(session);
       return;
     }
-    if (path === '/app/v3/api/system/site/runtime') {
+    if (path === '/app/v3/api/system/app/runtime') {
       await fulfill(siteSettingsPayload());
       return;
     }

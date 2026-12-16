@@ -19,6 +19,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@sdkwork/cloudroutes-pc-commons": "workspace:*",
     "@sdkwork/cloudrouter-h5-core": "workspace:*",
     "@sdkwork/cloudrouter-h5-i18n": "workspace:*",
     "@sdkwork/cloudrouter-h5-orders": "workspace:*",
@@ -26,7 +27,6 @@
     "@sdkwork/community-mobile-react-community": "workspace:*",
     "@sdkwork/community-runtime": "workspace:*",
     "@sdkwork/community-sdk-ports": "workspace:*",
-    "@sdkwork/drive-upload-image-core": "workspace:*",
     "i18next": "catalog:",
     "react-i18next": "catalog:",
     "react-router-dom": "catalog:"

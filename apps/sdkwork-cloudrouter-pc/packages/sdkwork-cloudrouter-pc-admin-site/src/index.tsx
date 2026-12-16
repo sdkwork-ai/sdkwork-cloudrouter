@@ -33,6 +33,10 @@ import {
   readCloudRouterRuntimeEnv,
   refreshSiteBranding,
 } from '@sdkwork/cloudroutes-pc-commons/runtime';
+import { getSdkworkDriveAppSdkClient } from '@sdkwork/cloudroutes-pc-commons/sdk-clients';
+import { siteMediaForSave } from '@sdkwork/cloudroutes-pc-commons/file-upload';
+
+import { uuid } from '@sdkwork/utils/id';
 import { BusinessStatePanel } from '@sdkwork/cloudroutes-pc-commons';
 import { validateAdminModuleSettings, type AdminModuleSettings } from '@sdkwork/cloudroutes-pc-commons/admin-modules';
 import { type HomepageMenuSettings } from '@sdkwork/cloudroutes-pc-commons/homepage-menu';
@@ -42,7 +46,8 @@ import {
   getCloudRouterDriveImageService,
   getCloudRouterUploadSlot,
   readMediaResourceUrl,
-  useResolvedBrandLogoUrl,
+  resolveBrandLogoUrl,
+  useResolvedMediaResourceUrl,
   type CloudRouterMediaResource,
   type CloudRouterUploadSlotCode,
 } from '@sdkwork/cloudroutes-pc-commons/runtime';
@@ -443,10 +448,19 @@ export function CloudRouterSiteSettingsPage({
     setSaveError(null);
     setSaveSuccess(null);
     try {
-      const saved = await SiteSettingsService.updateSettings({
-        ...form,
-        siteName: form.siteName.trim(),
-      }, savedForm);
+      const previous = savedForm;
+      const next = { ...form, siteName: form.siteName.trim() };
+      // A successful publication installs that node's reader grant in the
+      // mutation. An unavailable grant leaves the uploaded reference private.
+      const publish = (nodeId: string) => getSdkworkDriveAppSdkClient().drive.shareLinks.create(nodeId, { id: uuid(), role: 'reader' });
+      const siteMediaNames = ['logo', 'icon', 'favicon', 'officialAccountQrCode', 'communityGroupQrCode', 'videoChannelQrCode', 'douyinQrCode'] as const;
+      for (const field of siteMediaNames) {
+        const result = await siteMediaForSave(next[field], previous[field], publish);
+        if (!result?.requiresReaderGrant) {
+          if (result) next[field] = result.media;
+        }
+      }
+      const saved = await SiteSettingsService.updateSettings(next, previous);
       setForm(saved);
       setSavedForm(saved);
       setSaveSuccess(t('admin.siteSettings.messages.saved'));
@@ -534,7 +548,8 @@ export function CloudRouterSiteSettingsPage({
    * shared resolver is what makes the preview honest — a drive-backed logo has no HTTP URL of its
    * own, and printing `drive://...` in the preview told operators their upload had failed.
    */
-  const logoSource = useResolvedBrandLogoUrl({ logo: form.logo });
+  // Resolve the authenticated asset via the brand resolver, not its public share.
+  const logoSource = useResolvedMediaResourceUrl(form.logo) || resolveBrandLogoUrl({ logo: form.logo });
   const logoConfigured = readMediaResourceUrl(form.logo) !== '';
 
   if (loading) {
@@ -1684,6 +1699,11 @@ function MediaUploadField({
   const { t } = useTranslation();
   const catalogSlot = getCloudRouterUploadSlot(slot);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  // A finished selection is owned by the file input, not a parent resync of
+  // the previous saved value. Retain its selected media until the field is
+  // cleared or the admin edits a different stored resource.
+  const [selected, setSelected] = useState<CloudRouterMediaResource | undefined>();
+  const selectedMedia = selected;
 
   return (
     <div>
@@ -1693,7 +1713,11 @@ function MediaUploadField({
         {readMediaResourceUrl(value) !== '' ? (
           <button
             className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-red-600 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-red-400"
-            onClick={() => onChange(undefined)}
+            onClick={() => {
+              setUploadError(null);
+              setSelected(undefined);
+              onChange(undefined);
+            }}
             type="button"
           >
             <Trash2 className="h-3.5 w-3.5" />
@@ -1702,6 +1726,7 @@ function MediaUploadField({
         ) : null}
       </div>
       <DriveUploadImage
+        key={selected ? `selected-${slot}` : 'stored-resource'}
         appResourceId={catalogSlot.appResourceId}
         copy={{
           pickImage: t('admin.siteSettings.upload.imageTitle'),
@@ -1715,13 +1740,15 @@ function MediaUploadField({
         maxSizeBytes={maxSizeBytes ?? catalogSlot.maxSizeBytes}
         onChange={(next) => {
           setUploadError(null);
-          onChange(driveUploadImageValueToCloudRouterMediaResource(next, catalogSlot.mediaKind));
+          const media = driveUploadImageValueToCloudRouterMediaResource(next, catalogSlot.mediaKind);
+          setSelected(media);
+          onChange(media);
         }}
         onUploadError={(error) => setUploadError(error.message)}
         service={getCloudRouterDriveImageService(slot)}
         shape="rounded"
         sizePx={96}
-        value={cloudRouterMediaResourceToDriveUploadImageValue(value)}
+        value={selectedMedia ? undefined : cloudRouterMediaResourceToDriveUploadImageValue(value)}
       />
       {uploadError ? (
         <p className="mt-1.5 text-xs text-red-600 dark:text-red-400">{uploadError}</p>

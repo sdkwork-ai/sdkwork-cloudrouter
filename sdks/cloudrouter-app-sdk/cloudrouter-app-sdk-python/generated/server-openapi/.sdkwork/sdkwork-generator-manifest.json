@@ -12,7 +12,7 @@
   "generatedFiles": [
     {
       "path": "bin/publish-core.mjs",
-      "sha256": "98ad0918a78bfbe22bf8f12fec709b0bed545b9e01edd40f5e4abf31a23378a5"
+      "sha256": "6c2553df857f332f1a19e552f24b3320632d898eea5bd7a75fa5dc13a84b141b"
     },
     {
       "path": "bin/publish.ps1",
@@ -32,15 +32,15 @@
     },
     {
       "path": "MANIFEST.in",
-      "sha256": "7e32918b401354d1e64bd547b60206fcbd459f8db4b540a1ba56e6e076b74a7e"
+      "sha256": "39169eac9eaf56cae2b1cb1cd8599b6a9620fc737ba15c5deb627b156aab0ef3"
     },
     {
       "path": "pyproject.toml",
-      "sha256": "e248bbc8d685557bbf786ef52df7f436e0b1be80727cacdd58e85d98d29bac32"
+      "sha256": "a7c14368f9dad7bd14bd093d0e723282741ad7be4da1a3a89b943ba2ea717ed6"
     },
     {
       "path": "README.md",
-      "sha256": "6956b282ea1a74a871bd6d45647ed53556cd9f8878ddef865423316ccb3f688e"
+      "sha256": "1f1b5bc0ad108e73f154d075ef4d44081ba9290c1b631292ce159080b06fb7a4"
     },
     {
       "path": "requirements.txt",
@@ -52,435 +52,555 @@
     },
     {
       "path": "sdkwork_cloudrouter_app_sdk/api/__init__.py",
-      "sha256": "c4dacf398e222e3fbed86529816b5f0ec2b390ccc51d1dc95de3b24bd2a3b6d8"
+      "sha256": "ce51d7a5bee9c66f01e955152d041924d854eb2b4967f27458dcd0669936e530"
     },
     {
       "path": "sdkwork_cloudrouter_app_sdk/api/ai.py",
-      "sha256": "b3fcd1a461760c486bb90f524a4fc1de69c6271b240302906c9727fa6646078b"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/api/chat.py",
-      "sha256": "59bb7d4c567277acb06046615a3b67ca388f52b5306a0218f3da310a578cb40c"
+      "sha256": "6fa2feb476daa07cdb49e13fa1cd936f26de7824e4338d25f65f794f9c50e7ab"
     },
     {
       "path": "sdkwork_cloudrouter_app_sdk/api/iam.py",
-      "sha256": "a05ae016f7f4473c53f162ca789c68a43a2d51e7bbc685bd91b5ee17bca1f094"
+      "sha256": "114659fad58f18927e2562fd3e5d265a9b82eabb90a87e6eda8b786adef34f9a"
     },
     {
       "path": "sdkwork_cloudrouter_app_sdk/api/notification.py",
-      "sha256": "53097570d1f096440a613f8ad62c3140e50f5e4f01abb4999b4e4f361b413b62"
+      "sha256": "9951b77e794c92ceb02f49c0bd8182e5455a7f0df3f432a2ccc67a01f6d8254d"
     },
     {
       "path": "sdkwork_cloudrouter_app_sdk/api/runtime.py",
-      "sha256": "ac19a01d4844606052509b55b8867c3713271ca94bf5a0616d9ce2c44c3c0574"
+      "sha256": "ac38db9b0eb05668b9e709f2b67c2ca015e62b97060b34a2e64314f815429755"
     },
     {
       "path": "sdkwork_cloudrouter_app_sdk/api/system.py",
-      "sha256": "14914095ce3d75f0927f1ed5339ebb453b23a2031360936e1700a67a4af1ddb7"
+      "sha256": "ec03a8c4dc67b78c8a82adfbdc3125e64e528bfeceefce63db494d3117c80c6d"
     },
     {
       "path": "sdkwork_cloudrouter_app_sdk/client.py",
-      "sha256": "1df41ec1c9b2133cb305841ed0113bf107de0bd34f01fc22d4a7c6bec76ed89e"
+      "sha256": "3d684978dd0de0e2a80a1c3ad5360d7c960c75d3e8a7613cb39d887cbbc026b8"
     },
     {
       "path": "sdkwork_cloudrouter_app_sdk/http_client.py",
-      "sha256": "6840cfb8a0faca42ec50d8722946b2bf75f8aede51a88876a35535e3a7b52392"
+      "sha256": "f773037dfb78398353cc5d6eef661d252b87a135205391c7ec45dad43c32bac3"
     },
     {
       "path": "sdkwork_cloudrouter_app_sdk/models/__init__.py",
-      "sha256": "7d89f4ad95b157f1392f26fbbd9b0c64857065cb5aed0daffa615ba574b26393"
+      "sha256": "d0db12b0169e2cd697c5c98fe8bdb58434e9aece4ac0af1040705cbaa583f860"
     },
     {
-      "path": "sdkwork_cloudrouter_app_sdk/models/after_sales_events_list_result.py",
-      "sha256": "0045f0adcd4efcc26f98373e5d3a7cd0b154905e9229b2a728df5daca0119570"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/after_sales_requests_create_result.py",
-      "sha256": "9e2d2353f0404d32694ade85f68e3b14781d21f8ea28ac401ed888463ec7df5d"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/after_sales_requests_list_result.py",
-      "sha256": "15dcb64bc19c9b7a3761dc4b7b2b3b25535f33d3afaa3b3858c87816727c9869"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/after_sales_requests_retrieve_result.py",
-      "sha256": "2bceb7c5f66cf13ad50f5e689ccc1c24c047bb50356a2d1b652e8eb9dc79ec83"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/after_sales_requests_update_result.py",
-      "sha256": "b727c90416b0bafb5428b1fc421f995886a2601630e47b1c915da3abd2ba5a7f"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/after_sales_return_shipments_create_result.py",
-      "sha256": "9c3cfe5e072652730845e4b204df8bd4d30d622c110ed09df053f6cf4e306088"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/after_sales_return_shipments_list_result.py",
-      "sha256": "4e861519df87d7c377978d6c9e8951858e59c459f7c59499999f9366215a4960"
+      "path": "sdkwork_cloudrouter_app_sdk/models/acknowledge_notification_response.py",
+      "sha256": "ca54c235384cc8bfa18d7cbd11969071f3c73cfb1ee9117c3a8c570bc06e4759"
     },
     {
       "path": "sdkwork_cloudrouter_app_sdk/models/api_keys_create_result.py",
-      "sha256": "9d08e4f3c521c557a96beb1d30ec4228e607683131637010368dbd18e4399011"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/api_keys_delete_result.py",
-      "sha256": "b1d128706e4e76989791291d636a95360c3d15cbe68797410518fed905932d62"
+      "sha256": "5c4bbc530206e59e472fd10d966decb95bf467da340280ebd6aee802b3777315"
     },
     {
       "path": "sdkwork_cloudrouter_app_sdk/models/api_keys_list_result.py",
-      "sha256": "5a9b374be31da009c8dc7411b6180830fd56b10075710dab3ebb7cea2ea68f02"
+      "sha256": "7bdff6b4714f57dc871ff096e5b42f1b062c9bbccac31687219ffbfca1650d50"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/api_keys_reveal_result.py",
+      "sha256": "925e081a8a3b425f84a96f603956d0c47fbe85f8b4a929f9f993cb2372bb740e"
     },
     {
       "path": "sdkwork_cloudrouter_app_sdk/models/api_keys_update_result.py",
-      "sha256": "b631df67e4a8d2d0b84f3ad15f1ccbafd7fe97f7e5ceecf1c3dbedfd2ff3032d"
+      "sha256": "a0646a42acaeabb1f8262a89c77b5bf9def5cd6a829fb982b3b7355e0f054dbb"
     },
     {
-      "path": "sdkwork_cloudrouter_app_sdk/models/artifacts_create_result.py",
-      "sha256": "bae53c9609930bee3112797dae52f11af3f3de974b245725b096f6978fbf176b"
+      "path": "sdkwork_cloudrouter_app_sdk/models/app_api_key_item.py",
+      "sha256": "67468ce6e464facd4bc454d0a7aedca6c0f20924bd4ff6c3d9c0485bb8a5a1e0"
     },
     {
-      "path": "sdkwork_cloudrouter_app_sdk/models/artifacts_list_result.py",
-      "sha256": "200035f924f3d1fde5e7e82515e1e46eba00dec2c37710d66b33b2b74bf79c12"
+      "path": "sdkwork_cloudrouter_app_sdk/models/app_api_key_list_response.py",
+      "sha256": "e82786a3de876d61140cdd4803dae692b9d546216cc1467a69f3b846ea16e526"
     },
     {
-      "path": "sdkwork_cloudrouter_app_sdk/models/channel_groups_list_result.py",
-      "sha256": "a3881b75fdda7edda6481fa12b19426dd8ad8ad6d88000a991c3f509498724e1"
+      "path": "sdkwork_cloudrouter_app_sdk/models/app_api_key_reveal_response.py",
+      "sha256": "5cf89ca825329aa9c1faefbb5cd1a07b1b17009cc3e47b40f3d9f41acc6c650c"
     },
     {
-      "path": "sdkwork_cloudrouter_app_sdk/models/conversation_messages_list_result.py",
-      "sha256": "883cdc9eb4ff4cc0cc6fe3086dd3e37af4a1276dc3421325c664e9f6e87a7569"
+      "path": "sdkwork_cloudrouter_app_sdk/models/app_auth_runtime_settings_response.py",
+      "sha256": "501c52602984e3790ec123bdea01d9d7054fd471f70e78e84a792fdd338dd14f"
     },
     {
-      "path": "sdkwork_cloudrouter_app_sdk/models/conversations_create_result.py",
-      "sha256": "fd9e70fa13978eb5e4c7c194e4241c810d4400089b3b1954ea785f15c87776c3"
+      "path": "sdkwork_cloudrouter_app_sdk/models/app_routing_account_group_list_response.py",
+      "sha256": "5155c04529462d800d5baaa80d104311d9e7b84c790261607477471de6b347e8"
     },
     {
-      "path": "sdkwork_cloudrouter_app_sdk/models/conversations_list_result.py",
-      "sha256": "517622c63d331eab829af35ae142bf89c8854832a6c5aa823b3a9f68430ddef6"
+      "path": "sdkwork_cloudrouter_app_sdk/models/app_routing_account_group.py",
+      "sha256": "9825423a24e179cb8f80ef4bd5ca1cc085a3720c0a0d6c7eeda985f8a76798cb"
     },
     {
-      "path": "sdkwork_cloudrouter_app_sdk/models/conversations_retrieve_result.py",
-      "sha256": "0876bc1c82943a9d237d895a7728d02a2066813a5cb0191d704218e902aa32fc"
+      "path": "sdkwork_cloudrouter_app_sdk/models/app_routing_api_key_account_group.py",
+      "sha256": "495fac33ea070ff2a7d4ff9f2605ec7305171fb3d09532c0d94172e1679bf23e"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/app_routing_api_key_list_response.py",
+      "sha256": "4853814e8143acb289b391caa6e1257688ddf5bd30a61e0182ff40946b952644"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/app_routing_api_key.py",
+      "sha256": "a947410d3c1b056dd323df21db271abc32467a3ae4a469dc8c40633683b83662"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/app_routing_model_group_catalog_item_response.py",
+      "sha256": "bbaef2fbeec9251d49f5c2b0c4ead278ce5862562c8387ad69dc6b7f185a3db5"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/app_routing_model_group_catalog_modality.py",
+      "sha256": "1827672cc0264367948e7c810c18339e020e77a2a75495a08d4b356ba12da4cf"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/app_routing_model_group_catalog_model.py",
+      "sha256": "bbca8fb5b9e241f3c95ad84c2a02f93f53e220d3e9bbcbe38953753e38653bae"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/app_routing_model_group_catalog_vendor.py",
+      "sha256": "03d557266912a3b099fce3ef603d872598796d983b3267de734a683853bb81c8"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/app_routing_model_group_catalog.py",
+      "sha256": "e19247590a8ae7aaaea381810c67ad50b030dc0310207095fe7dccf8f21f43a3"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/app_routing_model_group_default_request.py",
+      "sha256": "47ad009ded5860f9ecd3b714284d196560834e3174d920071d2895991f563939"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/app_routing_model_group_default_set_response.py",
+      "sha256": "6a68dd56d309c050ac5c86707dc05cb99ece927ed6c0e773abb4f16c63e53118"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/app_routing_model_group_default.py",
+      "sha256": "c429f8199e97b363a5309e9419aebf1088fcdf40668e34f5d418d0d770fdabee"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/app_routing_model_group_defaults_item_response.py",
+      "sha256": "2be644d29a84eae10e12a68fb635c7a9d873bd243c095d1d59326c3eb15ccd05"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/app_routing_model_group_defaults.py",
+      "sha256": "99c502607f83422092476cd173b25230a9aa2c39738de9b03383331f0464a6ba"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/app_routing_model_group_option.py",
+      "sha256": "eb1a4d225bb41b4eaa7023bf7fde3af0e73fe03c6e7ff099504459a51215cc0e"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/app_routing_model_groups_item_response.py",
+      "sha256": "4eb39d40d197a3bf05289ffd6297d48080e7471c1fbba41f158e96017378b94c"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/app_routing_model_groups.py",
+      "sha256": "ef6a92579d727ddd202d840cb581339b4d27d7a6ee8641bb644d1f4f5798d5ea"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/app_routing_model_stats.py",
+      "sha256": "c1a50a2d5d113ae7ae2f37082df3fe56d71599c21f7dd8967ce8883b1fe040d3"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/app_routing_request_trace_list_response.py",
+      "sha256": "15dccdbba9949d66fbe1cfa14870cd7b2c2e5382e0faa0681005c61f0bebd1ae"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/app_routing_request_trace.py",
+      "sha256": "d8cd0311e4c4dd090c060ab5abc7427e73068a2202263c2f049a66ef13c76930"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/app_routing_supported_model_entry.py",
+      "sha256": "49ecbfc3514fbde14e1848e088ae5f28147b340c7439d56d05bdbc89c95cb2b8"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/app_routing_usage_data.py",
+      "sha256": "521962c1c363bbbdf6e9bf9e5af1b9b0fd0c52da9acace32288a779591defe36"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/app_routing_usage_snapshot.py",
+      "sha256": "7c0b60f53d1e6d3c76a533502a978017c78dd26900e2d0fd7f9e5e978784bd72"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/app_runtime_retrieve_result.py",
+      "sha256": "49467330b6c6abf031c9dd866b904ef5b2c0db42fb41f2a1e7df1e870f8d0d8b"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/app_runtime_settings_response.py",
+      "sha256": "4fe16956e417e37928fb32657f104b4b8170dbdb934598dadbefd08275420ecb"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/auth_runtime_retrieve_result.py",
+      "sha256": "f869e521fb627667f0fd1226649ca41bb040154b812423f1d9a171e42b409876"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/complete_runtime_invocation_request.py",
+      "sha256": "9c3f2602c1aa5977a4aa89707cce340f12bb249881d002ac0cecdf340b267917"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/create_api_key_request.py",
+      "sha256": "699ad608bb9934eaed129f4892dba54b79bccc16f13ee648fcfba4b2ad422eff"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/create_api_key_response.py",
+      "sha256": "5cab3a95e32bccc634654ad6c15dacfff899c43d2e69cfdf48406ddff05a9736"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/create_runtime_artifact_request.py",
+      "sha256": "d974adb019db9c4442be53caf36f95da50b2c66cd913f60b2ae24a243dfaffbe"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/create_runtime_event_request.py",
+      "sha256": "9260476edd9d8f6d1b8271eea46ae1afcf2d1f3deb98b9c886810ff2f255fb52"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/create_runtime_invocation_request.py",
+      "sha256": "354f0004c12e0df09301fb6e5c93cf9cb8aeeb3487ae284c8a59f7cee186e52b"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/dashboard_announcement.py",
+      "sha256": "92faaea73559071df2d89c6b9d2d51377f6445a78743f4c8c1e90f33f5d88f2f"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/dashboard_chart_point.py",
+      "sha256": "564562882d546b25ee79e279c71352cfe759d2903d6ff3a2e898c2307b1a03d0"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/dashboard_configuration_domain.py",
+      "sha256": "06ca43d7d6694ed9cdeed598a035ff0bc73df17c3fbdc0326686e2a4972688d8"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/dashboard_modality_distribution.py",
+      "sha256": "0ee20b8dd409a7ff96b0e00745ae443325dd525a18ca7c6c28e7dceaeae26cd0"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/dashboard_overview_response.py",
+      "sha256": "63f84e4ddfe4a6eb2cfc79838fbcabb7a03a76418e6b4c2daeccd52509b5662a"
     },
     {
       "path": "sdkwork_cloudrouter_app_sdk/models/dashboard_overview_retrieve_result.py",
-      "sha256": "e1f118885ec9bac0866dab4899e26c67e0f648a278e3688d2b254a1f98b2a012"
+      "sha256": "ad61e6df0ca00c17b277572443dae98b681ad68682dfa64a896b3ad8f6a85e09"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/dashboard_overview_summary.py",
+      "sha256": "b3f7e94466bc3c99c5a56efd1f268236e7eacba0c626da6b85a152508e9ae2f1"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/dashboard_sparkline_point.py",
+      "sha256": "38510c8739c05162be9bff4a775c41ccbfd332c005f57aac3c2dbfd701cc6ff7"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/dashboard_top_model.py",
+      "sha256": "d0e792079b2cac29ef0b52a76f7c0a3106f4c25c79e39a0a642c2a78fa6616ab"
     },
     {
       "path": "sdkwork_cloudrouter_app_sdk/models/field_error.py",
-      "sha256": "8bb46bf56c6424b0ec3d2a5b6aceca41145c5cb39ab6c2cd21b00569802115bb"
+      "sha256": "5027c2d560e5a15664f62611f73bc8385794ac4dd43f169adae89cf2bd8a1a76"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/gateway_trace.py",
+      "sha256": "9de6151ee457eae7919a019a67f0e34b6bd3e1f5f88bcacc5a33393df5cc0100"
     },
     {
       "path": "sdkwork_cloudrouter_app_sdk/models/gateway_traces_list_result.py",
-      "sha256": "253878b77e4bae6002a68dd85cb8fbfc107a2613cb08997483cc3f452d03b7c1"
+      "sha256": "4863cfcb0ee405cb0f68072e61d96cd007a685d4a602e928842c948042988f9b"
     },
     {
-      "path": "sdkwork_cloudrouter_app_sdk/models/invocation_event_streams_list_result.py",
-      "sha256": "f2d5420ecbfe1ea6c781cd20e29a7b09340e5fa34a0ab65d729b5de2fa48773e"
+      "path": "sdkwork_cloudrouter_app_sdk/models/gateway_traces_page.py",
+      "sha256": "3ccfaeee399d89df765cbe485701e64755e8a5d1e5ae563daf0c966e9c64a01e"
     },
     {
-      "path": "sdkwork_cloudrouter_app_sdk/models/invocation_events_create_result.py",
-      "sha256": "018f4702304e11602c02a04fa3c6fa82096674ac5a97a17ccd9df99a6b1b9419"
+      "path": "sdkwork_cloudrouter_app_sdk/models/invocations_artifacts_create_result.py",
+      "sha256": "0050dd4b556e77593a440c1da8890641f76605ad47449b83dd87ad7bb7b13847"
     },
     {
-      "path": "sdkwork_cloudrouter_app_sdk/models/invocation_events_list_result.py",
-      "sha256": "6e4ac273a0e6d84ca82ba8b3aad6ebbf49a6d7155d81e025e557cbf5f72d5678"
+      "path": "sdkwork_cloudrouter_app_sdk/models/invocations_artifacts_list_result.py",
+      "sha256": "e33321f90c49731b0a3b53b0bf0bb343831bd23c4e92a1a7de15e99cb030024b"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/invocations_completions_create_result.py",
+      "sha256": "13717152e7a6dbf8c4805fe3953a2ec758ca7f115ef728bfa81eb15e9e78fd4c"
     },
     {
       "path": "sdkwork_cloudrouter_app_sdk/models/invocations_create_result.py",
-      "sha256": "fd23bf8be1d320a5431058c6dc992afc25509d8d61d470b109e262297478e99d"
+      "sha256": "b1d40e1cb6c8e1f4e2866bb17640e7afcf2fc46cb74c4706d5f32cdcdbce13c0"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/invocations_events_create_result.py",
+      "sha256": "2889dbfe8a529552ef4b6bd184056286cbdf3355eb0a9101b408dde36868790b"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/invocations_events_list_result.py",
+      "sha256": "19263dab67aeb625c8aedc36bb2100be5d31c12453241bd0aa8b33a40b441611"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/invocations_events_stream_retrieve_result.py",
+      "sha256": "7b67788be278d0bb3b08d24219b8c39cad958c52b1fa00994214876c4604b9b5"
     },
     {
       "path": "sdkwork_cloudrouter_app_sdk/models/invocations_list_result.py",
-      "sha256": "5360805c73035e992208adfe1d50a461cd6bb3898f169078d7647cc6247cb992"
+      "sha256": "2f468af91d7521fbed946f7944b04cfc8c4852121f8774384a988aa71b6eacd6"
     },
     {
       "path": "sdkwork_cloudrouter_app_sdk/models/invocations_retrieve_result.py",
-      "sha256": "9b9c45874ceb308756dfbc6b5aca996559719071f7d7244f37382555cd6dc472"
+      "sha256": "b7fa994bd9d87a99d7dcd956c0b33b2dabe1b0fed916184c491ef220b88b3fb8"
     },
     {
-      "path": "sdkwork_cloudrouter_app_sdk/models/invocations_submit_result.py",
-      "sha256": "0335b0f703c84e0db5ee4ff125358f95a728ffc8854f9df0ec5fa339c85c6b98"
+      "path": "sdkwork_cloudrouter_app_sdk/models/mark_notification_popup_seen_response.py",
+      "sha256": "91f73aedf44169344003b176e9c65dcf16e4de6f7c21468ba56ea1c91e215031"
     },
     {
-      "path": "sdkwork_cloudrouter_app_sdk/models/model_catalog_page.py",
-      "sha256": "c50b21dce1995913afb6f199b57fa3d5761fe66f51a5f80f9bb804ed52030d3e"
+      "path": "sdkwork_cloudrouter_app_sdk/models/media_access.py",
+      "sha256": "b1e4b0cda6daedad058f66b58df463028456933037b7562aa1fee23ad8351e6e"
     },
     {
-      "path": "sdkwork_cloudrouter_app_sdk/models/model_rankings_list_result.py",
-      "sha256": "dd2a6624d26b296dd2b6c54fbf01396e4b159ebd3a3555e3e07e34caace63624"
+      "path": "sdkwork_cloudrouter_app_sdk/models/media_ai_provenance.py",
+      "sha256": "3b8bb1b1e147102e1df49b22bcc748775cd560b7f748ce7a37ba80b4b1cbbf28"
     },
     {
-      "path": "sdkwork_cloudrouter_app_sdk/models/model_rankings_page.py",
-      "sha256": "12d62e3c7bb40777a021e255d6eee7187ccfb2257ebb2077366a25d4d2b8c01a"
+      "path": "sdkwork_cloudrouter_app_sdk/models/media_checksum.py",
+      "sha256": "51e685bf40dff9504b800fa0398298a92a07fe07bce7a37192506e44f50ce04b"
     },
     {
-      "path": "sdkwork_cloudrouter_app_sdk/models/model_vendors_list_result.py",
-      "sha256": "561ed4780d0bf42bd4edd41f46d90b5b6339173bdc8c8f24649dc026a5bed434"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/models_list_result.py",
-      "sha256": "25ec4b687fdb7dc69d6ec9975ddf1bc12a52cc15b84a320af0defd465223ab36"
+      "path": "sdkwork_cloudrouter_app_sdk/models/media_resource.py",
+      "sha256": "32b29e84e3c0cd3c44d96522403634f2fc71de18d4f292d074be066ece2d2b20"
     },
     {
       "path": "sdkwork_cloudrouter_app_sdk/models/no_data.py",
       "sha256": "38ff703fb19643711b30852f08b41337819e11a773f47e713f4a30e403507fff"
     },
     {
+      "path": "sdkwork_cloudrouter_app_sdk/models/notification_item.py",
+      "sha256": "c63a92398a394ffd79a90b04674db9280cda5c9d1319aab66de906d743d94cc6"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/notification_list_response.py",
+      "sha256": "456c139dc075e494c0e825a775ed41890c244943102a783179587a5227d554c2"
+    },
+    {
       "path": "sdkwork_cloudrouter_app_sdk/models/notifications_acknowledge_create_result.py",
-      "sha256": "7ca218f45ac8634e7671b8c57197b7d5489eff0cd007cd5aff24e137d2a118f7"
+      "sha256": "2af06803777ccc1c1996b54608fddd32b380d2b3e2221aebd38b3e33846d6dcd"
     },
     {
       "path": "sdkwork_cloudrouter_app_sdk/models/notifications_list_result.py",
-      "sha256": "cdd9751a4bad1d04712b7696907507e36f925116f799d7e565549261c86ec49c"
+      "sha256": "f8233587c35c530f90422d4199773f6e9f877c23a0fec278c7b1c6d6975d4fb5"
     },
     {
       "path": "sdkwork_cloudrouter_app_sdk/models/notifications_popup_seen_create_result.py",
-      "sha256": "f0f3e196632a2c1f83f9cac0d8fb9a1e1981f2c026085446783b22c323ff2afd"
+      "sha256": "5bb54a9cc4d3ce30fb304737254a6d921c27aecb940f680a53be3384acf466ba"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/official_pricing_catalog_response.py",
+      "sha256": "afe52704fc124a9910be885c6eb46953bc4ca28fc2097ca9f7f0fb65674375c6"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/official_pricing_formula_term.py",
+      "sha256": "1d670361cb0701382c31676df3d095f2e01039cb51c411567098d6e4e65f04cd"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/official_pricing_formula.py",
+      "sha256": "63d224812d02436556acbac3ef2d88370411b2d5e1c5ff440c99f1ecd93d87ab"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/official_pricing_group_facet.py",
+      "sha256": "9a5f48a09006c778b48bb54adc35d0a299e53491f405df9554129573412397cd"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/official_pricing_meter_facet.py",
+      "sha256": "b5cd33f88878d68cb9e920af23e31700cb127fea108081ed0d730953b72335d3"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/official_pricing_rate_condition.py",
+      "sha256": "2dec79704055b684d6d31753c2a2024d5096b4e772d8da479c38deed7befa8c5"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/official_pricing_rate_tier.py",
+      "sha256": "6eb5e4e575bd629bf66db247fc52660162e32e10e3ad8e46bd3284350e70e8b2"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/official_pricing_rate.py",
+      "sha256": "3a2beecc37689de4b5f375d4ee97e535af614ec5741b08994159216557f89879"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/official_pricing_region_facet.py",
+      "sha256": "7176fae23afaaf8c562403a6056ea715cac4ccd9d778819ca94f7c7158f3a7dc"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/official_pricing_value_facet.py",
+      "sha256": "977739667c271cc1b2df8577c4a361c2434712a80c8569d9a159b719c33535bb"
     },
     {
       "path": "sdkwork_cloudrouter_app_sdk/models/page_info.py",
       "sha256": "99d9435bd624a9700a851158a906430f5437c4504918bc487c19087f17d31c65"
     },
     {
+      "path": "sdkwork_cloudrouter_app_sdk/models/pricing_rates_list_result.py",
+      "sha256": "fbdc8de09d715eb6e8dbd01d7b405498cef6f480360ac5331ad0a0d6772a7e51"
+    },
+    {
       "path": "sdkwork_cloudrouter_app_sdk/models/problem_detail.py",
-      "sha256": "a8f28d977833c6fc23aeaf7d664574f9eaee303d9fdbf35d4445cbf1f2cf58d3"
+      "sha256": "98b15d7339b3a43bbce7c647c8b24c561040e0c94a4d3b4013ed518dc44606f6"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/routing_account_groups_list_result.py",
+      "sha256": "b1dfa3f74028020bfbe9fceac6920db00a52dc5f2c793ce8592b3961fb101e1b"
     },
     {
       "path": "sdkwork_cloudrouter_app_sdk/models/routing_api_keys_list_result.py",
-      "sha256": "1beb36863803191266c6cb5e4ddda0f6481f94d62e3de910d427db82487dedce"
+      "sha256": "efd378dca59b59f951bfb94b46756337c5c9fb983edd02e42ef48448211c330f"
     },
     {
-      "path": "sdkwork_cloudrouter_app_sdk/models/routing_channels_list_result.py",
-      "sha256": "01aad75a0d9bf15548dc3be172e819220c0e6038ce70c18efb5b4b9a8a76d283"
+      "path": "sdkwork_cloudrouter_app_sdk/models/routing_model_group_catalog_retrieve_result.py",
+      "sha256": "30357bc1f2dca1993e7b3889630ff338ab7216618bb9eaa1b975df3ae91a4a59"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/routing_model_group_defaults_retrieve_result.py",
+      "sha256": "23ac63074179336f587f5a7344ca9a789bb205e719c7ba4563d27474387da07d"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/routing_model_group_defaults_update_result.py",
+      "sha256": "65f3a03bd4363cdb341983e115c94ff2a79a4fb00c0f0e745d7c1daef41cedf3"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/routing_model_groups_retrieve_result.py",
+      "sha256": "56a1b372e3244e44d0732cacc3dca052af02b152e0c15f719b94cfc53a068207"
     },
     {
       "path": "sdkwork_cloudrouter_app_sdk/models/routing_request_traces_list_result.py",
-      "sha256": "248caf1e5a37ace157bc94eac398dd4d1590af19714807d0ec9cd7ee3e041020"
+      "sha256": "18431c5577dc0138c48e1f2d8ce726a431ec537dc11361b3587c810a0a7e84e9"
     },
     {
-      "path": "sdkwork_cloudrouter_app_sdk/models/routing_usage_list_result.py",
-      "sha256": "a3842e07f2951f227cbb4952381e5d52882a9b05727540ada41d309543b06946"
+      "path": "sdkwork_cloudrouter_app_sdk/models/routing_usage_retrieve_result.py",
+      "sha256": "0effad496929579865dba65c3781425f49e6638fd453844c1a2286609aad3f5c"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/runtime_artifact_item.py",
+      "sha256": "c64af3e3a1b646d6d6fabc84e382ee0734af1f5509b096ce03690c4cfef24b00"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/runtime_artifact_list_response.py",
+      "sha256": "f2c5985cd288faa76f515790e8d47f805af2deb1e2baee7b0c8054f269bf7b20"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/runtime_artifact_response.py",
+      "sha256": "8835f049a0d91c5cc262a39530e0acca1b55247348dedeafeff87ea8e04ec13a"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/runtime_event_item.py",
+      "sha256": "27575399bab5985e2f437941c6d4d8d96f7b2e234c70b138032a9bf79cca1826"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/runtime_event_list_response.py",
+      "sha256": "5964ceb4c1ee11d153012e20e530be7d77f7de6069594baf68e89fb59b315d9f"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/runtime_event_response.py",
+      "sha256": "33e9ef07ff03074ed5e27c355eab095d78700eff001e2a57c0c34f6df3a6bf2d"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/runtime_invocation_item.py",
+      "sha256": "a8f503f59927a25cd85082ee1d82aca015557ce3a0c432eddcbd3ea150781f7e"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/runtime_invocation_list_response.py",
+      "sha256": "6cf93c133b666f167897d55287f97a840dead2ac8c5df21872e0a369d6afed35"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/runtime_invocation_response.py",
+      "sha256": "93ec17c413810a50c8b4f84efe6c8e58ec48948ea146b401bdc26f6871b4af47"
     },
     {
       "path": "sdkwork_cloudrouter_app_sdk/models/sdk_work_api_response.py",
       "sha256": "c76a9fa3784ba83c7ca1314987ef9811ed94f15164328840ef89b49b00cbd0a4"
     },
     {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_applications_create_result.py",
-      "sha256": "fde5b7a0d1fd8d94fc93a2c5f879fdd14681abe81d008e6a739cd80b94acc66d"
+      "path": "sdkwork_cloudrouter_app_sdk/models/sdk_work_command_data.py",
+      "sha256": "b56c81e6d443fa7d37811561a951bf91979571dd3b53b7ec2cdeef107999347f"
     },
     {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_applications_list_result.py",
-      "sha256": "922ebeadcae47285f5d93925ca705a35e1d22da50e9a442dcd23a0137215d12f"
+      "path": "sdkwork_cloudrouter_app_sdk/models/sdk_work_command_response.py",
+      "sha256": "8fe28ce2ab996f43ca52a5e0b2e462a42b171c68bddd41341bb26cac9ca15a2c"
     },
     {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_brand_authorizations_list_result.py",
-      "sha256": "7240002748eed7c2ed4bd0db7afa5f05b44134d781e1e17520ae5be4495bc255"
+      "path": "sdkwork_cloudrouter_app_sdk/models/sdk_work_list_response.py",
+      "sha256": "a66e283546743b13a3d380a9c1861cb38a3402c90715fea557c97cb290616486"
     },
     {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_brand_authorizations_upsert_result.py",
-      "sha256": "5e46d502ce131f9b29b622335190754a03818cc633ea90830b1e9f1588f41652"
+      "path": "sdkwork_cloudrouter_app_sdk/models/sdk_work_page_data.py",
+      "sha256": "6903097c7602ae22293e53b9ed707e2e39a69f4cb012b8563a52d386c0a5ad10"
     },
     {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_business_hours_retrieve_result.py",
-      "sha256": "4815bba9411f48e4da4e2706822a011698d19da730d3fa909ec60c42a08c27bd"
+      "path": "sdkwork_cloudrouter_app_sdk/models/sdk_work_resource_data.py",
+      "sha256": "f890d654c53e83aa1275abfa085a132c0042b19f918ff11fef3b101f3a314a23"
     },
     {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_business_hours_update_result.py",
-      "sha256": "36991a0cf30f871bf33d6552044174b977b67903ab4b85fcfc1cd7e090aa9234"
+      "path": "sdkwork_cloudrouter_app_sdk/models/sdk_work_resource_response.py",
+      "sha256": "04999dbef6e10773d76f9d28fc5db40074609449a7b9f4ab915b177e73ad3353"
     },
     {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_category_bindings_list_result.py",
-      "sha256": "4b02716b82c354557a926a38b1d8190c9f8b1166585cf05ce7da4a640f8ac577"
+      "path": "sdkwork_cloudrouter_app_sdk/models/settings_data_response.py",
+      "sha256": "a48bfee1707b0a219bc537025d2d23d6d99a5e90e25091de1e101d22ec0e0741"
     },
     {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_category_bindings_upsert_result.py",
-      "sha256": "4a6c03808ba20ac86b21741a69819d80042ebc02c2200e500e5c1892e98d5d61"
+      "path": "sdkwork_cloudrouter_app_sdk/models/settings_notifications.py",
+      "sha256": "6593aae9261d19fa5f73331905167ad76c6ce3fc71641d6c9e0bb354d5d19817"
     },
     {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_channels_list_result.py",
-      "sha256": "67e6409fecb7d27f1ebf4b2e9bf57c3f59574ea9f59f532e474202afd8b8d485"
+      "path": "sdkwork_cloudrouter_app_sdk/models/settlement_bill.py",
+      "sha256": "373d99231e927a1ec9718c15570703664a40b0838daf2710a8dfa1dc861ad021"
     },
     {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_channels_update_result.py",
-      "sha256": "5a8f3032779c9ee4cc89d13415b06f1c9698fc0637940d4c64e4542583eeaa25"
+      "path": "sdkwork_cloudrouter_app_sdk/models/settlement_chart_point.py",
+      "sha256": "4080307a8959492450431298c44e158465cd45b8c7057ba5c95d8f3dd9cfbd40"
     },
     {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_customer_services_list_result.py",
-      "sha256": "5185ef2eeb52ef4ed189892129ea7af1d34e895ebaee8de863d805517e124ba2"
+      "path": "sdkwork_cloudrouter_app_sdk/models/settlements_dashboard_retrieve_result.py",
+      "sha256": "751446ad4620932affdffdae2532e9a3ea10b903ca3bd67bed849403841c7021"
     },
     {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_customer_services_upsert_result.py",
-      "sha256": "62f2caa1b8357acd8c9d6256ff602497681bcf06f35bbb14093052c0dadc1351"
+      "path": "sdkwork_cloudrouter_app_sdk/models/settlements_dashboard_snapshot.py",
+      "sha256": "7bc0cc65b284be0577586b04cf43250be8bd242da57782d467ab9392f1e4235d"
     },
     {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_dashboard_retrieve_result.py",
-      "sha256": "4f53c800ac501b637c878d750e20c968421a2bd096f8957ca98821db93287af7"
+      "path": "sdkwork_cloudrouter_app_sdk/models/update_api_key_request.py",
+      "sha256": "888a7a38f92c073658fb881fb5d918838d82395a1947de06fdb632f34405a6b3"
     },
     {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_deposit_account_retrieve_result.py",
-      "sha256": "bad0bf3c40e4af646ea2f372157d6fa7f25a5c6bf4f99abd21c275dc0ed1f2fc"
+      "path": "sdkwork_cloudrouter_app_sdk/models/update_api_key_response.py",
+      "sha256": "512ae2abebe962c82f3f81161633c01dfc70fc49516b767cbbf45ccf07e3afae"
     },
     {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_fulfillment_profile_retrieve_result.py",
-      "sha256": "30b826179a142bbeaac19f5930f2331b3e214288942e3d10d70b2e704dcf95db"
+      "path": "sdkwork_cloudrouter_app_sdk/models/update_settings_notifications_request.py",
+      "sha256": "7e39f067a1fd4890ebac12d33dcf44352480e8c3c5208a8d066d74a342dc5476"
     },
     {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_fulfillment_profile_update_result.py",
-      "sha256": "5d5b1376de8ae844b386d0778b546819df69c83fd644175f315cdf721f603078"
+      "path": "sdkwork_cloudrouter_app_sdk/models/update_settings_request.py",
+      "sha256": "fcb1440ce4405f0324cacb96ac2417bc69e2d9dbcea737cabac6bef6f649eba0"
     },
     {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_inventory_stocks_adjustments_create_result.py",
-      "sha256": "2c9ad43547d0b217865eb274e7d8f5d9cf3b31b51524fd5e887d6e8e00ec2576"
+      "path": "sdkwork_cloudrouter_app_sdk/models/update_settings_response.py",
+      "sha256": "2eafe165f76660fdd94b7deb88bc1ae09a3dc1b84e0221a8bdce0781295823ac"
     },
     {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_inventory_stocks_list_result.py",
-      "sha256": "66e5080075d898fbeda8a8bff034f70c40f91e51154df0daaab5094e8369b421"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_orders_fulfillments_create_result.py",
-      "sha256": "90acdea8c36486d66a622e19e6c9b9d659c305fbdb698005e07485ca2b7c5962"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_orders_list_result.py",
-      "sha256": "0fd10e785256a7a4e7a09cff479f658e59eaf678d2a1eb0592b58ddcc7e755e7"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_orders_retrieve_result.py",
-      "sha256": "d9ca08538e1a140e6ee5804da42b001304c01f243007d9115e8f2b8ff2553524"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_policies_list_result.py",
-      "sha256": "090f7064a0333f74f764e5256ae23adc8d545e71fb482686020f856d3e160778"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_policies_update_result.py",
-      "sha256": "0d568baa79cbf9f89ee4d163c6bf03f2cec4426ca04d76332bd2e0881a890bb7"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_products_create_result.py",
-      "sha256": "4ec780c39438bbe235a25f39559dbbf6a1bd7a5c26b49021605f5c91df9ced58"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_products_list_result.py",
-      "sha256": "033645efdd7c3f09f343490d383a3337607095e416b0f035ec3362e719da65d5"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_products_publish_result.py",
-      "sha256": "40f0e1571f04b073df51b602579ef02deef928fc9cc3ff1111b567cc86f8ba86"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_products_unpublish_result.py",
-      "sha256": "de7ea90cfdee803eec5567258f72300a2b323591cdae4b5ea5c03f8f2c160291"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_products_update_result.py",
-      "sha256": "9f423e27cbf3c2492eee473924f5487e6c672d0e72a982fb3191aec06d10b746"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_qualifications_list_result.py",
-      "sha256": "3e18e7c598f8ce5289719642c0121f5d796ecf17749079b50c7d6a907af1b9a8"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_qualifications_upsert_result.py",
-      "sha256": "56406a5ae7a849e040b7312d48473c4cef50471573b1475d190f2c2bc749f456"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_readiness_retrieve_result.py",
-      "sha256": "ef88b5349b5bd7f07cc18e96ca42dd5671692ca9d1291f0ae269f3516d99cb95"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_retrieve_result.py",
-      "sha256": "b1b99c6db0193670d2bcb7fa6fa10053d6908f6b35ed446985ecaafb66fbe710"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_return_addresses_list_result.py",
-      "sha256": "fa41e645c412a5bb4e30a1af273bfe2b286730ca43aefd063a86e212028d9152"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_return_addresses_upsert_result.py",
-      "sha256": "970220e7df2a279f489f5f12b022528d7534976d1c2cc00526134e5385897b84"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_risk_signals_list_result.py",
-      "sha256": "9cb8ca6fdeae4fde48898910d381a7db178014926123178ada379889212779bd"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_service_areas_create_result.py",
-      "sha256": "2a794f61339b104deafaa659eadd570e01f6eb294d252bad128a162fa50f72d7"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_service_areas_list_result.py",
-      "sha256": "0e189e5498b2fe7c488addb9c1b88d165257e90deb7b824dc7f9651447497b47"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_service_areas_update_result.py",
-      "sha256": "26c1dd5990e93d4a554e260376c0a778146aada249809ddac517c3ff6f5cbc50"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_settlement_profile_retrieve_result.py",
-      "sha256": "16f2521f4075f733263656c4396fe0b885c31f410c8eabc0c54bb1e2f3ab2f36"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_settlement_profile_update_result.py",
-      "sha256": "9ded8f4282e0626d64450c872ed753d8387268d1315e6e34a9984101df105ca6"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_settlements_list_result.py",
-      "sha256": "57d23173b2de3659b2c509dfb58ff0d6d71f0a3ff8eee36e27d093edb2bc5c20"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_shipping_templates_list_result.py",
-      "sha256": "63e37d9a62a24b5a3310c523a53391ae9cd33b2c4fcc2891ecf5562eaf2a60ab"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_shipping_templates_upsert_result.py",
-      "sha256": "914fc17d7c5cb902152db5ade623205f444a71c0f23a816c82b14d151637c287"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_status_events_list_result.py",
-      "sha256": "0766b9d4305c0c2d9d23aa16e1942a40e886987224813e87875618587ddf8e27"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_current_verifications_list_result.py",
-      "sha256": "0ab1183bcf68aead60a71f4169747d29b9f8a2e535ba03d9352a897ff1b3f9a1"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_list_result.py",
-      "sha256": "12b57663602ad66404ea1734c4158572207c0c92f620a8cb0f2c1dc04dcd527b"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/shops_retrieve_result.py",
-      "sha256": "17caf86e4a95961eaf8c9b4f028796ec2bd965fb8dbf7809f236c5c3f5a69b32"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/site_runtime_retrieve_result.py",
-      "sha256": "bdcadb42d2baae3e88b932c0825e870c7c5e73d0ecd187b18fef2840f177f324"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/turn_responses_create_result.py",
-      "sha256": "095e84eaa9431b3fa50ccae6db019ff476f048a5adf0e3482840bcff0c52f033"
-    },
-    {
-      "path": "sdkwork_cloudrouter_app_sdk/models/turns_create_result.py",
-      "sha256": "6387c274e625cf5ce910eeee312fa8f9fa13e16c9c27131203a224cb12a2efb6"
+      "path": "sdkwork_cloudrouter_app_sdk/models/usage_log_item.py",
+      "sha256": "e47e80534760208f05a65fca7dbf84e995fbb70307069cbbc50df072f640a4ed"
     },
     {
       "path": "sdkwork_cloudrouter_app_sdk/models/usage_logs_list_result.py",
-      "sha256": "05ce1d9ae5446da43ac6134a5f5a3050d1941986991e81d93048ae5805c1988c"
+      "sha256": "f1a4cacdce94e3592f7e2d60043d52d56efc91df7d1e8488030985701eed94d3"
+    },
+    {
+      "path": "sdkwork_cloudrouter_app_sdk/models/usage_logs_response.py",
+      "sha256": "5e5f7317ba639f9a527417489f7c8cadf919c7ca63216bed2fca8431c6c4e6b4"
     },
     {
       "path": "sdkwork_cloudrouter_app_sdk/models/users_settings_retrieve_result.py",
-      "sha256": "a50de88c35cdc57ffb9bfbc3a0f1e5d30a22420fa3bb50ce7dd33c154f3f11c7"
+      "sha256": "eb9a130c25717cf4e7a3972d91555c988fb3bb2550fb24591db4f7be0b1b72be"
     },
     {
       "path": "sdkwork_cloudrouter_app_sdk/models/users_settings_update_result.py",
-      "sha256": "404b97ca78af01dc224680b49368215c892cadc4380976b75c15a57467a93862"
+      "sha256": "a96d75584241397dffc4e0a113258fa8da919c9117c3a5e74c1cfd2fca984825"
     },
     {
       "path": "sdkwork-sdk.json",
-      "sha256": "42228da144b3db9b3f7e6652a784d5175579f3eace044a21328a26e94ea168c0"
+      "sha256": "8d42e071751ca043a9e367434aa596b5be6be48d224bf69d852d5ba4523d0b3c"
     },
     {
       "path": "setup.py",

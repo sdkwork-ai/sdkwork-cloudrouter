@@ -48,7 +48,7 @@ type ReferralStrategiesListParams = NonNullable<Parameters<CloudBackendReferralS
  * 这里只放宽这一个键，其余分页与检索参数仍由生成类型约束。
  */
 export type PromotionListQuery<TParams extends { status?: unknown }> =
-  Omit<TParams, 'status'> & { status?: string };
+  Omit<TParams, 'status'> & { status?: string; signal?: AbortSignal };
 
 /**
  * 抵扣申请（核销记录）列表查询：在分页/检索/状态之外，生成 SDK 额外支持
@@ -398,6 +398,43 @@ export async function backendExtendPromotionUserCoupon(
  * 守卫：券码必须 `active` 且 `claimed_quantity = 0`；已领取或非 active 的券码
  * 会被后端拒绝（不是"部分成功"）。`reason` 与操作人写入审计记录。
  */
+export interface PromotionCodeBulkDisableResult {
+  items: Array<{ codeId: string; status: string; codeMasked: string; codeLast4: string }>;
+  rejectedIds: string[];
+  disabledCount: string;
+  skippedCount: string;
+}
+
+/** One audited server mutation; never fans out into per-code disable requests. */
+export async function backendDisablePromotionCodesBulk(
+  codeIds: string[],
+  reason: string,
+): Promise<PromotionCodeBulkDisableResult> {
+  const result = await getSdkworkPromotionBackendSdkClient().promotions.codes.bulkDisables.create({
+    codeIds, action: 'disable', reason,
+  });
+  const data = readApiData(result);
+  if (!isRecord(data)) throw new Error('Bulk disable outcome is required');
+  const items = readRequiredApiItems(data, 'Bulk code results are required');
+  const disabledCount = data.disabledCount;
+  const skippedCount = data.skippedCount;
+  if (typeof disabledCount !== 'string' || !/^\d+$/.test(disabledCount)) throw new Error('Invalid disabled count');
+  if (typeof skippedCount !== 'string' || !/^\d+$/.test(skippedCount)) throw new Error('Invalid skipped count');
+  return {
+    items: items.map((item) => {
+      if (!isRecord(item)) throw new Error('Bulk result is invalid');
+      return {
+        codeId: readRequiredString(item, 'codeId', 'Result code id is required'),
+        status: readRequiredString(item, 'status', 'Result status is required'),
+        codeMasked: readRequiredString(item, 'codeMasked', 'Masked code is required'),
+        codeLast4: readRequiredString(item, 'codeLast4', 'Code suffix is required'),
+      };
+    }),
+    rejectedIds: Array.isArray(data.rejectedIds) ? data.rejectedIds.map(String) : [],
+    disabledCount, skippedCount,
+  };
+}
+
 export async function backendDisablePromotionCode(
   codeId: string,
   reason: string,

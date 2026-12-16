@@ -1,6 +1,7 @@
 package api
 
 import (
+    "encoding/json"
     "fmt"
     "net/url"
     "strings"
@@ -16,9 +17,18 @@ func NewRuntimeApi(client *sdkhttp.Client) *RuntimeApi {
     return &RuntimeApi{client: client}
 }
 
-// List
-func (a *RuntimeApi) InvocationsList() (sdktypes.InvocationsListResult, error) {
-    raw, err := a.client.Get(AppApiPath("/runtime/invocations"), nil, nil)
+// List runtime invocations
+func (a *RuntimeApi) InvocationsList(cursor *string, pageSize *int, conversationId *string, chatTurnId *string, agentSessionId *string, runtime *string, status *string) (sdktypes.InvocationsListResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "cursor", Value: func() interface{} { if cursor == nil { return nil }; return *cursor }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "conversation_id", Value: func() interface{} { if conversationId == nil { return nil }; return *conversationId }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "chat_turn_id", Value: func() interface{} { if chatTurnId == nil { return nil }; return *chatTurnId }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "agent_session_id", Value: func() interface{} { if agentSessionId == nil { return nil }; return *agentSessionId }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "runtime", Value: func() interface{} { if runtime == nil { return nil }; return *runtime }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "status", Value: func() interface{} { if status == nil { return nil }; return *status }(), Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Get(AppendQueryString(AppApiPath("/runtime/invocations"), query), nil, nil)
     if err != nil {
         var zero sdktypes.InvocationsListResult
         return zero, err
@@ -26,9 +36,9 @@ func (a *RuntimeApi) InvocationsList() (sdktypes.InvocationsListResult, error) {
     return decodeResult[sdktypes.InvocationsListResult](raw)
 }
 
-// Create
-func (a *RuntimeApi) InvocationsCreate() (sdktypes.InvocationsCreateResult, error) {
-    raw, err := a.client.Post(AppApiPath("/runtime/invocations"), nil, nil, nil, "")
+// Create runtime invocation
+func (a *RuntimeApi) InvocationsCreate(body sdktypes.CreateRuntimeInvocationRequest) (sdktypes.InvocationsCreateResult, error) {
+    raw, err := a.client.Post(AppApiPath("/runtime/invocations"), body, nil, nil, "application/json")
     if err != nil {
         var zero sdktypes.InvocationsCreateResult
         return zero, err
@@ -36,7 +46,7 @@ func (a *RuntimeApi) InvocationsCreate() (sdktypes.InvocationsCreateResult, erro
     return decodeResult[sdktypes.InvocationsCreateResult](raw)
 }
 
-// Retrieve
+// Retrieve runtime invocation
 func (a *RuntimeApi) InvocationsRetrieve(invocationId string) (sdktypes.InvocationsRetrieveResult, error) {
     raw, err := a.client.Get(AppApiPath(fmt.Sprintf("/runtime/invocations/%s", SerializePathParameter(invocationId, PathParameterSpec{Name: "invocationId", Style: "simple", Explode: false}))), nil, nil)
     if err != nil {
@@ -46,64 +56,75 @@ func (a *RuntimeApi) InvocationsRetrieve(invocationId string) (sdktypes.Invocati
     return decodeResult[sdktypes.InvocationsRetrieveResult](raw)
 }
 
-// List
-func (a *RuntimeApi) ArtifactsList(invocationId string) (sdktypes.ArtifactsListResult, error) {
-    raw, err := a.client.Get(AppApiPath(fmt.Sprintf("/runtime/invocations/%s/artifacts", SerializePathParameter(invocationId, PathParameterSpec{Name: "invocationId", Style: "simple", Explode: false}))), nil, nil)
+// List runtime artifacts
+func (a *RuntimeApi) InvocationsArtifactsList(invocationId string, page *int, pageSize *int) (sdktypes.InvocationsArtifactsListResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "page", Value: func() interface{} { if page == nil { return nil }; return *page }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Get(AppendQueryString(AppApiPath(fmt.Sprintf("/runtime/invocations/%s/artifacts", SerializePathParameter(invocationId, PathParameterSpec{Name: "invocationId", Style: "simple", Explode: false}))), query), nil, nil)
     if err != nil {
-        var zero sdktypes.ArtifactsListResult
+        var zero sdktypes.InvocationsArtifactsListResult
         return zero, err
     }
-    return decodeResult[sdktypes.ArtifactsListResult](raw)
+    return decodeResult[sdktypes.InvocationsArtifactsListResult](raw)
 }
 
-// Create
-func (a *RuntimeApi) ArtifactsCreate(invocationId string) (sdktypes.ArtifactsCreateResult, error) {
-    raw, err := a.client.Post(AppApiPath(fmt.Sprintf("/runtime/invocations/%s/artifacts", SerializePathParameter(invocationId, PathParameterSpec{Name: "invocationId", Style: "simple", Explode: false}))), nil, nil, nil, "")
+// Create runtime artifact
+func (a *RuntimeApi) InvocationsArtifactsCreate(invocationId string, body sdktypes.CreateRuntimeArtifactRequest) (sdktypes.InvocationsArtifactsCreateResult, error) {
+    raw, err := a.client.Post(AppApiPath(fmt.Sprintf("/runtime/invocations/%s/artifacts", SerializePathParameter(invocationId, PathParameterSpec{Name: "invocationId", Style: "simple", Explode: false}))), body, nil, nil, "application/json")
     if err != nil {
-        var zero sdktypes.ArtifactsCreateResult
+        var zero sdktypes.InvocationsArtifactsCreateResult
         return zero, err
     }
-    return decodeResult[sdktypes.ArtifactsCreateResult](raw)
+    return decodeResult[sdktypes.InvocationsArtifactsCreateResult](raw)
 }
 
-// Create
-func (a *RuntimeApi) InvocationsSubmit(invocationId string) (sdktypes.InvocationsSubmitResult, error) {
-    raw, err := a.client.Post(AppApiPath(fmt.Sprintf("/runtime/invocations/%s/complete", SerializePathParameter(invocationId, PathParameterSpec{Name: "invocationId", Style: "simple", Explode: false}))), nil, nil, nil, "")
+// Complete runtime invocation
+func (a *RuntimeApi) InvocationsCompletionsCreate(invocationId string, body sdktypes.CompleteRuntimeInvocationRequest) (sdktypes.InvocationsCompletionsCreateResult, error) {
+    raw, err := a.client.Post(AppApiPath(fmt.Sprintf("/runtime/invocations/%s/completions", SerializePathParameter(invocationId, PathParameterSpec{Name: "invocationId", Style: "simple", Explode: false}))), body, nil, nil, "application/json")
     if err != nil {
-        var zero sdktypes.InvocationsSubmitResult
+        var zero sdktypes.InvocationsCompletionsCreateResult
         return zero, err
     }
-    return decodeResult[sdktypes.InvocationsSubmitResult](raw)
+    return decodeResult[sdktypes.InvocationsCompletionsCreateResult](raw)
 }
 
-// List
-func (a *RuntimeApi) InvocationEventsList(invocationId string) (sdktypes.InvocationEventsListResult, error) {
-    raw, err := a.client.Get(AppApiPath(fmt.Sprintf("/runtime/invocations/%s/events", SerializePathParameter(invocationId, PathParameterSpec{Name: "invocationId", Style: "simple", Explode: false}))), nil, nil)
+// List runtime events
+func (a *RuntimeApi) InvocationsEventsList(invocationId string, page *int, pageSize *int) (sdktypes.InvocationsEventsListResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "page", Value: func() interface{} { if page == nil { return nil }; return *page }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Get(AppendQueryString(AppApiPath(fmt.Sprintf("/runtime/invocations/%s/events", SerializePathParameter(invocationId, PathParameterSpec{Name: "invocationId", Style: "simple", Explode: false}))), query), nil, nil)
     if err != nil {
-        var zero sdktypes.InvocationEventsListResult
+        var zero sdktypes.InvocationsEventsListResult
         return zero, err
     }
-    return decodeResult[sdktypes.InvocationEventsListResult](raw)
+    return decodeResult[sdktypes.InvocationsEventsListResult](raw)
 }
 
-// Create
-func (a *RuntimeApi) InvocationEventsCreate(invocationId string) (sdktypes.InvocationEventsCreateResult, error) {
-    raw, err := a.client.Post(AppApiPath(fmt.Sprintf("/runtime/invocations/%s/events", SerializePathParameter(invocationId, PathParameterSpec{Name: "invocationId", Style: "simple", Explode: false}))), nil, nil, nil, "")
+// Create runtime event
+func (a *RuntimeApi) InvocationsEventsCreate(invocationId string, body sdktypes.CreateRuntimeEventRequest) (sdktypes.InvocationsEventsCreateResult, error) {
+    raw, err := a.client.Post(AppApiPath(fmt.Sprintf("/runtime/invocations/%s/events", SerializePathParameter(invocationId, PathParameterSpec{Name: "invocationId", Style: "simple", Explode: false}))), body, nil, nil, "application/json")
     if err != nil {
-        var zero sdktypes.InvocationEventsCreateResult
+        var zero sdktypes.InvocationsEventsCreateResult
         return zero, err
     }
-    return decodeResult[sdktypes.InvocationEventsCreateResult](raw)
+    return decodeResult[sdktypes.InvocationsEventsCreateResult](raw)
 }
 
-// List
-func (a *RuntimeApi) InvocationEventStreamsList(invocationId string) (sdktypes.InvocationEventStreamsListResult, error) {
-    raw, err := a.client.Get(AppApiPath(fmt.Sprintf("/runtime/invocations/%s/events/stream", SerializePathParameter(invocationId, PathParameterSpec{Name: "invocationId", Style: "simple", Explode: false}))), nil, nil)
+// Stream runtime events
+func (a *RuntimeApi) InvocationsEventsStreamRetrieve(invocationId string, afterEventNo *string) (sdktypes.InvocationsEventsStreamRetrieveResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "after_event_no", Value: func() interface{} { if afterEventNo == nil { return nil }; return *afterEventNo }(), Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Get(AppendQueryString(AppApiPath(fmt.Sprintf("/runtime/invocations/%s/events/stream", SerializePathParameter(invocationId, PathParameterSpec{Name: "invocationId", Style: "simple", Explode: false}))), query), nil, nil)
     if err != nil {
-        var zero sdktypes.InvocationEventStreamsListResult
+        var zero sdktypes.InvocationsEventsStreamRetrieveResult
         return zero, err
     }
-    return decodeResult[sdktypes.InvocationEventStreamsListResult](raw)
+    return decodeResult[sdktypes.InvocationsEventsStreamRetrieveResult](raw)
 }
 
 type PathParameterSpec struct {
@@ -210,6 +231,127 @@ func PathPrefix(name string, style string) string {
     }
     return ""
 }
+type QueryParameterSpec struct {
+    Name          string
+    Value         interface{}
+    Style         string
+    Explode       bool
+    AllowReserved bool
+    ContentType   string
+}
+
+func BuildQueryString(parameters []QueryParameterSpec) string {
+    pairs := make([]string, 0)
+    for _, parameter := range parameters {
+        AppendSerializedParameter(&pairs, parameter)
+    }
+    return strings.Join(pairs, "&")
+}
+
+func AppendSerializedParameter(pairs *[]string, parameter QueryParameterSpec) {
+    if parameter.Value == nil {
+        return
+    }
+
+    if parameter.ContentType != "" {
+        encoded, _ := json.Marshal(parameter.Value)
+        *pairs = append(*pairs, url.QueryEscape(parameter.Name)+"="+EncodeQueryValue(string(encoded), parameter.AllowReserved))
+        return
+    }
+
+    style := parameter.Style
+    if style == "" {
+        style = "form"
+    }
+
+    switch value := parameter.Value.(type) {
+    case []string:
+        AppendArrayParameter(pairs, parameter.Name, stringSliceToInterface(value), style, parameter.Explode, parameter.AllowReserved)
+    case []int:
+        AppendArrayParameter(pairs, parameter.Name, intSliceToInterface(value), style, parameter.Explode, parameter.AllowReserved)
+    case []interface{}:
+        AppendArrayParameter(pairs, parameter.Name, value, style, parameter.Explode, parameter.AllowReserved)
+    case map[string]int:
+        AppendObjectParameter(pairs, parameter.Name, intMapToInterface(value), style, parameter.Explode, parameter.AllowReserved)
+    case map[string]string:
+        AppendObjectParameter(pairs, parameter.Name, stringMapToInterface(value), style, parameter.Explode, parameter.AllowReserved)
+    case map[string]interface{}:
+        if style == "deepObject" {
+            AppendDeepObjectParameter(pairs, parameter.Name, value, parameter.AllowReserved)
+        } else {
+            AppendObjectParameter(pairs, parameter.Name, value, style, parameter.Explode, parameter.AllowReserved)
+        }
+    default:
+        *pairs = append(*pairs, url.QueryEscape(parameter.Name)+"="+EncodeQueryValue(fmt.Sprint(value), parameter.AllowReserved))
+    }
+}
+
+func AppendArrayParameter(pairs *[]string, name string, value []interface{}, style string, explode bool, allowReserved bool) {
+    values := make([]string, 0, len(value))
+    for _, item := range value {
+        if item != nil {
+            values = append(values, fmt.Sprint(item))
+        }
+    }
+    if len(values) == 0 {
+        return
+    }
+    if style == "form" && explode {
+        for _, item := range values {
+            *pairs = append(*pairs, url.QueryEscape(name)+"="+EncodeQueryValue(item, allowReserved))
+        }
+        return
+    }
+    *pairs = append(*pairs, url.QueryEscape(name)+"="+EncodeQueryValue(strings.Join(values, ","), allowReserved))
+}
+
+func AppendObjectParameter(pairs *[]string, name string, value map[string]interface{}, style string, explode bool, allowReserved bool) {
+    entries := make([]string, 0, len(value)*2)
+    for key, item := range value {
+        if item == nil {
+            continue
+        }
+        if style == "form" && explode {
+            *pairs = append(*pairs, url.QueryEscape(key)+"="+EncodeQueryValue(fmt.Sprint(item), allowReserved))
+            continue
+        }
+        entries = append(entries, key, fmt.Sprint(item))
+    }
+    if len(entries) == 0 {
+        return
+    }
+    if !(style == "form" && explode) {
+        *pairs = append(*pairs, url.QueryEscape(name)+"="+EncodeQueryValue(strings.Join(entries, ","), allowReserved))
+    }
+}
+
+func AppendDeepObjectParameter(pairs *[]string, name string, value map[string]interface{}, allowReserved bool) {
+    for key, item := range value {
+        if item == nil {
+            continue
+        }
+        *pairs = append(*pairs, url.QueryEscape(fmt.Sprintf("%s[%s]", name, key))+"="+EncodeQueryValue(fmt.Sprint(item), allowReserved))
+    }
+}
+
+func EncodeQueryValue(value string, allowReserved bool) string {
+    encoded := url.QueryEscape(value)
+    if !allowReserved {
+        return encoded
+    }
+    replacements := map[string]string{
+        "%3A": ":", "%2F": "/", "%3F": "?", "%23": "#",
+        "%5B": "[", "%5D": "]", "%40": "@", "%21": "!",
+        "%24": "$", "%26": "&", "%27": "'", "%28": "(",
+        "%29": ")", "%2A": "*", "%2B": "+", "%2C": ",",
+        "%3B": ";", "%3D": "=",
+    }
+    for escaped, reserved := range replacements {
+        encoded = strings.ReplaceAll(encoded, escaped, reserved)
+    }
+    return encoded
+}
+
 
 
 func stringSliceToInterface(values []string) []interface{} {

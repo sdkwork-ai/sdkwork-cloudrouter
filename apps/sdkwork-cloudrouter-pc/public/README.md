@@ -38,6 +38,10 @@ Rules for regenerating them from the master artwork:
 The H5 renderer serves its own copies of the favicon set from `../sdkwork-cloudrouter-h5/public/`
 because each renderer is its own document root.
 
+An OEM build replaces these fallback files with the artwork under `etc/oem/<key>/brand/` (see
+`etc/oem/README.md`). The `public/` copies remain the fallback for OEMs without custom artwork and
+for development builds that select no OEM; do not replace them with one OEM's mark.
+
 ## Forbidden Content
 Secrets, backend-only config, runtime user data, private service endpoints, generated SDK packages, logs, caches, and production credentials.
 

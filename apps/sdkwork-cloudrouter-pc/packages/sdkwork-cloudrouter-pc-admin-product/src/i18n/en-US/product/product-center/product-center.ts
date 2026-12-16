@@ -455,6 +455,8 @@ export const productCenterMessagesEn: Record<string, string> = {
   'admin.productCenter.media.uploading': 'Uploading…',
   'admin.productCenter.media.uploaded': 'Uploaded',
   'admin.productCenter.media.pickImage': 'Choose image',
+  'admin.productCenter.media.openPreview': 'Open file',
+  'admin.productCenter.media.previewReadFailed': 'Unable to read this file. Try again.',
   'admin.productCenter.media.removeImage': 'Remove image',
   'admin.productCenter.media.retryUpload': 'Retry upload',
   'admin.productCenter.media.createTitle': 'Register media',

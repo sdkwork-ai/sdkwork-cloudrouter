@@ -187,6 +187,300 @@ public struct AdminAnalyticsUserRankings: Codable {
     }
 }
 
+public struct AdminAppSettingsResponse: Codable {
+    public let accentColor: String?
+    public let adminModules: [String: Any]?
+    public let brandColor: String?
+    public let communityGroupQrCode: MediaResource?
+    public let communityGroupQrCodeEnabled: Bool?
+    public let customCss: String?
+    public let description: String?
+    public let descriptionI18n: [String: String]?
+    public let docsUrl: String?
+    public let douyinQrCode: MediaResource?
+    public let douyinQrCodeEnabled: Bool?
+    public let downloads: [String: String]?
+    public let favicon: MediaResource?
+    public let footerBrandEnabled: Bool?
+    public let footerCompanyLinksEnabled: Bool?
+    public let footerCopyright: String?
+    public let footerCopyrightI18n: [String: String]?
+    public let footerLegalEnabled: Bool?
+    public let footerNewsletterEnabled: Bool?
+    public let footerProductLinksEnabled: Bool?
+    public let footerQrCodesEnabled: Bool?
+    public let footerResourceLinksEnabled: Bool?
+    public let footerSocialBilibiliEnabled: Bool?
+    public let footerSocialBilibiliUrl: String?
+    public let footerSocialDiscordEnabled: Bool?
+    public let footerSocialDiscordUrl: String?
+    public let footerSocialDouyinEnabled: Bool?
+    public let footerSocialDouyinUrl: String?
+    public let footerSocialEmailEnabled: Bool?
+    public let footerSocialEmailUrl: String?
+    public let footerSocialEnabled: Bool?
+    public let footerSocialGithubEnabled: Bool?
+    public let footerSocialGithubUrl: String?
+    public let footerSocialLinkedinEnabled: Bool?
+    public let footerSocialLinkedinUrl: String?
+    public let footerSocialTelegramEnabled: Bool?
+    public let footerSocialTelegramUrl: String?
+    public let footerSocialTwitterEnabled: Bool?
+    public let footerSocialTwitterUrl: String?
+    public let footerSocialWeiboEnabled: Bool?
+    public let footerSocialWeiboUrl: String?
+    public let footerSocialXiaohongshuEnabled: Bool?
+    public let footerSocialXiaohongshuUrl: String?
+    public let footerSocialYoutubeEnabled: Bool?
+    public let footerSocialYoutubeUrl: String?
+    public let footerSocialZhihuEnabled: Bool?
+    public let footerSocialZhihuUrl: String?
+    public let homepage: [String: String]?
+    public let icon: MediaResource?
+    public let icpRecordNumber: String?
+    public let icpRecordUrl: String?
+    public let logo: MediaResource?
+    public let membershipEnabled: Bool?
+    public let officialAccountQrCode: MediaResource?
+    public let officialAccountQrCodeEnabled: Bool?
+    public let policeRecordNumber: String?
+    public let policeRecordUrl: String?
+    public let privacyUrl: String?
+    public let seoDescription: String?
+    public let seoDescriptionI18n: [String: String]?
+    public let seoTitle: String?
+    public let seoTitleI18n: [String: String]?
+    public let shortName: String?
+    public let shortNameI18n: [String: String]?
+    public let siteName: String?
+    public let siteNameI18n: [String: String]?
+    public let supportUrl: String?
+    public let termsUrl: String?
+    public let videoChannelQrCode: MediaResource?
+    public let videoChannelQrCodeEnabled: Bool?
+
+
+    public init(accentColor: String? = nil, adminModules: [String: Any]? = nil, brandColor: String? = nil, communityGroupQrCode: MediaResource? = nil, communityGroupQrCodeEnabled: Bool? = nil, customCss: String? = nil, description: String? = nil, descriptionI18n: [String: String]? = nil, docsUrl: String? = nil, douyinQrCode: MediaResource? = nil, douyinQrCodeEnabled: Bool? = nil, downloads: [String: String]? = nil, favicon: MediaResource? = nil, footerBrandEnabled: Bool? = nil, footerCompanyLinksEnabled: Bool? = nil, footerCopyright: String? = nil, footerCopyrightI18n: [String: String]? = nil, footerLegalEnabled: Bool? = nil, footerNewsletterEnabled: Bool? = nil, footerProductLinksEnabled: Bool? = nil, footerQrCodesEnabled: Bool? = nil, footerResourceLinksEnabled: Bool? = nil, footerSocialBilibiliEnabled: Bool? = nil, footerSocialBilibiliUrl: String? = nil, footerSocialDiscordEnabled: Bool? = nil, footerSocialDiscordUrl: String? = nil, footerSocialDouyinEnabled: Bool? = nil, footerSocialDouyinUrl: String? = nil, footerSocialEmailEnabled: Bool? = nil, footerSocialEmailUrl: String? = nil, footerSocialEnabled: Bool? = nil, footerSocialGithubEnabled: Bool? = nil, footerSocialGithubUrl: String? = nil, footerSocialLinkedinEnabled: Bool? = nil, footerSocialLinkedinUrl: String? = nil, footerSocialTelegramEnabled: Bool? = nil, footerSocialTelegramUrl: String? = nil, footerSocialTwitterEnabled: Bool? = nil, footerSocialTwitterUrl: String? = nil, footerSocialWeiboEnabled: Bool? = nil, footerSocialWeiboUrl: String? = nil, footerSocialXiaohongshuEnabled: Bool? = nil, footerSocialXiaohongshuUrl: String? = nil, footerSocialYoutubeEnabled: Bool? = nil, footerSocialYoutubeUrl: String? = nil, footerSocialZhihuEnabled: Bool? = nil, footerSocialZhihuUrl: String? = nil, homepage: [String: String]? = nil, icon: MediaResource? = nil, icpRecordNumber: String? = nil, icpRecordUrl: String? = nil, logo: MediaResource? = nil, membershipEnabled: Bool? = nil, officialAccountQrCode: MediaResource? = nil, officialAccountQrCodeEnabled: Bool? = nil, policeRecordNumber: String? = nil, policeRecordUrl: String? = nil, privacyUrl: String? = nil, seoDescription: String? = nil, seoDescriptionI18n: [String: String]? = nil, seoTitle: String? = nil, seoTitleI18n: [String: String]? = nil, shortName: String? = nil, shortNameI18n: [String: String]? = nil, siteName: String? = nil, siteNameI18n: [String: String]? = nil, supportUrl: String? = nil, termsUrl: String? = nil, videoChannelQrCode: MediaResource? = nil, videoChannelQrCodeEnabled: Bool? = nil) {
+        self.accentColor = accentColor
+        self.adminModules = adminModules
+        self.brandColor = brandColor
+        self.communityGroupQrCode = communityGroupQrCode
+        self.communityGroupQrCodeEnabled = communityGroupQrCodeEnabled
+        self.customCss = customCss
+        self.description = description
+        self.descriptionI18n = descriptionI18n
+        self.docsUrl = docsUrl
+        self.douyinQrCode = douyinQrCode
+        self.douyinQrCodeEnabled = douyinQrCodeEnabled
+        self.downloads = downloads
+        self.favicon = favicon
+        self.footerBrandEnabled = footerBrandEnabled
+        self.footerCompanyLinksEnabled = footerCompanyLinksEnabled
+        self.footerCopyright = footerCopyright
+        self.footerCopyrightI18n = footerCopyrightI18n
+        self.footerLegalEnabled = footerLegalEnabled
+        self.footerNewsletterEnabled = footerNewsletterEnabled
+        self.footerProductLinksEnabled = footerProductLinksEnabled
+        self.footerQrCodesEnabled = footerQrCodesEnabled
+        self.footerResourceLinksEnabled = footerResourceLinksEnabled
+        self.footerSocialBilibiliEnabled = footerSocialBilibiliEnabled
+        self.footerSocialBilibiliUrl = footerSocialBilibiliUrl
+        self.footerSocialDiscordEnabled = footerSocialDiscordEnabled
+        self.footerSocialDiscordUrl = footerSocialDiscordUrl
+        self.footerSocialDouyinEnabled = footerSocialDouyinEnabled
+        self.footerSocialDouyinUrl = footerSocialDouyinUrl
+        self.footerSocialEmailEnabled = footerSocialEmailEnabled
+        self.footerSocialEmailUrl = footerSocialEmailUrl
+        self.footerSocialEnabled = footerSocialEnabled
+        self.footerSocialGithubEnabled = footerSocialGithubEnabled
+        self.footerSocialGithubUrl = footerSocialGithubUrl
+        self.footerSocialLinkedinEnabled = footerSocialLinkedinEnabled
+        self.footerSocialLinkedinUrl = footerSocialLinkedinUrl
+        self.footerSocialTelegramEnabled = footerSocialTelegramEnabled
+        self.footerSocialTelegramUrl = footerSocialTelegramUrl
+        self.footerSocialTwitterEnabled = footerSocialTwitterEnabled
+        self.footerSocialTwitterUrl = footerSocialTwitterUrl
+        self.footerSocialWeiboEnabled = footerSocialWeiboEnabled
+        self.footerSocialWeiboUrl = footerSocialWeiboUrl
+        self.footerSocialXiaohongshuEnabled = footerSocialXiaohongshuEnabled
+        self.footerSocialXiaohongshuUrl = footerSocialXiaohongshuUrl
+        self.footerSocialYoutubeEnabled = footerSocialYoutubeEnabled
+        self.footerSocialYoutubeUrl = footerSocialYoutubeUrl
+        self.footerSocialZhihuEnabled = footerSocialZhihuEnabled
+        self.footerSocialZhihuUrl = footerSocialZhihuUrl
+        self.homepage = homepage
+        self.icon = icon
+        self.icpRecordNumber = icpRecordNumber
+        self.icpRecordUrl = icpRecordUrl
+        self.logo = logo
+        self.membershipEnabled = membershipEnabled
+        self.officialAccountQrCode = officialAccountQrCode
+        self.officialAccountQrCodeEnabled = officialAccountQrCodeEnabled
+        self.policeRecordNumber = policeRecordNumber
+        self.policeRecordUrl = policeRecordUrl
+        self.privacyUrl = privacyUrl
+        self.seoDescription = seoDescription
+        self.seoDescriptionI18n = seoDescriptionI18n
+        self.seoTitle = seoTitle
+        self.seoTitleI18n = seoTitleI18n
+        self.shortName = shortName
+        self.shortNameI18n = shortNameI18n
+        self.siteName = siteName
+        self.siteNameI18n = siteNameI18n
+        self.supportUrl = supportUrl
+        self.termsUrl = termsUrl
+        self.videoChannelQrCode = videoChannelQrCode
+        self.videoChannelQrCodeEnabled = videoChannelQrCodeEnabled
+    }
+}
+
+public struct AdminAppSettingsUpdateRequest: Codable {
+    public let accentColor: String?
+    public let adminModules: [String: Any]?
+    public let brandColor: String?
+    public let communityGroupQrCode: MediaResource?
+    public let communityGroupQrCodeEnabled: Bool?
+    public let customCss: String?
+    public let description: String?
+    public let descriptionI18n: [String: String]?
+    public let docsUrl: String?
+    public let douyinQrCode: MediaResource?
+    public let douyinQrCodeEnabled: Bool?
+    public let downloads: [String: String]?
+    public let favicon: MediaResource?
+    public let footerBrandEnabled: Bool?
+    public let footerCompanyLinksEnabled: Bool?
+    public let footerCopyright: String?
+    public let footerCopyrightI18n: [String: String]?
+    public let footerLegalEnabled: Bool?
+    public let footerNewsletterEnabled: Bool?
+    public let footerProductLinksEnabled: Bool?
+    public let footerQrCodesEnabled: Bool?
+    public let footerResourceLinksEnabled: Bool?
+    public let footerSocialBilibiliEnabled: Bool?
+    public let footerSocialBilibiliUrl: String?
+    public let footerSocialDiscordEnabled: Bool?
+    public let footerSocialDiscordUrl: String?
+    public let footerSocialDouyinEnabled: Bool?
+    public let footerSocialDouyinUrl: String?
+    public let footerSocialEmailEnabled: Bool?
+    public let footerSocialEmailUrl: String?
+    public let footerSocialEnabled: Bool?
+    public let footerSocialGithubEnabled: Bool?
+    public let footerSocialGithubUrl: String?
+    public let footerSocialLinkedinEnabled: Bool?
+    public let footerSocialLinkedinUrl: String?
+    public let footerSocialTelegramEnabled: Bool?
+    public let footerSocialTelegramUrl: String?
+    public let footerSocialTwitterEnabled: Bool?
+    public let footerSocialTwitterUrl: String?
+    public let footerSocialWeiboEnabled: Bool?
+    public let footerSocialWeiboUrl: String?
+    public let footerSocialXiaohongshuEnabled: Bool?
+    public let footerSocialXiaohongshuUrl: String?
+    public let footerSocialYoutubeEnabled: Bool?
+    public let footerSocialYoutubeUrl: String?
+    public let footerSocialZhihuEnabled: Bool?
+    public let footerSocialZhihuUrl: String?
+    public let homepage: [String: String]?
+    public let icon: MediaResource?
+    public let icpRecordNumber: String?
+    public let icpRecordUrl: String?
+    public let logo: MediaResource?
+    public let membershipEnabled: Bool?
+    public let officialAccountQrCode: MediaResource?
+    public let officialAccountQrCodeEnabled: Bool?
+    public let policeRecordNumber: String?
+    public let policeRecordUrl: String?
+    public let privacyUrl: String?
+    public let seoDescription: String?
+    public let seoDescriptionI18n: [String: String]?
+    public let seoTitle: String?
+    public let seoTitleI18n: [String: String]?
+    public let shortName: String?
+    public let shortNameI18n: [String: String]?
+    public let siteName: String?
+    public let siteNameI18n: [String: String]?
+    public let supportUrl: String?
+    public let termsUrl: String?
+    public let videoChannelQrCode: MediaResource?
+    public let videoChannelQrCodeEnabled: Bool?
+
+
+    public init(accentColor: String? = nil, adminModules: [String: Any]? = nil, brandColor: String? = nil, communityGroupQrCode: MediaResource? = nil, communityGroupQrCodeEnabled: Bool? = nil, customCss: String? = nil, description: String? = nil, descriptionI18n: [String: String]? = nil, docsUrl: String? = nil, douyinQrCode: MediaResource? = nil, douyinQrCodeEnabled: Bool? = nil, downloads: [String: String]? = nil, favicon: MediaResource? = nil, footerBrandEnabled: Bool? = nil, footerCompanyLinksEnabled: Bool? = nil, footerCopyright: String? = nil, footerCopyrightI18n: [String: String]? = nil, footerLegalEnabled: Bool? = nil, footerNewsletterEnabled: Bool? = nil, footerProductLinksEnabled: Bool? = nil, footerQrCodesEnabled: Bool? = nil, footerResourceLinksEnabled: Bool? = nil, footerSocialBilibiliEnabled: Bool? = nil, footerSocialBilibiliUrl: String? = nil, footerSocialDiscordEnabled: Bool? = nil, footerSocialDiscordUrl: String? = nil, footerSocialDouyinEnabled: Bool? = nil, footerSocialDouyinUrl: String? = nil, footerSocialEmailEnabled: Bool? = nil, footerSocialEmailUrl: String? = nil, footerSocialEnabled: Bool? = nil, footerSocialGithubEnabled: Bool? = nil, footerSocialGithubUrl: String? = nil, footerSocialLinkedinEnabled: Bool? = nil, footerSocialLinkedinUrl: String? = nil, footerSocialTelegramEnabled: Bool? = nil, footerSocialTelegramUrl: String? = nil, footerSocialTwitterEnabled: Bool? = nil, footerSocialTwitterUrl: String? = nil, footerSocialWeiboEnabled: Bool? = nil, footerSocialWeiboUrl: String? = nil, footerSocialXiaohongshuEnabled: Bool? = nil, footerSocialXiaohongshuUrl: String? = nil, footerSocialYoutubeEnabled: Bool? = nil, footerSocialYoutubeUrl: String? = nil, footerSocialZhihuEnabled: Bool? = nil, footerSocialZhihuUrl: String? = nil, homepage: [String: String]? = nil, icon: MediaResource? = nil, icpRecordNumber: String? = nil, icpRecordUrl: String? = nil, logo: MediaResource? = nil, membershipEnabled: Bool? = nil, officialAccountQrCode: MediaResource? = nil, officialAccountQrCodeEnabled: Bool? = nil, policeRecordNumber: String? = nil, policeRecordUrl: String? = nil, privacyUrl: String? = nil, seoDescription: String? = nil, seoDescriptionI18n: [String: String]? = nil, seoTitle: String? = nil, seoTitleI18n: [String: String]? = nil, shortName: String? = nil, shortNameI18n: [String: String]? = nil, siteName: String? = nil, siteNameI18n: [String: String]? = nil, supportUrl: String? = nil, termsUrl: String? = nil, videoChannelQrCode: MediaResource? = nil, videoChannelQrCodeEnabled: Bool? = nil) {
+        self.accentColor = accentColor
+        self.adminModules = adminModules
+        self.brandColor = brandColor
+        self.communityGroupQrCode = communityGroupQrCode
+        self.communityGroupQrCodeEnabled = communityGroupQrCodeEnabled
+        self.customCss = customCss
+        self.description = description
+        self.descriptionI18n = descriptionI18n
+        self.docsUrl = docsUrl
+        self.douyinQrCode = douyinQrCode
+        self.douyinQrCodeEnabled = douyinQrCodeEnabled
+        self.downloads = downloads
+        self.favicon = favicon
+        self.footerBrandEnabled = footerBrandEnabled
+        self.footerCompanyLinksEnabled = footerCompanyLinksEnabled
+        self.footerCopyright = footerCopyright
+        self.footerCopyrightI18n = footerCopyrightI18n
+        self.footerLegalEnabled = footerLegalEnabled
+        self.footerNewsletterEnabled = footerNewsletterEnabled
+        self.footerProductLinksEnabled = footerProductLinksEnabled
+        self.footerQrCodesEnabled = footerQrCodesEnabled
+        self.footerResourceLinksEnabled = footerResourceLinksEnabled
+        self.footerSocialBilibiliEnabled = footerSocialBilibiliEnabled
+        self.footerSocialBilibiliUrl = footerSocialBilibiliUrl
+        self.footerSocialDiscordEnabled = footerSocialDiscordEnabled
+        self.footerSocialDiscordUrl = footerSocialDiscordUrl
+        self.footerSocialDouyinEnabled = footerSocialDouyinEnabled
+        self.footerSocialDouyinUrl = footerSocialDouyinUrl
+        self.footerSocialEmailEnabled = footerSocialEmailEnabled
+        self.footerSocialEmailUrl = footerSocialEmailUrl
+        self.footerSocialEnabled = footerSocialEnabled
+        self.footerSocialGithubEnabled = footerSocialGithubEnabled
+        self.footerSocialGithubUrl = footerSocialGithubUrl
+        self.footerSocialLinkedinEnabled = footerSocialLinkedinEnabled
+        self.footerSocialLinkedinUrl = footerSocialLinkedinUrl
+        self.footerSocialTelegramEnabled = footerSocialTelegramEnabled
+        self.footerSocialTelegramUrl = footerSocialTelegramUrl
+        self.footerSocialTwitterEnabled = footerSocialTwitterEnabled
+        self.footerSocialTwitterUrl = footerSocialTwitterUrl
+        self.footerSocialWeiboEnabled = footerSocialWeiboEnabled
+        self.footerSocialWeiboUrl = footerSocialWeiboUrl
+        self.footerSocialXiaohongshuEnabled = footerSocialXiaohongshuEnabled
+        self.footerSocialXiaohongshuUrl = footerSocialXiaohongshuUrl
+        self.footerSocialYoutubeEnabled = footerSocialYoutubeEnabled
+        self.footerSocialYoutubeUrl = footerSocialYoutubeUrl
+        self.footerSocialZhihuEnabled = footerSocialZhihuEnabled
+        self.footerSocialZhihuUrl = footerSocialZhihuUrl
+        self.homepage = homepage
+        self.icon = icon
+        self.icpRecordNumber = icpRecordNumber
+        self.icpRecordUrl = icpRecordUrl
+        self.logo = logo
+        self.membershipEnabled = membershipEnabled
+        self.officialAccountQrCode = officialAccountQrCode
+        self.officialAccountQrCodeEnabled = officialAccountQrCodeEnabled
+        self.policeRecordNumber = policeRecordNumber
+        self.policeRecordUrl = policeRecordUrl
+        self.privacyUrl = privacyUrl
+        self.seoDescription = seoDescription
+        self.seoDescriptionI18n = seoDescriptionI18n
+        self.seoTitle = seoTitle
+        self.seoTitleI18n = seoTitleI18n
+        self.shortName = shortName
+        self.shortNameI18n = shortNameI18n
+        self.siteName = siteName
+        self.siteNameI18n = siteNameI18n
+        self.supportUrl = supportUrl
+        self.termsUrl = termsUrl
+        self.videoChannelQrCode = videoChannelQrCode
+        self.videoChannelQrCodeEnabled = videoChannelQrCodeEnabled
+    }
+}
+
 public struct AdminAuthInviteCodePolicy: Codable {
     public let loginRequired: Bool?
     public let registerRequired: Bool?
@@ -210,6 +504,7 @@ public struct AdminAuthInviteCodePolicyUpdateRequest: Codable {
 }
 
 public struct AdminAuthSettingsResponse: Codable {
+    public let accountScopePolicy: [String: Any]?
     public let inviteCodePolicy: AdminAuthInviteCodePolicy?
     public let leftRailMode: String?
     public let loginMethods: [String]?
@@ -226,7 +521,8 @@ public struct AdminAuthSettingsResponse: Codable {
     public let wechat: [String: String]?
 
 
-    public init(inviteCodePolicy: AdminAuthInviteCodePolicy? = nil, leftRailMode: String? = nil, loginMethods: [String]? = nil, oauthLoginEnabled: Bool? = nil, oauthProviders: [String]? = nil, oauthRegion: String? = nil, qrLoginEnabled: Bool? = nil, qrLoginType: String? = nil, recoveryMethods: [String]? = nil, registerMethods: [String]? = nil, sessionTtlDays: Int? = nil, sessionTtlDaysMax: Int? = nil, verificationPolicy: [String: String]? = nil, wechat: [String: String]? = nil) {
+    public init(accountScopePolicy: [String: Any]? = nil, inviteCodePolicy: AdminAuthInviteCodePolicy? = nil, leftRailMode: String? = nil, loginMethods: [String]? = nil, oauthLoginEnabled: Bool? = nil, oauthProviders: [String]? = nil, oauthRegion: String? = nil, qrLoginEnabled: Bool? = nil, qrLoginType: String? = nil, recoveryMethods: [String]? = nil, registerMethods: [String]? = nil, sessionTtlDays: Int? = nil, sessionTtlDaysMax: Int? = nil, verificationPolicy: [String: String]? = nil, wechat: [String: String]? = nil) {
+        self.accountScopePolicy = accountScopePolicy
         self.inviteCodePolicy = inviteCodePolicy
         self.leftRailMode = leftRailMode
         self.loginMethods = loginMethods
@@ -245,6 +541,7 @@ public struct AdminAuthSettingsResponse: Codable {
 }
 
 public struct AdminAuthSettingsUpdateRequest: Codable {
+    public let accountScopePolicy: [String: Any]?
     public let inviteCodePolicy: AdminAuthInviteCodePolicyUpdateRequest?
     public let leftRailMode: String?
     public let loginMethods: [String]?
@@ -260,7 +557,8 @@ public struct AdminAuthSettingsUpdateRequest: Codable {
     public let wechat: [String: String]?
 
 
-    public init(inviteCodePolicy: AdminAuthInviteCodePolicyUpdateRequest? = nil, leftRailMode: String? = nil, loginMethods: [String]? = nil, oauthLoginEnabled: Bool? = nil, oauthProviders: [String]? = nil, oauthRegion: String? = nil, qrLoginEnabled: Bool? = nil, qrLoginType: String? = nil, recoveryMethods: [String]? = nil, registerMethods: [String]? = nil, sessionTtlDays: Int? = nil, verificationPolicy: [String: String]? = nil, wechat: [String: String]? = nil) {
+    public init(accountScopePolicy: [String: Any]? = nil, inviteCodePolicy: AdminAuthInviteCodePolicyUpdateRequest? = nil, leftRailMode: String? = nil, loginMethods: [String]? = nil, oauthLoginEnabled: Bool? = nil, oauthProviders: [String]? = nil, oauthRegion: String? = nil, qrLoginEnabled: Bool? = nil, qrLoginType: String? = nil, recoveryMethods: [String]? = nil, registerMethods: [String]? = nil, sessionTtlDays: Int? = nil, verificationPolicy: [String: String]? = nil, wechat: [String: String]? = nil) {
+        self.accountScopePolicy = accountScopePolicy
         self.inviteCodePolicy = inviteCodePolicy
         self.leftRailMode = leftRailMode
         self.loginMethods = loginMethods
@@ -274,52 +572,6 @@ public struct AdminAuthSettingsUpdateRequest: Codable {
         self.sessionTtlDays = sessionTtlDays
         self.verificationPolicy = verificationPolicy
         self.wechat = wechat
-    }
-}
-
-public struct AdminCorsSettingsResponse: Codable {
-    public let appliedAt: String?
-    public let cacheTtlSeconds: Int?
-    public let defaults: [String: Any]?
-    public let deployment: [String: Any]?
-    public let effective: [String: Any]?
-    public let environment: String?
-    public let environmentOptions: [String]?
-    public let environmentOverride: [String: Any]?
-    public let origins: [[String: Any]]?
-    public let productionLike: Bool?
-    public let version: String?
-
-
-    public init(appliedAt: String? = nil, cacheTtlSeconds: Int? = nil, defaults: [String: Any]? = nil, deployment: [String: Any]? = nil, effective: [String: Any]? = nil, environment: String? = nil, environmentOptions: [String]? = nil, environmentOverride: [String: Any]? = nil, origins: [[String: Any]]? = nil, productionLike: Bool? = nil, version: String? = nil) {
-        self.appliedAt = appliedAt
-        self.cacheTtlSeconds = cacheTtlSeconds
-        self.defaults = defaults
-        self.deployment = deployment
-        self.effective = effective
-        self.environment = environment
-        self.environmentOptions = environmentOptions
-        self.environmentOverride = environmentOverride
-        self.origins = origins
-        self.productionLike = productionLike
-        self.version = version
-    }
-}
-
-public struct AdminCorsSettingsUpdateRequest: Codable {
-    public let clearEnvironmentOverride: Bool?
-    public let defaults: [String: Any]?
-    public let environment: String?
-    public let environmentOverride: [String: Any]?
-    public let expectedVersion: String?
-
-
-    public init(clearEnvironmentOverride: Bool? = nil, defaults: [String: Any]? = nil, environment: String? = nil, environmentOverride: [String: Any]? = nil, expectedVersion: String? = nil) {
-        self.clearEnvironmentOverride = clearEnvironmentOverride
-        self.defaults = defaults
-        self.environment = environment
-        self.environmentOverride = environmentOverride
-        self.expectedVersion = expectedVersion
     }
 }
 
@@ -1750,6 +2002,7 @@ public struct AiCollection: Codable {
     public let categoryName: String?
     public let collectionKey: String?
     public let collectionKind: String?
+    public let coverRef: String?
     public let createdAt: String?
     public let createdBy: String?
     public let description: String?
@@ -1763,6 +2016,7 @@ public struct AiCollection: Codable {
     public let ownerUserId: String?
     public let publishStatus: String?
     public let publishedAt: String?
+    public let screenshotRefs: [String]?
     public let sortOrder: Int?
     public let status: String?
     public let summary: String?
@@ -1772,12 +2026,13 @@ public struct AiCollection: Codable {
     public let visibility: String?
 
 
-    public init(capabilityCounts: AiCollectionCapabilityCounts? = nil, categoryId: String? = nil, categoryName: String? = nil, collectionKey: String? = nil, collectionKind: String? = nil, createdAt: String? = nil, createdBy: String? = nil, description: String? = nil, featured: Bool? = nil, iconRef: String? = nil, id: String? = nil, itemCount: String? = nil, items: [AiCollectionItem]? = nil, latestReleaseNo: Int? = nil, name: String? = nil, ownerUserId: String? = nil, publishStatus: String? = nil, publishedAt: String? = nil, sortOrder: Int? = nil, status: String? = nil, summary: String? = nil, tags: [String]? = nil, updatedAt: String? = nil, updatedBy: String? = nil, visibility: String? = nil) {
+    public init(capabilityCounts: AiCollectionCapabilityCounts? = nil, categoryId: String? = nil, categoryName: String? = nil, collectionKey: String? = nil, collectionKind: String? = nil, coverRef: String? = nil, createdAt: String? = nil, createdBy: String? = nil, description: String? = nil, featured: Bool? = nil, iconRef: String? = nil, id: String? = nil, itemCount: String? = nil, items: [AiCollectionItem]? = nil, latestReleaseNo: Int? = nil, name: String? = nil, ownerUserId: String? = nil, publishStatus: String? = nil, publishedAt: String? = nil, screenshotRefs: [String]? = nil, sortOrder: Int? = nil, status: String? = nil, summary: String? = nil, tags: [String]? = nil, updatedAt: String? = nil, updatedBy: String? = nil, visibility: String? = nil) {
         self.capabilityCounts = capabilityCounts
         self.categoryId = categoryId
         self.categoryName = categoryName
         self.collectionKey = collectionKey
         self.collectionKind = collectionKind
+        self.coverRef = coverRef
         self.createdAt = createdAt
         self.createdBy = createdBy
         self.description = description
@@ -1791,6 +2046,7 @@ public struct AiCollection: Codable {
         self.ownerUserId = ownerUserId
         self.publishStatus = publishStatus
         self.publishedAt = publishedAt
+        self.screenshotRefs = screenshotRefs
         self.sortOrder = sortOrder
         self.status = status
         self.summary = summary
@@ -1915,26 +2171,30 @@ public struct AiCollectionCreateRequest: Codable {
     public let categoryId: String?
     public let collectionKey: String?
     public let collectionKind: String?
+    public let coverRef: String?
     public let description: String?
     public let featured: Bool?
     public let iconRef: String?
     public let items: [AiCollectionItemInput]?
     public let name: String?
+    public let screenshotRefs: [String]?
     public let sortOrder: Int?
     public let summary: String?
     public let tags: [String]?
     public let visibility: String?
 
 
-    public init(categoryId: String? = nil, collectionKey: String? = nil, collectionKind: String? = nil, description: String? = nil, featured: Bool? = nil, iconRef: String? = nil, items: [AiCollectionItemInput]? = nil, name: String? = nil, sortOrder: Int? = nil, summary: String? = nil, tags: [String]? = nil, visibility: String? = nil) {
+    public init(categoryId: String? = nil, collectionKey: String? = nil, collectionKind: String? = nil, coverRef: String? = nil, description: String? = nil, featured: Bool? = nil, iconRef: String? = nil, items: [AiCollectionItemInput]? = nil, name: String? = nil, screenshotRefs: [String]? = nil, sortOrder: Int? = nil, summary: String? = nil, tags: [String]? = nil, visibility: String? = nil) {
         self.categoryId = categoryId
         self.collectionKey = collectionKey
         self.collectionKind = collectionKind
+        self.coverRef = coverRef
         self.description = description
         self.featured = featured
         self.iconRef = iconRef
         self.items = items
         self.name = name
+        self.screenshotRefs = screenshotRefs
         self.sortOrder = sortOrder
         self.summary = summary
         self.tags = tags
@@ -2074,10 +2334,12 @@ public struct AiCollectionStatusUpdateRequest: Codable {
 
 public struct AiCollectionUpdateRequest: Codable {
     public let categoryId: String?
+    public let coverRef: String?
     public let description: String?
     public let featured: Bool?
     public let iconRef: String?
     public let name: String?
+    public let screenshotRefs: [String]?
     public let sortOrder: Int?
     public let status: String?
     public let summary: String?
@@ -2085,12 +2347,14 @@ public struct AiCollectionUpdateRequest: Codable {
     public let visibility: String?
 
 
-    public init(categoryId: String? = nil, description: String? = nil, featured: Bool? = nil, iconRef: String? = nil, name: String? = nil, sortOrder: Int? = nil, status: String? = nil, summary: String? = nil, tags: [String]? = nil, visibility: String? = nil) {
+    public init(categoryId: String? = nil, coverRef: String? = nil, description: String? = nil, featured: Bool? = nil, iconRef: String? = nil, name: String? = nil, screenshotRefs: [String]? = nil, sortOrder: Int? = nil, status: String? = nil, summary: String? = nil, tags: [String]? = nil, visibility: String? = nil) {
         self.categoryId = categoryId
+        self.coverRef = coverRef
         self.description = description
         self.featured = featured
         self.iconRef = iconRef
         self.name = name
+        self.screenshotRefs = screenshotRefs
         self.sortOrder = sortOrder
         self.status = status
         self.summary = summary
@@ -2100,6 +2364,32 @@ public struct AiCollectionUpdateRequest: Codable {
 }
 
 public struct AnalyticsAdminOverviewRetrieveResult: Codable {
+    public let code: Int?
+    public let data: Any?
+    public let traceId: String?
+
+
+    public init(code: Int? = nil, data: Any? = nil, traceId: String? = nil) {
+        self.code = code
+        self.data = data
+        self.traceId = traceId
+    }
+}
+
+public struct AppSettingsRetrieveResult: Codable {
+    public let code: Int?
+    public let data: Any?
+    public let traceId: String?
+
+
+    public init(code: Int? = nil, data: Any? = nil, traceId: String? = nil) {
+        self.code = code
+        self.data = data
+        self.traceId = traceId
+    }
+}
+
+public struct AppSettingsUpdateResult: Codable {
     public let code: Int?
     public let data: Any?
     public let traceId: String?
@@ -2464,32 +2754,6 @@ public struct CollectionsUpdateResult: Codable {
     }
 }
 
-public struct CorsSettingsRetrieveResult: Codable {
-    public let code: Int?
-    public let data: Any?
-    public let traceId: String?
-
-
-    public init(code: Int? = nil, data: Any? = nil, traceId: String? = nil) {
-        self.code = code
-        self.data = data
-        self.traceId = traceId
-    }
-}
-
-public struct CorsSettingsUpdateResult: Codable {
-    public let code: Int?
-    public let data: Any?
-    public let traceId: String?
-
-
-    public init(code: Int? = nil, data: Any? = nil, traceId: String? = nil) {
-        self.code = code
-        self.data = data
-        self.traceId = traceId
-    }
-}
-
 public struct CreateUpstreamAccountCredentialRequest: Codable {
     public let credentialName: String?
     public let expiresAt: String?
@@ -2506,7 +2770,7 @@ public struct CreateUpstreamAccountCredentialRequest: Codable {
 }
 
 public struct CreateUpstreamAccountGroupRequest: Codable {
-    public let costMultiplier: String?
+    public let billingSchedule: UpstreamAccountGroupBillingSchedule?
     public let description: String?
     public let environment: Int?
     public let fallbackMode: String?
@@ -2520,12 +2784,13 @@ public struct CreateUpstreamAccountGroupRequest: Codable {
     public let routingStrategy: String?
     public let saleMultiplier: String?
     public let status: Int?
+    public let supportedModels: [[String: Any]]?
+    public let supportedVendors: [String]?
     public let tags: [String]?
-    public let vendorCode: String?
 
 
-    public init(costMultiplier: String? = nil, description: String? = nil, environment: Int? = nil, fallbackMode: String? = nil, groupCode: String? = nil, groupName: String? = nil, groupType: String? = nil, modalities: [String]? = nil, modelBlacklist: [[String: Any]]? = nil, modelWhitelist: [[String: Any]]? = nil, priority: Int? = nil, routingStrategy: String? = nil, saleMultiplier: String? = nil, status: Int? = nil, tags: [String]? = nil, vendorCode: String? = nil) {
-        self.costMultiplier = costMultiplier
+    public init(billingSchedule: UpstreamAccountGroupBillingSchedule? = nil, description: String? = nil, environment: Int? = nil, fallbackMode: String? = nil, groupCode: String? = nil, groupName: String? = nil, groupType: String? = nil, modalities: [String]? = nil, modelBlacklist: [[String: Any]]? = nil, modelWhitelist: [[String: Any]]? = nil, priority: Int? = nil, routingStrategy: String? = nil, saleMultiplier: String? = nil, status: Int? = nil, supportedModels: [[String: Any]]? = nil, supportedVendors: [String]? = nil, tags: [String]? = nil) {
+        self.billingSchedule = billingSchedule
         self.description = description
         self.environment = environment
         self.fallbackMode = fallbackMode
@@ -2539,8 +2804,26 @@ public struct CreateUpstreamAccountGroupRequest: Codable {
         self.routingStrategy = routingStrategy
         self.saleMultiplier = saleMultiplier
         self.status = status
+        self.supportedModels = supportedModels
+        self.supportedVendors = supportedVendors
         self.tags = tags
-        self.vendorCode = vendorCode
+    }
+}
+
+public struct CreateUpstreamAccountGroupTagRequest: Codable {
+    public let colorToken: String?
+    public let labelI18n: [String: String]?
+    public let sortOrder: Int?
+    public let status: Int?
+    public let tagCode: String?
+
+
+    public init(colorToken: String? = nil, labelI18n: [String: String]? = nil, sortOrder: Int? = nil, status: Int? = nil, tagCode: String? = nil) {
+        self.colorToken = colorToken
+        self.labelI18n = labelI18n
+        self.sortOrder = sortOrder
+        self.status = status
+        self.tagCode = tagCode
     }
 }
 
@@ -2554,6 +2837,7 @@ public struct CreateUpstreamAccountRequest: Codable {
     public let defaultBaseUrl: String?
     public let environment: Int?
     public let externalAccountId: String?
+    public let mockEnabled: Bool?
     public let preferredEndpointId: String?
     public let protocols: [LlmProtocolConfig]?
     public let quotaLimit: String?
@@ -2565,7 +2849,7 @@ public struct CreateUpstreamAccountRequest: Codable {
     public let upstreamBalanceCurrency: String?
 
 
-    public init(accountCode: String? = nil, accountName: String? = nil, accountType: String? = nil, apiKey: String? = nil, authMethodCode: String? = nil, contractCostMultiplier: String? = nil, defaultBaseUrl: String? = nil, environment: Int? = nil, externalAccountId: String? = nil, preferredEndpointId: String? = nil, protocols: [LlmProtocolConfig]? = nil, quotaLimit: String? = nil, regionCode: String? = nil, rpmLimit: String? = nil, status: Int? = nil, supplierId: String? = nil, timeoutMs: Int? = nil, upstreamBalanceCurrency: String? = nil) {
+    public init(accountCode: String? = nil, accountName: String? = nil, accountType: String? = nil, apiKey: String? = nil, authMethodCode: String? = nil, contractCostMultiplier: String? = nil, defaultBaseUrl: String? = nil, environment: Int? = nil, externalAccountId: String? = nil, mockEnabled: Bool? = nil, preferredEndpointId: String? = nil, protocols: [LlmProtocolConfig]? = nil, quotaLimit: String? = nil, regionCode: String? = nil, rpmLimit: String? = nil, status: Int? = nil, supplierId: String? = nil, timeoutMs: Int? = nil, upstreamBalanceCurrency: String? = nil) {
         self.accountCode = accountCode
         self.accountName = accountName
         self.accountType = accountType
@@ -2575,6 +2859,7 @@ public struct CreateUpstreamAccountRequest: Codable {
         self.defaultBaseUrl = defaultBaseUrl
         self.environment = environment
         self.externalAccountId = externalAccountId
+        self.mockEnabled = mockEnabled
         self.preferredEndpointId = preferredEndpointId
         self.protocols = protocols
         self.quotaLimit = quotaLimit
@@ -4500,6 +4785,17 @@ public struct RateLimitsModelsListResult: Codable {
     }
 }
 
+public struct ReactivateUpstreamAccountCredentialRequest: Codable {
+    public let credentialName: String?
+    public let priority: Int?
+
+
+    public init(credentialName: String? = nil, priority: Int? = nil) {
+        self.credentialName = credentialName
+        self.priority = priority
+    }
+}
+
 public struct RechargePackageMutationRequest: Codable {
     public let bonusPoints: String?
     public let currencyCode: String?
@@ -5038,7 +5334,7 @@ public struct UpdatePaymentProviderRequest: Codable {
 }
 
 public struct UpdateUpstreamAccountGroupRequest: Codable {
-    public let costMultiplier: String?
+    public let billingSchedule: UpstreamAccountGroupBillingSchedule?
     public let description: String?
     public let environment: Int?
     public let fallbackMode: String?
@@ -5052,12 +5348,13 @@ public struct UpdateUpstreamAccountGroupRequest: Codable {
     public let routingStrategy: String?
     public let saleMultiplier: String?
     public let status: Int?
+    public let supportedModels: [[String: Any]]?
+    public let supportedVendors: [String]?
     public let tags: [String]?
-    public let vendorCode: String?
 
 
-    public init(costMultiplier: String? = nil, description: String? = nil, environment: Int? = nil, fallbackMode: String? = nil, groupName: String? = nil, groupType: String? = nil, isDefault: Bool? = nil, modalities: [String]? = nil, modelBlacklist: [[String: Any]]? = nil, modelWhitelist: [[String: Any]]? = nil, priority: Int? = nil, routingStrategy: String? = nil, saleMultiplier: String? = nil, status: Int? = nil, tags: [String]? = nil, vendorCode: String? = nil) {
-        self.costMultiplier = costMultiplier
+    public init(billingSchedule: UpstreamAccountGroupBillingSchedule? = nil, description: String? = nil, environment: Int? = nil, fallbackMode: String? = nil, groupName: String? = nil, groupType: String? = nil, isDefault: Bool? = nil, modalities: [String]? = nil, modelBlacklist: [[String: Any]]? = nil, modelWhitelist: [[String: Any]]? = nil, priority: Int? = nil, routingStrategy: String? = nil, saleMultiplier: String? = nil, status: Int? = nil, supportedModels: [[String: Any]]? = nil, supportedVendors: [String]? = nil, tags: [String]? = nil) {
+        self.billingSchedule = billingSchedule
         self.description = description
         self.environment = environment
         self.fallbackMode = fallbackMode
@@ -5071,8 +5368,26 @@ public struct UpdateUpstreamAccountGroupRequest: Codable {
         self.routingStrategy = routingStrategy
         self.saleMultiplier = saleMultiplier
         self.status = status
+        self.supportedModels = supportedModels
+        self.supportedVendors = supportedVendors
         self.tags = tags
-        self.vendorCode = vendorCode
+    }
+}
+
+public struct UpdateUpstreamAccountGroupTagRequest: Codable {
+    public let colorToken: String?
+    public let labelI18n: [String: String]?
+    public let sortOrder: Int?
+    public let status: Int?
+    public let tagCode: String?
+
+
+    public init(colorToken: String? = nil, labelI18n: [String: String]? = nil, sortOrder: Int? = nil, status: Int? = nil, tagCode: String? = nil) {
+        self.colorToken = colorToken
+        self.labelI18n = labelI18n
+        self.sortOrder = sortOrder
+        self.status = status
+        self.tagCode = tagCode
     }
 }
 
@@ -5084,6 +5399,7 @@ public struct UpdateUpstreamAccountRequest: Codable {
     public let defaultBaseUrl: String?
     public let environment: Int?
     public let externalAccountId: String?
+    public let mockEnabled: Bool?
     public let preferredEndpointId: String?
     public let protocols: [LlmProtocolConfig]?
     public let quotaLimit: String?
@@ -5095,7 +5411,7 @@ public struct UpdateUpstreamAccountRequest: Codable {
     public let upstreamBalanceCurrency: String?
 
 
-    public init(accountName: String? = nil, accountType: String? = nil, authMethodCode: String? = nil, contractCostMultiplier: String? = nil, defaultBaseUrl: String? = nil, environment: Int? = nil, externalAccountId: String? = nil, preferredEndpointId: String? = nil, protocols: [LlmProtocolConfig]? = nil, quotaLimit: String? = nil, regionCode: String? = nil, rpmLimit: String? = nil, status: Int? = nil, supplierId: String? = nil, timeoutMs: Int? = nil, upstreamBalanceCurrency: String? = nil) {
+    public init(accountName: String? = nil, accountType: String? = nil, authMethodCode: String? = nil, contractCostMultiplier: String? = nil, defaultBaseUrl: String? = nil, environment: Int? = nil, externalAccountId: String? = nil, mockEnabled: Bool? = nil, preferredEndpointId: String? = nil, protocols: [LlmProtocolConfig]? = nil, quotaLimit: String? = nil, regionCode: String? = nil, rpmLimit: String? = nil, status: Int? = nil, supplierId: String? = nil, timeoutMs: Int? = nil, upstreamBalanceCurrency: String? = nil) {
         self.accountName = accountName
         self.accountType = accountType
         self.authMethodCode = authMethodCode
@@ -5103,6 +5419,7 @@ public struct UpdateUpstreamAccountRequest: Codable {
         self.defaultBaseUrl = defaultBaseUrl
         self.environment = environment
         self.externalAccountId = externalAccountId
+        self.mockEnabled = mockEnabled
         self.preferredEndpointId = preferredEndpointId
         self.protocols = protocols
         self.quotaLimit = quotaLimit
@@ -5165,6 +5482,7 @@ public struct UpstreamAccount: Codable {
     public let externalAccountId: String?
     public let healthStatus: Int?
     public let id: String?
+    public let mockEnabled: Bool?
     public let preferredEndpointId: String?
     public let protocols: [LlmProtocolConfig]?
     public let quotaLimit: String?
@@ -5182,7 +5500,7 @@ public struct UpstreamAccount: Codable {
     public let version: String?
 
 
-    public init(accountCode: String? = nil, accountName: String? = nil, accountType: String? = nil, authMethodCode: String? = nil, contractCostMultiplier: String? = nil, defaultBaseUrl: String? = nil, environment: Int? = nil, externalAccountId: String? = nil, healthStatus: Int? = nil, id: String? = nil, preferredEndpointId: String? = nil, protocols: [LlmProtocolConfig]? = nil, quotaLimit: String? = nil, quotaUsed: String? = nil, regionCode: String? = nil, rpmLimit: String? = nil, status: Int? = nil, supplierCode: String? = nil, supplierId: String? = nil, timeoutMs: Int? = nil, updatedAt: String? = nil, upstreamBalanceAmount: String? = nil, upstreamBalanceCurrency: String? = nil, uuid: String? = nil, version: String? = nil) {
+    public init(accountCode: String? = nil, accountName: String? = nil, accountType: String? = nil, authMethodCode: String? = nil, contractCostMultiplier: String? = nil, defaultBaseUrl: String? = nil, environment: Int? = nil, externalAccountId: String? = nil, healthStatus: Int? = nil, id: String? = nil, mockEnabled: Bool? = nil, preferredEndpointId: String? = nil, protocols: [LlmProtocolConfig]? = nil, quotaLimit: String? = nil, quotaUsed: String? = nil, regionCode: String? = nil, rpmLimit: String? = nil, status: Int? = nil, supplierCode: String? = nil, supplierId: String? = nil, timeoutMs: Int? = nil, updatedAt: String? = nil, upstreamBalanceAmount: String? = nil, upstreamBalanceCurrency: String? = nil, uuid: String? = nil, version: String? = nil) {
         self.accountCode = accountCode
         self.accountName = accountName
         self.accountType = accountType
@@ -5193,6 +5511,7 @@ public struct UpstreamAccount: Codable {
         self.externalAccountId = externalAccountId
         self.healthStatus = healthStatus
         self.id = id
+        self.mockEnabled = mockEnabled
         self.preferredEndpointId = preferredEndpointId
         self.protocols = protocols
         self.quotaLimit = quotaLimit
@@ -5262,42 +5581,8 @@ public struct UpstreamAccountCredentialListResponse: Codable {
     }
 }
 
-public struct UpstreamAccountCredentialSecret: Codable {
-    public let accountId: String?
-    public let authMethodCode: String?
-    public let credentialName: String?
-    public let credentialVersion: String?
-    public let id: String?
-    public let isActive: Bool?
-    public let maskedLabel: String?
-    public let secret: String?
-    public let status: Int?
-
-
-    public init(accountId: String? = nil, authMethodCode: String? = nil, credentialName: String? = nil, credentialVersion: String? = nil, id: String? = nil, isActive: Bool? = nil, maskedLabel: String? = nil, secret: String? = nil, status: Int? = nil) {
-        self.accountId = accountId
-        self.authMethodCode = authMethodCode
-        self.credentialName = credentialName
-        self.credentialVersion = credentialVersion
-        self.id = id
-        self.isActive = isActive
-        self.maskedLabel = maskedLabel
-        self.secret = secret
-        self.status = status
-    }
-}
-
-public struct UpstreamAccountCredentialSecretItemResponse: Codable {
-    public let item: UpstreamAccountCredentialSecret?
-
-
-    public init(item: UpstreamAccountCredentialSecret? = nil) {
-        self.item = item
-    }
-}
-
 public struct UpstreamAccountGroup: Codable {
-    public let costMultiplier: String?
+    public let billingSchedule: UpstreamAccountGroupBillingSchedule?
     public let description: String?
     public let environment: Int?
     public let fallbackMode: String?
@@ -5314,15 +5599,14 @@ public struct UpstreamAccountGroup: Codable {
     public let routingStrategy: String?
     public let saleMultiplier: String?
     public let status: Int?
+    public let supportedModels: [UpstreamAccountGroupModelListEntry]?
+    public let supportedVendors: [String]?
     public let tags: [String]?
-    public let updatedAt: String?
-    public let uuid: String?
-    public let vendorCode: String?
     public let version: String?
 
 
-    public init(costMultiplier: String? = nil, description: String? = nil, environment: Int? = nil, fallbackMode: String? = nil, groupCode: String? = nil, groupName: String? = nil, groupNameI18n: String? = nil, groupType: String? = nil, id: String? = nil, isDefault: Bool? = nil, modalities: [String]? = nil, modelBlacklist: [UpstreamAccountGroupModelListEntry]? = nil, modelWhitelist: [UpstreamAccountGroupModelListEntry]? = nil, priority: Int? = nil, routingStrategy: String? = nil, saleMultiplier: String? = nil, status: Int? = nil, tags: [String]? = nil, updatedAt: String? = nil, uuid: String? = nil, vendorCode: String? = nil, version: String? = nil) {
-        self.costMultiplier = costMultiplier
+    public init(billingSchedule: UpstreamAccountGroupBillingSchedule? = nil, description: String? = nil, environment: Int? = nil, fallbackMode: String? = nil, groupCode: String? = nil, groupName: String? = nil, groupNameI18n: String? = nil, groupType: String? = nil, id: String? = nil, isDefault: Bool? = nil, modalities: [String]? = nil, modelBlacklist: [UpstreamAccountGroupModelListEntry]? = nil, modelWhitelist: [UpstreamAccountGroupModelListEntry]? = nil, priority: Int? = nil, routingStrategy: String? = nil, saleMultiplier: String? = nil, status: Int? = nil, supportedModels: [UpstreamAccountGroupModelListEntry]? = nil, supportedVendors: [String]? = nil, tags: [String]? = nil, version: String? = nil) {
+        self.billingSchedule = billingSchedule
         self.description = description
         self.environment = environment
         self.fallbackMode = fallbackMode
@@ -5339,11 +5623,66 @@ public struct UpstreamAccountGroup: Codable {
         self.routingStrategy = routingStrategy
         self.saleMultiplier = saleMultiplier
         self.status = status
+        self.supportedModels = supportedModels
+        self.supportedVendors = supportedVendors
         self.tags = tags
-        self.updatedAt = updatedAt
-        self.uuid = uuid
-        self.vendorCode = vendorCode
         self.version = version
+    }
+}
+
+public struct UpstreamAccountGroupBillingPeakWindow: Codable {
+    public let daysOfWeek: [Int]?
+    public let endDayOffset: Int?
+    public let endTime: String?
+    public let holidayOnly: Bool?
+    public let startTime: String?
+    public let windowCode: String?
+
+
+    public init(daysOfWeek: [Int]? = nil, endDayOffset: Int? = nil, endTime: String? = nil, holidayOnly: Bool? = nil, startTime: String? = nil, windowCode: String? = nil) {
+        self.daysOfWeek = daysOfWeek
+        self.endDayOffset = endDayOffset
+        self.endTime = endTime
+        self.holidayOnly = holidayOnly
+        self.startTime = startTime
+        self.windowCode = windowCode
+    }
+}
+
+public struct UpstreamAccountGroupBillingSchedule: Codable {
+    public let holidayDates: [String]?
+    public let peakWindows: [UpstreamAccountGroupBillingPeakWindow]?
+    public let timeZone: String?
+
+
+    public init(holidayDates: [String]? = nil, peakWindows: [UpstreamAccountGroupBillingPeakWindow]? = nil, timeZone: String? = nil) {
+        self.holidayDates = holidayDates
+        self.peakWindows = peakWindows
+        self.timeZone = timeZone
+    }
+}
+
+public struct UpstreamAccountGroupInitializationPreviewRequest: Codable {
+    public let existingModels: [[String: Any]]?
+    public let groupType: String?
+    public let vendorCodes: [String]?
+
+
+    public init(existingModels: [[String: Any]]? = nil, groupType: String? = nil, vendorCodes: [String]? = nil) {
+        self.existingModels = existingModels
+        self.groupType = groupType
+        self.vendorCodes = vendorCodes
+    }
+}
+
+public struct UpstreamAccountGroupInitializationPreviewResponse: Codable {
+    public let models: [UpstreamAccountGroupModelListEntry]?
+    public let vendors: [String]?
+
+
+    public init(models: [UpstreamAccountGroupModelListEntry]? = nil, vendors: [String]? = nil) {
+        self.models = models
+        self.vendors = vendors
     }
 }
 
@@ -5371,7 +5710,6 @@ public struct UpstreamAccountGroupMember: Codable {
     public let accountCode: String?
     public let accountId: String?
     public let accountName: String?
-    public let costMultiplierOverride: String?
     public let enabled: Bool?
     public let id: String?
     public let priority: Int?
@@ -5379,11 +5717,10 @@ public struct UpstreamAccountGroupMember: Codable {
     public let status: Int?
 
 
-    public init(accountCode: String? = nil, accountId: String? = nil, accountName: String? = nil, costMultiplierOverride: String? = nil, enabled: Bool? = nil, id: String? = nil, priority: Int? = nil, routingWeight: Int? = nil, status: Int? = nil) {
+    public init(accountCode: String? = nil, accountId: String? = nil, accountName: String? = nil, enabled: Bool? = nil, id: String? = nil, priority: Int? = nil, routingWeight: Int? = nil, status: Int? = nil) {
         self.accountCode = accountCode
         self.accountId = accountId
         self.accountName = accountName
-        self.costMultiplierOverride = costMultiplierOverride
         self.enabled = enabled
         self.id = id
         self.priority = priority
@@ -5414,16 +5751,14 @@ public struct UpstreamAccountGroupMemberCollectionResponse: Codable {
 
 public struct UpstreamAccountGroupMemberInput: Codable {
     public let accountId: String?
-    public let costMultiplierOverride: String?
     public let enabled: Bool?
     public let priority: Int?
     public let routingWeight: Int?
     public let status: Int?
 
 
-    public init(accountId: String? = nil, costMultiplierOverride: String? = nil, enabled: Bool? = nil, priority: Int? = nil, routingWeight: Int? = nil, status: Int? = nil) {
+    public init(accountId: String? = nil, enabled: Bool? = nil, priority: Int? = nil, routingWeight: Int? = nil, status: Int? = nil) {
         self.accountId = accountId
-        self.costMultiplierOverride = costMultiplierOverride
         self.enabled = enabled
         self.priority = priority
         self.routingWeight = routingWeight
@@ -5487,6 +5822,7 @@ public struct UpstreamAccountGroupResourceListResponse: Codable {
 public struct UpstreamAccountGroupResourcePrice: Codable {
     public let accountGroupCodeSnapshot: String?
     public let accountGroupId: String?
+    public let billingSchedule: UpstreamAccountGroupBillingSchedule?
     public let catalogKey: String?
     public let currencyCode: String?
     public let effectiveFrom: String?
@@ -5505,9 +5841,10 @@ public struct UpstreamAccountGroupResourcePrice: Codable {
     public let uuid: String?
 
 
-    public init(accountGroupCodeSnapshot: String? = nil, accountGroupId: String? = nil, catalogKey: String? = nil, currencyCode: String? = nil, effectiveFrom: String? = nil, effectiveTo: String? = nil, id: String? = nil, markupAmount: String? = nil, meterCode: String? = nil, multiplier: String? = nil, operationCode: String? = nil, priceMode: String? = nil, providerCode: String? = nil, regionCode: String? = nil, resourceType: String? = nil, status: Int? = nil, unitPriceOverride: String? = nil, uuid: String? = nil) {
+    public init(accountGroupCodeSnapshot: String? = nil, accountGroupId: String? = nil, billingSchedule: UpstreamAccountGroupBillingSchedule? = nil, catalogKey: String? = nil, currencyCode: String? = nil, effectiveFrom: String? = nil, effectiveTo: String? = nil, id: String? = nil, markupAmount: String? = nil, meterCode: String? = nil, multiplier: String? = nil, operationCode: String? = nil, priceMode: String? = nil, providerCode: String? = nil, regionCode: String? = nil, resourceType: String? = nil, status: Int? = nil, unitPriceOverride: String? = nil, uuid: String? = nil) {
         self.accountGroupCodeSnapshot = accountGroupCodeSnapshot
         self.accountGroupId = accountGroupId
+        self.billingSchedule = billingSchedule
         self.catalogKey = catalogKey
         self.currencyCode = currencyCode
         self.effectiveFrom = effectiveFrom
@@ -5548,6 +5885,7 @@ public struct UpstreamAccountGroupResourcePriceCollectionResponse: Codable {
 }
 
 public struct UpstreamAccountGroupResourcePriceInput: Codable {
+    public let billingSchedule: UpstreamAccountGroupBillingSchedule?
     public let catalogKey: String?
     public let currencyCode: String?
     public let effectiveFrom: String?
@@ -5564,7 +5902,8 @@ public struct UpstreamAccountGroupResourcePriceInput: Codable {
     public let unitPriceOverride: String?
 
 
-    public init(catalogKey: String? = nil, currencyCode: String? = nil, effectiveFrom: String? = nil, effectiveTo: String? = nil, id: String? = nil, markupAmount: String? = nil, meterCode: String? = nil, multiplier: String? = nil, operationCode: String? = nil, priceMode: String? = nil, providerCode: String? = nil, regionCode: String? = nil, resourceType: String? = nil, unitPriceOverride: String? = nil) {
+    public init(billingSchedule: UpstreamAccountGroupBillingSchedule? = nil, catalogKey: String? = nil, currencyCode: String? = nil, effectiveFrom: String? = nil, effectiveTo: String? = nil, id: String? = nil, markupAmount: String? = nil, meterCode: String? = nil, multiplier: String? = nil, operationCode: String? = nil, priceMode: String? = nil, providerCode: String? = nil, regionCode: String? = nil, resourceType: String? = nil, unitPriceOverride: String? = nil) {
+        self.billingSchedule = billingSchedule
         self.catalogKey = catalogKey
         self.currencyCode = currencyCode
         self.effectiveFrom = effectiveFrom
@@ -5643,6 +5982,83 @@ public struct UpstreamAccountGroupRouteExplanationResponse: Codable {
     }
 }
 
+public struct UpstreamAccountGroupTag: Codable {
+    public let colorToken: String?
+    public let id: String?
+    public let labelI18n: String?
+    public let sortOrder: Int?
+    public let status: Int?
+    public let system: Bool?
+    public let tagCode: String?
+    public let updatedAt: String?
+    public let uuid: String?
+    public let version: String?
+
+
+    public init(colorToken: String? = nil, id: String? = nil, labelI18n: String? = nil, sortOrder: Int? = nil, status: Int? = nil, system: Bool? = nil, tagCode: String? = nil, updatedAt: String? = nil, uuid: String? = nil, version: String? = nil) {
+        self.colorToken = colorToken
+        self.id = id
+        self.labelI18n = labelI18n
+        self.sortOrder = sortOrder
+        self.status = status
+        self.system = system
+        self.tagCode = tagCode
+        self.updatedAt = updatedAt
+        self.uuid = uuid
+        self.version = version
+    }
+}
+
+public struct UpstreamAccountGroupTagListResponse: Codable {
+    public let items: [UpstreamAccountGroupTag]?
+    public let pageInfo: PageInfo?
+
+
+    public init(items: [UpstreamAccountGroupTag]? = nil, pageInfo: PageInfo? = nil) {
+        self.items = items
+        self.pageInfo = pageInfo
+    }
+}
+
+public struct UpstreamAccountGroupTagsCreateResult: Codable {
+    public let code: Int?
+    public let data: Any?
+    public let traceId: String?
+
+
+    public init(code: Int? = nil, data: Any? = nil, traceId: String? = nil) {
+        self.code = code
+        self.data = data
+        self.traceId = traceId
+    }
+}
+
+public struct UpstreamAccountGroupTagsListResult: Codable {
+    public let code: Int?
+    public let data: Any?
+    public let traceId: String?
+
+
+    public init(code: Int? = nil, data: Any? = nil, traceId: String? = nil) {
+        self.code = code
+        self.data = data
+        self.traceId = traceId
+    }
+}
+
+public struct UpstreamAccountGroupTagsUpdateResult: Codable {
+    public let code: Int?
+    public let data: Any?
+    public let traceId: String?
+
+
+    public init(code: Int? = nil, data: Any? = nil, traceId: String? = nil) {
+        self.code = code
+        self.data = data
+        self.traceId = traceId
+    }
+}
+
 public struct UpstreamAccountGroupsCreateResult: Codable {
     public let code: Int?
     public let data: Any?
@@ -5657,6 +6073,19 @@ public struct UpstreamAccountGroupsCreateResult: Codable {
 }
 
 public struct UpstreamAccountGroupsExplainResult: Codable {
+    public let code: Int?
+    public let data: Any?
+    public let traceId: String?
+
+
+    public init(code: Int? = nil, data: Any? = nil, traceId: String? = nil) {
+        self.code = code
+        self.data = data
+        self.traceId = traceId
+    }
+}
+
+public struct UpstreamAccountGroupsInitializationPreviewResult: Codable {
     public let code: Int?
     public let data: Any?
     public let traceId: String?
@@ -5912,7 +6341,7 @@ public struct UpstreamAccountsCredentialsListResult: Codable {
     }
 }
 
-public struct UpstreamAccountsCredentialsSecretsRetrieveResult: Codable {
+public struct UpstreamAccountsCredentialsReactivateResult: Codable {
     public let code: Int?
     public let data: Any?
     public let traceId: String?

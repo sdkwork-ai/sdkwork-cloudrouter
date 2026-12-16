@@ -7,6 +7,7 @@ type AiCollection struct {
 	CategoryName string `json:"categoryName"`
 	CollectionKey string `json:"collectionKey"`
 	CollectionKind string `json:"collectionKind"`
+	CoverRef string `json:"coverRef"`
 	CreatedAt string `json:"createdAt"`
 	CreatedBy string `json:"createdBy"`
 	Description string `json:"description"`
@@ -20,6 +21,7 @@ type AiCollection struct {
 	OwnerUserId string `json:"ownerUserId"`
 	PublishStatus string `json:"publishStatus"`
 	PublishedAt string `json:"publishedAt"`
+	ScreenshotRefs []string `json:"screenshotRefs"`
 	SortOrder int `json:"sortOrder"`
 	Status string `json:"status"`
 	Summary string `json:"summary"`

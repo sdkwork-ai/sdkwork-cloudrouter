@@ -235,6 +235,16 @@ export function CollectionEditorDrawer({ state, categories, onClose, onSaved }: 
       })),
   });
   const screenshotSnapshot = useDriveUploadImageSnapshot(screenshotController);
+  // Keep loading for already-uploaded refs as well as in-flight uploads.
+  useEffect(() => {
+    if (state.mode !== 'edit') {
+      return;
+    }
+    screenshotController.setValues(toCatalogImageValues(state.collection.screenshotRefs));
+    return () => {
+      screenshotController.clear();
+    };
+  }, [screenshotController, state]);
   const uploading = coverUploading || screenshotSnapshot.isUploading;
 
   const creating = state.mode === 'create';

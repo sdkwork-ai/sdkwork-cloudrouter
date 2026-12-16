@@ -16,6 +16,7 @@ namespace Sdkwork.CloudRouter.Backend.Models
         public string ExternalAccountId { get; set; }
         public int HealthStatus { get; set; }
         public string Id { get; set; }
+        public bool MockEnabled { get; set; }
         public string PreferredEndpointId { get; set; }
         public List<LlmProtocolConfig> Protocols { get; set; }
         public string QuotaLimit { get; set; }

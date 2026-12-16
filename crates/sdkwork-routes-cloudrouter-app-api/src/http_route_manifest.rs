@@ -204,9 +204,9 @@ const HTTP_ROUTES: &[HttpRoute] = &[
     ),
     HttpRoute::public(
         HttpMethod::Get,
-        "/app/v3/api/system/site/runtime",
+        "/app/v3/api/system/app/runtime",
         "system",
-        "site.runtime.retrieve",
+        "app.runtime.retrieve",
     ),
 ];
 
@@ -268,7 +268,7 @@ mod tests {
 
     #[test]
     fn public_catalog_routes_allow_anonymous_access() {
-        assert_public_route("GET", "/app/v3/api/system/site/runtime");
+        assert_public_route("GET", "/app/v3/api/system/app/runtime");
     }
 
     #[test]

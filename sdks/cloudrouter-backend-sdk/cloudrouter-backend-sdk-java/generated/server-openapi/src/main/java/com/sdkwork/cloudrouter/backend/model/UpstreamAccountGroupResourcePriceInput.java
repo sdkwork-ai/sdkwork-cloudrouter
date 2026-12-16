@@ -2,6 +2,7 @@ package com.sdkwork.cloudrouter.backend.model;
 
 
 public class UpstreamAccountGroupResourcePriceInput {
+    private UpstreamAccountGroupBillingSchedule billingSchedule;
     private String catalogKey;
     private String currencyCode;
     private String effectiveFrom;
@@ -16,6 +17,14 @@ public class UpstreamAccountGroupResourcePriceInput {
     private String regionCode;
     private String resourceType;
     private String unitPriceOverride;
+
+    public UpstreamAccountGroupBillingSchedule getBillingSchedule() {
+        return this.billingSchedule;
+    }
+
+    public void setBillingSchedule(UpstreamAccountGroupBillingSchedule billingSchedule) {
+        this.billingSchedule = billingSchedule;
+    }
 
     public String getCatalogKey() {
         return this.catalogKey;

@@ -3,7 +3,7 @@ use std::sync::Arc;
 use crate::api::paths::app_path;
 use crate::api::paths::append_query_string;
 use crate::http::{SdkworkError, SdkworkHttpClient};
-use crate::models::{AppRoutingAccountGroupListResponse, AppRoutingApiKeyListResponse, AppRoutingModelGroupCatalog, AppRoutingModelGroupDefaultRequest, AppRoutingModelGroupDefaultSetResponse, AppRoutingModelGroupDefaults, AppRoutingModelGroups, AppRoutingRequestTraceListResponse, AppRoutingUsageSnapshot, DashboardOverviewResponse, GatewayTracesPage, NoData, OfficialPricingCatalogResponse, SettlementsDashboardSnapshot, UsageLogsResponse};
+use crate::models::{AppRoutingAccountGroupListResponse, AppRoutingApiKeyListResponse, AppRoutingModelGroupCatalog, AppRoutingModelGroupDefaultRequest, AppRoutingModelGroupDefaultSetResponse, AppRoutingModelGroupDefaults, AppRoutingModelGroups, AppRoutingRequestTraceListResponse, AppRoutingUsageSnapshot, DashboardOverviewResponse, GatewayTracesPage, OfficialPricingCatalogResponse, SettlementsDashboardSnapshot, UsageLogsResponse};
 
 #[derive(Clone)]
 pub struct AiApi {
@@ -13,12 +13,6 @@ pub struct AiApi {
 impl AiApi {
     pub fn new(client: Arc<SdkworkHttpClient>) -> Self {
         Self { client }
-    }
-
-    /// Resolve console hardware agents
-    pub async fn agents_list(&self) -> Result<NoData, SdkworkError> {
-        let path = app_path(&"/ai/agents".to_string());
-        self.client.get(&path, None, None).await
     }
 
     /// List dashboard overview

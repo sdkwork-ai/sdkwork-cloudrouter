@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import AdminAuthSettingsUpdateRequest, AdminCorsSettingsUpdateRequest, AdminFirewallRuleCreateRequest, AdminIpLimitCreateRequest, AdminModelLimitCreateRequest, AdminRuntimeRegionSettingsUpdateRequest, AdminServiceNodeCreateRequest, AdminServiceNodeStatusUpdateRequest, AdminServiceNodeUpdateRequest, AdminSiteSettingsUpdateRequest, AdminTokenLimitCreateRequest, AnalyticsAdminOverviewRetrieveResult, AuthSettingsRetrieveResult, AuthSettingsUpdateResult, CacheInstancesRefreshResult, CacheNamespacesKeysListResult, CacheNamespacesRefreshResult, CacheOverviewRetrieveResult, CacheRefreshResult, ChainPolicyInput, ChainsPolicyApiKeyRetrieveResult, ChainsPolicyRetrieveResult, ChainsPolicyUpdateResult, CorsSettingsRetrieveResult, CorsSettingsUpdateResult, DashboardAdminOverviewRetrieveResult, FirewallsRulesCreateResult, FirewallsRulesListResult, InstallationStatusRetrieveResult, MonitorAlertsListResult, MonitorNodesListResult, MonitorPerformanceListResult, RateLimitsApiKeysCreateResult, RateLimitsApiKeysListResult, RateLimitsIpCreateResult, RateLimitsIpListResult, RateLimitsModelsCreateResult, RateLimitsModelsListResult, RecordsListResult, RecordsSummaryRetrieveResult, RuntimeRegionSettingsRetrieveResult, RuntimeRegionSettingsUpdateResult, ServiceNodesCreateResult, ServiceNodesListResult, ServiceNodesStatusUpdateResult, ServiceNodesUpdateResult, SiteSettingsRetrieveResult, SiteSettingsUpdateResult
+from ..models import AdminAppSettingsUpdateRequest, AdminAuthSettingsUpdateRequest, AdminFirewallRuleCreateRequest, AdminIpLimitCreateRequest, AdminModelLimitCreateRequest, AdminRuntimeRegionSettingsUpdateRequest, AdminServiceNodeCreateRequest, AdminServiceNodeStatusUpdateRequest, AdminServiceNodeUpdateRequest, AdminSiteSettingsUpdateRequest, AdminTokenLimitCreateRequest, AnalyticsAdminOverviewRetrieveResult, AppSettingsRetrieveResult, AppSettingsUpdateResult, AuthSettingsRetrieveResult, AuthSettingsUpdateResult, CacheInstancesRefreshResult, CacheNamespacesKeysListResult, CacheNamespacesRefreshResult, CacheOverviewRetrieveResult, CacheRefreshResult, ChainPolicyInput, ChainsPolicyApiKeyRetrieveResult, ChainsPolicyRetrieveResult, ChainsPolicyUpdateResult, DashboardAdminOverviewRetrieveResult, FirewallsRulesCreateResult, FirewallsRulesListResult, InstallationStatusRetrieveResult, MonitorAlertsListResult, MonitorNodesListResult, MonitorPerformanceListResult, RateLimitsApiKeysCreateResult, RateLimitsApiKeysListResult, RateLimitsIpCreateResult, RateLimitsIpListResult, RateLimitsModelsCreateResult, RateLimitsModelsListResult, RecordsListResult, RecordsSummaryRetrieveResult, RuntimeRegionSettingsRetrieveResult, RuntimeRegionSettingsUpdateResult, ServiceNodesCreateResult, ServiceNodesListResult, ServiceNodesStatusUpdateResult, ServiceNodesUpdateResult, SiteSettingsRetrieveResult, SiteSettingsUpdateResult
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -190,10 +190,10 @@ class SystemApi:
     def __init__(self, client: HttpClient):
         self._client = client
         self.analytics = SystemAnalyticsApi(client)
+        self.app = SystemAppApi(client)
         self.auth = SystemAuthApi(client)
         self.cache = SystemCacheApi(client)
         self.chains = SystemChainsApi(client)
-        self.cors = SystemCorsApi(client)
         self.dashboard = SystemDashboardApi(client)
         self.firewalls = SystemFirewallsApi(client)
         self.installation = SystemInstallationApi(client)
@@ -237,6 +237,35 @@ class SystemAnalyticsAdminOverviewApi:
             {'name': 'ranking_size', 'value': ranking_size, 'style': 'form', 'explode': True, 'allow_reserved': False},
         ])
         return self._client.get(_append_query_string(f"/backend/v3/api/system/analytics/admin/overview", query))
+
+class SystemAppApi:
+    """system system.app API client."""
+
+    def __init__(self, client: HttpClient):
+        self._client = client
+        self.settings = SystemAppSettingsApi(client)
+
+
+class SystemAppSettingsApi:
+    """system system.app.settings API client."""
+
+    def __init__(self, client: HttpClient):
+        self._client = client
+
+
+    def retrieve(self, app_id: str) -> AppSettingsRetrieveResult:
+        """Retrieve app settings"""
+        query = build_query_string([
+            {'name': 'app_id', 'value': app_id, 'style': 'form', 'explode': True, 'allow_reserved': False},
+        ])
+        return self._client.get(_append_query_string(f"/backend/v3/api/system/app/settings", query))
+
+    def update(self, body: AdminAppSettingsUpdateRequest, app_id: str) -> AppSettingsUpdateResult:
+        """Update app settings"""
+        query = build_query_string([
+            {'name': 'app_id', 'value': app_id, 'style': 'form', 'explode': True, 'allow_reserved': False},
+        ])
+        return self._client.patch(_append_query_string(f"/backend/v3/api/system/app/settings", query), json=body)
 
 class SystemAuthApi:
     """system system.auth API client."""
@@ -370,32 +399,6 @@ class SystemChainsPolicyApiKeyApi:
     def retrieve(self, api_key_id: str) -> ChainsPolicyApiKeyRetrieveResult:
         """List API key chain policy"""
         return self._client.get(f"/backend/v3/api/system/chains/policy/keys/{serialize_path_parameter(api_key_id, {'name': 'apiKeyId', 'style': 'simple', 'explode': False})}")
-
-class SystemCorsApi:
-    """system system.cors API client."""
-
-    def __init__(self, client: HttpClient):
-        self._client = client
-        self.settings = SystemCorsSettingsApi(client)
-
-
-class SystemCorsSettingsApi:
-    """system system.cors.settings API client."""
-
-    def __init__(self, client: HttpClient):
-        self._client = client
-
-
-    def retrieve(self, environment: Optional[str] = None) -> CorsSettingsRetrieveResult:
-        """List cors settings"""
-        query = build_query_string([
-            {'name': 'environment', 'value': environment, 'style': 'form', 'explode': True, 'allow_reserved': False},
-        ])
-        return self._client.get(_append_query_string(f"/backend/v3/api/system/cors/settings", query))
-
-    def update(self, body: AdminCorsSettingsUpdateRequest) -> CorsSettingsUpdateResult:
-        """Update cors settings"""
-        return self._client.patch(f"/backend/v3/api/system/cors/settings", json=body)
 
 class SystemDashboardApi:
     """system system.dashboard API client."""

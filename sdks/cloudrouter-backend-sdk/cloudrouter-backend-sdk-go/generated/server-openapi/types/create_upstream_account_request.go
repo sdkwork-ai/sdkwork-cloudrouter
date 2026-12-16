@@ -11,6 +11,7 @@ type CreateUpstreamAccountRequest struct {
 	DefaultBaseUrl string `json:"defaultBaseUrl"`
 	Environment int `json:"environment"`
 	ExternalAccountId string `json:"externalAccountId"`
+	MockEnabled bool `json:"mockEnabled"`
 	PreferredEndpointId string `json:"preferredEndpointId"`
 	Protocols []LlmProtocolConfig `json:"protocols"`
 	QuotaLimit string `json:"quotaLimit"`

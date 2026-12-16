@@ -56,7 +56,16 @@ class IamApi {
     })();
   }
 
-  /// List auth runtime config
+  /// Reveal key
+  Future<ApiKeysRevealResult?> apiKeysReveal(String apiKeyId) async {
+    final response = await _client.post(ApiPaths.appPath('/iam/api_keys/${serializePathParameter(apiKeyId, const PathParameterSpec('apiKeyId', 'simple', false))}/reveal'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : ApiKeysRevealResult.fromJson(map);
+    })();
+  }
+
+  /// List cloud router auth runtime config
   Future<AuthRuntimeRetrieveResult?> authRuntimeRetrieve([String? tenantCode, String? organizationCode]) async {
     final query = buildQueryString([
       QueryParameterSpec('tenant_code', tenantCode, 'form', true, false, null),
@@ -66,39 +75,6 @@ class IamApi {
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : AuthRuntimeRetrieveResult.fromJson(map);
-    })();
-  }
-
-  /// List invite policy
-  Future<InvitePolicyRetrieveResult?> invitePolicyRetrieve([String? tenantCode, String? organizationCode]) async {
-    final query = buildQueryString([
-      QueryParameterSpec('tenant_code', tenantCode, 'form', true, false, null),
-      QueryParameterSpec('organization_code', organizationCode, 'form', true, false, null)
-    ]);
-    final response = await _client.request('GET', ApiPaths.appendQueryString(ApiPaths.appPath('/iam/invite/policy'), query), skipAuth: true);
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : InvitePolicyRetrieveResult.fromJson(map);
-    })();
-  }
-
-  /// Claim invite relation
-  Future<InvitesClaimCreateResult?> invitesClaimCreate(AppInviteClaimRequest body) async {
-    final payload = body.toJson();
-    final response = await _client.post(ApiPaths.appPath('/iam/invites/claim'), body: payload, contentType: 'application/json');
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : InvitesClaimCreateResult.fromJson(map);
-    })();
-  }
-
-  /// Validate invite code
-  Future<InvitesValidateCreateResult?> invitesValidateCreate(AppInviteValidateRequest body) async {
-    final payload = body.toJson();
-    final response = await _client.request('POST', ApiPaths.appPath('/iam/invites/validate'), body: payload, contentType: 'application/json', skipAuth: true);
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : InvitesValidateCreateResult.fromJson(map);
     })();
   }
 

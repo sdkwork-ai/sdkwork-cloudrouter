@@ -1,7 +1,7 @@
 package com.sdkwork.cloudrouter.backend
 
 data class UpdateUpstreamAccountGroupRequest(
-    val costMultiplier: String? = null,
+    val billingSchedule: UpstreamAccountGroupBillingSchedule? = null,
     val description: String? = null,
     val environment: Int? = null,
     val fallbackMode: String? = null,
@@ -15,6 +15,7 @@ data class UpdateUpstreamAccountGroupRequest(
     val routingStrategy: String? = null,
     val saleMultiplier: String? = null,
     val status: Int? = null,
-    val tags: List<String>? = null,
-    val vendorCode: String? = null
+    val supportedModels: List<Map<String, Any>>? = null,
+    val supportedVendors: List<String>? = null,
+    val tags: List<String>? = null
 )

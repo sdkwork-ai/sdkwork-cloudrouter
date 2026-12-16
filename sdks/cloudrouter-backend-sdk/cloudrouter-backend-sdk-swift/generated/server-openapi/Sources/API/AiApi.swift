@@ -93,6 +93,47 @@ public class AiApi {
         return try await client.put(ApiPaths.backendPath("/ai/collections/\(serializePathParameter(collectionId, PathParameterSpec(name: "collectionId", style: "simple", explode: false)))/status"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: CollectionsStatusUpdateResult.self)
     }
 
+    /// List upstream account group tags
+    public func upstreamAccountGroupTagsList(includeDisabled: Bool? = nil) async throws -> UpstreamAccountGroupTagsListResult? {
+        let query = buildQueryString([
+            QueryParameterSpec(name: "include_disabled", value: includeDisabled, style: "form", explode: true, allowReserved: false, contentType: nil)
+        ])
+        return try await client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/ai/upstream_account_group_tags"), query), responseType: UpstreamAccountGroupTagsListResult.self)
+    }
+
+    /// Create upstream account group tag
+    public func upstreamAccountGroupTagsCreate(body: CreateUpstreamAccountGroupTagRequest, idempotencyKey: String) async throws -> UpstreamAccountGroupTagsCreateResult? {
+        let requestHeaders = buildRequestHeaders(
+            [
+                "Idempotency-Key": HeaderParameterSpec(value: idempotencyKey, style: "simple", explode: false, contentType: nil),
+            ],
+            [:]
+        )
+        return try await client.post(ApiPaths.backendPath("/ai/upstream_account_group_tags"), body: body, params: nil, headers: requestHeaders, contentType: "application/json", responseType: UpstreamAccountGroupTagsCreateResult.self)
+    }
+
+    /// Delete upstream account group tag
+    public func upstreamAccountGroupTagsDelete(accountGroupTagId: String, ifMatch: String) async throws -> Void {
+        let requestHeaders = buildRequestHeaders(
+            [
+                "If-Match": HeaderParameterSpec(value: ifMatch, style: "simple", explode: false, contentType: nil),
+            ],
+            [:]
+        )
+        _ = try await client.delete(ApiPaths.backendPath("/ai/upstream_account_group_tags/\(serializePathParameter(accountGroupTagId, PathParameterSpec(name: "accountGroupTagId", style: "simple", explode: false)))"), params: nil, headers: requestHeaders)
+    }
+
+    /// Update upstream account group tag
+    public func upstreamAccountGroupTagsUpdate(accountGroupTagId: String, body: UpdateUpstreamAccountGroupTagRequest, ifMatch: String) async throws -> UpstreamAccountGroupTagsUpdateResult? {
+        let requestHeaders = buildRequestHeaders(
+            [
+                "If-Match": HeaderParameterSpec(value: ifMatch, style: "simple", explode: false, contentType: nil),
+            ],
+            [:]
+        )
+        return try await client.patch(ApiPaths.backendPath("/ai/upstream_account_group_tags/\(serializePathParameter(accountGroupTagId, PathParameterSpec(name: "accountGroupTagId", style: "simple", explode: false)))"), body: body, params: nil, headers: requestHeaders, contentType: "application/json", responseType: UpstreamAccountGroupTagsUpdateResult.self)
+    }
+
     /// List upstream account groups
     public func upstreamAccountGroupsList(page: Int? = nil, pageSize: Int? = nil, q: String? = nil) async throws -> UpstreamAccountGroupsListResult? {
         let query = buildQueryString([
@@ -112,6 +153,11 @@ public class AiApi {
             [:]
         )
         return try await client.post(ApiPaths.backendPath("/ai/upstream_account_groups"), body: body, params: nil, headers: requestHeaders, contentType: "application/json", responseType: UpstreamAccountGroupsCreateResult.self)
+    }
+
+    /// Preview upstream account group initialization
+    public func upstreamAccountGroupsInitializationPreview(body: UpstreamAccountGroupInitializationPreviewRequest) async throws -> UpstreamAccountGroupsInitializationPreviewResult? {
+        return try await client.post(ApiPaths.backendPath("/ai/upstream_account_groups/initialization_preview"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: UpstreamAccountGroupsInitializationPreviewResult.self)
     }
 
     /// Delete upstream account group
@@ -268,9 +314,15 @@ public class AiApi {
         _ = try await client.delete(ApiPaths.backendPath("/ai/upstream_accounts/\(serializePathParameter(accountId, PathParameterSpec(name: "accountId", style: "simple", explode: false)))/credentials/\(serializePathParameter(credentialId, PathParameterSpec(name: "credentialId", style: "simple", explode: false)))"))
     }
 
-    /// Reveal upstream account credential secret
-    public func upstreamAccountsCredentialsSecretsRetrieve(accountId: String, credentialId: String) async throws -> UpstreamAccountsCredentialsSecretsRetrieveResult? {
-        return try await client.get(ApiPaths.backendPath("/ai/upstream_accounts/\(serializePathParameter(accountId, PathParameterSpec(name: "accountId", style: "simple", explode: false)))/credentials/\(serializePathParameter(credentialId, PathParameterSpec(name: "credentialId", style: "simple", explode: false)))/secret"), responseType: UpstreamAccountsCredentialsSecretsRetrieveResult.self)
+    /// Reactivate upstream account credential
+    public func upstreamAccountsCredentialsReactivate(accountId: String, credentialId: String, body: ReactivateUpstreamAccountCredentialRequest, idempotencyKey: String) async throws -> UpstreamAccountsCredentialsReactivateResult? {
+        let requestHeaders = buildRequestHeaders(
+            [
+                "Idempotency-Key": HeaderParameterSpec(value: idempotencyKey, style: "simple", explode: false, contentType: nil),
+            ],
+            [:]
+        )
+        return try await client.post(ApiPaths.backendPath("/ai/upstream_accounts/\(serializePathParameter(accountId, PathParameterSpec(name: "accountId", style: "simple", explode: false)))/credentials/\(serializePathParameter(credentialId, PathParameterSpec(name: "credentialId", style: "simple", explode: false)))/reactivate"), body: body, params: nil, headers: requestHeaders, contentType: "application/json", responseType: UpstreamAccountsCredentialsReactivateResult.self)
     }
 
     /// List upstream account resources

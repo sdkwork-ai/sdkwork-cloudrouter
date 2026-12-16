@@ -29,8 +29,9 @@ export function createSpaceBrowserUploader(): SpaceBrowserUploader {
       const uploaded = await uploadCloudRouterFile({
         slot: SPACE_FILE_UPLOAD_SLOT,
         file,
+        appResourceId: spaceId,
         spaceId,
-        parentNodeId,
+        ...(parentNodeId ? { parentNodeId } : {}),
         signal,
         onProgress: (progress) => {
           onProgress?.({

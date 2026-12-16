@@ -4,7 +4,7 @@ use crate::api::base::{RequestHeaders};
 use crate::api::paths::backend_path;
 use crate::api::paths::append_query_string;
 use crate::http::{SdkworkError, SdkworkHttpClient};
-use crate::models::{AiCollection, AiCollectionCategory, AiCollectionCategoryCreateRequest, AiCollectionCategoryPage, AiCollectionCategoryUpdateRequest, AiCollectionCreateRequest, AiCollectionItemsReplaceRequest, AiCollectionPage, AiCollectionReleasePage, AiCollectionStatusUpdateRequest, AiCollectionUpdateRequest, CreateUpstreamAccountCredentialRequest, CreateUpstreamAccountGroupRequest, CreateUpstreamAccountRequest, CreateUpstreamSupplierRechargeOrderRequest, CreateUpstreamSupplierRequest, ExplainUpstreamAccountGroupRouteRequest, ReplaceUpstreamAccountGroupMembersRequest, ReplaceUpstreamAccountGroupResourcePricesRequest, ReplaceUpstreamAccountGroupResourcesRequest, ReplaceUpstreamAccountResourcesRequest, ReplaceUpstreamSupplierAuthMethodsRequest, ReplaceUpstreamSupplierEndpointsRequest, ReplaceUpstreamSupplierResourcesRequest, UpdateUpstreamAccountGroupRequest, UpdateUpstreamAccountRequest, UpdateUpstreamSupplierRequest, UpstreamAccount, UpstreamAccountCredential, UpstreamAccountCredentialListResponse, UpstreamAccountCredentialSecret, UpstreamAccountGroup, UpstreamAccountGroupInitializationPreviewRequest, UpstreamAccountGroupInitializationPreviewResponse, UpstreamAccountGroupListResponse, UpstreamAccountGroupMemberCollection, UpstreamAccountGroupMemberListResponse, UpstreamAccountGroupResourceCollection, UpstreamAccountGroupResourceListResponse, UpstreamAccountGroupResourcePriceCollection, UpstreamAccountGroupResourcePriceListResponse, UpstreamAccountGroupRouteExplanation, UpstreamAccountListResponse, UpstreamAccountResourceCollection, UpstreamAccountResourceListResponse, UpstreamAccountVerification, UpstreamRechargeOrder, UpstreamResourceCatalogResponse, UpstreamSupplier, UpstreamSupplierAuthMethodCollection, UpstreamSupplierAuthMethodListResponse, UpstreamSupplierEndpointCollection, UpstreamSupplierEndpointListResponse, UpstreamSupplierListResponse, UpstreamSupplierRechargeOverview, UpstreamSupplierResourceCollection, UpstreamSupplierResourceListResponse, VerifyUpstreamAccountRequest};
+use crate::models::{AiCollection, AiCollectionCategory, AiCollectionCategoryCreateRequest, AiCollectionCategoryPage, AiCollectionCategoryUpdateRequest, AiCollectionCreateRequest, AiCollectionItemsReplaceRequest, AiCollectionPage, AiCollectionReleasePage, AiCollectionStatusUpdateRequest, AiCollectionUpdateRequest, CreateUpstreamAccountCredentialRequest, CreateUpstreamAccountGroupRequest, CreateUpstreamAccountGroupTagRequest, CreateUpstreamAccountRequest, CreateUpstreamSupplierRechargeOrderRequest, CreateUpstreamSupplierRequest, ExplainUpstreamAccountGroupRouteRequest, ReactivateUpstreamAccountCredentialRequest, ReplaceUpstreamAccountGroupMembersRequest, ReplaceUpstreamAccountGroupResourcePricesRequest, ReplaceUpstreamAccountGroupResourcesRequest, ReplaceUpstreamAccountResourcesRequest, ReplaceUpstreamSupplierAuthMethodsRequest, ReplaceUpstreamSupplierEndpointsRequest, ReplaceUpstreamSupplierResourcesRequest, UpdateUpstreamAccountGroupRequest, UpdateUpstreamAccountGroupTagRequest, UpdateUpstreamAccountRequest, UpdateUpstreamSupplierRequest, UpstreamAccount, UpstreamAccountCredential, UpstreamAccountCredentialListResponse, UpstreamAccountGroup, UpstreamAccountGroupInitializationPreviewRequest, UpstreamAccountGroupInitializationPreviewResponse, UpstreamAccountGroupListResponse, UpstreamAccountGroupMemberCollection, UpstreamAccountGroupMemberListResponse, UpstreamAccountGroupResourceCollection, UpstreamAccountGroupResourceListResponse, UpstreamAccountGroupResourcePriceCollection, UpstreamAccountGroupResourcePriceListResponse, UpstreamAccountGroupRouteExplanation, UpstreamAccountGroupTagListResponse, UpstreamAccountGroupTagsCreateResult, UpstreamAccountGroupTagsUpdateResult, UpstreamAccountListResponse, UpstreamAccountResourceCollection, UpstreamAccountResourceListResponse, UpstreamAccountVerification, UpstreamRechargeOrder, UpstreamResourceCatalogResponse, UpstreamSupplier, UpstreamSupplierAuthMethodCollection, UpstreamSupplierAuthMethodListResponse, UpstreamSupplierEndpointCollection, UpstreamSupplierEndpointListResponse, UpstreamSupplierListResponse, UpstreamSupplierRechargeOverview, UpstreamSupplierResourceCollection, UpstreamSupplierResourceListResponse, VerifyUpstreamAccountRequest};
 
 #[derive(Clone)]
 pub struct AiApi {
@@ -113,6 +113,51 @@ impl AiApi {
     pub async fn collections_status_update(&self, collection_id: &str, body: &AiCollectionStatusUpdateRequest) -> Result<AiCollection, SdkworkError> {
         let path = backend_path(&format!("/ai/collections/{}/status", serialize_path_parameter(collection_id, PathParameterSpec::new("collectionId", "simple", false))));
         self.client.put(&path, Some(body), None, None, Some("application/json")).await
+    }
+
+    /// List upstream account group tags
+    pub async fn upstream_account_group_tags_list(&self, include_disabled: Option<bool>) -> Result<UpstreamAccountGroupTagListResponse, SdkworkError> {
+        let query = build_query_string(&[
+            QueryParameterSpec::new("include_disabled", include_disabled, "form", true, false, None),
+        ]);
+        let path = append_query_string(backend_path(&"/ai/upstream_account_group_tags".to_string()), &query);
+        self.client.get(&path, None, None).await
+    }
+
+    /// Create upstream account group tag
+    pub async fn upstream_account_group_tags_create(&self, body: &CreateUpstreamAccountGroupTagRequest, idempotency_key: &str) -> Result<UpstreamAccountGroupTagsCreateResult, SdkworkError> {
+        let path = backend_path(&"/ai/upstream_account_group_tags".to_string());
+        let headers = build_request_headers(
+            &[
+                ("Idempotency-Key", HeaderParameterSpec::new(idempotency_key, "simple", false, None)),
+            ],
+            &[],
+        );
+        self.client.post(&path, Some(body), None, headers.as_ref(), Some("application/json")).await
+    }
+
+    /// Delete upstream account group tag
+    pub async fn upstream_account_group_tags_delete(&self, account_group_tag_id: &str, if_match: &str) -> Result<(), SdkworkError> {
+        let path = backend_path(&format!("/ai/upstream_account_group_tags/{}", serialize_path_parameter(account_group_tag_id, PathParameterSpec::new("accountGroupTagId", "simple", false))));
+        let headers = build_request_headers(
+            &[
+                ("If-Match", HeaderParameterSpec::new(if_match, "simple", false, None)),
+            ],
+            &[],
+        );
+        self.client.delete(&path, None, headers.as_ref()).await
+    }
+
+    /// Update upstream account group tag
+    pub async fn upstream_account_group_tags_update(&self, account_group_tag_id: &str, body: &UpdateUpstreamAccountGroupTagRequest, if_match: &str) -> Result<UpstreamAccountGroupTagsUpdateResult, SdkworkError> {
+        let path = backend_path(&format!("/ai/upstream_account_group_tags/{}", serialize_path_parameter(account_group_tag_id, PathParameterSpec::new("accountGroupTagId", "simple", false))));
+        let headers = build_request_headers(
+            &[
+                ("If-Match", HeaderParameterSpec::new(if_match, "simple", false, None)),
+            ],
+            &[],
+        );
+        self.client.patch(&path, Some(body), None, headers.as_ref(), Some("application/json")).await
     }
 
     /// List upstream account groups
@@ -316,10 +361,16 @@ impl AiApi {
         self.client.delete(&path, None, None).await
     }
 
-    /// Reveal upstream account credential secret
-    pub async fn upstream_accounts_credentials_secrets_retrieve(&self, account_id: &str, credential_id: &str) -> Result<UpstreamAccountCredentialSecret, SdkworkError> {
-        let path = backend_path(&format!("/ai/upstream_accounts/{}/credentials/{}/secret", serialize_path_parameter(account_id, PathParameterSpec::new("accountId", "simple", false)), serialize_path_parameter(credential_id, PathParameterSpec::new("credentialId", "simple", false))));
-        self.client.get(&path, None, None).await
+    /// Reactivate upstream account credential
+    pub async fn upstream_accounts_credentials_reactivate(&self, account_id: &str, credential_id: &str, body: &ReactivateUpstreamAccountCredentialRequest, idempotency_key: &str) -> Result<UpstreamAccountCredential, SdkworkError> {
+        let path = backend_path(&format!("/ai/upstream_accounts/{}/credentials/{}/reactivate", serialize_path_parameter(account_id, PathParameterSpec::new("accountId", "simple", false)), serialize_path_parameter(credential_id, PathParameterSpec::new("credentialId", "simple", false))));
+        let headers = build_request_headers(
+            &[
+                ("Idempotency-Key", HeaderParameterSpec::new(idempotency_key, "simple", false, None)),
+            ],
+            &[],
+        );
+        self.client.post(&path, Some(body), None, headers.as_ref(), Some("application/json")).await
     }
 
     /// List upstream account resources

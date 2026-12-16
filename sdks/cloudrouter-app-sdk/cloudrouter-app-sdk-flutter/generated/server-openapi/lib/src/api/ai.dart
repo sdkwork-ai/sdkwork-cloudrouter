@@ -11,15 +11,6 @@ class AiApi {
 
   AiApi(this._client);
 
-  /// Resolve console hardware agents
-  Future<AgentsListResult?> agentsList() async {
-    final response = await _client.get(ApiPaths.appPath('/ai/agents'));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : AgentsListResult.fromJson(map);
-    })();
-  }
-
   /// List dashboard overview
   Future<DashboardOverviewRetrieveResult?> dashboardOverviewRetrieve([String? timeRange, String? startTime, String? endTime]) async {
     final query = buildQueryString([

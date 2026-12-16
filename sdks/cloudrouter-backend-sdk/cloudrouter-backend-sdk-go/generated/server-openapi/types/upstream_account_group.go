@@ -2,7 +2,7 @@ package types
 
 // Upstream account group schema exposed by Cloud Router.
 type UpstreamAccountGroup struct {
-	CostMultiplier string `json:"costMultiplier"`
+	BillingSchedule UpstreamAccountGroupBillingSchedule `json:"billingSchedule"`
 	Description string `json:"description"`
 	Environment int `json:"environment"`
 	FallbackMode string `json:"fallbackMode"`
@@ -19,9 +19,8 @@ type UpstreamAccountGroup struct {
 	RoutingStrategy string `json:"routingStrategy"`
 	SaleMultiplier string `json:"saleMultiplier"`
 	Status int `json:"status"`
+	SupportedModels []UpstreamAccountGroupModelListEntry `json:"supportedModels"`
+	SupportedVendors []string `json:"supportedVendors"`
 	Tags []string `json:"tags"`
-	UpdatedAt string `json:"updatedAt"`
-	Uuid string `json:"uuid"`
-	VendorCode string `json:"vendorCode"`
 	Version string `json:"version"`
 }

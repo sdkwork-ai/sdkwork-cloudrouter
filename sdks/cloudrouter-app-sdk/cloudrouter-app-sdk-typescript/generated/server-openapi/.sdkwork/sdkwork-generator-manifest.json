@@ -44,7 +44,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "ba51e05ec1f1b096b282a68029aaa8b7efd45afe6afad0b4ee645b9d9d1b71c1"
+      "sha256": "50b6826d63daf2eff579417087ebef89d31fe0cc1535cadd206e0de31b1d8391"
     },
     {
       "path": "sdkwork-sdk.json",
@@ -80,7 +80,7 @@
     },
     {
       "path": "src/api/system.ts",
-      "sha256": "1d72168ee3908a5bf8d06eaca7572d5d490e0333cc3141bf2e42c2483c5315e8"
+      "sha256": "10fb635e00d41fae9eca982d60fe018dc261d2117334f2e5673df49d998644ae"
     },
     {
       "path": "src/auth/index.ts",
@@ -219,6 +219,10 @@
       "sha256": "7f2294cb55926d7fcdb08e77bfdbb038524e6e13863694d041206edcc9eea006"
     },
     {
+      "path": "src/types/app-runtime-settings-response.ts",
+      "sha256": "13cb552541eb1262890ed48a77d2cb87091d933ef718c3af56ab3e507610e5d3"
+    },
+    {
       "path": "src/types/common.ts",
       "sha256": "d2506be8c4bdbe8e7059393467e6e71d75ef1d8c018dbf997bb0ab2a77b6c7b6"
     },
@@ -292,7 +296,7 @@
     },
     {
       "path": "src/types/index.ts",
-      "sha256": "1bd51e60bd60ea15e9c82026c6d855fb78d1915c94f86ac1298c638bd8ba9727"
+      "sha256": "7e290c29d1858b8f700c0f57e1416ea708ced62112d0dde927d06c9bfe5f6db9"
     },
     {
       "path": "src/types/json-null.ts",
@@ -477,10 +481,6 @@
     {
       "path": "src/types/settlements-dashboard-snapshot.ts",
       "sha256": "e6b96d7fdcac657a187f70a1649ae5a499f691f7d8947671e4e06bbd52c2c4dc"
-    },
-    {
-      "path": "src/types/site-runtime-settings-response.ts",
-      "sha256": "fcabd67287ff2e3e64830ecb5f595676091e9c654b5265db35f14ef65861a7f2"
     },
     {
       "path": "src/types/update-api-key-request.ts",

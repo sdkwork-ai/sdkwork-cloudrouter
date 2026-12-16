@@ -9,7 +9,7 @@
     "protocol": "http",
     "packageName": "@sdkwork/cloudrouter-app-sdk"
   },
-  "changeFingerprint": "c073a3199f0159918a161f48f00fcd03705646051ad1c94140a3e5340cc1f06a",
+  "changeFingerprint": "ad22f628cdc586844ca82929e801c19674e88c1d8e0cca0287c2a8a6d8e44262",
   "changes": {
     "createdGeneratedFiles": [
       "bin/publish-core.mjs",
@@ -64,6 +64,7 @@
       "src/types/app-routing-supported-model-entry.ts",
       "src/types/app-routing-usage-data.ts",
       "src/types/app-routing-usage-snapshot.ts",
+      "src/types/app-runtime-settings-response.ts",
       "src/types/common.ts",
       "src/types/complete-runtime-invocation-request.ts",
       "src/types/create-api-key-request.ts",
@@ -129,7 +130,6 @@
       "src/types/settlement-bill.ts",
       "src/types/settlement-chart-point.ts",
       "src/types/settlements-dashboard-snapshot.ts",
-      "src/types/site-runtime-settings-response.ts",
       "src/types/update-api-key-request.ts",
       "src/types/update-api-key-response.ts",
       "src/types/update-settings-notifications-request.ts",
@@ -209,6 +209,7 @@
           "src/types/app-routing-supported-model-entry.ts",
           "src/types/app-routing-usage-data.ts",
           "src/types/app-routing-usage-snapshot.ts",
+          "src/types/app-runtime-settings-response.ts",
           "src/types/common.ts",
           "src/types/complete-runtime-invocation-request.ts",
           "src/types/create-api-key-request.ts",
@@ -274,7 +275,6 @@
           "src/types/settlement-bill.ts",
           "src/types/settlement-chart-point.ts",
           "src/types/settlements-dashboard-snapshot.ts",
-          "src/types/site-runtime-settings-response.ts",
           "src/types/update-api-key-request.ts",
           "src/types/update-api-key-response.ts",
           "src/types/update-settings-notifications-request.ts",

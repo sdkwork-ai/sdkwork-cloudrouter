@@ -21,6 +21,10 @@ PC copies under `../../sdkwork-cloudrouter-pc/public/`; regenerate both sets tog
 icon never disagrees between the PC and H5 surfaces, and follow the derivation rules documented in
 that README.
 
+An OEM build replaces these fallback files (and `brand/logo.png`) with the artwork under
+`etc/oem/<key>/brand/`; see `etc/oem/README.md`. The `public/` copies remain the shipped fallback
+and must not be replaced with one OEM's mark.
+
 ## Related Specs
 - `../../../../sdkwork-specs/APP_H5_ARCHITECTURE_SPEC.md`
 - `../../../../sdkwork-specs/BROWSER_RUNTIME_ENV_SPEC.md`

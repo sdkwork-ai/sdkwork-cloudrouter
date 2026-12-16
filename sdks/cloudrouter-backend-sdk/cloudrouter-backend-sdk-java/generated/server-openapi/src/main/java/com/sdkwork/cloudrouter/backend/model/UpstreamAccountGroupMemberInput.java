@@ -3,7 +3,6 @@ package com.sdkwork.cloudrouter.backend.model;
 
 public class UpstreamAccountGroupMemberInput {
     private String accountId;
-    private String costMultiplierOverride;
     private Boolean enabled;
     private Integer priority;
     private Integer routingWeight;
@@ -15,14 +14,6 @@ public class UpstreamAccountGroupMemberInput {
 
     public void setAccountId(String accountId) {
         this.accountId = accountId;
-    }
-
-    public String getCostMultiplierOverride() {
-        return this.costMultiplierOverride;
-    }
-
-    public void setCostMultiplierOverride(String costMultiplierOverride) {
-        this.costMultiplierOverride = costMultiplierOverride;
     }
 
     public Boolean getEnabled() {

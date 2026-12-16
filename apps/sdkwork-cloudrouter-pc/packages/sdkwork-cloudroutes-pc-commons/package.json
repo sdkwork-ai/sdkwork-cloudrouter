@@ -218,6 +218,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@sdkwork/community-mobile-react-community": "workspace:*",
     "@sdkwork/account-app-sdk": "workspace:*",
     "@sdkwork/account-sdk-ports": "workspace:*",
     "@sdkwork/account-service": "workspace:*",

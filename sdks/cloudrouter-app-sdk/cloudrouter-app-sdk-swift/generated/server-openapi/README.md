@@ -24,7 +24,7 @@ client.setAuthToken("your-auth-token")
 client.setAccessToken("your-access-token")
 
 // Use the SDK
-let result = try await client.ai.channelGroupsList()
+let result = try await client.ai.routingModelGroupDefaultsRetrieve()
 print(result)
 ```
 
@@ -48,60 +48,71 @@ client.setHeader("X-Custom-Header", value: "value")
 
 ## API Modules
 
-- `client.system` - system API
 - `client.ai` - ai API
-- `client.chat` - chat API
 - `client.iam` - iam API
 - `client.notification` - notification API
 - `client.runtime` - runtime API
+- `client.system` - system API
 
 ## Usage Examples
-
-### system
-
-```swift
-// List
-let result = try await client.system.afterSalesRequestsList()
-print(result)
-```
 
 ### ai
 
 ```swift
-// List
-let result = try await client.ai.channelGroupsList()
-print(result)
-```
-
-### chat
-
-```swift
-// List
-let result = try await client.chat.conversationsList()
+// List model group defaults
+let result = try await client.ai.routingModelGroupDefaultsRetrieve()
 print(result)
 ```
 
 ### iam
 
 ```swift
-// List
-let result = try await client.iam.apiKeysList()
+// List settings
+let result = try await client.iam.usersSettingsRetrieve()
 print(result)
 ```
 
 ### notification
 
 ```swift
-// List
-let result = try await client.notification.notificationsList()
+// List notifications
+let params: [String: Any] = [
+    "app_id": "1",
+    "include_archived": false,
+    "cursor": "cursor",
+    "page_size": 4
+]
+let result = try await client.notification.notificationsList(params: params)
 print(result)
 ```
 
 ### runtime
 
 ```swift
-// List
-let result = try await client.runtime.invocationsList()
+// List runtime invocations
+let params: [String: Any] = [
+    "cursor": "cursor",
+    "page_size": 2,
+    "conversation_id": "1",
+    "chat_turn_id": "1",
+    "agent_session_id": "1",
+    "runtime": "runtime",
+    "status": "pending"
+]
+let result = try await client.runtime.invocationsList(params: params)
+print(result)
+```
+
+### system
+
+```swift
+// List site branding
+let params: [String: Any] = [
+    "tenant_code": "ok",
+    "organization_code": "ok",
+    "app_id": "1"
+]
+let result = try await client.system.appRuntimeRetrieve(params: params)
 print(result)
 ```
 
@@ -109,7 +120,7 @@ print(result)
 
 ```swift
 do {
-    try await client.ai.channelGroupsList()
+    try await client.ai.routingModelGroupDefaultsRetrieve()
 } catch {
     print("Error: \(error)")
 }

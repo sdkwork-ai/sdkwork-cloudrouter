@@ -1,15 +1,16 @@
 import { appApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { SiteRuntimeSettingsResponse } from '../types';
+import type { AppRuntimeSettingsResponse } from '../types';
 
 
-export interface SystemSiteRuntimeRetrieveParams {
+export interface SystemAppRuntimeRetrieveParams {
   tenantCode?: string;
   organizationCode?: string;
+  appId?: string;
 }
 
-export class SystemSiteRuntimeApi {
+export class SystemAppRuntimeApi {
   private client: HttpClient;
 
   constructor(client: HttpClient) {
@@ -18,29 +19,30 @@ export class SystemSiteRuntimeApi {
 
 
 /** List site branding */
-  async retrieve(params?: SystemSiteRuntimeRetrieveParams, requestOptions?: ApiRequestOptions): Promise<SiteRuntimeSettingsResponse> {
+  async retrieve(params?: SystemAppRuntimeRetrieveParams, requestOptions?: ApiRequestOptions): Promise<AppRuntimeSettingsResponse> {
     const query = buildQueryString([
       { name: 'tenant_code', value: params?.tenantCode, style: 'form', explode: true, allowReserved: false },
       { name: 'organization_code', value: params?.organizationCode, style: 'form', explode: true, allowReserved: false },
+      { name: 'app_id', value: params?.appId, style: 'form', explode: true, allowReserved: false },
     ]);
-    return this.client.request<SiteRuntimeSettingsResponse>(appendQueryString(appApiPath(`/system/site/runtime`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, skipAuth: true, sdkworkUnwrapKind: 'data' });
+    return this.client.request<AppRuntimeSettingsResponse>(appendQueryString(appApiPath(`/system/app/runtime`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, skipAuth: true, sdkworkUnwrapKind: 'data' });
   }
 }
 
-export class SystemSiteApi {
-  public readonly runtime: SystemSiteRuntimeApi;
+export class SystemAppApi {
+  public readonly runtime: SystemAppRuntimeApi;
 
   constructor(client: HttpClient) {
-    this.runtime = new SystemSiteRuntimeApi(client);
+    this.runtime = new SystemAppRuntimeApi(client);
   }
 
 }
 
 export class SystemApi {
-  public readonly site: SystemSiteApi;
+  public readonly app: SystemAppApi;
 
   constructor(client: HttpClient) {
-    this.site = new SystemSiteApi(client);
+    this.app = new SystemAppApi(client);
   }
 
 }

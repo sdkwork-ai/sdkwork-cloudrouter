@@ -35,8 +35,6 @@ export interface CreateUpstreamSupplierRequest {
   supplierName: string;
   /** Supplier type field on create upstream supplier request. */
   supplierType: 'official' | 'relay';
-  /** Supported vendor codes field on create upstream supplier request. */
-  supportedVendorCodes?: string[] | null;
   /** Website url field on create upstream supplier request. */
   websiteUrl?: string | null;
 }

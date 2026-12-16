@@ -12,39 +12,35 @@
   "generatedFiles": [
     {
       "path": "Api/AiApi.cs",
-      "sha256": "b960fedfd06c0b56c7a93492e3c4b390319b9ba9c52568eac2a8a8d7b44e339a"
+      "sha256": "1fd62a78e791b6c3eb52696c2842a0758ff2f61f6309e2da31664ddd78bd874b"
     },
     {
       "path": "Api/Api.cs",
-      "sha256": "02625c1a20ca5d8f1442f62f11afddab8e9e8ba8db424d5a135db8238614ae2f"
+      "sha256": "74824437090655fe16f038b364583a6938857faf6a9c8dbb4a5c2beb932356b3"
     },
     {
       "path": "Api/ApiPaths.cs",
-      "sha256": "d40d940d5deb39dd5a9b0a22c1cfc65d3ff7bd29900be0dfb71d0d9d95bc815a"
-    },
-    {
-      "path": "Api/ChatApi.cs",
-      "sha256": "bfbfd55912fbc0925e83964fb34385e8d7b5e1c3408b9fa8462e0704b7354a31"
+      "sha256": "4bd6371b9f57b6273e5fe0d33586b886a860ea0c09ca5ec5277609bd2d5fee13"
     },
     {
       "path": "Api/IamApi.cs",
-      "sha256": "9fdf5e00c7bcbc37fc25168a591471cb3b85a5d7d88fa764a8373f876ca34d0a"
+      "sha256": "562a92a45a9b11845593450e6629c84d17cbdd09643a1d16605f7d7ff31ee69b"
     },
     {
       "path": "Api/NotificationApi.cs",
-      "sha256": "918c8f348cc322e13da0f767282e83034a67edda583814169759f286e1a01a1a"
+      "sha256": "d2ae9e14671ff0d165d16ceb03f40b2fdd42d4c76ee2ca12d733b985918b5faf"
     },
     {
       "path": "Api/RuntimeApi.cs",
-      "sha256": "f320c48f8bf36efa51bbe26999012df4e41926c5d2d1bcf5b6118d99f8c71b38"
+      "sha256": "289aa99d8c429d2338bfad1d8fdc676c5ecf20777189469a7480fcf8ba073ca7"
     },
     {
       "path": "Api/SystemApi.cs",
-      "sha256": "740470e3903393f266e0367180f7177c6b3701451cfc6a7c710c45ec56f8c499"
+      "sha256": "5c9ba5fa62eb0f53ca87431749dcb82885ead9b2deb8a723c40aea2722e5a347"
     },
     {
       "path": "bin/publish-core.mjs",
-      "sha256": "98ad0918a78bfbe22bf8f12fec709b0bed545b9e01edd40f5e4abf31a23378a5"
+      "sha256": "6c2553df857f332f1a19e552f24b3320632d898eea5bd7a75fa5dc13a84b141b"
     },
     {
       "path": "bin/publish.ps1",
@@ -60,415 +56,539 @@
     },
     {
       "path": "Http/HttpClient.cs",
-      "sha256": "a49db7a8d49708785f994ff4c2bbda45a11827b2a52d77048e25a0b99ea894ee"
+      "sha256": "9a1c4cd126263a483682100de1562b20e577cfc57c80f5765d943ab6491e5283"
     },
     {
       "path": "LICENSE",
       "sha256": "7840cc7d2b36ff364ac16c2fc5ec15b861bfe96854eecf81fb59b00edb8b1447"
     },
     {
-      "path": "Models/AfterSalesEventsListResult.cs",
-      "sha256": "471f5d2b7fa46c84d7320064eed487271496066942e80eccdc542978abd925d4"
-    },
-    {
-      "path": "Models/AfterSalesRequestsCreateResult.cs",
-      "sha256": "e1d286c67f7552f8013ea29ff7cc0723965fdf359a0669b2f4e35a6f25cf409b"
-    },
-    {
-      "path": "Models/AfterSalesRequestsListResult.cs",
-      "sha256": "fe59b0badf3ab715a1a4ecc6593ae847bd3c5f1f59914ef12cbb96e90c5faa6d"
-    },
-    {
-      "path": "Models/AfterSalesRequestsRetrieveResult.cs",
-      "sha256": "87c516f63e9e91d947cc1f226eeeb44ed72cb4b6a33d84e2d036bda66d0d4811"
-    },
-    {
-      "path": "Models/AfterSalesRequestsUpdateResult.cs",
-      "sha256": "82da0136d9677bad2ac4fb709cfef2cd4610980fae2b4f2c0046442ab6fdf12f"
-    },
-    {
-      "path": "Models/AfterSalesReturnShipmentsCreateResult.cs",
-      "sha256": "d7dfa85eb8b8a6f74dc889d43bae7474c8c8f6d7248a2225594a850d2fe4f51a"
-    },
-    {
-      "path": "Models/AfterSalesReturnShipmentsListResult.cs",
-      "sha256": "7aeeb01ea48c63284944bbfe3bbdc6a23dec1f86f28083d81d7595ca61ba9f64"
+      "path": "Models/AcknowledgeNotificationResponse.cs",
+      "sha256": "618fa2707e10fceb2f545b0106812767267a2408c89fe6495505ca95368cd15d"
     },
     {
       "path": "Models/ApiKeysCreateResult.cs",
-      "sha256": "f28d0159d3bf804f0c22016ced5b5a25ba6cae63e05f0404ee13dcc69d99ae23"
-    },
-    {
-      "path": "Models/ApiKeysDeleteResult.cs",
-      "sha256": "26a00fcd7b8effabdf2ea0d177ba6d4b3b33a8c0d20fdecb10fffee83c9688d8"
+      "sha256": "30c0f3d54195805518f9b3aa0a7f17550666eab17c8cab03ad71178b149e8590"
     },
     {
       "path": "Models/ApiKeysListResult.cs",
-      "sha256": "6a8be6f9c6f574492d4e0923efa59c71dc4c3849ad1584f1879aba1dad3f61a8"
+      "sha256": "852184d5f68b383a6e08b4bb842a36878f10525cceda7d3a7418b500c91ff588"
+    },
+    {
+      "path": "Models/ApiKeysRevealResult.cs",
+      "sha256": "e03622dcb4bb3cdd3d64f25c1ebc0899bd3db89a073e231c4d4b8f5324196973"
     },
     {
       "path": "Models/ApiKeysUpdateResult.cs",
-      "sha256": "460fc61be6870fd4084092983b2e2015d84422853a55090742ad12a33d894aac"
+      "sha256": "3261c3c7198bdd6a55b6405f1d5a723a5e6b2d09a12e7a070508b95d09ff0d15"
     },
     {
-      "path": "Models/ArtifactsCreateResult.cs",
-      "sha256": "37b8167ad76244ab1f262626c28c45255a80b4be6b9ffa68875aef4a9317a4c2"
+      "path": "Models/AppApiKeyItem.cs",
+      "sha256": "3a6ce4f890bb890a29ad47bc01c9dc7c729f443033c85ed11aa1d7928987b53a"
     },
     {
-      "path": "Models/ArtifactsListResult.cs",
-      "sha256": "4b6a30827ac0c22f790ed3d226cb28dd68cdad0e38399109a0e3730dd91e16a9"
+      "path": "Models/AppApiKeyListResponse.cs",
+      "sha256": "a16c932a7fd50dc5ecd4cca30563a9b00451816c7ed41d7b54324c2c37fd1cdc"
     },
     {
-      "path": "Models/ChannelGroupsListResult.cs",
-      "sha256": "e83c4fdb8ad7deef2f1dcf36aab7c45db0d8172f0ecbde672764db864075097d"
+      "path": "Models/AppApiKeyRevealResponse.cs",
+      "sha256": "125fdb39cdfe3e4401d836b9c9c891e1b1a2a93ec3f48db5d2a005ab902a4837"
     },
     {
-      "path": "Models/ConversationMessagesListResult.cs",
-      "sha256": "0abc3c596ac0a0caea31ff0946f7fa81531b5cbef1e2b5a744664c44d2630df2"
+      "path": "Models/AppAuthRuntimeSettingsResponse.cs",
+      "sha256": "b7303b6275a896242e19e18781ea862c73e2aff4bacc3267f0347491dde36ec4"
     },
     {
-      "path": "Models/ConversationsCreateResult.cs",
-      "sha256": "04404e305d7ce06422ab8fb12d148ac1a922dd4580dc36cf56855c94477265ad"
+      "path": "Models/AppRoutingAccountGroup.cs",
+      "sha256": "77e7c7ba12e090a63088e21a5b950791095e2d7ad004dae955e26edb68a96026"
     },
     {
-      "path": "Models/ConversationsListResult.cs",
-      "sha256": "477d89c64c2bd66a20b54bc506f55d771081e059909f708a2e5d5cb2e3f05e0c"
+      "path": "Models/AppRoutingAccountGroupListResponse.cs",
+      "sha256": "be19dd9560a4f72646915aadef6f7e636b65e6c9048805b6f80e523f20fd7e0f"
     },
     {
-      "path": "Models/ConversationsRetrieveResult.cs",
-      "sha256": "8c16e6b76e7f00453b53a0bb37703be269e9fb146ad698d4f2289469427944c4"
+      "path": "Models/AppRoutingApiKey.cs",
+      "sha256": "faacae91de0cc25d41d01bf9a467427cd115de6fb196e7415f4e1d432117ce97"
+    },
+    {
+      "path": "Models/AppRoutingApiKeyAccountGroup.cs",
+      "sha256": "1fe549e6746a9e5bf24947c528b2e8531416844277b4dab2db1f87d1a312661a"
+    },
+    {
+      "path": "Models/AppRoutingApiKeyListResponse.cs",
+      "sha256": "61a94769a8525c0e45e7a698535fd4ecbf9e3603ede1bab19b7a918ec56f1c0e"
+    },
+    {
+      "path": "Models/AppRoutingModelGroupCatalog.cs",
+      "sha256": "78358a698c88cd2551d8a097b0e280709fad579d6811d87e0d669cac63251904"
+    },
+    {
+      "path": "Models/AppRoutingModelGroupCatalogItemResponse.cs",
+      "sha256": "c0eb78ac52438296cb7111d6a2a85b2ea37479cc915ae9bf7d42725550511cb2"
+    },
+    {
+      "path": "Models/AppRoutingModelGroupCatalogModality.cs",
+      "sha256": "4f35fe8201bce71a5c555bc9b85e184b43b3e814ce0ce1d6f117088454fa85d4"
+    },
+    {
+      "path": "Models/AppRoutingModelGroupCatalogModel.cs",
+      "sha256": "c9e0c6104181ade0212c9ed19b1c9850df2d0b5c0d31d07e7dd46c74420f13a4"
+    },
+    {
+      "path": "Models/AppRoutingModelGroupCatalogVendor.cs",
+      "sha256": "6573317b809b47e66253247ef68446bf7e2fa220ea4e0df456258514f0a3885d"
+    },
+    {
+      "path": "Models/AppRoutingModelGroupDefault.cs",
+      "sha256": "dcdfd7afbf5b2e9fa4562ba223e0832e1426eec80410d43adc56ede04a1063e4"
+    },
+    {
+      "path": "Models/AppRoutingModelGroupDefaultRequest.cs",
+      "sha256": "b0aeed8b3893e55cadb8ad2cbda230e05f86530c42ff1743a80e0bb235e8ab42"
+    },
+    {
+      "path": "Models/AppRoutingModelGroupDefaults.cs",
+      "sha256": "461f5cb669e74f9cf384283c602f3b30e8f56d05855c0cae016cfa6a9644aa23"
+    },
+    {
+      "path": "Models/AppRoutingModelGroupDefaultSetResponse.cs",
+      "sha256": "ea77e4e03b17b23df917cd120b2113b7d9bd5ac708ded10ce9b353f2d103be8b"
+    },
+    {
+      "path": "Models/AppRoutingModelGroupDefaultsItemResponse.cs",
+      "sha256": "e16cde1119a067efa64fc95fbbaf3b6da3b483ca3754dafd2c2c0132f370fd4d"
+    },
+    {
+      "path": "Models/AppRoutingModelGroupOption.cs",
+      "sha256": "3caf5f15c8ff02caa6d2c4c8daac6c99bcfcedf489a12543abe8721004e6be4c"
+    },
+    {
+      "path": "Models/AppRoutingModelGroups.cs",
+      "sha256": "3498152ace62522f55ca4fd4c3269de1f9249adab55d2340a03609361059f4d4"
+    },
+    {
+      "path": "Models/AppRoutingModelGroupsItemResponse.cs",
+      "sha256": "cdd00bad200d1efa181600b4c39548a08ead8e211a03b4fb9a8112d3f57c82e3"
+    },
+    {
+      "path": "Models/AppRoutingModelStats.cs",
+      "sha256": "f329a9336ceefa375adf7906e460b9c2d103cf77dc64a0576a26cf5508666e96"
+    },
+    {
+      "path": "Models/AppRoutingRequestTrace.cs",
+      "sha256": "3d0fd2532cbb7e618f102d2bef5c8e45c64f5fd0ae9c2fbd01136fa1f806cde2"
+    },
+    {
+      "path": "Models/AppRoutingRequestTraceListResponse.cs",
+      "sha256": "8c3b6628ad745f84063eda9d8122e9774c975ce65690ee3a25d27440e54212a7"
+    },
+    {
+      "path": "Models/AppRoutingSupportedModelEntry.cs",
+      "sha256": "d84ba8511ba505ee73531f0fd7b3aa6e7301f026df036c3ddb72b08fbb7aa122"
+    },
+    {
+      "path": "Models/AppRoutingUsageData.cs",
+      "sha256": "9562e61899c4629fbcc0d6bf20db8b017ec350b5e5ec6a70c2efade922dc8a0d"
+    },
+    {
+      "path": "Models/AppRoutingUsageSnapshot.cs",
+      "sha256": "9b5d1ae0eecb0456c879ed57f035517ff4ba522490e49bb4f79e17d0f5e1e015"
+    },
+    {
+      "path": "Models/AppRuntimeRetrieveResult.cs",
+      "sha256": "36d21996cd5f7be3048738bff53d5eea8b32c2e6e9ccd10262a979edb064ab33"
+    },
+    {
+      "path": "Models/AppRuntimeSettingsResponse.cs",
+      "sha256": "ed194206a618cd4d09a726216d25be4bbb48df71f30d70614036d3315cec175d"
+    },
+    {
+      "path": "Models/AuthRuntimeRetrieveResult.cs",
+      "sha256": "d7738952a21a2ed0e7f41faf47a845eb1d61bef6c4e488fbd3609c7cb1493557"
+    },
+    {
+      "path": "Models/CompleteRuntimeInvocationRequest.cs",
+      "sha256": "6db429c584a9ceb39eb2e54c9fefc6768cf0014277a030828cd3b775d3b44ead"
+    },
+    {
+      "path": "Models/CreateApiKeyRequest.cs",
+      "sha256": "2114b98620236f176ae5a94355f4631915eacb62dfcf07c07c1abe01293a1fd4"
+    },
+    {
+      "path": "Models/CreateApiKeyResponse.cs",
+      "sha256": "979d75353a9d78af5e8d677c41eb73e8637fd3a324f26de014c56ec98c72ecc0"
+    },
+    {
+      "path": "Models/CreateRuntimeArtifactRequest.cs",
+      "sha256": "6976edc3a4d6cf23495730f19bbe489f45ecde492497dab9c0ece47d0d52d528"
+    },
+    {
+      "path": "Models/CreateRuntimeEventRequest.cs",
+      "sha256": "5fcb3c0585acb592635f93e69d3484e1b4601c30c73e0c3be4859716d80932a8"
+    },
+    {
+      "path": "Models/CreateRuntimeInvocationRequest.cs",
+      "sha256": "e67fa0dcc8dff08e74cc29d630770aec906f25d29422035f2267c3175607b342"
+    },
+    {
+      "path": "Models/DashboardAnnouncement.cs",
+      "sha256": "17a4b072a66771456b943efc52630e900800b66c5d781e4bf1ca094ad56680ea"
+    },
+    {
+      "path": "Models/DashboardChartPoint.cs",
+      "sha256": "3b38f05f74499834691617b21aaf82bac37e490561187d56cbd6854deeb4a138"
+    },
+    {
+      "path": "Models/DashboardConfigurationDomain.cs",
+      "sha256": "0f22020c78bd24763dddf338003d500dad4cd58a87150325a0406382dedcc3e0"
+    },
+    {
+      "path": "Models/DashboardModalityDistribution.cs",
+      "sha256": "128cab7b02044d7e531d4e6b7885ea99b3118b14e5503861e8fabf02a16312df"
+    },
+    {
+      "path": "Models/DashboardOverviewResponse.cs",
+      "sha256": "0ca5db947d87d48398dcb2dea19c29e9340ed426d7079c84dcb9677c09738d4b"
     },
     {
       "path": "Models/DashboardOverviewRetrieveResult.cs",
-      "sha256": "7c03c80a6e1890bc9a3e2137b8564d2438a199adee956c6829583610ec817eda"
+      "sha256": "d1059d198aa3ce6bf2cf228ce0b5c6c5a2e8a8e64d81ae73bfd6213f8ddc199b"
+    },
+    {
+      "path": "Models/DashboardOverviewSummary.cs",
+      "sha256": "8e253e6a5e19cefdacb109cc0b9a979e5c50ba252c94c6fa49612a6e6d40bf85"
+    },
+    {
+      "path": "Models/DashboardSparklinePoint.cs",
+      "sha256": "a4ab13e1f1a8da7348c3541bdc094b13ced8e84551a32eb879a011764f319dfb"
+    },
+    {
+      "path": "Models/DashboardTopModel.cs",
+      "sha256": "e61bac6be64c2113cbec89c60e350671a9c9787da3f96102c9dbb32516f40eb7"
     },
     {
       "path": "Models/FieldError.cs",
-      "sha256": "c987435abfe3fe0a7448f3a610e8e7868b88c05972d24aeb27aef5147a0fb3cb"
+      "sha256": "e7dc90396c2e833baff08ce695faa41a504b3612729903a1a2f597a4c99744ff"
+    },
+    {
+      "path": "Models/GatewayTrace.cs",
+      "sha256": "1925f077ca2f58a98d993bf96a892a9778848e397454384de2581dc0249e9b0e"
     },
     {
       "path": "Models/GatewayTracesListResult.cs",
-      "sha256": "d80e24350aa6a8cadcc27bcea010f4e2d35ea1dd210a9826d823e253b130b3ba"
+      "sha256": "7d2b75061752fa6598ebf32d9f3c8e0b89fd27db5ba37774af953c5d7f99707e"
     },
     {
-      "path": "Models/InvocationEventsCreateResult.cs",
-      "sha256": "32714a7bfbadfb0a3a5fd2c919f9efdab3c2446db63fa9a591659311cd0aef02"
+      "path": "Models/GatewayTracesPage.cs",
+      "sha256": "6bc82947a37f4a63750881b113b918d5fc02750d04da50193f49cd761aa6147d"
     },
     {
-      "path": "Models/InvocationEventsListResult.cs",
-      "sha256": "708d0527dbcfa0dfa863e13930d281317090a477fadc5fe4097dc6cb4a5189ac"
+      "path": "Models/InvocationsArtifactsCreateResult.cs",
+      "sha256": "dd52243021b20c53ba826662a7847ec7d2c66d8973a92e6428519635256427ed"
     },
     {
-      "path": "Models/InvocationEventStreamsListResult.cs",
-      "sha256": "8832296dbfdba17e48370fac61833168f5a614a7ff2dd78c0354ce348aa49049"
+      "path": "Models/InvocationsArtifactsListResult.cs",
+      "sha256": "3acef6a4aed86ec883cfa52e4b3eec899ee91615a2afd1ca77b544aa56e270c1"
+    },
+    {
+      "path": "Models/InvocationsCompletionsCreateResult.cs",
+      "sha256": "9c08131e76ba7ebfafa9e3c8245fa4125866dbe8b7c41edd8fd7561799ce2ab5"
     },
     {
       "path": "Models/InvocationsCreateResult.cs",
-      "sha256": "dffea138983cd641cf0eab88e12c911486605e4cbd2e3a9ce10f0f6fa114674a"
+      "sha256": "0a8357e5d79e018f7bfa159c87736840ab266165063c8e4b2997c06b73468867"
+    },
+    {
+      "path": "Models/InvocationsEventsCreateResult.cs",
+      "sha256": "025de9f9d67c9a7cb15e9cee030bfcb5644844192f8ffe8049af9eea78a93fdd"
+    },
+    {
+      "path": "Models/InvocationsEventsListResult.cs",
+      "sha256": "ccf375edd7073d66087e16d9151d495120c90ca27158392284410a4000455f9c"
+    },
+    {
+      "path": "Models/InvocationsEventsStreamRetrieveResult.cs",
+      "sha256": "d0b2fcc9a40ceac35b95208567ab4d3152dbbd6a5b7340efecfb8b3896f0591a"
     },
     {
       "path": "Models/InvocationsListResult.cs",
-      "sha256": "811fa2b302089054c48b623817eb7f1af1f18a89d05cba6039449a13839aca30"
+      "sha256": "0f35c5e8a3f1ce1f7afbdc0e372348ea0ed9b5321916ac4c06f243356ecf8a98"
     },
     {
       "path": "Models/InvocationsRetrieveResult.cs",
-      "sha256": "3c96f881c3eadb46cba55b06870eb5faf6564a25d77aa117d1f0772dc3c714b2"
+      "sha256": "453a0ba7a0fb227d6adbb55d8b92cba20501eee2ed78b7b779a4ec0ae4ca16c0"
     },
     {
-      "path": "Models/InvocationsSubmitResult.cs",
-      "sha256": "c0d0360198863a5607d2ba2e8cbf76d2d7d6279d3ab85600ff6aa19fc5b77af5"
+      "path": "Models/MarkNotificationPopupSeenResponse.cs",
+      "sha256": "1b63af302628dd488ea04d1bc2c0901a45f638082e7f699b4b57868a5dfea7ee"
     },
     {
-      "path": "Models/ModelCatalogPage.cs",
-      "sha256": "70d42eeb59604420fb9a705112cc075d76dd97f49fa415736947c7b41e3d3b47"
+      "path": "Models/MediaAccess.cs",
+      "sha256": "6ffc85b2329199c5ec5af8dc019e35acc10cd1cfd1c5c8152f2ec7c317c925c2"
     },
     {
-      "path": "Models/ModelRankingsListResult.cs",
-      "sha256": "f8e85128c69294e7ac3e285d56ae7cf3f6889748470498736842f2883d66d6b2"
+      "path": "Models/MediaAiProvenance.cs",
+      "sha256": "7e42de064cb5841c903159e29c7a03638a8adda8ebe74159fca5f64406b81733"
     },
     {
-      "path": "Models/ModelRankingsPage.cs",
-      "sha256": "9f5f0c8465dc2cdc5cde1b78f778914563f8f83677ecb633f5967a266fbee6d7"
+      "path": "Models/MediaChecksum.cs",
+      "sha256": "8acfdb9a578a8d7bb8e4206e92efdacfbb1ed3121b21501f12cc94431bdeeb11"
     },
     {
-      "path": "Models/ModelsListResult.cs",
-      "sha256": "efb0e60fefe6d12444a23aa07e3f0aa247cdbd22df37e5332f94a4ba7cc3119f"
-    },
-    {
-      "path": "Models/ModelVendorsListResult.cs",
-      "sha256": "3758eeb6db067dbf6eac096d002e177ac106b662a0cd8c7bfaed199a131f7150"
+      "path": "Models/MediaResource.cs",
+      "sha256": "9f210e728121036bad987c5eea4d4e82d8b60b0fd47a3fd2fd5297818ba950e5"
     },
     {
       "path": "Models/NoData.cs",
-      "sha256": "8917c154453a386be021f0f7875b014180cbaae71f94da761e974ec6ca8c8bd2"
+      "sha256": "c847a4f56f7cff7b70ce8daf2cc0e122d568b9f2e42a99647e032b6e8c17146c"
+    },
+    {
+      "path": "Models/NotificationItem.cs",
+      "sha256": "ee62f5d7c884433250865fe7fc36bd0eb49d06db8faeccb08ced090eafdb6d3a"
+    },
+    {
+      "path": "Models/NotificationListResponse.cs",
+      "sha256": "f995b2fa4d59c8e9186c0aaac1dd18f9baabc06d4138e1dd63061371da333690"
     },
     {
       "path": "Models/NotificationsAcknowledgeCreateResult.cs",
-      "sha256": "eb09ff6ec597937f449f1613a352cde8e3d4d1042bf2ac041eac2ff97e7167dd"
+      "sha256": "5899acb548262c91f59f5b52cbfb551fd59e7ca6f00a35bfb6027b84ba220e6b"
     },
     {
       "path": "Models/NotificationsListResult.cs",
-      "sha256": "09821b5ed319065a867d96b4bde66bd5ce4a0ebec3603dc436ad269226247c6b"
+      "sha256": "cd4c826185d7cd6f536f40ac66f1237d8f0b1eeeaceef3e702acdbb54b4694b0"
     },
     {
       "path": "Models/NotificationsPopupSeenCreateResult.cs",
-      "sha256": "d21cd3a35e2aad8b9f2dc527b25433a1c96f0c4faac73358d885817ecd8fa8e0"
+      "sha256": "7bdfb90cc10dfef97aaffe85805d696ca1f66c60b3862317c5b0bdb1a5f4cf98"
+    },
+    {
+      "path": "Models/OfficialPricingCatalogResponse.cs",
+      "sha256": "e0782ea3110c06ef973dd83db494f36121d09867f033b875c6f4c1b9574c118a"
+    },
+    {
+      "path": "Models/OfficialPricingFormula.cs",
+      "sha256": "c906f6b52874339392c1f93c4243d742a04cf0c5c16f36c58c1f55af843f2e48"
+    },
+    {
+      "path": "Models/OfficialPricingFormulaTerm.cs",
+      "sha256": "66ba1637ab96296aa483735279ae2d0c82bbed0ac2c1fa79726999b7ea87dc3b"
+    },
+    {
+      "path": "Models/OfficialPricingGroupFacet.cs",
+      "sha256": "237d1ed9f057f9e33453fb14246ed26d8dc524eb87065fbe3aeb3de82c765d7c"
+    },
+    {
+      "path": "Models/OfficialPricingMeterFacet.cs",
+      "sha256": "5cad02f7ed2677c88171f8fe65e475566c950300cbf803f9663b7c35a9dd3147"
+    },
+    {
+      "path": "Models/OfficialPricingRate.cs",
+      "sha256": "1554d509b9e022bd14bf8dc27be17cf3e9f2b9016d8f6239f7e0c3129f1ab65a"
+    },
+    {
+      "path": "Models/OfficialPricingRateCondition.cs",
+      "sha256": "cb9bf44555c0b78be603f004a5fd2242eb28ab622c5c6e39de7aeeb2f7252f7e"
+    },
+    {
+      "path": "Models/OfficialPricingRateTier.cs",
+      "sha256": "a6bea2535f841ab7a25c5dac738ccda22ad15599a4b1d796bf076a3d3b2edf1e"
+    },
+    {
+      "path": "Models/OfficialPricingRegionFacet.cs",
+      "sha256": "705ff670a94c3a0620ec0db5b24083828f1bc77941db02cefc0350d144f6a651"
+    },
+    {
+      "path": "Models/OfficialPricingValueFacet.cs",
+      "sha256": "474c1cf3ad31b3d8dedf1ab90023763e347cb3d4f6209353d42424d1a291147a"
     },
     {
       "path": "Models/PageInfo.cs",
-      "sha256": "7242342adb9088f99eb89a223811eba1cf209895440fd73750f67f7eebe57d1e"
+      "sha256": "4fe0c5227afac39a62da04d0096e669d91400f0cae3c969fde83441de5f505ee"
+    },
+    {
+      "path": "Models/PricingRatesListResult.cs",
+      "sha256": "72dc8adebf085fe48eaf45e15d38f0d26a8116b0455182a353e20010ba15ad66"
     },
     {
       "path": "Models/ProblemDetail.cs",
-      "sha256": "88f6d6646dbf3cbbb49b83cf60452e280bd60d4724aab46f530b3a1f013767fa"
+      "sha256": "ea0465bde05c5e002109bcf20b2045bee258a1502ac48ba4bb0010d58ab707d8"
+    },
+    {
+      "path": "Models/RoutingAccountGroupsListResult.cs",
+      "sha256": "5fc38e479808d9d232a41bad2f5eab4901a855fb9c8ce90acf93788896ad158b"
     },
     {
       "path": "Models/RoutingApiKeysListResult.cs",
-      "sha256": "c5f853c38793ea6f1f6e30dc9ab8f562cf2a8a21f9c016e97cbafa86f36dfd3a"
+      "sha256": "6242bc3c5255d30b13f712f2ca99c600f0a3c4f3bf20ddbdf694c3b22fd38b96"
     },
     {
-      "path": "Models/RoutingChannelsListResult.cs",
-      "sha256": "0e669db64b9c56528a6cbb721df7a5e64a4a864007f25fb52cb1f2029a5aab6a"
+      "path": "Models/RoutingModelGroupCatalogRetrieveResult.cs",
+      "sha256": "85687f3614a131eded78780a559ff43c218a3b4cf964149c87f7112d118e063d"
+    },
+    {
+      "path": "Models/RoutingModelGroupDefaultsRetrieveResult.cs",
+      "sha256": "1f9fad049221e0c514488947389ec0ee657b3074580298bd8290478521bfc3ef"
+    },
+    {
+      "path": "Models/RoutingModelGroupDefaultsUpdateResult.cs",
+      "sha256": "7d495b0ae3c14e416e3d6f428d6761705704448c3536c01c3ae901e6b5614a52"
+    },
+    {
+      "path": "Models/RoutingModelGroupsRetrieveResult.cs",
+      "sha256": "237732db724faf8d62566ee739741cc8f725703b430b9086a6656f98c5ce6d3e"
     },
     {
       "path": "Models/RoutingRequestTracesListResult.cs",
-      "sha256": "ca95e189169b3974eeb1949c7022cba24e87d98d86a2a90966b8723e20ce6706"
+      "sha256": "c1b186c30485298122d43a4022e7e71cad8aad431361d61d5b4d1f46b99210bd"
     },
     {
-      "path": "Models/RoutingUsageListResult.cs",
-      "sha256": "3a134905ee79dbfc27e71541eeff503799003d93cfeebec8c90060c8c0b311d8"
+      "path": "Models/RoutingUsageRetrieveResult.cs",
+      "sha256": "fc390f9448479a9622c1e106800392636e89b7f046675a80130c7005693a258b"
+    },
+    {
+      "path": "Models/RuntimeArtifactItem.cs",
+      "sha256": "bb0dfb7da5c24ad3213fecd1e48ea1221728ec658c837321f4836e00525da584"
+    },
+    {
+      "path": "Models/RuntimeArtifactListResponse.cs",
+      "sha256": "ab544894a6e74c0c1d3a2f6c357ae039534b9db801abb3bdc09fcbe9cee1423f"
+    },
+    {
+      "path": "Models/RuntimeArtifactResponse.cs",
+      "sha256": "9b60769cb3005587161662d9602ab6e40722f580eb7eb07af396ae7371636876"
+    },
+    {
+      "path": "Models/RuntimeEventItem.cs",
+      "sha256": "25da12d8cf0009c6b5c8013ebee1fbdcb1efffeb384e15597c19874f916a71ca"
+    },
+    {
+      "path": "Models/RuntimeEventListResponse.cs",
+      "sha256": "0ac98840844e368f99a4ce817a8daa1a4886e37878c8991c31b7cb6196e32ec3"
+    },
+    {
+      "path": "Models/RuntimeEventResponse.cs",
+      "sha256": "5c222621d4ec156956110e6f92435e77f168a729a40b93e866eff2cb2dd85ac8"
+    },
+    {
+      "path": "Models/RuntimeInvocationItem.cs",
+      "sha256": "36d9a244752bb3583fc88a4ea47026460a16ac960397c21361a0e4c3280230d5"
+    },
+    {
+      "path": "Models/RuntimeInvocationListResponse.cs",
+      "sha256": "277e5395811874e5ccf99da36176bdf1596c42450ba68483f59a29e316edf4f0"
+    },
+    {
+      "path": "Models/RuntimeInvocationResponse.cs",
+      "sha256": "865f39fafad38a38f30e68feebd222e84c0156b961e4609d1d688c31fa152f02"
     },
     {
       "path": "Models/SdkWorkApiResponse.cs",
-      "sha256": "30d3e0e596ebb326685cf8b3232aaa19956b0cb8e053359ea4505f31e73c9b73"
+      "sha256": "68231b1a13f5032abdabed7f661c88bcf5ac2da89ef5b5025f9969e84ad6aa79"
     },
     {
-      "path": "Models/ShopsCurrentApplicationsCreateResult.cs",
-      "sha256": "e1a26caaa97ac8f2773cfbfe8c03cbce08fe3c1c4f3d9db391b05c1b78d1de14"
+      "path": "Models/SdkWorkCommandData.cs",
+      "sha256": "9480d7a53b55305b27924fb8e269417d1d6620fb6110d193fa22a78a3b47d73b"
     },
     {
-      "path": "Models/ShopsCurrentApplicationsListResult.cs",
-      "sha256": "b9c1a3b0ce3927411173d8c7c3cbb80bceb0d85d42277ccc9373f90060fad6ee"
+      "path": "Models/SdkWorkCommandResponse.cs",
+      "sha256": "679abdbdda75757472187ca4cba2dff1679c05d485e2c87fcac06255874af248"
     },
     {
-      "path": "Models/ShopsCurrentBrandAuthorizationsListResult.cs",
-      "sha256": "c587754221c58c9f07cbdb62023b8f70717d70d5167ba3cb3a98b94069337307"
+      "path": "Models/SdkWorkListResponse.cs",
+      "sha256": "5b16bd645d45c8329fdacde871113408494d0e56cb1568bfd3e41d579cd0c772"
     },
     {
-      "path": "Models/ShopsCurrentBrandAuthorizationsUpsertResult.cs",
-      "sha256": "4a4fcb92b1746841e2793b06bc03a0d477704b69c5db3fd2f146547e8775f5d9"
+      "path": "Models/SdkWorkPageData.cs",
+      "sha256": "0d900b786ede541641df26f8fbe4bbef732811abd7b13f75c536b7454c6a2ea7"
     },
     {
-      "path": "Models/ShopsCurrentBusinessHoursRetrieveResult.cs",
-      "sha256": "f398b1a4d4194a4ee5818266b803d4305d707b3252e5f50049ec82914d488b87"
+      "path": "Models/SdkWorkResourceData.cs",
+      "sha256": "2f80dcd87869b2f515467e025f30730908155d4ad3ec2a3869cd16aaa6c82f31"
     },
     {
-      "path": "Models/ShopsCurrentBusinessHoursUpdateResult.cs",
-      "sha256": "2b1b07958bdc3e881eb1c063ffca600047820204a3287d85c301323babd8dcf5"
+      "path": "Models/SdkWorkResourceResponse.cs",
+      "sha256": "f831fea4f76613723b730a09f76573cc869fc0c4dbd796167c646552a887e8dc"
     },
     {
-      "path": "Models/ShopsCurrentCategoryBindingsListResult.cs",
-      "sha256": "1c67ebfd43da4e21843046214c050db7730fa6ccfbb761e37779713bce78a751"
+      "path": "Models/SettingsDataResponse.cs",
+      "sha256": "199d50fef01c1cb693c90fceb50eea4cf9ab51e6a9df8fad9a74f2ca7cbb9bd1"
     },
     {
-      "path": "Models/ShopsCurrentCategoryBindingsUpsertResult.cs",
-      "sha256": "ae60468c4f05931fd32179b161b0b67bc415d8973d7492aa4af301729cca1fcb"
+      "path": "Models/SettingsNotifications.cs",
+      "sha256": "91dfbc0d3f2370a617e1dae735b4b35d36986db39685673efbac749264a0e0de"
     },
     {
-      "path": "Models/ShopsCurrentChannelsListResult.cs",
-      "sha256": "9b73b8642c290e070e7956959ac9dd39ea814354d58740bebe8a46fc370e37c3"
+      "path": "Models/SettlementBill.cs",
+      "sha256": "edf7371300ebafbcb4cf165b745ffe1f2f8e52e62a6dc9c4994da426f75fd76e"
     },
     {
-      "path": "Models/ShopsCurrentChannelsUpdateResult.cs",
-      "sha256": "4ce4eabe495db06b490dc7d76df661164a99e521183889d26542953da0de3130"
+      "path": "Models/SettlementChartPoint.cs",
+      "sha256": "ee93756f379047d5616d223c37734e4ec1c24879fc3b3771b0a6f749880eb9b6"
     },
     {
-      "path": "Models/ShopsCurrentCustomerServicesListResult.cs",
-      "sha256": "1885e1d6d5a3f16ff82d4b160f4d6f8aa07c44e2e26181344d08f4a8d9562c85"
+      "path": "Models/SettlementsDashboardRetrieveResult.cs",
+      "sha256": "b27e7b8697e2078cd89cc16877bfd69d5eb0545d0d34dddb42481f125790f49a"
     },
     {
-      "path": "Models/ShopsCurrentCustomerServicesUpsertResult.cs",
-      "sha256": "bf1747befdd0b33518049f47fe6a8bd7109556d0039773ecd1b230d631f5d84e"
+      "path": "Models/SettlementsDashboardSnapshot.cs",
+      "sha256": "be9945b6dac7cb4e712635ff08a03179afa0563f281f629c3d11e4f6c577d6ae"
     },
     {
-      "path": "Models/ShopsCurrentDashboardRetrieveResult.cs",
-      "sha256": "103fdc34c391ec4d2226aa0ab95c78fecdb9b0f854d920a207d36278c5f85a7f"
+      "path": "Models/UpdateApiKeyRequest.cs",
+      "sha256": "3b8ae2951f428e1de8d3f67c403e723c2a705c23a5f4fee794a1c91dca4bb4ac"
     },
     {
-      "path": "Models/ShopsCurrentDepositAccountRetrieveResult.cs",
-      "sha256": "c2f4d5f6386f34507c29448700da292ae16afc374e8797d742ce1d23796f242f"
+      "path": "Models/UpdateApiKeyResponse.cs",
+      "sha256": "ff84024291956bdc46d37814fc647f7b05658d1522565082fe3a922f5b0177ae"
     },
     {
-      "path": "Models/ShopsCurrentFulfillmentProfileRetrieveResult.cs",
-      "sha256": "399b2b9a2bf223fab91a62d9d5ee673bb31630e9a163dfad86b1e13588cde88c"
+      "path": "Models/UpdateSettingsNotificationsRequest.cs",
+      "sha256": "ca455be7037bd4c3d6d3fae45d1cb384a7d0f9cc97965e2427ffc12744e44359"
     },
     {
-      "path": "Models/ShopsCurrentFulfillmentProfileUpdateResult.cs",
-      "sha256": "23790fe751e0f40739495bd2b3c36d85c4ec8dc2b056c651435625bd62359355"
+      "path": "Models/UpdateSettingsRequest.cs",
+      "sha256": "aee422326ae61d057ee2353a548b4c9d7304f98e44b11a990b5ceac9129b03c3"
     },
     {
-      "path": "Models/ShopsCurrentInventoryStocksAdjustmentsCreateResult.cs",
-      "sha256": "bce3ede5c51e54cd05b41eaed8de91a589d710f7e70b342f11eb99c0fc7f89a8"
+      "path": "Models/UpdateSettingsResponse.cs",
+      "sha256": "01e6716ea1aab9ca1ca86d2f9a4c9b01a01ae8d8140ba211751c6fac2f8f9e19"
     },
     {
-      "path": "Models/ShopsCurrentInventoryStocksListResult.cs",
-      "sha256": "cc54c02ec0190432c68a988a655febbfad1f99bb92a640c1beefc942365f5af9"
-    },
-    {
-      "path": "Models/ShopsCurrentOrdersFulfillmentsCreateResult.cs",
-      "sha256": "c431836b58468cf130da13fab745889216a09cbfd5f2b19b63f713b3a153a305"
-    },
-    {
-      "path": "Models/ShopsCurrentOrdersListResult.cs",
-      "sha256": "2dfe821d6e25495661af406c53396e53384266bfbcf71108eeace7fcb939609f"
-    },
-    {
-      "path": "Models/ShopsCurrentOrdersRetrieveResult.cs",
-      "sha256": "7f1ce4401f398f092284763941593a1033d9a4c818b89ded22ce0e9bcebe7056"
-    },
-    {
-      "path": "Models/ShopsCurrentPoliciesListResult.cs",
-      "sha256": "49135b8375c582559244c62e6759beb4ff1ca5ed77d79a084cc7662b3d43747e"
-    },
-    {
-      "path": "Models/ShopsCurrentPoliciesUpdateResult.cs",
-      "sha256": "4f813cf8265d50357d20bb964f357b9b5655d484a5fc865507dafd79226e9416"
-    },
-    {
-      "path": "Models/ShopsCurrentProductsCreateResult.cs",
-      "sha256": "8c2f0b8084e7825fc0a16409f17e2a6427145b82afd4f863c03d2c65b6d00471"
-    },
-    {
-      "path": "Models/ShopsCurrentProductsListResult.cs",
-      "sha256": "a398652dff4100d27238064ba20bbec4b0fec53f4cee913afaf9670da002d7d0"
-    },
-    {
-      "path": "Models/ShopsCurrentProductsPublishResult.cs",
-      "sha256": "5778e8ff0334bf9ade859a4a30b664d0d31b7b9288772e6a3457990fe508299e"
-    },
-    {
-      "path": "Models/ShopsCurrentProductsUnpublishResult.cs",
-      "sha256": "4c1a8c5ae0bcb700eefbb34931cab2df7cfcbdb47507f86e74610ed595fa601c"
-    },
-    {
-      "path": "Models/ShopsCurrentProductsUpdateResult.cs",
-      "sha256": "f1e74fbd15996993930eaff6619ee156e466d0a462d1b9f37749c3e0ff123bd5"
-    },
-    {
-      "path": "Models/ShopsCurrentQualificationsListResult.cs",
-      "sha256": "e4d6b2e00f8401151e5fc6fee04a6080da4688135f68b4ddf605c6d013a8d501"
-    },
-    {
-      "path": "Models/ShopsCurrentQualificationsUpsertResult.cs",
-      "sha256": "7e521d279363e1a0d634aaa17601946fb93e6b0d7cb281e4dee511d63c3f43d9"
-    },
-    {
-      "path": "Models/ShopsCurrentReadinessRetrieveResult.cs",
-      "sha256": "6c3ede536188ca17e6c6b0a1ee2087b52d7c9ccfd154e27a983e71333683d942"
-    },
-    {
-      "path": "Models/ShopsCurrentRetrieveResult.cs",
-      "sha256": "4a5b717c9e85636f9db7e981f63254dd554adf3dbcfd93ff5f4f20c713f56935"
-    },
-    {
-      "path": "Models/ShopsCurrentReturnAddressesListResult.cs",
-      "sha256": "d6f0d9b6c4439c045acd047b76a00b32a4776d4efef65ca75d24f7d4c4503c6e"
-    },
-    {
-      "path": "Models/ShopsCurrentReturnAddressesUpsertResult.cs",
-      "sha256": "bd43f4546d62b6cbe5cab3ca65780697d8fba9b9630e6ad79545b36fba189599"
-    },
-    {
-      "path": "Models/ShopsCurrentRiskSignalsListResult.cs",
-      "sha256": "6dc3e5c52b22761e7326efc47745eee38c2f6827fac44f041235f22933752125"
-    },
-    {
-      "path": "Models/ShopsCurrentServiceAreasCreateResult.cs",
-      "sha256": "e9b1e832ef07f5c5478062832bfd75f7c4ea41f100f35d1217ac5e9c9939a35a"
-    },
-    {
-      "path": "Models/ShopsCurrentServiceAreasListResult.cs",
-      "sha256": "ca7d8a9525131435744b9dcfa0423fee8647e398dba0a2ca43c0a8a379964b1b"
-    },
-    {
-      "path": "Models/ShopsCurrentServiceAreasUpdateResult.cs",
-      "sha256": "60f24a1dcb331a946c820cd799dc6a3f56e6deed98f823cb72f2898db954fb7c"
-    },
-    {
-      "path": "Models/ShopsCurrentSettlementProfileRetrieveResult.cs",
-      "sha256": "af10e2135557d486895426f23a5a8806838f93039e0281ac30ed74efa40de52b"
-    },
-    {
-      "path": "Models/ShopsCurrentSettlementProfileUpdateResult.cs",
-      "sha256": "fbe076239206defc3da39a76ad74f9a56f773b743d1bb35dab49f32ed448b966"
-    },
-    {
-      "path": "Models/ShopsCurrentSettlementsListResult.cs",
-      "sha256": "b9e079f0e203e522827c5b3a72c0636a52a5ecd81648c0cd86bfdb48e356e5d8"
-    },
-    {
-      "path": "Models/ShopsCurrentShippingTemplatesListResult.cs",
-      "sha256": "f8daa4b57c25cb6963937837cba5bc605f5916e8db6d63d699e611a4e96ba3e3"
-    },
-    {
-      "path": "Models/ShopsCurrentShippingTemplatesUpsertResult.cs",
-      "sha256": "8c7bda13f0f6c3719eff72d0a542381a1d37385f1c1f2b8039ef91088fd6ec79"
-    },
-    {
-      "path": "Models/ShopsCurrentStatusEventsListResult.cs",
-      "sha256": "22b151bdaf39c408dec5011976ebfdd2a23e1afbd473dfa10db44dd601b4c0d2"
-    },
-    {
-      "path": "Models/ShopsCurrentVerificationsListResult.cs",
-      "sha256": "64466df1f35d6279f58743a251bc0424fe363b4aa0c5c4e01fb96ba07f7f84a3"
-    },
-    {
-      "path": "Models/ShopsListResult.cs",
-      "sha256": "fbee9e20bb0999df2ad93d445b68565974d478fb4f64ccc81f3fb2656fc19ab0"
-    },
-    {
-      "path": "Models/ShopsRetrieveResult.cs",
-      "sha256": "482513dd90456ef4f0899accacc697d23283c7c8d14c24fb4f061b03a437e8b9"
-    },
-    {
-      "path": "Models/SiteRuntimeRetrieveResult.cs",
-      "sha256": "11cf3e7414212f361f5cd83be20650aba756ae19008e42b607f7caf5f30a58ec"
-    },
-    {
-      "path": "Models/TurnResponsesCreateResult.cs",
-      "sha256": "824c158931c66ba8e2a488a096164191d69000a13d640eca5bcb284377538b99"
-    },
-    {
-      "path": "Models/TurnsCreateResult.cs",
-      "sha256": "363a91eb6772fc762ecd37ec64af5cee35d61a92bcd24da77a2445a691cff218"
+      "path": "Models/UsageLogItem.cs",
+      "sha256": "e199bce159e69171b9cd0a852a6bc46a58dabb0c5aa6af737e7a80ca540eb3cf"
     },
     {
       "path": "Models/UsageLogsListResult.cs",
-      "sha256": "45c0ea4591623b910eb7f07335bfb9c1ce20ae334b5b1a240350181e4ae3a806"
+      "sha256": "ff3ff8a3baa062354704805f72ca2b904f354a6beaa444c8ba1bf7d9f420aeb0"
+    },
+    {
+      "path": "Models/UsageLogsResponse.cs",
+      "sha256": "20647012e16e95a894376e352c98f5911b18c484ff2a38950bacd35b83121f16"
     },
     {
       "path": "Models/UsersSettingsRetrieveResult.cs",
-      "sha256": "8b6098f6728a62aa8762b54e23a62976e8827011a4ba0ff7a5d5780e94e4732f"
+      "sha256": "ce5597dabdf4b088091c152df9981f7867333094a9d8ac98915d37ecad7538d5"
     },
     {
       "path": "Models/UsersSettingsUpdateResult.cs",
-      "sha256": "ce508340078174929a437f12e21592b30e4eb3b4a15f91ecb15f4319a0420a00"
+      "sha256": "e55039a2d730346174161fd2db97adbee58f9dd9502a10a82835e6a2c30956ac"
     },
     {
       "path": "README.md",
-      "sha256": "56d9d411a4b730804faf9f5e75e7f4599857a9a1511ab81b63e4a86439bc2d2c"
+      "sha256": "03290750b375d73654bddb8e186c26f628e99a048949118e5936df0b42d91051"
     },
     {
       "path": "sdkwork-sdk.json",
-      "sha256": "d2953bed6bb4c3880157690a2e0ce4cdc5eed9338f8bfd55f0e51cc5a1946e99"
+      "sha256": "8f43b41932bc5cf02db9a56a8bc76304d6752d897be4a41192ff25e2d141ee93"
     },
     {
       "path": "Sdkwork.CloudRouter.App.Sdk.csproj",
-      "sha256": "ef98606d53181737bf8635bce5eb4eacb86f50ce8124f2c960f3b8ec327a3765"
+      "sha256": "75eb76f119f61f0c29fec888b84d9a886d6ae2b4e27ab410e27fddc31ab5a94a"
     },
     {
       "path": "SdkworkAppClient.cs",
-      "sha256": "41d6c4b7b2b809b0c697a72091d9606dbf82112b0072d6f6298c6982da3db482"
+      "sha256": "335fa8d171640af65d8e301417f14678485dd53b6148ab7743ae2164d68e4492"
     }
   ],
   "scaffoldFiles": [

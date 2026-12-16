@@ -1,8 +1,15 @@
 use serde::{Deserialize, Serialize};
 
+use crate::models::{UpstreamAccountGroupBillingSchedule};
+
 /// Create upstream account group request schema exposed by Cloud Router.
 #[derive(Serialize, Deserialize, Debug, Clone, Default)]
 pub struct CreateUpstreamAccountGroupRequest {
+    /// Peak/off-peak schedule of the new group: the IANA time zone, the weekly peak windows and the holiday dates that decide when the peak multiplier applies.
+    #[serde(rename = "billingSchedule")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub billing_schedule: Option<UpstreamAccountGroupBillingSchedule>,
+
     /// Description field on create upstream account group request.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,

@@ -149,7 +149,7 @@ test('an uploaded drive logo is never handed to the browser as its drive referen
   assert.equal(resolveBrandLogoUrl({ logo: driveLogo }), DEFAULT_BRAND_LOGO_URL);
 });
 
-test('site branding fetch reads from the app system site runtime sdk surface', async () => {
+test('site branding fetch reads from the app system app runtime sdk surface', async () => {
   resetCloudRouterSdkClients();
   resetSiteBrandingCache();
 
@@ -159,22 +159,24 @@ test('site branding fetch reads from the app system site runtime sdk surface', a
   }).__SDKWORK_CLOUDROUTER_ROUTER_APP_SDK_CLIENT__;
 
   let called = 0;
+  let receivedParams: unknown;
   (host as typeof globalThis & {
     __SDKWORK_CLOUDROUTER_ROUTER_APP_SDK_CLIENT__?: {
       system: {
-        site: {
+        app: {
           runtime: {
-            retrieve: () => Promise<unknown>;
+            retrieve: (params?: { appId?: string }) => Promise<unknown>;
           };
         };
       };
     };
   }).__SDKWORK_CLOUDROUTER_ROUTER_APP_SDK_CLIENT__ = {
     system: {
-      site: {
+      app: {
         runtime: {
-          async retrieve() {
+          async retrieve(params?: { appId?: string }) {
             called += 1;
+            receivedParams = params;
             return {
               code: 0,
               data: {
@@ -198,6 +200,7 @@ test('site branding fetch reads from the app system site runtime sdk surface', a
   try {
     const branding = await fetchSiteBranding();
     assert.equal(called, 1);
+    assert.deepEqual(receivedParams, { appId: 'sdkwork-cloudrouter' });
     assert.equal(branding.siteName, 'Custom Site');
     assert.equal(branding.shortName, 'CS');
     assert.equal(branding.brandColor, '#112233');
@@ -226,7 +229,7 @@ test('site branding normalizes the homepage header menu published inside the hom
   const originalSdk = host.__SDKWORK_CLOUDROUTER_ROUTER_APP_SDK_CLIENT__;
   host.__SDKWORK_CLOUDROUTER_ROUTER_APP_SDK_CLIENT__ = {
     system: {
-      site: {
+      app: {
         runtime: {
           async retrieve() {
             return {
@@ -262,7 +265,7 @@ test('site branding normalizes the homepage header menu published inside the hom
   }
 });
 
-test('site branding falls back to the default branding when the system site runtime sdk surface is unavailable', async () => {
+test('site branding falls back to the default branding when the system app runtime sdk surface is unavailable', async () => {
   resetCloudRouterSdkClients();
   resetSiteBrandingCache();
 
@@ -296,7 +299,7 @@ test('site branding carries all four footer QR channels and their visibility swi
 
   host.__SDKWORK_CLOUDROUTER_ROUTER_APP_SDK_CLIENT__ = {
     system: {
-      site: {
+      app: {
         runtime: {
           async retrieve() {
             return {
@@ -371,7 +374,7 @@ test('site branding reads the configured follow-us row and footer region switche
 
   host.__SDKWORK_CLOUDROUTER_ROUTER_APP_SDK_CLIENT__ = {
     system: {
-      site: {
+      app: {
         runtime: {
           async retrieve() {
             return {
@@ -435,7 +438,7 @@ test('site branding keeps the pre-configuration footer when the payload omits th
 
   host.__SDKWORK_CLOUDROUTER_ROUTER_APP_SDK_CLIENT__ = {
     system: {
-      site: {
+      app: {
         runtime: {
           async retrieve() {
             return { code: 0, data: { siteName: 'Legacy Site' } };
@@ -486,7 +489,7 @@ test('site branding shows every QR channel when the backend omits the switches',
 
   host.__SDKWORK_CLOUDROUTER_ROUTER_APP_SDK_CLIENT__ = {
     system: {
-      site: {
+      app: {
         runtime: {
           async retrieve() {
             return { code: 0, data: { siteName: 'Legacy Site' } };
@@ -533,7 +536,7 @@ test('switching language re-fetches the branding instead of reusing the previous
   let called = 0;
   host.__SDKWORK_CLOUDROUTER_ROUTER_APP_SDK_CLIENT__ = {
     system: {
-      site: {
+      app: {
         runtime: {
           async retrieve() {
             called += 1;
@@ -592,7 +595,7 @@ test('a <html lang> write that does not change the effective locale costs no req
   let called = 0;
   host.__SDKWORK_CLOUDROUTER_ROUTER_APP_SDK_CLIENT__ = {
     system: {
-      site: {
+      app: {
         runtime: {
           async retrieve() {
             called += 1;
@@ -661,7 +664,7 @@ function installWritableLocalStorage(initial: Record<string, string> = {}): {
 }
 
 function siteBrandingSdkStub(retrieve: () => Promise<unknown>): unknown {
-  return { system: { site: { runtime: { retrieve } } } };
+  return { system: { app: { runtime: { retrieve } } } };
 }
 
 function flushAsyncWork(): Promise<void> {

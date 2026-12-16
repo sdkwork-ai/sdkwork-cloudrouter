@@ -19,6 +19,7 @@ class UpstreamAccount:
     external_account_id: Optional[str]
     health_status: int
     id: str
+    mock_enabled: bool
     preferred_endpoint_id: Optional[str]
     protocols: List[LlmProtocolConfig]
     quota_limit: Optional[str]

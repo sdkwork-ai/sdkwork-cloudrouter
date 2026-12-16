@@ -168,6 +168,61 @@ func (a *AiApi) CollectionsStatusUpdate(collectionId string, body sdktypes.AiCol
     return decodeResult[sdktypes.CollectionsStatusUpdateResult](raw)
 }
 
+// List upstream account group tags
+func (a *AiApi) UpstreamAccountGroupTagsList(includeDisabled *bool) (sdktypes.UpstreamAccountGroupTagsListResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "include_disabled", Value: func() interface{} { if includeDisabled == nil { return nil }; return *includeDisabled }(), Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Get(AppendQueryString(BackendApiPath("/ai/upstream_account_group_tags"), query), nil, nil)
+    if err != nil {
+        var zero sdktypes.UpstreamAccountGroupTagsListResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.UpstreamAccountGroupTagsListResult](raw)
+}
+
+// Create upstream account group tag
+func (a *AiApi) UpstreamAccountGroupTagsCreate(body sdktypes.CreateUpstreamAccountGroupTagRequest, idempotencyKey string) (sdktypes.UpstreamAccountGroupTagsCreateResult, error) {
+    headers := BuildRequestHeaders(
+        map[string]ParameterSpec{"Idempotency-Key": ParameterSpec{Value: idempotencyKey, Style: "simple", Explode: false},},
+        map[string]ParameterSpec{},
+    )
+    raw, err := a.client.Post(BackendApiPath("/ai/upstream_account_group_tags"), body, nil, headers, "application/json")
+    if err != nil {
+        var zero sdktypes.UpstreamAccountGroupTagsCreateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.UpstreamAccountGroupTagsCreateResult](raw)
+}
+
+// Delete upstream account group tag
+func (a *AiApi) UpstreamAccountGroupTagsDelete(accountGroupTagId string, ifMatch string) (struct{}, error) {
+    headers := BuildRequestHeaders(
+        map[string]ParameterSpec{"If-Match": ParameterSpec{Value: ifMatch, Style: "simple", Explode: false},},
+        map[string]ParameterSpec{},
+    )
+    raw, err := a.client.Delete(BackendApiPath(fmt.Sprintf("/ai/upstream_account_group_tags/%s", SerializePathParameter(accountGroupTagId, PathParameterSpec{Name: "accountGroupTagId", Style: "simple", Explode: false}))), nil, headers)
+    if err != nil {
+        var zero struct{}
+        return zero, err
+    }
+    return decodeResult[struct{}](raw)
+}
+
+// Update upstream account group tag
+func (a *AiApi) UpstreamAccountGroupTagsUpdate(accountGroupTagId string, body sdktypes.UpdateUpstreamAccountGroupTagRequest, ifMatch string) (sdktypes.UpstreamAccountGroupTagsUpdateResult, error) {
+    headers := BuildRequestHeaders(
+        map[string]ParameterSpec{"If-Match": ParameterSpec{Value: ifMatch, Style: "simple", Explode: false},},
+        map[string]ParameterSpec{},
+    )
+    raw, err := a.client.Patch(BackendApiPath(fmt.Sprintf("/ai/upstream_account_group_tags/%s", SerializePathParameter(accountGroupTagId, PathParameterSpec{Name: "accountGroupTagId", Style: "simple", Explode: false}))), body, nil, headers, "application/json")
+    if err != nil {
+        var zero sdktypes.UpstreamAccountGroupTagsUpdateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.UpstreamAccountGroupTagsUpdateResult](raw)
+}
+
 // List upstream account groups
 func (a *AiApi) UpstreamAccountGroupsList(page *int, pageSize *int, q *string) (sdktypes.UpstreamAccountGroupsListResult, error) {
     query := BuildQueryString([]QueryParameterSpec{
@@ -195,6 +250,16 @@ func (a *AiApi) UpstreamAccountGroupsCreate(body sdktypes.CreateUpstreamAccountG
         return zero, err
     }
     return decodeResult[sdktypes.UpstreamAccountGroupsCreateResult](raw)
+}
+
+// Preview upstream account group initialization
+func (a *AiApi) UpstreamAccountGroupsInitializationPreview(body sdktypes.UpstreamAccountGroupInitializationPreviewRequest) (sdktypes.UpstreamAccountGroupsInitializationPreviewResult, error) {
+    raw, err := a.client.Post(BackendApiPath("/ai/upstream_account_groups/initialization_preview"), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.UpstreamAccountGroupsInitializationPreviewResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.UpstreamAccountGroupsInitializationPreviewResult](raw)
 }
 
 // Delete upstream account group
@@ -423,14 +488,18 @@ func (a *AiApi) UpstreamAccountsCredentialsDelete(accountId string, credentialId
     return decodeResult[struct{}](raw)
 }
 
-// Reveal upstream account credential secret
-func (a *AiApi) UpstreamAccountsCredentialsSecretsRetrieve(accountId string, credentialId string) (sdktypes.UpstreamAccountsCredentialsSecretsRetrieveResult, error) {
-    raw, err := a.client.Get(BackendApiPath(fmt.Sprintf("/ai/upstream_accounts/%s/credentials/%s/secret", SerializePathParameter(accountId, PathParameterSpec{Name: "accountId", Style: "simple", Explode: false}), SerializePathParameter(credentialId, PathParameterSpec{Name: "credentialId", Style: "simple", Explode: false}))), nil, nil)
+// Reactivate upstream account credential
+func (a *AiApi) UpstreamAccountsCredentialsReactivate(accountId string, credentialId string, body sdktypes.ReactivateUpstreamAccountCredentialRequest, idempotencyKey string) (sdktypes.UpstreamAccountsCredentialsReactivateResult, error) {
+    headers := BuildRequestHeaders(
+        map[string]ParameterSpec{"Idempotency-Key": ParameterSpec{Value: idempotencyKey, Style: "simple", Explode: false},},
+        map[string]ParameterSpec{},
+    )
+    raw, err := a.client.Post(BackendApiPath(fmt.Sprintf("/ai/upstream_accounts/%s/credentials/%s/reactivate", SerializePathParameter(accountId, PathParameterSpec{Name: "accountId", Style: "simple", Explode: false}), SerializePathParameter(credentialId, PathParameterSpec{Name: "credentialId", Style: "simple", Explode: false}))), body, nil, headers, "application/json")
     if err != nil {
-        var zero sdktypes.UpstreamAccountsCredentialsSecretsRetrieveResult
+        var zero sdktypes.UpstreamAccountsCredentialsReactivateResult
         return zero, err
     }
-    return decodeResult[sdktypes.UpstreamAccountsCredentialsSecretsRetrieveResult](raw)
+    return decodeResult[sdktypes.UpstreamAccountsCredentialsReactivateResult](raw)
 }
 
 // List upstream account resources

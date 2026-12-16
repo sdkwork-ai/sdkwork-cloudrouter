@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import AiCollectionCategoryCreateRequest, AiCollectionCategoryUpdateRequest, AiCollectionCreateRequest, AiCollectionItemsReplaceRequest, AiCollectionStatusUpdateRequest, AiCollectionUpdateRequest, CollectionCategoriesCreateResult, CollectionCategoriesDefaultsCreateResult, CollectionCategoriesListResult, CollectionCategoriesUpdateResult, CollectionsCreateResult, CollectionsItemsUpdateResult, CollectionsListResult, CollectionsReleasesListResult, CollectionsRetrieveResult, CollectionsStatusUpdateResult, CollectionsUpdateResult, CreateUpstreamAccountCredentialRequest, CreateUpstreamAccountGroupRequest, CreateUpstreamAccountRequest, CreateUpstreamSupplierRechargeOrderRequest, CreateUpstreamSupplierRequest, ExplainUpstreamAccountGroupRouteRequest, ReplaceUpstreamAccountGroupMembersRequest, ReplaceUpstreamAccountGroupResourcePricesRequest, ReplaceUpstreamAccountGroupResourcesRequest, ReplaceUpstreamAccountResourcesRequest, ReplaceUpstreamSupplierAuthMethodsRequest, ReplaceUpstreamSupplierEndpointsRequest, ReplaceUpstreamSupplierResourcesRequest, UpdateUpstreamAccountGroupRequest, UpdateUpstreamAccountRequest, UpdateUpstreamSupplierRequest, UpstreamAccountGroupsCreateResult, UpstreamAccountGroupsExplainResult, UpstreamAccountGroupsListResult, UpstreamAccountGroupsMembersListResult, UpstreamAccountGroupsMembersUpdateResult, UpstreamAccountGroupsPricesListResult, UpstreamAccountGroupsPricesUpdateResult, UpstreamAccountGroupsResourcesListResult, UpstreamAccountGroupsResourcesUpdateResult, UpstreamAccountGroupsRetrieveResult, UpstreamAccountGroupsUpdateResult, UpstreamAccountsCreateResult, UpstreamAccountsCredentialsCreateResult, UpstreamAccountsCredentialsListResult, UpstreamAccountsCredentialsSecretsRetrieveResult, UpstreamAccountsListResult, UpstreamAccountsResourcesListResult, UpstreamAccountsResourcesUpdateResult, UpstreamAccountsRetrieveResult, UpstreamAccountsUpdateResult, UpstreamAccountsVerifyResult, UpstreamResourceCatalogRetrieveResult, UpstreamSuppliersAuthMethodsListResult, UpstreamSuppliersAuthMethodsUpdateResult, UpstreamSuppliersCreateResult, UpstreamSuppliersEndpointsListResult, UpstreamSuppliersEndpointsUpdateResult, UpstreamSuppliersListResult, UpstreamSuppliersRechargeOrdersCreateResult, UpstreamSuppliersRechargeOrdersRetrieveResult, UpstreamSuppliersRechargeRetrieveResult, UpstreamSuppliersResourcesListResult, UpstreamSuppliersResourcesUpdateResult, UpstreamSuppliersRetrieveResult, UpstreamSuppliersUpdateResult, VerifyUpstreamAccountRequest
+from ..models import AiCollectionCategoryCreateRequest, AiCollectionCategoryUpdateRequest, AiCollectionCreateRequest, AiCollectionItemsReplaceRequest, AiCollectionStatusUpdateRequest, AiCollectionUpdateRequest, CollectionCategoriesCreateResult, CollectionCategoriesDefaultsCreateResult, CollectionCategoriesListResult, CollectionCategoriesUpdateResult, CollectionsCreateResult, CollectionsItemsUpdateResult, CollectionsListResult, CollectionsReleasesListResult, CollectionsRetrieveResult, CollectionsStatusUpdateResult, CollectionsUpdateResult, CreateUpstreamAccountCredentialRequest, CreateUpstreamAccountGroupRequest, CreateUpstreamAccountGroupTagRequest, CreateUpstreamAccountRequest, CreateUpstreamSupplierRechargeOrderRequest, CreateUpstreamSupplierRequest, ExplainUpstreamAccountGroupRouteRequest, ReactivateUpstreamAccountCredentialRequest, ReplaceUpstreamAccountGroupMembersRequest, ReplaceUpstreamAccountGroupResourcePricesRequest, ReplaceUpstreamAccountGroupResourcesRequest, ReplaceUpstreamAccountResourcesRequest, ReplaceUpstreamSupplierAuthMethodsRequest, ReplaceUpstreamSupplierEndpointsRequest, ReplaceUpstreamSupplierResourcesRequest, UpdateUpstreamAccountGroupRequest, UpdateUpstreamAccountGroupTagRequest, UpdateUpstreamAccountRequest, UpdateUpstreamSupplierRequest, UpstreamAccountGroupInitializationPreviewRequest, UpstreamAccountGroupsCreateResult, UpstreamAccountGroupsExplainResult, UpstreamAccountGroupsInitializationPreviewResult, UpstreamAccountGroupsListResult, UpstreamAccountGroupsMembersListResult, UpstreamAccountGroupsMembersUpdateResult, UpstreamAccountGroupsPricesListResult, UpstreamAccountGroupsPricesUpdateResult, UpstreamAccountGroupsResourcesListResult, UpstreamAccountGroupsResourcesUpdateResult, UpstreamAccountGroupsRetrieveResult, UpstreamAccountGroupsUpdateResult, UpstreamAccountGroupTagsCreateResult, UpstreamAccountGroupTagsListResult, UpstreamAccountGroupTagsUpdateResult, UpstreamAccountsCreateResult, UpstreamAccountsCredentialsCreateResult, UpstreamAccountsCredentialsListResult, UpstreamAccountsCredentialsReactivateResult, UpstreamAccountsListResult, UpstreamAccountsResourcesListResult, UpstreamAccountsResourcesUpdateResult, UpstreamAccountsRetrieveResult, UpstreamAccountsUpdateResult, UpstreamAccountsVerifyResult, UpstreamResourceCatalogRetrieveResult, UpstreamSuppliersAuthMethodsListResult, UpstreamSuppliersAuthMethodsUpdateResult, UpstreamSuppliersCreateResult, UpstreamSuppliersEndpointsListResult, UpstreamSuppliersEndpointsUpdateResult, UpstreamSuppliersListResult, UpstreamSuppliersRechargeOrdersCreateResult, UpstreamSuppliersRechargeOrdersRetrieveResult, UpstreamSuppliersRechargeRetrieveResult, UpstreamSuppliersResourcesListResult, UpstreamSuppliersResourcesUpdateResult, UpstreamSuppliersRetrieveResult, UpstreamSuppliersUpdateResult, VerifyUpstreamAccountRequest
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -244,6 +244,7 @@ class AiApi:
         self._client = client
         self.collection_categories = AiCollectionCategoriesApi(client)
         self.collections = AiCollectionsApi(client)
+        self.upstream_account_group_tags = AiUpstreamAccountGroupTagsApi(client)
         self.upstream_account_groups = AiUpstreamAccountGroupsApi(client)
         self.upstream_accounts = AiUpstreamAccountsApi(client)
         self.upstream_resource_catalog = AiUpstreamResourceCatalogApi(client)
@@ -369,6 +370,50 @@ class AiCollectionsStatusApi:
         """Update collection status"""
         return self._client.put(f"/backend/v3/api/ai/collections/{serialize_path_parameter(collection_id, {'name': 'collectionId', 'style': 'simple', 'explode': False})}/status", json=body)
 
+class AiUpstreamAccountGroupTagsApi:
+    """ai ai.upstream_account_group_tags API client."""
+
+    def __init__(self, client: HttpClient):
+        self._client = client
+
+
+    def list(self, include_disabled: Optional[bool] = None) -> UpstreamAccountGroupTagsListResult:
+        """List upstream account group tags"""
+        query = build_query_string([
+            {'name': 'include_disabled', 'value': include_disabled, 'style': 'form', 'explode': True, 'allow_reserved': False},
+        ])
+        return self._client.get(_append_query_string(f"/backend/v3/api/ai/upstream_account_group_tags", query))
+
+    def create(self, body: CreateUpstreamAccountGroupTagRequest, idempotency_key: str) -> UpstreamAccountGroupTagsCreateResult:
+        """Create upstream account group tag"""
+        request_headers = build_request_headers(
+            {
+                'Idempotency-Key': {'value': idempotency_key, 'style': 'simple', 'explode': False},
+            },
+            {}
+        )
+        return self._client.post(f"/backend/v3/api/ai/upstream_account_group_tags", json=body, headers=request_headers)
+
+    def delete(self, account_group_tag_id: str, if_match: str) -> None:
+        """Delete upstream account group tag"""
+        request_headers = build_request_headers(
+            {
+                'If-Match': {'value': if_match, 'style': 'simple', 'explode': False},
+            },
+            {}
+        )
+        return self._client.delete(f"/backend/v3/api/ai/upstream_account_group_tags/{serialize_path_parameter(account_group_tag_id, {'name': 'accountGroupTagId', 'style': 'simple', 'explode': False})}", headers=request_headers)
+
+    def update(self, account_group_tag_id: str, body: UpdateUpstreamAccountGroupTagRequest, if_match: str) -> UpstreamAccountGroupTagsUpdateResult:
+        """Update upstream account group tag"""
+        request_headers = build_request_headers(
+            {
+                'If-Match': {'value': if_match, 'style': 'simple', 'explode': False},
+            },
+            {}
+        )
+        return self._client.patch(f"/backend/v3/api/ai/upstream_account_group_tags/{serialize_path_parameter(account_group_tag_id, {'name': 'accountGroupTagId', 'style': 'simple', 'explode': False})}", json=body, headers=request_headers)
+
 class AiUpstreamAccountGroupsApi:
     """ai ai.upstream_account_groups API client."""
 
@@ -397,6 +442,10 @@ class AiUpstreamAccountGroupsApi:
             {}
         )
         return self._client.post(f"/backend/v3/api/ai/upstream_account_groups", json=body, headers=request_headers)
+
+    def initialization_preview(self, body: UpstreamAccountGroupInitializationPreviewRequest) -> UpstreamAccountGroupsInitializationPreviewResult:
+        """Preview upstream account group initialization"""
+        return self._client.post(f"/backend/v3/api/ai/upstream_account_groups/initialization_preview", json=body)
 
     def delete(self, account_group_id: str, if_match: str) -> None:
         """Delete upstream account group"""
@@ -550,7 +599,6 @@ class AiUpstreamAccountsCredentialsApi:
 
     def __init__(self, client: HttpClient):
         self._client = client
-        self.secrets = AiUpstreamAccountsCredentialsSecretsApi(client)
 
 
     def list(self, account_id: str, page: Optional[int] = None, page_size: Optional[int] = None, q: Optional[str] = None) -> UpstreamAccountsCredentialsListResult:
@@ -576,16 +624,15 @@ class AiUpstreamAccountsCredentialsApi:
         """Delete upstream account credential"""
         return self._client.delete(f"/backend/v3/api/ai/upstream_accounts/{serialize_path_parameter(account_id, {'name': 'accountId', 'style': 'simple', 'explode': False})}/credentials/{serialize_path_parameter(credential_id, {'name': 'credentialId', 'style': 'simple', 'explode': False})}")
 
-class AiUpstreamAccountsCredentialsSecretsApi:
-    """ai ai.upstream_accounts.credentials.secrets API client."""
-
-    def __init__(self, client: HttpClient):
-        self._client = client
-
-
-    def retrieve(self, account_id: str, credential_id: str) -> UpstreamAccountsCredentialsSecretsRetrieveResult:
-        """Reveal upstream account credential secret"""
-        return self._client.get(f"/backend/v3/api/ai/upstream_accounts/{serialize_path_parameter(account_id, {'name': 'accountId', 'style': 'simple', 'explode': False})}/credentials/{serialize_path_parameter(credential_id, {'name': 'credentialId', 'style': 'simple', 'explode': False})}/secret")
+    def reactivate(self, account_id: str, credential_id: str, body: ReactivateUpstreamAccountCredentialRequest, idempotency_key: str) -> UpstreamAccountsCredentialsReactivateResult:
+        """Reactivate upstream account credential"""
+        request_headers = build_request_headers(
+            {
+                'Idempotency-Key': {'value': idempotency_key, 'style': 'simple', 'explode': False},
+            },
+            {}
+        )
+        return self._client.post(f"/backend/v3/api/ai/upstream_accounts/{serialize_path_parameter(account_id, {'name': 'accountId', 'style': 'simple', 'explode': False})}/credentials/{serialize_path_parameter(credential_id, {'name': 'credentialId', 'style': 'simple', 'explode': False})}/reactivate", json=body, headers=request_headers)
 
 class AiUpstreamAccountsResourcesApi:
     """ai ai.upstream_accounts.resources API client."""

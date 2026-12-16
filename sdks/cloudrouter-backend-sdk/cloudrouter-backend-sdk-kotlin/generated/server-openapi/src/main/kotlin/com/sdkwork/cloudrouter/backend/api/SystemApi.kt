@@ -20,6 +20,24 @@ class SystemApi(private val client: HttpClient) {
         return client.convertValue(raw, object : TypeReference<AnalyticsAdminOverviewRetrieveResult>() {})
     }
 
+    /** Retrieve app settings */
+    suspend fun appSettingsRetrieve(appId: String): AppSettingsRetrieveResult? {
+        val query = buildQueryString(listOf(
+            QueryParameterSpec("app_id", appId, "form", true, false, null)
+        ))
+        val raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/app/settings"), query))
+        return client.convertValue(raw, object : TypeReference<AppSettingsRetrieveResult>() {})
+    }
+
+    /** Update app settings */
+    suspend fun appSettingsUpdate(body: AdminAppSettingsUpdateRequest, appId: String): AppSettingsUpdateResult? {
+        val query = buildQueryString(listOf(
+            QueryParameterSpec("app_id", appId, "form", true, false, null)
+        ))
+        val raw = client.patch(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/app/settings"), query), body, null, null, "application/json")
+        return client.convertValue(raw, object : TypeReference<AppSettingsUpdateResult>() {})
+    }
+
     /** List cloud router auth settings */
     suspend fun authSettingsRetrieve(): AuthSettingsRetrieveResult? {
         val raw = client.get(ApiPaths.backendPath("/system/auth/settings"))
@@ -97,21 +115,6 @@ class SystemApi(private val client: HttpClient) {
     suspend fun chainsPolicyApiKeyRetrieve(apiKeyId: String): ChainsPolicyApiKeyRetrieveResult? {
         val raw = client.get(ApiPaths.backendPath("/system/chains/policy/keys/${serializePathParameter(apiKeyId, PathParameterSpec("apiKeyId", "simple", false))}"))
         return client.convertValue(raw, object : TypeReference<ChainsPolicyApiKeyRetrieveResult>() {})
-    }
-
-    /** List cors settings */
-    suspend fun corsSettingsRetrieve(environment: String? = null): CorsSettingsRetrieveResult? {
-        val query = buildQueryString(listOf(
-            QueryParameterSpec("environment", environment, "form", true, false, null)
-        ))
-        val raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/cors/settings"), query))
-        return client.convertValue(raw, object : TypeReference<CorsSettingsRetrieveResult>() {})
-    }
-
-    /** Update cors settings */
-    suspend fun corsSettingsUpdate(body: AdminCorsSettingsUpdateRequest): CorsSettingsUpdateResult? {
-        val raw = client.patch(ApiPaths.backendPath("/system/cors/settings"), body, null, null, "application/json")
-        return client.convertValue(raw, object : TypeReference<CorsSettingsUpdateResult>() {})
     }
 
     /** List dashboard data */

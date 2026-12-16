@@ -25,6 +25,10 @@ pub struct AiCollection {
     #[serde(rename = "collectionKind")]
     pub collection_kind: String,
 
+    /// Catalog cover image reference resolved through SDKWork media.
+    #[serde(rename = "coverRef")]
+    pub cover_ref: String,
+
     /// Created at field on ai collection.
     #[serde(rename = "createdAt")]
     pub created_at: String,
@@ -71,6 +75,10 @@ pub struct AiCollection {
     /// Published at field on ai collection.
     #[serde(rename = "publishedAt")]
     pub published_at: String,
+
+    /// Ordered catalog screenshot references (App Store style).
+    #[serde(rename = "screenshotRefs")]
+    pub screenshot_refs: Vec<String>,
 
     /// Sort order field on ai collection.
     #[serde(rename = "sortOrder")]

@@ -2,7 +2,7 @@ package types
 
 // Update upstream account group request schema exposed by Cloud Router.
 type UpdateUpstreamAccountGroupRequest struct {
-	CostMultiplier string `json:"costMultiplier"`
+	BillingSchedule UpstreamAccountGroupBillingSchedule `json:"billingSchedule"`
 	Description string `json:"description"`
 	Environment int `json:"environment"`
 	FallbackMode string `json:"fallbackMode"`
@@ -16,6 +16,7 @@ type UpdateUpstreamAccountGroupRequest struct {
 	RoutingStrategy string `json:"routingStrategy"`
 	SaleMultiplier string `json:"saleMultiplier"`
 	Status int `json:"status"`
+	SupportedModels []map[string]interface{} `json:"supportedModels"`
+	SupportedVendors []string `json:"supportedVendors"`
 	Tags []string `json:"tags"`
-	VendorCode string `json:"vendorCode"`
 }

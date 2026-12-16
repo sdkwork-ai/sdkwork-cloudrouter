@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Ban, Eye, RotateCcw, X } from 'lucide-react';
 import { ConfirmDialog, copyTextToClipboard, resolveProblemMessage } from '@sdkwork/cloudroutes-pc-commons';
@@ -19,6 +19,7 @@ import { CopyablePromotionCode } from '../components/CopyablePromotionCode';
 import { CopyablePromotionCodeCell } from '../components/CopyablePromotionCodeCell';
 import {
   backendDisablePromotionCode,
+  backendDisablePromotionCodesBulk,
   backendPromotionCodesList,
   backendReissuePromotionCode,
   backendRevealPromotionCode,
@@ -28,6 +29,8 @@ import {
   readMarketingProblemTraceId,
 } from '../marketingService';
 import { usePromotionReferences } from '../usePromotionReferences';
+import { CodePoolFilters, CodePoolBulkBar, CodePoolBulkSummary, usePoolSelection, usePoolBatchOptions, selectedCodeIds, type CodePoolScope } from '../components/CodePoolFilters';
+import { CodePoolBulkDisableDialog } from '../components/CodePoolBulkDisableDialog';
 
 /**
  * 列表行 → 揭示操作的路径参数（券码 id）。
@@ -95,7 +98,7 @@ function promotionCodeUsageLabel(value: unknown, t: MarketingTranslate): string 
  */
 function readPromotionCodeClaimedQuantity(record: ApiRecord): string {
   const raw = record['claimedQuantity'];
-  const text = typeof raw === 'string' || typeof raw === 'number' ? String(raw).trim() : '';
+  const text = raw === undefined ? (['used', 'claimed'].includes(String(record['usageStatus'])) ? '1' : '0') : typeof raw === 'string' || typeof raw === 'number' ? String(raw).trim() : '';
   return /^\d+$/u.test(text) ? text : '';
 }
 
@@ -138,9 +141,20 @@ interface CodeActionError {
 /** 列表「使用状态」筛选值：空串表示不筛选，其余为后端闭集。 */
 type PromotionCodeUsageFilter = '' | 'unclaimed' | 'claimed' | 'used';
 
-export function CodesPage() {
+/** The reusable list has its own scope; route hosts can reuse it with their own navigation. */
+export function CodePoolList({ navigate }: { navigate?: (path: string) => void }) {
   const { t } = useTranslation();
   const { offerNames, stockNames } = usePromotionReferences();
+  const [usageStatus, setUsageStatus] = useState<PromotionCodeUsageFilter>('');
+  const [scope, setScope] = useState<CodePoolScope>({});
+  const [selectedBatchId, setSelectedBatchId] = useState<string | undefined>();
+  const [actionBusy, setActionBusy] = useState(false);
+  const [batchName, setBatchName] = useState<string | undefined>();
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkResult, setBulkResult] = useState<Awaited<ReturnType<typeof backendDisablePromotionCodesBulk>> | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [isDisabling, setIsDisabling] = useState(false);
+  const selection = usePoolSelection(`${scope.offerId ?? ''}|${scope.batchNo ?? ''}`, bulkOpen || isDisabling || actionBusy);
   const [revealed, setRevealed] = useState<RevealedCode | null>(null);
   const [revealError, setRevealError] = useState<CodeActionError | null>(null);
   const [revealingCodeId, setRevealingCodeId] = useState<string | null>(null);
@@ -148,12 +162,10 @@ export function CodesPage() {
   const [copyingCodeId, setCopyingCodeId] = useState<string | null>(null);
   /** 复制成功反馈；文案明确本次访问已记录审计。 */
   const [codeCopyNotice, setCodeCopyNotice] = useState<string | null>(null);
-  const [refreshKey, setRefreshKey] = useState(0);
   const [pendingDisable, setPendingDisable] = useState<ApiRecord | null>(null);
   const [disableReason, setDisableReason] = useState('');
   const [disableError, setDisableError] = useState<CodeActionError | null>(null);
   const [disableNotice, setDisableNotice] = useState<string | null>(null);
-  const [isDisabling, setIsDisabling] = useState(false);
   const [pendingReissue, setPendingReissue] = useState<ApiRecord | null>(null);
   const [reissueReason, setReissueReason] = useState('');
   const [reissueCode, setReissueCode] = useState('');
@@ -161,7 +173,11 @@ export function CodesPage() {
   const [reissuePageError, setReissuePageError] = useState<CodeActionError | null>(null);
   const [reissueNotice, setReissueNotice] = useState<string | null>(null);
   const [isReissuing, setIsReissuing] = useState(false);
-  const [usageStatus, setUsageStatus] = useState<PromotionCodeUsageFilter>('');
+  const onBulkOutcome = async (result: Awaited<ReturnType<typeof backendDisablePromotionCodesBulk>>) => {
+    selection.clear();
+    setBulkResult(result);
+    setRefreshKey(k => k + 1);
+  };
   const revealPanelRef = useRef<HTMLElement>(null);
   const revealButtonRefs = useRef(new Map<string, HTMLButtonElement>());
   const revealTitleId = useId();
@@ -174,19 +190,24 @@ export function CodesPage() {
   const reissueCodeHintId = useId();
   const reissueCodeErrorId = useId();
 
-  // 生成 SDK 的入参是 `usageStatus`（wire `usage_status`）；空串表示不过滤，
-  // 因此只在有值时下发该键。
-  const loadCodes = useMemo(
-    () => (params: MarketingLoadParams) =>
-      backendPromotionCodesList({
-        ...params,
-        ...(usageStatus ? { usageStatus } : {}),
-      }),
-    [usageStatus],
-  );
-
-  // 该节点必须 memo：身份变化即“筛选条件变化”，列表据此回到第 1 页并重新拉取。
-  const usageStatusFilter = useMemo(() => (
+  const offers = useMemo(() => Object.entries(offerNames).map(([value, name]) => ({ value, label: name || `#${value}` })), [offerNames]);
+  const batchSource = usePoolBatchOptions(offers, scope.offerId, 'codes', 0);
+  const batchRows = batchSource.lookupRows ?? [];
+  const loadCodes = useMemo(() => (params: MarketingLoadParams) => {
+    return backendPromotionCodesList({
+      ...params,
+      status: params.status || undefined,
+      ...(usageStatus ? { usageStatus } : {}),
+      ...(scope.batchNo && selectedBatchId && batchName ? { codeBatchId: selectedBatchId } : scope.batchNo ? { batchNo: scope.batchNo } : {}),
+      ...(scope.offerId ? { offerId: scope.offerId } : {}),
+    });
+  }, [usageStatus, scope.batchNo, scope.offerId, selectedBatchId, batchName, batchRows]);
+  const batches = useMemo(() => batchRows.some(row => row.value === scope.batchNo && batchName) ? batchRows : [...batchRows, ...(scope.batchNo ? [{ value: scope.batchNo, label: scope.batchNo }] : [])], [batchRows, scope.batchNo, batchName]);
+  const onFilterChange = useCallback((next: CodePoolScope) => { const selectedOption = batches.find(b => b.value === next.batchNo && b.batchId); setBatchName(selectedOption?.batchId); setSelectedBatchId(selectedOption?.batchId); setScope(next); setBulkResult(null); selection.clear(); }, [batches, scope]);
+  // Memoized filter node: changing a filter restarts at page one. Refreshing
+  // from the bulk confirmation does not reconstruct the closure that opened it.
+  const poolFilters = useMemo(() => (
+    <CodePoolFilters offers={batchSource.offers} batches={batches} batchNames={batchSource.batchNames} value={scope} onChange={onFilterChange} extra={
     <select
       value={usageStatus}
       onChange={(event) => setUsageStatus(event.target.value as PromotionCodeUsageFilter)}
@@ -204,7 +225,8 @@ export function CodesPage() {
         {t('admin.marketing.promotions.codes.usage.used', 'Used')}
       </option>
     </select>
-  ), [usageStatus, t]);
+    } />
+  ), [batchSource.offers, batches, batchSource.batchNames, scope, onFilterChange, usageStatus, t]);
 
   const openDisableDialog = (record: ApiRecord) => {
     setRevealError(null);
@@ -242,6 +264,7 @@ export function CodesPage() {
     }
     const rowLabel = readPromotionCodeRowLabel(record);
     setIsDisabling(true);
+    setActionBusy(true);
     setDisableError(null);
     try {
       await backendDisablePromotionCode(codeId, trimmedReason);
@@ -266,6 +289,7 @@ export function CodesPage() {
       setRefreshKey((current) => current + 1);
     } finally {
       setIsDisabling(false);
+      setActionBusy(false);
     }
   };
 
@@ -312,6 +336,7 @@ export function CodesPage() {
       return;
     }
     setIsReissuing(true);
+    setActionBusy(true);
     setReissueDialogError(null);
     try {
       const result = await backendReissuePromotionCode(codeId, trimmedReason, explicitCode || undefined);
@@ -340,6 +365,7 @@ export function CodesPage() {
       }
     } finally {
       setIsReissuing(false);
+      setActionBusy(false);
     }
   };
 
@@ -436,7 +462,7 @@ export function CodesPage() {
 
   // 揭示面板不设焦点陷阱（设计规范 §4 允许非模态面板），但打开时聚焦面板，
   // Esc 关闭并把焦点还给触发它的行内按钮。
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!revealed) {
       return;
     }
@@ -512,6 +538,13 @@ export function CodesPage() {
         );
       },
     },
+    { key: 'batchNo', label: t('admin.col.batchNo', 'Batch No'), exportValue: record => batchName || String(record.codeBatchId ?? MARKETING_EMPTY_VALUE),
+      render: (_value, record) => {
+        const id = record.codeBatchId == null ? '' : String(record.codeBatchId).trim();
+        const selectedBatch = batches.find(b => b.label.split(' · ')[0] === String(record.codeBatchId ?? ''))?.value;
+        const label = selectedBatch === scope.batchNo && batchName || selectedBatch || (id ? `#${id}` : '—');
+        return navigate && id ? <button type="button" className="text-left font-mono text-xs text-lobster-600 hover:underline focus-visible:ring-2 focus-visible:ring-lobster-500 dark:text-lobster-400" onClick={() => navigate(`/admin/marketing/codeBatches/${id}`)}>{label}</button> : <span className="font-mono text-xs">{label}</span>;
+      } },
     { key: 'codeType', label: t('admin.col.type', 'Type'), render: (value) => marketingEnumLabel(value, 'admin.marketing.enums.codeType', t) },
     { key: 'offerId', label: t('admin.col.offer', 'Offer'), render: (value) => offerNames[String(value)] || String(value) },
     { key: 'maxClaims', label: t('admin.col.maxClaims', 'Max Claims'), align: 'right' },
@@ -561,8 +594,31 @@ export function CodesPage() {
         description={t('admin.marketing.promotions.promotionCodes.desc', 'Unified coupon code query across all pre-generated pools. Click a masked code to copy its full value; each copy is recorded in the audit log.')}
         load={loadCodes}
         columns={columns}
+        extraFilters={poolFilters}
+        filterKey={`${scope.offerId ?? ''}|${scope.batchNo ?? ''}|${usageStatus}`}
         showStatusFilter
-        extraFilters={usageStatusFilter}
+        statusOptions={[
+          { value: 'active', labelKey: 'admin.marketing.promotions.pool.batchState.active', fallback: 'Active' },
+          { value: 'disabled', labelKey: 'admin.marketing.promotions.pool.batchState.disabled', fallback: 'Disabled' },
+          { value: 'expired', labelKey: 'admin.marketing.enums.userCouponStatus.expired', fallback: 'Expired' },
+          { value: 'voided', labelKey: 'admin.marketing.enums.userCouponStatus.voided', fallback: 'Voided' },
+        ]}
+        selection={{
+          selectedKeys: selection.selectedKeys,
+          disabled: bulkOpen || isDisabling,
+          getKey: readPromotionCodeId,
+          getRowLabel: readPromotionCodeRowLabel,
+          onToggle: record => {
+            const codeId = readPromotionCodeId(record);
+            if (codeId) selection.toggle({ key: codeId, label: readPromotionCodeRowLabel(record), eligibility: record.status !== 'active' ? 'inactive' : hasPromotionCodeBeenClaimed(record) ? 'claimed' : 'eligible' });
+          },
+          onReplace: records => selection.replace(records.flatMap(record => {
+            const key = readPromotionCodeId(record);
+            return key ? [{ key, label: readPromotionCodeRowLabel(record), eligibility: record.status !== 'active' ? 'inactive' : hasPromotionCodeBeenClaimed(record) ? 'claimed' : 'eligible' }] : [];
+          })),
+          selectAllLabel: t('admin.marketing.promotions.pool.selectAll', 'Select all on this page'),
+          selectRowLabel: label => t('admin.marketing.promotions.pool.selectRow', 'Select code {{code}}', { code: label }),
+        }}
         searchPlaceholder={t('admin.marketing.promotions.codes.search', 'Search by code or code no')}
         exportable
         exportFileName="codes.csv"
@@ -667,6 +723,8 @@ export function CodesPage() {
         }}
         banner={(
           <>
+            {bulkResult ? <CodePoolBulkSummary result={bulkResult} onDismiss={() => setBulkResult(null)} /> : null}
+            <CodePoolBulkBar selection={selection.selection} busy={bulkOpen || isDisabling} onAction={() => setBulkOpen(true)} onClear={selection.clear} />
             {reissuePageError ? (
               <MarketingInlineAlert
                 tone="danger"
@@ -768,6 +826,7 @@ export function CodesPage() {
       )}
       />
 
+      {bulkOpen ? <CodePoolBulkDisableDialog ids={selectedCodeIds(selection.selection, bulkOpen && isDisabling)} onDone={onBulkOutcome} onClose={() => setBulkOpen(false)} /> : null}
       {pendingDisable ? (
         <ConfirmDialog
           tone="danger"
@@ -902,3 +961,5 @@ export function CodesPage() {
     </>
   );
 }
+
+export { CodePoolList as CodesPage };

@@ -1,0 +1,40 @@
+package types
+
+// Usage log item schema exposed by Cloud Router.
+type UsageLogItem struct {
+	BaseInputPrice string `json:"baseInputPrice"`
+	BaseOutputPrice string `json:"baseOutputPrice"`
+	CacheReadPrice string `json:"cacheReadPrice"`
+	CacheReadTokens string `json:"cacheReadTokens"`
+	Cost string `json:"cost"`
+	Currency string `json:"currency"`
+	ErrorCode string `json:"errorCode"`
+	ErrorMessage string `json:"errorMessage"`
+	ErrorType string `json:"errorType"`
+	GatewayRequestId string `json:"gatewayRequestId"`
+	Group string `json:"group"`
+	HttpStatus int `json:"httpStatus"`
+	Id string `json:"id"`
+	InputTokens string `json:"inputTokens"`
+	Ip string `json:"ip"`
+	IsStream bool `json:"isStream"`
+	Model string `json:"model"`
+	Multiplier string `json:"multiplier"`
+	OriginalCurrencyAmount string `json:"originalCurrencyAmount"`
+	OriginalCurrencyCode string `json:"originalCurrencyCode"`
+	OutputTokens string `json:"outputTokens"`
+	Path string `json:"path"`
+	Points string `json:"points"`
+	ProviderNativeModel string `json:"providerNativeModel"`
+	ReasoningEffort string `json:"reasoningEffort"`
+	RegionCode string `json:"regionCode"`
+	RequestedModelCatalogKey string `json:"requestedModelCatalogKey"`
+	Status string `json:"status"`
+	Time string `json:"time"`
+	TokenName string `json:"tokenName"`
+	TotalTime string `json:"totalTime"`
+	Ttft string `json:"ttft"`
+	Type string `json:"type"`
+	UnitSize string `json:"unitSize"`
+	UserAgent string `json:"userAgent"`
+}

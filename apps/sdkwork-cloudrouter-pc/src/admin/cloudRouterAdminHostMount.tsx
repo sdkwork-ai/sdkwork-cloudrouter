@@ -153,6 +153,7 @@ const AppListingsAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-ad
 const AppReleasesAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-application'), 'AppReleasesPage');
 const AppDownloadGrantsAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-application'), 'AppDownloadGrantsPage');
 const IamRolesAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-iam'), 'CloudRouterIamRolesAdmin');
+const IamTemplateCatalogAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-iam'), 'CloudRouterIamTemplateCatalogAdmin');
 const IamPermissionsAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-iam'), 'CloudRouterIamPermissionsAdmin');
 const IamPoliciesAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-iam'), 'CloudRouterIamPoliciesAdmin');
 const IamAuthorizationsAdmin = lazyAdminRoute(() => import('@sdkwork/cloudrouter-pc-admin-iam'), 'CloudRouterIamAuthorizationsAdmin');
@@ -323,6 +324,7 @@ const IAM_ADMIN_ROUTE_ELEMENTS: Readonly<Record<string, ReactElement>> = {
   'iam/organizations/:organizationId/structure': <IamOrganizationStructureAdmin />,
   'iam/organizations/:organizationId/applications': <IamOrganizationApplicationsAdmin />,
   'iam/roles': <IamRolesAdmin />,
+  'iam/templates': <IamTemplateCatalogAdmin />,
   'iam/permissions': <IamPermissionsAdmin />,
   'iam/policies': <IamPoliciesAdmin />,
   'iam/authorizations': <IamAuthorizationsAdmin />,

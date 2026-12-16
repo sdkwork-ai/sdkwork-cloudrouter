@@ -22,7 +22,7 @@ client.set_auth_token("your-auth-token")
 client.set_access_token("your-access-token")
 
 # Use the SDK
-result = client.ai.channel_groups.list()
+result = client.ai.routing.model_group_defaults.retrieve()
 ```
 
 ## Authentication
@@ -48,60 +48,71 @@ client.set_header('X-Custom-Header', 'value')
 
 ## API Modules
 
-- `client.system` - system API
 - `client.ai` - ai API
-- `client.chat` - chat API
 - `client.iam` - iam API
 - `client.notification` - notification API
 - `client.runtime` - runtime API
+- `client.system` - system API
 
 ## Usage Examples
-
-### system
-
-```python
-# List
-result = client.system.after_sales.requests.list()
-print(result)
-```
 
 ### ai
 
 ```python
-# List
-result = client.ai.channel_groups.list()
-print(result)
-```
-
-### chat
-
-```python
-# List
-result = client.chat.conversations.list()
+# List model group defaults
+result = client.ai.routing.model_group_defaults.retrieve()
 print(result)
 ```
 
 ### iam
 
 ```python
-# List
-result = client.iam.api_keys.list()
+# List settings
+result = client.iam.users.settings.retrieve()
 print(result)
 ```
 
 ### notification
 
 ```python
-# List
-result = client.notification.list_notifications()
+# List notifications
+params = {
+    'app_id': 'app_id',
+    'include_archived': False,
+    'cursor': 'cursor',
+    'page_size': 4,
+}
+result = client.notification.list_notifications(params)
 print(result)
 ```
 
 ### runtime
 
 ```python
-# List
-result = client.runtime.invocations.list()
+# List runtime invocations
+params = {
+    'cursor': 'cursor',
+    'page_size': 2,
+    'conversation_id': 'conversation_id',
+    'chat_turn_id': 'chat_turn_id',
+    'agent_session_id': 'agent_session_id',
+    'runtime': 'runtime',
+    'status': 'pending',
+}
+result = client.runtime.invocations.list(params)
+print(result)
+```
+
+### system
+
+```python
+# List site branding
+params = {
+    'tenant_code': 'tenant_code',
+    'organization_code': 'organization_code',
+    'app_id': 'app_id',
+}
+result = client.system.app.runtime.retrieve(params)
 print(result)
 ```
 
@@ -109,7 +120,7 @@ print(result)
 
 ```python
 try:
-    client.ai.channel_groups.list()
+    client.ai.routing.model_group_defaults.retrieve()
 except Exception as error:
     print(f"Error: {error}")
 ```

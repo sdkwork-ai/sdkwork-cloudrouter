@@ -58,14 +58,12 @@ const DEFAULT_PLAYGROUND_OVERLAY_TOP_INSET = 'var(--sdkwork-portal-navbar-height
 const WORKBENCH_THEME_STORAGE_KEY = 'sdkwork-agents-theme';
 
 /**
- * No workbench tab is hidden here. The agents-pc rail derives its tabs from
- * `WORKBENCH_TABS` (chat_session / inspiration / creative / assets / canvas /
- * agents) and `PLAYGROUND_TAB_PATHS` declares exactly those six surfaces,
- * each with a portal route, so every visible rail entry is servable. The
- * earlier `discover` hide entry targeted a rail tab that no longer exists in
- * `WorkbenchTab` and failed typecheck against the current agents-pc props.
- * Reintroduce `hiddenTabs` when a future rail tab has no portal route.
+ * The agents-pc rail still publishes its standalone `discover` surface, but
+ * Cloud Router declares no portal route for it. Leaving it visible lets a rail
+ * item change the in-memory workbench without changing the URL or surviving a
+ * reload, so the host must hide it.
  */
+const HIDDEN_WORKBENCH_TABS = ['discover'] as const;
 
 /**
  * Keeps the embedded workbench on the portal's color scheme.
@@ -152,7 +150,10 @@ export function Playground({
           It stays visible so inspiration submit routes to the creative generation
           page; the workbench tab registry owns the rest of the composition. */}
       {workbenchMounted && (
-        <AgentsPlayground overlayTopInset={overlayTopInset} />
+        <AgentsPlayground
+          hiddenTabs={HIDDEN_WORKBENCH_TABS}
+          overlayTopInset={overlayTopInset}
+        />
       )}
     </div>
   );

@@ -281,3 +281,10 @@ apps/sdkwork-cloudrouter-pc/shots-featured-admin/
 # canonical build uses apps/*/vite.config.ts.
 apps/sdkwork-cloudrouter-h5/vite.config.prod-wrapper.mts
 apps/sdkwork-cloudrouter-pc/vite.config.prod-wrapper.mts
+
+# Local runtime leftovers of a manually started edge/verification run
+# (process ids, captured logs, throwaway local IAM certificate database).
+# Never commit them: they belong to one host, not to the repository.
+*.pid
+/logs/
+/.local-iam-certpg/

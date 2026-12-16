@@ -14,7 +14,7 @@ import {
   type Resource,
 } from '@sdkwork/community-mobile-react-community/host';
 import { createGeneratedCommunityAppSdkPort } from '@sdkwork/community-runtime';
-import { createDriveUploadImageService } from '@sdkwork/drive-upload-image-core';
+import { createDriveMediaRuntimePort } from '@sdkwork/cloudroutes-pc-commons/runtime';
 import {
   getSdkworkCommunityAppSdkClient,
   getSdkworkDriveAppSdkClient,
@@ -46,43 +46,10 @@ export function ensureCommunityPcRuntime(): void {
   );
   configureCommunityFeedsPort(getSdkworkFeedsOpenSdkClient());
 
-  const driveClient = getSdkworkDriveAppSdkClient();
-  const imageService = createDriveUploadImageService({
-    uploader: driveClient.uploader,
+  configureCommunityMediaRuntimePort(createDriveMediaRuntimePort({
+    client: getSdkworkDriveAppSdkClient(),
     declaration: CLOUDROUTER_PC_COMMUNITY_POST_UPLOAD,
-  });
-  configureCommunityMediaRuntimePort({
-    async uploadImages(files: File[]): Promise<string[]> {
-      const uris: string[] = [];
-      for (const file of files) {
-        const value = await imageService.upload({
-          file,
-          appResourceId: 'community',
-        });
-        uris.push(value.uri);
-      }
-      return uris;
-    },
-    async resolveDisplayUrl(uri: string): Promise<string | null> {
-      if (!uri.startsWith('drive://')) {
-        return uri;
-      }
-      const matched = /^drive:\/\/spaces\/([^/]+)\/nodes\/([^/?#]+)/u.exec(uri);
-      const nodeId = matched?.[2];
-      if (!nodeId) {
-        return null;
-      }
-      const grant = await driveClient.drive.downloadGrants.create(nodeId, {
-        requestedTtlSeconds: 900,
-      });
-      const downloadUrl =
-        (grant as { downloadUrl?: unknown; data?: { downloadUrl?: unknown } }).downloadUrl
-        ?? (grant as { data?: { downloadUrl?: unknown } }).data?.downloadUrl;
-      return typeof downloadUrl === 'string' && downloadUrl.startsWith('http')
-        ? downloadUrl
-        : null;
-    },
-  });
+  }));
 
   configureCommunityAuthSessionPort({
     getCurrentUser() {

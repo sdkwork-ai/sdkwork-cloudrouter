@@ -3,7 +3,7 @@ use std::sync::Arc;
 use crate::api::paths::backend_path;
 use crate::api::paths::append_query_string;
 use crate::http::{SdkworkError, SdkworkHttpClient};
-use crate::models::{AdminAnalyticsOverview, AdminAuthSettingsResponse, AdminAuthSettingsUpdateRequest, AdminDashboardOverview, AdminFirewallRuleCreateRequest, AdminIpLimitCreateRequest, AdminModelLimitCreateRequest, AdminRecordPage, AdminRecordSummary, AdminRuntimeRegionSettingsResponse, AdminRuntimeRegionSettingsUpdateRequest, AdminServiceNodeCreateRequest, AdminServiceNodeItem, AdminServiceNodePage, AdminServiceNodeStatusUpdateRequest, AdminServiceNodeUpdateRequest, AdminSiteSettingsResponse, AdminSiteSettingsUpdateRequest, AdminTokenLimitCreateRequest, CacheNamespaceKeyPage, CacheOperationOutcome, CacheOverview, ChainPolicyInput, FirewallRuleItem, FirewallRulePage, InstallationStatusResponse, IpLimitRuleItem, IpLimitRulePage, ModelLimitRuleItem, ModelLimitRulePage, MonitorAlertPage, MonitorNodePage, MonitorPerformancePage, TokenLimitRuleItem, TokenLimitRulePage};
+use crate::models::{AdminAnalyticsOverview, AdminAppSettingsResponse, AdminAppSettingsUpdateRequest, AdminAuthSettingsResponse, AdminAuthSettingsUpdateRequest, AdminDashboardOverview, AdminFirewallRuleCreateRequest, AdminIpLimitCreateRequest, AdminModelLimitCreateRequest, AdminRecordPage, AdminRecordSummary, AdminRuntimeRegionSettingsResponse, AdminRuntimeRegionSettingsUpdateRequest, AdminServiceNodeCreateRequest, AdminServiceNodeItem, AdminServiceNodePage, AdminServiceNodeStatusUpdateRequest, AdminServiceNodeUpdateRequest, AdminSiteSettingsResponse, AdminSiteSettingsUpdateRequest, AdminTokenLimitCreateRequest, CacheNamespaceKeyPage, CacheOperationOutcome, CacheOverview, ChainPolicyInput, FirewallRuleItem, FirewallRulePage, InstallationStatusResponse, IpLimitRuleItem, IpLimitRulePage, ModelLimitRuleItem, ModelLimitRulePage, MonitorAlertPage, MonitorNodePage, MonitorPerformancePage, TokenLimitRuleItem, TokenLimitRulePage};
 
 #[derive(Clone)]
 pub struct SystemApi {
@@ -25,6 +25,24 @@ impl SystemApi {
         ]);
         let path = append_query_string(backend_path(&"/system/analytics/admin/overview".to_string()), &query);
         self.client.get(&path, None, None).await
+    }
+
+    /// Retrieve app settings
+    pub async fn app_settings_retrieve(&self, app_id: &str) -> Result<AdminAppSettingsResponse, SdkworkError> {
+        let query = build_query_string(&[
+            QueryParameterSpec::new("app_id", app_id, "form", true, false, None),
+        ]);
+        let path = append_query_string(backend_path(&"/system/app/settings".to_string()), &query);
+        self.client.get(&path, None, None).await
+    }
+
+    /// Update app settings
+    pub async fn app_settings_update(&self, body: &AdminAppSettingsUpdateRequest, app_id: &str) -> Result<AdminAppSettingsResponse, SdkworkError> {
+        let query = build_query_string(&[
+            QueryParameterSpec::new("app_id", app_id, "form", true, false, None),
+        ]);
+        let path = append_query_string(backend_path(&"/system/app/settings".to_string()), &query);
+        self.client.patch(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// List cloud router auth settings

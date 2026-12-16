@@ -9,6 +9,7 @@ if TYPE_CHECKING:
 @dataclass
 class AdminAuthSettingsResponse:
     """AdminAuthSettingsResponse contract."""
+    account_scope_policy: Dict[str, Any]
     invite_code_policy: AdminAuthInviteCodePolicy
     left_rail_mode: str
     login_methods: List[str]

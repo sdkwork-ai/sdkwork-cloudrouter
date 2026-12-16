@@ -8,6 +8,7 @@ public class AiCollection {
     private String categoryName;
     private String collectionKey;
     private String collectionKind;
+    private String coverRef;
     private String createdAt;
     private String createdBy;
     private String description;
@@ -21,6 +22,7 @@ public class AiCollection {
     private String ownerUserId;
     private String publishStatus;
     private String publishedAt;
+    private List<String> screenshotRefs;
     private Integer sortOrder;
     private String status;
     private String summary;
@@ -67,6 +69,14 @@ public class AiCollection {
 
     public void setCollectionKind(String collectionKind) {
         this.collectionKind = collectionKind;
+    }
+
+    public String getCoverRef() {
+        return this.coverRef;
+    }
+
+    public void setCoverRef(String coverRef) {
+        this.coverRef = coverRef;
     }
 
     public String getCreatedAt() {
@@ -171,6 +181,14 @@ public class AiCollection {
 
     public void setPublishedAt(String publishedAt) {
         this.publishedAt = publishedAt;
+    }
+
+    public List<String> getScreenshotRefs() {
+        return this.screenshotRefs;
+    }
+
+    public void setScreenshotRefs(List<String> screenshotRefs) {
+        this.screenshotRefs = screenshotRefs;
     }
 
     public Integer getSortOrder() {

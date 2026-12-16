@@ -4936,19 +4936,19 @@ frontend_operations:
   - route: /
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudroutes-pc-commons/src/siteBranding.ts
     operation: fetchSiteBranding
-    operation_id: site.runtime.retrieve
+    operation_id: app.runtime.retrieve
     kind: read
     api_surface: app
     api_method: GET
-    api_path: /app/v3/api/system/site/runtime
+    api_path: /app/v3/api/system/app/runtime
     sdk_domain: system
     read_sources:
       - ops_config_snapshot
     response_schema:
-      name: SiteRuntimeSettingsResponse
+      name: AppRuntimeSettingsResponse
       schema:
         additionalProperties: false
-        name: SiteRuntimeSettingsResponse
+        name: AppRuntimeSettingsResponse
         properties:
           accentColor: {pattern: '^#[0-9A-Fa-f]{3}(?:[0-9A-Fa-f]{3})?$', type: string}
           adminModules:
@@ -5040,6 +5040,7 @@ frontend_operations:
             anyOf:
               - $ref: '#/components/schemas/MediaResource'
               - { type: 'null' }
+          membershipEnabled: { type: boolean }
           officialAccountQrCode:
             anyOf:
               - $ref: '#/components/schemas/MediaResource'
@@ -5064,13 +5065,15 @@ frontend_operations:
               - { type: 'null' }
           videoChannelQrCodeEnabled: { type: boolean }
         required: [siteName, siteNameI18n, shortName, shortNameI18n, description, descriptionI18n, logo, icon, favicon, brandColor, accentColor, footerCopyright, footerCopyrightI18n, icpRecordNumber, icpRecordUrl, policeRecordNumber, policeRecordUrl, seoTitle, seoTitleI18n, seoDescription, seoDescriptionI18n, supportUrl, docsUrl, privacyUrl,
-          termsUrl, customCss, homepage, downloads, adminModules]
+          termsUrl, customCss, homepage, downloads, adminModules, membershipEnabled]
         type: object
     query_parameters:
       - name: tenant_code
         schema: { type: string, maxLength: 64 }
       - name: organization_code
         schema: { type: string, maxLength: 64 }
+      - name: app_id
+        schema: { type: string, maxLength: 128, pattern: '^[A-Za-z0-9._-]+$' }
     operation_scope: app_shell
   - route: /admin/model/mappings
     source: ../sdkwork-models/apps/sdkwork-models-pc/packages/sdkwork-models-pc-admin-catalog/src/modelService.ts
@@ -13056,6 +13059,63 @@ frontend_operations:
           videoChannelQrCodeEnabled:
             type: boolean
         type: object
+    request_body_required: true
+    write_tables:
+      - ops_config_snapshot
+      - ops_audit_log
+  - route: /admin/applications/:appId/configuration
+    source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-application/src/services/application-runtime.ts
+    operation: retrieveAppSettings
+    operation_id: app.settings.retrieve
+    kind: read
+    api_surface: backend
+    api_method: GET
+    api_path: /backend/v3/api/system/app/settings
+    sdk_domain: system
+    read_sources:
+      - ops_config_snapshot
+    response_schema:
+      name: AdminAppSettingsResponse
+      schema:
+        additionalProperties: false
+        name: AdminAppSettingsResponse
+        properties: {}
+        type: object
+    query_parameters:
+      - name: app_id
+        description: Product application key (slug) whose settings are managed.
+        required: true
+        schema: { type: string, maxLength: 128, pattern: '^[A-Za-z0-9._-]+$' }
+  - route: /admin/applications/:appId/configuration
+    source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-application/src/services/application-runtime.ts
+    operation: updateAppSettings
+    operation_id: app.settings.update
+    kind: update
+    api_surface: backend
+    api_method: PATCH
+    api_path: /backend/v3/api/system/app/settings
+    sdk_domain: system
+    read_sources:
+      - ops_config_snapshot
+    response_schema:
+      name: AdminAppSettingsResponse
+      schema:
+        additionalProperties: false
+        name: AdminAppSettingsResponse
+        properties: {}
+        type: object
+    request_schema:
+      name: AdminAppSettingsUpdateRequest
+      schema:
+        additionalProperties: false
+        name: AdminAppSettingsUpdateRequest
+        properties: {}
+        type: object
+    query_parameters:
+      - name: app_id
+        description: Product application key (slug) whose settings are managed.
+        required: true
+        schema: { type: string, maxLength: 128, pattern: '^[A-Za-z0-9._-]+$' }
     request_body_required: true
     write_tables:
       - ops_config_snapshot

@@ -8,6 +8,8 @@ export type { AdminAnalyticsSummary } from './admin-analytics-summary';
 export type { AdminAnalyticsTrendPoint } from './admin-analytics-trend-point';
 export type { AdminAnalyticsUserRankItem } from './admin-analytics-user-rank-item';
 export type { AdminAnalyticsUserRankings } from './admin-analytics-user-rankings';
+export type { AdminAppSettingsResponse } from './admin-app-settings-response';
+export type { AdminAppSettingsUpdateRequest } from './admin-app-settings-update-request';
 export type { AdminAuthInviteCodePolicy } from './admin-auth-invite-code-policy';
 export type { AdminAuthInviteCodePolicyUpdateRequest } from './admin-auth-invite-code-policy-update-request';
 export type { AdminAuthSettingsResponse } from './admin-auth-settings-response';
@@ -286,8 +288,3 @@ export type { UpstreamSupplierResourceListResponse } from './upstream-supplier-r
 
 export type { UsageAttributionView } from './usage-attribution-view';
 export type { VerifyUpstreamAccountRequest } from './verify-upstream-account-request';
-export type { AiCollectionBulkStatusRequest } from './ai-collection-bulk-status-request';
-export type { AiCollectionBulkStatusData } from './ai-collection-bulk-status-data';
-
-export type { AiCollectionCategoryBulkStatusRequest } from './ai-collection-category-bulk-status-request';
-export type { AiCollectionCategoryBulkStatusData } from './ai-collection-category-bulk-status-data';

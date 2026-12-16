@@ -12,11 +12,11 @@ class NotificationApi {
   NotificationApi(this._client);
 
   /// List notifications
-  Future<NotificationsListResult?> notificationsList([String? appId, bool? includeArchived, int? page, int? pageSize]) async {
+  Future<NotificationsListResult?> notificationsList([String? appId, bool? includeArchived, String? cursor, int? pageSize]) async {
     final query = buildQueryString([
       QueryParameterSpec('app_id', appId, 'form', true, false, null),
       QueryParameterSpec('include_archived', includeArchived, 'form', true, false, null),
-      QueryParameterSpec('page', page, 'form', true, false, null),
+      QueryParameterSpec('cursor', cursor, 'form', true, false, null),
       QueryParameterSpec('page_size', pageSize, 'form', true, false, null)
     ]);
     final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.appPath('/notification/notifications'), query));

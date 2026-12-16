@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 public class UpdateUpstreamAccountGroupRequest {
-    private String costMultiplier;
+    private UpstreamAccountGroupBillingSchedule billingSchedule;
     private String description;
     private Integer environment;
     private String fallbackMode;
@@ -18,15 +18,16 @@ public class UpdateUpstreamAccountGroupRequest {
     private String routingStrategy;
     private String saleMultiplier;
     private Integer status;
+    private List<Map<String, Object>> supportedModels;
+    private List<String> supportedVendors;
     private List<String> tags;
-    private String vendorCode;
 
-    public String getCostMultiplier() {
-        return this.costMultiplier;
+    public UpstreamAccountGroupBillingSchedule getBillingSchedule() {
+        return this.billingSchedule;
     }
 
-    public void setCostMultiplier(String costMultiplier) {
-        this.costMultiplier = costMultiplier;
+    public void setBillingSchedule(UpstreamAccountGroupBillingSchedule billingSchedule) {
+        this.billingSchedule = billingSchedule;
     }
 
     public String getDescription() {
@@ -133,19 +134,27 @@ public class UpdateUpstreamAccountGroupRequest {
         this.status = status;
     }
 
+    public List<Map<String, Object>> getSupportedModels() {
+        return this.supportedModels;
+    }
+
+    public void setSupportedModels(List<Map<String, Object>> supportedModels) {
+        this.supportedModels = supportedModels;
+    }
+
+    public List<String> getSupportedVendors() {
+        return this.supportedVendors;
+    }
+
+    public void setSupportedVendors(List<String> supportedVendors) {
+        this.supportedVendors = supportedVendors;
+    }
+
     public List<String> getTags() {
         return this.tags;
     }
 
     public void setTags(List<String> tags) {
         this.tags = tags;
-    }
-
-    public String getVendorCode() {
-        return this.vendorCode;
-    }
-
-    public void setVendorCode(String vendorCode) {
-        this.vendorCode = vendorCode;
     }
 }

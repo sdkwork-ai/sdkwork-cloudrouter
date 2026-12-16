@@ -453,6 +453,8 @@ export const productCenterMessagesZh: Record<string, string> = {
   'admin.productCenter.media.uploading': '上传中…',
   'admin.productCenter.media.uploaded': '已上传',
   'admin.productCenter.media.pickImage': '选择图片',
+  'admin.productCenter.media.openPreview': '打开文件',
+  'admin.productCenter.media.previewReadFailed': '文件读取失败，请重试',
   'admin.productCenter.media.removeImage': '移除图片',
   'admin.productCenter.media.retryUpload': '重试上传',
   'admin.productCenter.media.createTitle': '登记媒体',

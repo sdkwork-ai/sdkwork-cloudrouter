@@ -7,34 +7,59 @@ public class IamApi {
         self.client = client
     }
 
-    /// List
-    public func apiKeysList() async throws -> ApiKeysListResult? {
-        return try await client.get(ApiPaths.appPath("/iam/api_keys"), responseType: ApiKeysListResult.self)
+    /// List keys
+    public func apiKeysList(page: Int? = nil, pageSize: Int? = nil, q: String? = nil) async throws -> ApiKeysListResult? {
+        let query = buildQueryString([
+            QueryParameterSpec(name: "page", value: page, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "page_size", value: pageSize, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "q", value: q, style: "form", explode: true, allowReserved: false, contentType: nil)
+        ])
+        return try await client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/iam/api_keys"), query), responseType: ApiKeysListResult.self)
     }
 
-    /// Create
-    public func apiKeysCreate() async throws -> ApiKeysCreateResult? {
-        return try await client.post(ApiPaths.appPath("/iam/api_keys"), body: nil, responseType: ApiKeysCreateResult.self)
+    /// Create key
+    public func apiKeysCreate(body: CreateApiKeyRequest, idempotencyKey: String) async throws -> ApiKeysCreateResult? {
+        let requestHeaders = buildRequestHeaders(
+            [
+                "Idempotency-Key": HeaderParameterSpec(value: idempotencyKey, style: "simple", explode: false, contentType: nil),
+            ],
+            [:]
+        )
+        return try await client.post(ApiPaths.appPath("/iam/api_keys"), body: body, params: nil, headers: requestHeaders, contentType: "application/json", responseType: ApiKeysCreateResult.self)
     }
 
-    /// Delete
-    public func apiKeysDelete(apiKeyId: String) async throws -> ApiKeysDeleteResult? {
-        return try await client.delete(ApiPaths.appPath("/iam/api_keys/\(serializePathParameter(apiKeyId, PathParameterSpec(name: "apiKeyId", style: "simple", explode: false)))"), responseType: ApiKeysDeleteResult.self)
+    /// Delete key
+    public func apiKeysDelete(apiKeyId: String) async throws -> Void {
+        _ = try await client.delete(ApiPaths.appPath("/iam/api_keys/\(serializePathParameter(apiKeyId, PathParameterSpec(name: "apiKeyId", style: "simple", explode: false)))"))
     }
 
-    /// Update
-    public func apiKeysUpdate(apiKeyId: String) async throws -> ApiKeysUpdateResult? {
-        return try await client.patch(ApiPaths.appPath("/iam/api_keys/\(serializePathParameter(apiKeyId, PathParameterSpec(name: "apiKeyId", style: "simple", explode: false)))"), body: nil, responseType: ApiKeysUpdateResult.self)
+    /// Update key
+    public func apiKeysUpdate(apiKeyId: String, body: UpdateApiKeyRequest) async throws -> ApiKeysUpdateResult? {
+        return try await client.patch(ApiPaths.appPath("/iam/api_keys/\(serializePathParameter(apiKeyId, PathParameterSpec(name: "apiKeyId", style: "simple", explode: false)))"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: ApiKeysUpdateResult.self)
     }
 
-    /// Retrieve
+    /// Reveal key
+    public func apiKeysReveal(apiKeyId: String) async throws -> ApiKeysRevealResult? {
+        return try await client.post(ApiPaths.appPath("/iam/api_keys/\(serializePathParameter(apiKeyId, PathParameterSpec(name: "apiKeyId", style: "simple", explode: false)))/reveal"), body: nil, responseType: ApiKeysRevealResult.self)
+    }
+
+    /// List cloud router auth runtime config
+    public func authRuntimeRetrieve(tenantCode: String? = nil, organizationCode: String? = nil) async throws -> AuthRuntimeRetrieveResult? {
+        let query = buildQueryString([
+            QueryParameterSpec(name: "tenant_code", value: tenantCode, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "organization_code", value: organizationCode, style: "form", explode: true, allowReserved: false, contentType: nil)
+        ])
+        return try await client.request("GET", ApiPaths.appendQueryString(ApiPaths.appPath("/iam/auth/runtime"), query), body: nil, params: nil, headers: nil, skipAuth: true, responseType: AuthRuntimeRetrieveResult.self)
+    }
+
+    /// List settings
     public func usersSettingsRetrieve() async throws -> UsersSettingsRetrieveResult? {
         return try await client.get(ApiPaths.appPath("/iam/users/settings"), responseType: UsersSettingsRetrieveResult.self)
     }
 
-    /// Update
-    public func usersSettingsUpdate() async throws -> UsersSettingsUpdateResult? {
-        return try await client.put(ApiPaths.appPath("/iam/users/settings"), body: nil, responseType: UsersSettingsUpdateResult.self)
+    /// Update settings
+    public func usersSettingsUpdate(body: UpdateSettingsRequest) async throws -> UsersSettingsUpdateResult? {
+        return try await client.put(ApiPaths.appPath("/iam/users/settings"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: UsersSettingsUpdateResult.self)
     }
 
     private struct PathParameterSpec {
@@ -112,5 +137,170 @@ public class IamApi {
         value.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? value
     }
 
+    private struct QueryParameterSpec {
+        let name: String
+        let value: Any?
+        let style: String
+        let explode: Bool
+        let allowReserved: Bool
+        let contentType: String?
+    }
 
+    private func buildQueryString(_ parameters: [QueryParameterSpec]) -> String {
+        var pairs: [String] = []
+        for parameter in parameters {
+            appendSerializedParameter(&pairs, parameter)
+        }
+        return pairs.joined(separator: "&")
+    }
+
+    private func appendSerializedParameter(_ pairs: inout [String], _ parameter: QueryParameterSpec) {
+        guard let value = parameter.value else { return }
+        if let contentType = parameter.contentType, !contentType.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            let data = (try? JSONSerialization.data(withJSONObject: value, options: [])) ?? Data(String(describing: value).utf8)
+            let json = String(data: data, encoding: .utf8) ?? String(describing: value)
+            pairs.append("\(urlEncode(parameter.name))=\(encodeQueryValue(json, allowReserved: parameter.allowReserved))")
+            return
+        }
+
+        let style = parameter.style.isEmpty ? "form" : parameter.style
+        if style == "deepObject", let object = value as? [String: Any] {
+            appendDeepObjectParameter(&pairs, name: parameter.name, values: object, allowReserved: parameter.allowReserved)
+        } else if let array = value as? [Any] {
+            appendArrayParameter(&pairs, name: parameter.name, values: array, style: style, explode: parameter.explode, allowReserved: parameter.allowReserved)
+        } else if let object = value as? [String: Any] {
+            appendObjectParameter(&pairs, name: parameter.name, values: object, style: style, explode: parameter.explode, allowReserved: parameter.allowReserved)
+        } else {
+            pairs.append("\(urlEncode(parameter.name))=\(encodeQueryValue(String(describing: value), allowReserved: parameter.allowReserved))")
+        }
+    }
+
+    private func appendArrayParameter(
+        _ pairs: inout [String],
+        name: String,
+        values: [Any],
+        style: String,
+        explode: Bool,
+        allowReserved: Bool
+    ) {
+        let serialized = values.map { String(describing: $0) }
+        guard !serialized.isEmpty else { return }
+        if style == "form" && explode {
+            for item in serialized {
+                pairs.append("\(urlEncode(name))=\(encodeQueryValue(item, allowReserved: allowReserved))")
+            }
+            return
+        }
+        pairs.append("\(urlEncode(name))=\(encodeQueryValue(serialized.joined(separator: ","), allowReserved: allowReserved))")
+    }
+
+    private func appendObjectParameter(
+        _ pairs: inout [String],
+        name: String,
+        values: [String: Any],
+        style: String,
+        explode: Bool,
+        allowReserved: Bool
+    ) {
+        var serialized: [String] = []
+        for (key, value) in values {
+            if style == "form" && explode {
+                pairs.append("\(urlEncode(key))=\(encodeQueryValue(String(describing: value), allowReserved: allowReserved))")
+            } else {
+                serialized.append(key)
+                serialized.append(String(describing: value))
+            }
+        }
+        if !serialized.isEmpty {
+            pairs.append("\(urlEncode(name))=\(encodeQueryValue(serialized.joined(separator: ","), allowReserved: allowReserved))")
+        }
+    }
+
+    private func appendDeepObjectParameter(_ pairs: inout [String], name: String, values: [String: Any], allowReserved: Bool) {
+        for (key, value) in values {
+            pairs.append("\(urlEncode("\(name)[\(key)]"))=\(encodeQueryValue(String(describing: value), allowReserved: allowReserved))")
+        }
+    }
+
+    private func encodeQueryValue(_ value: String, allowReserved: Bool) -> String {
+        var encoded = urlEncode(value)
+        if !allowReserved { return encoded }
+        [
+            "%3A": ":", "%2F": "/", "%3F": "?", "%23": "#",
+            "%5B": "[", "%5D": "]", "%40": "@", "%21": "!",
+            "%24": "$", "%26": "&", "%27": "'", "%28": "(",
+            "%29": ")", "%2A": "*", "%2B": "+", "%2C": ",",
+            "%3B": ";", "%3D": "=",
+        ].forEach { encoded = encoded.replacingOccurrences(of: $0.key, with: $0.value) }
+        return encoded
+    }
+
+    private func urlEncode(_ value: String) -> String {
+        value.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? value
+    }
+
+    private struct HeaderParameterSpec {
+        let value: Any?
+        let style: String
+        let explode: Bool
+        let contentType: String?
+    }
+
+    private func buildRequestHeaders(_ headers: [String: HeaderParameterSpec], _ cookies: [String: HeaderParameterSpec]) -> [String: String]? {
+        var requestHeaders: [String: String] = [:]
+        for (name, parameter) in headers {
+            if let serialized = serializeParameterValue(parameter) {
+                requestHeaders[name] = serialized
+            }
+        }
+
+        if let cookieHeader = buildCookieHeader(cookies), !cookieHeader.isEmpty {
+            requestHeaders["Cookie"] = requestHeaders["Cookie"].map { "\($0); \(cookieHeader)" } ?? cookieHeader
+        }
+
+        return requestHeaders.isEmpty ? nil : requestHeaders
+    }
+
+    private func buildCookieHeader(_ cookies: [String: HeaderParameterSpec]) -> String? {
+        let pairs = cookies.compactMap { name, parameter -> String? in
+            guard let serialized = serializeParameterValue(parameter) else { return nil }
+            return "\(urlEncode(name))=\(urlEncode(serialized))"
+        }
+        return pairs.isEmpty ? nil : pairs.joined(separator: "; ")
+    }
+
+    private func serializeParameterValue(_ parameter: HeaderParameterSpec?) -> String? {
+        guard let parameter, let value = parameter.value else { return nil }
+        if let contentType = parameter.contentType, !contentType.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            if JSONSerialization.isValidJSONObject(value),
+               let data = try? JSONSerialization.data(withJSONObject: value, options: []),
+               let json = String(data: data, encoding: .utf8) {
+                return json
+            }
+            return String(describing: value)
+        }
+        if let array = value as? [Any?] {
+            return array.compactMap { $0.map { String(describing: $0) } }.joined(separator: ",")
+        }
+        if let object = value as? [String: Any] {
+            var values: [String] = []
+            for (key, item) in object {
+                if parameter.explode {
+                    values.append("\(key)=\(item)")
+                } else {
+                    values.append(key)
+                    values.append(String(describing: item))
+                }
+            }
+            return values.joined(separator: ",")
+        }
+        if let date = value as? Date {
+            return ISO8601DateFormatter().string(from: date)
+        }
+        return String(describing: value)
+    }
+
+    private func urlEncode(_ value: String) -> String {
+        value.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? value
+    }
 }

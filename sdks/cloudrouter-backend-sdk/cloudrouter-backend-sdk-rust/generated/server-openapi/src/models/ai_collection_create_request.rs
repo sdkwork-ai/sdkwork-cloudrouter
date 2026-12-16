@@ -19,6 +19,11 @@ pub struct AiCollectionCreateRequest {
     #[serde(rename = "collectionKind")]
     pub collection_kind: String,
 
+    /// Cover ref field on ai collection create request.
+    #[serde(rename = "coverRef")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cover_ref: Option<String>,
+
     /// Description field on ai collection create request.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
@@ -38,6 +43,11 @@ pub struct AiCollectionCreateRequest {
 
     /// Name field on ai collection create request.
     pub name: String,
+
+    /// Ordered catalog screenshot references (App Store style).
+    #[serde(rename = "screenshotRefs")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub screenshot_refs: Option<Vec<String>>,
 
     /// Sort order field on ai collection create request.
     #[serde(rename = "sortOrder")]

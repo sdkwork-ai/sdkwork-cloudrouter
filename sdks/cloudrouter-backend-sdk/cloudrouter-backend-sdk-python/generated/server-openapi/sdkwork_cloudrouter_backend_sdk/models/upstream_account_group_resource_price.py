@@ -2,6 +2,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Optional, List, Dict, Any
 
+if TYPE_CHECKING:
+    from .upstream_account_group_billing_schedule import UpstreamAccountGroupBillingSchedule
+
 
 @dataclass
 class UpstreamAccountGroupResourcePrice:
@@ -24,3 +27,4 @@ class UpstreamAccountGroupResourcePrice:
     status: int
     unit_price_override: Optional[str]
     uuid: str
+    billing_schedule: Optional[UpstreamAccountGroupBillingSchedule] = None

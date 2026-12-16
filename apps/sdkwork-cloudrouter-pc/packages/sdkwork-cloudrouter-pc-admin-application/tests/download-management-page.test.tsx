@@ -132,10 +132,14 @@ function fakeTransport(overrides: Partial<DownloadCatalogTransport> = {}): Downl
   };
 }
 
-function renderPage(transport: DownloadCatalogTransport = fakeTransport()) {
+function renderPage(
+  transport: DownloadCatalogTransport = fakeTransport(),
+  options: { initialAppId?: string } = {},
+) {
   return render(
     <SdkworkI18nProvider locale="zh-CN">
       <DownloadManagementPage
+        initialAppId={options.initialAppId}
         initialCatalogKey="birdcoder-desktop"
         service={createDownloadCatalogAdminService(transport)}
       />
@@ -204,6 +208,19 @@ describe("update & download management page", () => {
     expect(screen.getByRole("button", { name: "上传安装包" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "取消" }));
     await waitFor(() => expect(screen.queryByText("编辑安装包")).toBeNull());
+  });
+
+  it("preselects the embedded application when creating a catalog", async () => {
+    renderPage(fakeTransport(), { initialAppId: "app-uuid-1" });
+
+    await screen.findAllByText("BirdCoder");
+    fireEvent.click(screen.getAllByRole("button", { name: copy.actions.createCatalog })[0]);
+
+    await screen.findAllByText(copy.dialogs.createCatalog);
+    const linkedSelect = [...document.querySelectorAll("select")].find((select) =>
+      [...select.options].some((option) => option.value === "app-uuid-1"));
+    expect(linkedSelect).toBeTruthy();
+    expect((linkedSelect as HTMLSelectElement).value).toBe("app-uuid-1");
   });
 
   it("explains a forbidden catalog directory instead of rendering an empty list", async () => {

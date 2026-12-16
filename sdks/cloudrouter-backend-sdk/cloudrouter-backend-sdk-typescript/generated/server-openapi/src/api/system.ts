@@ -1,7 +1,7 @@
 import { backendApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { AdminAnalyticsOverview, AdminAuthSettingsResponse, AdminAuthSettingsUpdateRequest, AdminDashboardOverview, AdminFirewallRuleCreateRequest, AdminIpLimitCreateRequest, AdminModelLimitCreateRequest, AdminRecordPage, AdminRecordSummary, AdminRuntimeRegionSettingsResponse, AdminRuntimeRegionSettingsUpdateRequest, AdminServiceNodeCreateRequest, AdminServiceNodeItem, AdminServiceNodePage, AdminServiceNodeStatusUpdateRequest, AdminServiceNodeUpdateRequest, AdminSiteSettingsResponse, AdminSiteSettingsUpdateRequest, AdminTokenLimitCreateRequest, CacheNamespaceKeyPage, CacheOperationOutcome, CacheOverview, ChainPolicyInput, FirewallRuleItem, FirewallRulePage, InstallationStatusResponse, IpLimitRuleItem, IpLimitRulePage, JsonValue, ModelLimitRuleItem, ModelLimitRulePage, MonitorAlertPage, MonitorNodePage, MonitorPerformancePage, TokenLimitRuleItem, TokenLimitRulePage } from '../types';
+import type { AdminAnalyticsOverview, AdminAppSettingsResponse, AdminAppSettingsUpdateRequest, AdminAuthSettingsResponse, AdminAuthSettingsUpdateRequest, AdminDashboardOverview, AdminFirewallRuleCreateRequest, AdminIpLimitCreateRequest, AdminModelLimitCreateRequest, AdminRecordPage, AdminRecordSummary, AdminRuntimeRegionSettingsResponse, AdminRuntimeRegionSettingsUpdateRequest, AdminServiceNodeCreateRequest, AdminServiceNodeItem, AdminServiceNodePage, AdminServiceNodeStatusUpdateRequest, AdminServiceNodeUpdateRequest, AdminSiteSettingsResponse, AdminSiteSettingsUpdateRequest, AdminTokenLimitCreateRequest, CacheNamespaceKeyPage, CacheOperationOutcome, CacheOverview, ChainPolicyInput, FirewallRuleItem, FirewallRulePage, InstallationStatusResponse, IpLimitRuleItem, IpLimitRulePage, JsonValue, ModelLimitRuleItem, ModelLimitRulePage, MonitorAlertPage, MonitorNodePage, MonitorPerformancePage, TokenLimitRuleItem, TokenLimitRulePage } from '../types';
 
 
 export class SystemSiteSettingsApi {
@@ -642,6 +642,48 @@ export class SystemAuthApi {
 
 }
 
+export interface SystemAppSettingsRetrieveParams {
+  appId: string;
+}
+
+export interface SystemAppSettingsUpdateParams {
+  appId: string;
+}
+
+export class SystemAppSettingsApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** Retrieve app settings */
+  async retrieve(params: SystemAppSettingsRetrieveParams, requestOptions?: ApiRequestOptions): Promise<AdminAppSettingsResponse> {
+    const query = buildQueryString([
+      { name: 'app_id', value: params.appId, style: 'form', explode: true, allowReserved: false },
+    ]);
+    return this.client.request<AdminAppSettingsResponse>(appendQueryString(backendApiPath(`/system/app/settings`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'data' });
+  }
+
+/** Update app settings */
+  async update(body: AdminAppSettingsUpdateRequest, params: SystemAppSettingsUpdateParams, requestOptions?: ApiRequestOptions): Promise<AdminAppSettingsResponse> {
+    const query = buildQueryString([
+      { name: 'app_id', value: params.appId, style: 'form', explode: true, allowReserved: false },
+    ]);
+    return this.client.request<AdminAppSettingsResponse>(appendQueryString(backendApiPath(`/system/app/settings`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'PATCH' as any, body, contentType: 'application/json', sdkworkUnwrapKind: 'data' });
+  }
+}
+
+export class SystemAppApi {
+  public readonly settings: SystemAppSettingsApi;
+
+  constructor(client: HttpClient) {
+    this.settings = new SystemAppSettingsApi(client);
+  }
+
+}
+
 export interface SystemAnalyticsAdminOverviewRetrieveParams {
   timeRange?: 'hourly' | 'daily' | 'weekly' | 'monthly' | 'yearly';
   startTime?: string;
@@ -689,6 +731,7 @@ export class SystemAnalyticsApi {
 
 export class SystemApi {
   public readonly analytics: SystemAnalyticsApi;
+  public readonly app: SystemAppApi;
   public readonly auth: SystemAuthApi;
   public readonly cache: SystemCacheApi;
   public readonly chains: SystemChainsApi;
@@ -704,6 +747,7 @@ export class SystemApi {
 
   constructor(client: HttpClient) {
     this.analytics = new SystemAnalyticsApi(client);
+    this.app = new SystemAppApi(client);
     this.auth = new SystemAuthApi(client);
     this.cache = new SystemCacheApi(client);
     this.chains = new SystemChainsApi(client);

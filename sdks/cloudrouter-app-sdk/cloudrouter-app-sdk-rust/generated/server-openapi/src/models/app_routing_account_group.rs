@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use crate::models::{AppRoutingSupportedModelEntry};
+
 /// App routing account group schema exposed by Cloud Router.
 #[derive(Serialize, Deserialize, Debug, Clone, Default)]
 pub struct AppRoutingAccountGroup {
@@ -54,6 +56,14 @@ pub struct AppRoutingAccountGroup {
 
     /// Status field on app routing account group.
     pub status: String,
+
+    /// Per-vendor model support declaration from ai_upstream_account_group.supported_models. An entry whose models list is empty means the group serves every model of that vendor. Model spellings follow the catalog key (vendor/model) and the bare model id.
+    #[serde(rename = "supportedModels")]
+    pub supported_models: Vec<AppRoutingSupportedModelEntry>,
+
+    /// Vendor codes this group declares it serves, from ai_upstream_account_group.supported_vendors. Empty means the group declares no vendor restriction.
+    #[serde(rename = "supportedVendors")]
+    pub supported_vendors: Vec<String>,
 
     /// Tags field on app routing account group.
     #[serde(default, skip_serializing_if = "Option::is_none")]

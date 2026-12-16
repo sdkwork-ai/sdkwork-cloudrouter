@@ -7,49 +7,69 @@ public class RuntimeApi {
         self.client = client
     }
 
-    /// List
-    public func invocationsList() async throws -> InvocationsListResult? {
-        return try await client.get(ApiPaths.appPath("/runtime/invocations"), responseType: InvocationsListResult.self)
+    /// List runtime invocations
+    public func invocationsList(cursor: String? = nil, pageSize: Int? = nil, conversationId: String? = nil, chatTurnId: String? = nil, agentSessionId: String? = nil, runtime: String? = nil, status: String? = nil) async throws -> InvocationsListResult? {
+        let query = buildQueryString([
+            QueryParameterSpec(name: "cursor", value: cursor, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "page_size", value: pageSize, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "conversation_id", value: conversationId, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "chat_turn_id", value: chatTurnId, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "agent_session_id", value: agentSessionId, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "runtime", value: runtime, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "status", value: status, style: "form", explode: true, allowReserved: false, contentType: nil)
+        ])
+        return try await client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/runtime/invocations"), query), responseType: InvocationsListResult.self)
     }
 
-    /// Create
-    public func invocationsCreate() async throws -> InvocationsCreateResult? {
-        return try await client.post(ApiPaths.appPath("/runtime/invocations"), body: nil, responseType: InvocationsCreateResult.self)
+    /// Create runtime invocation
+    public func invocationsCreate(body: CreateRuntimeInvocationRequest) async throws -> InvocationsCreateResult? {
+        return try await client.post(ApiPaths.appPath("/runtime/invocations"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: InvocationsCreateResult.self)
     }
 
-    /// Retrieve
+    /// Retrieve runtime invocation
     public func invocationsRetrieve(invocationId: String) async throws -> InvocationsRetrieveResult? {
         return try await client.get(ApiPaths.appPath("/runtime/invocations/\(serializePathParameter(invocationId, PathParameterSpec(name: "invocationId", style: "simple", explode: false)))"), responseType: InvocationsRetrieveResult.self)
     }
 
-    /// List
-    public func artifactsList(invocationId: String) async throws -> ArtifactsListResult? {
-        return try await client.get(ApiPaths.appPath("/runtime/invocations/\(serializePathParameter(invocationId, PathParameterSpec(name: "invocationId", style: "simple", explode: false)))/artifacts"), responseType: ArtifactsListResult.self)
+    /// List runtime artifacts
+    public func invocationsArtifactsList(invocationId: String, page: Int? = nil, pageSize: Int? = nil) async throws -> InvocationsArtifactsListResult? {
+        let query = buildQueryString([
+            QueryParameterSpec(name: "page", value: page, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "page_size", value: pageSize, style: "form", explode: true, allowReserved: false, contentType: nil)
+        ])
+        return try await client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/runtime/invocations/\(serializePathParameter(invocationId, PathParameterSpec(name: "invocationId", style: "simple", explode: false)))/artifacts"), query), responseType: InvocationsArtifactsListResult.self)
     }
 
-    /// Create
-    public func artifactsCreate(invocationId: String) async throws -> ArtifactsCreateResult? {
-        return try await client.post(ApiPaths.appPath("/runtime/invocations/\(serializePathParameter(invocationId, PathParameterSpec(name: "invocationId", style: "simple", explode: false)))/artifacts"), body: nil, responseType: ArtifactsCreateResult.self)
+    /// Create runtime artifact
+    public func invocationsArtifactsCreate(invocationId: String, body: CreateRuntimeArtifactRequest) async throws -> InvocationsArtifactsCreateResult? {
+        return try await client.post(ApiPaths.appPath("/runtime/invocations/\(serializePathParameter(invocationId, PathParameterSpec(name: "invocationId", style: "simple", explode: false)))/artifacts"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: InvocationsArtifactsCreateResult.self)
     }
 
-    /// Create
-    public func invocationsSubmit(invocationId: String) async throws -> InvocationsSubmitResult? {
-        return try await client.post(ApiPaths.appPath("/runtime/invocations/\(serializePathParameter(invocationId, PathParameterSpec(name: "invocationId", style: "simple", explode: false)))/complete"), body: nil, responseType: InvocationsSubmitResult.self)
+    /// Complete runtime invocation
+    public func invocationsCompletionsCreate(invocationId: String, body: CompleteRuntimeInvocationRequest) async throws -> InvocationsCompletionsCreateResult? {
+        return try await client.post(ApiPaths.appPath("/runtime/invocations/\(serializePathParameter(invocationId, PathParameterSpec(name: "invocationId", style: "simple", explode: false)))/completions"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: InvocationsCompletionsCreateResult.self)
     }
 
-    /// List
-    public func invocationEventsList(invocationId: String) async throws -> InvocationEventsListResult? {
-        return try await client.get(ApiPaths.appPath("/runtime/invocations/\(serializePathParameter(invocationId, PathParameterSpec(name: "invocationId", style: "simple", explode: false)))/events"), responseType: InvocationEventsListResult.self)
+    /// List runtime events
+    public func invocationsEventsList(invocationId: String, page: Int? = nil, pageSize: Int? = nil) async throws -> InvocationsEventsListResult? {
+        let query = buildQueryString([
+            QueryParameterSpec(name: "page", value: page, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "page_size", value: pageSize, style: "form", explode: true, allowReserved: false, contentType: nil)
+        ])
+        return try await client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/runtime/invocations/\(serializePathParameter(invocationId, PathParameterSpec(name: "invocationId", style: "simple", explode: false)))/events"), query), responseType: InvocationsEventsListResult.self)
     }
 
-    /// Create
-    public func invocationEventsCreate(invocationId: String) async throws -> InvocationEventsCreateResult? {
-        return try await client.post(ApiPaths.appPath("/runtime/invocations/\(serializePathParameter(invocationId, PathParameterSpec(name: "invocationId", style: "simple", explode: false)))/events"), body: nil, responseType: InvocationEventsCreateResult.self)
+    /// Create runtime event
+    public func invocationsEventsCreate(invocationId: String, body: CreateRuntimeEventRequest) async throws -> InvocationsEventsCreateResult? {
+        return try await client.post(ApiPaths.appPath("/runtime/invocations/\(serializePathParameter(invocationId, PathParameterSpec(name: "invocationId", style: "simple", explode: false)))/events"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: InvocationsEventsCreateResult.self)
     }
 
-    /// List
-    public func invocationEventStreamsList(invocationId: String) async throws -> InvocationEventStreamsListResult? {
-        return try await client.get(ApiPaths.appPath("/runtime/invocations/\(serializePathParameter(invocationId, PathParameterSpec(name: "invocationId", style: "simple", explode: false)))/events/stream"), responseType: InvocationEventStreamsListResult.self)
+    /// Stream runtime events
+    public func invocationsEventsStreamRetrieve(invocationId: String, afterEventNo: String? = nil) async throws -> InvocationsEventsStreamRetrieveResult? {
+        let query = buildQueryString([
+            QueryParameterSpec(name: "after_event_no", value: afterEventNo, style: "form", explode: true, allowReserved: false, contentType: nil)
+        ])
+        return try await client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/runtime/invocations/\(serializePathParameter(invocationId, PathParameterSpec(name: "invocationId", style: "simple", explode: false)))/events/stream"), query), responseType: InvocationsEventsStreamRetrieveResult.self)
     }
 
     private struct PathParameterSpec {
@@ -127,5 +147,106 @@ public class RuntimeApi {
         value.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? value
     }
 
+    private struct QueryParameterSpec {
+        let name: String
+        let value: Any?
+        let style: String
+        let explode: Bool
+        let allowReserved: Bool
+        let contentType: String?
+    }
+
+    private func buildQueryString(_ parameters: [QueryParameterSpec]) -> String {
+        var pairs: [String] = []
+        for parameter in parameters {
+            appendSerializedParameter(&pairs, parameter)
+        }
+        return pairs.joined(separator: "&")
+    }
+
+    private func appendSerializedParameter(_ pairs: inout [String], _ parameter: QueryParameterSpec) {
+        guard let value = parameter.value else { return }
+        if let contentType = parameter.contentType, !contentType.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            let data = (try? JSONSerialization.data(withJSONObject: value, options: [])) ?? Data(String(describing: value).utf8)
+            let json = String(data: data, encoding: .utf8) ?? String(describing: value)
+            pairs.append("\(urlEncode(parameter.name))=\(encodeQueryValue(json, allowReserved: parameter.allowReserved))")
+            return
+        }
+
+        let style = parameter.style.isEmpty ? "form" : parameter.style
+        if style == "deepObject", let object = value as? [String: Any] {
+            appendDeepObjectParameter(&pairs, name: parameter.name, values: object, allowReserved: parameter.allowReserved)
+        } else if let array = value as? [Any] {
+            appendArrayParameter(&pairs, name: parameter.name, values: array, style: style, explode: parameter.explode, allowReserved: parameter.allowReserved)
+        } else if let object = value as? [String: Any] {
+            appendObjectParameter(&pairs, name: parameter.name, values: object, style: style, explode: parameter.explode, allowReserved: parameter.allowReserved)
+        } else {
+            pairs.append("\(urlEncode(parameter.name))=\(encodeQueryValue(String(describing: value), allowReserved: parameter.allowReserved))")
+        }
+    }
+
+    private func appendArrayParameter(
+        _ pairs: inout [String],
+        name: String,
+        values: [Any],
+        style: String,
+        explode: Bool,
+        allowReserved: Bool
+    ) {
+        let serialized = values.map { String(describing: $0) }
+        guard !serialized.isEmpty else { return }
+        if style == "form" && explode {
+            for item in serialized {
+                pairs.append("\(urlEncode(name))=\(encodeQueryValue(item, allowReserved: allowReserved))")
+            }
+            return
+        }
+        pairs.append("\(urlEncode(name))=\(encodeQueryValue(serialized.joined(separator: ","), allowReserved: allowReserved))")
+    }
+
+    private func appendObjectParameter(
+        _ pairs: inout [String],
+        name: String,
+        values: [String: Any],
+        style: String,
+        explode: Bool,
+        allowReserved: Bool
+    ) {
+        var serialized: [String] = []
+        for (key, value) in values {
+            if style == "form" && explode {
+                pairs.append("\(urlEncode(key))=\(encodeQueryValue(String(describing: value), allowReserved: allowReserved))")
+            } else {
+                serialized.append(key)
+                serialized.append(String(describing: value))
+            }
+        }
+        if !serialized.isEmpty {
+            pairs.append("\(urlEncode(name))=\(encodeQueryValue(serialized.joined(separator: ","), allowReserved: allowReserved))")
+        }
+    }
+
+    private func appendDeepObjectParameter(_ pairs: inout [String], name: String, values: [String: Any], allowReserved: Bool) {
+        for (key, value) in values {
+            pairs.append("\(urlEncode("\(name)[\(key)]"))=\(encodeQueryValue(String(describing: value), allowReserved: allowReserved))")
+        }
+    }
+
+    private func encodeQueryValue(_ value: String, allowReserved: Bool) -> String {
+        var encoded = urlEncode(value)
+        if !allowReserved { return encoded }
+        [
+            "%3A": ":", "%2F": "/", "%3F": "?", "%23": "#",
+            "%5B": "[", "%5D": "]", "%40": "@", "%21": "!",
+            "%24": "$", "%26": "&", "%27": "'", "%28": "(",
+            "%29": ")", "%2A": "*", "%2B": "+", "%2C": ",",
+            "%3B": ";", "%3D": "=",
+        ].forEach { encoded = encoded.replacingOccurrences(of: $0.key, with: $0.value) }
+        return encoded
+    }
+
+    private func urlEncode(_ value: String) -> String {
+        value.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? value
+    }
 
 }

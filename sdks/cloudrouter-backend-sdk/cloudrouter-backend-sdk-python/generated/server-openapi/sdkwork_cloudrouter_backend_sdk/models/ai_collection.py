@@ -15,6 +15,7 @@ class AiCollection:
     category_name: Optional[str]
     collection_key: str
     collection_kind: str
+    cover_ref: str
     created_at: str
     created_by: str
     description: str
@@ -28,6 +29,7 @@ class AiCollection:
     owner_user_id: str
     publish_status: str
     published_at: Optional[str]
+    screenshot_refs: List[str]
     sort_order: int
     status: str
     summary: str

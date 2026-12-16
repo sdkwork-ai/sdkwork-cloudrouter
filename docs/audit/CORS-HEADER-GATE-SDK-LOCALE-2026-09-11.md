@@ -13,7 +13,7 @@ Access-Control-Allow-Headers in preflight response.
 
 受影响面 = 门户所有跨端口浏览器调用：通知铃铛（`notification/notifications`）、
 钱包入口（`wallet/portfolio`、`wallet/ledger_entries`、`token_bank/holds`）、
-站点品牌（`system/site/runtime`）。origin 校验**通过**了（否则报的是
+站点品牌（`system/app/runtime`）。origin 校验**通过**了（否则报的是
 `No 'Access-Control-Allow-Origin'`），只有 **header 闸门**不通。
 
 ## 根因

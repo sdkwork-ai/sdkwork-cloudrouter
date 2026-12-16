@@ -4,6 +4,7 @@ package com.sdkwork.cloudrouter.backend.model;
 public class UpstreamAccountGroupResourcePrice {
     private String accountGroupCodeSnapshot;
     private String accountGroupId;
+    private UpstreamAccountGroupBillingSchedule billingSchedule;
     private String catalogKey;
     private String currencyCode;
     private String effectiveFrom;
@@ -35,6 +36,14 @@ public class UpstreamAccountGroupResourcePrice {
 
     public void setAccountGroupId(String accountGroupId) {
         this.accountGroupId = accountGroupId;
+    }
+
+    public UpstreamAccountGroupBillingSchedule getBillingSchedule() {
+        return this.billingSchedule;
+    }
+
+    public void setBillingSchedule(UpstreamAccountGroupBillingSchedule billingSchedule) {
+        this.billingSchedule = billingSchedule;
     }
 
     public String getCatalogKey() {

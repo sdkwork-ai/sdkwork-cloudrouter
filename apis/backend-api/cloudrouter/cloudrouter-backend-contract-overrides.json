@@ -3457,6 +3457,782 @@
           "description": "True when the window only applies on holiday dates."
         }
       }
+    },
+    "AdminAppSettingsResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "accentColor",
+        "brandColor",
+        "customCss",
+        "description",
+        "descriptionI18n",
+        "docsUrl",
+        "footerCopyright",
+        "footerCopyrightI18n",
+        "logo",
+        "icon",
+        "favicon",
+        "icpRecordNumber",
+        "icpRecordUrl",
+        "policeRecordNumber",
+        "policeRecordUrl",
+        "privacyUrl",
+        "seoDescription",
+        "seoDescriptionI18n",
+        "seoTitle",
+        "seoTitleI18n",
+        "shortName",
+        "shortNameI18n",
+        "siteName",
+        "siteNameI18n",
+        "supportUrl",
+        "termsUrl",
+        "homepage",
+        "downloads",
+        "adminModules",
+        "membershipEnabled"
+      ],
+      "properties": {
+        "accentColor": {
+          "type": "string",
+          "description": "accentColor field on AdminAppSettingsResponse."
+        },
+        "adminModules": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Admin module navigation document authored from site settings.",
+          "properties": {
+            "version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1
+            },
+            "modules": {
+              "type": "array",
+              "maxItems": 64,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "enabled",
+                  "visible"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "maxLength": 64,
+                    "enum": [
+                      "home",
+                      "iam",
+                      "rtc",
+                      "tradeCenter",
+                      "notifyCenter",
+                      "membershipCenter",
+                      "communityCenter",
+                      "courseCenter",
+                      "rechargeCenter",
+                      "marketingCenter",
+                      "partnerCenter",
+                      "paymentCenter",
+                      "storageCenter",
+                      "operations"
+                    ]
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "visible": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          },
+          "required": [
+            "version",
+            "modules"
+          ]
+        },
+        "brandColor": {
+          "type": "string",
+          "description": "brandColor field on AdminAppSettingsResponse."
+        },
+        "communityGroupQrCode": {
+          "$ref": "#/components/schemas/MediaResource",
+          "description": "communityGroupQrCode field on AdminAppSettingsResponse."
+        },
+        "communityGroupQrCodeEnabled": {
+          "type": "boolean",
+          "description": "communityGroupQrCodeEnabled field on AdminAppSettingsResponse."
+        },
+        "customCss": {
+          "type": "string",
+          "description": "customCss field on AdminAppSettingsResponse."
+        },
+        "description": {
+          "type": "string",
+          "description": "description field on AdminAppSettingsResponse."
+        },
+        "descriptionI18n": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "descriptionI18n field on AdminAppSettingsResponse."
+        },
+        "docsUrl": {
+          "type": "string",
+          "description": "docsUrl field on AdminAppSettingsResponse."
+        },
+        "douyinQrCode": {
+          "$ref": "#/components/schemas/MediaResource",
+          "description": "douyinQrCode field on AdminAppSettingsResponse."
+        },
+        "douyinQrCodeEnabled": {
+          "type": "boolean",
+          "description": "douyinQrCodeEnabled field on AdminAppSettingsResponse."
+        },
+        "downloads": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "downloads field on AdminAppSettingsResponse."
+        },
+        "favicon": {
+          "$ref": "#/components/schemas/MediaResource",
+          "description": "favicon field on AdminAppSettingsResponse."
+        },
+        "footerBrandEnabled": {
+          "type": "boolean",
+          "description": "footerBrandEnabled field on AdminAppSettingsResponse."
+        },
+        "footerCompanyLinksEnabled": {
+          "type": "boolean",
+          "description": "footerCompanyLinksEnabled field on AdminAppSettingsResponse."
+        },
+        "footerCopyright": {
+          "type": "string",
+          "description": "footerCopyright field on AdminAppSettingsResponse."
+        },
+        "footerCopyrightI18n": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "footerCopyrightI18n field on AdminAppSettingsResponse."
+        },
+        "footerLegalEnabled": {
+          "type": "boolean",
+          "description": "footerLegalEnabled field on AdminAppSettingsResponse."
+        },
+        "footerNewsletterEnabled": {
+          "type": "boolean",
+          "description": "footerNewsletterEnabled field on AdminAppSettingsResponse."
+        },
+        "footerProductLinksEnabled": {
+          "type": "boolean",
+          "description": "footerProductLinksEnabled field on AdminAppSettingsResponse."
+        },
+        "footerQrCodesEnabled": {
+          "type": "boolean",
+          "description": "footerQrCodesEnabled field on AdminAppSettingsResponse."
+        },
+        "footerResourceLinksEnabled": {
+          "type": "boolean",
+          "description": "footerResourceLinksEnabled field on AdminAppSettingsResponse."
+        },
+        "footerSocialBilibiliEnabled": {
+          "type": "boolean",
+          "description": "footerSocialBilibiliEnabled field on AdminAppSettingsResponse."
+        },
+        "footerSocialBilibiliUrl": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "footerSocialBilibiliUrl field on AdminAppSettingsResponse."
+        },
+        "footerSocialDiscordEnabled": {
+          "type": "boolean",
+          "description": "footerSocialDiscordEnabled field on AdminAppSettingsResponse."
+        },
+        "footerSocialDiscordUrl": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "footerSocialDiscordUrl field on AdminAppSettingsResponse."
+        },
+        "footerSocialDouyinEnabled": {
+          "type": "boolean",
+          "description": "footerSocialDouyinEnabled field on AdminAppSettingsResponse."
+        },
+        "footerSocialDouyinUrl": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "footerSocialDouyinUrl field on AdminAppSettingsResponse."
+        },
+        "footerSocialEmailEnabled": {
+          "type": "boolean",
+          "description": "footerSocialEmailEnabled field on AdminAppSettingsResponse."
+        },
+        "footerSocialEmailUrl": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "footerSocialEmailUrl field on AdminAppSettingsResponse."
+        },
+        "footerSocialEnabled": {
+          "type": "boolean",
+          "description": "footerSocialEnabled field on AdminAppSettingsResponse."
+        },
+        "footerSocialGithubEnabled": {
+          "type": "boolean",
+          "description": "footerSocialGithubEnabled field on AdminAppSettingsResponse."
+        },
+        "footerSocialGithubUrl": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "footerSocialGithubUrl field on AdminAppSettingsResponse."
+        },
+        "footerSocialLinkedinEnabled": {
+          "type": "boolean",
+          "description": "footerSocialLinkedinEnabled field on AdminAppSettingsResponse."
+        },
+        "footerSocialLinkedinUrl": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "footerSocialLinkedinUrl field on AdminAppSettingsResponse."
+        },
+        "footerSocialTelegramEnabled": {
+          "type": "boolean",
+          "description": "footerSocialTelegramEnabled field on AdminAppSettingsResponse."
+        },
+        "footerSocialTelegramUrl": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "footerSocialTelegramUrl field on AdminAppSettingsResponse."
+        },
+        "footerSocialTwitterEnabled": {
+          "type": "boolean",
+          "description": "footerSocialTwitterEnabled field on AdminAppSettingsResponse."
+        },
+        "footerSocialTwitterUrl": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "footerSocialTwitterUrl field on AdminAppSettingsResponse."
+        },
+        "footerSocialWeiboEnabled": {
+          "type": "boolean",
+          "description": "footerSocialWeiboEnabled field on AdminAppSettingsResponse."
+        },
+        "footerSocialWeiboUrl": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "footerSocialWeiboUrl field on AdminAppSettingsResponse."
+        },
+        "footerSocialXiaohongshuEnabled": {
+          "type": "boolean",
+          "description": "footerSocialXiaohongshuEnabled field on AdminAppSettingsResponse."
+        },
+        "footerSocialXiaohongshuUrl": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "footerSocialXiaohongshuUrl field on AdminAppSettingsResponse."
+        },
+        "footerSocialYoutubeEnabled": {
+          "type": "boolean",
+          "description": "footerSocialYoutubeEnabled field on AdminAppSettingsResponse."
+        },
+        "footerSocialYoutubeUrl": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "footerSocialYoutubeUrl field on AdminAppSettingsResponse."
+        },
+        "footerSocialZhihuEnabled": {
+          "type": "boolean",
+          "description": "footerSocialZhihuEnabled field on AdminAppSettingsResponse."
+        },
+        "footerSocialZhihuUrl": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "footerSocialZhihuUrl field on AdminAppSettingsResponse."
+        },
+        "homepage": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "homepage field on AdminAppSettingsResponse."
+        },
+        "icon": {
+          "$ref": "#/components/schemas/MediaResource",
+          "description": "icon field on AdminAppSettingsResponse."
+        },
+        "icpRecordNumber": {
+          "type": "string",
+          "description": "icpRecordNumber field on AdminAppSettingsResponse."
+        },
+        "icpRecordUrl": {
+          "type": "string",
+          "description": "icpRecordUrl field on AdminAppSettingsResponse."
+        },
+        "logo": {
+          "$ref": "#/components/schemas/MediaResource",
+          "description": "logo field on AdminAppSettingsResponse."
+        },
+        "officialAccountQrCode": {
+          "$ref": "#/components/schemas/MediaResource",
+          "description": "officialAccountQrCode field on AdminAppSettingsResponse."
+        },
+        "officialAccountQrCodeEnabled": {
+          "type": "boolean",
+          "description": "officialAccountQrCodeEnabled field on AdminAppSettingsResponse."
+        },
+        "policeRecordNumber": {
+          "type": "string",
+          "description": "policeRecordNumber field on AdminAppSettingsResponse."
+        },
+        "policeRecordUrl": {
+          "type": "string",
+          "description": "policeRecordUrl field on AdminAppSettingsResponse."
+        },
+        "privacyUrl": {
+          "type": "string",
+          "description": "privacyUrl field on AdminAppSettingsResponse."
+        },
+        "seoDescription": {
+          "type": "string",
+          "description": "seoDescription field on AdminAppSettingsResponse."
+        },
+        "seoDescriptionI18n": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "seoDescriptionI18n field on AdminAppSettingsResponse."
+        },
+        "seoTitle": {
+          "type": "string",
+          "description": "seoTitle field on AdminAppSettingsResponse."
+        },
+        "seoTitleI18n": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "seoTitleI18n field on AdminAppSettingsResponse."
+        },
+        "shortName": {
+          "type": "string",
+          "description": "shortName field on AdminAppSettingsResponse."
+        },
+        "shortNameI18n": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "shortNameI18n field on AdminAppSettingsResponse."
+        },
+        "siteName": {
+          "type": "string",
+          "description": "siteName field on AdminAppSettingsResponse."
+        },
+        "siteNameI18n": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "siteNameI18n field on AdminAppSettingsResponse."
+        },
+        "supportUrl": {
+          "type": "string",
+          "description": "supportUrl field on AdminAppSettingsResponse."
+        },
+        "termsUrl": {
+          "type": "string",
+          "description": "termsUrl field on AdminAppSettingsResponse."
+        },
+        "videoChannelQrCode": {
+          "$ref": "#/components/schemas/MediaResource",
+          "description": "videoChannelQrCode field on AdminAppSettingsResponse."
+        },
+        "videoChannelQrCodeEnabled": {
+          "type": "boolean",
+          "description": "videoChannelQrCodeEnabled field on AdminAppSettingsResponse."
+        },
+        "membershipEnabled": {
+          "type": "boolean",
+          "description": "Whether clients expose the membership/token-plan commerce surface for this application."
+        }
+      },
+      "description": "AdminAppSettingsResponse contract."
+    },
+    "AdminAppSettingsUpdateRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "accentColor": {
+          "type": "string",
+          "description": "accentColor field on AdminAppSettingsUpdateRequest."
+        },
+        "adminModules": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Admin module navigation document authored from site settings.",
+          "properties": {
+            "version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1
+            },
+            "modules": {
+              "type": "array",
+              "maxItems": 64,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "enabled",
+                  "visible"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "maxLength": 64,
+                    "enum": [
+                      "home",
+                      "iam",
+                      "rtc",
+                      "tradeCenter",
+                      "notifyCenter",
+                      "membershipCenter",
+                      "communityCenter",
+                      "courseCenter",
+                      "rechargeCenter",
+                      "marketingCenter",
+                      "partnerCenter",
+                      "paymentCenter",
+                      "storageCenter",
+                      "operations"
+                    ]
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "visible": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          },
+          "required": [
+            "version",
+            "modules"
+          ]
+        },
+        "brandColor": {
+          "type": "string",
+          "description": "brandColor field on AdminAppSettingsUpdateRequest."
+        },
+        "communityGroupQrCode": {
+          "$ref": "#/components/schemas/MediaResource",
+          "description": "communityGroupQrCode field on AdminAppSettingsUpdateRequest."
+        },
+        "communityGroupQrCodeEnabled": {
+          "type": "boolean",
+          "description": "communityGroupQrCodeEnabled field on AdminAppSettingsUpdateRequest."
+        },
+        "customCss": {
+          "type": "string",
+          "description": "customCss field on AdminAppSettingsUpdateRequest."
+        },
+        "description": {
+          "type": "string",
+          "description": "description field on AdminAppSettingsUpdateRequest."
+        },
+        "descriptionI18n": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "descriptionI18n field on AdminAppSettingsUpdateRequest."
+        },
+        "docsUrl": {
+          "type": "string",
+          "description": "docsUrl field on AdminAppSettingsUpdateRequest."
+        },
+        "douyinQrCode": {
+          "$ref": "#/components/schemas/MediaResource",
+          "description": "douyinQrCode field on AdminAppSettingsUpdateRequest."
+        },
+        "douyinQrCodeEnabled": {
+          "type": "boolean",
+          "description": "douyinQrCodeEnabled field on AdminAppSettingsUpdateRequest."
+        },
+        "downloads": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "downloads field on AdminAppSettingsUpdateRequest."
+        },
+        "favicon": {
+          "$ref": "#/components/schemas/MediaResource",
+          "description": "favicon field on AdminAppSettingsUpdateRequest."
+        },
+        "footerBrandEnabled": {
+          "type": "boolean",
+          "description": "footerBrandEnabled field on AdminAppSettingsUpdateRequest."
+        },
+        "footerCompanyLinksEnabled": {
+          "type": "boolean",
+          "description": "footerCompanyLinksEnabled field on AdminAppSettingsUpdateRequest."
+        },
+        "footerCopyright": {
+          "type": "string",
+          "description": "footerCopyright field on AdminAppSettingsUpdateRequest."
+        },
+        "footerCopyrightI18n": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "footerCopyrightI18n field on AdminAppSettingsUpdateRequest."
+        },
+        "footerLegalEnabled": {
+          "type": "boolean",
+          "description": "footerLegalEnabled field on AdminAppSettingsUpdateRequest."
+        },
+        "footerNewsletterEnabled": {
+          "type": "boolean",
+          "description": "footerNewsletterEnabled field on AdminAppSettingsUpdateRequest."
+        },
+        "footerProductLinksEnabled": {
+          "type": "boolean",
+          "description": "footerProductLinksEnabled field on AdminAppSettingsUpdateRequest."
+        },
+        "footerQrCodesEnabled": {
+          "type": "boolean",
+          "description": "footerQrCodesEnabled field on AdminAppSettingsUpdateRequest."
+        },
+        "footerResourceLinksEnabled": {
+          "type": "boolean",
+          "description": "footerResourceLinksEnabled field on AdminAppSettingsUpdateRequest."
+        },
+        "footerSocialBilibiliEnabled": {
+          "type": "boolean",
+          "description": "footerSocialBilibiliEnabled field on AdminAppSettingsUpdateRequest."
+        },
+        "footerSocialBilibiliUrl": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "footerSocialBilibiliUrl field on AdminAppSettingsUpdateRequest."
+        },
+        "footerSocialDiscordEnabled": {
+          "type": "boolean",
+          "description": "footerSocialDiscordEnabled field on AdminAppSettingsUpdateRequest."
+        },
+        "footerSocialDiscordUrl": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "footerSocialDiscordUrl field on AdminAppSettingsUpdateRequest."
+        },
+        "footerSocialDouyinEnabled": {
+          "type": "boolean",
+          "description": "footerSocialDouyinEnabled field on AdminAppSettingsUpdateRequest."
+        },
+        "footerSocialDouyinUrl": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "footerSocialDouyinUrl field on AdminAppSettingsUpdateRequest."
+        },
+        "footerSocialEmailEnabled": {
+          "type": "boolean",
+          "description": "footerSocialEmailEnabled field on AdminAppSettingsUpdateRequest."
+        },
+        "footerSocialEmailUrl": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "footerSocialEmailUrl field on AdminAppSettingsUpdateRequest."
+        },
+        "footerSocialEnabled": {
+          "type": "boolean",
+          "description": "footerSocialEnabled field on AdminAppSettingsUpdateRequest."
+        },
+        "footerSocialGithubEnabled": {
+          "type": "boolean",
+          "description": "footerSocialGithubEnabled field on AdminAppSettingsUpdateRequest."
+        },
+        "footerSocialGithubUrl": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "footerSocialGithubUrl field on AdminAppSettingsUpdateRequest."
+        },
+        "footerSocialLinkedinEnabled": {
+          "type": "boolean",
+          "description": "footerSocialLinkedinEnabled field on AdminAppSettingsUpdateRequest."
+        },
+        "footerSocialLinkedinUrl": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "footerSocialLinkedinUrl field on AdminAppSettingsUpdateRequest."
+        },
+        "footerSocialTelegramEnabled": {
+          "type": "boolean",
+          "description": "footerSocialTelegramEnabled field on AdminAppSettingsUpdateRequest."
+        },
+        "footerSocialTelegramUrl": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "footerSocialTelegramUrl field on AdminAppSettingsUpdateRequest."
+        },
+        "footerSocialTwitterEnabled": {
+          "type": "boolean",
+          "description": "footerSocialTwitterEnabled field on AdminAppSettingsUpdateRequest."
+        },
+        "footerSocialTwitterUrl": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "footerSocialTwitterUrl field on AdminAppSettingsUpdateRequest."
+        },
+        "footerSocialWeiboEnabled": {
+          "type": "boolean",
+          "description": "footerSocialWeiboEnabled field on AdminAppSettingsUpdateRequest."
+        },
+        "footerSocialWeiboUrl": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "footerSocialWeiboUrl field on AdminAppSettingsUpdateRequest."
+        },
+        "footerSocialXiaohongshuEnabled": {
+          "type": "boolean",
+          "description": "footerSocialXiaohongshuEnabled field on AdminAppSettingsUpdateRequest."
+        },
+        "footerSocialXiaohongshuUrl": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "footerSocialXiaohongshuUrl field on AdminAppSettingsUpdateRequest."
+        },
+        "footerSocialYoutubeEnabled": {
+          "type": "boolean",
+          "description": "footerSocialYoutubeEnabled field on AdminAppSettingsUpdateRequest."
+        },
+        "footerSocialYoutubeUrl": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "footerSocialYoutubeUrl field on AdminAppSettingsUpdateRequest."
+        },
+        "footerSocialZhihuEnabled": {
+          "type": "boolean",
+          "description": "footerSocialZhihuEnabled field on AdminAppSettingsUpdateRequest."
+        },
+        "footerSocialZhihuUrl": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "footerSocialZhihuUrl field on AdminAppSettingsUpdateRequest."
+        },
+        "homepage": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "homepage field on AdminAppSettingsUpdateRequest."
+        },
+        "icon": {
+          "$ref": "#/components/schemas/MediaResource",
+          "description": "icon field on AdminAppSettingsUpdateRequest."
+        },
+        "icpRecordNumber": {
+          "type": "string",
+          "description": "icpRecordNumber field on AdminAppSettingsUpdateRequest."
+        },
+        "icpRecordUrl": {
+          "type": "string",
+          "description": "icpRecordUrl field on AdminAppSettingsUpdateRequest."
+        },
+        "logo": {
+          "$ref": "#/components/schemas/MediaResource",
+          "description": "logo field on AdminAppSettingsUpdateRequest."
+        },
+        "officialAccountQrCode": {
+          "$ref": "#/components/schemas/MediaResource",
+          "description": "officialAccountQrCode field on AdminAppSettingsUpdateRequest."
+        },
+        "officialAccountQrCodeEnabled": {
+          "type": "boolean",
+          "description": "officialAccountQrCodeEnabled field on AdminAppSettingsUpdateRequest."
+        },
+        "policeRecordNumber": {
+          "type": "string",
+          "description": "policeRecordNumber field on AdminAppSettingsUpdateRequest."
+        },
+        "policeRecordUrl": {
+          "type": "string",
+          "description": "policeRecordUrl field on AdminAppSettingsUpdateRequest."
+        },
+        "privacyUrl": {
+          "type": "string",
+          "description": "privacyUrl field on AdminAppSettingsUpdateRequest."
+        },
+        "seoDescription": {
+          "type": "string",
+          "description": "seoDescription field on AdminAppSettingsUpdateRequest."
+        },
+        "seoDescriptionI18n": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "seoDescriptionI18n field on AdminAppSettingsUpdateRequest."
+        },
+        "seoTitle": {
+          "type": "string",
+          "description": "seoTitle field on AdminAppSettingsUpdateRequest."
+        },
+        "seoTitleI18n": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "seoTitleI18n field on AdminAppSettingsUpdateRequest."
+        },
+        "shortName": {
+          "type": "string",
+          "description": "shortName field on AdminAppSettingsUpdateRequest."
+        },
+        "shortNameI18n": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "shortNameI18n field on AdminAppSettingsUpdateRequest."
+        },
+        "siteName": {
+          "type": "string",
+          "description": "siteName field on AdminAppSettingsUpdateRequest."
+        },
+        "siteNameI18n": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "siteNameI18n field on AdminAppSettingsUpdateRequest."
+        },
+        "supportUrl": {
+          "type": "string",
+          "description": "supportUrl field on AdminAppSettingsUpdateRequest."
+        },
+        "termsUrl": {
+          "type": "string",
+          "description": "termsUrl field on AdminAppSettingsUpdateRequest."
+        },
+        "videoChannelQrCode": {
+          "$ref": "#/components/schemas/MediaResource",
+          "description": "videoChannelQrCode field on AdminAppSettingsUpdateRequest."
+        },
+        "videoChannelQrCodeEnabled": {
+          "type": "boolean",
+          "description": "videoChannelQrCodeEnabled field on AdminAppSettingsUpdateRequest."
+        },
+        "membershipEnabled": {
+          "type": "boolean",
+          "description": "Whether clients expose the membership/token-plan commerce surface for this application."
+        }
+      },
+      "description": "AdminAppSettingsUpdateRequest contract."
     }
   },
   "schemaProperties": {
@@ -3589,6 +4365,13 @@
     "PATCH /backend/v3/api/system/auth/settings": {
       "requestSchema": "AdminAuthSettingsUpdateRequest",
       "responseSchema": "AdminAuthSettingsResponse"
+    },
+    "GET /backend/v3/api/system/app/settings": {
+      "responseSchema": "AdminAppSettingsResponse"
+    },
+    "PATCH /backend/v3/api/system/app/settings": {
+      "requestSchema": "AdminAppSettingsUpdateRequest",
+      "responseSchema": "AdminAppSettingsResponse"
     }
   }
 }

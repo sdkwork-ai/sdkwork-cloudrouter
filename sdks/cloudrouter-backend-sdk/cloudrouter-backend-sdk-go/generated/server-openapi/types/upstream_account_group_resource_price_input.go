@@ -2,6 +2,7 @@ package types
 
 // Upstream account group resource price input schema exposed by Cloud Router.
 type UpstreamAccountGroupResourcePriceInput struct {
+	BillingSchedule UpstreamAccountGroupBillingSchedule `json:"billingSchedule"`
 	CatalogKey string `json:"catalogKey"`
 	CurrencyCode string `json:"currencyCode"`
 	EffectiveFrom string `json:"effectiveFrom"`

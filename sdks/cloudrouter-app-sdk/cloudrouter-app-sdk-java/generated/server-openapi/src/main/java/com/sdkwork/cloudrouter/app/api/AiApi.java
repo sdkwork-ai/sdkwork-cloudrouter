@@ -13,87 +13,134 @@ public class AiApi {
         this.client = client;
     }
 
-    /** List */
-    public ChannelGroupsListResult channelGroupsList() throws Exception {
-        Object raw = client.get(ApiPaths.appPath("/ai/channel_groups"));
-        return client.convertValue(raw, new TypeReference<ChannelGroupsListResult>() {});
-    }
-
-    /** Retrieve */
-    public DashboardOverviewRetrieveResult dashboardOverviewRetrieve() throws Exception {
-        Object raw = client.get(ApiPaths.appPath("/ai/dashboard/overview"));
+    /** List dashboard overview */
+    public DashboardOverviewRetrieveResult dashboardOverviewRetrieve(String timeRange, String startTime, String endTime) throws Exception {
+        String query = buildQueryString(List.of(
+            new QueryParameterSpec("time_range", timeRange, "form", true, false, null),
+            new QueryParameterSpec("start_time", startTime, "form", true, false, null),
+            new QueryParameterSpec("end_time", endTime, "form", true, false, null)
+        ));
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/dashboard/overview"), query));
         return client.convertValue(raw, new TypeReference<DashboardOverviewRetrieveResult>() {});
     }
 
-    /** List */
-    public GatewayTracesListResult gatewayTracesList() throws Exception {
-        Object raw = client.get(ApiPaths.appPath("/ai/gateway/traces"));
+    /** List traces */
+    public GatewayTracesListResult gatewayTracesList(String cursor, Integer pageSize, String q) throws Exception {
+        String query = buildQueryString(List.of(
+            new QueryParameterSpec("cursor", cursor, "form", true, false, null),
+            new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
+            new QueryParameterSpec("q", q, "form", true, false, null)
+        ));
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/gateway/traces"), query));
         return client.convertValue(raw, new TypeReference<GatewayTracesListResult>() {});
     }
 
-    /** List */
-    public ModelRankingsListResult modelRankingsList(String rankScope, String vendorCode, String modality, String q, Integer pageSize) throws Exception {
+    /** List official pricing rates */
+    public PricingRatesListResult pricingRatesList(String category, String q, String vendorCode, String regionCode, String meterCode, String currencyCode, Integer page, Integer pageSize) throws Exception {
         String query = buildQueryString(List.of(
-            new QueryParameterSpec("rank_scope", rankScope, "form", true, false, null),
-            new QueryParameterSpec("vendor_code", vendorCode, "form", true, false, null),
-            new QueryParameterSpec("modality", modality, "form", true, false, null),
+            new QueryParameterSpec("category", category, "form", true, false, null),
             new QueryParameterSpec("q", q, "form", true, false, null),
+            new QueryParameterSpec("vendor_code", vendorCode, "form", true, false, null),
+            new QueryParameterSpec("region_code", regionCode, "form", true, false, null),
+            new QueryParameterSpec("meter_code", meterCode, "form", true, false, null),
+            new QueryParameterSpec("currency_code", currencyCode, "form", true, false, null),
+            new QueryParameterSpec("page", page, "form", true, false, null),
             new QueryParameterSpec("page_size", pageSize, "form", true, false, null)
         ));
-        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/model_rankings"), query));
-        return client.convertValue(raw, new TypeReference<ModelRankingsListResult>() {});
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/pricing/rates"), query));
+        return client.convertValue(raw, new TypeReference<PricingRatesListResult>() {});
     }
 
-    /** List */
-    public ModelVendorsListResult modelVendorsList() throws Exception {
-        Object raw = client.get(ApiPaths.appPath("/ai/model_vendors"));
-        return client.convertValue(raw, new TypeReference<ModelVendorsListResult>() {});
-    }
-
-    /** List */
-    public ModelsListResult modelsList(Integer page, Integer pageSize, String q, String billingMeter, List<String> vendorCodes, List<String> modalities, List<String> capabilities, List<String> categories, List<String> groups) throws Exception {
+    /** List routing account groups */
+    public RoutingAccountGroupsListResult routingAccountGroupsList(Integer page, Integer pageSize, String q) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("page", page, "form", true, false, null),
             new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
-            new QueryParameterSpec("q", q, "form", true, false, null),
-            new QueryParameterSpec("billing_meter", billingMeter, "form", true, false, null),
-            new QueryParameterSpec("vendor_codes", vendorCodes, "form", false, false, null),
-            new QueryParameterSpec("modalities", modalities, "form", false, false, null),
-            new QueryParameterSpec("capabilities", capabilities, "form", false, false, null),
-            new QueryParameterSpec("categories", categories, "form", false, false, null),
-            new QueryParameterSpec("groups", groups, "form", false, false, null)
+            new QueryParameterSpec("q", q, "form", true, false, null)
         ));
-        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/models"), query));
-        return client.convertValue(raw, new TypeReference<ModelsListResult>() {});
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/routing/account_groups"), query));
+        return client.convertValue(raw, new TypeReference<RoutingAccountGroupsListResult>() {});
     }
 
-    /** List */
-    public RoutingApiKeysListResult routingApiKeysList() throws Exception {
-        Object raw = client.get(ApiPaths.appPath("/ai/routing/api_keys"));
+    /** List routing API keys */
+    public RoutingApiKeysListResult routingApiKeysList(Integer page, Integer pageSize, String q) throws Exception {
+        String query = buildQueryString(List.of(
+            new QueryParameterSpec("page", page, "form", true, false, null),
+            new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
+            new QueryParameterSpec("q", q, "form", true, false, null)
+        ));
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/routing/api_keys"), query));
         return client.convertValue(raw, new TypeReference<RoutingApiKeysListResult>() {});
     }
 
-    /** List */
-    public RoutingChannelsListResult routingChannelsList() throws Exception {
-        Object raw = client.get(ApiPaths.appPath("/ai/routing/channels"));
-        return client.convertValue(raw, new TypeReference<RoutingChannelsListResult>() {});
+    /** List model group catalog */
+    public RoutingModelGroupCatalogRetrieveResult routingModelGroupCatalogRetrieve(String modality, String vendorCode) throws Exception {
+        String query = buildQueryString(List.of(
+            new QueryParameterSpec("modality", modality, "form", true, false, null),
+            new QueryParameterSpec("vendor_code", vendorCode, "form", true, false, null)
+        ));
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/routing/model_group_catalog"), query));
+        return client.convertValue(raw, new TypeReference<RoutingModelGroupCatalogRetrieveResult>() {});
     }
 
-    /** List */
-    public RoutingRequestTracesListResult routingRequestTracesList() throws Exception {
-        Object raw = client.get(ApiPaths.appPath("/ai/routing/request_traces"));
+    /** List model group defaults */
+    public RoutingModelGroupDefaultsRetrieveResult routingModelGroupDefaultsRetrieve() throws Exception {
+        Object raw = client.get(ApiPaths.appPath("/ai/routing/model_group_defaults"));
+        return client.convertValue(raw, new TypeReference<RoutingModelGroupDefaultsRetrieveResult>() {});
+    }
+
+    /** Set model group default */
+    public RoutingModelGroupDefaultsUpdateResult routingModelGroupDefaultsUpdate(AppRoutingModelGroupDefaultRequest body) throws Exception {
+        Object raw = client.put(ApiPaths.appPath("/ai/routing/model_group_defaults"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<RoutingModelGroupDefaultsUpdateResult>() {});
+    }
+
+    /** List model groups */
+    public RoutingModelGroupsRetrieveResult routingModelGroupsRetrieve(String model) throws Exception {
+        String query = buildQueryString(List.of(
+            new QueryParameterSpec("model", model, "form", true, false, null)
+        ));
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/routing/model_groups"), query));
+        return client.convertValue(raw, new TypeReference<RoutingModelGroupsRetrieveResult>() {});
+    }
+
+    /** List routing request traces */
+    public RoutingRequestTracesListResult routingRequestTracesList(String cursor, Integer pageSize, String q) throws Exception {
+        String query = buildQueryString(List.of(
+            new QueryParameterSpec("cursor", cursor, "form", true, false, null),
+            new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
+            new QueryParameterSpec("q", q, "form", true, false, null)
+        ));
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/routing/request_traces"), query));
         return client.convertValue(raw, new TypeReference<RoutingRequestTracesListResult>() {});
     }
 
-    /** List */
-    public RoutingUsageListResult routingUsageList() throws Exception {
+    /** List routing usage */
+    public RoutingUsageRetrieveResult routingUsageRetrieve() throws Exception {
         Object raw = client.get(ApiPaths.appPath("/ai/routing/usage"));
-        return client.convertValue(raw, new TypeReference<RoutingUsageListResult>() {});
+        return client.convertValue(raw, new TypeReference<RoutingUsageRetrieveResult>() {});
     }
 
-    /** List */
-    public UsageLogsListResult usageLogsList() throws Exception {
-        Object raw = client.get(ApiPaths.appPath("/ai/usage/logs"));
+    /** List settlements dashboard */
+    public SettlementsDashboardRetrieveResult settlementsDashboardRetrieve(String year) throws Exception {
+        String query = buildQueryString(List.of(
+            new QueryParameterSpec("year", year, "form", true, false, null)
+        ));
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/settlements/dashboard"), query));
+        return client.convertValue(raw, new TypeReference<SettlementsDashboardRetrieveResult>() {});
+    }
+
+    /** List logs */
+    public UsageLogsListResult usageLogsList(String cursor, Integer pageSize, String q, String status, String startTime, String endTime) throws Exception {
+        String query = buildQueryString(List.of(
+            new QueryParameterSpec("cursor", cursor, "form", true, false, null),
+            new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
+            new QueryParameterSpec("q", q, "form", true, false, null),
+            new QueryParameterSpec("status", status, "form", true, false, null),
+            new QueryParameterSpec("start_time", startTime, "form", true, false, null),
+            new QueryParameterSpec("end_time", endTime, "form", true, false, null)
+        ));
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/usage/logs"), query));
         return client.convertValue(raw, new TypeReference<UsageLogsListResult>() {});
     }
 

@@ -5,6 +5,10 @@ use crate::models::{AdminAuthInviteCodePolicy};
 /// AdminAuthSettingsResponse contract.
 #[derive(Serialize, Deserialize, Debug, Clone, Default)]
 pub struct AdminAuthSettingsResponse {
+    /// accountScopePolicy field on AdminAuthSettingsResponse.
+    #[serde(rename = "accountScopePolicy")]
+    pub account_scope_policy: serde_json::Value,
+
     /// inviteCodePolicy field on AdminAuthSettingsResponse.
     #[serde(rename = "inviteCodePolicy")]
     pub invite_code_policy: AdminAuthInviteCodePolicy,

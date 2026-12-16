@@ -1,6 +1,7 @@
 package com.sdkwork.cloudrouter.backend
 
 data class UpstreamAccountGroupResourcePriceInput(
+    val billingSchedule: UpstreamAccountGroupBillingSchedule? = null,
     val catalogKey: String? = null,
     val currencyCode: String? = null,
     val effectiveFrom: String? = null,

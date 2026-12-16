@@ -2,10 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, FileText, Film, ImagePlus, RefreshCw, Sparkles, Trash2, Upload } from 'lucide-react';
 import { DriveUploadImage } from 'sdkwork-drive-pc-upload-image';
+import { FilePreviewSurface, resolveFilePreviewKind } from 'sdkwork-drive-pc-file-preview';
 import {
   driveUploadImageValueToCloudRouterMediaResource,
   getCloudRouterDriveImageService,
   useCloudRouterUpload,
+  resolveDriveMediaUrl,
   useResolvedMediaResourceUrl,
   type CloudRouterMediaResource,
   type CloudRouterUploadSlotCode,
@@ -51,6 +53,7 @@ export interface ProductDetailPageProps extends ProductCenterPageProps {
 
 const MEDIA_ROLES = ['main_image', 'gallery_image', 'detail_image', 'sku_image', 'video'] as const;
 const MEDIA_KINDS = ['image', 'video', 'document'] as const;
+type UploadImagePreviewItem = { previewUrl: string; fileName: string; contentType?: string };
 
 const FULFILLMENT_BY_PRODUCT_TYPE: Record<Product['productType'], Sku['fulfillmentType']> = {
   physical: 'physical',
@@ -944,7 +947,7 @@ export function ProductDetailPage({ productId, service, onBack }: ProductDetailP
 
       <Dialog
         footer={
-          <Button onClick={() => setUploadOpen(false)} variant="secondary">
+          <Button disabled={uploading} onClick={() => setUploadOpen(false)} variant="secondary">
             {t('admin.productCenter.actions.cancel', 'Cancel')}
           </Button>
         }
@@ -991,14 +994,12 @@ export function ProductDetailPage({ productId, service, onBack }: ProductDetailP
               maxSizeBytes={5 * 1024 * 1024}
               onChange={(next) => {
                 setUploadError(null);
-                if (!next) {
-                  return;
+                const media = driveUploadImageValueToCloudRouterMediaResource(next, 'image');
+                if (next && media) {
+                  registerUploadedMedia(media, uploadRole);
+                } else {
+                  setUploading(false);
                 }
-                setUploading(true);
-                registerUploadedMedia(
-                  driveUploadImageValueToCloudRouterMediaResource(next, 'image'),
-                  uploadRole,
-                );
               }}
               onUploadError={(error) => {
                 setUploading(false);
@@ -1065,20 +1066,96 @@ export function ProductDetailPage({ productId, service, onBack }: ProductDetailP
 function MediaThumbnail({ alt, resource }: { alt: string; resource: MediaResource }) {
   const resolved = useResolvedMediaResourceUrl(resource as unknown as CloudRouterMediaResource);
   const src = resolved || resource.publicUrl || resource.url || '';
+  const { t } = useTranslation();
+  const [previewError, setPreviewError] = useState(false);
   if (resource.kind !== 'image') {
+    if (previewError) return <span role="alert">{t('admin.productCenter.media.previewReadFailed', 'File read failed')}</span>;
     return (
-      <span className="flex flex-col items-center gap-1 text-slate-400" title={resource.fileName ?? resource.kind}>
-        {resource.kind === 'video' ? (
-          <Film aria-hidden="true" className="h-6 w-6" />
-        ) : (
-          <FileText aria-hidden="true" className="h-6 w-6" />
-        )}
-        <span className="text-[11px]">{resource.kind}</span>
-      </span>
+      <button
+        className="h-full w-full"
+        onClick={() => void openFilePreview(resource, t).catch(() => setPreviewError(true))}
+        title={t('admin.productCenter.media.openPreview', 'Open file')}
+        type="button"
+      >
+        <span className="flex flex-col items-center gap-1 text-slate-400">
+          {resource.kind === 'video' ? (
+            <Film aria-hidden="true" className="h-6 w-6" />
+          ) : (
+            <FileText aria-hidden="true" className="h-6 w-6" />
+          )}
+          <span className="text-[11px]">{resource.kind}</span>
+        </span>
+      </button>
     );
   }
   if (!src) {
     return <span className="text-xs text-slate-400">—</span>;
   }
   return <img alt={alt} className="h-full w-full object-cover" src={src} />;
+}
+
+async function openFilePreview(resource: MediaResource, t: (key: string, fallback: string) => string): Promise<void> {
+  const readError = () => new Error(t('admin.productCenter.media.previewReadFailed', 'File read failed'));
+  // Resolve a signed read grant before opening the preview dialog.
+  const url = await resolveDriveMediaUrl(resource as unknown as CloudRouterMediaResource).catch(() => {
+    throw readError();
+  });
+  if (!url) throw readError();
+  // Wait for a usable source before mounting the dialog, so no empty modal remains.
+  await fetch(url, { method: 'HEAD' }).then(response => {
+    if (!response.ok) throw readError();
+  }).catch(() => {
+    throw readError();
+  });
+  const { createElement } = await import('react');
+  const { createRoot } = await import('react-dom/client');
+  const host = document.body.appendChild(document.createElement('dialog'));
+  host.className = 'fixed inset-0 m-auto h-4/5 w-11/12 max-w-6xl rounded-lg';
+  const root = createRoot(host);
+  let active = true;
+  const close = () => {
+    if (!active) return;
+    active = false;
+    root.unmount();
+    host.close();
+    host.remove();
+  };
+  const reportReadFailed = () => {
+    if (!active) return;
+    close();
+    throw readError();
+  };
+  host.addEventListener('cancel', close);
+  host.addEventListener('click', (event) => {
+    if (event.target === host) close();
+  });
+  const name = resource.fileName ?? '';
+  const contentType = resource.mimeType;
+  const reader = {
+    resolveUrl: async () => url,
+    readBytes: async ({ signal }: { signal?: AbortSignal } = {}) => {
+      const response = await fetch(url, { signal });
+      if (!response.ok) return reportReadFailed();
+      const body = new Uint8Array(await response.arrayBuffer());
+      if (!active) return reportReadFailed();
+      return body;
+    },
+  };
+  root.render(createElement(
+    'div',
+    { className: 'flex h-full w-full flex-col bg-white' },
+    createElement('button', { className: 'self-end p-2', onClick: close, type: 'button', 'aria-label': t('admin.productCenter.actions.close', 'Close') },
+      t('admin.productCenter.actions.close', 'Close')),
+    createElement(FilePreviewSurface, {
+      kind: resolveFilePreviewKind({ name, ...(contentType ? { contentType } : {}) }),
+      onClose: close,
+      resource: {
+        name,
+        ...reader,
+        ...(contentType ? { contentType } : {}),
+        ...(resource.sizeBytes ? { sizeBytes: Number(resource.sizeBytes) } : {}),
+      },
+    }),
+  ));
+  host.showModal();
 }

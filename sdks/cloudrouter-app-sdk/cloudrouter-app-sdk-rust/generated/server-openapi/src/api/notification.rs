@@ -16,11 +16,11 @@ impl NotificationApi {
     }
 
     /// List notifications
-    pub async fn notifications_list(&self, app_id: Option<&str>, include_archived: Option<bool>, page: Option<i64>, page_size: Option<i64>) -> Result<NotificationListResponse, SdkworkError> {
+    pub async fn notifications_list(&self, app_id: Option<&str>, include_archived: Option<bool>, cursor: Option<&str>, page_size: Option<i64>) -> Result<NotificationListResponse, SdkworkError> {
         let query = build_query_string(&[
             QueryParameterSpec::new("app_id", app_id, "form", true, false, None),
             QueryParameterSpec::new("include_archived", include_archived, "form", true, false, None),
-            QueryParameterSpec::new("page", page, "form", true, false, None),
+            QueryParameterSpec::new("cursor", cursor, "form", true, false, None),
             QueryParameterSpec::new("page_size", page_size, "form", true, false, None),
         ]);
         let path = append_query_string(app_path(&"/notification/notifications".to_string()), &query);

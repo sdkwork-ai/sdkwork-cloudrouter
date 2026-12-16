@@ -23,6 +23,7 @@ import { createPortalOptimizeDepsEsbuildPlugin } from './scripts/lib/portal-opti
 import { readGenerationAssetConfigStubReplacement } from './scripts/lib/portal-generation-asset-config-stub.mjs';
 import { alignStandaloneSameOriginBrowserSdkRuntimeEnv, authorBrowserDevelopmentSdkBaseUrls, resolveCredentialEntryLifecycleFromMode } from '../../scripts/lib/cloud-router-browser-env-contract.mjs';
 import { WORKSPACE_SOURCE_RESOLVE_EXTENSIONS } from '../../scripts/lib/workspace-source-resolution.mjs';
+import { createOemBrandAssetPlugin, resolveOemBrandingKey } from '../../scripts/lib/oem-brand-assets.mjs';
 import { loadEnvFile } from '../../scripts/lib/merge-env-file.mjs';
 import { resolveCloudRouterBrowserDeployApplicationId } from '../../scripts/dev/cloud-router-application-env.mjs';
 
@@ -104,6 +105,7 @@ const PORTAL_OPTIMIZED_BARE_DEPENDENCIES = new Set([
   'framer-motion',
   'i18next',
   'recharts',
+  '@sdkwork/utils',
   'react-remove-scroll-bar',
   ...PORTAL_MARKDOWN_OPTIMIZE_DEPS,
 ]);
@@ -830,6 +832,7 @@ export default defineConfig(({mode, command}) => {
     sdkworkAiotRoot,
   ];
   const env = loadEnv(mode, configDir, '');
+  const oemBrandingKey = resolveOemBrandingKey({ ...env, ...process.env });
   // Vite `mode` is a profile id (`standalone.development` / `cloud.development`),
   // never a bare lifecycle name. Normalize once through the shared helper, then
   // derive everything else from it: the credential-entry plugin's injection gate
@@ -841,6 +844,7 @@ export default defineConfig(({mode, command}) => {
       ...createPortalCredentialEntryPlugins(configDir, mode, lifecycleEnvironment, command),
       cloudrouterMarkdownCjsInteropShim(configDir),
       cloudrouterRuntimeEnvPlugin(() => ({ ...process.env, ...env }), configDir),
+      createOemBrandAssetPlugin({ rootDir: workspaceRoot, oemKey: oemBrandingKey }),
       react(),
       cloudrouterNodeEnvTransform(),
       cloudrouterImportMetaHotTransform(),

@@ -8,11 +8,11 @@
  * @vitest-environment jsdom
  */
 
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({
+      useTranslation: () => ({
     t: (key: string, second?: unknown, third?: Record<string, unknown>) => {
       const template = typeof second === 'string' ? second : key
       const options = (typeof second === 'object' ? second : third) as
@@ -28,6 +28,7 @@ vi.mock('react-i18next', () => ({
     i18n: { language: 'en-US', resolvedLanguage: 'en-US' },
   }),
 }))
+const { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } = await import('@sdkwork/ui-pc-react')
 
 const { GrantTeamSubscriptionDialog } = await import(
   './packages/sdkwork-cloudrouter-pc-admin-memberships/src/components/GrantTeamSubscriptionDialog.tsx'
@@ -261,14 +262,22 @@ describe('operator seat subscription dialog', () => {
   it('opens the dialog from the organization row action', async () => {
     installDialogMock({})
     render(
-      <OrganizationSeatSubscriptionAction
-        organizationId="1001"
-        organizationName="Acme Trials"
-      />,
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger asChild><button type="button">More actions</button></DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <OrganizationSeatSubscriptionAction
+            organizationId="1001"
+            organizationName="Acme Trials"
+          />
+        </DropdownMenuContent>
+      </DropdownMenu>,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Open seat subscription' }))
+    fireEvent.keyDown(screen.getByRole('button', { name: 'More actions' }), { key: 'Enter' })
+    const menu = await screen.findByRole('menu')
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Open seat subscription' }))
     await screen.findByText(/Grant Acme Trials a team token subscription/)
-    expect(screen.getByRole('dialog')).toBeTruthy()
+    await waitFor(() => expect(document.activeElement?.tagName || '').not.toBe('DIV'))
+    expect(screen.queryByRole('menu')).toBeNull()
   })
 })

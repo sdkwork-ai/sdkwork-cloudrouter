@@ -147,6 +147,61 @@ class AiApi {
     })();
   }
 
+  /// List upstream account group tags
+  Future<UpstreamAccountGroupTagsListResult?> upstreamAccountGroupTagsList([bool? includeDisabled]) async {
+    final query = buildQueryString([
+      QueryParameterSpec('include_disabled', includeDisabled, 'form', true, false, null)
+    ]);
+    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/ai/upstream_account_group_tags'), query));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : UpstreamAccountGroupTagsListResult.fromJson(map);
+    })();
+  }
+
+  /// Create upstream account group tag
+  Future<UpstreamAccountGroupTagsCreateResult?> upstreamAccountGroupTagsCreate(CreateUpstreamAccountGroupTagRequest body, String idempotencyKey) async {
+    final requestHeaders = buildRequestHeaders(
+      <String, HeaderParameterSpec>{
+        'Idempotency-Key': HeaderParameterSpec(idempotencyKey, 'simple', false, null),
+      },
+      <String, HeaderParameterSpec>{},
+    );
+    final payload = body.toJson();
+    final response = await _client.post(ApiPaths.backendPath('/ai/upstream_account_group_tags'), body: payload, headers: requestHeaders, contentType: 'application/json');
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : UpstreamAccountGroupTagsCreateResult.fromJson(map);
+    })();
+  }
+
+  /// Delete upstream account group tag
+  Future<void> upstreamAccountGroupTagsDelete(String accountGroupTagId, String ifMatch) async {
+    final requestHeaders = buildRequestHeaders(
+      <String, HeaderParameterSpec>{
+        'If-Match': HeaderParameterSpec(ifMatch, 'simple', false, null),
+      },
+      <String, HeaderParameterSpec>{},
+    );
+    await _client.delete(ApiPaths.backendPath('/ai/upstream_account_group_tags/${serializePathParameter(accountGroupTagId, const PathParameterSpec('accountGroupTagId', 'simple', false))}'), headers: requestHeaders);
+  }
+
+  /// Update upstream account group tag
+  Future<UpstreamAccountGroupTagsUpdateResult?> upstreamAccountGroupTagsUpdate(String accountGroupTagId, UpdateUpstreamAccountGroupTagRequest body, String ifMatch) async {
+    final requestHeaders = buildRequestHeaders(
+      <String, HeaderParameterSpec>{
+        'If-Match': HeaderParameterSpec(ifMatch, 'simple', false, null),
+      },
+      <String, HeaderParameterSpec>{},
+    );
+    final payload = body.toJson();
+    final response = await _client.patch(ApiPaths.backendPath('/ai/upstream_account_group_tags/${serializePathParameter(accountGroupTagId, const PathParameterSpec('accountGroupTagId', 'simple', false))}'), body: payload, headers: requestHeaders, contentType: 'application/json');
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : UpstreamAccountGroupTagsUpdateResult.fromJson(map);
+    })();
+  }
+
   /// List upstream account groups
   Future<UpstreamAccountGroupsListResult?> upstreamAccountGroupsList([int? page, int? pageSize, String? q]) async {
     final query = buildQueryString([
@@ -174,6 +229,16 @@ class AiApi {
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : UpstreamAccountGroupsCreateResult.fromJson(map);
+    })();
+  }
+
+  /// Preview upstream account group initialization
+  Future<UpstreamAccountGroupsInitializationPreviewResult?> upstreamAccountGroupsInitializationPreview(UpstreamAccountGroupInitializationPreviewRequest body) async {
+    final payload = body.toJson();
+    final response = await _client.post(ApiPaths.backendPath('/ai/upstream_account_groups/initialization_preview'), body: payload, contentType: 'application/json');
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : UpstreamAccountGroupsInitializationPreviewResult.fromJson(map);
     })();
   }
 
@@ -399,12 +464,19 @@ class AiApi {
     await _client.delete(ApiPaths.backendPath('/ai/upstream_accounts/${serializePathParameter(accountId, const PathParameterSpec('accountId', 'simple', false))}/credentials/${serializePathParameter(credentialId, const PathParameterSpec('credentialId', 'simple', false))}'));
   }
 
-  /// Reveal upstream account credential secret
-  Future<UpstreamAccountsCredentialsSecretsRetrieveResult?> upstreamAccountsCredentialsSecretsRetrieve(String accountId, String credentialId) async {
-    final response = await _client.get(ApiPaths.backendPath('/ai/upstream_accounts/${serializePathParameter(accountId, const PathParameterSpec('accountId', 'simple', false))}/credentials/${serializePathParameter(credentialId, const PathParameterSpec('credentialId', 'simple', false))}/secret'));
+  /// Reactivate upstream account credential
+  Future<UpstreamAccountsCredentialsReactivateResult?> upstreamAccountsCredentialsReactivate(String accountId, String credentialId, ReactivateUpstreamAccountCredentialRequest body, String idempotencyKey) async {
+    final requestHeaders = buildRequestHeaders(
+      <String, HeaderParameterSpec>{
+        'Idempotency-Key': HeaderParameterSpec(idempotencyKey, 'simple', false, null),
+      },
+      <String, HeaderParameterSpec>{},
+    );
+    final payload = body.toJson();
+    final response = await _client.post(ApiPaths.backendPath('/ai/upstream_accounts/${serializePathParameter(accountId, const PathParameterSpec('accountId', 'simple', false))}/credentials/${serializePathParameter(credentialId, const PathParameterSpec('credentialId', 'simple', false))}/reactivate'), body: payload, headers: requestHeaders, contentType: 'application/json');
     return (() {
       final map = sdkworkResponseAsMap(response);
-      return map == null ? null : UpstreamAccountsCredentialsSecretsRetrieveResult.fromJson(map);
+      return map == null ? null : UpstreamAccountsCredentialsReactivateResult.fromJson(map);
     })();
   }
 

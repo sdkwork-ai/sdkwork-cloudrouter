@@ -112,6 +112,45 @@ public class AiApi {
         return client.convertValue(raw, new TypeReference<CollectionsStatusUpdateResult>() {});
     }
 
+    /** List upstream account group tags */
+    public UpstreamAccountGroupTagsListResult upstreamAccountGroupTagsList(Boolean includeDisabled) throws Exception {
+        String query = buildQueryString(List.of(
+            new QueryParameterSpec("include_disabled", includeDisabled, "form", true, false, null)
+        ));
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/ai/upstream_account_group_tags"), query));
+        return client.convertValue(raw, new TypeReference<UpstreamAccountGroupTagsListResult>() {});
+    }
+
+    /** Create upstream account group tag */
+    public UpstreamAccountGroupTagsCreateResult upstreamAccountGroupTagsCreate(CreateUpstreamAccountGroupTagRequest body, String idempotencyKey) throws Exception {
+        Map<String, String> requestHeaders = buildRequestHeaders(
+                Map.of("Idempotency-Key", new HeaderParameterSpec(idempotencyKey, "simple", false, null)),
+                Map.of()
+        );
+        Object raw = client.post(ApiPaths.backendPath("/ai/upstream_account_group_tags"), body, null, requestHeaders, "application/json");
+        return client.convertValue(raw, new TypeReference<UpstreamAccountGroupTagsCreateResult>() {});
+    }
+
+    /** Delete upstream account group tag */
+    public Void upstreamAccountGroupTagsDelete(String accountGroupTagId, String ifMatch) throws Exception {
+        Map<String, String> requestHeaders = buildRequestHeaders(
+                Map.of("If-Match", new HeaderParameterSpec(ifMatch, "simple", false, null)),
+                Map.of()
+        );
+        client.delete(ApiPaths.backendPath("/ai/upstream_account_group_tags/" + serializePathParameter(accountGroupTagId, new PathParameterSpec("accountGroupTagId", "simple", false)) + ""), null, requestHeaders);
+        return null;
+    }
+
+    /** Update upstream account group tag */
+    public UpstreamAccountGroupTagsUpdateResult upstreamAccountGroupTagsUpdate(String accountGroupTagId, UpdateUpstreamAccountGroupTagRequest body, String ifMatch) throws Exception {
+        Map<String, String> requestHeaders = buildRequestHeaders(
+                Map.of("If-Match", new HeaderParameterSpec(ifMatch, "simple", false, null)),
+                Map.of()
+        );
+        Object raw = client.patch(ApiPaths.backendPath("/ai/upstream_account_group_tags/" + serializePathParameter(accountGroupTagId, new PathParameterSpec("accountGroupTagId", "simple", false)) + ""), body, null, requestHeaders, "application/json");
+        return client.convertValue(raw, new TypeReference<UpstreamAccountGroupTagsUpdateResult>() {});
+    }
+
     /** List upstream account groups */
     public UpstreamAccountGroupsListResult upstreamAccountGroupsList(Integer page, Integer pageSize, String q) throws Exception {
         String query = buildQueryString(List.of(
@@ -131,6 +170,12 @@ public class AiApi {
         );
         Object raw = client.post(ApiPaths.backendPath("/ai/upstream_account_groups"), body, null, requestHeaders, "application/json");
         return client.convertValue(raw, new TypeReference<UpstreamAccountGroupsCreateResult>() {});
+    }
+
+    /** Preview upstream account group initialization */
+    public UpstreamAccountGroupsInitializationPreviewResult upstreamAccountGroupsInitializationPreview(UpstreamAccountGroupInitializationPreviewRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.backendPath("/ai/upstream_account_groups/initialization_preview"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<UpstreamAccountGroupsInitializationPreviewResult>() {});
     }
 
     /** Delete upstream account group */
@@ -287,10 +332,14 @@ public class AiApi {
         return null;
     }
 
-    /** Reveal upstream account credential secret */
-    public UpstreamAccountsCredentialsSecretsRetrieveResult upstreamAccountsCredentialsSecretsRetrieve(String accountId, String credentialId) throws Exception {
-        Object raw = client.get(ApiPaths.backendPath("/ai/upstream_accounts/" + serializePathParameter(accountId, new PathParameterSpec("accountId", "simple", false)) + "/credentials/" + serializePathParameter(credentialId, new PathParameterSpec("credentialId", "simple", false)) + "/secret"));
-        return client.convertValue(raw, new TypeReference<UpstreamAccountsCredentialsSecretsRetrieveResult>() {});
+    /** Reactivate upstream account credential */
+    public UpstreamAccountsCredentialsReactivateResult upstreamAccountsCredentialsReactivate(String accountId, String credentialId, ReactivateUpstreamAccountCredentialRequest body, String idempotencyKey) throws Exception {
+        Map<String, String> requestHeaders = buildRequestHeaders(
+                Map.of("Idempotency-Key", new HeaderParameterSpec(idempotencyKey, "simple", false, null)),
+                Map.of()
+        );
+        Object raw = client.post(ApiPaths.backendPath("/ai/upstream_accounts/" + serializePathParameter(accountId, new PathParameterSpec("accountId", "simple", false)) + "/credentials/" + serializePathParameter(credentialId, new PathParameterSpec("credentialId", "simple", false)) + "/reactivate"), body, null, requestHeaders, "application/json");
+        return client.convertValue(raw, new TypeReference<UpstreamAccountsCredentialsReactivateResult>() {});
     }
 
     /** List upstream account resources */

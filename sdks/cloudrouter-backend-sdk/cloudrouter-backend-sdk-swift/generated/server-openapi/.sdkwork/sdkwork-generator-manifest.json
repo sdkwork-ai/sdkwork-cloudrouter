@@ -44,7 +44,7 @@
     },
     {
       "path": "Sources/API/AiApi.swift",
-      "sha256": "19fc64844ed87f4ed994c1f9dce435503597fdf20197a77f620465dbfa866ce4"
+      "sha256": "0466a8b117be947ae2e4eb186c75c7f1fd73bb1a7f0cbef0c83e6ee3c968e4a7"
     },
     {
       "path": "Sources/API/API.swift",
@@ -80,7 +80,7 @@
     },
     {
       "path": "Sources/API/SystemApi.swift",
-      "sha256": "096dbceed56ff8a8469a3dda93febd3856c93f0a5af65afab6ed713fd4e5fa5b"
+      "sha256": "b7509e96cc6b2ae5b6d9ef3e2a87ec7ea726ac074fea1910f0972a381663825a"
     },
     {
       "path": "Sources/HTTP/HttpClient.swift",
@@ -88,7 +88,7 @@
     },
     {
       "path": "Sources/Models.swift",
-      "sha256": "cf7de18af7703473ea9c6372c6b577f1c3e391a66fffe151bbeb31ca694e7a2d"
+      "sha256": "8a53fcdc341887a168e62701f280e12dc93847ef97329fc718c84723a6024365"
     },
     {
       "path": "Sources/SdkworkBackendClient.swift",

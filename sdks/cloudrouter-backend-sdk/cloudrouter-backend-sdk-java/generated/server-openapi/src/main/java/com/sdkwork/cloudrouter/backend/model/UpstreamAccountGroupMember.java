@@ -5,7 +5,6 @@ public class UpstreamAccountGroupMember {
     private String accountCode;
     private String accountId;
     private String accountName;
-    private String costMultiplierOverride;
     private Boolean enabled;
     private String id;
     private Integer priority;
@@ -34,14 +33,6 @@ public class UpstreamAccountGroupMember {
 
     public void setAccountName(String accountName) {
         this.accountName = accountName;
-    }
-
-    public String getCostMultiplierOverride() {
-        return this.costMultiplierOverride;
-    }
-
-    public void setCostMultiplierOverride(String costMultiplierOverride) {
-        this.costMultiplierOverride = costMultiplierOverride;
     }
 
     public Boolean getEnabled() {

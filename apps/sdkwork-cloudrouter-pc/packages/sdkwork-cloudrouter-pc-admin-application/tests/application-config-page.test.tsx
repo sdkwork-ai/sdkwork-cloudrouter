@@ -7,12 +7,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   ApplicationConfigPage,
+  DEFAULT_APPLICATION_RUNTIME,
   createApplicationLoginPolicyService,
   createDownloadCatalogAdminService,
   mapApplicationLoginPolicy,
   validateLoginPolicyDraft,
   type ApplicationConfigRecordLoader,
   type ApplicationLoginPolicyService,
+  type ApplicationRuntimeService,
   type DownloadCatalogTransport,
 } from "../src";
 import { zh } from "../src/i18n/zh-CN/iam/application/catalog";
@@ -155,6 +157,8 @@ function renderConfig(options: {
   loadRecord?: ApplicationConfigRecordLoader;
   loginService?: ApplicationLoginPolicyService;
   downloadService?: ReturnType<typeof createDownloadCatalogAdminService>;
+  onSelectSection?: (section: ApplicationConfigSectionId) => void;
+  runtimeService?: ApplicationRuntimeService;
 } = {}) {
   return render(
     <MemoryRouter>
@@ -166,6 +170,8 @@ function renderConfig(options: {
           downloadService={options.downloadService}
           loadRecord={options.loadRecord ?? fakeLoadRecord()}
           loginPolicyService={options.loginService ?? fakeLoginService()}
+          onSelectSection={options.onSelectSection}
+          runtimeService={options.runtimeService}
           section={options.section ?? "login-verification"}
         />
       </SdkworkI18nProvider>
@@ -442,7 +448,114 @@ describe("application configuration page — record-driven sections", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText(copy.recordNotFound)).toBeTruthy();
-    });
+    expect(screen.getByText(copy.recordNotFound)).toBeTruthy();
   });
+});
+
+describe("application configuration page — shell and navigation", () => {
+  it("presents the upgraded header with copyable identifiers and active section state", () => {
+    renderConfig();
+
+    expect(screen.getByText(copy.eyebrow)).toBeTruthy();
+    expect(screen.getByText(ANCHOR)).toBeTruthy();
+    expect(screen.getByText(DEPLOY_APP_ID)).toBeTruthy();
+    expect(
+      document
+        .querySelector('[data-application-config-section="login-verification"]')
+        ?.getAttribute("aria-current"),
+    ).toBe("page");
+    expect(
+      document
+        .querySelector('[data-application-config-section="runtime"]')
+        ?.getAttribute("aria-current"),
+    ).toBeNull();
+    expect(
+      screen.getByRole("button", { name: `${copy.copyId} ${copy.applicationIdLabel}` }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: `${copy.copyId} ${copy.deployAppIdLabel}` }),
+    ).toBeTruthy();
+    expect(screen.getByText(copy.groups.application)).toBeTruthy();
+  });
+
+  it("copies an identifier verbatim and confirms the copy", async () => {
+    const writeText = vi.fn(async () => undefined);
+    const original = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    try {
+      renderConfig();
+
+      fireEvent.click(
+        screen.getByRole("button", { name: `${copy.copyId} ${copy.applicationIdLabel}` }),
+      );
+
+      await waitFor(() => {
+        expect(writeText).toHaveBeenCalledWith(ANCHOR);
+      });
+      await waitFor(() => {
+        expect(screen.getByRole("button", { name: copy.copiedId })).toBeTruthy();
+      });
+    } finally {
+      if (original) {
+        Object.defineProperty(navigator, "clipboard", original);
+      } else {
+        delete (navigator as Navigator & { clipboard?: unknown }).clipboard;
+      }
+    }
+  });
+
+  it("routes a section selection through the navigation handler", () => {
+    const onSelectSection = vi.fn();
+    renderConfig({ onSelectSection });
+
+    fireEvent.click(
+      document.querySelector('[data-application-config-section="runtime"]') as HTMLElement,
+    );
+
+    expect(onSelectSection).toHaveBeenCalledWith("runtime");
+  });
+
+  it("guards leaving the runtime section while changes are unsaved", async () => {
+    const service: ApplicationRuntimeService = {
+      retrieve: vi.fn(async (_appId: string) => ({ ...DEFAULT_APPLICATION_RUNTIME })),
+      save: vi.fn(async (_appId: string, input) => input),
+    };
+    const onSelectSection = vi.fn();
+    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false);
+    try {
+      renderConfig({ onSelectSection, runtimeService: service, section: "runtime" });
+      await waitFor(() => {
+        const input = document.getElementById("application-runtime-site-name") as HTMLInputElement | null;
+        expect(input?.value).toBe(DEFAULT_APPLICATION_RUNTIME.siteName);
+      });
+      expect(service.retrieve).toHaveBeenCalledWith("birdcoder");
+      const nameInput = document.getElementById(
+        "application-runtime-site-name",
+      ) as HTMLInputElement;
+
+      fireEvent.change(nameInput, { target: { value: "Unsaved draft" } });
+      await waitFor(() => {
+        expect(screen.getByText(copy.runtime.unsavedChanges)).toBeTruthy();
+      });
+
+      fireEvent.click(
+        document.querySelector(
+          '[data-application-config-section="login-verification"]',
+        ) as HTMLElement,
+      );
+      expect(confirmSpy).toHaveBeenCalledWith(copy.runtime.unsavedLeaveConfirm);
+      expect(onSelectSection).not.toHaveBeenCalled();
+
+      confirmSpy.mockReturnValue(true);
+      fireEvent.click(
+        document.querySelector(
+          '[data-application-config-section="login-verification"]',
+        ) as HTMLElement,
+      );
+      expect(onSelectSection).toHaveBeenCalledWith("login-verification");
+    } finally {
+      confirmSpy.mockRestore();
+    }
+  });
+});
 });

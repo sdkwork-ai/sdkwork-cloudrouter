@@ -1,12 +1,8 @@
 use serde::{Deserialize, Serialize};
 
-use crate::models::{UsageAttributionView};
-
 /// Gateway trace schema exposed by Cloud Router.
 #[derive(Serialize, Deserialize, Debug, Clone, Default)]
 pub struct GatewayTrace {
-    pub attribution: UsageAttributionView,
-
     /// HTTP latency display value
     pub duration: String,
 

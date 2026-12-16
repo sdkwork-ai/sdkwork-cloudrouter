@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use crate::api::{AiApi, IamApi, SystemApi, NotificationApi, RuntimeApi};
+use crate::api::{AiApi, IamApi, NotificationApi, RuntimeApi, SystemApi};
 use crate::http::{SdkworkConfig, SdkworkError, SdkworkHttpClient};
 
 #[derive(Clone)]
@@ -46,15 +46,15 @@ impl SdkworkAppClient {
             IamApi::new(Arc::clone(&self.http))
         }
 
-    pub fn system(&self) -> SystemApi {
-            SystemApi::new(Arc::clone(&self.http))
-        }
-
     pub fn notification(&self) -> NotificationApi {
             NotificationApi::new(Arc::clone(&self.http))
         }
 
     pub fn runtime(&self) -> RuntimeApi {
             RuntimeApi::new(Arc::clone(&self.http))
+        }
+
+    pub fn system(&self) -> SystemApi {
+            SystemApi::new(Arc::clone(&self.http))
         }
 }

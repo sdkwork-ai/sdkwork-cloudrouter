@@ -83,17 +83,20 @@ export function inferDriveMediaKind(
   return 'document';
 }
 
-export function attachDriveShareToken(
-  media: CloudRouterMediaResource,
+export function attachDriveShareToken<T extends CloudRouterMediaResource>(
+  media: T,
   token: string,
-): CloudRouterMediaResource {
+): T {
   const metadata = media.metadata ?? {};
+  const ref = readDriveNodeRef(media);
+  const drive = metadata.drive && typeof metadata.drive === 'object' ? metadata.drive as Record<string, unknown> : {};
   return {
     ...media,
     metadata: {
       ...metadata,
       drive: {
-        ...(typeof metadata.drive === 'object' && metadata.drive !== null ? metadata.drive : {}),
+        ...drive,
+        ...(ref === undefined ? {} : { spaceId: ref.spaceId, nodeId: ref.nodeId }),
         shareToken: token,
       },
     },
@@ -230,17 +233,21 @@ const driveNodeShareTokenCache = new Map<string, string>();
 export function clearDriveMediaCaches(): void {
   driveNodeShareTokenCache.clear();
   driveMediaUrlCache.clear();
+  driveDownloadCache.clear();
 }
 
 /** 无预存 token 时为节点补建只读分享链接，使 drive 引用可独立解析。 */
 async function ensureDriveShareToken(media: CloudRouterMediaResource): Promise<string> {
-  const existing = readDriveShareToken(media);
-  if (existing) {
-    return existing;
-  }
   const ref = readDriveNodeRef(media);
   if (!ref) {
     return '';
+  }
+  // The authenticated owner's download grant must not mint a public share for
+  // an unpublished draft merely to render the admin preview. Reader links
+  // obtained at upload time remain the source for anonymous/public surfaces.
+  const existing = readDriveShareToken(media);
+  if (existing) {
+    return existing;
   }
   const cached = driveNodeShareTokenCache.get(ref.nodeId);
   if (cached) {
@@ -255,19 +262,68 @@ async function ensureDriveShareToken(media: CloudRouterMediaResource): Promise<s
   return shareLink.token;
 }
 
+interface CachedDriveDownload {
+  url: string;
+  expiresAtEpochMs: number;
+}
+
+const driveDownloadCache = new Map<string, CachedDriveDownload>();
+
+function deadlineAfter(ttlSeconds: number): number {
+  return Date.now() + Math.max(0, ttlSeconds) * 1000;
+}
+
+async function resolveDriveDownloadUrl(
+  media: CloudRouterMediaResource,
+  signal?: AbortSignal,
+): Promise<string> {
+  const ref = readDriveNodeRef(media);
+  if (!ref) {
+    return '';
+  }
+  // Editor previews use an authenticated node grant rather than leaking draft
+  // bytes as a public reader link. The grant URL is only presentation state.
+  const cacheKey = JSON.stringify([ref.spaceId, ref.nodeId]);
+  const cached = driveDownloadCache.get(cacheKey);
+  if (cached && cached.expiresAtEpochMs > Date.now() + DRIVE_MEDIA_URL_REFRESH_MS) {
+    return cached.url;
+  }
+  const result = await getSdkworkDriveAppSdkClient().drive.nodes.downloadUrls.retrieve(ref.nodeId, {
+    requestedTtlSeconds: 300,
+  }, { ...(signal ? { signal } : {}) });
+  const record = readApiRecord(result);
+  const download = readApiRecord(record.item ?? record);
+  const downloadUrl = typeof download.downloadUrl === 'string' ? download.downloadUrl.trim() : '';
+  if (!downloadUrl) {
+    return '';
+  }
+  const expiresAtEpochMs = Number(download.expiresAtEpochMs) > 0
+    ? Number(download.expiresAtEpochMs)
+    : Date.now() + 300 * 1000;
+  if (expiresAtEpochMs > deadlineAfter(DRIVE_MEDIA_URL_REFRESH_MS)) {
+    driveDownloadCache.set(cacheKey, { url: downloadUrl, expiresAtEpochMs });
+  }
+  return downloadUrl;
+}
+
 export async function resolveDriveMediaUrl(
   media: CloudRouterMediaResource | undefined,
+  signal?: AbortSignal,
 ): Promise<string> {
-  if (!media) {
+  if (!media || signal?.aborted) {
     return '';
   }
   if (!isDriveMediaResource(media)) {
     return readMediaResourceUrl(media);
   }
-  // A Drive upload normally persists its reader share token, so this only runs for media that
-  // arrived without one. Minting a link needs an authenticated app session, which an anonymous
-  // visitor does not have: that is "no displayable URL", not an exception to surface, because
-  // every caller already treats an empty answer as "fall back to the shipped asset".
+  if (signal) {
+    return resolveDriveDownloadUrl(media, signal);
+  }
+  // Public visitors must always resolve an explicit reader share. Editor
+  // previews pass a signal to use the authenticated node grant resolver.
+  // A Drive upload normally persists its reader share token for public media.
+  // Without one, this visitor may be anonymous: "no displayable URL" is not an
+  // exception to surface, as callers fall back to the shipped asset.
   const token = await ensureDriveShareToken(media).catch(() => '');
   if (!token) {
     return '';
@@ -280,11 +336,8 @@ export async function resolveDriveMediaUrl(
   const result = await client.drive.openShareLinksDownloadUrlsCreate(token, {
     requestedTtlSeconds: DRIVE_MEDIA_URL_TTL_SECONDS,
   });
-  // The generated open client unwraps the `{ code, data }` envelope before it returns, while its
-  // response type still spells the envelope — so `result.data.item` dereferences `undefined` on
-  // the real client and every uploaded brand asset silently fell back to its placeholder. Reading
-  // through `readApiRecord` accepts both shapes.
-  const download = readApiRecord(readApiRecord(result).item);
+  const record = readApiRecord(result);
+  const download = readApiRecord(record.item ?? record);
   const downloadUrl = typeof download.downloadUrl === 'string' ? download.downloadUrl.trim() : '';
   if (!downloadUrl) {
     return '';
@@ -302,8 +355,9 @@ export function useResolvedMediaResourceUrl(
   const [url, setUrl] = useState('');
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
     const refresh = () => {
-      resolveDriveMediaUrl(media)
+      resolveDriveMediaUrl(media, controller.signal)
         .then((nextUrl) => {
           if (active) {
             setUrl(nextUrl);
@@ -319,6 +373,7 @@ export function useResolvedMediaResourceUrl(
     const timer = window.setInterval(refresh, DRIVE_MEDIA_URL_REFRESH_MS);
     return () => {
       active = false;
+      controller.abort();
       window.clearInterval(timer);
     };
   }, [media]);

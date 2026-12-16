@@ -48,46 +48,6 @@ class AcknowledgeNotificationResponse {
   }
 }
 
-class AgentsListResult {
-  final int code;
-  final dynamic data;
-  final String traceId;
-
-  AgentsListResult({
-    required this.code,
-    required this.data,
-    required this.traceId
-  });
-
-  factory AgentsListResult.fromJson(Map<String, dynamic> json) {
-    return AgentsListResult(
-      code: (() {
-        final value = json['code'];
-        if (value is! int) {
-          throw FormatException('AgentsListResult.code is required');
-        }
-        return value;
-      })(),
-      data: json['data'],
-      traceId: (() {
-        final value = json['traceId']?.toString();
-        if (value == null) {
-          throw FormatException('AgentsListResult.traceId is required');
-        }
-        return value;
-      })()
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'code': code,
-      'data': data,
-      'traceId': traceId,
-    };
-  }
-}
-
 class ApiKeysCreateResult {
   final int code;
   final dynamic data;
@@ -153,6 +113,46 @@ class ApiKeysListResult {
         final value = json['traceId']?.toString();
         if (value == null) {
           throw FormatException('ApiKeysListResult.traceId is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'code': code,
+      'data': data,
+      'traceId': traceId,
+    };
+  }
+}
+
+class ApiKeysRevealResult {
+  final int code;
+  final dynamic data;
+  final String traceId;
+
+  ApiKeysRevealResult({
+    required this.code,
+    required this.data,
+    required this.traceId
+  });
+
+  factory ApiKeysRevealResult.fromJson(Map<String, dynamic> json) {
+    return ApiKeysRevealResult(
+      code: (() {
+        final value = json['code'];
+        if (value is! int) {
+          throw FormatException('ApiKeysRevealResult.code is required');
+        }
+        return value;
+      })(),
+      data: json['data'],
+      traceId: (() {
+        final value = json['traceId']?.toString();
+        if (value == null) {
+          throw FormatException('ApiKeysRevealResult.traceId is required');
         }
         return value;
       })()
@@ -433,7 +433,44 @@ class AppApiKeyListResponse {
   }
 }
 
+class AppApiKeyRevealResponse {
+  final AppApiKeyItem item;
+  final String rawKey;
+
+  AppApiKeyRevealResponse({
+    required this.item,
+    required this.rawKey
+  });
+
+  factory AppApiKeyRevealResponse.fromJson(Map<String, dynamic> json) {
+    return AppApiKeyRevealResponse(
+      item: (() {
+        final map = _sdkworkAsMap(json['item']);
+        if (map == null) {
+          throw FormatException('AppApiKeyRevealResponse.item is required');
+        }
+        return AppApiKeyItem.fromJson(map);
+      })(),
+      rawKey: (() {
+        final value = json['rawKey']?.toString();
+        if (value == null) {
+          throw FormatException('AppApiKeyRevealResponse.rawKey is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'item': item.toJson(),
+      'rawKey': rawKey,
+    };
+  }
+}
+
 class AppAuthRuntimeSettingsResponse {
+  final Map<String, dynamic>? accountScopePolicy;
   final Map<String, dynamic> inviteCodePolicy;
   final String leftRailMode;
   final List<String> loginMethods;
@@ -447,6 +484,7 @@ class AppAuthRuntimeSettingsResponse {
   final Map<String, dynamic> verificationPolicy;
 
   AppAuthRuntimeSettingsResponse({
+    this.accountScopePolicy,
     required this.inviteCodePolicy,
     required this.leftRailMode,
     required this.loginMethods,
@@ -462,6 +500,7 @@ class AppAuthRuntimeSettingsResponse {
 
   factory AppAuthRuntimeSettingsResponse.fromJson(Map<String, dynamic> json) {
     return AppAuthRuntimeSettingsResponse(
+      accountScopePolicy: _sdkworkAsMap(json['accountScopePolicy']),
       inviteCodePolicy: (() {
         final map = _sdkworkAsMap(json['inviteCodePolicy']);
         if (map == null) {
@@ -556,6 +595,7 @@ class AppAuthRuntimeSettingsResponse {
 
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
+      'accountScopePolicy': accountScopePolicy,
       'inviteCodePolicy': inviteCodePolicy,
       'leftRailMode': leftRailMode,
       'loginMethods': loginMethods.map((item) => item).toList(),
@@ -567,156 +607,6 @@ class AppAuthRuntimeSettingsResponse {
       'recoveryMethods': recoveryMethods.map((item) => item).toList(),
       'registerMethods': registerMethods.map((item) => item).toList(),
       'verificationPolicy': verificationPolicy,
-    };
-  }
-}
-
-class AppInviteClaimRequest {
-  final String inviteCode;
-
-  AppInviteClaimRequest({
-    required this.inviteCode
-  });
-
-  factory AppInviteClaimRequest.fromJson(Map<String, dynamic> json) {
-    return AppInviteClaimRequest(
-      inviteCode: (() {
-        final value = json['inviteCode']?.toString();
-        if (value == null) {
-          throw FormatException('AppInviteClaimRequest.inviteCode is required');
-        }
-        return value;
-      })()
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'inviteCode': inviteCode,
-    };
-  }
-}
-
-class AppInviteClaimResponse {
-  final String rewardStatus;
-
-  AppInviteClaimResponse({
-    required this.rewardStatus
-  });
-
-  factory AppInviteClaimResponse.fromJson(Map<String, dynamic> json) {
-    return AppInviteClaimResponse(
-      rewardStatus: (() {
-        final value = json['rewardStatus']?.toString();
-        if (value == null) {
-          throw FormatException('AppInviteClaimResponse.rewardStatus is required');
-        }
-        return value;
-      })()
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'rewardStatus': rewardStatus,
-    };
-  }
-}
-
-class AppInvitePolicyResponse {
-  final bool loginRequired;
-  final bool registerRequired;
-
-  AppInvitePolicyResponse({
-    required this.loginRequired,
-    required this.registerRequired
-  });
-
-  factory AppInvitePolicyResponse.fromJson(Map<String, dynamic> json) {
-    return AppInvitePolicyResponse(
-      loginRequired: (() {
-        final value = json['loginRequired'];
-        if (value is! bool) {
-          throw FormatException('AppInvitePolicyResponse.loginRequired is required');
-        }
-        return value;
-      })(),
-      registerRequired: (() {
-        final value = json['registerRequired'];
-        if (value is! bool) {
-          throw FormatException('AppInvitePolicyResponse.registerRequired is required');
-        }
-        return value;
-      })()
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'loginRequired': loginRequired,
-      'registerRequired': registerRequired,
-    };
-  }
-}
-
-class AppInviteValidateRequest {
-  final String inviteCode;
-
-  AppInviteValidateRequest({
-    required this.inviteCode
-  });
-
-  factory AppInviteValidateRequest.fromJson(Map<String, dynamic> json) {
-    return AppInviteValidateRequest(
-      inviteCode: (() {
-        final value = json['inviteCode']?.toString();
-        if (value == null) {
-          throw FormatException('AppInviteValidateRequest.inviteCode is required');
-        }
-        return value;
-      })()
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'inviteCode': inviteCode,
-    };
-  }
-}
-
-class AppInviteValidateResponse {
-  final String message;
-  final bool valid;
-
-  AppInviteValidateResponse({
-    required this.message,
-    required this.valid
-  });
-
-  factory AppInviteValidateResponse.fromJson(Map<String, dynamic> json) {
-    return AppInviteValidateResponse(
-      message: (() {
-        final value = json['message']?.toString();
-        if (value == null) {
-          throw FormatException('AppInviteValidateResponse.message is required');
-        }
-        return value;
-      })(),
-      valid: (() {
-        final value = json['valid'];
-        if (value is! bool) {
-          throw FormatException('AppInviteValidateResponse.valid is required');
-        }
-        return value;
-      })()
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'message': message,
-      'valid': valid,
     };
   }
 }
@@ -736,6 +626,8 @@ class AppRoutingAccountGroup {
   final String routingStrategy;
   final String saleMultiplier;
   final String status;
+  final List<AppRoutingSupportedModelEntry> supportedModels;
+  final List<String> supportedVendors;
   final List<String>? tags;
   final String? vendorCode;
 
@@ -754,6 +646,8 @@ class AppRoutingAccountGroup {
     required this.routingStrategy,
     required this.saleMultiplier,
     required this.status,
+    required this.supportedModels,
+    required this.supportedVendors,
     this.tags,
     this.vendorCode
   });
@@ -867,6 +761,29 @@ class AppRoutingAccountGroup {
         }
         return value;
       })(),
+      supportedModels: (() {
+        final list = _sdkworkAsList(json['supportedModels']);
+        if (list == null) {
+          throw FormatException('AppRoutingAccountGroup.supportedModels is required');
+        }
+        return list
+            .map((item) => (() {
+        final map = _sdkworkAsMap(item);
+        return map == null ? null : AppRoutingSupportedModelEntry.fromJson(map);
+      })())
+            .whereType<AppRoutingSupportedModelEntry>()
+            .toList();
+      })(),
+      supportedVendors: (() {
+        final list = _sdkworkAsList(json['supportedVendors']);
+        if (list == null) {
+          throw FormatException('AppRoutingAccountGroup.supportedVendors is required');
+        }
+        return list
+            .map((item) => item?.toString())
+            .whereType<String>()
+            .toList();
+      })(),
       tags: (() {
         final list = _sdkworkAsList(json['tags']);
         if (list == null) {
@@ -897,6 +814,8 @@ class AppRoutingAccountGroup {
       'routingStrategy': routingStrategy,
       'saleMultiplier': saleMultiplier,
       'status': status,
+      'supportedModels': supportedModels.map((item) => item.toJson()).toList(),
+      'supportedVendors': supportedVendors.map((item) => item).toList(),
       'tags': tags?.map((item) => item).toList(),
       'vendorCode': vendorCode,
     };
@@ -2122,6 +2041,45 @@ class AppRoutingRequestTraceListResponse {
   }
 }
 
+class AppRoutingSupportedModelEntry {
+  final List<String> models;
+  final String vendorCode;
+
+  AppRoutingSupportedModelEntry({
+    required this.models,
+    required this.vendorCode
+  });
+
+  factory AppRoutingSupportedModelEntry.fromJson(Map<String, dynamic> json) {
+    return AppRoutingSupportedModelEntry(
+      models: (() {
+        final list = _sdkworkAsList(json['models']);
+        if (list == null) {
+          throw FormatException('AppRoutingSupportedModelEntry.models is required');
+        }
+        return list
+            .map((item) => item?.toString())
+            .whereType<String>()
+            .toList();
+      })(),
+      vendorCode: (() {
+        final value = json['vendorCode']?.toString();
+        if (value == null) {
+          throw FormatException('AppRoutingSupportedModelEntry.vendorCode is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'models': models.map((item) => item).toList(),
+      'vendorCode': vendorCode,
+    };
+  }
+}
+
 class AppRoutingUsageData {
   final String latency;
   final String requests;
@@ -2212,6 +2170,617 @@ class AppRoutingUsageSnapshot {
     return <String, dynamic>{
       'chartData': chartData.map((item) => item.toJson()).toList(),
       'modelStats': modelStats.map((item) => item.toJson()).toList(),
+    };
+  }
+}
+
+class AppRuntimeRetrieveResult {
+  final int code;
+  final dynamic data;
+  final String traceId;
+
+  AppRuntimeRetrieveResult({
+    required this.code,
+    required this.data,
+    required this.traceId
+  });
+
+  factory AppRuntimeRetrieveResult.fromJson(Map<String, dynamic> json) {
+    return AppRuntimeRetrieveResult(
+      code: (() {
+        final value = json['code'];
+        if (value is! int) {
+          throw FormatException('AppRuntimeRetrieveResult.code is required');
+        }
+        return value;
+      })(),
+      data: json['data'],
+      traceId: (() {
+        final value = json['traceId']?.toString();
+        if (value == null) {
+          throw FormatException('AppRuntimeRetrieveResult.traceId is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'code': code,
+      'data': data,
+      'traceId': traceId,
+    };
+  }
+}
+
+class AppRuntimeSettingsResponse {
+  final String accentColor;
+  final Map<String, dynamic> adminModules;
+  final String brandColor;
+  final MediaResource? communityGroupQrCode;
+  final bool? communityGroupQrCodeEnabled;
+  final String customCss;
+  final String description;
+  final Map<String, String> descriptionI18n;
+  final String docsUrl;
+  final MediaResource? douyinQrCode;
+  final bool? douyinQrCodeEnabled;
+  final Map<String, dynamic> downloads;
+  final MediaResource? favicon;
+  final bool? footerBrandEnabled;
+  final bool? footerCompanyLinksEnabled;
+  final String footerCopyright;
+  final Map<String, String> footerCopyrightI18n;
+  final bool? footerLegalEnabled;
+  final bool? footerNewsletterEnabled;
+  final bool? footerProductLinksEnabled;
+  final bool? footerQrCodesEnabled;
+  final bool? footerResourceLinksEnabled;
+  final bool? footerSocialBilibiliEnabled;
+  final String? footerSocialBilibiliUrl;
+  final bool? footerSocialDiscordEnabled;
+  final String? footerSocialDiscordUrl;
+  final bool? footerSocialDouyinEnabled;
+  final String? footerSocialDouyinUrl;
+  final bool? footerSocialEmailEnabled;
+  final String? footerSocialEmailUrl;
+  final bool? footerSocialEnabled;
+  final bool? footerSocialGithubEnabled;
+  final String? footerSocialGithubUrl;
+  final bool? footerSocialLinkedinEnabled;
+  final String? footerSocialLinkedinUrl;
+  final bool? footerSocialTelegramEnabled;
+  final String? footerSocialTelegramUrl;
+  final bool? footerSocialTwitterEnabled;
+  final String? footerSocialTwitterUrl;
+  final bool? footerSocialWeiboEnabled;
+  final String? footerSocialWeiboUrl;
+  final bool? footerSocialXiaohongshuEnabled;
+  final String? footerSocialXiaohongshuUrl;
+  final bool? footerSocialYoutubeEnabled;
+  final String? footerSocialYoutubeUrl;
+  final bool? footerSocialZhihuEnabled;
+  final String? footerSocialZhihuUrl;
+  final Map<String, dynamic> homepage;
+  final MediaResource? icon;
+  final String icpRecordNumber;
+  final String icpRecordUrl;
+  final MediaResource? logo;
+  final bool membershipEnabled;
+  final MediaResource? officialAccountQrCode;
+  final bool? officialAccountQrCodeEnabled;
+  final String policeRecordNumber;
+  final String policeRecordUrl;
+  final String privacyUrl;
+  final String seoDescription;
+  final Map<String, String> seoDescriptionI18n;
+  final String seoTitle;
+  final Map<String, String> seoTitleI18n;
+  final String shortName;
+  final Map<String, String> shortNameI18n;
+  final String siteName;
+  final Map<String, String> siteNameI18n;
+  final String supportUrl;
+  final String termsUrl;
+  final MediaResource? videoChannelQrCode;
+  final bool? videoChannelQrCodeEnabled;
+
+  AppRuntimeSettingsResponse({
+    required this.accentColor,
+    required this.adminModules,
+    required this.brandColor,
+    this.communityGroupQrCode,
+    this.communityGroupQrCodeEnabled,
+    required this.customCss,
+    required this.description,
+    required this.descriptionI18n,
+    required this.docsUrl,
+    this.douyinQrCode,
+    this.douyinQrCodeEnabled,
+    required this.downloads,
+    required this.favicon,
+    this.footerBrandEnabled,
+    this.footerCompanyLinksEnabled,
+    required this.footerCopyright,
+    required this.footerCopyrightI18n,
+    this.footerLegalEnabled,
+    this.footerNewsletterEnabled,
+    this.footerProductLinksEnabled,
+    this.footerQrCodesEnabled,
+    this.footerResourceLinksEnabled,
+    this.footerSocialBilibiliEnabled,
+    this.footerSocialBilibiliUrl,
+    this.footerSocialDiscordEnabled,
+    this.footerSocialDiscordUrl,
+    this.footerSocialDouyinEnabled,
+    this.footerSocialDouyinUrl,
+    this.footerSocialEmailEnabled,
+    this.footerSocialEmailUrl,
+    this.footerSocialEnabled,
+    this.footerSocialGithubEnabled,
+    this.footerSocialGithubUrl,
+    this.footerSocialLinkedinEnabled,
+    this.footerSocialLinkedinUrl,
+    this.footerSocialTelegramEnabled,
+    this.footerSocialTelegramUrl,
+    this.footerSocialTwitterEnabled,
+    this.footerSocialTwitterUrl,
+    this.footerSocialWeiboEnabled,
+    this.footerSocialWeiboUrl,
+    this.footerSocialXiaohongshuEnabled,
+    this.footerSocialXiaohongshuUrl,
+    this.footerSocialYoutubeEnabled,
+    this.footerSocialYoutubeUrl,
+    this.footerSocialZhihuEnabled,
+    this.footerSocialZhihuUrl,
+    required this.homepage,
+    required this.icon,
+    required this.icpRecordNumber,
+    required this.icpRecordUrl,
+    required this.logo,
+    required this.membershipEnabled,
+    this.officialAccountQrCode,
+    this.officialAccountQrCodeEnabled,
+    required this.policeRecordNumber,
+    required this.policeRecordUrl,
+    required this.privacyUrl,
+    required this.seoDescription,
+    required this.seoDescriptionI18n,
+    required this.seoTitle,
+    required this.seoTitleI18n,
+    required this.shortName,
+    required this.shortNameI18n,
+    required this.siteName,
+    required this.siteNameI18n,
+    required this.supportUrl,
+    required this.termsUrl,
+    this.videoChannelQrCode,
+    this.videoChannelQrCodeEnabled
+  });
+
+  factory AppRuntimeSettingsResponse.fromJson(Map<String, dynamic> json) {
+    return AppRuntimeSettingsResponse(
+      accentColor: (() {
+        final value = json['accentColor']?.toString();
+        if (value == null) {
+          throw FormatException('AppRuntimeSettingsResponse.accentColor is required');
+        }
+        return value;
+      })(),
+      adminModules: (() {
+        final map = _sdkworkAsMap(json['adminModules']);
+        if (map == null) {
+          throw FormatException('AppRuntimeSettingsResponse.adminModules is required');
+        }
+        return map;
+      })(),
+      brandColor: (() {
+        final value = json['brandColor']?.toString();
+        if (value == null) {
+          throw FormatException('AppRuntimeSettingsResponse.brandColor is required');
+        }
+        return value;
+      })(),
+      communityGroupQrCode: (() {
+        final map = _sdkworkAsMap(json['communityGroupQrCode']);
+        return map == null ? null : MediaResource.fromJson(map);
+      })(),
+      communityGroupQrCodeEnabled: json['communityGroupQrCodeEnabled'] is bool ? json['communityGroupQrCodeEnabled'] : null,
+      customCss: (() {
+        final value = json['customCss']?.toString();
+        if (value == null) {
+          throw FormatException('AppRuntimeSettingsResponse.customCss is required');
+        }
+        return value;
+      })(),
+      description: (() {
+        final value = json['description']?.toString();
+        if (value == null) {
+          throw FormatException('AppRuntimeSettingsResponse.description is required');
+        }
+        return value;
+      })(),
+      descriptionI18n: (() {
+        final map = _sdkworkAsMap(json['descriptionI18n']);
+        if (map == null) {
+          throw FormatException('AppRuntimeSettingsResponse.descriptionI18n is required');
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      docsUrl: (() {
+        final value = json['docsUrl']?.toString();
+        if (value == null) {
+          throw FormatException('AppRuntimeSettingsResponse.docsUrl is required');
+        }
+        return value;
+      })(),
+      douyinQrCode: (() {
+        final map = _sdkworkAsMap(json['douyinQrCode']);
+        return map == null ? null : MediaResource.fromJson(map);
+      })(),
+      douyinQrCodeEnabled: json['douyinQrCodeEnabled'] is bool ? json['douyinQrCodeEnabled'] : null,
+      downloads: (() {
+        final map = _sdkworkAsMap(json['downloads']);
+        if (map == null) {
+          throw FormatException('AppRuntimeSettingsResponse.downloads is required');
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      favicon: (() {
+        if (!json.containsKey('favicon')) {
+          throw FormatException('AppRuntimeSettingsResponse.favicon is required');
+        }
+        final _sdkworkRequiredValue = json['favicon'];
+        if (_sdkworkRequiredValue == null) {
+          return null;
+        }
+        return (() {
+        final map = _sdkworkAsMap(_sdkworkRequiredValue);
+        if (map == null) {
+          throw FormatException('AppRuntimeSettingsResponse.favicon is required');
+        }
+        return MediaResource.fromJson(map);
+      })();
+      })(),
+      footerBrandEnabled: json['footerBrandEnabled'] is bool ? json['footerBrandEnabled'] : null,
+      footerCompanyLinksEnabled: json['footerCompanyLinksEnabled'] is bool ? json['footerCompanyLinksEnabled'] : null,
+      footerCopyright: (() {
+        final value = json['footerCopyright']?.toString();
+        if (value == null) {
+          throw FormatException('AppRuntimeSettingsResponse.footerCopyright is required');
+        }
+        return value;
+      })(),
+      footerCopyrightI18n: (() {
+        final map = _sdkworkAsMap(json['footerCopyrightI18n']);
+        if (map == null) {
+          throw FormatException('AppRuntimeSettingsResponse.footerCopyrightI18n is required');
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      footerLegalEnabled: json['footerLegalEnabled'] is bool ? json['footerLegalEnabled'] : null,
+      footerNewsletterEnabled: json['footerNewsletterEnabled'] is bool ? json['footerNewsletterEnabled'] : null,
+      footerProductLinksEnabled: json['footerProductLinksEnabled'] is bool ? json['footerProductLinksEnabled'] : null,
+      footerQrCodesEnabled: json['footerQrCodesEnabled'] is bool ? json['footerQrCodesEnabled'] : null,
+      footerResourceLinksEnabled: json['footerResourceLinksEnabled'] is bool ? json['footerResourceLinksEnabled'] : null,
+      footerSocialBilibiliEnabled: json['footerSocialBilibiliEnabled'] is bool ? json['footerSocialBilibiliEnabled'] : null,
+      footerSocialBilibiliUrl: json['footerSocialBilibiliUrl']?.toString(),
+      footerSocialDiscordEnabled: json['footerSocialDiscordEnabled'] is bool ? json['footerSocialDiscordEnabled'] : null,
+      footerSocialDiscordUrl: json['footerSocialDiscordUrl']?.toString(),
+      footerSocialDouyinEnabled: json['footerSocialDouyinEnabled'] is bool ? json['footerSocialDouyinEnabled'] : null,
+      footerSocialDouyinUrl: json['footerSocialDouyinUrl']?.toString(),
+      footerSocialEmailEnabled: json['footerSocialEmailEnabled'] is bool ? json['footerSocialEmailEnabled'] : null,
+      footerSocialEmailUrl: json['footerSocialEmailUrl']?.toString(),
+      footerSocialEnabled: json['footerSocialEnabled'] is bool ? json['footerSocialEnabled'] : null,
+      footerSocialGithubEnabled: json['footerSocialGithubEnabled'] is bool ? json['footerSocialGithubEnabled'] : null,
+      footerSocialGithubUrl: json['footerSocialGithubUrl']?.toString(),
+      footerSocialLinkedinEnabled: json['footerSocialLinkedinEnabled'] is bool ? json['footerSocialLinkedinEnabled'] : null,
+      footerSocialLinkedinUrl: json['footerSocialLinkedinUrl']?.toString(),
+      footerSocialTelegramEnabled: json['footerSocialTelegramEnabled'] is bool ? json['footerSocialTelegramEnabled'] : null,
+      footerSocialTelegramUrl: json['footerSocialTelegramUrl']?.toString(),
+      footerSocialTwitterEnabled: json['footerSocialTwitterEnabled'] is bool ? json['footerSocialTwitterEnabled'] : null,
+      footerSocialTwitterUrl: json['footerSocialTwitterUrl']?.toString(),
+      footerSocialWeiboEnabled: json['footerSocialWeiboEnabled'] is bool ? json['footerSocialWeiboEnabled'] : null,
+      footerSocialWeiboUrl: json['footerSocialWeiboUrl']?.toString(),
+      footerSocialXiaohongshuEnabled: json['footerSocialXiaohongshuEnabled'] is bool ? json['footerSocialXiaohongshuEnabled'] : null,
+      footerSocialXiaohongshuUrl: json['footerSocialXiaohongshuUrl']?.toString(),
+      footerSocialYoutubeEnabled: json['footerSocialYoutubeEnabled'] is bool ? json['footerSocialYoutubeEnabled'] : null,
+      footerSocialYoutubeUrl: json['footerSocialYoutubeUrl']?.toString(),
+      footerSocialZhihuEnabled: json['footerSocialZhihuEnabled'] is bool ? json['footerSocialZhihuEnabled'] : null,
+      footerSocialZhihuUrl: json['footerSocialZhihuUrl']?.toString(),
+      homepage: (() {
+        final map = _sdkworkAsMap(json['homepage']);
+        if (map == null) {
+          throw FormatException('AppRuntimeSettingsResponse.homepage is required');
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      icon: (() {
+        if (!json.containsKey('icon')) {
+          throw FormatException('AppRuntimeSettingsResponse.icon is required');
+        }
+        final _sdkworkRequiredValue = json['icon'];
+        if (_sdkworkRequiredValue == null) {
+          return null;
+        }
+        return (() {
+        final map = _sdkworkAsMap(_sdkworkRequiredValue);
+        if (map == null) {
+          throw FormatException('AppRuntimeSettingsResponse.icon is required');
+        }
+        return MediaResource.fromJson(map);
+      })();
+      })(),
+      icpRecordNumber: (() {
+        final value = json['icpRecordNumber']?.toString();
+        if (value == null) {
+          throw FormatException('AppRuntimeSettingsResponse.icpRecordNumber is required');
+        }
+        return value;
+      })(),
+      icpRecordUrl: (() {
+        final value = json['icpRecordUrl']?.toString();
+        if (value == null) {
+          throw FormatException('AppRuntimeSettingsResponse.icpRecordUrl is required');
+        }
+        return value;
+      })(),
+      logo: (() {
+        if (!json.containsKey('logo')) {
+          throw FormatException('AppRuntimeSettingsResponse.logo is required');
+        }
+        final _sdkworkRequiredValue = json['logo'];
+        if (_sdkworkRequiredValue == null) {
+          return null;
+        }
+        return (() {
+        final map = _sdkworkAsMap(_sdkworkRequiredValue);
+        if (map == null) {
+          throw FormatException('AppRuntimeSettingsResponse.logo is required');
+        }
+        return MediaResource.fromJson(map);
+      })();
+      })(),
+      membershipEnabled: (() {
+        final value = json['membershipEnabled'];
+        if (value is! bool) {
+          throw FormatException('AppRuntimeSettingsResponse.membershipEnabled is required');
+        }
+        return value;
+      })(),
+      officialAccountQrCode: (() {
+        final map = _sdkworkAsMap(json['officialAccountQrCode']);
+        return map == null ? null : MediaResource.fromJson(map);
+      })(),
+      officialAccountQrCodeEnabled: json['officialAccountQrCodeEnabled'] is bool ? json['officialAccountQrCodeEnabled'] : null,
+      policeRecordNumber: (() {
+        final value = json['policeRecordNumber']?.toString();
+        if (value == null) {
+          throw FormatException('AppRuntimeSettingsResponse.policeRecordNumber is required');
+        }
+        return value;
+      })(),
+      policeRecordUrl: (() {
+        final value = json['policeRecordUrl']?.toString();
+        if (value == null) {
+          throw FormatException('AppRuntimeSettingsResponse.policeRecordUrl is required');
+        }
+        return value;
+      })(),
+      privacyUrl: (() {
+        final value = json['privacyUrl']?.toString();
+        if (value == null) {
+          throw FormatException('AppRuntimeSettingsResponse.privacyUrl is required');
+        }
+        return value;
+      })(),
+      seoDescription: (() {
+        final value = json['seoDescription']?.toString();
+        if (value == null) {
+          throw FormatException('AppRuntimeSettingsResponse.seoDescription is required');
+        }
+        return value;
+      })(),
+      seoDescriptionI18n: (() {
+        final map = _sdkworkAsMap(json['seoDescriptionI18n']);
+        if (map == null) {
+          throw FormatException('AppRuntimeSettingsResponse.seoDescriptionI18n is required');
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      seoTitle: (() {
+        final value = json['seoTitle']?.toString();
+        if (value == null) {
+          throw FormatException('AppRuntimeSettingsResponse.seoTitle is required');
+        }
+        return value;
+      })(),
+      seoTitleI18n: (() {
+        final map = _sdkworkAsMap(json['seoTitleI18n']);
+        if (map == null) {
+          throw FormatException('AppRuntimeSettingsResponse.seoTitleI18n is required');
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      shortName: (() {
+        final value = json['shortName']?.toString();
+        if (value == null) {
+          throw FormatException('AppRuntimeSettingsResponse.shortName is required');
+        }
+        return value;
+      })(),
+      shortNameI18n: (() {
+        final map = _sdkworkAsMap(json['shortNameI18n']);
+        if (map == null) {
+          throw FormatException('AppRuntimeSettingsResponse.shortNameI18n is required');
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      siteName: (() {
+        final value = json['siteName']?.toString();
+        if (value == null) {
+          throw FormatException('AppRuntimeSettingsResponse.siteName is required');
+        }
+        return value;
+      })(),
+      siteNameI18n: (() {
+        final map = _sdkworkAsMap(json['siteNameI18n']);
+        if (map == null) {
+          throw FormatException('AppRuntimeSettingsResponse.siteNameI18n is required');
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      supportUrl: (() {
+        final value = json['supportUrl']?.toString();
+        if (value == null) {
+          throw FormatException('AppRuntimeSettingsResponse.supportUrl is required');
+        }
+        return value;
+      })(),
+      termsUrl: (() {
+        final value = json['termsUrl']?.toString();
+        if (value == null) {
+          throw FormatException('AppRuntimeSettingsResponse.termsUrl is required');
+        }
+        return value;
+      })(),
+      videoChannelQrCode: (() {
+        final map = _sdkworkAsMap(json['videoChannelQrCode']);
+        return map == null ? null : MediaResource.fromJson(map);
+      })(),
+      videoChannelQrCodeEnabled: json['videoChannelQrCodeEnabled'] is bool ? json['videoChannelQrCodeEnabled'] : null
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'accentColor': accentColor,
+      'adminModules': adminModules,
+      'brandColor': brandColor,
+      'communityGroupQrCode': communityGroupQrCode?.toJson(),
+      'communityGroupQrCodeEnabled': communityGroupQrCodeEnabled,
+      'customCss': customCss,
+      'description': description,
+      'descriptionI18n': descriptionI18n.map((key, item) => MapEntry(key, item)),
+      'docsUrl': docsUrl,
+      'douyinQrCode': douyinQrCode?.toJson(),
+      'douyinQrCodeEnabled': douyinQrCodeEnabled,
+      'downloads': downloads.map((key, item) => MapEntry(key, item)),
+      'favicon': favicon?.toJson(),
+      'footerBrandEnabled': footerBrandEnabled,
+      'footerCompanyLinksEnabled': footerCompanyLinksEnabled,
+      'footerCopyright': footerCopyright,
+      'footerCopyrightI18n': footerCopyrightI18n.map((key, item) => MapEntry(key, item)),
+      'footerLegalEnabled': footerLegalEnabled,
+      'footerNewsletterEnabled': footerNewsletterEnabled,
+      'footerProductLinksEnabled': footerProductLinksEnabled,
+      'footerQrCodesEnabled': footerQrCodesEnabled,
+      'footerResourceLinksEnabled': footerResourceLinksEnabled,
+      'footerSocialBilibiliEnabled': footerSocialBilibiliEnabled,
+      'footerSocialBilibiliUrl': footerSocialBilibiliUrl,
+      'footerSocialDiscordEnabled': footerSocialDiscordEnabled,
+      'footerSocialDiscordUrl': footerSocialDiscordUrl,
+      'footerSocialDouyinEnabled': footerSocialDouyinEnabled,
+      'footerSocialDouyinUrl': footerSocialDouyinUrl,
+      'footerSocialEmailEnabled': footerSocialEmailEnabled,
+      'footerSocialEmailUrl': footerSocialEmailUrl,
+      'footerSocialEnabled': footerSocialEnabled,
+      'footerSocialGithubEnabled': footerSocialGithubEnabled,
+      'footerSocialGithubUrl': footerSocialGithubUrl,
+      'footerSocialLinkedinEnabled': footerSocialLinkedinEnabled,
+      'footerSocialLinkedinUrl': footerSocialLinkedinUrl,
+      'footerSocialTelegramEnabled': footerSocialTelegramEnabled,
+      'footerSocialTelegramUrl': footerSocialTelegramUrl,
+      'footerSocialTwitterEnabled': footerSocialTwitterEnabled,
+      'footerSocialTwitterUrl': footerSocialTwitterUrl,
+      'footerSocialWeiboEnabled': footerSocialWeiboEnabled,
+      'footerSocialWeiboUrl': footerSocialWeiboUrl,
+      'footerSocialXiaohongshuEnabled': footerSocialXiaohongshuEnabled,
+      'footerSocialXiaohongshuUrl': footerSocialXiaohongshuUrl,
+      'footerSocialYoutubeEnabled': footerSocialYoutubeEnabled,
+      'footerSocialYoutubeUrl': footerSocialYoutubeUrl,
+      'footerSocialZhihuEnabled': footerSocialZhihuEnabled,
+      'footerSocialZhihuUrl': footerSocialZhihuUrl,
+      'homepage': homepage.map((key, item) => MapEntry(key, item)),
+      'icon': icon?.toJson(),
+      'icpRecordNumber': icpRecordNumber,
+      'icpRecordUrl': icpRecordUrl,
+      'logo': logo?.toJson(),
+      'membershipEnabled': membershipEnabled,
+      'officialAccountQrCode': officialAccountQrCode?.toJson(),
+      'officialAccountQrCodeEnabled': officialAccountQrCodeEnabled,
+      'policeRecordNumber': policeRecordNumber,
+      'policeRecordUrl': policeRecordUrl,
+      'privacyUrl': privacyUrl,
+      'seoDescription': seoDescription,
+      'seoDescriptionI18n': seoDescriptionI18n.map((key, item) => MapEntry(key, item)),
+      'seoTitle': seoTitle,
+      'seoTitleI18n': seoTitleI18n.map((key, item) => MapEntry(key, item)),
+      'shortName': shortName,
+      'shortNameI18n': shortNameI18n.map((key, item) => MapEntry(key, item)),
+      'siteName': siteName,
+      'siteNameI18n': siteNameI18n.map((key, item) => MapEntry(key, item)),
+      'supportUrl': supportUrl,
+      'termsUrl': termsUrl,
+      'videoChannelQrCode': videoChannelQrCode?.toJson(),
+      'videoChannelQrCodeEnabled': videoChannelQrCodeEnabled,
     };
   }
 }
@@ -3817,126 +4386,6 @@ class GatewayTracesPage {
   }
 }
 
-class InvitePolicyRetrieveResult {
-  final int code;
-  final dynamic data;
-  final String traceId;
-
-  InvitePolicyRetrieveResult({
-    required this.code,
-    required this.data,
-    required this.traceId
-  });
-
-  factory InvitePolicyRetrieveResult.fromJson(Map<String, dynamic> json) {
-    return InvitePolicyRetrieveResult(
-      code: (() {
-        final value = json['code'];
-        if (value is! int) {
-          throw FormatException('InvitePolicyRetrieveResult.code is required');
-        }
-        return value;
-      })(),
-      data: json['data'],
-      traceId: (() {
-        final value = json['traceId']?.toString();
-        if (value == null) {
-          throw FormatException('InvitePolicyRetrieveResult.traceId is required');
-        }
-        return value;
-      })()
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'code': code,
-      'data': data,
-      'traceId': traceId,
-    };
-  }
-}
-
-class InvitesClaimCreateResult {
-  final int code;
-  final dynamic data;
-  final String traceId;
-
-  InvitesClaimCreateResult({
-    required this.code,
-    required this.data,
-    required this.traceId
-  });
-
-  factory InvitesClaimCreateResult.fromJson(Map<String, dynamic> json) {
-    return InvitesClaimCreateResult(
-      code: (() {
-        final value = json['code'];
-        if (value is! int) {
-          throw FormatException('InvitesClaimCreateResult.code is required');
-        }
-        return value;
-      })(),
-      data: json['data'],
-      traceId: (() {
-        final value = json['traceId']?.toString();
-        if (value == null) {
-          throw FormatException('InvitesClaimCreateResult.traceId is required');
-        }
-        return value;
-      })()
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'code': code,
-      'data': data,
-      'traceId': traceId,
-    };
-  }
-}
-
-class InvitesValidateCreateResult {
-  final int code;
-  final dynamic data;
-  final String traceId;
-
-  InvitesValidateCreateResult({
-    required this.code,
-    required this.data,
-    required this.traceId
-  });
-
-  factory InvitesValidateCreateResult.fromJson(Map<String, dynamic> json) {
-    return InvitesValidateCreateResult(
-      code: (() {
-        final value = json['code'];
-        if (value is! int) {
-          throw FormatException('InvitesValidateCreateResult.code is required');
-        }
-        return value;
-      })(),
-      data: json['data'],
-      traceId: (() {
-        final value = json['traceId']?.toString();
-        if (value == null) {
-          throw FormatException('InvitesValidateCreateResult.traceId is required');
-        }
-        return value;
-      })()
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'code': code,
-      'data': data,
-      'traceId': traceId,
-    };
-  }
-}
-
 class InvocationsArtifactsCreateResult {
   final int code;
   final dynamic data;
@@ -4282,86 +4731,6 @@ class InvocationsRetrieveResult {
         final value = json['traceId']?.toString();
         if (value == null) {
           throw FormatException('InvocationsRetrieveResult.traceId is required');
-        }
-        return value;
-      })()
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'code': code,
-      'data': data,
-      'traceId': traceId,
-    };
-  }
-}
-
-class IotDevicesListResult {
-  final int code;
-  final dynamic data;
-  final String traceId;
-
-  IotDevicesListResult({
-    required this.code,
-    required this.data,
-    required this.traceId
-  });
-
-  factory IotDevicesListResult.fromJson(Map<String, dynamic> json) {
-    return IotDevicesListResult(
-      code: (() {
-        final value = json['code'];
-        if (value is! int) {
-          throw FormatException('IotDevicesListResult.code is required');
-        }
-        return value;
-      })(),
-      data: json['data'],
-      traceId: (() {
-        final value = json['traceId']?.toString();
-        if (value == null) {
-          throw FormatException('IotDevicesListResult.traceId is required');
-        }
-        return value;
-      })()
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'code': code,
-      'data': data,
-      'traceId': traceId,
-    };
-  }
-}
-
-class IotFirmwareListResult {
-  final int code;
-  final dynamic data;
-  final String traceId;
-
-  IotFirmwareListResult({
-    required this.code,
-    required this.data,
-    required this.traceId
-  });
-
-  factory IotFirmwareListResult.fromJson(Map<String, dynamic> json) {
-    return IotFirmwareListResult(
-      code: (() {
-        final value = json['code'];
-        if (value is! int) {
-          throw FormatException('IotFirmwareListResult.code is required');
-        }
-        return value;
-      })(),
-      data: json['data'],
-      traceId: (() {
-        final value = json['traceId']?.toString();
-        if (value == null) {
-          throw FormatException('IotFirmwareListResult.traceId is required');
         }
         return value;
       })()
@@ -8344,607 +8713,6 @@ class SettlementsDashboardSnapshot {
     return <String, dynamic>{
       'bills': bills.map((item) => item.toJson()).toList(),
       'chartData': chartData.map((item) => item.toJson()).toList(),
-    };
-  }
-}
-
-class SiteRuntimeRetrieveResult {
-  final int code;
-  final dynamic data;
-  final String traceId;
-
-  SiteRuntimeRetrieveResult({
-    required this.code,
-    required this.data,
-    required this.traceId
-  });
-
-  factory SiteRuntimeRetrieveResult.fromJson(Map<String, dynamic> json) {
-    return SiteRuntimeRetrieveResult(
-      code: (() {
-        final value = json['code'];
-        if (value is! int) {
-          throw FormatException('SiteRuntimeRetrieveResult.code is required');
-        }
-        return value;
-      })(),
-      data: json['data'],
-      traceId: (() {
-        final value = json['traceId']?.toString();
-        if (value == null) {
-          throw FormatException('SiteRuntimeRetrieveResult.traceId is required');
-        }
-        return value;
-      })()
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'code': code,
-      'data': data,
-      'traceId': traceId,
-    };
-  }
-}
-
-class SiteRuntimeSettingsResponse {
-  final String accentColor;
-  final Map<String, dynamic> adminModules;
-  final String brandColor;
-  final MediaResource? communityGroupQrCode;
-  final bool? communityGroupQrCodeEnabled;
-  final String customCss;
-  final String description;
-  final Map<String, String> descriptionI18n;
-  final String docsUrl;
-  final MediaResource? douyinQrCode;
-  final bool? douyinQrCodeEnabled;
-  final Map<String, dynamic> downloads;
-  final MediaResource? favicon;
-  final bool? footerBrandEnabled;
-  final bool? footerCompanyLinksEnabled;
-  final String footerCopyright;
-  final Map<String, String> footerCopyrightI18n;
-  final bool? footerLegalEnabled;
-  final bool? footerNewsletterEnabled;
-  final bool? footerProductLinksEnabled;
-  final bool? footerQrCodesEnabled;
-  final bool? footerResourceLinksEnabled;
-  final bool? footerSocialBilibiliEnabled;
-  final String? footerSocialBilibiliUrl;
-  final bool? footerSocialDiscordEnabled;
-  final String? footerSocialDiscordUrl;
-  final bool? footerSocialDouyinEnabled;
-  final String? footerSocialDouyinUrl;
-  final bool? footerSocialEmailEnabled;
-  final String? footerSocialEmailUrl;
-  final bool? footerSocialEnabled;
-  final bool? footerSocialGithubEnabled;
-  final String? footerSocialGithubUrl;
-  final bool? footerSocialLinkedinEnabled;
-  final String? footerSocialLinkedinUrl;
-  final bool? footerSocialTelegramEnabled;
-  final String? footerSocialTelegramUrl;
-  final bool? footerSocialTwitterEnabled;
-  final String? footerSocialTwitterUrl;
-  final bool? footerSocialWeiboEnabled;
-  final String? footerSocialWeiboUrl;
-  final bool? footerSocialXiaohongshuEnabled;
-  final String? footerSocialXiaohongshuUrl;
-  final bool? footerSocialYoutubeEnabled;
-  final String? footerSocialYoutubeUrl;
-  final bool? footerSocialZhihuEnabled;
-  final String? footerSocialZhihuUrl;
-  final Map<String, dynamic> homepage;
-  final MediaResource? icon;
-  final String icpRecordNumber;
-  final String icpRecordUrl;
-  final MediaResource? logo;
-  final MediaResource? officialAccountQrCode;
-  final bool? officialAccountQrCodeEnabled;
-  final String policeRecordNumber;
-  final String policeRecordUrl;
-  final String privacyUrl;
-  final String seoDescription;
-  final Map<String, String> seoDescriptionI18n;
-  final String seoTitle;
-  final Map<String, String> seoTitleI18n;
-  final String shortName;
-  final Map<String, String> shortNameI18n;
-  final String siteName;
-  final Map<String, String> siteNameI18n;
-  final String supportUrl;
-  final String termsUrl;
-  final MediaResource? videoChannelQrCode;
-  final bool? videoChannelQrCodeEnabled;
-
-  SiteRuntimeSettingsResponse({
-    required this.accentColor,
-    required this.adminModules,
-    required this.brandColor,
-    this.communityGroupQrCode,
-    this.communityGroupQrCodeEnabled,
-    required this.customCss,
-    required this.description,
-    required this.descriptionI18n,
-    required this.docsUrl,
-    this.douyinQrCode,
-    this.douyinQrCodeEnabled,
-    required this.downloads,
-    required this.favicon,
-    this.footerBrandEnabled,
-    this.footerCompanyLinksEnabled,
-    required this.footerCopyright,
-    required this.footerCopyrightI18n,
-    this.footerLegalEnabled,
-    this.footerNewsletterEnabled,
-    this.footerProductLinksEnabled,
-    this.footerQrCodesEnabled,
-    this.footerResourceLinksEnabled,
-    this.footerSocialBilibiliEnabled,
-    this.footerSocialBilibiliUrl,
-    this.footerSocialDiscordEnabled,
-    this.footerSocialDiscordUrl,
-    this.footerSocialDouyinEnabled,
-    this.footerSocialDouyinUrl,
-    this.footerSocialEmailEnabled,
-    this.footerSocialEmailUrl,
-    this.footerSocialEnabled,
-    this.footerSocialGithubEnabled,
-    this.footerSocialGithubUrl,
-    this.footerSocialLinkedinEnabled,
-    this.footerSocialLinkedinUrl,
-    this.footerSocialTelegramEnabled,
-    this.footerSocialTelegramUrl,
-    this.footerSocialTwitterEnabled,
-    this.footerSocialTwitterUrl,
-    this.footerSocialWeiboEnabled,
-    this.footerSocialWeiboUrl,
-    this.footerSocialXiaohongshuEnabled,
-    this.footerSocialXiaohongshuUrl,
-    this.footerSocialYoutubeEnabled,
-    this.footerSocialYoutubeUrl,
-    this.footerSocialZhihuEnabled,
-    this.footerSocialZhihuUrl,
-    required this.homepage,
-    required this.icon,
-    required this.icpRecordNumber,
-    required this.icpRecordUrl,
-    required this.logo,
-    this.officialAccountQrCode,
-    this.officialAccountQrCodeEnabled,
-    required this.policeRecordNumber,
-    required this.policeRecordUrl,
-    required this.privacyUrl,
-    required this.seoDescription,
-    required this.seoDescriptionI18n,
-    required this.seoTitle,
-    required this.seoTitleI18n,
-    required this.shortName,
-    required this.shortNameI18n,
-    required this.siteName,
-    required this.siteNameI18n,
-    required this.supportUrl,
-    required this.termsUrl,
-    this.videoChannelQrCode,
-    this.videoChannelQrCodeEnabled
-  });
-
-  factory SiteRuntimeSettingsResponse.fromJson(Map<String, dynamic> json) {
-    return SiteRuntimeSettingsResponse(
-      accentColor: (() {
-        final value = json['accentColor']?.toString();
-        if (value == null) {
-          throw FormatException('SiteRuntimeSettingsResponse.accentColor is required');
-        }
-        return value;
-      })(),
-      adminModules: (() {
-        final map = _sdkworkAsMap(json['adminModules']);
-        if (map == null) {
-          throw FormatException('SiteRuntimeSettingsResponse.adminModules is required');
-        }
-        return map;
-      })(),
-      brandColor: (() {
-        final value = json['brandColor']?.toString();
-        if (value == null) {
-          throw FormatException('SiteRuntimeSettingsResponse.brandColor is required');
-        }
-        return value;
-      })(),
-      communityGroupQrCode: (() {
-        final map = _sdkworkAsMap(json['communityGroupQrCode']);
-        return map == null ? null : MediaResource.fromJson(map);
-      })(),
-      communityGroupQrCodeEnabled: json['communityGroupQrCodeEnabled'] is bool ? json['communityGroupQrCodeEnabled'] : null,
-      customCss: (() {
-        final value = json['customCss']?.toString();
-        if (value == null) {
-          throw FormatException('SiteRuntimeSettingsResponse.customCss is required');
-        }
-        return value;
-      })(),
-      description: (() {
-        final value = json['description']?.toString();
-        if (value == null) {
-          throw FormatException('SiteRuntimeSettingsResponse.description is required');
-        }
-        return value;
-      })(),
-      descriptionI18n: (() {
-        final map = _sdkworkAsMap(json['descriptionI18n']);
-        if (map == null) {
-          throw FormatException('SiteRuntimeSettingsResponse.descriptionI18n is required');
-        }
-        final result = <String, String>{};
-        map.forEach((key, item) {
-          final deserialized = item?.toString();
-          if (deserialized is String) {
-            result[key] = deserialized;
-          }
-        });
-        return result;
-      })(),
-      docsUrl: (() {
-        final value = json['docsUrl']?.toString();
-        if (value == null) {
-          throw FormatException('SiteRuntimeSettingsResponse.docsUrl is required');
-        }
-        return value;
-      })(),
-      douyinQrCode: (() {
-        final map = _sdkworkAsMap(json['douyinQrCode']);
-        return map == null ? null : MediaResource.fromJson(map);
-      })(),
-      douyinQrCodeEnabled: json['douyinQrCodeEnabled'] is bool ? json['douyinQrCodeEnabled'] : null,
-      downloads: (() {
-        final map = _sdkworkAsMap(json['downloads']);
-        if (map == null) {
-          throw FormatException('SiteRuntimeSettingsResponse.downloads is required');
-        }
-        final result = <String, String>{};
-        map.forEach((key, item) {
-          final deserialized = item?.toString();
-          if (deserialized is String) {
-            result[key] = deserialized;
-          }
-        });
-        return result;
-      })(),
-      favicon: (() {
-        if (!json.containsKey('favicon')) {
-          throw FormatException('SiteRuntimeSettingsResponse.favicon is required');
-        }
-        final _sdkworkRequiredValue = json['favicon'];
-        if (_sdkworkRequiredValue == null) {
-          return null;
-        }
-        return (() {
-        final map = _sdkworkAsMap(_sdkworkRequiredValue);
-        if (map == null) {
-          throw FormatException('SiteRuntimeSettingsResponse.favicon is required');
-        }
-        return MediaResource.fromJson(map);
-      })();
-      })(),
-      footerBrandEnabled: json['footerBrandEnabled'] is bool ? json['footerBrandEnabled'] : null,
-      footerCompanyLinksEnabled: json['footerCompanyLinksEnabled'] is bool ? json['footerCompanyLinksEnabled'] : null,
-      footerCopyright: (() {
-        final value = json['footerCopyright']?.toString();
-        if (value == null) {
-          throw FormatException('SiteRuntimeSettingsResponse.footerCopyright is required');
-        }
-        return value;
-      })(),
-      footerCopyrightI18n: (() {
-        final map = _sdkworkAsMap(json['footerCopyrightI18n']);
-        if (map == null) {
-          throw FormatException('SiteRuntimeSettingsResponse.footerCopyrightI18n is required');
-        }
-        final result = <String, String>{};
-        map.forEach((key, item) {
-          final deserialized = item?.toString();
-          if (deserialized is String) {
-            result[key] = deserialized;
-          }
-        });
-        return result;
-      })(),
-      footerLegalEnabled: json['footerLegalEnabled'] is bool ? json['footerLegalEnabled'] : null,
-      footerNewsletterEnabled: json['footerNewsletterEnabled'] is bool ? json['footerNewsletterEnabled'] : null,
-      footerProductLinksEnabled: json['footerProductLinksEnabled'] is bool ? json['footerProductLinksEnabled'] : null,
-      footerQrCodesEnabled: json['footerQrCodesEnabled'] is bool ? json['footerQrCodesEnabled'] : null,
-      footerResourceLinksEnabled: json['footerResourceLinksEnabled'] is bool ? json['footerResourceLinksEnabled'] : null,
-      footerSocialBilibiliEnabled: json['footerSocialBilibiliEnabled'] is bool ? json['footerSocialBilibiliEnabled'] : null,
-      footerSocialBilibiliUrl: json['footerSocialBilibiliUrl']?.toString(),
-      footerSocialDiscordEnabled: json['footerSocialDiscordEnabled'] is bool ? json['footerSocialDiscordEnabled'] : null,
-      footerSocialDiscordUrl: json['footerSocialDiscordUrl']?.toString(),
-      footerSocialDouyinEnabled: json['footerSocialDouyinEnabled'] is bool ? json['footerSocialDouyinEnabled'] : null,
-      footerSocialDouyinUrl: json['footerSocialDouyinUrl']?.toString(),
-      footerSocialEmailEnabled: json['footerSocialEmailEnabled'] is bool ? json['footerSocialEmailEnabled'] : null,
-      footerSocialEmailUrl: json['footerSocialEmailUrl']?.toString(),
-      footerSocialEnabled: json['footerSocialEnabled'] is bool ? json['footerSocialEnabled'] : null,
-      footerSocialGithubEnabled: json['footerSocialGithubEnabled'] is bool ? json['footerSocialGithubEnabled'] : null,
-      footerSocialGithubUrl: json['footerSocialGithubUrl']?.toString(),
-      footerSocialLinkedinEnabled: json['footerSocialLinkedinEnabled'] is bool ? json['footerSocialLinkedinEnabled'] : null,
-      footerSocialLinkedinUrl: json['footerSocialLinkedinUrl']?.toString(),
-      footerSocialTelegramEnabled: json['footerSocialTelegramEnabled'] is bool ? json['footerSocialTelegramEnabled'] : null,
-      footerSocialTelegramUrl: json['footerSocialTelegramUrl']?.toString(),
-      footerSocialTwitterEnabled: json['footerSocialTwitterEnabled'] is bool ? json['footerSocialTwitterEnabled'] : null,
-      footerSocialTwitterUrl: json['footerSocialTwitterUrl']?.toString(),
-      footerSocialWeiboEnabled: json['footerSocialWeiboEnabled'] is bool ? json['footerSocialWeiboEnabled'] : null,
-      footerSocialWeiboUrl: json['footerSocialWeiboUrl']?.toString(),
-      footerSocialXiaohongshuEnabled: json['footerSocialXiaohongshuEnabled'] is bool ? json['footerSocialXiaohongshuEnabled'] : null,
-      footerSocialXiaohongshuUrl: json['footerSocialXiaohongshuUrl']?.toString(),
-      footerSocialYoutubeEnabled: json['footerSocialYoutubeEnabled'] is bool ? json['footerSocialYoutubeEnabled'] : null,
-      footerSocialYoutubeUrl: json['footerSocialYoutubeUrl']?.toString(),
-      footerSocialZhihuEnabled: json['footerSocialZhihuEnabled'] is bool ? json['footerSocialZhihuEnabled'] : null,
-      footerSocialZhihuUrl: json['footerSocialZhihuUrl']?.toString(),
-      homepage: (() {
-        final map = _sdkworkAsMap(json['homepage']);
-        if (map == null) {
-          throw FormatException('SiteRuntimeSettingsResponse.homepage is required');
-        }
-        final result = <String, String>{};
-        map.forEach((key, item) {
-          final deserialized = item?.toString();
-          if (deserialized is String) {
-            result[key] = deserialized;
-          }
-        });
-        return result;
-      })(),
-      icon: (() {
-        if (!json.containsKey('icon')) {
-          throw FormatException('SiteRuntimeSettingsResponse.icon is required');
-        }
-        final _sdkworkRequiredValue = json['icon'];
-        if (_sdkworkRequiredValue == null) {
-          return null;
-        }
-        return (() {
-        final map = _sdkworkAsMap(_sdkworkRequiredValue);
-        if (map == null) {
-          throw FormatException('SiteRuntimeSettingsResponse.icon is required');
-        }
-        return MediaResource.fromJson(map);
-      })();
-      })(),
-      icpRecordNumber: (() {
-        final value = json['icpRecordNumber']?.toString();
-        if (value == null) {
-          throw FormatException('SiteRuntimeSettingsResponse.icpRecordNumber is required');
-        }
-        return value;
-      })(),
-      icpRecordUrl: (() {
-        final value = json['icpRecordUrl']?.toString();
-        if (value == null) {
-          throw FormatException('SiteRuntimeSettingsResponse.icpRecordUrl is required');
-        }
-        return value;
-      })(),
-      logo: (() {
-        if (!json.containsKey('logo')) {
-          throw FormatException('SiteRuntimeSettingsResponse.logo is required');
-        }
-        final _sdkworkRequiredValue = json['logo'];
-        if (_sdkworkRequiredValue == null) {
-          return null;
-        }
-        return (() {
-        final map = _sdkworkAsMap(_sdkworkRequiredValue);
-        if (map == null) {
-          throw FormatException('SiteRuntimeSettingsResponse.logo is required');
-        }
-        return MediaResource.fromJson(map);
-      })();
-      })(),
-      officialAccountQrCode: (() {
-        final map = _sdkworkAsMap(json['officialAccountQrCode']);
-        return map == null ? null : MediaResource.fromJson(map);
-      })(),
-      officialAccountQrCodeEnabled: json['officialAccountQrCodeEnabled'] is bool ? json['officialAccountQrCodeEnabled'] : null,
-      policeRecordNumber: (() {
-        final value = json['policeRecordNumber']?.toString();
-        if (value == null) {
-          throw FormatException('SiteRuntimeSettingsResponse.policeRecordNumber is required');
-        }
-        return value;
-      })(),
-      policeRecordUrl: (() {
-        final value = json['policeRecordUrl']?.toString();
-        if (value == null) {
-          throw FormatException('SiteRuntimeSettingsResponse.policeRecordUrl is required');
-        }
-        return value;
-      })(),
-      privacyUrl: (() {
-        final value = json['privacyUrl']?.toString();
-        if (value == null) {
-          throw FormatException('SiteRuntimeSettingsResponse.privacyUrl is required');
-        }
-        return value;
-      })(),
-      seoDescription: (() {
-        final value = json['seoDescription']?.toString();
-        if (value == null) {
-          throw FormatException('SiteRuntimeSettingsResponse.seoDescription is required');
-        }
-        return value;
-      })(),
-      seoDescriptionI18n: (() {
-        final map = _sdkworkAsMap(json['seoDescriptionI18n']);
-        if (map == null) {
-          throw FormatException('SiteRuntimeSettingsResponse.seoDescriptionI18n is required');
-        }
-        final result = <String, String>{};
-        map.forEach((key, item) {
-          final deserialized = item?.toString();
-          if (deserialized is String) {
-            result[key] = deserialized;
-          }
-        });
-        return result;
-      })(),
-      seoTitle: (() {
-        final value = json['seoTitle']?.toString();
-        if (value == null) {
-          throw FormatException('SiteRuntimeSettingsResponse.seoTitle is required');
-        }
-        return value;
-      })(),
-      seoTitleI18n: (() {
-        final map = _sdkworkAsMap(json['seoTitleI18n']);
-        if (map == null) {
-          throw FormatException('SiteRuntimeSettingsResponse.seoTitleI18n is required');
-        }
-        final result = <String, String>{};
-        map.forEach((key, item) {
-          final deserialized = item?.toString();
-          if (deserialized is String) {
-            result[key] = deserialized;
-          }
-        });
-        return result;
-      })(),
-      shortName: (() {
-        final value = json['shortName']?.toString();
-        if (value == null) {
-          throw FormatException('SiteRuntimeSettingsResponse.shortName is required');
-        }
-        return value;
-      })(),
-      shortNameI18n: (() {
-        final map = _sdkworkAsMap(json['shortNameI18n']);
-        if (map == null) {
-          throw FormatException('SiteRuntimeSettingsResponse.shortNameI18n is required');
-        }
-        final result = <String, String>{};
-        map.forEach((key, item) {
-          final deserialized = item?.toString();
-          if (deserialized is String) {
-            result[key] = deserialized;
-          }
-        });
-        return result;
-      })(),
-      siteName: (() {
-        final value = json['siteName']?.toString();
-        if (value == null) {
-          throw FormatException('SiteRuntimeSettingsResponse.siteName is required');
-        }
-        return value;
-      })(),
-      siteNameI18n: (() {
-        final map = _sdkworkAsMap(json['siteNameI18n']);
-        if (map == null) {
-          throw FormatException('SiteRuntimeSettingsResponse.siteNameI18n is required');
-        }
-        final result = <String, String>{};
-        map.forEach((key, item) {
-          final deserialized = item?.toString();
-          if (deserialized is String) {
-            result[key] = deserialized;
-          }
-        });
-        return result;
-      })(),
-      supportUrl: (() {
-        final value = json['supportUrl']?.toString();
-        if (value == null) {
-          throw FormatException('SiteRuntimeSettingsResponse.supportUrl is required');
-        }
-        return value;
-      })(),
-      termsUrl: (() {
-        final value = json['termsUrl']?.toString();
-        if (value == null) {
-          throw FormatException('SiteRuntimeSettingsResponse.termsUrl is required');
-        }
-        return value;
-      })(),
-      videoChannelQrCode: (() {
-        final map = _sdkworkAsMap(json['videoChannelQrCode']);
-        return map == null ? null : MediaResource.fromJson(map);
-      })(),
-      videoChannelQrCodeEnabled: json['videoChannelQrCodeEnabled'] is bool ? json['videoChannelQrCodeEnabled'] : null
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'accentColor': accentColor,
-      'adminModules': adminModules,
-      'brandColor': brandColor,
-      'communityGroupQrCode': communityGroupQrCode?.toJson(),
-      'communityGroupQrCodeEnabled': communityGroupQrCodeEnabled,
-      'customCss': customCss,
-      'description': description,
-      'descriptionI18n': descriptionI18n.map((key, item) => MapEntry(key, item)),
-      'docsUrl': docsUrl,
-      'douyinQrCode': douyinQrCode?.toJson(),
-      'douyinQrCodeEnabled': douyinQrCodeEnabled,
-      'downloads': downloads.map((key, item) => MapEntry(key, item)),
-      'favicon': favicon?.toJson(),
-      'footerBrandEnabled': footerBrandEnabled,
-      'footerCompanyLinksEnabled': footerCompanyLinksEnabled,
-      'footerCopyright': footerCopyright,
-      'footerCopyrightI18n': footerCopyrightI18n.map((key, item) => MapEntry(key, item)),
-      'footerLegalEnabled': footerLegalEnabled,
-      'footerNewsletterEnabled': footerNewsletterEnabled,
-      'footerProductLinksEnabled': footerProductLinksEnabled,
-      'footerQrCodesEnabled': footerQrCodesEnabled,
-      'footerResourceLinksEnabled': footerResourceLinksEnabled,
-      'footerSocialBilibiliEnabled': footerSocialBilibiliEnabled,
-      'footerSocialBilibiliUrl': footerSocialBilibiliUrl,
-      'footerSocialDiscordEnabled': footerSocialDiscordEnabled,
-      'footerSocialDiscordUrl': footerSocialDiscordUrl,
-      'footerSocialDouyinEnabled': footerSocialDouyinEnabled,
-      'footerSocialDouyinUrl': footerSocialDouyinUrl,
-      'footerSocialEmailEnabled': footerSocialEmailEnabled,
-      'footerSocialEmailUrl': footerSocialEmailUrl,
-      'footerSocialEnabled': footerSocialEnabled,
-      'footerSocialGithubEnabled': footerSocialGithubEnabled,
-      'footerSocialGithubUrl': footerSocialGithubUrl,
-      'footerSocialLinkedinEnabled': footerSocialLinkedinEnabled,
-      'footerSocialLinkedinUrl': footerSocialLinkedinUrl,
-      'footerSocialTelegramEnabled': footerSocialTelegramEnabled,
-      'footerSocialTelegramUrl': footerSocialTelegramUrl,
-      'footerSocialTwitterEnabled': footerSocialTwitterEnabled,
-      'footerSocialTwitterUrl': footerSocialTwitterUrl,
-      'footerSocialWeiboEnabled': footerSocialWeiboEnabled,
-      'footerSocialWeiboUrl': footerSocialWeiboUrl,
-      'footerSocialXiaohongshuEnabled': footerSocialXiaohongshuEnabled,
-      'footerSocialXiaohongshuUrl': footerSocialXiaohongshuUrl,
-      'footerSocialYoutubeEnabled': footerSocialYoutubeEnabled,
-      'footerSocialYoutubeUrl': footerSocialYoutubeUrl,
-      'footerSocialZhihuEnabled': footerSocialZhihuEnabled,
-      'footerSocialZhihuUrl': footerSocialZhihuUrl,
-      'homepage': homepage.map((key, item) => MapEntry(key, item)),
-      'icon': icon?.toJson(),
-      'icpRecordNumber': icpRecordNumber,
-      'icpRecordUrl': icpRecordUrl,
-      'logo': logo?.toJson(),
-      'officialAccountQrCode': officialAccountQrCode?.toJson(),
-      'officialAccountQrCodeEnabled': officialAccountQrCodeEnabled,
-      'policeRecordNumber': policeRecordNumber,
-      'policeRecordUrl': policeRecordUrl,
-      'privacyUrl': privacyUrl,
-      'seoDescription': seoDescription,
-      'seoDescriptionI18n': seoDescriptionI18n.map((key, item) => MapEntry(key, item)),
-      'seoTitle': seoTitle,
-      'seoTitleI18n': seoTitleI18n.map((key, item) => MapEntry(key, item)),
-      'shortName': shortName,
-      'shortNameI18n': shortNameI18n.map((key, item) => MapEntry(key, item)),
-      'siteName': siteName,
-      'siteNameI18n': siteNameI18n.map((key, item) => MapEntry(key, item)),
-      'supportUrl': supportUrl,
-      'termsUrl': termsUrl,
-      'videoChannelQrCode': videoChannelQrCode?.toJson(),
-      'videoChannelQrCodeEnabled': videoChannelQrCodeEnabled,
     };
   }
 }

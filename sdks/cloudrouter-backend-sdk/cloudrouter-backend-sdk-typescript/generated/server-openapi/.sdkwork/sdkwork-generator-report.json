@@ -12,7 +12,7 @@
   "mode": "apply",
   "hasChanges": true,
   "hasDestructiveChanges": false,
-  "changeFingerprint": "759d720dedaf3139816ee0822a47b7277118482a3960ddde369408af2f86e8a9",
+  "changeFingerprint": "6e0169f79c7153cd7153f88669c091925030202dce520c928ed293c50db650fe",
   "changeImpact": {
     "schemaVersion": 1,
     "areas": [
@@ -56,6 +56,8 @@
           "src/types/admin-analytics-trend-point.ts",
           "src/types/admin-analytics-user-rank-item.ts",
           "src/types/admin-analytics-user-rankings.ts",
+          "src/types/admin-app-settings-response.ts",
+          "src/types/admin-app-settings-update-request.ts",
           "src/types/admin-auth-invite-code-policy-update-request.ts",
           "src/types/admin-auth-invite-code-policy.ts",
           "src/types/admin-auth-settings-response.ts",
@@ -117,11 +119,7 @@
           "src/types/admin-storage-usage-list-response.ts",
           "src/types/admin-storage-usage.ts",
           "src/types/admin-token-limit-create-request.ts",
-          "src/types/ai-collection-bulk-status-data.ts",
-          "src/types/ai-collection-bulk-status-request.ts",
           "src/types/ai-collection-capability-counts.ts",
-          "src/types/ai-collection-category-bulk-status-data.ts",
-          "src/types/ai-collection-category-bulk-status-request.ts",
           "src/types/ai-collection-category-create-request.ts",
           "src/types/ai-collection-category-item-response.ts",
           "src/types/ai-collection-category-page.ts",
@@ -480,10 +478,10 @@
     "localVersions": []
   },
   "stats": {
-    "totalFiles": 426,
-    "models": 395,
+    "totalFiles": 424,
+    "models": 393,
     "apis": 8,
-    "types": 397
+    "types": 395
   },
   "warnings": [
     {
@@ -530,12 +528,12 @@
   "syncSummary": {
     "dryRun": false,
     "controlPlaneEnabled": true,
-    "writtenFiles": 295,
+    "writtenFiles": 293,
     "skippedScaffoldFiles": 0,
     "skippedUnchangedGeneratedFiles": 0,
     "deletedGeneratedFiles": 0,
     "changeSummaryPath": ".sdkwork/sdkwork-generator-changes.json",
-    "changeFingerprint": "759d720dedaf3139816ee0822a47b7277118482a3960ddde369408af2f86e8a9",
+    "changeFingerprint": "6e0169f79c7153cd7153f88669c091925030202dce520c928ed293c50db650fe",
     "changes": {
       "createdGeneratedFiles": [
         "bin/publish-core.mjs",
@@ -573,6 +571,8 @@
         "src/types/admin-analytics-trend-point.ts",
         "src/types/admin-analytics-user-rank-item.ts",
         "src/types/admin-analytics-user-rankings.ts",
+        "src/types/admin-app-settings-response.ts",
+        "src/types/admin-app-settings-update-request.ts",
         "src/types/admin-auth-invite-code-policy-update-request.ts",
         "src/types/admin-auth-invite-code-policy.ts",
         "src/types/admin-auth-settings-response.ts",
@@ -634,11 +634,7 @@
         "src/types/admin-storage-usage-list-response.ts",
         "src/types/admin-storage-usage.ts",
         "src/types/admin-token-limit-create-request.ts",
-        "src/types/ai-collection-bulk-status-data.ts",
-        "src/types/ai-collection-bulk-status-request.ts",
         "src/types/ai-collection-capability-counts.ts",
-        "src/types/ai-collection-category-bulk-status-data.ts",
-        "src/types/ai-collection-category-bulk-status-request.ts",
         "src/types/ai-collection-category-create-request.ts",
         "src/types/ai-collection-category-item-response.ts",
         "src/types/ai-collection-category-page.ts",
@@ -885,6 +881,8 @@
             "src/types/admin-analytics-trend-point.ts",
             "src/types/admin-analytics-user-rank-item.ts",
             "src/types/admin-analytics-user-rankings.ts",
+            "src/types/admin-app-settings-response.ts",
+            "src/types/admin-app-settings-update-request.ts",
             "src/types/admin-auth-invite-code-policy-update-request.ts",
             "src/types/admin-auth-invite-code-policy.ts",
             "src/types/admin-auth-settings-response.ts",
@@ -946,11 +944,7 @@
             "src/types/admin-storage-usage-list-response.ts",
             "src/types/admin-storage-usage.ts",
             "src/types/admin-token-limit-create-request.ts",
-            "src/types/ai-collection-bulk-status-data.ts",
-            "src/types/ai-collection-bulk-status-request.ts",
             "src/types/ai-collection-capability-counts.ts",
-            "src/types/ai-collection-category-bulk-status-data.ts",
-            "src/types/ai-collection-category-bulk-status-request.ts",
             "src/types/ai-collection-category-create-request.ts",
             "src/types/ai-collection-category-item-response.ts",
             "src/types/ai-collection-category-page.ts",

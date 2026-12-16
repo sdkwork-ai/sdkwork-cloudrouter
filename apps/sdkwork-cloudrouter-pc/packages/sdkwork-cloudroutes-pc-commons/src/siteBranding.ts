@@ -233,7 +233,9 @@ export async function fetchSiteBranding(): Promise<SiteBranding> {
   }
 
   const pending = Promise.resolve()
-    .then(() => getCloudRouterAppSdkClient().system.site.runtime.retrieve())
+    .then(() => getCloudRouterAppSdkClient().system.app.runtime.retrieve({
+      appId: "sdkwork-cloudrouter",
+    }))
     .then((result) => {
       ensureSdkworkApiSuccess(result, 'Unable to load site branding');
       const record = readApiRecord(result);

@@ -13,6 +13,7 @@ namespace Sdkwork.CloudRouter.Backend.Models
         public string? DefaultBaseUrl { get; set; }
         public int? Environment { get; set; }
         public string? ExternalAccountId { get; set; }
+        public bool? MockEnabled { get; set; }
         public string? PreferredEndpointId { get; set; }
         public List<LlmProtocolConfig>? Protocols { get; set; }
         public string? QuotaLimit { get; set; }

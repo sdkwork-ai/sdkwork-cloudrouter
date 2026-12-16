@@ -6,11 +6,13 @@ public class AiCollectionCreateRequest {
     private String categoryId;
     private String collectionKey;
     private String collectionKind;
+    private String coverRef;
     private String description;
     private Boolean featured;
     private String iconRef;
     private List<AiCollectionItemInput> items;
     private String name;
+    private List<String> screenshotRefs;
     private Integer sortOrder;
     private String summary;
     private List<String> tags;
@@ -38,6 +40,14 @@ public class AiCollectionCreateRequest {
 
     public void setCollectionKind(String collectionKind) {
         this.collectionKind = collectionKind;
+    }
+
+    public String getCoverRef() {
+        return this.coverRef;
+    }
+
+    public void setCoverRef(String coverRef) {
+        this.coverRef = coverRef;
     }
 
     public String getDescription() {
@@ -78,6 +88,14 @@ public class AiCollectionCreateRequest {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    public List<String> getScreenshotRefs() {
+        return this.screenshotRefs;
+    }
+
+    public void setScreenshotRefs(List<String> screenshotRefs) {
+        this.screenshotRefs = screenshotRefs;
     }
 
     public Integer getSortOrder() {

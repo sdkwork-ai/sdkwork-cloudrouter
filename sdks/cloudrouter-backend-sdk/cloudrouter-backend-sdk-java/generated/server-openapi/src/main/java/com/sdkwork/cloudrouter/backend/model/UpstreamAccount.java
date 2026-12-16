@@ -13,6 +13,7 @@ public class UpstreamAccount {
     private String externalAccountId;
     private Integer healthStatus;
     private String id;
+    private Boolean mockEnabled;
     private String preferredEndpointId;
     private List<LlmProtocolConfig> protocols;
     private String quotaLimit;
@@ -107,6 +108,14 @@ public class UpstreamAccount {
 
     public void setId(String id) {
         this.id = id;
+    }
+
+    public Boolean getMockEnabled() {
+        return this.mockEnabled;
+    }
+
+    public void setMockEnabled(Boolean mockEnabled) {
+        this.mockEnabled = mockEnabled;
     }
 
     public String getPreferredEndpointId() {

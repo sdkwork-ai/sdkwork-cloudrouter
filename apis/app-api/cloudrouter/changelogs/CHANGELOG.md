@@ -1,5 +1,14 @@
 # Cloud Router App API Changelog
 
+## Unreleased
+
+- The public app runtime configuration endpoint is now
+  `GET /app/v3/api/system/app/runtime` (`app.runtime.retrieve`), replacing the
+  site-scoped path and operation name. The response uses the
+  `AppRuntimeSettingsResponse` / `AppRuntimeRetrieveResult` schema names. The
+  document keeps its shape: application name, logo, icon, favicon,
+  ICP/public-security filing information and SEO metadata.
+
 ## 0.7.0
 
 - New user-level model routing surface:

@@ -13,10 +13,12 @@ class AiCollectionCreateRequest:
     name: str
     category_id: Optional[str] = None
     collection_key: Optional[str] = None
+    cover_ref: Optional[str] = None
     description: Optional[str] = None
     featured: Optional[bool] = None
     icon_ref: Optional[str] = None
     items: Optional[List[AiCollectionItemInput]] = None
+    screenshot_refs: Optional[List[str]] = None
     sort_order: Optional[int] = None
     summary: Optional[str] = None
     tags: Optional[List[str]] = None

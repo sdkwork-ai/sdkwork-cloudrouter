@@ -9,6 +9,7 @@ if TYPE_CHECKING:
 @dataclass
 class AdminAuthSettingsUpdateRequest:
     """AdminAuthSettingsUpdateRequest contract."""
+    account_scope_policy: Optional[Dict[str, Any]] = None
     invite_code_policy: Optional[AdminAuthInviteCodePolicyUpdateRequest] = None
     left_rail_mode: Optional[str] = None
     login_methods: Optional[List[str]] = None

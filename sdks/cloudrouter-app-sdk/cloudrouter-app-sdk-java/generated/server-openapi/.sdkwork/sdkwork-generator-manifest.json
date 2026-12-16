@@ -12,7 +12,7 @@
   "generatedFiles": [
     {
       "path": "bin/publish-core.mjs",
-      "sha256": "98ad0918a78bfbe22bf8f12fec709b0bed545b9e01edd40f5e4abf31a23378a5"
+      "sha256": "6c2553df857f332f1a19e552f24b3320632d898eea5bd7a75fa5dc13a84b141b"
     },
     {
       "path": "bin/publish.ps1",
@@ -32,443 +32,563 @@
     },
     {
       "path": "pom.xml",
-      "sha256": "b6d3477daea42514182be47b12a682b8bacde44691144d05808abb39bd89ef5a"
+      "sha256": "cf44f6cd7dad4283524f38ae0e02b1eedf026318c2590c2584cf7d2c94441897"
     },
     {
       "path": "README.md",
-      "sha256": "874d43d712452774c0a5f5dd4d459b0b8e194987fef6cc37d5400cd0bcfc53d4"
+      "sha256": "6385167cf3ac433ab76f979d0d0814e6394cf1a04a15c5ec5a90074ea3cfd4d9"
     },
     {
       "path": "sdkwork-sdk.json",
-      "sha256": "b5681ceda39f4998ba1f1e9ff9c6495cf0f49b85096d93d214a6a2e04da1f24b"
+      "sha256": "6b671e145225f99032a7956e2e353292700dbdda004f25a4ac9442e9e98179f9"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/app/api/AiApi.java",
-      "sha256": "7c6945fb78b9b1930874d2b9a6461b35f6fdda7d401f3332b9be95726aaf374f"
+      "sha256": "c26b9b5a6fa745096ed3e1e8c50e48a6c70a7e2f74b48d79bead2fc0f7ed933a"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/app/api/ApiPaths.java",
-      "sha256": "c6e0e3850eda1ca741a85ac5fe895fe99d47a5b38e8e00501e662bb174be6fe7"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/api/ChatApi.java",
-      "sha256": "b58dcb3b12ba8bea7cae3eefb04de53f1acb875c654ded2ac44729bf5816b3ad"
+      "sha256": "67a54b6c1975233f440a7f522210e4e545e84e2bf5227d12d3379648e11cdc44"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/app/api/IamApi.java",
-      "sha256": "ab50c6a3c66bf57e56aebca8270233b20ca93a5140d21afaa272734139e02fdf"
+      "sha256": "ffc6a5665f51e6385a42e9132b6ff521663f01a9e5567954483389503eb07b25"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/app/api/NotificationApi.java",
-      "sha256": "313e2fe2666c9d5eae62e0acfc91ce012628491458e09909b1670c414a9543f4"
+      "sha256": "32f3946deb420bffd8d2b6f83a699e60a1e61dc83dbb1b5f04a533ce01d99afb"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/app/api/package-info.java",
-      "sha256": "3db312ea24d1bbc30e80d4089437619fbc3c739deb944caaf6368f86529cf3ae"
+      "sha256": "f4aa97d9d7dc759fa0f43d6f9db3ecf36df88eef7adf2d35127576afdc1c8116"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/app/api/RuntimeApi.java",
-      "sha256": "f835350659eac398c50aef5535d503df96fb0992d1e2e286c3096b1d506192e3"
+      "sha256": "f47e952518a10fcadeffdc186351995e9705e62b886c276ed92e2b8af8b60d38"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/app/api/SystemApi.java",
-      "sha256": "580161bba44e54d931ef407c4567a7542d2c7b05eedeaf9df010dc9ae8165669"
+      "sha256": "338813b0a262e4b0c8141a0bb4269dd161de6fac26a211f9a858550e3a17e9b4"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/app/http/HttpClient.java",
-      "sha256": "fac1abcd174365ff25f73630a6db57aa794a400f0f7ea7a51a4b6b58647f3c58"
+      "sha256": "3aeae22259e3d0383c3a7c992fe535bd3d852167f9762b38da9f3c9d19e98977"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AfterSalesEventsListResult.java",
-      "sha256": "7d52621f0786533227352665c28f8eeebd6ddddefede6a49ab29084da9da3238"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AfterSalesRequestsCreateResult.java",
-      "sha256": "567ffceaeca051d34e0c51e79b3d3c2e9eca4abcc1ed32c9bb871f208f2bc054"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AfterSalesRequestsListResult.java",
-      "sha256": "8194aa3a997221273b80a6596bb9dbb64c2948206a622849d4f12a633c1fadb2"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AfterSalesRequestsRetrieveResult.java",
-      "sha256": "c3d46ac96d311466c19c41bbbd7220ee551864be6499ea2a079955258df67340"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AfterSalesRequestsUpdateResult.java",
-      "sha256": "3bb642dc4649fde00d07385387c5cab3959042d508d0db2cecdbd6092a8bfc58"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AfterSalesReturnShipmentsCreateResult.java",
-      "sha256": "fb9df70b48c8ef25cfea3cfd44e23118c9db3069bfff9566c350645f81fdc413"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AfterSalesReturnShipmentsListResult.java",
-      "sha256": "0adfbca2d6add281d2580b45f5735aaed44575a4716d795ac6e6c7c43e144802"
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AcknowledgeNotificationResponse.java",
+      "sha256": "40b3f0bbb9daa0367e2aefe44e35bf10400de8889bd338a66978deb8196b0609"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ApiKeysCreateResult.java",
-      "sha256": "ef74a4ff38a0624ec9f777c1d4f9e4c2fc2da5c3fef18aa8fa91b77a96460f01"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ApiKeysDeleteResult.java",
-      "sha256": "85bd2d27d42518d886cd547cf21072625e66a994327a32bcd0e7c77adddcb7a0"
+      "sha256": "9a1dfce9a5159d46c0555ef52c50e3b3973aa0c29770140d4749198e0ba90e13"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ApiKeysListResult.java",
-      "sha256": "6a5ef306781f7c9a9471e7eea0d8d6e211492dbdb8d9c1c25a47e7e5e9a8ea0c"
+      "sha256": "87f8ae3da12771ee07aea05ad642352db9c7db0943d3ffb7f381fd7488872053"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ApiKeysRevealResult.java",
+      "sha256": "f9adb25195a3451db14dfed578776f67627907d30a26e5dd5c308d30da6a13d4"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ApiKeysUpdateResult.java",
-      "sha256": "49e297cbd2788c468bb218a752e6bdde07cee21841cbc72b66224047864f5793"
+      "sha256": "a82f4a050d4d952de5aa3a89e62108071150b0619aaaee428f374448668ae754"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ArtifactsCreateResult.java",
-      "sha256": "6674c3b96815e0c530799c36283b425830fb0156965a6e68e3a22100e2fbe1c8"
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AppApiKeyItem.java",
+      "sha256": "7cc27c0cf2b93b10c5dfd12c256570e8aac2bde358c7315aa271a5ec73312fe8"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ArtifactsListResult.java",
-      "sha256": "38eff03c4467287c05482e1e343e7f60f07d2ee2c806efd01e7127a49aa62379"
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AppApiKeyListResponse.java",
+      "sha256": "b27745b00f1e36e25dd8a2be379b5eaad9cae53690fba31906feff01d002db33"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ChannelGroupsListResult.java",
-      "sha256": "84d3cf62b0bcd4cd57e4a444026ea1205358a1866d59534ba2002bbdea0ebbd0"
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AppApiKeyRevealResponse.java",
+      "sha256": "16ccbfe06dd90db01e50487e5d0e9eb61e6650bbc28db439a0f7b8bf154bd2d5"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ConversationMessagesListResult.java",
-      "sha256": "c3842e95e5469eaab29c04c1047df30d041acdf7e101346360debfa0ddcb1e45"
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AppAuthRuntimeSettingsResponse.java",
+      "sha256": "7f8c58b06d66bbf61d23f5bc8db029c83535c294eefa1decfea4cd4e9012ee08"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ConversationsCreateResult.java",
-      "sha256": "10be0b510320f1013f89569ba6a90658acfa440f319b7ead60e77d81ae677e25"
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AppRoutingAccountGroup.java",
+      "sha256": "e0d7090dd467935ea9549d3cd660bcd1e273ba52e276ac89b6062d5063426755"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ConversationsListResult.java",
-      "sha256": "ff45dc908e4da858edba7646b369265917c9f3ccacb1fd183be16cfbfd4af1c9"
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AppRoutingAccountGroupListResponse.java",
+      "sha256": "c01e00fbf054b09ca75bc7aee394a21564a4404262fb0ac05201c5a54f33f53d"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ConversationsRetrieveResult.java",
-      "sha256": "82ab1569701189e34abc1418c4ef281dcf44100fca8f60095613b872b53ad855"
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AppRoutingApiKey.java",
+      "sha256": "3ac0c84a1af4d278ec5d6b9a52a4b7f55ff3c82d44b5ceaa799d22773c1cfa79"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AppRoutingApiKeyAccountGroup.java",
+      "sha256": "9347f05a4ee85b1e50502f1470029c96d9ab245797ad9f763d927427ce41444b"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AppRoutingApiKeyListResponse.java",
+      "sha256": "831220cdd5d14a14a949b1f01c62808f116be4414150219effbbc333d43ecbde"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AppRoutingModelGroupCatalog.java",
+      "sha256": "d2c8f870d614ae6ca2210e86817383c31e98e888c410c70c26bbcf53c7d38f52"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AppRoutingModelGroupCatalogItemResponse.java",
+      "sha256": "3c367504add49ccada0b0f5489b2509a6d7997ab432ddd6903c5b8287af33fb5"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AppRoutingModelGroupCatalogModality.java",
+      "sha256": "222892f2543a329add01a90197673317312895e3d2f7fcd71405fd6b6fc35e8d"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AppRoutingModelGroupCatalogModel.java",
+      "sha256": "13e77000d4726834e2cf5a569470b96f8dbc93862b772ebcca1c782f9a2a8873"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AppRoutingModelGroupCatalogVendor.java",
+      "sha256": "477cfc5affd017b3e173e5ecc67c5be909f28f58c1c3bab3b6b457572db32df8"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AppRoutingModelGroupDefault.java",
+      "sha256": "c04ac543bcc5d8bc68c5a748ef9d6df14c346f9e2050e0639ae3ab3be7a1ba27"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AppRoutingModelGroupDefaultRequest.java",
+      "sha256": "7f2d6f7c7daba7bc87f43ab9a9664ec8317ead858f942b0ef2257ff5a6b8b094"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AppRoutingModelGroupDefaults.java",
+      "sha256": "24363ca22680240826c7293e75849ac06f69e78afbefb63eebda3743214f5af2"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AppRoutingModelGroupDefaultSetResponse.java",
+      "sha256": "7c26770388b351777c356b7d1cdc48c076675474b0c1c486c296c496719385bc"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AppRoutingModelGroupDefaultsItemResponse.java",
+      "sha256": "61dbcfee34412ac859a6873abef747b756d15b5779d363e308d67a0ef5e65f2a"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AppRoutingModelGroupOption.java",
+      "sha256": "02514beab0db439daf4b673e0ac8e66362d650659bde4b4628b29119aad1fae6"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AppRoutingModelGroups.java",
+      "sha256": "7b8a199418cf24b430e1cb887a4c3f60c4c24f81592f9d260e80362fd683817d"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AppRoutingModelGroupsItemResponse.java",
+      "sha256": "614391a20690cf2993f4784cbc28001fc2e71d59ec061253c2724b79f888e1f1"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AppRoutingModelStats.java",
+      "sha256": "c42a08870dcc97b20376e954c398ca01d98c78a8e91afd167edfe2b2e9787736"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AppRoutingRequestTrace.java",
+      "sha256": "601aabac6fc671b0464df0b67bc339aecf2fd73ad0f82e4caf18e07a81423850"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AppRoutingRequestTraceListResponse.java",
+      "sha256": "08f337c8ee86de4d74eb4b83121281fe3786e2f9454513cf2549776f90b8cf24"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AppRoutingSupportedModelEntry.java",
+      "sha256": "20b0f0c65022976c75c7c4143f83071b7fd57879693de8ad266d0cc10f70b098"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AppRoutingUsageData.java",
+      "sha256": "8826b77892d18b37a8bc33ed09b15c935600d610f02a6039efc8c80d3753b7e9"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AppRoutingUsageSnapshot.java",
+      "sha256": "e4801c89c6b255da7f0c99b5be28a0a93df863e82affcae674600e885f3531f3"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AppRuntimeRetrieveResult.java",
+      "sha256": "1b3a6ed76b6cf8827691bffcecc75a0acaa56979a273092b7a99037058c3fb1e"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AppRuntimeSettingsResponse.java",
+      "sha256": "c094fa8654e3303d36e93737ca22a1ffe30d7a429019587ad46733565381a95b"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/AuthRuntimeRetrieveResult.java",
+      "sha256": "6be946c821651876da8d52599cc262f042b7f69f204b33bd8e8e16fc90ffd099"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/CompleteRuntimeInvocationRequest.java",
+      "sha256": "7ba595e4693450df2ae616616aa8f4c1067d1cbc56941ac0ca8df30d032c340e"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/CreateApiKeyRequest.java",
+      "sha256": "03d18a5aabda5049f702d824977de2708fdbaf3869fbec5eb07421194fb141bb"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/CreateApiKeyResponse.java",
+      "sha256": "87021b37de4ed62c292a90bd10d8dd8c5fc5d29b14fdaf8ba5e3b901b67d58c4"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/CreateRuntimeArtifactRequest.java",
+      "sha256": "a4951001c9eead31a3be0f09eedab905ab029fd59beadcfa3fd4a5cc076eae1c"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/CreateRuntimeEventRequest.java",
+      "sha256": "2be2e99310729d687ad261a2af92503586dee417db97e97987b9f5c1c7938a99"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/CreateRuntimeInvocationRequest.java",
+      "sha256": "6645d85007a7f0566304a8133b82c63410c537785c4510bb1b7a57e8f08dcfbe"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/DashboardAnnouncement.java",
+      "sha256": "48304430f1a71ade6b7424210d1d53d22d30439ff79fc6ed31360ef13c971186"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/DashboardChartPoint.java",
+      "sha256": "33fc2e0da7ebbba6994b662f349a244a271111f2e564c30508e9c242532bb90f"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/DashboardConfigurationDomain.java",
+      "sha256": "0a5d011c66e86d67f7a5b71dc25c3a7b40cbe16d96e110c439a8aff92954c23d"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/DashboardModalityDistribution.java",
+      "sha256": "ddbe64f3fd518c95160c597cdc550b2751cacc16cdc0cd842efa3ca08aebd56b"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/DashboardOverviewResponse.java",
+      "sha256": "761cc57fd56f6010617730ab90f62e9c6108b4f6fa399a92fa7c594f3e1e9cb5"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/app/model/DashboardOverviewRetrieveResult.java",
-      "sha256": "c5a87952c60ed5703da4fbc5759fb8a8410b54317900990390e8f7cdac05ca36"
+      "sha256": "c7db9995c2a8aa462ddf8bc4731d9076d38832f53bdc3b71d4b501e54d7bcb9e"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/DashboardOverviewSummary.java",
+      "sha256": "156dd09cc2086d164a7344713fbb3533d39e216a85406f37bae322858a1d14cb"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/DashboardSparklinePoint.java",
+      "sha256": "8fe6409d0c17d5a23cba84f1f1e65e000ef194e4ceabd7300911edd0bbaccfaf"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/DashboardTopModel.java",
+      "sha256": "b0559107e5590794429de160218da24734c28ac29e90afa02ee12eba0ce1a870"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/app/model/FieldError.java",
-      "sha256": "5421cae487abafcdcb0f9d025d5e02e29b65aa1fc908c368639af6ab0a935411"
+      "sha256": "a059009c9657feca6e39ae64709cc3cf5632d5685473f406d5d6f2db7954187f"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/GatewayTrace.java",
+      "sha256": "b105e6b76ed912aa487c2bd24e03f43d75010d345b7b42ed3b4eaf49e0e51faa"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/app/model/GatewayTracesListResult.java",
-      "sha256": "fc167da5fe6db9893714de44487fa0d4e31be6f3f6ffe30bf3cf04c160a06887"
+      "sha256": "dd596e685bb3df6a2feaa615ffdf189198830f059d0193d135ff2eca4b7d9016"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/InvocationEventsCreateResult.java",
-      "sha256": "556225024ff2192a0190730caf6976b8ea312ce187a2acdbf3ac9250286c044b"
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/GatewayTracesPage.java",
+      "sha256": "dee82efaa6ab9500d09bba2995d49770cd608a6d87dd6dadc47058ee9d277d26"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/InvocationEventsListResult.java",
-      "sha256": "0d500080386e3438d8057f18bbf4610a2a42d46bd00b39087f66be6d3846d390"
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/InvocationsArtifactsCreateResult.java",
+      "sha256": "268987f08003df880801c2b350ebb0a96bb48aed8597466ef2c81af29608f0b5"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/InvocationEventStreamsListResult.java",
-      "sha256": "0d6bdddf4fcad8e9b715644f98f0efc13c00dbbcb9bee38810c70f9e725bc6e4"
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/InvocationsArtifactsListResult.java",
+      "sha256": "9f91fde2162c88aa911e0b689064f1cbb8e681f35f330175e2d34c6ec8f310d3"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/InvocationsCompletionsCreateResult.java",
+      "sha256": "670e7c1296819a7b8b9d05e7d41411744b747da9789d0b43f576efe088ebf581"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/app/model/InvocationsCreateResult.java",
-      "sha256": "fbae970ed54b2c0e9bc56962d8cb4d996fb0d929017532731723f7aae45a31b7"
+      "sha256": "d15fdb712b6e72cffc98b2504194cd3d35e2f7a7aae94bc463a46868fa617d11"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/InvocationsEventsCreateResult.java",
+      "sha256": "f0174c73a4922df3cdc6815a779510eb02437bfed5e1bef783b241534921d3c9"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/InvocationsEventsListResult.java",
+      "sha256": "d75235f6a2ef36bed01321a3cef08d7f72a442a5cd0824db94729a1379ea11b1"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/InvocationsEventsStreamRetrieveResult.java",
+      "sha256": "a4161764fe0a2bf4522eae524960315e298c0d5acbcb24f61a2326515608ada8"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/app/model/InvocationsListResult.java",
-      "sha256": "f2c9a12159fd260f99cdae0ce69f8137743468a242a401c876a986ff45982042"
+      "sha256": "35a8901b1f3286b7676d060d485bcac46fe0b76cb4beb6602283b2d50c68247e"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/app/model/InvocationsRetrieveResult.java",
-      "sha256": "10937d476913591565b6aac98dab33bf4d547585dacbe3e8579b6667d836a199"
+      "sha256": "7efeb93da4c57a80b7f82cdb6b4bdff1e93ef851930bacfc751df12d9d26c262"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/InvocationsSubmitResult.java",
-      "sha256": "98dd7339f209a0ed830004d77b413a7f4059eee49be7be8e3d81ba62ead82d2b"
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/MarkNotificationPopupSeenResponse.java",
+      "sha256": "bc4b8ab9b854fff09ee9ffeda2641cf99aebde3e0c5a8008858560302474f316"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ModelCatalogPage.java",
-      "sha256": "e7c14b1b7531cb4b17c502c4383d697ab745baea3edc3a951c5424333e895f50"
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/MediaAccess.java",
+      "sha256": "32ebbe223b1054aa7106c2def981a29939541997a31abd8715632dea726e0597"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ModelRankingsListResult.java",
-      "sha256": "d7070fe67c40a8d56caa4a278107810bfcbb972142fe0d533dfc10edd5e45f11"
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/MediaAiProvenance.java",
+      "sha256": "d865477762f0ca143ceadea2708916902411a7c4f33d27c75e42aa2487ca49db"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ModelRankingsPage.java",
-      "sha256": "ba989ccfb346f044eb11c51d864cbae8daecc9bbe50010c94f5525188c3aa94e"
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/MediaChecksum.java",
+      "sha256": "53efad516da71bd542d15c54d671012d44c4ec56e1e2855fa105feb001b29cc4"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ModelsListResult.java",
-      "sha256": "2a0cddbaa480e992c37ef84a9f25da53adb38e0d6bfad908f3646dce0a36f93d"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ModelVendorsListResult.java",
-      "sha256": "cb761e55a7d68588cfa521ecb5dd9687c84202445850096de64e72372afedab5"
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/MediaResource.java",
+      "sha256": "58a0275aee32ee83761355300d188990f10adf63badba76ffdf363a2eb221b8f"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/app/model/NoData.java",
-      "sha256": "76365baa567cbf5ab19369f99df6c950b974c353a9d810d6e6a42f1dac0a59d6"
+      "sha256": "f31c32c4a9d25789a8029677b43696a736f414f75e083365686b1b1ff3af520d"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/NotificationItem.java",
+      "sha256": "08aa6cba268f3538ac96430a0896552b072cb0a9573aee984ec02b3709236fec"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/NotificationListResponse.java",
+      "sha256": "abf8a3e9c4e46d475e01d2e6da2d3fcd904096d945ef2d71ed48a5b5d19a398a"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/app/model/NotificationsAcknowledgeCreateResult.java",
-      "sha256": "44a77897c124af849d2dcd484f81dace0fa5b7989151bc398839f9735657c32d"
+      "sha256": "c9ca008cb58236304270c9d447f52e84c8b2aa181fa853db16038d34453e7655"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/app/model/NotificationsListResult.java",
-      "sha256": "eeeaac43b3b11f5e7c6e5538972c8235810006d1bb88d71ed4c39786d2b13cd4"
+      "sha256": "bcc9956d081e4809c57b3f6f038ae707ce6318cd0f925466824dfbacd660f599"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/app/model/NotificationsPopupSeenCreateResult.java",
-      "sha256": "31c003925d18f2ba1f369ed064f69afa1bdee285076128e6305661552af156fc"
+      "sha256": "48b71f3e388902c2bafa23540ca85f33c1fe3845fe84fab0bd2f5761dec0409c"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/OfficialPricingCatalogResponse.java",
+      "sha256": "c669850e4ad5778e10a2d51f9c6329d9c859bcd47ff541d2cc8f93377fc17d8e"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/OfficialPricingFormula.java",
+      "sha256": "67db7d5d142a41c6c8d7ad7f5069ac1f168a5fa05de066e4947515cc11a31ab4"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/OfficialPricingFormulaTerm.java",
+      "sha256": "34719ec549120c697e2ab66cbfe4cfe427a20f6ae4372e6299b2f101aac7e7a8"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/OfficialPricingGroupFacet.java",
+      "sha256": "178b66f5595aed00310807ba18448527da4e90a3d78fcfc81dcdf169413db90d"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/OfficialPricingMeterFacet.java",
+      "sha256": "5de228978b67812553a8eebfdc1925c71cd14959c532f019f8c23a01498a79be"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/OfficialPricingRate.java",
+      "sha256": "ef6e84c14bb0988453de5fab4726396c9075009911a5c0067f0912a2c3c93154"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/OfficialPricingRateCondition.java",
+      "sha256": "e5d7e54f1656f3c13ec8ee8586f27fe1238a290b5a0383dcb54d70fd93a7a8d1"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/OfficialPricingRateTier.java",
+      "sha256": "f69964ceca79c1a275168ad6dc49baae4c85ff0ff771c2454aa213a85f80aa17"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/OfficialPricingRegionFacet.java",
+      "sha256": "c49d4cd7b3d8cf7b7659136738b4d04848715d095329133d405c9c1a604b86b5"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/OfficialPricingValueFacet.java",
+      "sha256": "a5ac0b2d571d6d4f117cc5b35d1f63eff6cdde3a3a0d172e2d664fcfbc08e7c0"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/app/model/PageInfo.java",
-      "sha256": "289932804587c63db9d035de75239a03fe9daa5c997e94883ca9a80200be7d4d"
+      "sha256": "9999e416381187658e6ab62267f4adc7208eb528fb091d5a5d03633d2f56a61b"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/PricingRatesListResult.java",
+      "sha256": "3eb5ebf82a67cbdff53883ce43e68be203e819e1c34b733648a847b5c9b89ddb"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ProblemDetail.java",
-      "sha256": "11299ac8e4fb789903412de8474ed21ff315f4e4055e4f6bb5af38a7fb48ea23"
+      "sha256": "7f23fb117277da55dd100f4dc204afc787353168fafc6dfa8926d79535aa3789"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/RoutingAccountGroupsListResult.java",
+      "sha256": "1055d91e318f179ae7a59d04227a595945c757388e48a94de906e3428d9bdc28"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/app/model/RoutingApiKeysListResult.java",
-      "sha256": "b0370dfa12004981754d7aa6ffb694079b614db65b703a6e372f6dac2bbaaa88"
+      "sha256": "554104d027acfa25cfb9d0123f5007f5aeb498736dcc44b1661a94fd5999bfed"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/RoutingChannelsListResult.java",
-      "sha256": "03b744cb414fbc2acfbb57745ce83904daeb07f3ab2ab7fe27adba98659d04fb"
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/RoutingModelGroupCatalogRetrieveResult.java",
+      "sha256": "299f57eaf205a7a906c863afa8e6372c62771a4a80f57fbc1581de6b523b9207"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/RoutingModelGroupDefaultsRetrieveResult.java",
+      "sha256": "75f493e99840d539af14f344b588b5ded86c8433b246b58334eaf762f843aaeb"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/RoutingModelGroupDefaultsUpdateResult.java",
+      "sha256": "402972b552f7bde5f7886eeb3e1cf0d5d846eb360144fa5792bd35f8ab0121dc"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/RoutingModelGroupsRetrieveResult.java",
+      "sha256": "175d2a7e0cf5bf9f0e7f4cd5ce1334fed8588b4bbf641984777901fd10abc9a5"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/app/model/RoutingRequestTracesListResult.java",
-      "sha256": "ff5c41c395cee63d8c9d416fe03098e5671780555754116c86f7650c5f376126"
+      "sha256": "d9d2bc2df5688fc9621447359cdc771e50e12d36c2816db53131ca09903c1cfb"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/RoutingUsageListResult.java",
-      "sha256": "81b434456aa0759272604aa751cbb40eedbe01ebaf7a8538f062cb9c6e50351f"
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/RoutingUsageRetrieveResult.java",
+      "sha256": "75c48c2fd14b96a5f0216211abb145952dc37ef6defa0916f3f2c7e716073bc1"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/RuntimeArtifactItem.java",
+      "sha256": "9b41c4a09ab1c94ec5c4180f97c3dbecb3cb24620a88a5e82a7195603e72a0df"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/RuntimeArtifactListResponse.java",
+      "sha256": "13ffccf76d585fa4f38da161b6a3b460585bbbd35b2103e4e09f544ab24052ce"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/RuntimeArtifactResponse.java",
+      "sha256": "168c32e8dbe6de7ef319295b0ab144c1be1c5cf267b55d647f754f817b6d965f"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/RuntimeEventItem.java",
+      "sha256": "3cd09bc273be34f5c60553fb06e19e03862c9690ed2670005be16cc912e02a26"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/RuntimeEventListResponse.java",
+      "sha256": "ee326edb6da562325ad03b8f48dee9fe36097610f4f577971779b0274144f31f"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/RuntimeEventResponse.java",
+      "sha256": "7818a8d852a9f7ddda7b2a4691aec4b5347bf5df518fca661960fba4d072461f"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/RuntimeInvocationItem.java",
+      "sha256": "7fec2f6315afa4ef72006439635e2613d9526f5105d09e0f23007627c67382d7"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/RuntimeInvocationListResponse.java",
+      "sha256": "340bba358479dca769e8b34194eaf3a4e20a5a60bf61342169ef74e23ca6bc85"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/RuntimeInvocationResponse.java",
+      "sha256": "c4a55f7f33e211b3f10785534cffce67282fd756a86a8fb51d54b0675b75b9af"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/app/model/SdkWorkApiResponse.java",
-      "sha256": "9adf0d0aef7f9d66b38bcd80c6b08ea560c67ae75ae5034a85807d9d3ee502d2"
+      "sha256": "fd300eb326dc2b2151307748df694d8f9804c7e5c688c675aec617ccc6d984a6"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentApplicationsCreateResult.java",
-      "sha256": "7184b0e7ba1d783c622ff02f673d9cdb0b8f457295f47f7ea797870dc2755920"
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/SdkWorkCommandData.java",
+      "sha256": "7a266dc631812bf0eff089e056aa0a67eb285149fb20faa07249eab45c663fce"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentApplicationsListResult.java",
-      "sha256": "1c3966a9c542c4ce0ad9af43ae29ca2d85170467944df5dd97d4b1e6d5ad54cb"
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/SdkWorkCommandResponse.java",
+      "sha256": "d741b686c501433559572b4bbd3aaa2aa3a77f0c2845adc03a936b7a9001af7a"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentBrandAuthorizationsListResult.java",
-      "sha256": "56671634471ecee48350fcd737ff3e350cc837a05978bcd4deb986dfcb135090"
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/SdkWorkListResponse.java",
+      "sha256": "bd30721f9b502bb36453c3c9dfaa3e1512c3f723b430fee6ca0e5c8e756dd9f4"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentBrandAuthorizationsUpsertResult.java",
-      "sha256": "ed188da7eb46fc5da8fb75270ae458c3f284e55c6b7d0c2f9aacf1a068e4cd88"
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/SdkWorkPageData.java",
+      "sha256": "365721bccde1ca6c1631df5e6db01054d5fe2581faa4ed5cc4d9331d9aa080ae"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentBusinessHoursRetrieveResult.java",
-      "sha256": "ccb47aae42929933396a206f7a34ad379627a45d6bb640c435453781d8e59197"
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/SdkWorkResourceData.java",
+      "sha256": "4f03920257d2cd93884b64ff43cbfb10d4fb1dea216fc24fcaf30ba984ac5728"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentBusinessHoursUpdateResult.java",
-      "sha256": "2654ec29722a6da572ebe3fe0e69ae87ed773c8c9c8c16c50dc2ad29375fe545"
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/SdkWorkResourceResponse.java",
+      "sha256": "253926d4ef4357ce0161c52780d767e27751dc364d4442e77eb24a66814ec345"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentCategoryBindingsListResult.java",
-      "sha256": "40d8bbd27791e8fbe69fa001927111fb017c4cfbf38a711866104cfe6a7755d0"
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/SettingsDataResponse.java",
+      "sha256": "b21a6f5686df07ce492cd743fe1e0f53e94b1d997aea15c5c02682c3f5661b41"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentCategoryBindingsUpsertResult.java",
-      "sha256": "07f9bd2dbf5e088dacb7b2f93f0de781e5a2704f1773c0d8751a332fa6b38c23"
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/SettingsNotifications.java",
+      "sha256": "83e5c4ba8babab5827b423156f0df666b37c9ec09346167925632e38a8d76b9d"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentChannelsListResult.java",
-      "sha256": "f345f73a3b04cc6c1dbdc0a964f42eaecfd7e26dca2d81280a4f0fa29c7426dd"
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/SettlementBill.java",
+      "sha256": "c9ca20f713d588bc43bd064e1637891da3f0ba67a8063bb65a48c7d27b6fce74"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentChannelsUpdateResult.java",
-      "sha256": "b9039dd97998a6ba8ef95cec4552cedfec63f2e0eaecb2c2c8bb413fe232355c"
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/SettlementChartPoint.java",
+      "sha256": "0a4ec9c729d44976fad03d7220c234db350da970c5ad7cf7dacbab07e6db28e2"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentCustomerServicesListResult.java",
-      "sha256": "096a5ba3575154639fa2c5c263697448f3a098b64881fbc3cefb18d1f839db07"
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/SettlementsDashboardRetrieveResult.java",
+      "sha256": "a79dec9bf65ab072dc911ff77c667edc3ec7b433ccd6647450f29c098ada976b"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentCustomerServicesUpsertResult.java",
-      "sha256": "3d3700abf40a8f97dce9958463e8d29d3b3237989d444e8de3bf6cb00437d20c"
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/SettlementsDashboardSnapshot.java",
+      "sha256": "bda979631b0e7edf5fb26005b071956b3a0a7028f72cb9a16f681f2f48840c7d"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentDashboardRetrieveResult.java",
-      "sha256": "949cd59027cb2ad1995d7a90934f95b2fb978dff8d7c4a6fb8711f1b6bef6114"
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/UpdateApiKeyRequest.java",
+      "sha256": "3e5a7a9b4afdfada1e36e2a9fd913716c9db7a7a07a6257b2bb8815f7680443e"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentDepositAccountRetrieveResult.java",
-      "sha256": "fd283aa166bba22765a58a798d2a39cbd5d213bc984dd2382a742df77bee9c90"
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/UpdateApiKeyResponse.java",
+      "sha256": "2c1cf656440be5d4732f8c845b6b09796b29f6c32d485d6200b272abd13b7322"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentFulfillmentProfileRetrieveResult.java",
-      "sha256": "2f7009b79c3936c639465663d07a5a3b2b49a6edce688196adbf92bd4d14b97d"
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/UpdateSettingsNotificationsRequest.java",
+      "sha256": "e54fa6ff2018c0ded225a86a3ff59da4e2a1e3a1ddc0379a87424f3f4bc6ecf8"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentFulfillmentProfileUpdateResult.java",
-      "sha256": "56eb6cc53bd5f14ded7a95ea538c5c04dec3151badd9ec95d3c2f81419025b68"
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/UpdateSettingsRequest.java",
+      "sha256": "6d94bfcc0d40cedcae32c3d6eb90dd9f853a9bf42d112503b74ae3c60a105086"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentInventoryStocksAdjustmentsCreateResult.java",
-      "sha256": "9f341f3c1c3182decb17e6d1de49d697a38416a449ce18335c1b03550258ba23"
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/UpdateSettingsResponse.java",
+      "sha256": "57cde05479a7b5e55523b8bbd81cf2a2d7a0ccc9c00526a6c0949885c0d95714"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentInventoryStocksListResult.java",
-      "sha256": "a74459ee53302161c7af343a1a6cd3ea77e23c2420e9a1d896e950a0b1ab6040"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentOrdersFulfillmentsCreateResult.java",
-      "sha256": "ce4c393f254588c67246d8927257fb3a6d0fad4977b69d5fa95084047d55daac"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentOrdersListResult.java",
-      "sha256": "763b163e8f2b9052f9b37632b703216df5d95d3c79512dabbf90b090a8431aca"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentOrdersRetrieveResult.java",
-      "sha256": "cec664385c46499ae3ba0deda22175940f2680e4184b25c59322574ea6654114"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentPoliciesListResult.java",
-      "sha256": "5f41522a9ac2b73bd89ffc7e558af748d2ea8121f166da4d17e887b45b821614"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentPoliciesUpdateResult.java",
-      "sha256": "554c8a11815b297b2f021950c09d2f8d999db23a8fec87ff5f707ace3f1a2199"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentProductsCreateResult.java",
-      "sha256": "69194c1d4d220854e7a712c4de4396f7b68f9e445f3f170511ce7e7062e88442"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentProductsListResult.java",
-      "sha256": "ffc8932f432838906ed35c6a562cec9705c246e9c026c25155ab7655168a6276"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentProductsPublishResult.java",
-      "sha256": "7f7a7885a3e080c28936e607543cfd1f75cea92a5c3c45d01a0f0e9f80d13906"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentProductsUnpublishResult.java",
-      "sha256": "422c6bc36ad4f6224571a07a0505d66fe6a0c132387a42c0b3c9810d0903b6a5"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentProductsUpdateResult.java",
-      "sha256": "fef16d0f4032294dfec288e4b4b4b7504af33162e91cb9a7d3ffcdf16e17c8e6"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentQualificationsListResult.java",
-      "sha256": "db2029e303827a53de3abb9287f121c702741dd60fa73bad283d1c03242fcc0a"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentQualificationsUpsertResult.java",
-      "sha256": "83029ff30c2fdaafc6809cbb344d291588fe81c60e932b69c054dce1d83f3d4e"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentReadinessRetrieveResult.java",
-      "sha256": "ae90c9a48a0496037f01d6558b6584a77d8745f03b13b27f32140fe3ed2f0d55"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentRetrieveResult.java",
-      "sha256": "0f32698aaf60c26fcd196917f3453898119dc93c2e17aaf7a6b30ad97f556a27"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentReturnAddressesListResult.java",
-      "sha256": "b65c22935391375f3c08dd8e5e1da7eabd18a4cab7279f69da9a567bc180c6df"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentReturnAddressesUpsertResult.java",
-      "sha256": "8adea2e2d64d384497b455abe0929694ee9766c5df8f09b1bf9f2bf91d926433"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentRiskSignalsListResult.java",
-      "sha256": "7e6e3c9516182fc03bc248d6498ecec2594d5a4aa1b037fbaf72e7f7e377903d"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentServiceAreasCreateResult.java",
-      "sha256": "1a22df4eeba328bf62ad038815eed74403fbd8a44dc1b2610ab3b0ccd7ec851a"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentServiceAreasListResult.java",
-      "sha256": "c9879231aa2d44fbd9f0dc9f2a49a3a5e11d4e3b136050997783473e51b0ecf5"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentServiceAreasUpdateResult.java",
-      "sha256": "02a7b4b76b32a4ce1421abe8b435a56a6dce6b92f55b261d3cc0dea2a441c2f3"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentSettlementProfileRetrieveResult.java",
-      "sha256": "e9075181dce3dcff0de49f255213461f9662ae1bbcc4e1ebff092513c6d20682"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentSettlementProfileUpdateResult.java",
-      "sha256": "535021cec09206f97fd970d6fff8f7da9b6fc52e6e11559d4d823335e72cbac3"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentSettlementsListResult.java",
-      "sha256": "b082de408e2dad402d3a2e63a3b122db1e9b354e37d71c889dd7d267391337a8"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentShippingTemplatesListResult.java",
-      "sha256": "9d8ed584d06bb3e8afc6cb2ef1870ddaaaa496ad13ace3b73101e234d5fc76c0"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentShippingTemplatesUpsertResult.java",
-      "sha256": "ac6a810831a8179f64371eb12de45732884dbab9bfec6247625f14bb98f5b822"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentStatusEventsListResult.java",
-      "sha256": "921c78502d39237fab72e92ad9813b5c57bdab02abff47686e1c2ef963225b68"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsCurrentVerificationsListResult.java",
-      "sha256": "90055007b2c9eed3403c51f969be2493889bc1530b60b1898556bb6ea534ee95"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsListResult.java",
-      "sha256": "436ec1d1d5b893511ff020d5171c069da4894d24d122e82475658ade3165db1b"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/ShopsRetrieveResult.java",
-      "sha256": "df56e3417e6d406c29688f85c6de369b32cf192626f8439bdc8a9253d9656387"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/SiteRuntimeRetrieveResult.java",
-      "sha256": "04dd70480535e087b2dcafdbe48fca35be678ae20aa919cd641880e790a5a451"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/TurnResponsesCreateResult.java",
-      "sha256": "3d80b53917c678ba3975ec020eb3d31841c572a9e8ead790ce4aa25cb1215169"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/TurnsCreateResult.java",
-      "sha256": "81d75444f0f9d0a3f72cf8a6e381dd5ca128d9d9c6abe7997b73c77818be4e50"
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/UsageLogItem.java",
+      "sha256": "f2daaf721b4abfe5a26f4214ef3a3991501b8ab6b2d56103ceeecc75bdea0927"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/app/model/UsageLogsListResult.java",
-      "sha256": "28dfe52b56411fc5fcc444c26504191195fdf9d1d05553edc1bc8e76c6f73275"
+      "sha256": "1d771f78870583858de69f0fcf71bd825a31761f09f3fc12d4ffe249c9a8d11c"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/app/model/UsageLogsResponse.java",
+      "sha256": "ab45d4ecf0c86f9f7d36447707ef587d4f887f83f71964ab2c89a544917c91bd"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/app/model/UsersSettingsRetrieveResult.java",
-      "sha256": "67eb25a9666c3171ed589e8994f650087d018b1f221977eff74889971abc7eee"
+      "sha256": "72565b79bc6ba04e899d9246a23065ff45b8c7bc42bb6a3560c4bc8fa579a98d"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/app/model/UsersSettingsUpdateResult.java",
-      "sha256": "649eaaec5a5b342f8ccbcf092f459b82a6609d64759c95acadbf5abe100a1052"
+      "sha256": "1198337e788bd4c910c5bebf2ac2ebb629df6fc80a777a3fd0cc6849e73bfa2e"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/app/SdkworkAppClient.java",
-      "sha256": "0f7611f8da2e1d361beb3bf84ce23a4fd328460f2fb78f91ba7d42d3710d315e"
+      "sha256": "7121dda0d76bcd6b2ff3bb82cb7c64111585f7b20dc661147e7cfa6ea3c6f205"
     }
   ],
   "scaffoldFiles": [

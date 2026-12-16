@@ -32,6 +32,7 @@
   "dependencies": {
     "@sdkwork/cloudroutes-pc-commons": "workspace:*",
     "sdkwork-drive-pc-upload-image": "workspace:*",
+    "sdkwork-drive-pc-file-preview": "workspace:*",
     "@sdkwork/inventory-backend-sdk": "workspace:*",
     "@sdkwork/order-backend-sdk": "workspace:*",
     "@sdkwork/shop-backend-sdk": "workspace:*"

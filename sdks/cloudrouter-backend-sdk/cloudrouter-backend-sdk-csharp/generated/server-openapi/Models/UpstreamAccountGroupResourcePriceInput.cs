@@ -6,6 +6,7 @@ namespace Sdkwork.CloudRouter.Backend.Models
 {
     public class UpstreamAccountGroupResourcePriceInput
     {
+        public UpstreamAccountGroupBillingSchedule? BillingSchedule { get; set; }
         public string? CatalogKey { get; set; }
         public string? CurrencyCode { get; set; }
         public string? EffectiveFrom { get; set; }

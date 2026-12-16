@@ -678,6 +678,18 @@ const HTTP_ROUTES: &[HttpRoute] = &[
     ),
     HttpRoute::dual_token(
         HttpMethod::Get,
+        "/backend/v3/api/system/app/settings",
+        "system",
+        "app.settings.retrieve",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Patch,
+        "/backend/v3/api/system/app/settings",
+        "system",
+        "app.settings.update",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Get,
         "/backend/v3/api/system/auth/settings",
         "system",
         "auth.settings.retrieve",
@@ -903,18 +915,6 @@ const HTTP_ROUTES: &[HttpRoute] = &[
         "/backend/v3/api/system/site/settings",
         "system",
         "site.settings.update",
-    ),
-    HttpRoute::dual_token(
-        HttpMethod::Post,
-        "/backend/v3/api/ai/collections/bulk_status",
-        "ai",
-        "collections.bulkStatus",
-    ),
-    HttpRoute::dual_token(
-        HttpMethod::Post,
-        "/backend/v3/api/ai/collection_categories/bulk_status",
-        "ai",
-        "collectionCategories.bulkStatus",
     ),
 ];
 

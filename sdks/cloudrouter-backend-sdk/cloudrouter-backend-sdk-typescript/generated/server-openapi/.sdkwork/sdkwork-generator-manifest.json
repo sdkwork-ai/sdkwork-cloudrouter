@@ -52,7 +52,7 @@
     },
     {
       "path": "src/api/ai.ts",
-      "sha256": "ff88d043f7d2af6239212c555c74a42886a9941d1b35eded1b2bd95968a060c9"
+      "sha256": "c3fda71415a26ff29c6c6e4500ccb173081f57ac76c995e5c28b03aba7469490"
     },
     {
       "path": "src/api/base.ts",
@@ -92,7 +92,7 @@
     },
     {
       "path": "src/api/system.ts",
-      "sha256": "619aecae8ea07c1b3bab652d5c7f6021f296456d3bcac06a43b30bf9f78ccaf7"
+      "sha256": "b5610658e5ae03fe15098ac47866f764295e159272e177c02e0e8e64c01d678d"
     },
     {
       "path": "src/auth/index.ts",
@@ -149,6 +149,14 @@
     {
       "path": "src/types/admin-analytics-user-rankings.ts",
       "sha256": "76384011c79d4a7c4baba1840f8ee2c99e6924afd12b1b068e8314c613dd09f4"
+    },
+    {
+      "path": "src/types/admin-app-settings-response.ts",
+      "sha256": "3d832a486d1b1715411ebbba59b281ae145249986fdc66ad589cb3e7dfa978dd"
+    },
+    {
+      "path": "src/types/admin-app-settings-update-request.ts",
+      "sha256": "68a525322af71952cdf90eecf4ab075b5fef00cf379177c4fac971d6866d83e0"
     },
     {
       "path": "src/types/admin-auth-invite-code-policy-update-request.ts",
@@ -395,24 +403,8 @@
       "sha256": "b358951cfbf3369855be5dd870820bbeccd57cb0b48e1e1b201778c111d7f4ff"
     },
     {
-      "path": "src/types/ai-collection-bulk-status-data.ts",
-      "sha256": "38f6875678426b058e49b16c31933850143253dd2e7d4c61af72d966757ff296"
-    },
-    {
-      "path": "src/types/ai-collection-bulk-status-request.ts",
-      "sha256": "8adbef1498c358b47062c6f6f2abe1c857b5b46b2854109152191effa08a7805"
-    },
-    {
       "path": "src/types/ai-collection-capability-counts.ts",
       "sha256": "3454e64ccde2d3bce95f4013757eb19fd16dedde2a912db49e9a33518cb557e4"
-    },
-    {
-      "path": "src/types/ai-collection-category-bulk-status-data.ts",
-      "sha256": "b0bd6956df4aa0dc068f4b5625b9e8f3e77494023b562e81f1824934d9364b4a"
-    },
-    {
-      "path": "src/types/ai-collection-category-bulk-status-request.ts",
-      "sha256": "c1e6d4429f7c103ce5d763da2013b930fe71cc84f6da383eec0b195f024f44ea"
     },
     {
       "path": "src/types/ai-collection-category-create-request.ts",
@@ -536,7 +528,7 @@
     },
     {
       "path": "src/types/create-upstream-supplier-request.ts",
-      "sha256": "6ef6e4fd14843742d0c110d4b7fe56aeab115b2c83e51cba48ece59cd3e7a48e"
+      "sha256": "9215f7fad65e241d8fb398fcc42c52bb9d15211bf252d6d6589a5cbe67f2b9d4"
     },
     {
       "path": "src/types/data-center-audit-page.ts",
@@ -596,7 +588,7 @@
     },
     {
       "path": "src/types/index.ts",
-      "sha256": "4af11eecae830b54908e1223415d5c24a3a44cdaaf42fe77ceff93d9e40794ad"
+      "sha256": "1c70c41c35c38e6b74ae59564cad788dbbc3f5413912bb52e53bd0a257979a04"
     },
     {
       "path": "src/types/installation-status-response.ts",
@@ -892,7 +884,7 @@
     },
     {
       "path": "src/types/update-upstream-supplier-request.ts",
-      "sha256": "a3965b2557daa2af19d4d85038c229ed5864e1232fc5c3e1649fdd03ba58be69"
+      "sha256": "707d46443e69cb2d42b00d988bb1d55772d07823b6302db7d4dac50748ae5b1b"
     },
     {
       "path": "src/types/upstream-account-credential-item-response.ts",
@@ -1168,7 +1160,7 @@
     },
     {
       "path": "src/types/upstream-supplier.ts",
-      "sha256": "f663141bb623ed526e0a96cdd374b3634ac4f776bfb4784f964886e8a83fb3d6"
+      "sha256": "a468950cfc07f1bd3728a9679d6ea30d828ab994e8fc38f521ab7f201f2452c7"
     },
     {
       "path": "src/types/usage-attribution-view.ts",

@@ -3,7 +3,7 @@ package com.sdkwork.cloudrouter.backend.model;
 import java.util.List;
 
 public class UpstreamAccountGroup {
-    private String costMultiplier;
+    private UpstreamAccountGroupBillingSchedule billingSchedule;
     private String description;
     private Integer environment;
     private String fallbackMode;
@@ -20,18 +20,17 @@ public class UpstreamAccountGroup {
     private String routingStrategy;
     private String saleMultiplier;
     private Integer status;
+    private List<UpstreamAccountGroupModelListEntry> supportedModels;
+    private List<String> supportedVendors;
     private List<String> tags;
-    private String updatedAt;
-    private String uuid;
-    private String vendorCode;
     private String version;
 
-    public String getCostMultiplier() {
-        return this.costMultiplier;
+    public UpstreamAccountGroupBillingSchedule getBillingSchedule() {
+        return this.billingSchedule;
     }
 
-    public void setCostMultiplier(String costMultiplier) {
-        this.costMultiplier = costMultiplier;
+    public void setBillingSchedule(UpstreamAccountGroupBillingSchedule billingSchedule) {
+        this.billingSchedule = billingSchedule;
     }
 
     public String getDescription() {
@@ -162,36 +161,28 @@ public class UpstreamAccountGroup {
         this.status = status;
     }
 
+    public List<UpstreamAccountGroupModelListEntry> getSupportedModels() {
+        return this.supportedModels;
+    }
+
+    public void setSupportedModels(List<UpstreamAccountGroupModelListEntry> supportedModels) {
+        this.supportedModels = supportedModels;
+    }
+
+    public List<String> getSupportedVendors() {
+        return this.supportedVendors;
+    }
+
+    public void setSupportedVendors(List<String> supportedVendors) {
+        this.supportedVendors = supportedVendors;
+    }
+
     public List<String> getTags() {
         return this.tags;
     }
 
     public void setTags(List<String> tags) {
         this.tags = tags;
-    }
-
-    public String getUpdatedAt() {
-        return this.updatedAt;
-    }
-
-    public void setUpdatedAt(String updatedAt) {
-        this.updatedAt = updatedAt;
-    }
-
-    public String getUuid() {
-        return this.uuid;
-    }
-
-    public void setUuid(String uuid) {
-        this.uuid = uuid;
-    }
-
-    public String getVendorCode() {
-        return this.vendorCode;
-    }
-
-    public void setVendorCode(String vendorCode) {
-        this.vendorCode = vendorCode;
     }
 
     public String getVersion() {

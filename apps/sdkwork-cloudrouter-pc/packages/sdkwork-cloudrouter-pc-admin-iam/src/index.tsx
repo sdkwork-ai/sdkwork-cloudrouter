@@ -421,6 +421,22 @@ const LazyIamPermissionsAdmin = lazy(async () => {
   };
 });
 
+const LazyIamTemplateCatalogAdmin = lazy(async () => {
+  const { SdkworkIamTemplateCatalogWorkspace } = await import('@sdkwork/iam-pc-admin-permission');
+  return {
+    default: function CloudRouterIamTemplateCatalogAdminContent() {
+      const service = useIamAdminService();
+      const locale = useIamAdminLocale();
+      return (
+        <SdkworkIamTemplateCatalogWorkspace
+          service={service}
+          locale={locale}
+        />
+      );
+    },
+  };
+});
+
 const LazyIamPoliciesAdmin = lazy(async () => {
   const { createSdkworkIamPermissionController, SdkworkIamPolicyAdminWorkspace } = await import('@sdkwork/iam-pc-admin-permission');
   return {
@@ -660,6 +676,7 @@ export const CloudRouterIamOrganizationsAdmin: ComponentType = createIamAdminRou
 export const CloudRouterIamOrganizationStructureAdmin: ComponentType = createIamAdminRoute(LazyIamOrganizationStructureAdmin);
 export const CloudRouterIamOrganizationDetailAdmin: ComponentType = createIamAdminRoute(LazyIamOrganizationDetailAdmin);
 export const CloudRouterIamRolesAdmin: ComponentType = createIamAdminRoute(LazyIamRolesAdmin);
+export const CloudRouterIamTemplateCatalogAdmin: ComponentType = createIamAdminRoute(LazyIamTemplateCatalogAdmin);
 export const CloudRouterIamPermissionsAdmin: ComponentType = createIamAdminRoute(LazyIamPermissionsAdmin);
 export const CloudRouterIamPoliciesAdmin: ComponentType = createIamAdminRoute(LazyIamPoliciesAdmin);
 export const CloudRouterIamAuthorizationsAdmin: ComponentType = createIamAdminRoute(LazyIamAuthorizationsAdmin);

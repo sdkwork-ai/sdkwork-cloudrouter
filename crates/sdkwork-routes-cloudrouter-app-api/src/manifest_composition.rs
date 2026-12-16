@@ -400,7 +400,7 @@ mod tests {
             ("GET", "/app/v3/api/oauth/wechat/payment/callback"),
             ("GET", "/app/v3/api/iam/invite/policy"),
             ("POST", "/app/v3/api/iam/invites/validate"),
-            ("GET", "/app/v3/api/system/site/runtime"),
+            ("GET", "/app/v3/api/system/app/runtime"),
         ] {
             let route = manifest
                 .match_route(method, path)

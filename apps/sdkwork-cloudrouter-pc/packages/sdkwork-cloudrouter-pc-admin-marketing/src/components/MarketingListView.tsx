@@ -115,10 +115,27 @@ export interface MarketingListViewProps<T extends object> {
    * 调用方必须按筛选值 memo 这个节点（`useMemo`），否则每次父组件渲染都会重置页码。
    */
   extraFilters?: ReactNode;
+  /**
+   * Stable value identifying the active extra-filter values. New screens use
+   * this instead of the rendered node identity, which can change when an
+   * unrelated state update (such as an open action dialog) re-renders them.
+   */
+  filterKey?: unknown;
   initialPageSize?: number;
   refreshKey?: unknown;
   exportable?: boolean;
   exportFileName?: string;
+  /** Optional page-scoped selection (header checkbox and stable record keys). */
+  selection?: {
+    selectedKeys: ReadonlySet<string>;
+    onToggle: (record: T) => void;
+    onReplace: (records: T[]) => void;
+    getRowLabel: (record: T) => string;
+    getKey: (record: T) => string;
+    selectAllLabel: string;
+    selectRowLabel: (label: string) => string;
+    disabled?: boolean;
+  };
 }
 
 export function MarketingListView<T extends object>({
@@ -136,101 +153,126 @@ export function MarketingListView<T extends object>({
   rowActions,
   banner,
   extraFilters,
+  filterKey,
   initialPageSize = 20,
   refreshKey,
   exportable = false,
   exportFileName = 'marketing-records.csv',
+  selection,
 }: MarketingListViewProps<T>) {
   const { t, i18n } = useTranslation();
   const [records, setRecords] = useState<T[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<MarketingLoadError | null>(null);
-  const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(initialPageSize);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<string | undefined>(undefined);
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [debouncedStatus, setDebouncedStatus] = useState<string | undefined>(undefined);
+  const [page, setPageState] = useState(1);
   const [pageInfo, setPageInfo] = useState<ApiRecord | null>(null);
   const requestIdRef = useRef(0);
-  // 额外筛选节点身份变化 = 筛选条件变化：回到第 1 页并重新拉取。
-  const extraFiltersRef = useRef<ReactNode>(extraFilters);
-  const [extraFiltersVersion, setExtraFiltersVersion] = useState(0);
-  // 保持最新 load 引用，避免调用方 inline 函数导致 effect 无限循环
+  // Keep the loader current without making inline callbacks a query dependency.
+  // A refresh must not invalidate a dialog's promise callback while it is open.
   const loadRef = useRef(load);
-  useEffect(() => {
-    loadRef.current = load;
-  });
-
-  useEffect(() => {
-    if (extraFiltersRef.current === extraFilters) {
-      return;
-    }
-    extraFiltersRef.current = extraFilters;
-    setPage(1);
-    setExtraFiltersVersion((current) => current + 1);
-  }, [extraFilters]);
-
-  // 搜索防抖：连续输入时合并请求
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedQuery(query);
-      setDebouncedStatus(status);
-    }, SEARCH_DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-  }, [query, status]);
-
-  const loadRecords = useCallback(async (
-    requestedPage: number,
-    requestedPageSize: number,
-    requestedQuery: string,
-    requestedStatus: string | undefined,
-  ) => {
+  loadRef.current = load;
+  const labelsRef = useRef(t);
+  labelsRef.current = t;
+  const loadRecords = useCallback(async (params: MarketingLoadParams) => {
     const requestId = ++requestIdRef.current;
     setIsLoading(true);
     setError(null);
     try {
-      const result = await loadRef.current({
-        page: requestedPage,
-        pageSize: requestedPageSize,
-        // 不支持检索的列表（searchable=false）不发送 q，连键都不出现。
-        ...(searchable && requestedQuery ? { q: requestedQuery } : {}),
-        status: requestedStatus,
-      });
-      if (requestId !== requestIdRef.current) {
-        return;
-      }
+      const result = await loadRef.current(params);
+      if (requestId !== requestIdRef.current) return;
       setRecords(result.items);
       setPageInfo(result.pageInfo);
     } catch (loadError) {
       if (requestId === requestIdRef.current) {
         setError({
-          message: resolveProblemMessage(
-            loadError,
-            t,
-            t('admin.marketing.promotions.error', 'Promotion data could not be loaded'),
-          ),
+          message: resolveProblemMessage(loadError, labelsRef.current, labelsRef.current('admin.marketing.promotions.error', 'Promotion data could not be loaded')),
           traceId: readMarketingProblemTraceId(loadError),
         });
       }
     } finally {
-      if (requestId === requestIdRef.current) {
-        setIsLoading(false);
-      }
+      if (requestId === requestIdRef.current) setIsLoading(false);
     }
-  }, [t, searchable]);
+  }, []);
 
+  const read = (next: { page?: number; pageSize?: number; q?: string; status?: string | undefined }) => {
+    const request = {
+      page: next.page ?? page,
+      pageSize: next.pageSize ?? pageSize,
+      q: next.q ?? debouncedQuery,
+      status: 'status' in next ? next.status : debouncedStatus,
+    };
+    void loadRecords(request);
+  };
+  const setPageFromControl = (next: number | ((current: number) => number)) => {
+    const nextPage = typeof next === 'function' ? next(page) : next;
+    setPageState(nextPage);
+    read({ page: nextPage });
+  };
+
+  const mounted = useRef(false);
+  const previousSearch = useRef({ q: '', status: undefined as string | undefined });
   useEffect(() => {
-    void loadRecords(page, pageSize, debouncedQuery, debouncedStatus);
+    mounted.current = true;
+    let active = true;
+    // Defer past StrictMode's development setup/cleanup probe so one mount
+    // dispatches exactly one first-page read.
+    void Promise.resolve().then(() => {
+      if (active) void loadRecords({ page: 1, pageSize: initialPageSize });
+    });
     return () => {
+      active = false;
+      mounted.current = false;
       requestIdRef.current += 1;
     };
-  }, [loadRecords, page, pageSize, debouncedQuery, debouncedStatus, refreshKey, extraFiltersVersion]);
+  }, [loadRecords, initialPageSize]);
+
+  // 搜索防抖：连续输入时合并请求
+  useEffect(() => {
+    if (!mounted.current) return;
+    if (query === previousSearch.current.q && status === previousSearch.current.status) return;
+    const timer = setTimeout(() => {
+      previousSearch.current = { q: query, status };
+      setDebouncedQuery(query);
+      setDebouncedStatus(status);
+      setPageState(1);
+      read({ page: 1, q: query, status });
+    }, SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [query, status]);
+
+  const filterSignal = filterKey === undefined ? extraFilters : filterKey;
+  const observedFilter = useRef(filterSignal);
+  if (!Object.is(observedFilter.current, filterSignal)) {
+    observedFilter.current = filterSignal;
+    // Invalidate immediately so a pre-filter response cannot paint the newly
+    // selected scope while the replacement request is being committed.
+    requestIdRef.current += 1;
+  }
+  const observedRefreshKey = useRef(refreshKey);
+  if (!Object.is(observedRefreshKey.current, refreshKey)) {
+    observedRefreshKey.current = refreshKey;
+    requestIdRef.current += 1;
+  }
+  const previousFilters = useRef(filterSignal);
+  const previousRefreshKey = useRef(refreshKey);
+  useEffect(() => {
+    const filtersChanged = previousFilters.current !== filterSignal;
+    const refreshChanged = previousRefreshKey.current !== refreshKey;
+    previousFilters.current = filterSignal;
+    previousRefreshKey.current = refreshKey;
+    if (!mounted.current || (!filtersChanged && !refreshChanged)) return;
+    if (filtersChanged) setPageState(1);
+    read({ ...(filtersChanged ? { page: 1 } : {}) });
+  }, [filterSignal, refreshKey]);
 
   const applySearch = (nextQuery: string, nextStatus: string | undefined) => {
     setQuery(nextQuery);
     setStatus(nextStatus);
-    setPage(1);
   };
 
   const handleExportClick = () => {
@@ -241,7 +283,10 @@ export function MarketingListView<T extends object>({
   const totalItems = readMarketingPageInfoNumber(pageInfo, 'totalItems');
   const exportLabel = t('admin.marketing.promotions.export', 'Export CSV');
 
-  const columnCount = columns.length + (rowActions ? 1 : 0);
+  const columnCount = columns.length + (rowActions ? 1 : 0) + (selection ? 1 : 0);
+  const selectable = selection ? (selection.disabled ? [] : records) : [];
+  const selectedOnPage = selection ? selectable.filter(record => selection.selectedKeys.has(selection.getKey(record))).length : 0;
+  const allSelected = selectable.length > 0 && selectedOnPage === selectable.length;
   const isFirstLoad = isLoading && records.length === 0;
   const isRefreshing = isLoading && records.length > 0;
   const hasFilterControls = searchable || showStatusFilter || extraFilters !== undefined;
@@ -262,7 +307,12 @@ export function MarketingListView<T extends object>({
                 <input
                   type="text"
                   value={query}
-                  onChange={(event) => applySearch(event.target.value, status)}
+                  onChange={(event) => {
+                    const nextQuery = event.target.value;
+                    const changed = debouncedQuery !== nextQuery;
+                    applySearch(nextQuery, status);
+                    if (changed) requestIdRef.current += 1;
+                  }}
                   placeholder={searchPlaceholder ?? t('admin.marketing.promotions.search', 'Search records')}
                   aria-label={searchPlaceholder ?? t('admin.marketing.promotions.search', 'Search records')}
                   className="h-8 w-64 rounded-md border border-slate-200 bg-white pl-8 pr-3 text-xs text-slate-700 placeholder:text-slate-400 focus:border-lobster-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-lobster-500 dark:border-white/10 dark:bg-white/5 dark:text-slate-200"
@@ -272,7 +322,12 @@ export function MarketingListView<T extends object>({
             {showStatusFilter ? (
               <select
                 value={status ?? ''}
-                onChange={(event) => applySearch(query, event.target.value === '' ? undefined : event.target.value)}
+                onChange={(event) => {
+                  const nextStatus = event.target.value === '' ? undefined : event.target.value;
+                  const changed = debouncedStatus !== nextStatus;
+                  applySearch(query, nextStatus);
+                  if (changed) requestIdRef.current += 1;
+                }}
                 aria-label={t('admin.marketing.promotions.allStatus', 'All statuses')}
                 className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-700 focus:border-lobster-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-lobster-500 dark:border-white/10 dark:bg-white/5 dark:text-slate-200"
               >
@@ -290,7 +345,7 @@ export function MarketingListView<T extends object>({
         <div className="flex shrink-0 items-center justify-end gap-2">
           <button
             type="button"
-            onClick={() => void loadRecords(page, pageSize, debouncedQuery, debouncedStatus)}
+            onClick={() => read({})}
             className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-lobster-500 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10"
           >
             <RefreshCw className="h-3.5 w-3.5" />
@@ -330,12 +385,13 @@ export function MarketingListView<T extends object>({
             hasNextPage={hasNextMarketingPage(pageInfo, page, records.length, pageSize)}
             itemCount={records.length}
             nextLabel={t('common.pagination.next', 'Next page')}
-            onNextPage={() => setPage((current) => current + 1)}
+            onNextPage={() => setPageFromControl((current) => current + 1)}
             onPageSizeChange={(nextPageSize) => {
-              setPage(1);
+              setPageState(1);
               setPageSize(nextPageSize);
+              read({ page: 1, pageSize: nextPageSize });
             }}
-            onPreviousPage={() => setPage((current) => Math.max(1, current - 1))}
+            onPreviousPage={() => setPageFromControl((current) => Math.max(1, current - 1))}
             page={page}
             pageLabel={marketingPageLabel(t, page, pageInfo)}
             pageSize={pageSize}
@@ -355,7 +411,7 @@ export function MarketingListView<T extends object>({
                 invalidPageLabel={totalPages !== null
                   ? t('admin.marketing.pagination.invalidPage', 'Enter a page between 1 and {{totalPages}}', { totalPages })
                   : ''}
-                onJump={(nextPage) => setPage(nextPage)}
+                onJump={(nextPage) => setPageFromControl(nextPage)}
               />
             )}
           />
@@ -364,6 +420,13 @@ export function MarketingListView<T extends object>({
         <table className="w-full border-collapse text-sm">
           <thead className="sticky top-0 z-10 bg-white dark:bg-[#171717]">
             <tr className="border-b border-slate-200 dark:border-white/10">
+              {selection ? <th scope="col" className="w-10 px-4 py-2 text-left">
+                <input type="checkbox" aria-label={selection.selectAllLabel} title={selection.selectAllLabel}
+                  checked={allSelected} ref={node => { if (node) node.indeterminate = selectedOnPage > 0 && !allSelected; }}
+                  disabled={selection.disabled || selectable.length === 0}
+                  onChange={event => selection.onReplace(event.target.checked ? selectable : [])}
+                  className="h-3.5 w-3.5 accent-lobster-600" />
+              </th> : null}
               {columns.map((column) => (
                 <th
                   key={column.key}
@@ -394,7 +457,7 @@ export function MarketingListView<T extends object>({
                 colSpan={columnCount}
                 title={t('admin.marketing.promotions.error', 'Promotion data could not be loaded')}
                 description={error.message}
-                onRetry={() => void loadRecords(page, pageSize, debouncedQuery, debouncedStatus)}
+                onRetry={() => read({})}
                 retryLabel={t('common.actions.reload', 'Reload')}
               />
             ) : null}
@@ -427,9 +490,14 @@ export function MarketingListView<T extends object>({
             ) : null}
             {records.map((record) => (
               <tr
-                key={(record as Record<string, unknown>)['id'] as string}
-                className="h-11 border-b border-slate-100 transition-colors hover:bg-slate-50/70 dark:border-white/5 dark:hover:bg-white/[0.03]"
+                key={selection ? selection.getKey(record) : (record as Record<string, unknown>)['id'] as string}
+                className={`h-11 border-b border-slate-100 transition-colors hover:bg-slate-50/70 dark:border-white/5 dark:hover:bg-white/[0.03] ${selection && selectedOnPage > 0 && selection.selectedKeys.has(selection.getKey(record)) ? 'bg-lobster-50/40 dark:bg-lobster-500/5' : ''}`}
               >
+                {selection ? <td className="px-4 py-2.5 align-middle">
+                  {(() => { const rowLabel = selection.getRowLabel(record); const ariaLabel = selection.selectRowLabel(rowLabel); return <input type="checkbox" aria-label={ariaLabel}
+                    checked={selection.selectedKeys.has(selection.getKey(record))} disabled={selection.disabled}
+                    onChange={() => selection.onToggle(record)} className="h-3.5 w-3.5 accent-lobster-600" />; })()}
+                </td> : null}
                 {columns.map((column) => (
                   <MarketingCell
                     key={column.key}

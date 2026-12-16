@@ -427,6 +427,13 @@ function toMediaPayload(
 ): CloudRouterSdkMediaResource | undefined {
   const payload = toSdkMediaResource(value, fieldName);
   if (payload) {
+    const url = readMediaResourceUrl(value);
+    // The publication API returns a node locator. Retain it so the panel switches to the newly
+    // published Drive node instead of treating the blank optional fields as a removed logo.
+    for (const key of ['publicUrl', 'url', 'uri', 'id'] as const) {
+      if (!payload[key]) delete payload[key];
+    }
+    if (url) payload.uri = url;
     return payload;
   }
   return readMediaResourceUrl(previous) === '' ? undefined : CLEARED_MEDIA_RESOURCE;

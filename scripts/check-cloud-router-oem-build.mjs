@@ -13,9 +13,11 @@
  */
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import process from 'node:process';
 
+import { OEM_BRAND_ASSET_FILES, resolveOemBrandAssets } from './lib/oem-brand-assets.mjs';
 import {
   assertApplicationAccessToken,
   PUBLIC_APP_ACCESS_TOKEN_KEY,
@@ -137,6 +139,46 @@ function distContainsToken(distPath, token) {
     }
   }
   return false;
+}
+
+function sha256File(filePath) {
+  return createHash('sha256').update(readFileSync(filePath)).digest('hex');
+}
+
+/**
+ * A branded browser bundle must carry the selected OEM's artwork.
+ *
+ * An OEM with `etc/oem/<key>/brand/` overrides the shipped `public/` files;
+ * every other OEM must still ship the untouched shipped fallback. Comparing
+ * the built bytes catches a bundle built for one brand and re-labelled for
+ * another.
+ */
+function assertOemBrandAssets({ root, selectedOem, surface, distPath, domain }) {
+  const branding = resolveOemBrandAssets({ rootDir: root, oemKey: selectedOem.key });
+  const overridden = new Map((branding?.assets ?? []).map((asset) => [asset.fileName, asset.sourcePath]));
+  for (const asset of OEM_BRAND_ASSET_FILES) {
+    const expectedSource = overridden.get(asset.fileName)
+      ?? path.join(root, String(surface.root), 'public', ...asset.fileName.split('/'));
+    if (!existsSync(expectedSource)) {
+      throw new Error(
+        `missing expected brand asset ${relative(root, expectedSource)} for OEM ${selectedOem.key}.`,
+      );
+    }
+    const builtPath = path.join(distPath, ...asset.fileName.split('/'));
+    if (!existsSync(builtPath)) {
+      throw new Error(
+        `${relative(root, distPath)} is missing ${asset.fileName}; the bundle was not built with OEM artwork. `
+        + `Rebuild with --oem-domain ${domain}.`,
+      );
+    }
+    if (sha256File(builtPath) !== sha256File(expectedSource)) {
+      throw new Error(
+        `${relative(root, builtPath)} does not carry the ${selectedOem.key} OEM brand asset `
+        + `${relative(root, expectedSource)}; the bundle ships another brand's artwork. `
+        + `Rebuild with --oem-domain ${domain} instead of reusing a sibling OEM build.`,
+      );
+    }
+  }
 }
 
 function assertApiOrigins(runtime, expectedOrigin, label) {
@@ -298,6 +340,7 @@ function verifySurface({
       + `--oem-domain ${domain} instead of rebinding or reusing a canonical build.`,
     );
   }
+  assertOemBrandAssets({ root, selectedOem, surface, distPath, domain });
   return {
     configPath: relative(root, configPath),
     distPath: relative(root, distPath),

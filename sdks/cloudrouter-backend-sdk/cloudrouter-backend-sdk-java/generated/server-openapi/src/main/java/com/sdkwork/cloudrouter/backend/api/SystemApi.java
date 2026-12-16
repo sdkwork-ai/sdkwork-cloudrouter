@@ -25,6 +25,24 @@ public class SystemApi {
         return client.convertValue(raw, new TypeReference<AnalyticsAdminOverviewRetrieveResult>() {});
     }
 
+    /** Retrieve app settings */
+    public AppSettingsRetrieveResult appSettingsRetrieve(String appId) throws Exception {
+        String query = buildQueryString(List.of(
+            new QueryParameterSpec("app_id", appId, "form", true, false, null)
+        ));
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/app/settings"), query));
+        return client.convertValue(raw, new TypeReference<AppSettingsRetrieveResult>() {});
+    }
+
+    /** Update app settings */
+    public AppSettingsUpdateResult appSettingsUpdate(AdminAppSettingsUpdateRequest body, String appId) throws Exception {
+        String query = buildQueryString(List.of(
+            new QueryParameterSpec("app_id", appId, "form", true, false, null)
+        ));
+        Object raw = client.patch(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/app/settings"), query), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<AppSettingsUpdateResult>() {});
+    }
+
     /** List cloud router auth settings */
     public AuthSettingsRetrieveResult authSettingsRetrieve() throws Exception {
         Object raw = client.get(ApiPaths.backendPath("/system/auth/settings"));
@@ -105,21 +123,6 @@ public class SystemApi {
     public ChainsPolicyApiKeyRetrieveResult chainsPolicyApiKeyRetrieve(String apiKeyId) throws Exception {
         Object raw = client.get(ApiPaths.backendPath("/system/chains/policy/keys/" + serializePathParameter(apiKeyId, new PathParameterSpec("apiKeyId", "simple", false)) + ""));
         return client.convertValue(raw, new TypeReference<ChainsPolicyApiKeyRetrieveResult>() {});
-    }
-
-    /** List cors settings */
-    public CorsSettingsRetrieveResult corsSettingsRetrieve(String environment) throws Exception {
-        String query = buildQueryString(List.of(
-            new QueryParameterSpec("environment", environment, "form", true, false, null)
-        ));
-        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/cors/settings"), query));
-        return client.convertValue(raw, new TypeReference<CorsSettingsRetrieveResult>() {});
-    }
-
-    /** Update cors settings */
-    public CorsSettingsUpdateResult corsSettingsUpdate(AdminCorsSettingsUpdateRequest body) throws Exception {
-        Object raw = client.patch(ApiPaths.backendPath("/system/cors/settings"), body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<CorsSettingsUpdateResult>() {});
     }
 
     /** List dashboard data */

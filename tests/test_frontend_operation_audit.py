@@ -1728,7 +1728,7 @@ class FrontendOperationAuditTest(unittest.TestCase):
                 import { getCloudRouterAppSdkClient } from './sdk-clients.ts';
 
                 export async function fetchSiteBranding(): Promise<unknown> {
-                  return getCloudRouterAppSdkClient().system.site.runtime.retrieve();
+                  return getCloudRouterAppSdkClient().system.app.runtime.retrieve();
                 }
                 """,
             )
@@ -1743,11 +1743,11 @@ class FrontendOperationAuditTest(unittest.TestCase):
                     operation_scope: app_shell
                     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudroutes-pc-commons/src/siteBranding.ts
                     operation: fetchSiteBranding
-                    operation_id: site.runtime.retrieve
+                    operation_id: app.runtime.retrieve
                     kind: read
                     api_surface: app
                     api_method: GET
-                    api_path: /app/v3/api/system/site/runtime
+                    api_path: /app/v3/api/system/app/runtime
                     read_sources: [ops_config_snapshot]
                 """,
             )

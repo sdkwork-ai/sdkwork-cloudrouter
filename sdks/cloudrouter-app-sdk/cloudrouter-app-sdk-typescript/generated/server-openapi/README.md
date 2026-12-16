@@ -112,8 +112,9 @@ const result = await client.runtime.invocations.list(params);
 const params = {
   tenant_code: 'tenant_code',
   organization_code: 'organization_code',
+  app_id: 'app_id',
 };
-const result = await client.system.site.runtime.retrieve(params);
+const result = await client.system.app.runtime.retrieve(params);
 ```
 
 ## Error Handling

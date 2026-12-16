@@ -156,6 +156,7 @@ export interface MembershipsAdminPlanItem {
   name: string;
   rank: number;
   status: string;
+  visibleOnStorefront: boolean;
   benefitCount: number;
   benefits: MembershipsAdminPlanBenefitInput[];
   /**
@@ -261,6 +262,7 @@ export interface MembershipsAdminPlanMutationInput {
   name: string;
   rank?: number;
   status?: 'active' | 'inactive' | 'disabled';
+  visibleOnStorefront?: boolean;
   benefits?: MembershipsAdminPlanBenefitInput[];
   qualifications?: MembershipsAdminPlanQualificationInput[];
   /** Gifted platform quota; non-negative, `0` means no gift. */
@@ -274,6 +276,7 @@ export interface MembershipsAdminPlanCreateInput {
   name: string;
   rank?: number;
   status?: 'active' | 'inactive' | 'disabled';
+  visibleOnStorefront?: boolean;
   benefits?: MembershipsAdminPlanBenefitInput[];
   qualifications?: MembershipsAdminPlanQualificationInput[];
   giftQuota?: number;
@@ -968,6 +971,7 @@ export async function deleteMembershipAdminPackage(packageId: string): Promise<v
   );
 }
 
+/** Pack the SDK's unwrapped array/page into an ordinary paged result for the view. */
 export async function fetchMembershipAdminPlans(
   params: MembershipsAdminPlansListParams,
 ): Promise<MembershipsAdminPage<MembershipsAdminPlanItem>> {
@@ -981,7 +985,7 @@ export async function fetchMembershipAdminPlans(
   });
   return {
     items: readRequiredApiItems(result, 'Membership plans could not be loaded').map(normalizeAdminPlan),
-    pageInfo: result.pageInfo,
+    pageInfo: isRecord(result) && isRecord(result.pageInfo) ? result.pageInfo as unknown as MembershipsAdminPageInfo : undefined,
   };
 }
 
@@ -1317,6 +1321,9 @@ function normalizeExchangeRateText(value: string | undefined): string {
 }
 
 function normalizeAdminPlan(value: unknown): MembershipsAdminPlanItem {
+  // The generated v3 SDK unwraps a DataAction. Some composed backends still
+  // project the same object under `data`; normalize this boundary, not the DTO.
+  if (isRecord(value) && isRecord(value.data)) value = value.data;
   const item = isRecord(value) ? value as ApiRecord : {} as ApiRecord;
   const rawBenefits = readBenefitArray(item);
   const benefits = rawBenefits.map(normalizeAdminPlanBenefit);
@@ -1331,6 +1338,8 @@ function normalizeAdminPlan(value: unknown): MembershipsAdminPlanItem {
     name: requireRecordString(item, 'name', 'Membership plan name is required'),
     rank,
     status: readString(item, 'status') || 'active',
+    // A backend without the opt-in column can't persist this policy.
+    visibleOnStorefront: item.visibleOnStorefront === true,
     benefitCount: benefits.length,
     benefits,
     qualifications: readPlanQualificationArray(item),
@@ -1582,6 +1591,7 @@ function buildPlanMutationRequest(input: MembershipsAdminPlanMutationInput) {
     name: requiredMembershipText(input.name, 'name'),
     rank,
     status: requiredResourceStatus(input.status, 'status'),
+    ...(input.visibleOnStorefront === undefined ? {} : { visibleOnStorefront: input.visibleOnStorefront }),
     benefits: buildPlanBenefitMutationRequests(input.benefits ?? []),
     qualifications: buildPlanQualificationMutationRequests(input.qualifications ?? []),
     giftQuota: requiredNonNegativeInt64String(input.giftQuota ?? 0, 'giftQuota'),

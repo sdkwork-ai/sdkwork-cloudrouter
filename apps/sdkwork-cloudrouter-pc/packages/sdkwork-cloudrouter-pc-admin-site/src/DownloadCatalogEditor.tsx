@@ -91,7 +91,7 @@ const INSTALLER_FILE_EXTENSIONS: readonly string[] = [
 
 const INSTALLER_ACCEPT_ATTRIBUTE = INSTALLER_FILE_EXTENSIONS.join(',');
 
-function installerExtensionOf(fileName: string): string | undefined {
+export function installerExtensionOf(fileName: string): string | undefined {
   const lower = fileName.toLowerCase();
   return INSTALLER_FILE_EXTENSIONS.find((extension) => lower.endsWith(extension));
 }
@@ -989,7 +989,6 @@ function InstallerSourceField({
     }
     const uploaded = await upload.upload(file);
     if (!uploaded) {
-      // Rejected client-side or failed remotely; the hook owns the error surface.
       return;
     }
     onPatch({

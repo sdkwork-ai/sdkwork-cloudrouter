@@ -836,6 +836,971 @@ class AdminAnalyticsUserRankings {
   }
 }
 
+class AdminAppSettingsResponse {
+  final String accentColor;
+  final Map<String, dynamic> adminModules;
+  final String brandColor;
+  final MediaResource? communityGroupQrCode;
+  final bool? communityGroupQrCodeEnabled;
+  final String customCss;
+  final String description;
+  final Map<String, String> descriptionI18n;
+  final String docsUrl;
+  final MediaResource? douyinQrCode;
+  final bool? douyinQrCodeEnabled;
+  final Map<String, dynamic> downloads;
+  final MediaResource favicon;
+  final bool? footerBrandEnabled;
+  final bool? footerCompanyLinksEnabled;
+  final String footerCopyright;
+  final Map<String, String> footerCopyrightI18n;
+  final bool? footerLegalEnabled;
+  final bool? footerNewsletterEnabled;
+  final bool? footerProductLinksEnabled;
+  final bool? footerQrCodesEnabled;
+  final bool? footerResourceLinksEnabled;
+  final bool? footerSocialBilibiliEnabled;
+  final String? footerSocialBilibiliUrl;
+  final bool? footerSocialDiscordEnabled;
+  final String? footerSocialDiscordUrl;
+  final bool? footerSocialDouyinEnabled;
+  final String? footerSocialDouyinUrl;
+  final bool? footerSocialEmailEnabled;
+  final String? footerSocialEmailUrl;
+  final bool? footerSocialEnabled;
+  final bool? footerSocialGithubEnabled;
+  final String? footerSocialGithubUrl;
+  final bool? footerSocialLinkedinEnabled;
+  final String? footerSocialLinkedinUrl;
+  final bool? footerSocialTelegramEnabled;
+  final String? footerSocialTelegramUrl;
+  final bool? footerSocialTwitterEnabled;
+  final String? footerSocialTwitterUrl;
+  final bool? footerSocialWeiboEnabled;
+  final String? footerSocialWeiboUrl;
+  final bool? footerSocialXiaohongshuEnabled;
+  final String? footerSocialXiaohongshuUrl;
+  final bool? footerSocialYoutubeEnabled;
+  final String? footerSocialYoutubeUrl;
+  final bool? footerSocialZhihuEnabled;
+  final String? footerSocialZhihuUrl;
+  final Map<String, dynamic> homepage;
+  final MediaResource icon;
+  final String icpRecordNumber;
+  final String icpRecordUrl;
+  final MediaResource logo;
+  final bool membershipEnabled;
+  final MediaResource? officialAccountQrCode;
+  final bool? officialAccountQrCodeEnabled;
+  final String policeRecordNumber;
+  final String policeRecordUrl;
+  final String privacyUrl;
+  final String seoDescription;
+  final Map<String, String> seoDescriptionI18n;
+  final String seoTitle;
+  final Map<String, String> seoTitleI18n;
+  final String shortName;
+  final Map<String, String> shortNameI18n;
+  final String siteName;
+  final Map<String, String> siteNameI18n;
+  final String supportUrl;
+  final String termsUrl;
+  final MediaResource? videoChannelQrCode;
+  final bool? videoChannelQrCodeEnabled;
+
+  AdminAppSettingsResponse({
+    required this.accentColor,
+    required this.adminModules,
+    required this.brandColor,
+    this.communityGroupQrCode,
+    this.communityGroupQrCodeEnabled,
+    required this.customCss,
+    required this.description,
+    required this.descriptionI18n,
+    required this.docsUrl,
+    this.douyinQrCode,
+    this.douyinQrCodeEnabled,
+    required this.downloads,
+    required this.favicon,
+    this.footerBrandEnabled,
+    this.footerCompanyLinksEnabled,
+    required this.footerCopyright,
+    required this.footerCopyrightI18n,
+    this.footerLegalEnabled,
+    this.footerNewsletterEnabled,
+    this.footerProductLinksEnabled,
+    this.footerQrCodesEnabled,
+    this.footerResourceLinksEnabled,
+    this.footerSocialBilibiliEnabled,
+    this.footerSocialBilibiliUrl,
+    this.footerSocialDiscordEnabled,
+    this.footerSocialDiscordUrl,
+    this.footerSocialDouyinEnabled,
+    this.footerSocialDouyinUrl,
+    this.footerSocialEmailEnabled,
+    this.footerSocialEmailUrl,
+    this.footerSocialEnabled,
+    this.footerSocialGithubEnabled,
+    this.footerSocialGithubUrl,
+    this.footerSocialLinkedinEnabled,
+    this.footerSocialLinkedinUrl,
+    this.footerSocialTelegramEnabled,
+    this.footerSocialTelegramUrl,
+    this.footerSocialTwitterEnabled,
+    this.footerSocialTwitterUrl,
+    this.footerSocialWeiboEnabled,
+    this.footerSocialWeiboUrl,
+    this.footerSocialXiaohongshuEnabled,
+    this.footerSocialXiaohongshuUrl,
+    this.footerSocialYoutubeEnabled,
+    this.footerSocialYoutubeUrl,
+    this.footerSocialZhihuEnabled,
+    this.footerSocialZhihuUrl,
+    required this.homepage,
+    required this.icon,
+    required this.icpRecordNumber,
+    required this.icpRecordUrl,
+    required this.logo,
+    required this.membershipEnabled,
+    this.officialAccountQrCode,
+    this.officialAccountQrCodeEnabled,
+    required this.policeRecordNumber,
+    required this.policeRecordUrl,
+    required this.privacyUrl,
+    required this.seoDescription,
+    required this.seoDescriptionI18n,
+    required this.seoTitle,
+    required this.seoTitleI18n,
+    required this.shortName,
+    required this.shortNameI18n,
+    required this.siteName,
+    required this.siteNameI18n,
+    required this.supportUrl,
+    required this.termsUrl,
+    this.videoChannelQrCode,
+    this.videoChannelQrCodeEnabled
+  });
+
+  factory AdminAppSettingsResponse.fromJson(Map<String, dynamic> json) {
+    return AdminAppSettingsResponse(
+      accentColor: (() {
+        final value = json['accentColor']?.toString();
+        if (value == null) {
+          throw FormatException('AdminAppSettingsResponse.accentColor is required');
+        }
+        return value;
+      })(),
+      adminModules: (() {
+        final map = _sdkworkAsMap(json['adminModules']);
+        if (map == null) {
+          throw FormatException('AdminAppSettingsResponse.adminModules is required');
+        }
+        return map;
+      })(),
+      brandColor: (() {
+        final value = json['brandColor']?.toString();
+        if (value == null) {
+          throw FormatException('AdminAppSettingsResponse.brandColor is required');
+        }
+        return value;
+      })(),
+      communityGroupQrCode: (() {
+        final map = _sdkworkAsMap(json['communityGroupQrCode']);
+        return map == null ? null : MediaResource.fromJson(map);
+      })(),
+      communityGroupQrCodeEnabled: json['communityGroupQrCodeEnabled'] is bool ? json['communityGroupQrCodeEnabled'] : null,
+      customCss: (() {
+        final value = json['customCss']?.toString();
+        if (value == null) {
+          throw FormatException('AdminAppSettingsResponse.customCss is required');
+        }
+        return value;
+      })(),
+      description: (() {
+        final value = json['description']?.toString();
+        if (value == null) {
+          throw FormatException('AdminAppSettingsResponse.description is required');
+        }
+        return value;
+      })(),
+      descriptionI18n: (() {
+        final map = _sdkworkAsMap(json['descriptionI18n']);
+        if (map == null) {
+          throw FormatException('AdminAppSettingsResponse.descriptionI18n is required');
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      docsUrl: (() {
+        final value = json['docsUrl']?.toString();
+        if (value == null) {
+          throw FormatException('AdminAppSettingsResponse.docsUrl is required');
+        }
+        return value;
+      })(),
+      douyinQrCode: (() {
+        final map = _sdkworkAsMap(json['douyinQrCode']);
+        return map == null ? null : MediaResource.fromJson(map);
+      })(),
+      douyinQrCodeEnabled: json['douyinQrCodeEnabled'] is bool ? json['douyinQrCodeEnabled'] : null,
+      downloads: (() {
+        final map = _sdkworkAsMap(json['downloads']);
+        if (map == null) {
+          throw FormatException('AdminAppSettingsResponse.downloads is required');
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      favicon: (() {
+        final map = _sdkworkAsMap(json['favicon']);
+        if (map == null) {
+          throw FormatException('AdminAppSettingsResponse.favicon is required');
+        }
+        return MediaResource.fromJson(map);
+      })(),
+      footerBrandEnabled: json['footerBrandEnabled'] is bool ? json['footerBrandEnabled'] : null,
+      footerCompanyLinksEnabled: json['footerCompanyLinksEnabled'] is bool ? json['footerCompanyLinksEnabled'] : null,
+      footerCopyright: (() {
+        final value = json['footerCopyright']?.toString();
+        if (value == null) {
+          throw FormatException('AdminAppSettingsResponse.footerCopyright is required');
+        }
+        return value;
+      })(),
+      footerCopyrightI18n: (() {
+        final map = _sdkworkAsMap(json['footerCopyrightI18n']);
+        if (map == null) {
+          throw FormatException('AdminAppSettingsResponse.footerCopyrightI18n is required');
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      footerLegalEnabled: json['footerLegalEnabled'] is bool ? json['footerLegalEnabled'] : null,
+      footerNewsletterEnabled: json['footerNewsletterEnabled'] is bool ? json['footerNewsletterEnabled'] : null,
+      footerProductLinksEnabled: json['footerProductLinksEnabled'] is bool ? json['footerProductLinksEnabled'] : null,
+      footerQrCodesEnabled: json['footerQrCodesEnabled'] is bool ? json['footerQrCodesEnabled'] : null,
+      footerResourceLinksEnabled: json['footerResourceLinksEnabled'] is bool ? json['footerResourceLinksEnabled'] : null,
+      footerSocialBilibiliEnabled: json['footerSocialBilibiliEnabled'] is bool ? json['footerSocialBilibiliEnabled'] : null,
+      footerSocialBilibiliUrl: json['footerSocialBilibiliUrl']?.toString(),
+      footerSocialDiscordEnabled: json['footerSocialDiscordEnabled'] is bool ? json['footerSocialDiscordEnabled'] : null,
+      footerSocialDiscordUrl: json['footerSocialDiscordUrl']?.toString(),
+      footerSocialDouyinEnabled: json['footerSocialDouyinEnabled'] is bool ? json['footerSocialDouyinEnabled'] : null,
+      footerSocialDouyinUrl: json['footerSocialDouyinUrl']?.toString(),
+      footerSocialEmailEnabled: json['footerSocialEmailEnabled'] is bool ? json['footerSocialEmailEnabled'] : null,
+      footerSocialEmailUrl: json['footerSocialEmailUrl']?.toString(),
+      footerSocialEnabled: json['footerSocialEnabled'] is bool ? json['footerSocialEnabled'] : null,
+      footerSocialGithubEnabled: json['footerSocialGithubEnabled'] is bool ? json['footerSocialGithubEnabled'] : null,
+      footerSocialGithubUrl: json['footerSocialGithubUrl']?.toString(),
+      footerSocialLinkedinEnabled: json['footerSocialLinkedinEnabled'] is bool ? json['footerSocialLinkedinEnabled'] : null,
+      footerSocialLinkedinUrl: json['footerSocialLinkedinUrl']?.toString(),
+      footerSocialTelegramEnabled: json['footerSocialTelegramEnabled'] is bool ? json['footerSocialTelegramEnabled'] : null,
+      footerSocialTelegramUrl: json['footerSocialTelegramUrl']?.toString(),
+      footerSocialTwitterEnabled: json['footerSocialTwitterEnabled'] is bool ? json['footerSocialTwitterEnabled'] : null,
+      footerSocialTwitterUrl: json['footerSocialTwitterUrl']?.toString(),
+      footerSocialWeiboEnabled: json['footerSocialWeiboEnabled'] is bool ? json['footerSocialWeiboEnabled'] : null,
+      footerSocialWeiboUrl: json['footerSocialWeiboUrl']?.toString(),
+      footerSocialXiaohongshuEnabled: json['footerSocialXiaohongshuEnabled'] is bool ? json['footerSocialXiaohongshuEnabled'] : null,
+      footerSocialXiaohongshuUrl: json['footerSocialXiaohongshuUrl']?.toString(),
+      footerSocialYoutubeEnabled: json['footerSocialYoutubeEnabled'] is bool ? json['footerSocialYoutubeEnabled'] : null,
+      footerSocialYoutubeUrl: json['footerSocialYoutubeUrl']?.toString(),
+      footerSocialZhihuEnabled: json['footerSocialZhihuEnabled'] is bool ? json['footerSocialZhihuEnabled'] : null,
+      footerSocialZhihuUrl: json['footerSocialZhihuUrl']?.toString(),
+      homepage: (() {
+        final map = _sdkworkAsMap(json['homepage']);
+        if (map == null) {
+          throw FormatException('AdminAppSettingsResponse.homepage is required');
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      icon: (() {
+        final map = _sdkworkAsMap(json['icon']);
+        if (map == null) {
+          throw FormatException('AdminAppSettingsResponse.icon is required');
+        }
+        return MediaResource.fromJson(map);
+      })(),
+      icpRecordNumber: (() {
+        final value = json['icpRecordNumber']?.toString();
+        if (value == null) {
+          throw FormatException('AdminAppSettingsResponse.icpRecordNumber is required');
+        }
+        return value;
+      })(),
+      icpRecordUrl: (() {
+        final value = json['icpRecordUrl']?.toString();
+        if (value == null) {
+          throw FormatException('AdminAppSettingsResponse.icpRecordUrl is required');
+        }
+        return value;
+      })(),
+      logo: (() {
+        final map = _sdkworkAsMap(json['logo']);
+        if (map == null) {
+          throw FormatException('AdminAppSettingsResponse.logo is required');
+        }
+        return MediaResource.fromJson(map);
+      })(),
+      membershipEnabled: (() {
+        final value = json['membershipEnabled'];
+        if (value is! bool) {
+          throw FormatException('AdminAppSettingsResponse.membershipEnabled is required');
+        }
+        return value;
+      })(),
+      officialAccountQrCode: (() {
+        final map = _sdkworkAsMap(json['officialAccountQrCode']);
+        return map == null ? null : MediaResource.fromJson(map);
+      })(),
+      officialAccountQrCodeEnabled: json['officialAccountQrCodeEnabled'] is bool ? json['officialAccountQrCodeEnabled'] : null,
+      policeRecordNumber: (() {
+        final value = json['policeRecordNumber']?.toString();
+        if (value == null) {
+          throw FormatException('AdminAppSettingsResponse.policeRecordNumber is required');
+        }
+        return value;
+      })(),
+      policeRecordUrl: (() {
+        final value = json['policeRecordUrl']?.toString();
+        if (value == null) {
+          throw FormatException('AdminAppSettingsResponse.policeRecordUrl is required');
+        }
+        return value;
+      })(),
+      privacyUrl: (() {
+        final value = json['privacyUrl']?.toString();
+        if (value == null) {
+          throw FormatException('AdminAppSettingsResponse.privacyUrl is required');
+        }
+        return value;
+      })(),
+      seoDescription: (() {
+        final value = json['seoDescription']?.toString();
+        if (value == null) {
+          throw FormatException('AdminAppSettingsResponse.seoDescription is required');
+        }
+        return value;
+      })(),
+      seoDescriptionI18n: (() {
+        final map = _sdkworkAsMap(json['seoDescriptionI18n']);
+        if (map == null) {
+          throw FormatException('AdminAppSettingsResponse.seoDescriptionI18n is required');
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      seoTitle: (() {
+        final value = json['seoTitle']?.toString();
+        if (value == null) {
+          throw FormatException('AdminAppSettingsResponse.seoTitle is required');
+        }
+        return value;
+      })(),
+      seoTitleI18n: (() {
+        final map = _sdkworkAsMap(json['seoTitleI18n']);
+        if (map == null) {
+          throw FormatException('AdminAppSettingsResponse.seoTitleI18n is required');
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      shortName: (() {
+        final value = json['shortName']?.toString();
+        if (value == null) {
+          throw FormatException('AdminAppSettingsResponse.shortName is required');
+        }
+        return value;
+      })(),
+      shortNameI18n: (() {
+        final map = _sdkworkAsMap(json['shortNameI18n']);
+        if (map == null) {
+          throw FormatException('AdminAppSettingsResponse.shortNameI18n is required');
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      siteName: (() {
+        final value = json['siteName']?.toString();
+        if (value == null) {
+          throw FormatException('AdminAppSettingsResponse.siteName is required');
+        }
+        return value;
+      })(),
+      siteNameI18n: (() {
+        final map = _sdkworkAsMap(json['siteNameI18n']);
+        if (map == null) {
+          throw FormatException('AdminAppSettingsResponse.siteNameI18n is required');
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      supportUrl: (() {
+        final value = json['supportUrl']?.toString();
+        if (value == null) {
+          throw FormatException('AdminAppSettingsResponse.supportUrl is required');
+        }
+        return value;
+      })(),
+      termsUrl: (() {
+        final value = json['termsUrl']?.toString();
+        if (value == null) {
+          throw FormatException('AdminAppSettingsResponse.termsUrl is required');
+        }
+        return value;
+      })(),
+      videoChannelQrCode: (() {
+        final map = _sdkworkAsMap(json['videoChannelQrCode']);
+        return map == null ? null : MediaResource.fromJson(map);
+      })(),
+      videoChannelQrCodeEnabled: json['videoChannelQrCodeEnabled'] is bool ? json['videoChannelQrCodeEnabled'] : null
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'accentColor': accentColor,
+      'adminModules': adminModules,
+      'brandColor': brandColor,
+      'communityGroupQrCode': communityGroupQrCode?.toJson(),
+      'communityGroupQrCodeEnabled': communityGroupQrCodeEnabled,
+      'customCss': customCss,
+      'description': description,
+      'descriptionI18n': descriptionI18n.map((key, item) => MapEntry(key, item)),
+      'docsUrl': docsUrl,
+      'douyinQrCode': douyinQrCode?.toJson(),
+      'douyinQrCodeEnabled': douyinQrCodeEnabled,
+      'downloads': downloads.map((key, item) => MapEntry(key, item)),
+      'favicon': favicon.toJson(),
+      'footerBrandEnabled': footerBrandEnabled,
+      'footerCompanyLinksEnabled': footerCompanyLinksEnabled,
+      'footerCopyright': footerCopyright,
+      'footerCopyrightI18n': footerCopyrightI18n.map((key, item) => MapEntry(key, item)),
+      'footerLegalEnabled': footerLegalEnabled,
+      'footerNewsletterEnabled': footerNewsletterEnabled,
+      'footerProductLinksEnabled': footerProductLinksEnabled,
+      'footerQrCodesEnabled': footerQrCodesEnabled,
+      'footerResourceLinksEnabled': footerResourceLinksEnabled,
+      'footerSocialBilibiliEnabled': footerSocialBilibiliEnabled,
+      'footerSocialBilibiliUrl': footerSocialBilibiliUrl,
+      'footerSocialDiscordEnabled': footerSocialDiscordEnabled,
+      'footerSocialDiscordUrl': footerSocialDiscordUrl,
+      'footerSocialDouyinEnabled': footerSocialDouyinEnabled,
+      'footerSocialDouyinUrl': footerSocialDouyinUrl,
+      'footerSocialEmailEnabled': footerSocialEmailEnabled,
+      'footerSocialEmailUrl': footerSocialEmailUrl,
+      'footerSocialEnabled': footerSocialEnabled,
+      'footerSocialGithubEnabled': footerSocialGithubEnabled,
+      'footerSocialGithubUrl': footerSocialGithubUrl,
+      'footerSocialLinkedinEnabled': footerSocialLinkedinEnabled,
+      'footerSocialLinkedinUrl': footerSocialLinkedinUrl,
+      'footerSocialTelegramEnabled': footerSocialTelegramEnabled,
+      'footerSocialTelegramUrl': footerSocialTelegramUrl,
+      'footerSocialTwitterEnabled': footerSocialTwitterEnabled,
+      'footerSocialTwitterUrl': footerSocialTwitterUrl,
+      'footerSocialWeiboEnabled': footerSocialWeiboEnabled,
+      'footerSocialWeiboUrl': footerSocialWeiboUrl,
+      'footerSocialXiaohongshuEnabled': footerSocialXiaohongshuEnabled,
+      'footerSocialXiaohongshuUrl': footerSocialXiaohongshuUrl,
+      'footerSocialYoutubeEnabled': footerSocialYoutubeEnabled,
+      'footerSocialYoutubeUrl': footerSocialYoutubeUrl,
+      'footerSocialZhihuEnabled': footerSocialZhihuEnabled,
+      'footerSocialZhihuUrl': footerSocialZhihuUrl,
+      'homepage': homepage.map((key, item) => MapEntry(key, item)),
+      'icon': icon.toJson(),
+      'icpRecordNumber': icpRecordNumber,
+      'icpRecordUrl': icpRecordUrl,
+      'logo': logo.toJson(),
+      'membershipEnabled': membershipEnabled,
+      'officialAccountQrCode': officialAccountQrCode?.toJson(),
+      'officialAccountQrCodeEnabled': officialAccountQrCodeEnabled,
+      'policeRecordNumber': policeRecordNumber,
+      'policeRecordUrl': policeRecordUrl,
+      'privacyUrl': privacyUrl,
+      'seoDescription': seoDescription,
+      'seoDescriptionI18n': seoDescriptionI18n.map((key, item) => MapEntry(key, item)),
+      'seoTitle': seoTitle,
+      'seoTitleI18n': seoTitleI18n.map((key, item) => MapEntry(key, item)),
+      'shortName': shortName,
+      'shortNameI18n': shortNameI18n.map((key, item) => MapEntry(key, item)),
+      'siteName': siteName,
+      'siteNameI18n': siteNameI18n.map((key, item) => MapEntry(key, item)),
+      'supportUrl': supportUrl,
+      'termsUrl': termsUrl,
+      'videoChannelQrCode': videoChannelQrCode?.toJson(),
+      'videoChannelQrCodeEnabled': videoChannelQrCodeEnabled,
+    };
+  }
+}
+
+class AdminAppSettingsUpdateRequest {
+  final String? accentColor;
+  final Map<String, dynamic>? adminModules;
+  final String? brandColor;
+  final MediaResource? communityGroupQrCode;
+  final bool? communityGroupQrCodeEnabled;
+  final String? customCss;
+  final String? description;
+  final Map<String, String>? descriptionI18n;
+  final String? docsUrl;
+  final MediaResource? douyinQrCode;
+  final bool? douyinQrCodeEnabled;
+  final Map<String, dynamic>? downloads;
+  final MediaResource? favicon;
+  final bool? footerBrandEnabled;
+  final bool? footerCompanyLinksEnabled;
+  final String? footerCopyright;
+  final Map<String, String>? footerCopyrightI18n;
+  final bool? footerLegalEnabled;
+  final bool? footerNewsletterEnabled;
+  final bool? footerProductLinksEnabled;
+  final bool? footerQrCodesEnabled;
+  final bool? footerResourceLinksEnabled;
+  final bool? footerSocialBilibiliEnabled;
+  final String? footerSocialBilibiliUrl;
+  final bool? footerSocialDiscordEnabled;
+  final String? footerSocialDiscordUrl;
+  final bool? footerSocialDouyinEnabled;
+  final String? footerSocialDouyinUrl;
+  final bool? footerSocialEmailEnabled;
+  final String? footerSocialEmailUrl;
+  final bool? footerSocialEnabled;
+  final bool? footerSocialGithubEnabled;
+  final String? footerSocialGithubUrl;
+  final bool? footerSocialLinkedinEnabled;
+  final String? footerSocialLinkedinUrl;
+  final bool? footerSocialTelegramEnabled;
+  final String? footerSocialTelegramUrl;
+  final bool? footerSocialTwitterEnabled;
+  final String? footerSocialTwitterUrl;
+  final bool? footerSocialWeiboEnabled;
+  final String? footerSocialWeiboUrl;
+  final bool? footerSocialXiaohongshuEnabled;
+  final String? footerSocialXiaohongshuUrl;
+  final bool? footerSocialYoutubeEnabled;
+  final String? footerSocialYoutubeUrl;
+  final bool? footerSocialZhihuEnabled;
+  final String? footerSocialZhihuUrl;
+  final Map<String, dynamic>? homepage;
+  final MediaResource? icon;
+  final String? icpRecordNumber;
+  final String? icpRecordUrl;
+  final MediaResource? logo;
+  final bool? membershipEnabled;
+  final MediaResource? officialAccountQrCode;
+  final bool? officialAccountQrCodeEnabled;
+  final String? policeRecordNumber;
+  final String? policeRecordUrl;
+  final String? privacyUrl;
+  final String? seoDescription;
+  final Map<String, String>? seoDescriptionI18n;
+  final String? seoTitle;
+  final Map<String, String>? seoTitleI18n;
+  final String? shortName;
+  final Map<String, String>? shortNameI18n;
+  final String? siteName;
+  final Map<String, String>? siteNameI18n;
+  final String? supportUrl;
+  final String? termsUrl;
+  final MediaResource? videoChannelQrCode;
+  final bool? videoChannelQrCodeEnabled;
+
+  AdminAppSettingsUpdateRequest({
+    this.accentColor,
+    this.adminModules,
+    this.brandColor,
+    this.communityGroupQrCode,
+    this.communityGroupQrCodeEnabled,
+    this.customCss,
+    this.description,
+    this.descriptionI18n,
+    this.docsUrl,
+    this.douyinQrCode,
+    this.douyinQrCodeEnabled,
+    this.downloads,
+    this.favicon,
+    this.footerBrandEnabled,
+    this.footerCompanyLinksEnabled,
+    this.footerCopyright,
+    this.footerCopyrightI18n,
+    this.footerLegalEnabled,
+    this.footerNewsletterEnabled,
+    this.footerProductLinksEnabled,
+    this.footerQrCodesEnabled,
+    this.footerResourceLinksEnabled,
+    this.footerSocialBilibiliEnabled,
+    this.footerSocialBilibiliUrl,
+    this.footerSocialDiscordEnabled,
+    this.footerSocialDiscordUrl,
+    this.footerSocialDouyinEnabled,
+    this.footerSocialDouyinUrl,
+    this.footerSocialEmailEnabled,
+    this.footerSocialEmailUrl,
+    this.footerSocialEnabled,
+    this.footerSocialGithubEnabled,
+    this.footerSocialGithubUrl,
+    this.footerSocialLinkedinEnabled,
+    this.footerSocialLinkedinUrl,
+    this.footerSocialTelegramEnabled,
+    this.footerSocialTelegramUrl,
+    this.footerSocialTwitterEnabled,
+    this.footerSocialTwitterUrl,
+    this.footerSocialWeiboEnabled,
+    this.footerSocialWeiboUrl,
+    this.footerSocialXiaohongshuEnabled,
+    this.footerSocialXiaohongshuUrl,
+    this.footerSocialYoutubeEnabled,
+    this.footerSocialYoutubeUrl,
+    this.footerSocialZhihuEnabled,
+    this.footerSocialZhihuUrl,
+    this.homepage,
+    this.icon,
+    this.icpRecordNumber,
+    this.icpRecordUrl,
+    this.logo,
+    this.membershipEnabled,
+    this.officialAccountQrCode,
+    this.officialAccountQrCodeEnabled,
+    this.policeRecordNumber,
+    this.policeRecordUrl,
+    this.privacyUrl,
+    this.seoDescription,
+    this.seoDescriptionI18n,
+    this.seoTitle,
+    this.seoTitleI18n,
+    this.shortName,
+    this.shortNameI18n,
+    this.siteName,
+    this.siteNameI18n,
+    this.supportUrl,
+    this.termsUrl,
+    this.videoChannelQrCode,
+    this.videoChannelQrCodeEnabled
+  });
+
+  factory AdminAppSettingsUpdateRequest.fromJson(Map<String, dynamic> json) {
+    return AdminAppSettingsUpdateRequest(
+      accentColor: json['accentColor']?.toString(),
+      adminModules: _sdkworkAsMap(json['adminModules']),
+      brandColor: json['brandColor']?.toString(),
+      communityGroupQrCode: (() {
+        final map = _sdkworkAsMap(json['communityGroupQrCode']);
+        return map == null ? null : MediaResource.fromJson(map);
+      })(),
+      communityGroupQrCodeEnabled: json['communityGroupQrCodeEnabled'] is bool ? json['communityGroupQrCodeEnabled'] : null,
+      customCss: json['customCss']?.toString(),
+      description: json['description']?.toString(),
+      descriptionI18n: (() {
+        final map = _sdkworkAsMap(json['descriptionI18n']);
+        if (map == null) {
+          return null;
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      docsUrl: json['docsUrl']?.toString(),
+      douyinQrCode: (() {
+        final map = _sdkworkAsMap(json['douyinQrCode']);
+        return map == null ? null : MediaResource.fromJson(map);
+      })(),
+      douyinQrCodeEnabled: json['douyinQrCodeEnabled'] is bool ? json['douyinQrCodeEnabled'] : null,
+      downloads: (() {
+        final map = _sdkworkAsMap(json['downloads']);
+        if (map == null) {
+          return null;
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      favicon: (() {
+        final map = _sdkworkAsMap(json['favicon']);
+        return map == null ? null : MediaResource.fromJson(map);
+      })(),
+      footerBrandEnabled: json['footerBrandEnabled'] is bool ? json['footerBrandEnabled'] : null,
+      footerCompanyLinksEnabled: json['footerCompanyLinksEnabled'] is bool ? json['footerCompanyLinksEnabled'] : null,
+      footerCopyright: json['footerCopyright']?.toString(),
+      footerCopyrightI18n: (() {
+        final map = _sdkworkAsMap(json['footerCopyrightI18n']);
+        if (map == null) {
+          return null;
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      footerLegalEnabled: json['footerLegalEnabled'] is bool ? json['footerLegalEnabled'] : null,
+      footerNewsletterEnabled: json['footerNewsletterEnabled'] is bool ? json['footerNewsletterEnabled'] : null,
+      footerProductLinksEnabled: json['footerProductLinksEnabled'] is bool ? json['footerProductLinksEnabled'] : null,
+      footerQrCodesEnabled: json['footerQrCodesEnabled'] is bool ? json['footerQrCodesEnabled'] : null,
+      footerResourceLinksEnabled: json['footerResourceLinksEnabled'] is bool ? json['footerResourceLinksEnabled'] : null,
+      footerSocialBilibiliEnabled: json['footerSocialBilibiliEnabled'] is bool ? json['footerSocialBilibiliEnabled'] : null,
+      footerSocialBilibiliUrl: json['footerSocialBilibiliUrl']?.toString(),
+      footerSocialDiscordEnabled: json['footerSocialDiscordEnabled'] is bool ? json['footerSocialDiscordEnabled'] : null,
+      footerSocialDiscordUrl: json['footerSocialDiscordUrl']?.toString(),
+      footerSocialDouyinEnabled: json['footerSocialDouyinEnabled'] is bool ? json['footerSocialDouyinEnabled'] : null,
+      footerSocialDouyinUrl: json['footerSocialDouyinUrl']?.toString(),
+      footerSocialEmailEnabled: json['footerSocialEmailEnabled'] is bool ? json['footerSocialEmailEnabled'] : null,
+      footerSocialEmailUrl: json['footerSocialEmailUrl']?.toString(),
+      footerSocialEnabled: json['footerSocialEnabled'] is bool ? json['footerSocialEnabled'] : null,
+      footerSocialGithubEnabled: json['footerSocialGithubEnabled'] is bool ? json['footerSocialGithubEnabled'] : null,
+      footerSocialGithubUrl: json['footerSocialGithubUrl']?.toString(),
+      footerSocialLinkedinEnabled: json['footerSocialLinkedinEnabled'] is bool ? json['footerSocialLinkedinEnabled'] : null,
+      footerSocialLinkedinUrl: json['footerSocialLinkedinUrl']?.toString(),
+      footerSocialTelegramEnabled: json['footerSocialTelegramEnabled'] is bool ? json['footerSocialTelegramEnabled'] : null,
+      footerSocialTelegramUrl: json['footerSocialTelegramUrl']?.toString(),
+      footerSocialTwitterEnabled: json['footerSocialTwitterEnabled'] is bool ? json['footerSocialTwitterEnabled'] : null,
+      footerSocialTwitterUrl: json['footerSocialTwitterUrl']?.toString(),
+      footerSocialWeiboEnabled: json['footerSocialWeiboEnabled'] is bool ? json['footerSocialWeiboEnabled'] : null,
+      footerSocialWeiboUrl: json['footerSocialWeiboUrl']?.toString(),
+      footerSocialXiaohongshuEnabled: json['footerSocialXiaohongshuEnabled'] is bool ? json['footerSocialXiaohongshuEnabled'] : null,
+      footerSocialXiaohongshuUrl: json['footerSocialXiaohongshuUrl']?.toString(),
+      footerSocialYoutubeEnabled: json['footerSocialYoutubeEnabled'] is bool ? json['footerSocialYoutubeEnabled'] : null,
+      footerSocialYoutubeUrl: json['footerSocialYoutubeUrl']?.toString(),
+      footerSocialZhihuEnabled: json['footerSocialZhihuEnabled'] is bool ? json['footerSocialZhihuEnabled'] : null,
+      footerSocialZhihuUrl: json['footerSocialZhihuUrl']?.toString(),
+      homepage: (() {
+        final map = _sdkworkAsMap(json['homepage']);
+        if (map == null) {
+          return null;
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      icon: (() {
+        final map = _sdkworkAsMap(json['icon']);
+        return map == null ? null : MediaResource.fromJson(map);
+      })(),
+      icpRecordNumber: json['icpRecordNumber']?.toString(),
+      icpRecordUrl: json['icpRecordUrl']?.toString(),
+      logo: (() {
+        final map = _sdkworkAsMap(json['logo']);
+        return map == null ? null : MediaResource.fromJson(map);
+      })(),
+      membershipEnabled: json['membershipEnabled'] is bool ? json['membershipEnabled'] : null,
+      officialAccountQrCode: (() {
+        final map = _sdkworkAsMap(json['officialAccountQrCode']);
+        return map == null ? null : MediaResource.fromJson(map);
+      })(),
+      officialAccountQrCodeEnabled: json['officialAccountQrCodeEnabled'] is bool ? json['officialAccountQrCodeEnabled'] : null,
+      policeRecordNumber: json['policeRecordNumber']?.toString(),
+      policeRecordUrl: json['policeRecordUrl']?.toString(),
+      privacyUrl: json['privacyUrl']?.toString(),
+      seoDescription: json['seoDescription']?.toString(),
+      seoDescriptionI18n: (() {
+        final map = _sdkworkAsMap(json['seoDescriptionI18n']);
+        if (map == null) {
+          return null;
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      seoTitle: json['seoTitle']?.toString(),
+      seoTitleI18n: (() {
+        final map = _sdkworkAsMap(json['seoTitleI18n']);
+        if (map == null) {
+          return null;
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      shortName: json['shortName']?.toString(),
+      shortNameI18n: (() {
+        final map = _sdkworkAsMap(json['shortNameI18n']);
+        if (map == null) {
+          return null;
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      siteName: json['siteName']?.toString(),
+      siteNameI18n: (() {
+        final map = _sdkworkAsMap(json['siteNameI18n']);
+        if (map == null) {
+          return null;
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      supportUrl: json['supportUrl']?.toString(),
+      termsUrl: json['termsUrl']?.toString(),
+      videoChannelQrCode: (() {
+        final map = _sdkworkAsMap(json['videoChannelQrCode']);
+        return map == null ? null : MediaResource.fromJson(map);
+      })(),
+      videoChannelQrCodeEnabled: json['videoChannelQrCodeEnabled'] is bool ? json['videoChannelQrCodeEnabled'] : null
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'accentColor': accentColor,
+      'adminModules': adminModules,
+      'brandColor': brandColor,
+      'communityGroupQrCode': communityGroupQrCode?.toJson(),
+      'communityGroupQrCodeEnabled': communityGroupQrCodeEnabled,
+      'customCss': customCss,
+      'description': description,
+      'descriptionI18n': descriptionI18n?.map((key, item) => MapEntry(key, item)),
+      'docsUrl': docsUrl,
+      'douyinQrCode': douyinQrCode?.toJson(),
+      'douyinQrCodeEnabled': douyinQrCodeEnabled,
+      'downloads': downloads?.map((key, item) => MapEntry(key, item)),
+      'favicon': favicon?.toJson(),
+      'footerBrandEnabled': footerBrandEnabled,
+      'footerCompanyLinksEnabled': footerCompanyLinksEnabled,
+      'footerCopyright': footerCopyright,
+      'footerCopyrightI18n': footerCopyrightI18n?.map((key, item) => MapEntry(key, item)),
+      'footerLegalEnabled': footerLegalEnabled,
+      'footerNewsletterEnabled': footerNewsletterEnabled,
+      'footerProductLinksEnabled': footerProductLinksEnabled,
+      'footerQrCodesEnabled': footerQrCodesEnabled,
+      'footerResourceLinksEnabled': footerResourceLinksEnabled,
+      'footerSocialBilibiliEnabled': footerSocialBilibiliEnabled,
+      'footerSocialBilibiliUrl': footerSocialBilibiliUrl,
+      'footerSocialDiscordEnabled': footerSocialDiscordEnabled,
+      'footerSocialDiscordUrl': footerSocialDiscordUrl,
+      'footerSocialDouyinEnabled': footerSocialDouyinEnabled,
+      'footerSocialDouyinUrl': footerSocialDouyinUrl,
+      'footerSocialEmailEnabled': footerSocialEmailEnabled,
+      'footerSocialEmailUrl': footerSocialEmailUrl,
+      'footerSocialEnabled': footerSocialEnabled,
+      'footerSocialGithubEnabled': footerSocialGithubEnabled,
+      'footerSocialGithubUrl': footerSocialGithubUrl,
+      'footerSocialLinkedinEnabled': footerSocialLinkedinEnabled,
+      'footerSocialLinkedinUrl': footerSocialLinkedinUrl,
+      'footerSocialTelegramEnabled': footerSocialTelegramEnabled,
+      'footerSocialTelegramUrl': footerSocialTelegramUrl,
+      'footerSocialTwitterEnabled': footerSocialTwitterEnabled,
+      'footerSocialTwitterUrl': footerSocialTwitterUrl,
+      'footerSocialWeiboEnabled': footerSocialWeiboEnabled,
+      'footerSocialWeiboUrl': footerSocialWeiboUrl,
+      'footerSocialXiaohongshuEnabled': footerSocialXiaohongshuEnabled,
+      'footerSocialXiaohongshuUrl': footerSocialXiaohongshuUrl,
+      'footerSocialYoutubeEnabled': footerSocialYoutubeEnabled,
+      'footerSocialYoutubeUrl': footerSocialYoutubeUrl,
+      'footerSocialZhihuEnabled': footerSocialZhihuEnabled,
+      'footerSocialZhihuUrl': footerSocialZhihuUrl,
+      'homepage': homepage?.map((key, item) => MapEntry(key, item)),
+      'icon': icon?.toJson(),
+      'icpRecordNumber': icpRecordNumber,
+      'icpRecordUrl': icpRecordUrl,
+      'logo': logo?.toJson(),
+      'membershipEnabled': membershipEnabled,
+      'officialAccountQrCode': officialAccountQrCode?.toJson(),
+      'officialAccountQrCodeEnabled': officialAccountQrCodeEnabled,
+      'policeRecordNumber': policeRecordNumber,
+      'policeRecordUrl': policeRecordUrl,
+      'privacyUrl': privacyUrl,
+      'seoDescription': seoDescription,
+      'seoDescriptionI18n': seoDescriptionI18n?.map((key, item) => MapEntry(key, item)),
+      'seoTitle': seoTitle,
+      'seoTitleI18n': seoTitleI18n?.map((key, item) => MapEntry(key, item)),
+      'shortName': shortName,
+      'shortNameI18n': shortNameI18n?.map((key, item) => MapEntry(key, item)),
+      'siteName': siteName,
+      'siteNameI18n': siteNameI18n?.map((key, item) => MapEntry(key, item)),
+      'supportUrl': supportUrl,
+      'termsUrl': termsUrl,
+      'videoChannelQrCode': videoChannelQrCode?.toJson(),
+      'videoChannelQrCodeEnabled': videoChannelQrCodeEnabled,
+    };
+  }
+}
+
 class AdminAuthInviteCodePolicy {
   final bool loginRequired;
   final bool registerRequired;
@@ -897,6 +1862,7 @@ class AdminAuthInviteCodePolicyUpdateRequest {
 }
 
 class AdminAuthSettingsResponse {
+  final Map<String, dynamic> accountScopePolicy;
   final AdminAuthInviteCodePolicy inviteCodePolicy;
   final String leftRailMode;
   final List<String> loginMethods;
@@ -913,6 +1879,7 @@ class AdminAuthSettingsResponse {
   final Map<String, dynamic> wechat;
 
   AdminAuthSettingsResponse({
+    required this.accountScopePolicy,
     required this.inviteCodePolicy,
     required this.leftRailMode,
     required this.loginMethods,
@@ -931,6 +1898,13 @@ class AdminAuthSettingsResponse {
 
   factory AdminAuthSettingsResponse.fromJson(Map<String, dynamic> json) {
     return AdminAuthSettingsResponse(
+      accountScopePolicy: (() {
+        final map = _sdkworkAsMap(json['accountScopePolicy']);
+        if (map == null) {
+          throw FormatException('AdminAuthSettingsResponse.accountScopePolicy is required');
+        }
+        return map;
+      })(),
       inviteCodePolicy: (() {
         final map = _sdkworkAsMap(json['inviteCodePolicy']);
         if (map == null) {
@@ -1060,6 +2034,7 @@ class AdminAuthSettingsResponse {
 
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
+      'accountScopePolicy': accountScopePolicy,
       'inviteCodePolicy': inviteCodePolicy.toJson(),
       'leftRailMode': leftRailMode,
       'loginMethods': loginMethods.map((item) => item).toList(),
@@ -1079,6 +2054,7 @@ class AdminAuthSettingsResponse {
 }
 
 class AdminAuthSettingsUpdateRequest {
+  final Map<String, dynamic>? accountScopePolicy;
   final AdminAuthInviteCodePolicyUpdateRequest? inviteCodePolicy;
   final String? leftRailMode;
   final List<String>? loginMethods;
@@ -1094,6 +2070,7 @@ class AdminAuthSettingsUpdateRequest {
   final Map<String, dynamic>? wechat;
 
   AdminAuthSettingsUpdateRequest({
+    this.accountScopePolicy,
     this.inviteCodePolicy,
     this.leftRailMode,
     this.loginMethods,
@@ -1111,6 +2088,7 @@ class AdminAuthSettingsUpdateRequest {
 
   factory AdminAuthSettingsUpdateRequest.fromJson(Map<String, dynamic> json) {
     return AdminAuthSettingsUpdateRequest(
+      accountScopePolicy: _sdkworkAsMap(json['accountScopePolicy']),
       inviteCodePolicy: (() {
         final map = _sdkworkAsMap(json['inviteCodePolicy']);
         return map == null ? null : AdminAuthInviteCodePolicyUpdateRequest.fromJson(map);
@@ -1194,6 +2172,7 @@ class AdminAuthSettingsUpdateRequest {
 
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
+      'accountScopePolicy': accountScopePolicy,
       'inviteCodePolicy': inviteCodePolicy?.toJson(),
       'leftRailMode': leftRailMode,
       'loginMethods': loginMethods?.map((item) => item).toList(),
@@ -1207,168 +2186,6 @@ class AdminAuthSettingsUpdateRequest {
       'sessionTtlDays': sessionTtlDays,
       'verificationPolicy': verificationPolicy?.map((key, item) => MapEntry(key, item)),
       'wechat': wechat?.map((key, item) => MapEntry(key, item)),
-    };
-  }
-}
-
-class AdminCorsSettingsResponse {
-  final String? appliedAt;
-  final int cacheTtlSeconds;
-  final Map<String, dynamic> defaults;
-  final Map<String, dynamic> deployment;
-  final Map<String, dynamic> effective;
-  final String environment;
-  final List<String> environmentOptions;
-  final Map<String, dynamic>? environmentOverride;
-  final List<Map<String, dynamic>> origins;
-  final bool productionLike;
-  final String version;
-
-  AdminCorsSettingsResponse({
-    this.appliedAt,
-    required this.cacheTtlSeconds,
-    required this.defaults,
-    required this.deployment,
-    required this.effective,
-    required this.environment,
-    required this.environmentOptions,
-    this.environmentOverride,
-    required this.origins,
-    required this.productionLike,
-    required this.version
-  });
-
-  factory AdminCorsSettingsResponse.fromJson(Map<String, dynamic> json) {
-    return AdminCorsSettingsResponse(
-      appliedAt: json['appliedAt']?.toString(),
-      cacheTtlSeconds: (() {
-        final value = json['cacheTtlSeconds'];
-        if (value is! int) {
-          throw FormatException('AdminCorsSettingsResponse.cacheTtlSeconds is required');
-        }
-        return value;
-      })(),
-      defaults: (() {
-        final map = _sdkworkAsMap(json['defaults']);
-        if (map == null) {
-          throw FormatException('AdminCorsSettingsResponse.defaults is required');
-        }
-        return map;
-      })(),
-      deployment: (() {
-        final map = _sdkworkAsMap(json['deployment']);
-        if (map == null) {
-          throw FormatException('AdminCorsSettingsResponse.deployment is required');
-        }
-        return map;
-      })(),
-      effective: (() {
-        final map = _sdkworkAsMap(json['effective']);
-        if (map == null) {
-          throw FormatException('AdminCorsSettingsResponse.effective is required');
-        }
-        return map;
-      })(),
-      environment: (() {
-        final value = json['environment']?.toString();
-        if (value == null) {
-          throw FormatException('AdminCorsSettingsResponse.environment is required');
-        }
-        return value;
-      })(),
-      environmentOptions: (() {
-        final list = _sdkworkAsList(json['environmentOptions']);
-        if (list == null) {
-          throw FormatException('AdminCorsSettingsResponse.environmentOptions is required');
-        }
-        return list
-            .map((item) => item?.toString())
-            .whereType<String>()
-            .toList();
-      })(),
-      environmentOverride: _sdkworkAsMap(json['environmentOverride']),
-      origins: (() {
-        final list = _sdkworkAsList(json['origins']);
-        if (list == null) {
-          throw FormatException('AdminCorsSettingsResponse.origins is required');
-        }
-        return list
-            .map((item) => _sdkworkAsMap(item))
-            .whereType<Map<String, dynamic>>()
-            .toList();
-      })(),
-      productionLike: (() {
-        final value = json['productionLike'];
-        if (value is! bool) {
-          throw FormatException('AdminCorsSettingsResponse.productionLike is required');
-        }
-        return value;
-      })(),
-      version: (() {
-        final value = json['version']?.toString();
-        if (value == null) {
-          throw FormatException('AdminCorsSettingsResponse.version is required');
-        }
-        return value;
-      })()
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'appliedAt': appliedAt,
-      'cacheTtlSeconds': cacheTtlSeconds,
-      'defaults': defaults,
-      'deployment': deployment,
-      'effective': effective,
-      'environment': environment,
-      'environmentOptions': environmentOptions.map((item) => item).toList(),
-      'environmentOverride': environmentOverride,
-      'origins': origins.map((item) => item).toList(),
-      'productionLike': productionLike,
-      'version': version,
-    };
-  }
-}
-
-class AdminCorsSettingsUpdateRequest {
-  final bool? clearEnvironmentOverride;
-  final Map<String, dynamic> defaults;
-  final String? environment;
-  final Map<String, dynamic>? environmentOverride;
-  final String? expectedVersion;
-
-  AdminCorsSettingsUpdateRequest({
-    this.clearEnvironmentOverride,
-    required this.defaults,
-    this.environment,
-    this.environmentOverride,
-    this.expectedVersion
-  });
-
-  factory AdminCorsSettingsUpdateRequest.fromJson(Map<String, dynamic> json) {
-    return AdminCorsSettingsUpdateRequest(
-      clearEnvironmentOverride: json['clearEnvironmentOverride'] is bool ? json['clearEnvironmentOverride'] : null,
-      defaults: (() {
-        final map = _sdkworkAsMap(json['defaults']);
-        if (map == null) {
-          throw FormatException('AdminCorsSettingsUpdateRequest.defaults is required');
-        }
-        return map;
-      })(),
-      environment: json['environment']?.toString(),
-      environmentOverride: _sdkworkAsMap(json['environmentOverride']),
-      expectedVersion: json['expectedVersion']?.toString()
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'clearEnvironmentOverride': clearEnvironmentOverride,
-      'defaults': defaults,
-      'environment': environment,
-      'environmentOverride': environmentOverride,
-      'expectedVersion': expectedVersion,
     };
   }
 }
@@ -6612,6 +7429,7 @@ class AiCollection {
   final String? categoryName;
   final String collectionKey;
   final String collectionKind;
+  final String coverRef;
   final String createdAt;
   final String createdBy;
   final String description;
@@ -6625,6 +7443,7 @@ class AiCollection {
   final String ownerUserId;
   final String publishStatus;
   final String? publishedAt;
+  final List<String> screenshotRefs;
   final int sortOrder;
   final String status;
   final String summary;
@@ -6639,6 +7458,7 @@ class AiCollection {
     required this.categoryName,
     required this.collectionKey,
     required this.collectionKind,
+    required this.coverRef,
     required this.createdAt,
     required this.createdBy,
     required this.description,
@@ -6652,6 +7472,7 @@ class AiCollection {
     required this.ownerUserId,
     required this.publishStatus,
     required this.publishedAt,
+    required this.screenshotRefs,
     required this.sortOrder,
     required this.status,
     required this.summary,
@@ -6713,6 +7534,13 @@ class AiCollection {
         final value = json['collectionKind']?.toString();
         if (value == null) {
           throw FormatException('AiCollection.collectionKind is required');
+        }
+        return value;
+      })(),
+      coverRef: (() {
+        final value = json['coverRef']?.toString();
+        if (value == null) {
+          throw FormatException('AiCollection.coverRef is required');
         }
         return value;
       })(),
@@ -6831,6 +7659,16 @@ class AiCollection {
         return value;
       })();
       })(),
+      screenshotRefs: (() {
+        final list = _sdkworkAsList(json['screenshotRefs']);
+        if (list == null) {
+          throw FormatException('AiCollection.screenshotRefs is required');
+        }
+        return list
+            .map((item) => item?.toString())
+            .whereType<String>()
+            .toList();
+      })(),
       sortOrder: (() {
         final value = json['sortOrder'];
         if (value is! int) {
@@ -6893,6 +7731,7 @@ class AiCollection {
       'categoryName': categoryName,
       'collectionKey': collectionKey,
       'collectionKind': collectionKind,
+      'coverRef': coverRef,
       'createdAt': createdAt,
       'createdBy': createdBy,
       'description': description,
@@ -6906,6 +7745,7 @@ class AiCollection {
       'ownerUserId': ownerUserId,
       'publishStatus': publishStatus,
       'publishedAt': publishedAt,
+      'screenshotRefs': screenshotRefs.map((item) => item).toList(),
       'sortOrder': sortOrder,
       'status': status,
       'summary': summary,
@@ -7306,11 +8146,13 @@ class AiCollectionCreateRequest {
   final String? categoryId;
   final String? collectionKey;
   final String collectionKind;
+  final String? coverRef;
   final String? description;
   final bool? featured;
   final String? iconRef;
   final List<AiCollectionItemInput>? items;
   final String name;
+  final List<String>? screenshotRefs;
   final int? sortOrder;
   final String? summary;
   final List<String>? tags;
@@ -7320,11 +8162,13 @@ class AiCollectionCreateRequest {
     this.categoryId,
     this.collectionKey,
     required this.collectionKind,
+    this.coverRef,
     this.description,
     this.featured,
     this.iconRef,
     this.items,
     required this.name,
+    this.screenshotRefs,
     this.sortOrder,
     this.summary,
     this.tags,
@@ -7342,6 +8186,7 @@ class AiCollectionCreateRequest {
         }
         return value;
       })(),
+      coverRef: json['coverRef']?.toString(),
       description: json['description']?.toString(),
       featured: json['featured'] is bool ? json['featured'] : null,
       iconRef: json['iconRef']?.toString(),
@@ -7365,6 +8210,16 @@ class AiCollectionCreateRequest {
         }
         return value;
       })(),
+      screenshotRefs: (() {
+        final list = _sdkworkAsList(json['screenshotRefs']);
+        if (list == null) {
+          return null;
+        }
+        return list
+            .map((item) => item?.toString())
+            .whereType<String>()
+            .toList();
+      })(),
       sortOrder: json['sortOrder'] is int ? json['sortOrder'] : null,
       summary: json['summary']?.toString(),
       tags: (() {
@@ -7386,11 +8241,13 @@ class AiCollectionCreateRequest {
       'categoryId': categoryId,
       'collectionKey': collectionKey,
       'collectionKind': collectionKind,
+      'coverRef': coverRef,
       'description': description,
       'featured': featured,
       'iconRef': iconRef,
       'items': items?.map((item) => item.toJson()).toList(),
       'name': name,
+      'screenshotRefs': screenshotRefs?.map((item) => item).toList(),
       'sortOrder': sortOrder,
       'summary': summary,
       'tags': tags?.map((item) => item).toList(),
@@ -7895,10 +8752,12 @@ class AiCollectionStatusUpdateRequest {
 
 class AiCollectionUpdateRequest {
   final String? categoryId;
+  final String? coverRef;
   final String? description;
   final bool? featured;
   final String? iconRef;
   final String? name;
+  final List<String>? screenshotRefs;
   final int? sortOrder;
   final String? status;
   final String? summary;
@@ -7907,10 +8766,12 @@ class AiCollectionUpdateRequest {
 
   AiCollectionUpdateRequest({
     this.categoryId,
+    this.coverRef,
     this.description,
     this.featured,
     this.iconRef,
     this.name,
+    this.screenshotRefs,
     this.sortOrder,
     this.status,
     this.summary,
@@ -7921,10 +8782,21 @@ class AiCollectionUpdateRequest {
   factory AiCollectionUpdateRequest.fromJson(Map<String, dynamic> json) {
     return AiCollectionUpdateRequest(
       categoryId: json['categoryId']?.toString(),
+      coverRef: json['coverRef']?.toString(),
       description: json['description']?.toString(),
       featured: json['featured'] is bool ? json['featured'] : null,
       iconRef: json['iconRef']?.toString(),
       name: json['name']?.toString(),
+      screenshotRefs: (() {
+        final list = _sdkworkAsList(json['screenshotRefs']);
+        if (list == null) {
+          return null;
+        }
+        return list
+            .map((item) => item?.toString())
+            .whereType<String>()
+            .toList();
+      })(),
       sortOrder: json['sortOrder'] is int ? json['sortOrder'] : null,
       status: json['status']?.toString(),
       summary: json['summary']?.toString(),
@@ -7945,10 +8817,12 @@ class AiCollectionUpdateRequest {
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
       'categoryId': categoryId,
+      'coverRef': coverRef,
       'description': description,
       'featured': featured,
       'iconRef': iconRef,
       'name': name,
+      'screenshotRefs': screenshotRefs?.map((item) => item).toList(),
       'sortOrder': sortOrder,
       'status': status,
       'summary': summary,
@@ -7983,6 +8857,86 @@ class AnalyticsAdminOverviewRetrieveResult {
         final value = json['traceId']?.toString();
         if (value == null) {
           throw FormatException('AnalyticsAdminOverviewRetrieveResult.traceId is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'code': code,
+      'data': data,
+      'traceId': traceId,
+    };
+  }
+}
+
+class AppSettingsRetrieveResult {
+  final int code;
+  final dynamic data;
+  final String traceId;
+
+  AppSettingsRetrieveResult({
+    required this.code,
+    required this.data,
+    required this.traceId
+  });
+
+  factory AppSettingsRetrieveResult.fromJson(Map<String, dynamic> json) {
+    return AppSettingsRetrieveResult(
+      code: (() {
+        final value = json['code'];
+        if (value is! int) {
+          throw FormatException('AppSettingsRetrieveResult.code is required');
+        }
+        return value;
+      })(),
+      data: json['data'],
+      traceId: (() {
+        final value = json['traceId']?.toString();
+        if (value == null) {
+          throw FormatException('AppSettingsRetrieveResult.traceId is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'code': code,
+      'data': data,
+      'traceId': traceId,
+    };
+  }
+}
+
+class AppSettingsUpdateResult {
+  final int code;
+  final dynamic data;
+  final String traceId;
+
+  AppSettingsUpdateResult({
+    required this.code,
+    required this.data,
+    required this.traceId
+  });
+
+  factory AppSettingsUpdateResult.fromJson(Map<String, dynamic> json) {
+    return AppSettingsUpdateResult(
+      code: (() {
+        final value = json['code'];
+        if (value is! int) {
+          throw FormatException('AppSettingsUpdateResult.code is required');
+        }
+        return value;
+      })(),
+      data: json['data'],
+      traceId: (() {
+        final value = json['traceId']?.toString();
+        if (value == null) {
+          throw FormatException('AppSettingsUpdateResult.traceId is required');
         }
         return value;
       })()
@@ -9169,86 +10123,6 @@ class CollectionsUpdateResult {
   }
 }
 
-class CorsSettingsRetrieveResult {
-  final int code;
-  final dynamic data;
-  final String traceId;
-
-  CorsSettingsRetrieveResult({
-    required this.code,
-    required this.data,
-    required this.traceId
-  });
-
-  factory CorsSettingsRetrieveResult.fromJson(Map<String, dynamic> json) {
-    return CorsSettingsRetrieveResult(
-      code: (() {
-        final value = json['code'];
-        if (value is! int) {
-          throw FormatException('CorsSettingsRetrieveResult.code is required');
-        }
-        return value;
-      })(),
-      data: json['data'],
-      traceId: (() {
-        final value = json['traceId']?.toString();
-        if (value == null) {
-          throw FormatException('CorsSettingsRetrieveResult.traceId is required');
-        }
-        return value;
-      })()
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'code': code,
-      'data': data,
-      'traceId': traceId,
-    };
-  }
-}
-
-class CorsSettingsUpdateResult {
-  final int code;
-  final dynamic data;
-  final String traceId;
-
-  CorsSettingsUpdateResult({
-    required this.code,
-    required this.data,
-    required this.traceId
-  });
-
-  factory CorsSettingsUpdateResult.fromJson(Map<String, dynamic> json) {
-    return CorsSettingsUpdateResult(
-      code: (() {
-        final value = json['code'];
-        if (value is! int) {
-          throw FormatException('CorsSettingsUpdateResult.code is required');
-        }
-        return value;
-      })(),
-      data: json['data'],
-      traceId: (() {
-        final value = json['traceId']?.toString();
-        if (value == null) {
-          throw FormatException('CorsSettingsUpdateResult.traceId is required');
-        }
-        return value;
-      })()
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'code': code,
-      'data': data,
-      'traceId': traceId,
-    };
-  }
-}
-
 class CreateUpstreamAccountCredentialRequest {
   final String credentialName;
   final String? expiresAt;
@@ -9294,7 +10168,7 @@ class CreateUpstreamAccountCredentialRequest {
 }
 
 class CreateUpstreamAccountGroupRequest {
-  final String? costMultiplier;
+  final UpstreamAccountGroupBillingSchedule? billingSchedule;
   final String? description;
   final int? environment;
   final String? fallbackMode;
@@ -9308,11 +10182,12 @@ class CreateUpstreamAccountGroupRequest {
   final String? routingStrategy;
   final String? saleMultiplier;
   final int? status;
+  final List<Map<String, dynamic>>? supportedModels;
+  final List<String>? supportedVendors;
   final List<String>? tags;
-  final String? vendorCode;
 
   CreateUpstreamAccountGroupRequest({
-    this.costMultiplier,
+    this.billingSchedule,
     this.description,
     this.environment,
     this.fallbackMode,
@@ -9326,13 +10201,17 @@ class CreateUpstreamAccountGroupRequest {
     this.routingStrategy,
     this.saleMultiplier,
     this.status,
-    this.tags,
-    this.vendorCode
+    this.supportedModels,
+    this.supportedVendors,
+    this.tags
   });
 
   factory CreateUpstreamAccountGroupRequest.fromJson(Map<String, dynamic> json) {
     return CreateUpstreamAccountGroupRequest(
-      costMultiplier: json['costMultiplier']?.toString(),
+      billingSchedule: (() {
+        final map = _sdkworkAsMap(json['billingSchedule']);
+        return map == null ? null : UpstreamAccountGroupBillingSchedule.fromJson(map);
+      })(),
       description: json['description']?.toString(),
       environment: json['environment'] is int ? json['environment'] : null,
       fallbackMode: json['fallbackMode']?.toString(),
@@ -9379,6 +10258,26 @@ class CreateUpstreamAccountGroupRequest {
       routingStrategy: json['routingStrategy']?.toString(),
       saleMultiplier: json['saleMultiplier']?.toString(),
       status: json['status'] is int ? json['status'] : null,
+      supportedModels: (() {
+        final list = _sdkworkAsList(json['supportedModels']);
+        if (list == null) {
+          return null;
+        }
+        return list
+            .map((item) => _sdkworkAsMap(item))
+            .whereType<Map<String, dynamic>>()
+            .toList();
+      })(),
+      supportedVendors: (() {
+        final list = _sdkworkAsList(json['supportedVendors']);
+        if (list == null) {
+          return null;
+        }
+        return list
+            .map((item) => item?.toString())
+            .whereType<String>()
+            .toList();
+      })(),
       tags: (() {
         final list = _sdkworkAsList(json['tags']);
         if (list == null) {
@@ -9388,14 +10287,13 @@ class CreateUpstreamAccountGroupRequest {
             .map((item) => item?.toString())
             .whereType<String>()
             .toList();
-      })(),
-      vendorCode: json['vendorCode']?.toString()
+      })()
     );
   }
 
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
-      'costMultiplier': costMultiplier,
+      'billingSchedule': billingSchedule?.toJson(),
       'description': description,
       'environment': environment,
       'fallbackMode': fallbackMode,
@@ -9409,8 +10307,64 @@ class CreateUpstreamAccountGroupRequest {
       'routingStrategy': routingStrategy,
       'saleMultiplier': saleMultiplier,
       'status': status,
+      'supportedModels': supportedModels?.map((item) => item).toList(),
+      'supportedVendors': supportedVendors?.map((item) => item).toList(),
       'tags': tags?.map((item) => item).toList(),
-      'vendorCode': vendorCode,
+    };
+  }
+}
+
+class CreateUpstreamAccountGroupTagRequest {
+  final String? colorToken;
+  final Map<String, String> labelI18n;
+  final int? sortOrder;
+  final int? status;
+  final String tagCode;
+
+  CreateUpstreamAccountGroupTagRequest({
+    this.colorToken,
+    required this.labelI18n,
+    this.sortOrder,
+    this.status,
+    required this.tagCode
+  });
+
+  factory CreateUpstreamAccountGroupTagRequest.fromJson(Map<String, dynamic> json) {
+    return CreateUpstreamAccountGroupTagRequest(
+      colorToken: json['colorToken']?.toString(),
+      labelI18n: (() {
+        final map = _sdkworkAsMap(json['labelI18n']);
+        if (map == null) {
+          throw FormatException('CreateUpstreamAccountGroupTagRequest.labelI18n is required');
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      sortOrder: json['sortOrder'] is int ? json['sortOrder'] : null,
+      status: json['status'] is int ? json['status'] : null,
+      tagCode: (() {
+        final value = json['tagCode']?.toString();
+        if (value == null) {
+          throw FormatException('CreateUpstreamAccountGroupTagRequest.tagCode is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'colorToken': colorToken,
+      'labelI18n': labelI18n.map((key, item) => MapEntry(key, item)),
+      'sortOrder': sortOrder,
+      'status': status,
+      'tagCode': tagCode,
     };
   }
 }
@@ -9425,6 +10379,7 @@ class CreateUpstreamAccountRequest {
   final String? defaultBaseUrl;
   final int? environment;
   final String? externalAccountId;
+  final bool? mockEnabled;
   final String? preferredEndpointId;
   final List<LlmProtocolConfig>? protocols;
   final String? quotaLimit;
@@ -9445,6 +10400,7 @@ class CreateUpstreamAccountRequest {
     this.defaultBaseUrl,
     this.environment,
     this.externalAccountId,
+    this.mockEnabled,
     this.preferredEndpointId,
     this.protocols,
     this.quotaLimit,
@@ -9479,6 +10435,7 @@ class CreateUpstreamAccountRequest {
       defaultBaseUrl: json['defaultBaseUrl']?.toString(),
       environment: json['environment'] is int ? json['environment'] : null,
       externalAccountId: json['externalAccountId']?.toString(),
+      mockEnabled: json['mockEnabled'] is bool ? json['mockEnabled'] : null,
       preferredEndpointId: json['preferredEndpointId']?.toString(),
       protocols: (() {
         final list = _sdkworkAsList(json['protocols']);
@@ -9520,6 +10477,7 @@ class CreateUpstreamAccountRequest {
       'defaultBaseUrl': defaultBaseUrl,
       'environment': environment,
       'externalAccountId': externalAccountId,
+      'mockEnabled': mockEnabled,
       'preferredEndpointId': preferredEndpointId,
       'protocols': protocols?.map((item) => item.toJson()).toList(),
       'quotaLimit': quotaLimit,
@@ -16234,6 +17192,36 @@ class RateLimitsModelsListResult {
   }
 }
 
+class ReactivateUpstreamAccountCredentialRequest {
+  final String credentialName;
+  final int? priority;
+
+  ReactivateUpstreamAccountCredentialRequest({
+    required this.credentialName,
+    this.priority
+  });
+
+  factory ReactivateUpstreamAccountCredentialRequest.fromJson(Map<String, dynamic> json) {
+    return ReactivateUpstreamAccountCredentialRequest(
+      credentialName: (() {
+        final value = json['credentialName']?.toString();
+        if (value == null) {
+          throw FormatException('ReactivateUpstreamAccountCredentialRequest.credentialName is required');
+        }
+        return value;
+      })(),
+      priority: json['priority'] is int ? json['priority'] : null
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'credentialName': credentialName,
+      'priority': priority,
+    };
+  }
+}
+
 class RechargePackageMutationRequest {
   final String bonusPoints;
   final String currencyCode;
@@ -17992,7 +18980,7 @@ class UpdatePaymentProviderRequest {
 }
 
 class UpdateUpstreamAccountGroupRequest {
-  final String? costMultiplier;
+  final UpstreamAccountGroupBillingSchedule? billingSchedule;
   final String? description;
   final int? environment;
   final String? fallbackMode;
@@ -18006,11 +18994,12 @@ class UpdateUpstreamAccountGroupRequest {
   final String? routingStrategy;
   final String? saleMultiplier;
   final int? status;
+  final List<Map<String, dynamic>>? supportedModels;
+  final List<String>? supportedVendors;
   final List<String>? tags;
-  final String? vendorCode;
 
   UpdateUpstreamAccountGroupRequest({
-    this.costMultiplier,
+    this.billingSchedule,
     this.description,
     this.environment,
     this.fallbackMode,
@@ -18024,13 +19013,17 @@ class UpdateUpstreamAccountGroupRequest {
     this.routingStrategy,
     this.saleMultiplier,
     this.status,
-    this.tags,
-    this.vendorCode
+    this.supportedModels,
+    this.supportedVendors,
+    this.tags
   });
 
   factory UpdateUpstreamAccountGroupRequest.fromJson(Map<String, dynamic> json) {
     return UpdateUpstreamAccountGroupRequest(
-      costMultiplier: json['costMultiplier']?.toString(),
+      billingSchedule: (() {
+        final map = _sdkworkAsMap(json['billingSchedule']);
+        return map == null ? null : UpstreamAccountGroupBillingSchedule.fromJson(map);
+      })(),
       description: json['description']?.toString(),
       environment: json['environment'] is int ? json['environment'] : null,
       fallbackMode: json['fallbackMode']?.toString(),
@@ -18071,6 +19064,26 @@ class UpdateUpstreamAccountGroupRequest {
       routingStrategy: json['routingStrategy']?.toString(),
       saleMultiplier: json['saleMultiplier']?.toString(),
       status: json['status'] is int ? json['status'] : null,
+      supportedModels: (() {
+        final list = _sdkworkAsList(json['supportedModels']);
+        if (list == null) {
+          return null;
+        }
+        return list
+            .map((item) => _sdkworkAsMap(item))
+            .whereType<Map<String, dynamic>>()
+            .toList();
+      })(),
+      supportedVendors: (() {
+        final list = _sdkworkAsList(json['supportedVendors']);
+        if (list == null) {
+          return null;
+        }
+        return list
+            .map((item) => item?.toString())
+            .whereType<String>()
+            .toList();
+      })(),
       tags: (() {
         final list = _sdkworkAsList(json['tags']);
         if (list == null) {
@@ -18080,14 +19093,13 @@ class UpdateUpstreamAccountGroupRequest {
             .map((item) => item?.toString())
             .whereType<String>()
             .toList();
-      })(),
-      vendorCode: json['vendorCode']?.toString()
+      })()
     );
   }
 
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
-      'costMultiplier': costMultiplier,
+      'billingSchedule': billingSchedule?.toJson(),
       'description': description,
       'environment': environment,
       'fallbackMode': fallbackMode,
@@ -18101,8 +19113,58 @@ class UpdateUpstreamAccountGroupRequest {
       'routingStrategy': routingStrategy,
       'saleMultiplier': saleMultiplier,
       'status': status,
+      'supportedModels': supportedModels?.map((item) => item).toList(),
+      'supportedVendors': supportedVendors?.map((item) => item).toList(),
       'tags': tags?.map((item) => item).toList(),
-      'vendorCode': vendorCode,
+    };
+  }
+}
+
+class UpdateUpstreamAccountGroupTagRequest {
+  final String? colorToken;
+  final Map<String, String>? labelI18n;
+  final int? sortOrder;
+  final int? status;
+  final String? tagCode;
+
+  UpdateUpstreamAccountGroupTagRequest({
+    this.colorToken,
+    this.labelI18n,
+    this.sortOrder,
+    this.status,
+    this.tagCode
+  });
+
+  factory UpdateUpstreamAccountGroupTagRequest.fromJson(Map<String, dynamic> json) {
+    return UpdateUpstreamAccountGroupTagRequest(
+      colorToken: json['colorToken']?.toString(),
+      labelI18n: (() {
+        final map = _sdkworkAsMap(json['labelI18n']);
+        if (map == null) {
+          return null;
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      sortOrder: json['sortOrder'] is int ? json['sortOrder'] : null,
+      status: json['status'] is int ? json['status'] : null,
+      tagCode: json['tagCode']?.toString()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'colorToken': colorToken,
+      'labelI18n': labelI18n?.map((key, item) => MapEntry(key, item)),
+      'sortOrder': sortOrder,
+      'status': status,
+      'tagCode': tagCode,
     };
   }
 }
@@ -18115,6 +19177,7 @@ class UpdateUpstreamAccountRequest {
   final String? defaultBaseUrl;
   final int? environment;
   final String? externalAccountId;
+  final bool? mockEnabled;
   final String? preferredEndpointId;
   final List<LlmProtocolConfig>? protocols;
   final String? quotaLimit;
@@ -18133,6 +19196,7 @@ class UpdateUpstreamAccountRequest {
     this.defaultBaseUrl,
     this.environment,
     this.externalAccountId,
+    this.mockEnabled,
     this.preferredEndpointId,
     this.protocols,
     this.quotaLimit,
@@ -18153,6 +19217,7 @@ class UpdateUpstreamAccountRequest {
       defaultBaseUrl: json['defaultBaseUrl']?.toString(),
       environment: json['environment'] is int ? json['environment'] : null,
       externalAccountId: json['externalAccountId']?.toString(),
+      mockEnabled: json['mockEnabled'] is bool ? json['mockEnabled'] : null,
       preferredEndpointId: json['preferredEndpointId']?.toString(),
       protocols: (() {
         final list = _sdkworkAsList(json['protocols']);
@@ -18186,6 +19251,7 @@ class UpdateUpstreamAccountRequest {
       'defaultBaseUrl': defaultBaseUrl,
       'environment': environment,
       'externalAccountId': externalAccountId,
+      'mockEnabled': mockEnabled,
       'preferredEndpointId': preferredEndpointId,
       'protocols': protocols?.map((item) => item.toJson()).toList(),
       'quotaLimit': quotaLimit,
@@ -18326,6 +19392,7 @@ class UpstreamAccount {
   final String? externalAccountId;
   final int healthStatus;
   final String id;
+  final bool mockEnabled;
   final String? preferredEndpointId;
   final List<LlmProtocolConfig> protocols;
   final String? quotaLimit;
@@ -18353,6 +19420,7 @@ class UpstreamAccount {
     required this.externalAccountId,
     required this.healthStatus,
     required this.id,
+    required this.mockEnabled,
     required this.preferredEndpointId,
     required this.protocols,
     required this.quotaLimit,
@@ -18466,6 +19534,13 @@ class UpstreamAccount {
         final value = json['id']?.toString();
         if (value == null) {
           throw FormatException('UpstreamAccount.id is required');
+        }
+        return value;
+      })(),
+      mockEnabled: (() {
+        final value = json['mockEnabled'];
+        if (value is! bool) {
+          throw FormatException('UpstreamAccount.mockEnabled is required');
         }
         return value;
       })(),
@@ -18667,6 +19742,7 @@ class UpstreamAccount {
       'externalAccountId': externalAccountId,
       'healthStatus': healthStatus,
       'id': id,
+      'mockEnabled': mockEnabled,
       'preferredEndpointId': preferredEndpointId,
       'protocols': protocols.map((item) => item.toJson()).toList(),
       'quotaLimit': quotaLimit,
@@ -18935,149 +20011,8 @@ class UpstreamAccountCredentialListResponse {
   }
 }
 
-class UpstreamAccountCredentialSecret {
-  final String accountId;
-  final String authMethodCode;
-  final String credentialName;
-  final String credentialVersion;
-  final String id;
-  final bool isActive;
-  final String? maskedLabel;
-  final String secret;
-  final int status;
-
-  UpstreamAccountCredentialSecret({
-    required this.accountId,
-    required this.authMethodCode,
-    required this.credentialName,
-    required this.credentialVersion,
-    required this.id,
-    required this.isActive,
-    required this.maskedLabel,
-    required this.secret,
-    required this.status
-  });
-
-  factory UpstreamAccountCredentialSecret.fromJson(Map<String, dynamic> json) {
-    return UpstreamAccountCredentialSecret(
-      accountId: (() {
-        final value = json['accountId']?.toString();
-        if (value == null) {
-          throw FormatException('UpstreamAccountCredentialSecret.accountId is required');
-        }
-        return value;
-      })(),
-      authMethodCode: (() {
-        final value = json['authMethodCode']?.toString();
-        if (value == null) {
-          throw FormatException('UpstreamAccountCredentialSecret.authMethodCode is required');
-        }
-        return value;
-      })(),
-      credentialName: (() {
-        final value = json['credentialName']?.toString();
-        if (value == null) {
-          throw FormatException('UpstreamAccountCredentialSecret.credentialName is required');
-        }
-        return value;
-      })(),
-      credentialVersion: (() {
-        final value = json['credentialVersion']?.toString();
-        if (value == null) {
-          throw FormatException('UpstreamAccountCredentialSecret.credentialVersion is required');
-        }
-        return value;
-      })(),
-      id: (() {
-        final value = json['id']?.toString();
-        if (value == null) {
-          throw FormatException('UpstreamAccountCredentialSecret.id is required');
-        }
-        return value;
-      })(),
-      isActive: (() {
-        final value = json['isActive'];
-        if (value is! bool) {
-          throw FormatException('UpstreamAccountCredentialSecret.isActive is required');
-        }
-        return value;
-      })(),
-      maskedLabel: (() {
-        if (!json.containsKey('maskedLabel')) {
-          throw FormatException('UpstreamAccountCredentialSecret.maskedLabel is required');
-        }
-        final _sdkworkRequiredValue = json['maskedLabel'];
-        if (_sdkworkRequiredValue == null) {
-          return null;
-        }
-        return (() {
-        final value = _sdkworkRequiredValue?.toString();
-        if (value == null) {
-          throw FormatException('UpstreamAccountCredentialSecret.maskedLabel is required');
-        }
-        return value;
-      })();
-      })(),
-      secret: (() {
-        final value = json['secret']?.toString();
-        if (value == null) {
-          throw FormatException('UpstreamAccountCredentialSecret.secret is required');
-        }
-        return value;
-      })(),
-      status: (() {
-        final value = json['status'];
-        if (value is! int) {
-          throw FormatException('UpstreamAccountCredentialSecret.status is required');
-        }
-        return value;
-      })()
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'accountId': accountId,
-      'authMethodCode': authMethodCode,
-      'credentialName': credentialName,
-      'credentialVersion': credentialVersion,
-      'id': id,
-      'isActive': isActive,
-      'maskedLabel': maskedLabel,
-      'secret': secret,
-      'status': status,
-    };
-  }
-}
-
-class UpstreamAccountCredentialSecretItemResponse {
-  final UpstreamAccountCredentialSecret item;
-
-  UpstreamAccountCredentialSecretItemResponse({
-    required this.item
-  });
-
-  factory UpstreamAccountCredentialSecretItemResponse.fromJson(Map<String, dynamic> json) {
-    return UpstreamAccountCredentialSecretItemResponse(
-      item: (() {
-        final map = _sdkworkAsMap(json['item']);
-        if (map == null) {
-          throw FormatException('UpstreamAccountCredentialSecretItemResponse.item is required');
-        }
-        return UpstreamAccountCredentialSecret.fromJson(map);
-      })()
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'item': item.toJson(),
-    };
-  }
-}
-
 class UpstreamAccountGroup {
-  final String costMultiplier;
+  final UpstreamAccountGroupBillingSchedule? billingSchedule;
   final String? description;
   final int? environment;
   final String fallbackMode;
@@ -19094,14 +20029,13 @@ class UpstreamAccountGroup {
   final String routingStrategy;
   final String saleMultiplier;
   final int status;
-  final List<String>? tags;
-  final String updatedAt;
-  final String uuid;
-  final String? vendorCode;
+  final List<UpstreamAccountGroupModelListEntry> supportedModels;
+  final List<String> supportedVendors;
+  final List<String> tags;
   final String version;
 
   UpstreamAccountGroup({
-    required this.costMultiplier,
+    this.billingSchedule,
     required this.description,
     required this.environment,
     required this.fallbackMode,
@@ -19118,21 +20052,17 @@ class UpstreamAccountGroup {
     required this.routingStrategy,
     required this.saleMultiplier,
     required this.status,
-    this.tags,
-    required this.updatedAt,
-    required this.uuid,
-    this.vendorCode,
+    required this.supportedModels,
+    required this.supportedVendors,
+    required this.tags,
     required this.version
   });
 
   factory UpstreamAccountGroup.fromJson(Map<String, dynamic> json) {
     return UpstreamAccountGroup(
-      costMultiplier: (() {
-        final value = json['costMultiplier']?.toString();
-        if (value == null) {
-          throw FormatException('UpstreamAccountGroup.costMultiplier is required');
-        }
-        return value;
+      billingSchedule: (() {
+        final map = _sdkworkAsMap(json['billingSchedule']);
+        return map == null ? null : UpstreamAccountGroupBillingSchedule.fromJson(map);
       })(),
       description: (() {
         if (!json.containsKey('description')) {
@@ -19273,31 +20203,39 @@ class UpstreamAccountGroup {
         }
         return value;
       })(),
-      tags: (() {
-        final list = _sdkworkAsList(json['tags']);
+      supportedModels: (() {
+        final list = _sdkworkAsList(json['supportedModels']);
         if (list == null) {
-          return null;
+          throw FormatException('UpstreamAccountGroup.supportedModels is required');
+        }
+        return list
+            .map((item) => (() {
+        final map = _sdkworkAsMap(item);
+        return map == null ? null : UpstreamAccountGroupModelListEntry.fromJson(map);
+      })())
+            .whereType<UpstreamAccountGroupModelListEntry>()
+            .toList();
+      })(),
+      supportedVendors: (() {
+        final list = _sdkworkAsList(json['supportedVendors']);
+        if (list == null) {
+          throw FormatException('UpstreamAccountGroup.supportedVendors is required');
         }
         return list
             .map((item) => item?.toString())
             .whereType<String>()
             .toList();
       })(),
-      updatedAt: (() {
-        final value = json['updatedAt']?.toString();
-        if (value == null) {
-          throw FormatException('UpstreamAccountGroup.updatedAt is required');
+      tags: (() {
+        final list = _sdkworkAsList(json['tags']);
+        if (list == null) {
+          throw FormatException('UpstreamAccountGroup.tags is required');
         }
-        return value;
+        return list
+            .map((item) => item?.toString())
+            .whereType<String>()
+            .toList();
       })(),
-      uuid: (() {
-        final value = json['uuid']?.toString();
-        if (value == null) {
-          throw FormatException('UpstreamAccountGroup.uuid is required');
-        }
-        return value;
-      })(),
-      vendorCode: json['vendorCode']?.toString(),
       version: (() {
         final value = json['version']?.toString();
         if (value == null) {
@@ -19310,7 +20248,7 @@ class UpstreamAccountGroup {
 
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
-      'costMultiplier': costMultiplier,
+      'billingSchedule': billingSchedule?.toJson(),
       'description': description,
       'environment': environment,
       'fallbackMode': fallbackMode,
@@ -19327,11 +20265,229 @@ class UpstreamAccountGroup {
       'routingStrategy': routingStrategy,
       'saleMultiplier': saleMultiplier,
       'status': status,
-      'tags': tags?.map((item) => item).toList(),
-      'updatedAt': updatedAt,
-      'uuid': uuid,
-      'vendorCode': vendorCode,
+      'supportedModels': supportedModels.map((item) => item.toJson()).toList(),
+      'supportedVendors': supportedVendors.map((item) => item).toList(),
+      'tags': tags.map((item) => item).toList(),
       'version': version,
+    };
+  }
+}
+
+class UpstreamAccountGroupBillingPeakWindow {
+  final List<int> daysOfWeek;
+  final int endDayOffset;
+  final String endTime;
+  final bool? holidayOnly;
+  final String startTime;
+  final String windowCode;
+
+  UpstreamAccountGroupBillingPeakWindow({
+    required this.daysOfWeek,
+    required this.endDayOffset,
+    required this.endTime,
+    this.holidayOnly,
+    required this.startTime,
+    required this.windowCode
+  });
+
+  factory UpstreamAccountGroupBillingPeakWindow.fromJson(Map<String, dynamic> json) {
+    return UpstreamAccountGroupBillingPeakWindow(
+      daysOfWeek: (() {
+        final list = _sdkworkAsList(json['daysOfWeek']);
+        if (list == null) {
+          throw FormatException('UpstreamAccountGroupBillingPeakWindow.daysOfWeek is required');
+        }
+        return list
+            .map((item) => item is int ? item : null)
+            .whereType<int>()
+            .toList();
+      })(),
+      endDayOffset: (() {
+        final value = json['endDayOffset'];
+        if (value is! int) {
+          throw FormatException('UpstreamAccountGroupBillingPeakWindow.endDayOffset is required');
+        }
+        return value;
+      })(),
+      endTime: (() {
+        final value = json['endTime']?.toString();
+        if (value == null) {
+          throw FormatException('UpstreamAccountGroupBillingPeakWindow.endTime is required');
+        }
+        return value;
+      })(),
+      holidayOnly: json['holidayOnly'] is bool ? json['holidayOnly'] : null,
+      startTime: (() {
+        final value = json['startTime']?.toString();
+        if (value == null) {
+          throw FormatException('UpstreamAccountGroupBillingPeakWindow.startTime is required');
+        }
+        return value;
+      })(),
+      windowCode: (() {
+        final value = json['windowCode']?.toString();
+        if (value == null) {
+          throw FormatException('UpstreamAccountGroupBillingPeakWindow.windowCode is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'daysOfWeek': daysOfWeek.map((item) => item).toList(),
+      'endDayOffset': endDayOffset,
+      'endTime': endTime,
+      'holidayOnly': holidayOnly,
+      'startTime': startTime,
+      'windowCode': windowCode,
+    };
+  }
+}
+
+class UpstreamAccountGroupBillingSchedule {
+  final List<String> holidayDates;
+  final List<UpstreamAccountGroupBillingPeakWindow> peakWindows;
+  final String timeZone;
+
+  UpstreamAccountGroupBillingSchedule({
+    required this.holidayDates,
+    required this.peakWindows,
+    required this.timeZone
+  });
+
+  factory UpstreamAccountGroupBillingSchedule.fromJson(Map<String, dynamic> json) {
+    return UpstreamAccountGroupBillingSchedule(
+      holidayDates: (() {
+        final list = _sdkworkAsList(json['holidayDates']);
+        if (list == null) {
+          throw FormatException('UpstreamAccountGroupBillingSchedule.holidayDates is required');
+        }
+        return list
+            .map((item) => item?.toString())
+            .whereType<String>()
+            .toList();
+      })(),
+      peakWindows: (() {
+        final list = _sdkworkAsList(json['peakWindows']);
+        if (list == null) {
+          throw FormatException('UpstreamAccountGroupBillingSchedule.peakWindows is required');
+        }
+        return list
+            .map((item) => (() {
+        final map = _sdkworkAsMap(item);
+        return map == null ? null : UpstreamAccountGroupBillingPeakWindow.fromJson(map);
+      })())
+            .whereType<UpstreamAccountGroupBillingPeakWindow>()
+            .toList();
+      })(),
+      timeZone: (() {
+        final value = json['timeZone']?.toString();
+        if (value == null) {
+          throw FormatException('UpstreamAccountGroupBillingSchedule.timeZone is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'holidayDates': holidayDates.map((item) => item).toList(),
+      'peakWindows': peakWindows.map((item) => item.toJson()).toList(),
+      'timeZone': timeZone,
+    };
+  }
+}
+
+class UpstreamAccountGroupInitializationPreviewRequest {
+  final List<Map<String, dynamic>>? existingModels;
+  final String? groupType;
+  final List<String> vendorCodes;
+
+  UpstreamAccountGroupInitializationPreviewRequest({
+    this.existingModels,
+    this.groupType,
+    required this.vendorCodes
+  });
+
+  factory UpstreamAccountGroupInitializationPreviewRequest.fromJson(Map<String, dynamic> json) {
+    return UpstreamAccountGroupInitializationPreviewRequest(
+      existingModels: (() {
+        final list = _sdkworkAsList(json['existingModels']);
+        if (list == null) {
+          return null;
+        }
+        return list
+            .map((item) => _sdkworkAsMap(item))
+            .whereType<Map<String, dynamic>>()
+            .toList();
+      })(),
+      groupType: json['groupType']?.toString(),
+      vendorCodes: (() {
+        final list = _sdkworkAsList(json['vendorCodes']);
+        if (list == null) {
+          throw FormatException('UpstreamAccountGroupInitializationPreviewRequest.vendorCodes is required');
+        }
+        return list
+            .map((item) => item?.toString())
+            .whereType<String>()
+            .toList();
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'existingModels': existingModels?.map((item) => item).toList(),
+      'groupType': groupType,
+      'vendorCodes': vendorCodes.map((item) => item).toList(),
+    };
+  }
+}
+
+class UpstreamAccountGroupInitializationPreviewResponse {
+  final List<UpstreamAccountGroupModelListEntry> models;
+  final List<String> vendors;
+
+  UpstreamAccountGroupInitializationPreviewResponse({
+    required this.models,
+    required this.vendors
+  });
+
+  factory UpstreamAccountGroupInitializationPreviewResponse.fromJson(Map<String, dynamic> json) {
+    return UpstreamAccountGroupInitializationPreviewResponse(
+      models: (() {
+        final list = _sdkworkAsList(json['models']);
+        if (list == null) {
+          throw FormatException('UpstreamAccountGroupInitializationPreviewResponse.models is required');
+        }
+        return list
+            .map((item) => (() {
+        final map = _sdkworkAsMap(item);
+        return map == null ? null : UpstreamAccountGroupModelListEntry.fromJson(map);
+      })())
+            .whereType<UpstreamAccountGroupModelListEntry>()
+            .toList();
+      })(),
+      vendors: (() {
+        final list = _sdkworkAsList(json['vendors']);
+        if (list == null) {
+          throw FormatException('UpstreamAccountGroupInitializationPreviewResponse.vendors is required');
+        }
+        return list
+            .map((item) => item?.toString())
+            .whereType<String>()
+            .toList();
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'models': models.map((item) => item.toJson()).toList(),
+      'vendors': vendors.map((item) => item).toList(),
     };
   }
 }
@@ -19408,7 +20564,6 @@ class UpstreamAccountGroupMember {
   final String accountCode;
   final String accountId;
   final String accountName;
-  final String? costMultiplierOverride;
   final bool enabled;
   final String id;
   final int priority;
@@ -19419,7 +20574,6 @@ class UpstreamAccountGroupMember {
     required this.accountCode,
     required this.accountId,
     required this.accountName,
-    required this.costMultiplierOverride,
     required this.enabled,
     required this.id,
     required this.priority,
@@ -19449,22 +20603,6 @@ class UpstreamAccountGroupMember {
           throw FormatException('UpstreamAccountGroupMember.accountName is required');
         }
         return value;
-      })(),
-      costMultiplierOverride: (() {
-        if (!json.containsKey('costMultiplierOverride')) {
-          throw FormatException('UpstreamAccountGroupMember.costMultiplierOverride is required');
-        }
-        final _sdkworkRequiredValue = json['costMultiplierOverride'];
-        if (_sdkworkRequiredValue == null) {
-          return null;
-        }
-        return (() {
-        final value = _sdkworkRequiredValue?.toString();
-        if (value == null) {
-          throw FormatException('UpstreamAccountGroupMember.costMultiplierOverride is required');
-        }
-        return value;
-      })();
       })(),
       enabled: (() {
         final value = json['enabled'];
@@ -19509,7 +20647,6 @@ class UpstreamAccountGroupMember {
       'accountCode': accountCode,
       'accountId': accountId,
       'accountName': accountName,
-      'costMultiplierOverride': costMultiplierOverride,
       'enabled': enabled,
       'id': id,
       'priority': priority,
@@ -19589,7 +20726,6 @@ class UpstreamAccountGroupMemberCollectionResponse {
 
 class UpstreamAccountGroupMemberInput {
   final String accountId;
-  final String? costMultiplierOverride;
   final bool? enabled;
   final int? priority;
   final int? routingWeight;
@@ -19597,7 +20733,6 @@ class UpstreamAccountGroupMemberInput {
 
   UpstreamAccountGroupMemberInput({
     required this.accountId,
-    this.costMultiplierOverride,
     this.enabled,
     this.priority,
     this.routingWeight,
@@ -19613,7 +20748,6 @@ class UpstreamAccountGroupMemberInput {
         }
         return value;
       })(),
-      costMultiplierOverride: json['costMultiplierOverride']?.toString(),
       enabled: json['enabled'] is bool ? json['enabled'] : null,
       priority: json['priority'] is int ? json['priority'] : null,
       routingWeight: json['routingWeight'] is int ? json['routingWeight'] : null,
@@ -19624,7 +20758,6 @@ class UpstreamAccountGroupMemberInput {
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
       'accountId': accountId,
-      'costMultiplierOverride': costMultiplierOverride,
       'enabled': enabled,
       'priority': priority,
       'routingWeight': routingWeight,
@@ -19827,6 +20960,7 @@ class UpstreamAccountGroupResourceListResponse {
 class UpstreamAccountGroupResourcePrice {
   final String accountGroupCodeSnapshot;
   final String accountGroupId;
+  final UpstreamAccountGroupBillingSchedule? billingSchedule;
   final String catalogKey;
   final String currencyCode;
   final String effectiveFrom;
@@ -19847,6 +20981,7 @@ class UpstreamAccountGroupResourcePrice {
   UpstreamAccountGroupResourcePrice({
     required this.accountGroupCodeSnapshot,
     required this.accountGroupId,
+    this.billingSchedule,
     required this.catalogKey,
     required this.currencyCode,
     required this.effectiveFrom,
@@ -19880,6 +21015,10 @@ class UpstreamAccountGroupResourcePrice {
           throw FormatException('UpstreamAccountGroupResourcePrice.accountGroupId is required');
         }
         return value;
+      })(),
+      billingSchedule: (() {
+        final map = _sdkworkAsMap(json['billingSchedule']);
+        return map == null ? null : UpstreamAccountGroupBillingSchedule.fromJson(map);
       })(),
       catalogKey: (() {
         final value = json['catalogKey']?.toString();
@@ -20018,6 +21157,7 @@ class UpstreamAccountGroupResourcePrice {
     return <String, dynamic>{
       'accountGroupCodeSnapshot': accountGroupCodeSnapshot,
       'accountGroupId': accountGroupId,
+      'billingSchedule': billingSchedule?.toJson(),
       'catalogKey': catalogKey,
       'currencyCode': currencyCode,
       'effectiveFrom': effectiveFrom,
@@ -20107,6 +21247,7 @@ class UpstreamAccountGroupResourcePriceCollectionResponse {
 }
 
 class UpstreamAccountGroupResourcePriceInput {
+  final UpstreamAccountGroupBillingSchedule? billingSchedule;
   final String? catalogKey;
   final String? currencyCode;
   final String? effectiveFrom;
@@ -20123,6 +21264,7 @@ class UpstreamAccountGroupResourcePriceInput {
   final String? unitPriceOverride;
 
   UpstreamAccountGroupResourcePriceInput({
+    this.billingSchedule,
     this.catalogKey,
     this.currencyCode,
     this.effectiveFrom,
@@ -20141,6 +21283,10 @@ class UpstreamAccountGroupResourcePriceInput {
 
   factory UpstreamAccountGroupResourcePriceInput.fromJson(Map<String, dynamic> json) {
     return UpstreamAccountGroupResourcePriceInput(
+      billingSchedule: (() {
+        final map = _sdkworkAsMap(json['billingSchedule']);
+        return map == null ? null : UpstreamAccountGroupBillingSchedule.fromJson(map);
+      })(),
       catalogKey: json['catalogKey']?.toString(),
       currencyCode: json['currencyCode']?.toString(),
       effectiveFrom: json['effectiveFrom']?.toString(),
@@ -20160,6 +21306,7 @@ class UpstreamAccountGroupResourcePriceInput {
 
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
+      'billingSchedule': billingSchedule?.toJson(),
       'catalogKey': catalogKey,
       'currencyCode': currencyCode,
       'effectiveFrom': effectiveFrom,
@@ -20468,6 +21615,284 @@ class UpstreamAccountGroupRouteExplanationResponse {
   }
 }
 
+class UpstreamAccountGroupTag {
+  final String colorToken;
+  final String id;
+  final String labelI18n;
+  final int sortOrder;
+  final int status;
+  final bool system;
+  final String tagCode;
+  final String updatedAt;
+  final String uuid;
+  final String version;
+
+  UpstreamAccountGroupTag({
+    required this.colorToken,
+    required this.id,
+    required this.labelI18n,
+    required this.sortOrder,
+    required this.status,
+    required this.system,
+    required this.tagCode,
+    required this.updatedAt,
+    required this.uuid,
+    required this.version
+  });
+
+  factory UpstreamAccountGroupTag.fromJson(Map<String, dynamic> json) {
+    return UpstreamAccountGroupTag(
+      colorToken: (() {
+        final value = json['colorToken']?.toString();
+        if (value == null) {
+          throw FormatException('UpstreamAccountGroupTag.colorToken is required');
+        }
+        return value;
+      })(),
+      id: (() {
+        final value = json['id']?.toString();
+        if (value == null) {
+          throw FormatException('UpstreamAccountGroupTag.id is required');
+        }
+        return value;
+      })(),
+      labelI18n: (() {
+        final value = json['labelI18n']?.toString();
+        if (value == null) {
+          throw FormatException('UpstreamAccountGroupTag.labelI18n is required');
+        }
+        return value;
+      })(),
+      sortOrder: (() {
+        final value = json['sortOrder'];
+        if (value is! int) {
+          throw FormatException('UpstreamAccountGroupTag.sortOrder is required');
+        }
+        return value;
+      })(),
+      status: (() {
+        final value = json['status'];
+        if (value is! int) {
+          throw FormatException('UpstreamAccountGroupTag.status is required');
+        }
+        return value;
+      })(),
+      system: (() {
+        final value = json['system'];
+        if (value is! bool) {
+          throw FormatException('UpstreamAccountGroupTag.system is required');
+        }
+        return value;
+      })(),
+      tagCode: (() {
+        final value = json['tagCode']?.toString();
+        if (value == null) {
+          throw FormatException('UpstreamAccountGroupTag.tagCode is required');
+        }
+        return value;
+      })(),
+      updatedAt: (() {
+        final value = json['updatedAt']?.toString();
+        if (value == null) {
+          throw FormatException('UpstreamAccountGroupTag.updatedAt is required');
+        }
+        return value;
+      })(),
+      uuid: (() {
+        final value = json['uuid']?.toString();
+        if (value == null) {
+          throw FormatException('UpstreamAccountGroupTag.uuid is required');
+        }
+        return value;
+      })(),
+      version: (() {
+        final value = json['version']?.toString();
+        if (value == null) {
+          throw FormatException('UpstreamAccountGroupTag.version is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'colorToken': colorToken,
+      'id': id,
+      'labelI18n': labelI18n,
+      'sortOrder': sortOrder,
+      'status': status,
+      'system': system,
+      'tagCode': tagCode,
+      'updatedAt': updatedAt,
+      'uuid': uuid,
+      'version': version,
+    };
+  }
+}
+
+class UpstreamAccountGroupTagListResponse {
+  final List<UpstreamAccountGroupTag> items;
+  final PageInfo pageInfo;
+
+  UpstreamAccountGroupTagListResponse({
+    required this.items,
+    required this.pageInfo
+  });
+
+  factory UpstreamAccountGroupTagListResponse.fromJson(Map<String, dynamic> json) {
+    return UpstreamAccountGroupTagListResponse(
+      items: (() {
+        final list = _sdkworkAsList(json['items']);
+        if (list == null) {
+          throw FormatException('UpstreamAccountGroupTagListResponse.items is required');
+        }
+        return list
+            .map((item) => (() {
+        final map = _sdkworkAsMap(item);
+        return map == null ? null : UpstreamAccountGroupTag.fromJson(map);
+      })())
+            .whereType<UpstreamAccountGroupTag>()
+            .toList();
+      })(),
+      pageInfo: (() {
+        final map = _sdkworkAsMap(json['pageInfo']);
+        if (map == null) {
+          throw FormatException('UpstreamAccountGroupTagListResponse.pageInfo is required');
+        }
+        return PageInfo.fromJson(map);
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'items': items.map((item) => item.toJson()).toList(),
+      'pageInfo': pageInfo.toJson(),
+    };
+  }
+}
+
+class UpstreamAccountGroupTagsCreateResult {
+  final int code;
+  final dynamic data;
+  final String traceId;
+
+  UpstreamAccountGroupTagsCreateResult({
+    required this.code,
+    required this.data,
+    required this.traceId
+  });
+
+  factory UpstreamAccountGroupTagsCreateResult.fromJson(Map<String, dynamic> json) {
+    return UpstreamAccountGroupTagsCreateResult(
+      code: (() {
+        final value = json['code'];
+        if (value is! int) {
+          throw FormatException('UpstreamAccountGroupTagsCreateResult.code is required');
+        }
+        return value;
+      })(),
+      data: json['data'],
+      traceId: (() {
+        final value = json['traceId']?.toString();
+        if (value == null) {
+          throw FormatException('UpstreamAccountGroupTagsCreateResult.traceId is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'code': code,
+      'data': data,
+      'traceId': traceId,
+    };
+  }
+}
+
+class UpstreamAccountGroupTagsListResult {
+  final int code;
+  final dynamic data;
+  final String traceId;
+
+  UpstreamAccountGroupTagsListResult({
+    required this.code,
+    required this.data,
+    required this.traceId
+  });
+
+  factory UpstreamAccountGroupTagsListResult.fromJson(Map<String, dynamic> json) {
+    return UpstreamAccountGroupTagsListResult(
+      code: (() {
+        final value = json['code'];
+        if (value is! int) {
+          throw FormatException('UpstreamAccountGroupTagsListResult.code is required');
+        }
+        return value;
+      })(),
+      data: json['data'],
+      traceId: (() {
+        final value = json['traceId']?.toString();
+        if (value == null) {
+          throw FormatException('UpstreamAccountGroupTagsListResult.traceId is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'code': code,
+      'data': data,
+      'traceId': traceId,
+    };
+  }
+}
+
+class UpstreamAccountGroupTagsUpdateResult {
+  final int code;
+  final dynamic data;
+  final String traceId;
+
+  UpstreamAccountGroupTagsUpdateResult({
+    required this.code,
+    required this.data,
+    required this.traceId
+  });
+
+  factory UpstreamAccountGroupTagsUpdateResult.fromJson(Map<String, dynamic> json) {
+    return UpstreamAccountGroupTagsUpdateResult(
+      code: (() {
+        final value = json['code'];
+        if (value is! int) {
+          throw FormatException('UpstreamAccountGroupTagsUpdateResult.code is required');
+        }
+        return value;
+      })(),
+      data: json['data'],
+      traceId: (() {
+        final value = json['traceId']?.toString();
+        if (value == null) {
+          throw FormatException('UpstreamAccountGroupTagsUpdateResult.traceId is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'code': code,
+      'data': data,
+      'traceId': traceId,
+    };
+  }
+}
+
 class UpstreamAccountGroupsCreateResult {
   final int code;
   final dynamic data;
@@ -20533,6 +21958,46 @@ class UpstreamAccountGroupsExplainResult {
         final value = json['traceId']?.toString();
         if (value == null) {
           throw FormatException('UpstreamAccountGroupsExplainResult.traceId is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'code': code,
+      'data': data,
+      'traceId': traceId,
+    };
+  }
+}
+
+class UpstreamAccountGroupsInitializationPreviewResult {
+  final int code;
+  final dynamic data;
+  final String traceId;
+
+  UpstreamAccountGroupsInitializationPreviewResult({
+    required this.code,
+    required this.data,
+    required this.traceId
+  });
+
+  factory UpstreamAccountGroupsInitializationPreviewResult.fromJson(Map<String, dynamic> json) {
+    return UpstreamAccountGroupsInitializationPreviewResult(
+      code: (() {
+        final value = json['code'];
+        if (value is! int) {
+          throw FormatException('UpstreamAccountGroupsInitializationPreviewResult.code is required');
+        }
+        return value;
+      })(),
+      data: json['data'],
+      traceId: (() {
+        final value = json['traceId']?.toString();
+        if (value == null) {
+          throw FormatException('UpstreamAccountGroupsInitializationPreviewResult.traceId is required');
         }
         return value;
       })()
@@ -21357,23 +22822,23 @@ class UpstreamAccountsCredentialsListResult {
   }
 }
 
-class UpstreamAccountsCredentialsSecretsRetrieveResult {
+class UpstreamAccountsCredentialsReactivateResult {
   final int code;
   final dynamic data;
   final String traceId;
 
-  UpstreamAccountsCredentialsSecretsRetrieveResult({
+  UpstreamAccountsCredentialsReactivateResult({
     required this.code,
     required this.data,
     required this.traceId
   });
 
-  factory UpstreamAccountsCredentialsSecretsRetrieveResult.fromJson(Map<String, dynamic> json) {
-    return UpstreamAccountsCredentialsSecretsRetrieveResult(
+  factory UpstreamAccountsCredentialsReactivateResult.fromJson(Map<String, dynamic> json) {
+    return UpstreamAccountsCredentialsReactivateResult(
       code: (() {
         final value = json['code'];
         if (value is! int) {
-          throw FormatException('UpstreamAccountsCredentialsSecretsRetrieveResult.code is required');
+          throw FormatException('UpstreamAccountsCredentialsReactivateResult.code is required');
         }
         return value;
       })(),
@@ -21381,7 +22846,7 @@ class UpstreamAccountsCredentialsSecretsRetrieveResult {
       traceId: (() {
         final value = json['traceId']?.toString();
         if (value == null) {
-          throw FormatException('UpstreamAccountsCredentialsSecretsRetrieveResult.traceId is required');
+          throw FormatException('UpstreamAccountsCredentialsReactivateResult.traceId is required');
         }
         return value;
       })()

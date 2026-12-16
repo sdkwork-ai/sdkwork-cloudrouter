@@ -26,6 +26,31 @@ class SystemApi {
     })();
   }
 
+  /// Retrieve app settings
+  Future<AppSettingsRetrieveResult?> appSettingsRetrieve(String appId) async {
+    final query = buildQueryString([
+      QueryParameterSpec('app_id', appId, 'form', true, false, null)
+    ]);
+    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/system/app/settings'), query));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : AppSettingsRetrieveResult.fromJson(map);
+    })();
+  }
+
+  /// Update app settings
+  Future<AppSettingsUpdateResult?> appSettingsUpdate(AdminAppSettingsUpdateRequest body, String appId) async {
+    final query = buildQueryString([
+      QueryParameterSpec('app_id', appId, 'form', true, false, null)
+    ]);
+    final payload = body.toJson();
+    final response = await _client.patch(ApiPaths.appendQueryString(ApiPaths.backendPath('/system/app/settings'), query), body: payload, contentType: 'application/json');
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : AppSettingsUpdateResult.fromJson(map);
+    })();
+  }
+
   /// List cloud router auth settings
   Future<AuthSettingsRetrieveResult?> authSettingsRetrieve() async {
     final response = await _client.get(ApiPaths.backendPath('/system/auth/settings'));
@@ -134,28 +159,6 @@ class SystemApi {
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : ChainsPolicyApiKeyRetrieveResult.fromJson(map);
-    })();
-  }
-
-  /// List cors settings
-  Future<CorsSettingsRetrieveResult?> corsSettingsRetrieve([String? environment]) async {
-    final query = buildQueryString([
-      QueryParameterSpec('environment', environment, 'form', true, false, null)
-    ]);
-    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/system/cors/settings'), query));
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : CorsSettingsRetrieveResult.fromJson(map);
-    })();
-  }
-
-  /// Update cors settings
-  Future<CorsSettingsUpdateResult?> corsSettingsUpdate(AdminCorsSettingsUpdateRequest body) async {
-    final payload = body.toJson();
-    final response = await _client.patch(ApiPaths.backendPath('/system/cors/settings'), body: payload, contentType: 'application/json');
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : CorsSettingsUpdateResult.fromJson(map);
     })();
   }
 

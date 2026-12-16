@@ -1,10 +1,15 @@
 use serde::{Deserialize, Serialize};
 
-use crate::models::{UpstreamAccountGroupModelListEntry};
+use crate::models::{UpstreamAccountGroupBillingSchedule, UpstreamAccountGroupModelListEntry};
 
 /// Upstream account group schema exposed by Cloud Router.
 #[derive(Serialize, Deserialize, Debug, Clone, Default)]
 pub struct UpstreamAccountGroup {
+    /// Structured peak/off-peak schedule of the group: IANA time zone, weekly peak windows and holiday dates. Null when the group has no schedule configured.
+    #[serde(rename = "billingSchedule")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub billing_schedule: Option<UpstreamAccountGroupBillingSchedule>,
+
     /// Description field on upstream account group.
     pub description: String,
 

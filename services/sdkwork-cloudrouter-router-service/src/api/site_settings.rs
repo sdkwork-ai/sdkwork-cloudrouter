@@ -42,6 +42,7 @@ const MAX_CUSTOM_CSS_LEN: usize = 20000;
 const MAX_CONTENT_DOCUMENT_BYTES: usize = 262_144;
 const MAX_TENANT_CODE_LENGTH: usize = 64;
 const MAX_ORGANIZATION_CODE_LENGTH: usize = 64;
+const MAX_APP_ID_LENGTH: usize = 128;
 
 #[derive(Clone)]
 struct AdminSiteSettingsState {
@@ -135,10 +136,27 @@ struct SiteSettingsUpdateRequest {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct AppSettingsUpdateRequest {
+    #[serde(flatten)]
+    settings: SiteSettingsUpdateRequest,
+    /// Whether clients expose the membership/token-plan commerce surface. Absent leaves the
+    /// application's stored value untouched.
+    membership_enabled: Option<bool>,
+}
+
+#[derive(Debug, Deserialize)]
 #[serde(rename_all = "snake_case")]
 struct SiteRuntimeSettingsQuery {
     tenant_code: Option<String>,
     organization_code: Option<String>,
+    app_id: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "snake_case")]
+struct AppSettingsQuery {
+    app_id: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -219,6 +237,17 @@ struct SiteSettingsResponse {
     footer_social_email_url: String,
 }
 
+/// Per-application runtime document returned by both the admin app-settings
+/// endpoint and the public runtime endpoint. It carries the same site-level
+/// fields plus the application-owned feature switch.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AppSettingsResponse {
+    #[serde(flatten)]
+    settings: SiteSettingsResponse,
+    membership_enabled: bool,
+}
+
 pub fn admin_site_settings_router_with_store(
     store: Arc<dyn SiteSettingsStore + Send + Sync>,
     entity_uuid_generator: Arc<dyn EntityUuidGenerator + Send + Sync>,
@@ -227,6 +256,10 @@ pub fn admin_site_settings_router_with_store(
         .route(
             "/backend/v3/api/system/site/settings",
             get(fetch_site_settings).patch(update_site_settings),
+        )
+        .route(
+            "/backend/v3/api/system/app/settings",
+            get(fetch_app_settings).patch(update_app_settings),
         )
         .with_state(AdminSiteSettingsState {
             store,
@@ -249,7 +282,7 @@ fn app_site_settings_router_with_optional_store(
 ) -> Router {
     Router::new()
         .route(
-            "/app/v3/api/system/site/runtime",
+            "/app/v3/api/system/app/runtime",
             get(fetch_site_runtime_settings),
         )
         .with_state(AppSiteSettingsState { store })
@@ -264,7 +297,7 @@ async fn fetch_site_settings(
 
     match state
         .store
-        .get_site_settings(GetSiteSettingsQuery { subject })
+        .get_site_settings(GetSiteSettingsQuery { subject, app_id: None })
         .await
     {
         Ok(settings) => site_settings_response(settings),
@@ -285,7 +318,7 @@ async fn update_site_settings(
     };
     let current = match state
         .store
-        .get_site_settings(GetSiteSettingsQuery { subject })
+        .get_site_settings(GetSiteSettingsQuery { subject, app_id: None })
         .await
     {
         Ok(settings) => settings,
@@ -305,6 +338,81 @@ async fn update_site_settings(
     match state.store.update_site_settings(command).await {
         Ok(settings) => site_settings_response(settings),
         Err(error) => system_error_response("site settings command store is unavailable", error),
+    }
+}
+
+async fn fetch_app_settings(
+    State(state): State<AdminSiteSettingsState>,
+    scoped: crate::api::admin_sql_subject::SqlScopedAdminSubject,
+    Query(query): Query<AppSettingsQuery>,
+) -> Response {
+    let subject = scoped.into();
+    let app_id = match normalize_app_id(query.app_id.as_deref(), true) {
+        Ok(Some(app_id)) => app_id,
+        Ok(None) => return bad_request("appId is required"),
+        Err(message) => return bad_request(message),
+    };
+    match state
+        .store
+        .get_site_settings(GetSiteSettingsQuery {
+            subject,
+            app_id: Some(app_id),
+        })
+        .await
+    {
+        Ok(settings) => app_settings_response(settings),
+        Err(error) => system_error_response("app settings read model is unavailable", error),
+    }
+}
+
+async fn update_app_settings(
+    State(state): State<AdminSiteSettingsState>,
+    scoped: crate::api::admin_sql_subject::SqlScopedAdminSubject,
+    Query(query): Query<AppSettingsQuery>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    let subject = scoped.into();
+    let app_id = match normalize_app_id(query.app_id.as_deref(), true) {
+        Ok(Some(app_id)) => app_id,
+        Ok(None) => return bad_request("appId is required"),
+        Err(message) => return bad_request(message),
+    };
+    let request = match parse_json_body::<AppSettingsUpdateRequest>(&body, "app settings") {
+        Ok(request) => request,
+        Err(message) => return bad_request(message),
+    };
+    let current = match state
+        .store
+        .get_site_settings(GetSiteSettingsQuery {
+            subject,
+            app_id: Some(app_id.clone()),
+        })
+        .await
+    {
+        Ok(settings) => settings,
+        Err(error) => {
+            return system_error_response("app settings read model is unavailable", error);
+        }
+    };
+    let settings = match merge_app_update_request(current, request) {
+        Ok(settings) => settings,
+        Err(message) => return bad_request(message),
+    };
+    let command = match build_update_command_for_app(
+        state.clone(),
+        &headers,
+        subject,
+        settings,
+        app_id,
+    ) {
+        Ok(command) => command,
+        Err(error) => return command_error_response(error, "app settings command is invalid"),
+    };
+
+    match state.store.update_site_settings(command).await {
+        Ok(settings) => app_settings_response(settings),
+        Err(error) => system_error_response("app settings command store is unavailable", error),
     }
 }
 
@@ -341,16 +449,21 @@ async fn fetch_site_runtime_settings(
         Ok(value) => value,
         Err(message) => return bad_request(message),
     };
+    let app_id = match normalize_app_id(query.app_id.as_deref(), false) {
+        Ok(app_id) => app_id,
+        Err(message) => return bad_request(message),
+    };
     match store
         .get_site_settings_for_scope(GetSiteSettingsScopeQuery {
             tenant_code: optional_string(tenant_code),
             organization_code: optional_string(organization_code),
+            app_id,
         })
         .await
     {
-        Ok(settings) => site_settings_response(settings.localized_for(locale.as_deref())),
+        Ok(settings) => app_settings_response(settings.localized_for(locale.as_deref())),
         Err(error) if error.is_not_found() => {
-            site_settings_response(SiteSettings::default().localized_for(locale.as_deref()))
+            app_settings_response(SiteSettings::default().localized_for(locale.as_deref()))
         }
         Err(error) => system_error_response("site runtime settings are unavailable", error),
     }
@@ -593,6 +706,18 @@ fn merge_update_request(
     Ok(current.normalized())
 }
 
+fn merge_app_update_request(
+    mut current: SiteSettings,
+    request: AppSettingsUpdateRequest,
+) -> Result<SiteSettings, String> {
+    let membership_enabled = request.membership_enabled;
+    current = merge_update_request(current, request.settings)?;
+    if let Some(value) = membership_enabled {
+        current.membership_enabled = value;
+    }
+    Ok(current)
+}
+
 fn normalize_required_field(
     field_name: &str,
     value: &str,
@@ -783,6 +908,24 @@ fn is_hex_color(value: &str) -> bool {
     bytes[1..].iter().all(u8::is_ascii_hexdigit)
 }
 
+fn normalize_app_id(value: Option<&str>, required: bool) -> Result<Option<String>, String> {
+    let Some(value) = value.map(str::trim).filter(|value| !value.is_empty()) else {
+        return if required {
+            Err("appId is required".to_owned())
+        } else {
+            Ok(None)
+        };
+    };
+    if value.len() > MAX_APP_ID_LENGTH
+        || !value
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.'))
+    {
+        return Err("appId is invalid".to_owned());
+    }
+    Ok(Some(value.to_owned()))
+}
+
 fn build_update_command(
     state: AdminSiteSettingsState,
     _headers: &HeaderMap,
@@ -796,7 +939,20 @@ fn build_update_command(
         settings,
         request_id: generate_server_request_id().map_err(request_id_error)?,
         requested_at: current_timestamp_string(),
+        app_id: None,
     })
+}
+
+fn build_update_command_for_app(
+    state: AdminSiteSettingsState,
+    headers: &HeaderMap,
+    subject: SiteSettingsSubject,
+    settings: SiteSettings,
+    app_id: String,
+) -> Result<UpdateSiteSettingsCommand, ApiCommandError> {
+    let mut command = build_update_command(state, headers, subject, settings)?;
+    command.app_id = Some(app_id);
+    Ok(command)
 }
 
 fn generate_entity_uuid(state: &AdminSiteSettingsState) -> Result<String, ApiCommandError> {
@@ -822,6 +978,14 @@ fn optional_string(value: String) -> Option<String> {
 /// policy prevents. The payload is a small JSON read, so disabling storage costs nothing.
 fn site_settings_response(settings: SiteSettings) -> Response {
     let mut response = Json(success_envelope(to_response(settings))).into_response();
+    response
+        .headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    response
+}
+
+fn app_settings_response(settings: SiteSettings) -> Response {
+    let mut response = Json(success_envelope(to_app_response(settings))).into_response();
     response
         .headers_mut()
         .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
@@ -902,13 +1066,24 @@ fn to_response(settings: SiteSettings) -> SiteSettingsResponse {
     }
 }
 
+fn to_app_response(settings: SiteSettings) -> AppSettingsResponse {
+    let membership_enabled = settings.membership_enabled;
+    AppSettingsResponse {
+        settings: to_response(settings),
+        membership_enabled,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeMap;
 
     use serde_json::json;
 
-    use super::{merge_update_request, to_response, SiteSettingsUpdateRequest, MAX_SHORT_TEXT_LEN};
+    use super::{
+        merge_app_update_request, merge_update_request, normalize_app_id, to_app_response,
+        to_response, AppSettingsUpdateRequest, SiteSettingsUpdateRequest, MAX_SHORT_TEXT_LEN,
+    };
     use crate::ports::{SiteSettings, SiteSettingsI18n};
 
     fn overrides(entries: &[(&str, &str)]) -> SiteSettingsI18n {
@@ -920,6 +1095,23 @@ mod tests {
 
     fn request(value: serde_json::Value) -> SiteSettingsUpdateRequest {
         serde_json::from_value(value).expect("test request must deserialize")
+    }
+
+    fn app_request(value: serde_json::Value) -> AppSettingsUpdateRequest {
+        serde_json::from_value(value).expect("test app request must deserialize")
+    }
+
+    #[test]
+    fn app_id_is_required_for_admin_operations_and_must_be_a_safe_identifier() {
+        assert_eq!(
+            Ok(Some("sdkwork-birdcoder".to_owned())),
+            normalize_app_id(Some(" sdkwork-birdcoder "), true)
+        );
+        assert_eq!(Ok(None), normalize_app_id(None, false));
+        assert!(normalize_app_id(None, true).is_err());
+        assert!(normalize_app_id(Some(""), true).is_err());
+        assert!(normalize_app_id(Some("bad/app"), false).is_err());
+        assert!(normalize_app_id(Some(&"a".repeat(129)), false).is_err());
     }
 
     #[test]
@@ -971,6 +1163,58 @@ mod tests {
             Some("home"),
             payload["adminModules"]["modules"][0]["id"].as_str()
         );
+    }
+
+    #[test]
+    fn merge_update_request_controls_membership_visibility_and_preserves_omission() {
+        let disabled = merge_app_update_request(
+            SiteSettings::default(),
+            app_request(json!({ "membershipEnabled": false })),
+        )
+        .expect("membership visibility must be configurable");
+        assert!(!disabled.membership_enabled);
+
+        let preserved = merge_app_update_request(
+            disabled,
+            app_request(json!({ "siteName": "Gateway" })),
+        )
+        .expect("an unrelated partial update must keep the stored switch");
+        assert!(!preserved.membership_enabled);
+    }
+
+    #[test]
+    fn site_updates_cannot_change_membership_visibility() {
+        let current = SiteSettings {
+            membership_enabled: false,
+            ..SiteSettings::default()
+        };
+        let merged = merge_update_request(
+            current,
+            request(json!({ "membershipEnabled": true, "siteName": "Gateway" })),
+        )
+        .expect("site updates must not touch the application-owned switch");
+        assert!(!merged.membership_enabled);
+        assert_eq!("Gateway", merged.site_name);
+    }
+
+    #[test]
+    fn membership_visibility_defaults_on_and_is_echoed_by_the_app_response() {
+        assert!(SiteSettings::default().membership_enabled);
+
+        let site = serde_json::to_value(to_response(SiteSettings::default()))
+            .expect("response must serialize");
+        assert!(site.get("membershipEnabled").is_none());
+
+        let enabled = serde_json::to_value(to_app_response(SiteSettings::default()))
+            .expect("response must serialize");
+        assert_eq!(Some(true), enabled["membershipEnabled"].as_bool());
+
+        let disabled = serde_json::to_value(to_app_response(SiteSettings {
+            membership_enabled: false,
+            ..SiteSettings::default()
+        }))
+        .expect("response must serialize");
+        assert_eq!(Some(false), disabled["membershipEnabled"].as_bool());
     }
 
     #[test]

@@ -33,6 +33,32 @@ func (a *SystemApi) AnalyticsAdminOverviewRetrieve(timeRange *string, startTime 
     return decodeResult[sdktypes.AnalyticsAdminOverviewRetrieveResult](raw)
 }
 
+// Retrieve app settings
+func (a *SystemApi) AppSettingsRetrieve(appId string) (sdktypes.AppSettingsRetrieveResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "app_id", Value: appId, Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Get(AppendQueryString(BackendApiPath("/system/app/settings"), query), nil, nil)
+    if err != nil {
+        var zero sdktypes.AppSettingsRetrieveResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.AppSettingsRetrieveResult](raw)
+}
+
+// Update app settings
+func (a *SystemApi) AppSettingsUpdate(body sdktypes.AdminAppSettingsUpdateRequest, appId string) (sdktypes.AppSettingsUpdateResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "app_id", Value: appId, Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Patch(AppendQueryString(BackendApiPath("/system/app/settings"), query), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.AppSettingsUpdateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.AppSettingsUpdateResult](raw)
+}
+
 // List cloud router auth settings
 func (a *SystemApi) AuthSettingsRetrieve() (sdktypes.AuthSettingsRetrieveResult, error) {
     raw, err := a.client.Get(BackendApiPath("/system/auth/settings"), nil, nil)
@@ -165,29 +191,6 @@ func (a *SystemApi) ChainsPolicyApiKeyRetrieve(apiKeyId string) (sdktypes.Chains
         return zero, err
     }
     return decodeResult[sdktypes.ChainsPolicyApiKeyRetrieveResult](raw)
-}
-
-// List cors settings
-func (a *SystemApi) CorsSettingsRetrieve(environment *string) (sdktypes.CorsSettingsRetrieveResult, error) {
-    query := BuildQueryString([]QueryParameterSpec{
-        {Name: "environment", Value: func() interface{} { if environment == nil { return nil }; return *environment }(), Style: "form", Explode: true, AllowReserved: false},
-    })
-    raw, err := a.client.Get(AppendQueryString(BackendApiPath("/system/cors/settings"), query), nil, nil)
-    if err != nil {
-        var zero sdktypes.CorsSettingsRetrieveResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.CorsSettingsRetrieveResult](raw)
-}
-
-// Update cors settings
-func (a *SystemApi) CorsSettingsUpdate(body sdktypes.AdminCorsSettingsUpdateRequest) (sdktypes.CorsSettingsUpdateResult, error) {
-    raw, err := a.client.Patch(BackendApiPath("/system/cors/settings"), body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.CorsSettingsUpdateResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.CorsSettingsUpdateResult](raw)
 }
 
 // List dashboard data

@@ -2217,6 +2217,40 @@ class ApiContractManifestGeneratorTest(unittest.TestCase):
             self.assertFalse(result.ok)
             self.assertIn(f"api contract manifest is stale: {output}", result.messages)
 
+    def test_preserves_singular_system_app_settings_namespace(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_contract(
+                root,
+                """
+                frontend_operations:
+                  - route: /admin/applications/:appId/configuration
+                    source: apps/sdkwork-cloudrouter-pc/packages/demo/src/applicationRuntime.ts
+                    operation: retrieveAppSettings
+                    operation_id: app.settings.retrieve
+                    kind: read
+                    api_surface: backend
+                    api_method: GET
+                    api_path: /backend/v3/api/system/app/settings
+                    sdk_domain: system
+                    read_sources: [ops_config_snapshot]
+                    query_parameters:
+                      - name: app_id
+                        required: true
+                        schema: { type: string }
+                    response_schema:
+                      name: NoData
+                      properties: {}
+                """,
+            )
+
+            manifest = ApiContractManifestGenerator(root=root).generate()
+
+            self.assertEqual(
+                "/backend/v3/api/system/app/settings",
+                manifest["operations"][0]["api_path"],
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

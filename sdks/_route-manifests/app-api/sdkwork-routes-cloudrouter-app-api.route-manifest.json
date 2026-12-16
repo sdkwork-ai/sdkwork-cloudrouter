@@ -875,8 +875,8 @@
     },
     {
       "method": "GET",
-      "path": "/app/v3/api/system/site/runtime",
-      "operationId": "site.runtime.retrieve",
+      "path": "/app/v3/api/system/app/runtime",
+      "operationId": "app.runtime.retrieve",
       "tags": [
         "system"
       ],

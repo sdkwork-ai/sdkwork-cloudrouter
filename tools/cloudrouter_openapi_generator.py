@@ -108,7 +108,7 @@ class CloudRouterOpenApiGenerator:
         "memberships.packageGroups.list",
         "memberships.packageGroups.retrieve",
         "memberships.packageGroups.packages.list",
-        "site.runtime.retrieve",
+        "app.runtime.retrieve",
     }
     # Catalog reads that serve signed-out visitors *and* keep resolving a
     # signed-in principal. Their runtime profile is

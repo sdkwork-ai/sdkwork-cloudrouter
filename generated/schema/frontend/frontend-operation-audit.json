@@ -1,144 +1,6 @@
 {
   "operations": [
     {
-      "api_method": "POST",
-      "api_path": "/backend/v3/api/ai/agents",
-      "api_surface": "backend",
-      "file_targets": [],
-      "kind": "create",
-      "operation": "createManagedAgent",
-      "operation_scope": null,
-      "read_sources": [
-        "ai_agent"
-      ],
-      "route": "/admin/agent",
-      "sdk_operations": [],
-      "source": "../sdkwork-agents/apps/sdkwork-agents-pc/packages/sdkwork-agents-pc-admin/src/agentsAdminService.ts",
-      "write_tables": [
-        "ai_agent"
-      ]
-    },
-    {
-      "api_method": "GET",
-      "api_path": "/backend/v3/api/ai/agent_categories",
-      "api_surface": "backend",
-      "file_targets": [],
-      "kind": "read",
-      "operation": "listAgentCategories",
-      "operation_scope": null,
-      "read_sources": [
-        "ai_agent_category"
-      ],
-      "route": "/admin/agent/categories",
-      "sdk_operations": [],
-      "source": "../sdkwork-agents/apps/sdkwork-agents-pc/packages/sdkwork-agents-pc-admin/src/agentsAdminService.ts",
-      "write_tables": []
-    },
-    {
-      "api_method": "GET",
-      "api_path": "/backend/v3/api/ai/agents",
-      "api_surface": "backend",
-      "file_targets": [],
-      "kind": "read",
-      "operation": "listManagedAgents",
-      "operation_scope": null,
-      "read_sources": [
-        "ai_agent"
-      ],
-      "route": "/admin/agent",
-      "sdk_operations": [],
-      "source": "../sdkwork-agents/apps/sdkwork-agents-pc/packages/sdkwork-agents-pc-admin/src/agentsAdminService.ts",
-      "write_tables": []
-    },
-    {
-      "api_method": "POST",
-      "api_path": "/backend/v3/api/ai/agents/{agentId}/restore",
-      "api_surface": "backend",
-      "file_targets": [],
-      "kind": "action",
-      "operation": "restoreManagedAgent",
-      "operation_scope": null,
-      "read_sources": [
-        "ai_agent"
-      ],
-      "route": "/admin/agent",
-      "sdk_operations": [],
-      "source": "../sdkwork-agents/apps/sdkwork-agents-pc/packages/sdkwork-agents-pc-admin/src/agentsAdminService.ts",
-      "write_tables": [
-        "ai_agent"
-      ]
-    },
-    {
-      "api_method": "GET",
-      "api_path": "/backend/v3/api/ai/agents/{agentId}",
-      "api_surface": "backend",
-      "file_targets": [],
-      "kind": "read",
-      "operation": "retrieveManagedAgent",
-      "operation_scope": null,
-      "read_sources": [
-        "ai_agent"
-      ],
-      "route": "/admin/agent",
-      "sdk_operations": [],
-      "source": "../sdkwork-agents/apps/sdkwork-agents-pc/packages/sdkwork-agents-pc-admin/src/agentsAdminService.ts",
-      "write_tables": []
-    },
-    {
-      "api_method": "PATCH",
-      "api_path": "/backend/v3/api/ai/agents/{agentId}",
-      "api_surface": "backend",
-      "file_targets": [],
-      "kind": "update",
-      "operation": "updateManagedAgent",
-      "operation_scope": null,
-      "read_sources": [
-        "ai_agent"
-      ],
-      "route": "/admin/agent",
-      "sdk_operations": [],
-      "source": "../sdkwork-agents/apps/sdkwork-agents-pc/packages/sdkwork-agents-pc-admin/src/agentsAdminService.ts",
-      "write_tables": [
-        "ai_agent"
-      ]
-    },
-    {
-      "api_method": "POST",
-      "api_path": "/backend/v3/api/ai/agents/{agentId}/status",
-      "api_surface": "backend",
-      "file_targets": [],
-      "kind": "action",
-      "operation": "updateManagedAgentStatus",
-      "operation_scope": null,
-      "read_sources": [
-        "ai_agent"
-      ],
-      "route": "/admin/agent",
-      "sdk_operations": [],
-      "source": "../sdkwork-agents/apps/sdkwork-agents-pc/packages/sdkwork-agents-pc-admin/src/agentsAdminService.ts",
-      "write_tables": [
-        "ai_agent"
-      ]
-    },
-    {
-      "api_method": "PUT",
-      "api_path": "/backend/v3/api/ai/agent_categories/{categoryCode}",
-      "api_surface": "backend",
-      "file_targets": [],
-      "kind": "update",
-      "operation": "upsertAgentCategory",
-      "operation_scope": null,
-      "read_sources": [
-        "ai_agent_category"
-      ],
-      "route": "/admin/agent/categories",
-      "sdk_operations": [],
-      "source": "../sdkwork-agents/apps/sdkwork-agents-pc/packages/sdkwork-agents-pc-admin/src/agentsAdminService.ts",
-      "write_tables": [
-        "ai_agent_category"
-      ]
-    },
-    {
       "api_method": "GET",
       "api_path": "/backend/v3/api/log/request_logs/{id}",
       "api_surface": "backend",
@@ -179,250 +41,6 @@
       ],
       "source": "../sdkwork-log/apps/sdkwork-log-pc/packages/sdkwork-log-pc-request-log/src/requestLogService.ts",
       "write_tables": []
-    },
-    {
-      "api_method": "POST",
-      "api_path": "/backend/v3/api/mcp/invocations",
-      "api_surface": "backend",
-      "file_targets": [],
-      "kind": "create",
-      "operation": "appendAdminInvocation",
-      "operation_scope": null,
-      "read_sources": [
-        "ai_mcp_invocation"
-      ],
-      "route": "/admin/mcp",
-      "sdk_operations": [],
-      "source": "../sdkwork-mcp/apps/sdkwork-mcp-pc/packages/sdkwork-mcp-pc-core/src/services/adminMcpService.ts",
-      "write_tables": [
-        "ai_mcp_invocation"
-      ]
-    },
-    {
-      "api_method": "POST",
-      "api_path": "/backend/v3/api/mcp/servers",
-      "api_surface": "backend",
-      "file_targets": [],
-      "kind": "create",
-      "operation": "createAdminServer",
-      "operation_scope": null,
-      "read_sources": [
-        "ai_mcp_server"
-      ],
-      "route": "/admin/mcp",
-      "sdk_operations": [],
-      "source": "../sdkwork-mcp/apps/sdkwork-mcp-pc/packages/sdkwork-mcp-pc-core/src/services/adminMcpService.ts",
-      "write_tables": [
-        "ai_mcp_server"
-      ]
-    },
-    {
-      "api_method": "DELETE",
-      "api_path": "/backend/v3/api/mcp/servers/{serverId}/connectors/{connectorKey}",
-      "api_surface": "backend",
-      "file_targets": [],
-      "kind": "delete",
-      "operation": "deleteAdminConnector",
-      "operation_scope": null,
-      "read_sources": [
-        "ai_mcp_connector"
-      ],
-      "route": "/admin/mcp",
-      "sdk_operations": [],
-      "source": "../sdkwork-mcp/apps/sdkwork-mcp-pc/packages/sdkwork-mcp-pc-core/src/services/adminMcpService.ts",
-      "write_tables": [
-        "ai_mcp_connector"
-      ]
-    },
-    {
-      "api_method": "DELETE",
-      "api_path": "/backend/v3/api/mcp/servers/{serverKey}",
-      "api_surface": "backend",
-      "file_targets": [],
-      "kind": "delete",
-      "operation": "deleteAdminServer",
-      "operation_scope": null,
-      "read_sources": [
-        "ai_mcp_server"
-      ],
-      "route": "/admin/mcp",
-      "sdk_operations": [],
-      "source": "../sdkwork-mcp/apps/sdkwork-mcp-pc/packages/sdkwork-mcp-pc-core/src/services/adminMcpService.ts",
-      "write_tables": [
-        "ai_mcp_server"
-      ]
-    },
-    {
-      "api_method": "GET",
-      "api_path": "/backend/v3/api/mcp/categories",
-      "api_surface": "backend",
-      "file_targets": [],
-      "kind": "read",
-      "operation": "listAdminCategories",
-      "operation_scope": null,
-      "read_sources": [
-        "ai_mcp_server_category"
-      ],
-      "route": "/admin/mcp/categories",
-      "sdk_operations": [],
-      "source": "../sdkwork-mcp/apps/sdkwork-mcp-pc/packages/sdkwork-mcp-pc-core/src/services/adminMcpService.ts",
-      "write_tables": []
-    },
-    {
-      "api_method": "GET",
-      "api_path": "/backend/v3/api/mcp/servers/{serverId}/connectors",
-      "api_surface": "backend",
-      "file_targets": [],
-      "kind": "read",
-      "operation": "listAdminConnectors",
-      "operation_scope": null,
-      "read_sources": [
-        "ai_mcp_connector"
-      ],
-      "route": "/admin/mcp",
-      "sdk_operations": [],
-      "source": "../sdkwork-mcp/apps/sdkwork-mcp-pc/packages/sdkwork-mcp-pc-core/src/services/adminMcpService.ts",
-      "write_tables": []
-    },
-    {
-      "api_method": "GET",
-      "api_path": "/backend/v3/api/mcp/invocations",
-      "api_surface": "backend",
-      "file_targets": [],
-      "kind": "read",
-      "operation": "listAdminInvocations",
-      "operation_scope": null,
-      "read_sources": [
-        "ai_mcp_invocation"
-      ],
-      "route": "/admin/mcp",
-      "sdk_operations": [],
-      "source": "../sdkwork-mcp/apps/sdkwork-mcp-pc/packages/sdkwork-mcp-pc-core/src/services/adminMcpService.ts",
-      "write_tables": []
-    },
-    {
-      "api_method": "GET",
-      "api_path": "/backend/v3/api/mcp/servers",
-      "api_surface": "backend",
-      "file_targets": [],
-      "kind": "read",
-      "operation": "listAdminServers",
-      "operation_scope": null,
-      "read_sources": [
-        "ai_mcp_server"
-      ],
-      "route": "/admin/mcp",
-      "sdk_operations": [],
-      "source": "../sdkwork-mcp/apps/sdkwork-mcp-pc/packages/sdkwork-mcp-pc-core/src/services/adminMcpService.ts",
-      "write_tables": []
-    },
-    {
-      "api_method": "PUT",
-      "api_path": "/backend/v3/api/mcp/servers/{serverKey}",
-      "api_surface": "backend",
-      "file_targets": [],
-      "kind": "update",
-      "operation": "updateAdminServer",
-      "operation_scope": null,
-      "read_sources": [
-        "ai_mcp_server"
-      ],
-      "route": "/admin/mcp",
-      "sdk_operations": [],
-      "source": "../sdkwork-mcp/apps/sdkwork-mcp-pc/packages/sdkwork-mcp-pc-core/src/services/adminMcpService.ts",
-      "write_tables": [
-        "ai_mcp_server"
-      ]
-    },
-    {
-      "api_method": "POST",
-      "api_path": "/backend/v3/api/mcp/categories",
-      "api_surface": "backend",
-      "file_targets": [],
-      "kind": "action",
-      "operation": "upsertAdminCategory",
-      "operation_scope": null,
-      "read_sources": [
-        "ai_mcp_server_category"
-      ],
-      "route": "/admin/mcp/categories",
-      "sdk_operations": [],
-      "source": "../sdkwork-mcp/apps/sdkwork-mcp-pc/packages/sdkwork-mcp-pc-core/src/services/adminMcpService.ts",
-      "write_tables": [
-        "ai_mcp_server_category"
-      ]
-    },
-    {
-      "api_method": "POST",
-      "api_path": "/backend/v3/api/mcp/servers/{serverId}/connectors",
-      "api_surface": "backend",
-      "file_targets": [],
-      "kind": "action",
-      "operation": "upsertAdminConnector",
-      "operation_scope": null,
-      "read_sources": [
-        "ai_mcp_connector"
-      ],
-      "route": "/admin/mcp",
-      "sdk_operations": [],
-      "source": "../sdkwork-mcp/apps/sdkwork-mcp-pc/packages/sdkwork-mcp-pc-core/src/services/adminMcpService.ts",
-      "write_tables": [
-        "ai_mcp_connector"
-      ]
-    },
-    {
-      "api_method": "POST",
-      "api_path": "/backend/v3/api/mcp/servers/{serverId}/prompts",
-      "api_surface": "backend",
-      "file_targets": [],
-      "kind": "action",
-      "operation": "upsertAdminPrompt",
-      "operation_scope": null,
-      "read_sources": [
-        "ai_mcp_prompt"
-      ],
-      "route": "/admin/mcp",
-      "sdk_operations": [],
-      "source": "../sdkwork-mcp/apps/sdkwork-mcp-pc/packages/sdkwork-mcp-pc-core/src/services/adminMcpService.ts",
-      "write_tables": [
-        "ai_mcp_prompt"
-      ]
-    },
-    {
-      "api_method": "POST",
-      "api_path": "/backend/v3/api/mcp/servers/{serverId}/resources",
-      "api_surface": "backend",
-      "file_targets": [],
-      "kind": "action",
-      "operation": "upsertAdminResource",
-      "operation_scope": null,
-      "read_sources": [
-        "ai_mcp_resource"
-      ],
-      "route": "/admin/mcp",
-      "sdk_operations": [],
-      "source": "../sdkwork-mcp/apps/sdkwork-mcp-pc/packages/sdkwork-mcp-pc-core/src/services/adminMcpService.ts",
-      "write_tables": [
-        "ai_mcp_resource"
-      ]
-    },
-    {
-      "api_method": "POST",
-      "api_path": "/backend/v3/api/mcp/servers/{serverId}/tools",
-      "api_surface": "backend",
-      "file_targets": [],
-      "kind": "action",
-      "operation": "upsertAdminTool",
-      "operation_scope": null,
-      "read_sources": [
-        "ai_mcp_tool"
-      ],
-      "route": "/admin/mcp",
-      "sdk_operations": [],
-      "source": "../sdkwork-mcp/apps/sdkwork-mcp-pc/packages/sdkwork-mcp-pc-core/src/services/adminMcpService.ts",
-      "write_tables": [
-        "ai_mcp_tool"
-      ]
     },
     {
       "api_method": "POST",
@@ -533,6 +151,20 @@
         "ai_model_mapping_rule_item",
         "ops_audit_log"
       ]
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "fetchAllModels",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "../sdkwork-models/apps/sdkwork-models-pc/packages/sdkwork-models-pc-admin-catalog/src/modelService.ts",
+      "write_tables": []
     },
     {
       "api_method": "GET",
@@ -939,316 +571,88 @@
       ]
     },
     {
-      "api_method": "POST",
-      "api_path": "/backend/v3/api/plugins",
-      "api_surface": "backend",
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
       "file_targets": [],
-      "kind": "create",
-      "operation": "createPlugin",
+      "kind": null,
+      "operation": "createManagedAgent",
       "operation_scope": null,
-      "read_sources": [
-        "ai_plugin"
-      ],
-      "route": "/admin/plugin",
+      "read_sources": [],
+      "route": null,
       "sdk_operations": [],
-      "source": "../sdkwork-plugins/apps/sdkwork-plugins-pc/packages/sdkwork-plugins-pc-admin/src/pluginsAdminService.ts",
-      "write_tables": [
-        "ai_plugin"
-      ]
-    },
-    {
-      "api_method": "DELETE",
-      "api_path": "/backend/v3/api/plugins/{pluginKey}",
-      "api_surface": "backend",
-      "file_targets": [],
-      "kind": "delete",
-      "operation": "deletePlugin",
-      "operation_scope": null,
-      "read_sources": [
-        "ai_plugin"
-      ],
-      "route": "/admin/plugin",
-      "sdk_operations": [],
-      "source": "../sdkwork-plugins/apps/sdkwork-plugins-pc/packages/sdkwork-plugins-pc-admin/src/pluginsAdminService.ts",
-      "write_tables": [
-        "ai_plugin"
-      ]
-    },
-    {
-      "api_method": "GET",
-      "api_path": "/backend/v3/api/plugin_categories",
-      "api_surface": "backend",
-      "file_targets": [],
-      "kind": "read",
-      "operation": "listPluginCategories",
-      "operation_scope": null,
-      "read_sources": [
-        "ai_plugin_category"
-      ],
-      "route": "/admin/plugin/categories",
-      "sdk_operations": [],
-      "source": "../sdkwork-plugins/apps/sdkwork-plugins-pc/packages/sdkwork-plugins-pc-admin/src/pluginsAdminService.ts",
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-agent/src/agentsAdminService.ts",
       "write_tables": []
     },
     {
-      "api_method": "GET",
-      "api_path": "/backend/v3/api/plugins",
-      "api_surface": "backend",
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
       "file_targets": [],
-      "kind": "read",
-      "operation": "listPlugins",
+      "kind": null,
+      "operation": "listManagedAgents",
       "operation_scope": null,
-      "read_sources": [
-        "ai_plugin"
-      ],
-      "route": "/admin/plugin",
+      "read_sources": [],
+      "route": null,
       "sdk_operations": [],
-      "source": "../sdkwork-plugins/apps/sdkwork-plugins-pc/packages/sdkwork-plugins-pc-admin/src/pluginsAdminService.ts",
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-agent/src/agentsAdminService.ts",
       "write_tables": []
     },
     {
-      "api_method": "PUT",
-      "api_path": "/backend/v3/api/plugins/{pluginKey}",
-      "api_surface": "backend",
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
       "file_targets": [],
-      "kind": "update",
-      "operation": "updatePlugin",
+      "kind": null,
+      "operation": "restoreManagedAgent",
       "operation_scope": null,
-      "read_sources": [
-        "ai_plugin"
-      ],
-      "route": "/admin/plugin",
+      "read_sources": [],
+      "route": null,
       "sdk_operations": [],
-      "source": "../sdkwork-plugins/apps/sdkwork-plugins-pc/packages/sdkwork-plugins-pc-admin/src/pluginsAdminService.ts",
-      "write_tables": [
-        "ai_plugin"
-      ]
-    },
-    {
-      "api_method": "POST",
-      "api_path": "/backend/v3/api/plugin_categories",
-      "api_surface": "backend",
-      "file_targets": [],
-      "kind": "action",
-      "operation": "upsertPluginCategory",
-      "operation_scope": null,
-      "read_sources": [
-        "ai_plugin_category"
-      ],
-      "route": "/admin/plugin/categories",
-      "sdk_operations": [],
-      "source": "../sdkwork-plugins/apps/sdkwork-plugins-pc/packages/sdkwork-plugins-pc-admin/src/pluginsAdminService.ts",
-      "write_tables": [
-        "ai_plugin_category"
-      ]
-    },
-    {
-      "api_method": "POST",
-      "api_path": "/backend/v3/api/skill_packages/{packageId}/artifacts",
-      "api_surface": "backend",
-      "file_targets": [],
-      "kind": "create",
-      "operation": "createSkillArtifact",
-      "operation_scope": null,
-      "read_sources": [
-        "ai_skill_artifact"
-      ],
-      "route": "/admin/skill",
-      "sdk_operations": [],
-      "source": "../sdkwork-skills/apps/sdkwork-skills-pc/packages/sdkwork-skills-pc-admin-core/src/services/skillsBackendService.ts",
-      "write_tables": [
-        "ai_skill_artifact"
-      ]
-    },
-    {
-      "api_method": "POST",
-      "api_path": "/backend/v3/api/skill_capabilities",
-      "api_surface": "backend",
-      "file_targets": [],
-      "kind": "create",
-      "operation": "createSkillCapability",
-      "operation_scope": null,
-      "read_sources": [
-        "ai_skill_capability"
-      ],
-      "route": "/admin/skill",
-      "sdk_operations": [],
-      "source": "../sdkwork-skills/apps/sdkwork-skills-pc/packages/sdkwork-skills-pc-admin-core/src/services/skillsBackendService.ts",
-      "write_tables": [
-        "ai_skill_capability"
-      ]
-    },
-    {
-      "api_method": "POST",
-      "api_path": "/backend/v3/api/skill_categories",
-      "api_surface": "backend",
-      "file_targets": [],
-      "kind": "create",
-      "operation": "createSkillCategory",
-      "operation_scope": null,
-      "read_sources": [
-        "ai_skill_category"
-      ],
-      "route": "/admin/skill/categories",
-      "sdk_operations": [],
-      "source": "../sdkwork-skills/apps/sdkwork-skills-pc/packages/sdkwork-skills-pc-admin-core/src/services/skillsBackendService.ts",
-      "write_tables": [
-        "ai_skill_category"
-      ]
-    },
-    {
-      "api_method": "POST",
-      "api_path": "/backend/v3/api/skill_packages",
-      "api_surface": "backend",
-      "file_targets": [],
-      "kind": "create",
-      "operation": "createSkillPackage",
-      "operation_scope": null,
-      "read_sources": [
-        "ai_skill_package"
-      ],
-      "route": "/admin/skill",
-      "sdk_operations": [],
-      "source": "../sdkwork-skills/apps/sdkwork-skills-pc/packages/sdkwork-skills-pc-admin-core/src/services/skillsBackendService.ts",
-      "write_tables": [
-        "ai_skill_package"
-      ]
-    },
-    {
-      "api_method": "DELETE",
-      "api_path": "/backend/v3/api/skill_packages/{packageId}",
-      "api_surface": "backend",
-      "file_targets": [],
-      "kind": "delete",
-      "operation": "deleteSkillPackage",
-      "operation_scope": null,
-      "read_sources": [
-        "ai_skill_package"
-      ],
-      "route": "/admin/skill",
-      "sdk_operations": [],
-      "source": "../sdkwork-skills/apps/sdkwork-skills-pc/packages/sdkwork-skills-pc-admin-core/src/services/skillsBackendService.ts",
-      "write_tables": [
-        "ai_skill_package"
-      ]
-    },
-    {
-      "api_method": "GET",
-      "api_path": "/backend/v3/api/skill_categories",
-      "api_surface": "backend",
-      "file_targets": [],
-      "kind": "read",
-      "operation": "listManagedSkillCategories",
-      "operation_scope": null,
-      "read_sources": [
-        "ai_skill_category"
-      ],
-      "route": "/admin/skill/categories",
-      "sdk_operations": [],
-      "source": "../sdkwork-skills/apps/sdkwork-skills-pc/packages/sdkwork-skills-pc-admin-core/src/services/skillsBackendService.ts",
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-agent/src/agentsAdminService.ts",
       "write_tables": []
     },
     {
-      "api_method": "GET",
-      "api_path": "/backend/v3/api/skill_packages",
-      "api_surface": "backend",
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
       "file_targets": [],
-      "kind": "read",
-      "operation": "listManagedSkillPackages",
+      "kind": null,
+      "operation": "retrieveManagedAgent",
       "operation_scope": null,
-      "read_sources": [
-        "ai_skill_package"
-      ],
-      "route": "/admin/skill",
+      "read_sources": [],
+      "route": null,
       "sdk_operations": [],
-      "source": "../sdkwork-skills/apps/sdkwork-skills-pc/packages/sdkwork-skills-pc-admin-core/src/services/skillsBackendService.ts",
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-agent/src/agentsAdminService.ts",
       "write_tables": []
     },
     {
-      "api_method": "GET",
-      "api_path": "/backend/v3/api/skill_packages/{packageId}/artifacts",
-      "api_surface": "backend",
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
       "file_targets": [],
-      "kind": "read",
-      "operation": "listPackageArtifacts",
+      "kind": null,
+      "operation": "updateManagedAgent",
       "operation_scope": null,
-      "read_sources": [
-        "ai_skill_artifact"
-      ],
-      "route": "/admin/skill",
+      "read_sources": [],
+      "route": null,
       "sdk_operations": [],
-      "source": "../sdkwork-skills/apps/sdkwork-skills-pc/packages/sdkwork-skills-pc-admin-core/src/services/skillsBackendService.ts",
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-agent/src/agentsAdminService.ts",
       "write_tables": []
     },
     {
-      "api_method": "GET",
-      "api_path": "/backend/v3/api/skill_capabilities",
-      "api_surface": "backend",
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
       "file_targets": [],
-      "kind": "read",
-      "operation": "listSkillCapabilities",
+      "kind": null,
+      "operation": "updateManagedAgentStatus",
       "operation_scope": null,
-      "read_sources": [
-        "ai_skill_capability"
-      ],
-      "route": "/admin/skill",
+      "read_sources": [],
+      "route": null,
       "sdk_operations": [],
-      "source": "../sdkwork-skills/apps/sdkwork-skills-pc/packages/sdkwork-skills-pc-admin-core/src/services/skillsBackendService.ts",
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-agent/src/agentsAdminService.ts",
       "write_tables": []
-    },
-    {
-      "api_method": "PATCH",
-      "api_path": "/backend/v3/api/skill_capabilities/{capabilityId}",
-      "api_surface": "backend",
-      "file_targets": [],
-      "kind": "update",
-      "operation": "updateSkillCapability",
-      "operation_scope": null,
-      "read_sources": [
-        "ai_skill_capability"
-      ],
-      "route": "/admin/skill",
-      "sdk_operations": [],
-      "source": "../sdkwork-skills/apps/sdkwork-skills-pc/packages/sdkwork-skills-pc-admin-core/src/services/skillsBackendService.ts",
-      "write_tables": [
-        "ai_skill_capability"
-      ]
-    },
-    {
-      "api_method": "PATCH",
-      "api_path": "/backend/v3/api/skill_categories/{categoryId}",
-      "api_surface": "backend",
-      "file_targets": [],
-      "kind": "update",
-      "operation": "updateSkillCategory",
-      "operation_scope": null,
-      "read_sources": [
-        "ai_skill_category"
-      ],
-      "route": "/admin/skill/categories",
-      "sdk_operations": [],
-      "source": "../sdkwork-skills/apps/sdkwork-skills-pc/packages/sdkwork-skills-pc-admin-core/src/services/skillsBackendService.ts",
-      "write_tables": [
-        "ai_skill_category"
-      ]
-    },
-    {
-      "api_method": "PATCH",
-      "api_path": "/backend/v3/api/skill_packages/{packageId}",
-      "api_surface": "backend",
-      "file_targets": [],
-      "kind": "update",
-      "operation": "updateSkillPackage",
-      "operation_scope": null,
-      "read_sources": [
-        "ai_skill_package"
-      ],
-      "route": "/admin/skill",
-      "sdk_operations": [],
-      "source": "../sdkwork-skills/apps/sdkwork-skills-pc/packages/sdkwork-skills-pc-admin-core/src/services/skillsBackendService.ts",
-      "write_tables": [
-        "ai_skill_package"
-      ]
     },
     {
       "api_method": "GET",
@@ -1265,6 +669,76 @@
       "route": "/admin/analytics",
       "sdk_operations": [],
       "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-analytics/src/analyticsService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "create",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-application/tests/appstore-categories-service.test.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "list",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-application/tests/appstore-categories-service.test.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "update",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-application/tests/appstore-categories-service.test.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "describeDecision",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-billing/src/billing-decision-service.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "retrieve",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-billing/tests/billing-decision-service.test.ts",
       "write_tables": []
     },
     {
@@ -1414,6 +888,307 @@
       "write_tables": [
         "ops_audit_log"
       ]
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "appendCollectionItem",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-collection/src/collectionService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": "POST",
+      "api_path": "/backend/v3/api/ai/collections",
+      "api_surface": "backend",
+      "file_targets": [],
+      "kind": "create",
+      "operation": "createCollection",
+      "operation_scope": null,
+      "read_sources": [
+        "ai_collection",
+        "ai_collection_item",
+        "ai_collection_category"
+      ],
+      "route": "/admin/collection",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-collection/src/collectionService.ts",
+      "write_tables": [
+        "ai_collection",
+        "ai_collection_item"
+      ]
+    },
+    {
+      "api_method": "POST",
+      "api_path": "/backend/v3/api/ai/collection_categories",
+      "api_surface": "backend",
+      "file_targets": [],
+      "kind": "create",
+      "operation": "createCollectionCategory",
+      "operation_scope": null,
+      "read_sources": [
+        "ai_collection_category"
+      ],
+      "route": "/admin/collection/categories",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-collection/src/collectionService.ts",
+      "write_tables": [
+        "ai_collection_category"
+      ]
+    },
+    {
+      "api_method": "DELETE",
+      "api_path": "/backend/v3/api/ai/collections/{collectionId}",
+      "api_surface": "backend",
+      "file_targets": [],
+      "kind": "delete",
+      "operation": "deleteCollection",
+      "operation_scope": null,
+      "read_sources": [
+        "ai_collection"
+      ],
+      "route": "/admin/collection",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-collection/src/collectionService.ts",
+      "write_tables": [
+        "ai_collection",
+        "ai_collection_item",
+        "ai_collection_release"
+      ]
+    },
+    {
+      "api_method": "DELETE",
+      "api_path": "/backend/v3/api/ai/collection_categories/{categoryId}",
+      "api_surface": "backend",
+      "file_targets": [],
+      "kind": "delete",
+      "operation": "deleteCollectionCategory",
+      "operation_scope": null,
+      "read_sources": [
+        "ai_collection_category",
+        "ai_collection"
+      ],
+      "route": "/admin/collection/categories",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-collection/src/collectionService.ts",
+      "write_tables": [
+        "ai_collection_category"
+      ]
+    },
+    {
+      "api_method": "GET",
+      "api_path": "/backend/v3/api/ai/collections/{collectionId}",
+      "api_surface": "backend",
+      "file_targets": [],
+      "kind": "read",
+      "operation": "getCollection",
+      "operation_scope": null,
+      "read_sources": [
+        "ai_collection",
+        "ai_collection_item",
+        "ai_collection_category",
+        "ai_collection_release"
+      ],
+      "route": "/admin/collection",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-collection/src/collectionService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": "POST",
+      "api_path": "/backend/v3/api/ai/collection_categories/defaults",
+      "api_surface": "backend",
+      "file_targets": [],
+      "kind": "create",
+      "operation": "initializeCollectionCategories",
+      "operation_scope": null,
+      "read_sources": [
+        "ai_collection_category"
+      ],
+      "route": "/admin/collection/categories",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-collection/src/collectionService.ts",
+      "write_tables": [
+        "ai_collection_category"
+      ]
+    },
+    {
+      "api_method": "GET",
+      "api_path": "/backend/v3/api/ai/collection_categories",
+      "api_surface": "backend",
+      "file_targets": [],
+      "kind": "read",
+      "operation": "listCollectionCategories",
+      "operation_scope": null,
+      "read_sources": [
+        "ai_collection_category",
+        "ai_collection"
+      ],
+      "route": "/admin/collection/categories",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-collection/src/collectionService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": "GET",
+      "api_path": "/backend/v3/api/ai/collections/{collectionId}/releases",
+      "api_surface": "backend",
+      "file_targets": [],
+      "kind": "read",
+      "operation": "listCollectionReleases",
+      "operation_scope": null,
+      "read_sources": [
+        "ai_collection",
+        "ai_collection_release"
+      ],
+      "route": "/admin/collection",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-collection/src/collectionService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": "GET",
+      "api_path": "/backend/v3/api/ai/collections",
+      "api_surface": "backend",
+      "file_targets": [],
+      "kind": "read",
+      "operation": "listCollections",
+      "operation_scope": null,
+      "read_sources": [
+        "ai_collection",
+        "ai_collection_item",
+        "ai_collection_category",
+        "ai_collection_release"
+      ],
+      "route": "/admin/collection",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-collection/src/collectionService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": "PUT",
+      "api_path": "/backend/v3/api/ai/collections/{collectionId}/items",
+      "api_surface": "backend",
+      "file_targets": [],
+      "kind": "update",
+      "operation": "replaceCollectionItems",
+      "operation_scope": null,
+      "read_sources": [
+        "ai_collection",
+        "ai_collection_item"
+      ],
+      "route": "/admin/collection",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-collection/src/collectionService.ts",
+      "write_tables": [
+        "ai_collection",
+        "ai_collection_item"
+      ]
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "setCollectionCategoriesStatus",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-collection/src/collectionService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "setCollectionsStatus",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-collection/src/collectionService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": "PATCH",
+      "api_path": "/backend/v3/api/ai/collections/{collectionId}",
+      "api_surface": "backend",
+      "file_targets": [],
+      "kind": "update",
+      "operation": "updateCollection",
+      "operation_scope": null,
+      "read_sources": [
+        "ai_collection",
+        "ai_collection_category"
+      ],
+      "route": "/admin/collection",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-collection/src/collectionService.ts",
+      "write_tables": [
+        "ai_collection"
+      ]
+    },
+    {
+      "api_method": "PATCH",
+      "api_path": "/backend/v3/api/ai/collection_categories/{categoryId}",
+      "api_surface": "backend",
+      "file_targets": [],
+      "kind": "update",
+      "operation": "updateCollectionCategory",
+      "operation_scope": null,
+      "read_sources": [
+        "ai_collection_category"
+      ],
+      "route": "/admin/collection/categories",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-collection/src/collectionService.ts",
+      "write_tables": [
+        "ai_collection_category"
+      ]
+    },
+    {
+      "api_method": "PUT",
+      "api_path": "/backend/v3/api/ai/collections/{collectionId}/status",
+      "api_surface": "backend",
+      "file_targets": [],
+      "kind": "update",
+      "operation": "updateCollectionStatus",
+      "operation_scope": null,
+      "read_sources": [
+        "ai_collection",
+        "ai_collection_item"
+      ],
+      "route": "/admin/collection",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-collection/src/collectionService.ts",
+      "write_tables": [
+        "ai_collection",
+        "ai_collection_release"
+      ]
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "addCommunityAdminMember",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-community/src/communityService.ts",
+      "write_tables": []
     },
     {
       "api_method": "POST",
@@ -2735,6 +2510,1658 @@
       "write_tables": []
     },
     {
+      "api_method": "GET",
+      "api_path": "/backend/v3/api/datacenter/overview",
+      "api_surface": "backend",
+      "file_targets": [],
+      "kind": "read",
+      "operation": "fetchOverview",
+      "operation_scope": null,
+      "read_sources": [
+        "dc_data_source",
+        "dc_table",
+        "dc_export_job",
+        "dc_audit_log"
+      ],
+      "route": "/admin/data/overview",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-data/src/dataCenterService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": "GET",
+      "api_path": "/backend/v3/api/datacenter/audits",
+      "api_surface": "backend",
+      "file_targets": [],
+      "kind": "read",
+      "operation": "listAudits",
+      "operation_scope": null,
+      "read_sources": [
+        "dc_audit_log"
+      ],
+      "route": "/admin/data/audits",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-data/src/dataCenterService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": "GET",
+      "api_path": "/backend/v3/api/datacenter/exports",
+      "api_surface": "backend",
+      "file_targets": [],
+      "kind": "read",
+      "operation": "listExports",
+      "operation_scope": null,
+      "read_sources": [
+        "dc_export_job"
+      ],
+      "route": "/admin/data/exports",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-data/src/dataCenterService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": "GET",
+      "api_path": "/backend/v3/api/datacenter/data_sources",
+      "api_surface": "backend",
+      "file_targets": [],
+      "kind": "read",
+      "operation": "listSources",
+      "operation_scope": null,
+      "read_sources": [
+        "dc_data_source",
+        "dc_data_source_test_log"
+      ],
+      "route": "/admin/data/sources",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-data/src/dataCenterService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": "GET",
+      "api_path": "/backend/v3/api/datacenter/tables",
+      "api_surface": "backend",
+      "file_targets": [],
+      "kind": "read",
+      "operation": "listTables",
+      "operation_scope": null,
+      "read_sources": [
+        "dc_table"
+      ],
+      "route": "/admin/data/tables",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-data/src/dataCenterService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "loadDataScreenSnapshot",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-data/src/dataScreenService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "checkCertificateChallenges",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "checkVerificationFile",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "createAcmeAccount",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "createCertificate",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "createCloudAccount",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "createDnsRecord",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "createHostname",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "createVerificationFile",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "createZone",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "deleteCertificate",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "deleteDnsRecord",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "deleteHostname",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "deleteVerificationFile",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "deleteZone",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listAcmeAccounts",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listAllCertificates",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listAllHostnames",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listAllZones",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listCertificateRenewals",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listCertificates",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listCloudAccounts",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listDnsRecords",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listHostnames",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listRevokedCertificates",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listVerificationFiles",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listZones",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "readAcmeAccountEnvironment",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "renameHostname",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "renewCertificate",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "retrieveCertificate",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "retrieveCertificateArtifact",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "retrieveCertificateChallenges",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "retrieveZone",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "retryCertificateArchive",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "revokeCertificate",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "setDnsRecordStatus",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "syncDnsRecords",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "updateAcmeAccount",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "updateCertificate",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "updateCertificateActivation",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "updateCloudAccountCredential",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "updateDnsRecord",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "updateZone",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "verifyCertificateChallenges",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "verifyDnsRecord",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "verifyHostname",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-domain/src/domainService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "applyDeviceSettingsBulk",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "cancelDeviceCommand",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "createCapabilityModel",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "createDevice",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "createDeviceCredential",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "createFirmwareArtifact",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "createFirmwareRollout",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "createHardwareProfile",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "createProduct",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "createProtocolProfile",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "deleteCapabilityModel",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "deleteDevice",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "deleteFirmwareArtifact",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "deleteFirmwareRollout",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "deleteHardwareProfile",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "deleteProduct",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "deleteProtocolProfile",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "disconnectDeviceSession",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "getDeviceSettings",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "getDeviceTwin",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listCapabilities",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listCapabilityModels",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listDeviceCommands",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listDeviceCredentials",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listDeviceSessions",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listDevices",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listEvents",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listFirmwareArtifacts",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listFirmwareRollouts",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listHardwareProfiles",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listProducts",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listProtocolAdapters",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listProtocolProfiles",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listSettingsHistory",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "resetDeviceSettings",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "retrieveDevice",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "retrieveRuntimeCapacity",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "revokeDeviceCredential",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "rollbackDeviceSettings",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "saveDeviceSettings",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "updateCapabilityModel",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "updateDevice",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "updateDeviceTwin",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "updateFirmwareArtifact",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "updateFirmwareRollout",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "updateHardwareProfile",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "updateProduct",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "updateProtocolProfile",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-hardware/src/hardwareService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "changeCloudRouterInviteCodeStatus",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-invite/src/inviteAdminService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "createCloudRouterInviteRewardRule",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-invite/src/inviteAdminService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "deleteCloudRouterInviteRewardRule",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-invite/src/inviteAdminService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "fetchCloudRouterInviteSettings",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-invite/src/inviteAdminService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "holdCloudRouterInviteRewardGrant",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-invite/src/inviteAdminService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "issueCloudRouterInviteCode",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-invite/src/inviteAdminService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listCloudRouterInviteCodes",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-invite/src/inviteAdminService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listCloudRouterInviteRewardGrants",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-invite/src/inviteAdminService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listCloudRouterInviteRewardRules",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-invite/src/inviteAdminService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "reverseCloudRouterInviteRewardGrant",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-invite/src/inviteAdminService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "updateCloudRouterInviteRewardRule",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-invite/src/inviteAdminService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "updateCloudRouterInviteSettings",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-invite/src/inviteAdminService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "backendDisablePromotionBatchCodes",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-marketing/src/marketingService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "backendDisablePromotionCode",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-marketing/src/marketingService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "backendDisablePromotionCodesBulk",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-marketing/src/marketingService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "backendExportPromotionBatchCodes",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-marketing/src/marketingService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "backendExtendPromotionUserCoupon",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-marketing/src/marketingService.ts",
+      "write_tables": []
+    },
+    {
       "api_method": null,
       "api_path": null,
       "api_surface": null,
@@ -2882,6 +4309,20 @@
       "write_tables": []
     },
     {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "backendPromotionReport",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-marketing/src/marketingService.ts",
+      "write_tables": []
+    },
+    {
       "api_method": "GET",
       "api_path": "/backend/v3/api/promotions/user_coupons",
       "api_surface": "backend",
@@ -2899,6 +4340,104 @@
           "sdk_family": "sdkwork-promotion-backend-sdk"
         }
       ],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-marketing/src/marketingService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "backendRedemptionAttemptsList",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-marketing/src/marketingService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "backendReissuePromotionCode",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-marketing/src/marketingService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "backendReleasePromotionDiscountApplication",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-marketing/src/marketingService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "backendRevealPromotionCode",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-marketing/src/marketingService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "backendRevealPromotionUserCouponCode",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-marketing/src/marketingService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "backendSettlePromotionDiscountApplication",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-marketing/src/marketingService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "backendVoidPromotionUserCoupon",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
       "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-marketing/src/marketingService.ts",
       "write_tables": []
     },
@@ -3178,6 +4717,20 @@
       "api_surface": null,
       "file_targets": [],
       "kind": null,
+      "operation": "updatePromotionOffer",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-marketing/src/marketingService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
       "operation": "updatePromotionOfferStatus",
       "operation_scope": null,
       "read_sources": [],
@@ -3217,6 +4770,34 @@
       "route": null,
       "sdk_operations": [],
       "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-marketing/src/marketingService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "allocateMembershipsAdminTeamSeats",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-memberships/src/membershipsService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "assignMembershipsAdminTeamSeat",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-memberships/src/membershipsService.ts",
       "write_tables": []
     },
     {
@@ -3378,6 +4959,20 @@
       "api_surface": null,
       "file_targets": [],
       "kind": null,
+      "operation": "disableMembershipAdminPlan",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-memberships/src/membershipsService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
       "operation": "fetchMembershipAdminCatalogMeta",
       "operation_scope": null,
       "read_sources": [],
@@ -3506,6 +5101,20 @@
       "write_tables": []
     },
     {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "fetchMembershipAdminProgram",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-memberships/src/membershipsService.ts",
+      "write_tables": []
+    },
+    {
       "api_method": "GET",
       "api_path": "/backend/v3/api/recharges/packages",
       "api_surface": "backend",
@@ -3539,6 +5148,90 @@
           "sdk_family": "cloudrouter-backend-sdk"
         }
       ],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-memberships/src/membershipsService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "fetchMembershipsAdminTeamSeats",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-memberships/src/membershipsService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "fetchMembershipsAdminTeamSubscription",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-memberships/src/membershipsService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "fetchMembershipsAdminTeamSubscriptions",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-memberships/src/membershipsService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "grantMembershipsAdminTeamSubscription",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-memberships/src/membershipsService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "reconcileMembershipsAdminTeamSeats",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-memberships/src/membershipsService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "releaseMembershipsAdminTeamSeat",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
       "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-memberships/src/membershipsService.ts",
       "write_tables": []
     },
@@ -3641,6 +5334,20 @@
       "write_tables": []
     },
     {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "updateMembershipAdminProgram",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-memberships/src/membershipsService.ts",
+      "write_tables": []
+    },
+    {
       "api_method": "PATCH",
       "api_path": "/backend/v3/api/recharges/packages/{packageId}",
       "api_surface": "backend",
@@ -3677,6 +5384,20 @@
         "recharges",
         "ops_audit_log"
       ]
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "updateMembershipsAdminTeamSeatPolicy",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-memberships/src/membershipsService.ts",
+      "write_tables": []
     },
     {
       "api_method": "GET",
@@ -3775,6 +5496,76 @@
       "api_surface": null,
       "file_targets": [],
       "kind": null,
+      "operation": "backendPaymentCashierTokenSettingRetrieve",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-payments/src/paymentsService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "backendPaymentCashierTokenSettingRevealKey",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-payments/src/paymentsService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "backendPaymentCashierTokenSettingRotate",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-payments/src/paymentsService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "backendPaymentCashierTokenSettingSetKey",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-payments/src/paymentsService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "backendPaymentCashierTokenSettingUpdate",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-payments/src/paymentsService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
       "operation": "backendPaymentChannelsCreate",
       "operation_scope": null,
       "read_sources": [],
@@ -3817,7 +5608,49 @@
       "api_surface": null,
       "file_targets": [],
       "kind": null,
+      "operation": "backendPaymentDevCancelTestPayment",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-payments/src/paymentsService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
       "operation": "backendPaymentDevCheckAttemptStatus",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-payments/src/paymentsService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "backendPaymentDevNotificationTest",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-payments/src/paymentsService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "backendPaymentDevRefundTestPayment",
       "operation_scope": null,
       "read_sources": [],
       "route": null,
@@ -3845,7 +5678,63 @@
       "api_surface": null,
       "file_targets": [],
       "kind": null,
+      "operation": "backendPaymentDevSettleTestPayment",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-payments/src/paymentsService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
       "operation": "backendPaymentDevTestPayment",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-payments/src/paymentsService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "backendPaymentDevTestPaymentProducts",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-payments/src/paymentsService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "backendPaymentDomainSettingRetrieve",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-payments/src/paymentsService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "backendPaymentDomainSettingUpdate",
       "operation_scope": null,
       "read_sources": [],
       "route": null,
@@ -3896,6 +5785,62 @@
       "write_tables": []
     },
     {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "backendPaymentNotifyDomainCreate",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-payments/src/paymentsService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "backendPaymentNotifyDomainDelete",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-payments/src/paymentsService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "backendPaymentNotifyDomainUpdate",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-payments/src/paymentsService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "backendPaymentNotifyDomainsList",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-payments/src/paymentsService.ts",
+      "write_tables": []
+    },
+    {
       "api_method": "PATCH",
       "api_path": "/backend/v3/api/payments/providers/{providerId}",
       "api_surface": "backend",
@@ -3920,6 +5865,20 @@
       "file_targets": [],
       "kind": null,
       "operation": "backendPaymentReconciliationRunsCreate",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-payments/src/paymentsService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "backendPaymentRecordsSummary",
       "operation_scope": null,
       "read_sources": [],
       "route": null,
@@ -4047,6 +6006,20 @@
       "write_tables": []
     },
     {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "backendPaymentsAttemptsListFiltered",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-payments/src/paymentsService.ts",
+      "write_tables": []
+    },
+    {
       "api_method": "GET",
       "api_path": "/backend/v3/api/payments/channels",
       "api_surface": "backend",
@@ -4140,6 +6113,20 @@
       "write_tables": []
     },
     {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "backendPaymentsProvidersListFiltered",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-payments/src/paymentsService.ts",
+      "write_tables": []
+    },
+    {
       "api_method": "GET",
       "api_path": "/backend/v3/api/payments/reconciliation_runs",
       "api_surface": "backend",
@@ -4157,6 +6144,20 @@
           "sdk_family": "sdkwork-payment-backend-sdk"
         }
       ],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-payments/src/paymentsService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "backendPaymentsReconciliationRunsListFiltered",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
       "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-payments/src/paymentsService.ts",
       "write_tables": []
     },
@@ -4213,6 +6214,34 @@
           "sdk_family": "sdkwork-payment-backend-sdk"
         }
       ],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-payments/src/paymentsService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "backendPaymentsWebhookEventsListFiltered",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-payments/src/paymentsService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "backendRefundRecordsSummary",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
       "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-payments/src/paymentsService.ts",
       "write_tables": []
     },
@@ -4647,6 +6676,384 @@
       ]
     },
     {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "deleteAttributeValue",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-product/src/productCenterService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "deleteBrand",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-product/src/productCenterService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "deleteCategory",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-product/src/productCenterService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "deleteCategoryAttribute",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-product/src/productCenterService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "deleteMedia",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-product/src/productCenterService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "deletePriceListItem",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-product/src/productCenterService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "deleteProduct",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-product/src/productCenterService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "deleteSku",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-product/src/productCenterService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listAttributeValues",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-product/src/productCenterService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listAttributes",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-product/src/productCenterService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listBrands",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-product/src/productCenterService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listCarriers",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-product/src/productCenterService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listCategories",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-product/src/productCenterService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listCategoryAttributes",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-product/src/productCenterService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listFulfillments",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-product/src/productCenterService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listMedia",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-product/src/productCenterService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listMovements",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-product/src/productCenterService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listPriceListItems",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-product/src/productCenterService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listPriceLists",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-product/src/productCenterService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listProducts",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-product/src/productCenterService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listReservations",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-product/src/productCenterService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listShipmentPackages",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-product/src/productCenterService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listShipmentTrackingEvents",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-product/src/productCenterService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listShipments",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-product/src/productCenterService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listSkus",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-product/src/productCenterService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listStocks",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-product/src/productCenterService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "loadOverview",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-product/src/productCenterService.ts",
+      "write_tables": []
+    },
+    {
       "api_method": "POST",
       "api_path": "/backend/v3/api/system/firewalls/rules",
       "api_surface": "backend",
@@ -4880,6 +7287,24 @@
     },
     {
       "api_method": "GET",
+      "api_path": "/backend/v3/api/system/records/summary",
+      "api_surface": "backend",
+      "file_targets": [],
+      "kind": "read",
+      "operation": "fetchSeatSummary",
+      "operation_scope": null,
+      "read_sources": [
+        "ai_request_trace",
+        "ai_usage",
+        "ai_routing_decision_log"
+      ],
+      "route": "/admin/record",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-record/src/recordService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": "GET",
       "api_path": "/backend/v3/api/system/runtime_region/settings",
       "api_surface": "backend",
       "file_targets": [],
@@ -5012,7 +7437,7 @@
       "read_sources": [
         "ops_config_snapshot"
       ],
-      "route": "/admin/settings",
+      "route": "/admin/iam/auth-settings",
       "sdk_operations": [],
       "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-site/src/AuthSettingsService.ts",
       "write_tables": []
@@ -5028,13 +7453,41 @@
       "read_sources": [
         "ops_config_snapshot"
       ],
-      "route": "/admin/settings",
+      "route": "/admin/iam/auth-settings",
       "sdk_operations": [],
       "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-site/src/AuthSettingsService.ts",
       "write_tables": [
         "ops_config_snapshot",
         "ops_audit_log"
       ]
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "fetchCorsSettings",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-site/src/CorsSettingsService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "updateCorsSettings",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-site/src/CorsSettingsService.ts",
+      "write_tables": []
     },
     {
       "api_method": "GET",
@@ -5135,6 +7588,20 @@
         "storage"
       ],
       "route": "/admin/storage/garbageCollection",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-storage/src/storageService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "backendStorageInitializeProviderDefaults",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
       "sdk_operations": [],
       "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-storage/src/storageService.ts",
       "write_tables": []
@@ -5351,6 +7818,60 @@
     },
     {
       "api_method": "POST",
+      "api_path": "/backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge/orders",
+      "api_surface": "backend",
+      "file_targets": [],
+      "kind": "create",
+      "operation": "createUpstreamSupplierRechargeOrder",
+      "operation_scope": null,
+      "read_sources": [
+        "ai_upstream_supplier",
+        "ai_upstream_account",
+        "ai_upstream_account_credential"
+      ],
+      "route": "/admin/upstream/suppliers",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/supplierRechargeService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": "GET",
+      "api_path": "/backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge",
+      "api_surface": "backend",
+      "file_targets": [],
+      "kind": "read",
+      "operation": "getUpstreamSupplierRecharge",
+      "operation_scope": null,
+      "read_sources": [
+        "ai_upstream_supplier",
+        "ai_upstream_account",
+        "ai_upstream_account_credential"
+      ],
+      "route": "/admin/upstream/suppliers",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/supplierRechargeService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": "GET",
+      "api_path": "/backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge/orders/{orderId}",
+      "api_surface": "backend",
+      "file_targets": [],
+      "kind": "read",
+      "operation": "getUpstreamSupplierRechargeOrder",
+      "operation_scope": null,
+      "read_sources": [
+        "ai_upstream_supplier",
+        "ai_upstream_account",
+        "ai_upstream_account_credential"
+      ],
+      "route": "/admin/upstream/suppliers",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/supplierRechargeService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": "POST",
       "api_path": "/backend/v3/api/ai/upstream_accounts",
       "api_surface": "backend",
       "file_targets": [],
@@ -5409,6 +7930,26 @@
       "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
       "write_tables": [
         "ai_upstream_account_group",
+        "ops_audit_log",
+        "ops_config_snapshot"
+      ]
+    },
+    {
+      "api_method": "POST",
+      "api_path": "/backend/v3/api/ai/upstream_account_group_tags",
+      "api_surface": "backend",
+      "file_targets": [],
+      "kind": "create",
+      "operation": "createUpstreamAccountGroupTag",
+      "operation_scope": null,
+      "read_sources": [
+        "ai_account_group_tag"
+      ],
+      "route": "/admin/upstream",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
+      "write_tables": [
+        "ai_account_group_tag",
         "ops_audit_log",
         "ops_config_snapshot"
       ]
@@ -5501,6 +8042,26 @@
     },
     {
       "api_method": "DELETE",
+      "api_path": "/backend/v3/api/ai/upstream_account_group_tags/{accountGroupTagId}",
+      "api_surface": "backend",
+      "file_targets": [],
+      "kind": "delete",
+      "operation": "deleteUpstreamAccountGroupTag",
+      "operation_scope": null,
+      "read_sources": [
+        "ai_account_group_tag"
+      ],
+      "route": "/admin/upstream",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
+      "write_tables": [
+        "ai_account_group_tag",
+        "ops_audit_log",
+        "ops_config_snapshot"
+      ]
+    },
+    {
+      "api_method": "DELETE",
       "api_path": "/backend/v3/api/ai/upstream_suppliers/{supplierId}",
       "api_surface": "backend",
       "file_targets": [],
@@ -5538,6 +8099,20 @@
         "ai_upstream_object_route"
       ],
       "route": "/admin/upstream",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "fetchTokenBankPointsSettings",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
       "sdk_operations": [],
       "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
       "write_tables": []
@@ -5609,6 +8184,20 @@
       "write_tables": []
     },
     {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "listOfficialPricingRates",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
+      "write_tables": []
+    },
+    {
       "api_method": "GET",
       "api_path": "/backend/v3/api/ai/upstream_accounts/{accountId}/credentials",
       "api_surface": "backend",
@@ -5645,6 +8234,23 @@
     },
     {
       "api_method": "GET",
+      "api_path": "/backend/v3/api/ai/upstream_account_groups/{accountGroupId}/prices",
+      "api_surface": "backend",
+      "file_targets": [],
+      "kind": "read",
+      "operation": "listUpstreamAccountGroupPrices",
+      "operation_scope": null,
+      "read_sources": [
+        "ai_upstream_account_group",
+        "cloudrouter_group_resource_price"
+      ],
+      "route": "/admin/upstream",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": "GET",
       "api_path": "/backend/v3/api/ai/upstream_account_groups/{accountGroupId}/resources",
       "api_surface": "backend",
       "file_targets": [],
@@ -5656,6 +8262,22 @@
         "ai_resource_binding",
         "ai_resource",
         "ai_resource_group"
+      ],
+      "route": "/admin/upstream",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": "GET",
+      "api_path": "/backend/v3/api/ai/upstream_account_group_tags",
+      "api_surface": "backend",
+      "file_targets": [],
+      "kind": "read",
+      "operation": "listUpstreamAccountGroupTags",
+      "operation_scope": null,
+      "read_sources": [
+        "ai_account_group_tag"
       ],
       "route": "/admin/upstream",
       "sdk_operations": [],
@@ -5784,18 +8406,53 @@
       "write_tables": []
     },
     {
-      "api_method": "GET",
-      "api_path": "/backend/v3/api/ai/upstream_accounts/{accountId}/credentials/{credentialId}/secret",
+      "api_method": "POST",
+      "api_path": "/backend/v3/api/ai/upstream_account_groups/initialization_preview",
       "api_surface": "backend",
       "file_targets": [],
-      "kind": "read",
-      "operation": "revealUpstreamAccountCredentialSecret",
+      "kind": "action",
+      "operation": "previewUpstreamAccountGroupInitialization",
+      "operation_scope": null,
+      "read_sources": [
+        "ai_upstream_account_group"
+      ],
+      "route": "/admin/upstream",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": "POST",
+      "api_path": "/backend/v3/api/ai/upstream_accounts/{accountId}/credentials/{credentialId}/reactivate",
+      "api_surface": "backend",
+      "file_targets": [],
+      "kind": "action",
+      "operation": "reactivateUpstreamAccountCredential",
       "operation_scope": null,
       "read_sources": [
         "ai_upstream_account",
         "ai_upstream_account_credential"
       ],
       "route": "/admin/upstream",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
+      "write_tables": [
+        "ai_upstream_account",
+        "ai_upstream_account_credential",
+        "ops_audit_log",
+        "ops_config_snapshot"
+      ]
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "resolvePricingPriceSetting",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
       "sdk_operations": [],
       "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
       "write_tables": []
@@ -5868,6 +8525,28 @@
     },
     {
       "api_method": "PUT",
+      "api_path": "/backend/v3/api/ai/upstream_account_groups/{accountGroupId}/prices",
+      "api_surface": "backend",
+      "file_targets": [],
+      "kind": "update",
+      "operation": "updateUpstreamAccountGroupPrices",
+      "operation_scope": null,
+      "read_sources": [
+        "ai_upstream_account_group",
+        "cloudrouter_group_resource_price"
+      ],
+      "route": "/admin/upstream",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
+      "write_tables": [
+        "ai_upstream_account_group",
+        "cloudrouter_group_resource_price",
+        "ops_audit_log",
+        "ops_config_snapshot"
+      ]
+    },
+    {
+      "api_method": "PUT",
       "api_path": "/backend/v3/api/ai/upstream_account_groups/{accountGroupId}/resources",
       "api_surface": "backend",
       "file_targets": [],
@@ -5888,6 +8567,26 @@
         "ai_resource_binding",
         "ai_resource",
         "ai_resource_group",
+        "ops_audit_log",
+        "ops_config_snapshot"
+      ]
+    },
+    {
+      "api_method": "PATCH",
+      "api_path": "/backend/v3/api/ai/upstream_account_group_tags/{accountGroupTagId}",
+      "api_surface": "backend",
+      "file_targets": [],
+      "kind": "update",
+      "operation": "updateUpstreamAccountGroupTag",
+      "operation_scope": null,
+      "read_sources": [
+        "ai_account_group_tag"
+      ],
+      "route": "/admin/upstream",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
+      "write_tables": [
+        "ai_account_group_tag",
         "ops_audit_log",
         "ops_config_snapshot"
       ]
@@ -6034,6 +8733,48 @@
       ]
     },
     {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "createPayment",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-cashier/src/cashierService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "getPaymentStatus",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-cashier/src/cashierService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "loadCloudRouterCashierOrder",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-cashier/src/cashierService.ts",
+      "write_tables": []
+    },
+    {
       "api_method": "POST",
       "api_path": "/app/v3/api/iam/api_keys",
       "api_surface": "app",
@@ -6117,6 +8858,25 @@
       "write_tables": []
     },
     {
+      "api_method": "POST",
+      "api_path": "/app/v3/api/iam/api_keys/{apiKeyId}/reveal",
+      "api_surface": "app",
+      "file_targets": [],
+      "kind": "action",
+      "operation": "revealKey",
+      "operation_scope": null,
+      "read_sources": [
+        "iam_gateway_api_key"
+      ],
+      "route": "/console/api-keys",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-console-api-keys/src/apiKeyService.ts",
+      "write_tables": [
+        "iam_gateway_api_key",
+        "ops_audit_log"
+      ]
+    },
+    {
       "api_method": "PATCH",
       "api_path": "/app/v3/api/iam/api_keys/{apiKeyId}",
       "api_surface": "app",
@@ -6175,6 +8935,86 @@
       "sdk_operations": [],
       "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-console-gateway/src/gatewayService.ts",
       "write_tables": []
+    },
+    {
+      "api_method": "GET",
+      "api_path": "/app/v3/api/ai/routing/model_group_catalog",
+      "api_surface": "app",
+      "file_targets": [],
+      "kind": "read",
+      "operation": "fetchModelGroupCatalog",
+      "operation_scope": null,
+      "read_sources": [
+        "ai_user_account_group_route",
+        "ai_upstream_account_group",
+        "ai_upstream_account_group_member",
+        "ai_resource_binding",
+        "ai_upstream_account",
+        "ai_upstream_supplier",
+        "ai_model_access_policy"
+      ],
+      "route": "/console/routing/default-groups",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-console-gateway/src/modelGroupService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": "GET",
+      "api_path": "/app/v3/api/ai/routing/model_group_defaults",
+      "api_surface": "app",
+      "file_targets": [],
+      "kind": "read",
+      "operation": "fetchModelGroupDefaults",
+      "operation_scope": null,
+      "read_sources": [
+        "ai_user_account_group_route",
+        "ai_upstream_account_group"
+      ],
+      "route": "/console/routing/default-groups",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-console-gateway/src/modelGroupService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": "GET",
+      "api_path": "/app/v3/api/ai/routing/model_groups",
+      "api_surface": "app",
+      "file_targets": [],
+      "kind": "read",
+      "operation": "fetchModelGroups",
+      "operation_scope": null,
+      "read_sources": [
+        "ai_user_account_group_route",
+        "ai_upstream_account_group",
+        "ai_upstream_account_group_member",
+        "ai_resource_binding",
+        "ai_upstream_account",
+        "ai_upstream_supplier",
+        "ai_model_access_policy"
+      ],
+      "route": "/console/routing/default-groups",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-console-gateway/src/modelGroupService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": "PUT",
+      "api_path": "/app/v3/api/ai/routing/model_group_defaults",
+      "api_surface": "app",
+      "file_targets": [],
+      "kind": "update",
+      "operation": "setModelGroupDefault",
+      "operation_scope": null,
+      "read_sources": [
+        "ai_user_account_group_route",
+        "ai_upstream_account_group"
+      ],
+      "route": "/console/routing/default-groups",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-console-gateway/src/modelGroupService.ts",
+      "write_tables": [
+        "ai_user_account_group_route"
+      ]
     },
     {
       "api_method": "POST",
@@ -6298,6 +9138,48 @@
       "route": "/console/user",
       "sdk_operations": [],
       "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-console-user/src/userService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "loadHardwareMarketCategories",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-hardware-market/src/services/hardwareMarketService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "loadHardwareMarketProduct",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-hardware-market/src/services/hardwareMarketService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "loadHardwareMarketProducts",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-hardware-market/src/services/hardwareMarketService.ts",
       "write_tables": []
     },
     {
@@ -6667,6 +9549,34 @@
       "route": null,
       "sdk_operations": [],
       "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-playground/src/playgroundService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "fetchPricingGroups",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-pricing/src/services/pricingGroupService.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": null,
+      "api_path": null,
+      "api_surface": null,
+      "file_targets": [],
+      "kind": null,
+      "operation": "fetchPricingModelGroupMembership",
+      "operation_scope": null,
+      "read_sources": [],
+      "route": null,
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-pricing/src/services/pricingGroupService.ts",
       "write_tables": []
     },
     {
@@ -7043,7 +9953,7 @@
     },
     {
       "api_method": "GET",
-      "api_path": "/app/v3/api/system/site/runtime",
+      "api_path": "/app/v3/api/system/app/runtime",
       "api_surface": "app",
       "file_targets": [],
       "kind": "read",
@@ -7055,6 +9965,22 @@
       "route": "/",
       "sdk_operations": [],
       "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudroutes-pc-commons/src/siteBranding.ts",
+      "write_tables": []
+    },
+    {
+      "api_method": "GET",
+      "api_path": "/app/v3/api/iam/auth/runtime",
+      "api_surface": "app",
+      "file_targets": [],
+      "kind": "read",
+      "operation": "fetchCloudRouterAuthRuntimeConfig",
+      "operation_scope": null,
+      "read_sources": [
+        "ops_config_snapshot"
+      ],
+      "route": "/auth/login",
+      "sdk_operations": [],
+      "source": "apps/sdkwork-cloudrouter-pc/src/auth/cloudRouterAuthConfig.ts",
       "write_tables": []
     },
     {
@@ -7452,8 +10378,8 @@
     }
   ],
   "summary": {
-    "operation_count": 422,
-    "source_file_count": 49,
-    "write_operation_count": 164
+    "operation_count": 629,
+    "source_file_count": 63,
+    "write_operation_count": 155
   }
 }

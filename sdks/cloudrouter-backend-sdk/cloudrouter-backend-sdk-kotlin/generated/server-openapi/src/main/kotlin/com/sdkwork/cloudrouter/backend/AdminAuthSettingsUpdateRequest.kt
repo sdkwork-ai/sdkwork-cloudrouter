@@ -1,6 +1,7 @@
 package com.sdkwork.cloudrouter.backend
 
 data class AdminAuthSettingsUpdateRequest(
+    val accountScopePolicy: Map<String, Any>? = null,
     val inviteCodePolicy: AdminAuthInviteCodePolicyUpdateRequest? = null,
     val leftRailMode: String? = null,
     val loginMethods: List<String>? = null,
