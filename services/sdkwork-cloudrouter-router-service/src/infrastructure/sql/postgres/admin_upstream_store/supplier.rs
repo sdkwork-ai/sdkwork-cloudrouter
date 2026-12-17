@@ -2,14 +2,15 @@ use sqlx::postgres::PgRow;
 use sqlx::{PgPool, Postgres, Transaction};
 
 use super::shared::{
-    column, conflict, not_found, parse_protocols, parse_vendor_codes, record_routing_change,
-    search_pattern, store_error, validate_upstream_base_url, DEFAULT_DATA_SCOPE,
+    column, conflict, generated_uuid, not_found, parse_protocols, parse_vendor_codes,
+    record_routing_change, search_pattern, store_error, validate_upstream_base_url,
+    DEFAULT_DATA_SCOPE,
 };
 use crate::domain::{DomainError, DomainResult};
 use crate::infrastructure::sql::runtime_id::next_cloud_runtime_id;
 use crate::ports::{
     AdminUpstreamListQuery, AdminUpstreamPage, AdminUpstreamSubject, AdminUpstreamSupplierItem,
-    SaveAdminUpstreamSupplierCommand,
+    AdminUpstreamSupplierInitialization, SaveAdminUpstreamSupplierCommand,
 };
 
 const SUPPLIER_COLUMNS: &str = r#"
@@ -129,12 +130,17 @@ pub(super) async fn list(
                 $4::text IS NULL
                 OR supported_vendor_codes @> jsonb_build_array($4::text)
           )
+          AND (
+                $5::text IS NULL
+                OR supplier_type = $5::text
+          )
         "#,
     )
     .bind(query.subject.tenant_id)
     .bind(query.subject.organization_id)
     .bind(pattern.as_deref())
     .bind(query.vendor_code.as_deref())
+    .bind(query.supplier_type.as_deref())
     .fetch_one(pool)
     .await
     .map_err(|error| store_error("failed to count upstream suppliers", error))?;
@@ -156,6 +162,10 @@ pub(super) async fn list(
                 $6::text IS NULL
                 OR supplier.supported_vendor_codes @> jsonb_build_array($6::text)
           )
+          AND (
+                $7::text IS NULL
+                OR supplier.supplier_type = $7::text
+          )
         ORDER BY supplier.sort_order ASC, supplier.updated_at DESC, supplier.id ASC
         LIMIT $4 OFFSET $5
         "#
@@ -167,6 +177,7 @@ pub(super) async fn list(
         .bind(query.page_size)
         .bind(query.offset)
         .bind(query.vendor_code.as_deref())
+        .bind(query.supplier_type.as_deref())
         .fetch_all(pool)
         .await
         .map_err(|error| store_error("failed to list upstream suppliers", error))?;
@@ -287,6 +298,204 @@ pub(super) async fn save(
         .await
         .map_err(|error| store_error("failed to commit upstream supplier transaction", error))?;
     Ok(item)
+}
+
+/// Idempotently initializes the bundled official-vendor and third-party
+/// suppliers for one tenant + organization.
+///
+/// Inserts the canonical rows on first run. A later run leaves operator edits
+/// untouched: only rows still missing `default_vendor_code`,
+/// `supported_vendor_codes`, or `protocols` are backfilled. Rows that were
+/// soft-deleted are never revived, and every statement is scoped by the
+/// authenticated subject.
+pub(super) async fn initialize(
+    pool: &PgPool,
+    subject: AdminUpstreamSubject,
+    requested_at: String,
+) -> DomainResult<AdminUpstreamSupplierInitialization> {
+    let seeds =
+        crate::infrastructure::sql::ai_routing_seed::default_supplier_initialization_seeds();
+    for seed in &seeds {
+        if let Some(url) = seed.default_base_url.as_deref() {
+            validate_upstream_base_url(url, "defaultBaseUrl")?;
+        }
+        for (_, url) in &seed.protocols {
+            validate_upstream_base_url(url, "protocols baseUrl")?;
+        }
+    }
+
+    let mut tx = pool
+        .begin()
+        .await
+        .map_err(|error| store_error("failed to begin upstream supplier initialization", error))?;
+    let mut created = 0_i32;
+    let mut updated = 0_i32;
+    let mut skipped = 0_i32;
+
+    for seed in &seeds {
+        let protocols = serde_json::Value::Array(
+            seed.protocols
+                .iter()
+                .map(|(protocol_code, base_url)| {
+                    serde_json::json!({
+                        "protocolCode": protocol_code,
+                        "baseUrl": base_url,
+                    })
+                })
+                .collect(),
+        );
+        let protocols_json = serde_json::to_string(&protocols).map_err(store_error_json)?;
+        let vendor_codes_json =
+            serde_json::to_string(&seed.supported_vendor_codes).map_err(store_error_json)?;
+        let display_name_i18n = seed
+            .display_name_i18n
+            .as_deref()
+            .map(|value| -> DomainResult<serde_json::Value> {
+                serde_json::from_str(value).map_err(store_error_json)
+            })
+            .transpose()?;
+
+        let supplier_id = next_cloud_runtime_id("upstream supplier")?;
+        let inserted = sqlx::query_scalar::<_, i64>(
+            r#"
+            INSERT INTO ai_upstream_supplier (
+                id, uuid, tenant_id, organization_id, data_scope, status,
+                created_at, updated_at, version, metadata,
+                supplier_code, supplier_name, display_name, description,
+                supplier_type, default_vendor_code, supported_vendor_codes, default_base_url,
+                adapter_code, protocol_code, protocols,
+                website_url, docs_url,
+                region_code, environment, sort_order
+            ) VALUES (
+                $1, $2, $3, $4, $5, 1,
+                $6::timestamptz, $6::timestamptz, 0, '{}'::jsonb,
+                $7, $8, $9, NULL,
+                $10, $11, $12::jsonb, $13,
+                $14, $15, $16::jsonb,
+                NULL, NULL,
+                $17, 1, $18
+            )
+            ON CONFLICT (tenant_id, organization_id, supplier_code) DO NOTHING
+            RETURNING id
+            "#,
+        )
+        .bind(supplier_id)
+        .bind(generated_uuid())
+        .bind(subject.tenant_id)
+        .bind(subject.organization_id)
+        .bind(DEFAULT_DATA_SCOPE)
+        .bind(&requested_at)
+        .bind(&seed.supplier_code)
+        .bind(&seed.supplier_name)
+        .bind(&seed.supplier_name)
+        .bind(&seed.supplier_type)
+        .bind(seed.default_vendor_code.as_deref())
+        .bind(&vendor_codes_json)
+        .bind(seed.default_base_url.as_deref())
+        .bind(&seed.adapter_code)
+        .bind(&seed.protocol_code)
+        .bind(&protocols_json)
+        .bind(seed.region_code.as_deref())
+        .bind(seed.sort_order)
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(|error| store_error("failed to initialize upstream supplier", error))?;
+
+        let changed_id = if let Some(id) = inserted {
+            if let Some(display_name_i18n) = &display_name_i18n {
+                sqlx::query(
+                    r#"
+                    UPDATE ai_upstream_supplier
+                    SET display_name_i18n = $1::jsonb
+                    WHERE tenant_id = $2 AND organization_id = $3
+                      AND id = $4 AND deleted_at IS NULL
+                    "#,
+                )
+                .bind(display_name_i18n.to_string())
+                .bind(subject.tenant_id)
+                .bind(subject.organization_id)
+                .bind(id)
+                .execute(&mut *tx)
+                .await
+                .map_err(|error| store_error("failed to initialize supplier display names", error))?;
+            }
+            created = created.saturating_add(1);
+            Some((id, "initialize_upstream_supplier"))
+        } else {
+            let updated_id = sqlx::query_scalar::<_, i64>(
+                r#"
+                UPDATE ai_upstream_supplier
+                SET default_vendor_code = COALESCE(default_vendor_code, $3),
+                    supported_vendor_codes = CASE
+                        WHEN jsonb_array_length(supported_vendor_codes) = 0
+                        THEN $4::jsonb
+                        ELSE supported_vendor_codes
+                    END,
+                    protocols = CASE
+                        WHEN jsonb_array_length(protocols) = 0
+                        THEN $5::jsonb
+                        ELSE protocols
+                    END,
+                    version = version + 1,
+                    updated_at = $6::timestamptz
+                WHERE tenant_id = $1 AND organization_id = $2
+                  AND supplier_code = $7
+                  AND deleted_at IS NULL
+                  AND supplier_type = $8
+                  AND (
+                        (default_vendor_code IS NULL AND $3::text IS NOT NULL)
+                        OR (jsonb_array_length(supported_vendor_codes) = 0 AND jsonb_array_length($4::jsonb) > 0)
+                        OR (jsonb_array_length(protocols) = 0 AND jsonb_array_length($5::jsonb) > 0)
+                  )
+                RETURNING id
+                "#,
+            )
+            .bind(subject.tenant_id)
+            .bind(subject.organization_id)
+            .bind(seed.default_vendor_code.as_deref())
+            .bind(&vendor_codes_json)
+            .bind(&protocols_json)
+            .bind(&requested_at)
+            .bind(&seed.supplier_code)
+            .bind(&seed.supplier_type)
+            .fetch_optional(&mut *tx)
+            .await
+            .map_err(|error| store_error("failed to backfill upstream supplier", error))?;
+            if updated_id.is_some() {
+                updated = updated.saturating_add(1);
+            } else {
+                skipped = skipped.saturating_add(1);
+            }
+            updated_id.map(|id| (id, "backfill_upstream_supplier"))
+        };
+
+        if let Some((id, action)) = changed_id {
+            record_routing_change(
+                &mut tx,
+                &subject,
+                &requested_at,
+                "upstream_supplier",
+                id,
+                action,
+                serde_json::json!({
+                    "supplierCode": seed.supplier_code,
+                    "supplierType": seed.supplier_type,
+                    "source": "supplier_initialization",
+                }),
+            )
+            .await?;
+        }
+    }
+
+    tx.commit()
+        .await
+        .map_err(|error| store_error("failed to commit upstream supplier initialization", error))?;
+    Ok(AdminUpstreamSupplierInitialization {
+        total: i32::try_from(seeds.len()).unwrap_or(i32::MAX),
+        created,
+        updated,
+        skipped,
+    })
 }
 
 pub(super) async fn delete(

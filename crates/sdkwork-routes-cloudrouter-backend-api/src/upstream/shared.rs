@@ -168,6 +168,8 @@ pub(super) struct ListQuery {
     /// Supplier-list only: suppliers whose supported-vendor declaration
     /// contains this vendor code.
     pub vendor_code: Option<String>,
+    /// Supplier-list only: `official` or `relay`.
+    pub supplier_type: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -227,10 +229,27 @@ pub(super) fn list_query(
         .transpose()?
         .filter(|value| !value.is_empty())
         .map(|value| value.to_ascii_lowercase());
+    let supplier_type = query
+        .supplier_type
+        .map(|value| normalize_visible_text(value, "supplier_type", 32))
+        .transpose()?
+        .filter(|value| !value.is_empty())
+        .map(|value| value.to_ascii_lowercase());
+    if let Some(value) = supplier_type.as_deref() {
+        if !matches!(value, "official" | "relay") {
+            return Err(problem_keyed(
+                SdkWorkResultCode::InvalidParameter,
+                "validation.admin.upstream.supplier.supplierType.enum",
+                serde_json::json!({ "allowed": ["official", "relay"] }),
+                "supplier_type must be official or relay",
+            ));
+        }
+    }
     Ok(AdminUpstreamListQuery {
         subject,
         q,
         vendor_code,
+        supplier_type,
         page,
         page_size,
         offset,

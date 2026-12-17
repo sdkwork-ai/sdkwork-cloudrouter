@@ -275,6 +275,12 @@ const HTTP_ROUTES: &[HttpRoute] = &[
         "upstreamSuppliers.create",
     ),
     HttpRoute::dual_token(
+        HttpMethod::Post,
+        "/backend/v3/api/ai/upstream_suppliers/initialize",
+        "ai",
+        "upstreamSuppliers.initialize",
+    ),
+    HttpRoute::dual_token(
         HttpMethod::Delete,
         "/backend/v3/api/ai/upstream_suppliers/{supplierId}",
         "ai",

@@ -52,7 +52,7 @@
     },
     {
       "path": "src/api/ai.ts",
-      "sha256": "c3fda71415a26ff29c6c6e4500ccb173081f57ac76c995e5c28b03aba7469490"
+      "sha256": "dbcd777e1f279c53bf0f9e22bb12c32ca0834c78b016c82da9688969b8632f36"
     },
     {
       "path": "src/api/base.ts",
@@ -588,7 +588,7 @@
     },
     {
       "path": "src/types/index.ts",
-      "sha256": "1c70c41c35c38e6b74ae59564cad788dbbc3f5413912bb52e53bd0a257979a04"
+      "sha256": "886dc5886f05a9caf9204d8549851bb96b7ffec395202dcf415a4915927963ed"
     },
     {
       "path": "src/types/installation-status-response.ts",
@@ -1117,6 +1117,14 @@
     {
       "path": "src/types/upstream-supplier-endpoint.ts",
       "sha256": "5fbb0deafc0d1b8bd6e79c4d3730baa09ccef7ed3484d68378f40c68f57e7704"
+    },
+    {
+      "path": "src/types/upstream-supplier-initialization-response.ts",
+      "sha256": "deea0a056d42291d9518745a76616c5b083ac491a09c1c56706910083b6ac388"
+    },
+    {
+      "path": "src/types/upstream-supplier-initialization.ts",
+      "sha256": "e8e24577f1802ad40682b759bdd848cfbb7e2b8a616d047a36b8dc09ffbdf65e"
     },
     {
       "path": "src/types/upstream-supplier-item-response.ts",

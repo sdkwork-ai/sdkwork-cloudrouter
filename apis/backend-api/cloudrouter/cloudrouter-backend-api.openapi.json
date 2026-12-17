@@ -19606,6 +19606,58 @@
         ],
         "type": "object"
       },
+      "UpstreamSupplierInitialization": {
+        "additionalProperties": false,
+        "description": "Upstream supplier initialization schema exposed by Cloud Router.",
+        "properties": {
+          "created": {
+            "description": "Created field on upstream supplier initialization.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "skipped": {
+            "description": "Skipped field on upstream supplier initialization.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "description": "Total field on upstream supplier initialization.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "updated": {
+            "description": "Updated field on upstream supplier initialization.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "created",
+          "updated",
+          "skipped"
+        ],
+        "type": "object"
+      },
+      "UpstreamSupplierInitializationResponse": {
+        "additionalProperties": false,
+        "description": "Upstream supplier initialization response schema exposed by Cloud Router.",
+        "name": "UpstreamSupplierInitializationResponse",
+        "properties": {
+          "item": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UpstreamSupplierInitialization"
+              }
+            ],
+            "description": "Item field on upstream supplier initialization response."
+          }
+        },
+        "required": [
+          "item"
+        ],
+        "type": "object"
+      },
       "UpstreamSupplierItemResponse": {
         "additionalProperties": false,
         "description": "Upstream supplier item response schema exposed by Cloud Router.",
@@ -20049,6 +20101,33 @@
         ],
         "description": "Upstream suppliers endpoints update result schema exposed by Cloud Router.",
         "x-operation-id": "upstreamSuppliers.endpoints.update"
+      },
+      "UpstreamSuppliersInitializeResult": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SdkWorkApiResponse"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Object schema used by upstream suppliers initialize result.",
+            "properties": {
+              "data": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpstreamSupplierInitializationResponse"
+                  }
+                ],
+                "description": "Data field on upstream suppliers initialize result."
+              }
+            },
+            "required": [
+              "data"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "Upstream suppliers initialize result schema exposed by Cloud Router.",
+        "x-operation-id": "upstreamSuppliers.initialize"
       },
       "UpstreamSuppliersListResult": {
         "allOf": [
@@ -25397,6 +25476,29 @@
               "maxLength": 256,
               "type": "string"
             }
+          },
+          {
+            "description": "Vendor code query parameter.",
+            "in": "query",
+            "name": "vendor_code",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Supplier type query parameter.",
+            "in": "query",
+            "name": "supplier_type",
+            "required": false,
+            "schema": {
+              "enum": [
+                "official",
+                "relay"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -25582,6 +25684,98 @@
         "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-domain": "intelligence",
         "x-sdkwork-idempotent": true,
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-resource": "upstreamSuppliers",
+        "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
+        "x-write-tables": [
+          "ai_upstream_supplier",
+          "ops_audit_log",
+          "ops_config_snapshot"
+        ],
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
+        "x-sdkwork-permission": "cloudrouter.upstreamSuppliers.manage",
+        "x-sdkwork-required-surface": "organizationMember"
+      }
+    },
+    "/backend/v3/api/ai/upstream_suppliers/initialize": {
+      "post": {
+        "description": "Initialize upstream suppliers. Reads ai_upstream_supplier. Writes ai_upstream_supplier, ops_audit_log, ops_config_snapshot. File targets none.",
+        "operationId": "upstreamSuppliers.initialize",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpstreamSuppliersInitializeResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Server Error"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "security": [
+          {
+            "AccessToken": [],
+            "AuthToken": []
+          }
+        ],
+        "summary": "Initialize upstream suppliers",
+        "tags": [
+          "ai"
+        ],
+        "x-contract-kind": "action",
+        "x-file-targets": [],
+        "x-read-sources": [
+          "ai_upstream_supplier"
+        ],
+        "x-route-scope": "admin",
+        "x-sdk-domain": "intelligence",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter-backend-api",
+        "x-sdkwork-api-surface": "backend-api",
+        "x-sdkwork-auth-mode": "dual-token",
+        "x-sdkwork-domain": "intelligence",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "upstreamSuppliers",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",

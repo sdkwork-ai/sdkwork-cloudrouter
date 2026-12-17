@@ -1156,6 +1156,7 @@ async fn disabling_responses_primary_account_fails_over_and_re_enable_restores_r
             subject: subject.clone(),
             q: None,
             vendor_code: None,
+            supplier_type: None,
             page: 1,
             page_size: 100,
             offset: 0,

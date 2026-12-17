@@ -1,5 +1,19 @@
 # Cloud Router Backend API Changelog
 
+## Unreleased
+
+- `GET /backend/v3/api/ai/upstream_suppliers` accepts `supplier_type`
+  (`official` or `relay`) and `vendor_code` filters, and the generated
+  TypeScript SDK exposes them as `supplierType` and `vendorCode`.
+- New `POST /backend/v3/api/ai/upstream_suppliers/initialize`
+  (`upstreamSuppliers.initialize`) idempotently seeds every bundled official
+  vendor supplier plus the SDKWork/BirdCoder and configured third-party relay
+  suppliers into the caller's tenant + organization. Existing rows are never
+  overwritten; only empty `default_vendor_code`, `supported_vendor_codes`, and
+  `protocols` declarations are backfilled from the canonical seed, and
+  soft-deleted rows are skipped. The response reports `total`, `created`,
+  `updated`, and `skipped` counts.
+
 ## 0.16.0
 
 - New `ai` admin surface for AI capability collections (tag `ai`, prefix

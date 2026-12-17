@@ -24927,6 +24927,83 @@
       "write_tables": []
     },
     {
+      "api_method": "POST",
+      "api_path": "/backend/v3/api/ai/upstream_suppliers/initialize",
+      "api_surface": "backend",
+      "file_targets": [],
+      "idempotency_required": false,
+      "if_match_required": false,
+      "key": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts#initializeUpstreamSuppliers@/admin/upstream",
+      "kind": "action",
+      "module": "pc-admin-upstream",
+      "openapi_exposed": true,
+      "operation": "initializeUpstreamSuppliers",
+      "operation_id": "upstreamSuppliers.initialize",
+      "path_params": [],
+      "query_parameters": [],
+      "query_parameters_declared": false,
+      "read_sources": [
+        "ai_upstream_supplier"
+      ],
+      "request_body_required": false,
+      "request_id_header": false,
+      "response_schema": {
+        "name": "UpstreamSupplierInitializationResponse",
+        "schema": {
+          "additionalProperties": false,
+          "name": "UpstreamSupplierInitializationResponse",
+          "properties": {
+            "item": {
+              "additionalProperties": false,
+              "name": "UpstreamSupplierInitialization",
+              "properties": {
+                "created": {
+                  "format": "int32",
+                  "type": "integer"
+                },
+                "skipped": {
+                  "format": "int32",
+                  "type": "integer"
+                },
+                "total": {
+                  "format": "int32",
+                  "type": "integer"
+                },
+                "updated": {
+                  "format": "int32",
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "total",
+                "created",
+                "updated",
+                "skipped"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "item"
+          ],
+          "type": "object"
+        }
+      },
+      "route": "/admin/upstream",
+      "route_scope": "admin",
+      "sdk_api_prefix": "/backend/v3/api",
+      "sdk_client": "SdkworkBackendClient",
+      "sdk_domain": "intelligence",
+      "sdk_family": "cloudrouter-backend-sdk",
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
+      "tag": "ai",
+      "write_tables": [
+        "ai_upstream_supplier",
+        "ops_audit_log",
+        "ops_config_snapshot"
+      ]
+    },
+    {
       "api_method": "GET",
       "api_path": "/backend/v3/api/ai/upstream_accounts/{accountId}/credentials",
       "api_surface": "backend",
@@ -26655,6 +26732,27 @@
           "required": false,
           "schema": {
             "maxLength": 256,
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "vendor_code",
+          "required": false,
+          "schema": {
+            "maxLength": 64,
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "supplier_type",
+          "required": false,
+          "schema": {
+            "enum": [
+              "official",
+              "relay"
+            ],
             "type": "string"
           }
         }
@@ -40484,22 +40582,22 @@
       "DELETE": 24,
       "GET": 133,
       "PATCH": 24,
-      "POST": 66,
+      "POST": 67,
       "PUT": 16
     },
     "api_surface_counts": {
       "app": 83,
-      "backend": 180
+      "backend": 181
     },
-    "operation_count": 263,
+    "operation_count": 264,
     "route_scope_counts": {
-      "admin": 180,
+      "admin": 181,
       "console": 39,
       "public": 44
     },
     "sdk_client_counts": {
       "SdkworkAppClient": 83,
-      "SdkworkBackendClient": 180
+      "SdkworkBackendClient": 181
     }
   }
 }

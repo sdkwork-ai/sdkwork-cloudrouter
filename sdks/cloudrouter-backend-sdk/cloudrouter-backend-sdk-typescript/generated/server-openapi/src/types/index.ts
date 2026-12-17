@@ -275,6 +275,8 @@ export type { UpstreamSupplierEndpointCollection } from './upstream-supplier-end
 export type { UpstreamSupplierEndpointCollectionResponse } from './upstream-supplier-endpoint-collection-response';
 export type { UpstreamSupplierEndpointInput } from './upstream-supplier-endpoint-input';
 export type { UpstreamSupplierEndpointListResponse } from './upstream-supplier-endpoint-list-response';
+export type { UpstreamSupplierInitialization } from './upstream-supplier-initialization';
+export type { UpstreamSupplierInitializationResponse } from './upstream-supplier-initialization-response';
 export type { UpstreamSupplierItemResponse } from './upstream-supplier-item-response';
 export type { UpstreamSupplierListResponse } from './upstream-supplier-list-response';
 export type { UpstreamSupplierModelListEntry } from './upstream-supplier-model-list-entry';

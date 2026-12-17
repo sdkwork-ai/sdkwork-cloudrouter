@@ -8364,6 +8364,10 @@ frontend_operations:
         schema: { type: integer, format: int32, minimum: 1, maximum: 200, default: 20 }
       - name: q
         schema: { type: string, maxLength: 256 }
+      - name: vendor_code
+        schema: { type: string, maxLength: 64 }
+      - name: supplier_type
+        schema: { type: string, enum: [official, relay] }
   - route: /admin/upstream
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts
     operation: createUpstreamSupplier
@@ -8432,6 +8436,41 @@ frontend_operations:
       - ops_audit_log
       - ops_config_snapshot
     idempotency_required: true
+  - route: /admin/upstream
+    source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts
+    operation: initializeUpstreamSuppliers
+    operation_id: upstreamSuppliers.initialize
+    kind: action
+    api_surface: backend
+    api_method: POST
+    api_path: /backend/v3/api/ai/upstream_suppliers/initialize
+    sdk_domain: ai
+    read_sources:
+      - ai_upstream_supplier
+    response_schema:
+      name: UpstreamSupplierInitializationResponse
+      schema:
+        additionalProperties: false
+        name: UpstreamSupplierInitializationResponse
+        properties:
+          item:
+            additionalProperties: false
+            name: UpstreamSupplierInitialization
+            properties:
+              created: { format: int32, type: integer }
+              skipped: { format: int32, type: integer }
+              total: { format: int32, type: integer }
+              updated: { format: int32, type: integer }
+            required: [total, created, updated, skipped]
+            type: object
+        required: [item]
+        type: object
+    request_body_required: false
+    write_tables:
+      - ai_upstream_supplier
+      - ops_audit_log
+      - ops_config_snapshot
+    idempotency_required: false
   - route: /admin/upstream
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts
     operation: deleteUpstreamSupplier

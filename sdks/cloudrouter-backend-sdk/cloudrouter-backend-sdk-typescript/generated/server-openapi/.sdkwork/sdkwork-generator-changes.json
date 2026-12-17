@@ -9,7 +9,7 @@
     "protocol": "http",
     "packageName": "@sdkwork/cloudrouter-backend-sdk"
   },
-  "changeFingerprint": "6e0169f79c7153cd7153f88669c091925030202dce520c928ed293c50db650fe",
+  "changeFingerprint": "1faf6556f8f8d7184c2f5973e16a841dd9562cc0f2f526b333a0353e513e0192",
   "changes": {
     "createdGeneratedFiles": [
       "bin/publish-core.mjs",
@@ -289,6 +289,8 @@
       "src/types/upstream-supplier-endpoint-input.ts",
       "src/types/upstream-supplier-endpoint-list-response.ts",
       "src/types/upstream-supplier-endpoint.ts",
+      "src/types/upstream-supplier-initialization-response.ts",
+      "src/types/upstream-supplier-initialization.ts",
       "src/types/upstream-supplier-item-response.ts",
       "src/types/upstream-supplier-list-response.ts",
       "src/types/upstream-supplier-model-list-entry.ts",
@@ -599,6 +601,8 @@
           "src/types/upstream-supplier-endpoint-input.ts",
           "src/types/upstream-supplier-endpoint-list-response.ts",
           "src/types/upstream-supplier-endpoint.ts",
+          "src/types/upstream-supplier-initialization-response.ts",
+          "src/types/upstream-supplier-initialization.ts",
           "src/types/upstream-supplier-item-response.ts",
           "src/types/upstream-supplier-list-response.ts",
           "src/types/upstream-supplier-model-list-entry.ts",

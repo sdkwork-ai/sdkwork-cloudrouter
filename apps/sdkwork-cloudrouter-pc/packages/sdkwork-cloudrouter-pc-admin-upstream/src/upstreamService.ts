@@ -100,6 +100,10 @@ export async function createUpstreamSupplier(input: CreateUpstreamSupplierReques
   );
 }
 
+export async function initializeUpstreamSuppliers() {
+  return getCloudRouterBackendSdkClient().ai.upstreamSuppliers.initialize();
+}
+
 export async function updateUpstreamSupplier(
   supplier: UpstreamSupplier,
   input: UpdateUpstreamSupplierRequest,
@@ -387,6 +391,7 @@ export const upstreamService = {
     list: listUpstreamSuppliers,
     retrieve: getUpstreamSupplier,
     create: createUpstreamSupplier,
+    initialize: initializeUpstreamSuppliers,
     update: updateUpstreamSupplier,
     delete: deleteUpstreamSupplier,
     listEndpoints: listUpstreamSupplierEndpoints,
@@ -545,4 +550,3 @@ export async function deleteUpstreamAccountGroupTag(tag: AccountGroupTagRecord):
   );
   invalidateUpstreamAccountGroupTags();
 }
-
