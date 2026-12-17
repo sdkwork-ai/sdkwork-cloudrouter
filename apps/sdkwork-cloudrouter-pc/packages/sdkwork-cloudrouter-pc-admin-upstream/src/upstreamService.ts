@@ -10,6 +10,7 @@ import type {
   CreateUpstreamAccountRequest,
   CreateUpstreamSupplierRequest,
   ExplainUpstreamAccountGroupRouteRequest,
+  InitializeOfficialUpstreamAccountGroupsRequest,
   ReplaceUpstreamAccountGroupMembersRequest,
   ReplaceUpstreamAccountGroupResourcePricesRequest,
   ReplaceUpstreamAccountGroupResourcesRequest,
@@ -378,6 +379,12 @@ export async function previewUpstreamAccountGroupInitialization(
   return getCloudRouterBackendSdkClient().ai.upstreamAccountGroups.initializationPreview(input);
 }
 
+export async function initializeOfficialUpstreamAccountGroups(
+  input: InitializeOfficialUpstreamAccountGroupsRequest = {},
+) {
+  return getCloudRouterBackendSdkClient().ai.upstreamAccountGroups.initializeOfficial(input);
+}
+
 export async function explainUpstreamAccountGroupRoute(
   accountGroupId: string,
   input: ExplainUpstreamAccountGroupRouteRequest,
@@ -428,6 +435,7 @@ export const upstreamService = {
     listPrices: listUpstreamAccountGroupPrices,
     replacePrices: updateUpstreamAccountGroupPrices,
     previewInitialization: previewUpstreamAccountGroupInitialization,
+    initializeOfficial: initializeOfficialUpstreamAccountGroups,
     explain: explainUpstreamAccountGroupRoute,
   },
   /** Tag dictionary: the tenant-owned set of account-group labels. */

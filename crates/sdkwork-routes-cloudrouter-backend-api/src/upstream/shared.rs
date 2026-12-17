@@ -112,6 +112,8 @@ pub(super) fn optional_https_base_url(
 pub(super) type UpstreamStore = Arc<dyn AdminUpstreamStore + Send + Sync>;
 pub(super) type UpstreamVerifier = Arc<dyn AdminUpstreamAccountVerifier + Send + Sync>;
 pub(super) type UpstreamResourceStore = Arc<dyn AdminAiResourceStore + Send + Sync>;
+pub(super) type UpstreamModelStore =
+    Arc<dyn sdkwork_models_contract_service::ModelCatalogAdminStore + Send + Sync>;
 pub(crate) type RequestResult<T> = Result<T, RequestProblem>;
 
 #[derive(Debug)]
@@ -155,6 +157,7 @@ pub(super) struct UpstreamState {
     pub store: UpstreamStore,
     pub verifier: UpstreamVerifier,
     pub resource_store: Option<UpstreamResourceStore>,
+    pub model_store: Option<UpstreamModelStore>,
     pub recharge: std::sync::Arc<dyn sdkwork_cloudrouter_upstream_recharge::UpstreamRechargeClient>,
 }
 

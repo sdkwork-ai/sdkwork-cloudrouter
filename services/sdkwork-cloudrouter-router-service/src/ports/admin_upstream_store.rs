@@ -763,6 +763,16 @@ pub trait AdminUpstreamStore: Send + Sync {
         &'a self,
         command: SaveAdminUpstreamAccountGroupCommand,
     ) -> AdminUpstreamFuture<'a, AdminUpstreamAccountGroupItem>;
+    /// Inserts all planned official account groups atomically.
+    ///
+    /// The plan itself is computed by the backend from the sdkwork-models
+    /// catalog; this method only persists it. A group code that already exists
+    /// in the scope (including a concurrently committed one) is skipped, which
+    /// keeps repeated initialization calls idempotent.
+    fn initialize_official_account_groups<'a>(
+        &'a self,
+        commands: Vec<SaveAdminUpstreamAccountGroupCommand>,
+    ) -> AdminUpstreamFuture<'a, Vec<AdminUpstreamAccountGroupItem>>;
     fn delete_account_group<'a>(
         &'a self,
         subject: AdminUpstreamSubject,

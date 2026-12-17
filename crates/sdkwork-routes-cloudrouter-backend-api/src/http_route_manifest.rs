@@ -125,6 +125,12 @@ const HTTP_ROUTES: &[HttpRoute] = &[
         "upstreamAccountGroups.initializationPreview",
     ),
     HttpRoute::dual_token(
+        HttpMethod::Post,
+        "/backend/v3/api/ai/upstream_account_groups/initialize_official",
+        "ai",
+        "upstreamAccountGroups.initializeOfficial",
+    ),
+    HttpRoute::dual_token(
         HttpMethod::Delete,
         "/backend/v3/api/ai/upstream_account_groups/{accountGroupId}",
         "ai",

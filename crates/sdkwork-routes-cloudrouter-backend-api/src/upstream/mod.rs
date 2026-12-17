@@ -1,6 +1,7 @@
 mod account;
 mod account_group;
 mod account_group_billing_schedule;
+mod official_group_initialization;
 mod recharge;
 mod resource_catalog;
 mod shared;
@@ -13,13 +14,14 @@ use serde::{Deserialize, Serialize};
 
 use self::shared::{
     problem_keyed, required_text, RequestResult, UpstreamResourceStore, UpstreamState,
-    UpstreamStore, UpstreamVerifier,
+    UpstreamModelStore, UpstreamStore, UpstreamVerifier,
 };
 
 pub(crate) fn admin_upstream_router_with_store(
     store: UpstreamStore,
     verifier: UpstreamVerifier,
     resource_store: Option<UpstreamResourceStore>,
+    model_store: Option<UpstreamModelStore>,
     recharge: std::sync::Arc<dyn sdkwork_cloudrouter_upstream_recharge::UpstreamRechargeClient>,
 ) -> Router {
     Router::new()
@@ -32,6 +34,7 @@ pub(crate) fn admin_upstream_router_with_store(
             store,
             verifier,
             resource_store,
+            model_store,
             recharge,
         })
 }

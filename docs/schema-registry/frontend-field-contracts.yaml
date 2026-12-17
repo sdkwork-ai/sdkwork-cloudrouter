@@ -6842,6 +6842,75 @@ frontend_operations:
     idempotency_required: false
   - route: /admin/upstream
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts
+    operation: initializeOfficialUpstreamAccountGroups
+    operation_id: upstreamAccountGroups.initializeOfficial
+    kind: action
+    api_surface: backend
+    api_method: POST
+    api_path: /backend/v3/api/ai/upstream_account_groups/initialize_official
+    sdk_domain: ai
+    read_sources:
+      - ai_upstream_account_group
+    request_schema:
+      name: InitializeOfficialUpstreamAccountGroupsRequest
+      schema:
+        additionalProperties: false
+        name: InitializeOfficialUpstreamAccountGroupsRequest
+        properties:
+          dryRun:
+            description: When true, return the plan without creating any groups.
+            type: boolean
+          locale:
+            description: Locale used for generated group names and descriptions.
+            maxLength: 16
+            nullable: true
+            type: string
+        type: object
+    response_schema:
+      name: InitializeOfficialUpstreamAccountGroupsResponse
+      schema:
+        additionalProperties: false
+        name: InitializeOfficialUpstreamAccountGroupsResponse
+        properties:
+          item:
+            additionalProperties: false
+            name: OfficialUpstreamAccountGroupsInitialization
+            properties:
+              created:
+                items:
+                  $ref: '#/components/schemas/OfficialUpstreamAccountGroupPlanItem'
+                type: array
+              createdCount: { format: int32, type: integer }
+              dryRun: { type: boolean }
+              locale: { maxLength: 16, type: string }
+              planned:
+                items:
+                  additionalProperties: false
+                  name: OfficialUpstreamAccountGroupPlanItem
+                  properties:
+                    groupCode: { maxLength: 128, type: string }
+                    groupName: { maxLength: 200, type: string }
+                    groupType: { enum: [llm, image, video, audio, music, other], type: string }
+                    vendorCode: { maxLength: 64, type: string }
+                    vendorName: { maxLength: 200, type: string }
+                  required: [groupCode, groupName, vendorCode, vendorName, groupType]
+                  type: object
+                type: array
+              skipped:
+                items:
+                  $ref: '#/components/schemas/OfficialUpstreamAccountGroupPlanItem'
+                type: array
+            required: [dryRun, locale, planned, skipped, created, createdCount]
+            type: object
+        required: [item]
+        type: object
+    write_tables:
+      - ai_upstream_account_group
+      - ops_audit_log
+      - ops_config_snapshot
+    idempotency_required: false
+  - route: /admin/upstream
+    source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts
     operation: getUpstreamAccountGroup
     operation_id: upstreamAccountGroups.retrieve
     kind: read

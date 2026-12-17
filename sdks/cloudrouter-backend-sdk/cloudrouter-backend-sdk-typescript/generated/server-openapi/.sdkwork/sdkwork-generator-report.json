@@ -12,7 +12,7 @@
   "mode": "apply",
   "hasChanges": true,
   "hasDestructiveChanges": false,
-  "changeFingerprint": "1faf6556f8f8d7184c2f5973e16a841dd9562cc0f2f526b333a0353e513e0192",
+  "changeFingerprint": "318ed9c6a4b5f72d646fa3e48f3a4eb607f5819ebd9db6b09749960e40126134",
   "changeImpact": {
     "schemaVersion": 1,
     "areas": [
@@ -166,6 +166,8 @@
           "src/types/firewall-rule-item.ts",
           "src/types/firewall-rule-page.ts",
           "src/types/index.ts",
+          "src/types/initialize-official-upstream-account-groups-request.ts",
+          "src/types/initialize-official-upstream-account-groups-response.ts",
           "src/types/installation-status-response.ts",
           "src/types/ip-limit-rule-item.ts",
           "src/types/ip-limit-rule-page.ts",
@@ -201,6 +203,8 @@
           "src/types/official-pricing-region-facet.ts",
           "src/types/official-pricing-region-option.ts",
           "src/types/official-pricing-value-facet.ts",
+          "src/types/official-upstream-account-group-plan-item.ts",
+          "src/types/official-upstream-account-groups-initialization.ts",
           "src/types/page-info.ts",
           "src/types/payment-provider-inventory-item.ts",
           "src/types/payment-provider-inventory-list-response.ts",
@@ -480,10 +484,10 @@
     "localVersions": []
   },
   "stats": {
-    "totalFiles": 427,
-    "models": 396,
+    "totalFiles": 432,
+    "models": 401,
     "apis": 8,
-    "types": 398
+    "types": 403
   },
   "warnings": [
     {
@@ -530,12 +534,12 @@
   "syncSummary": {
     "dryRun": false,
     "controlPlaneEnabled": true,
-    "writtenFiles": 295,
+    "writtenFiles": 299,
     "skippedScaffoldFiles": 0,
     "skippedUnchangedGeneratedFiles": 0,
     "deletedGeneratedFiles": 0,
     "changeSummaryPath": ".sdkwork/sdkwork-generator-changes.json",
-    "changeFingerprint": "1faf6556f8f8d7184c2f5973e16a841dd9562cc0f2f526b333a0353e513e0192",
+    "changeFingerprint": "318ed9c6a4b5f72d646fa3e48f3a4eb607f5819ebd9db6b09749960e40126134",
     "changes": {
       "createdGeneratedFiles": [
         "bin/publish-core.mjs",
@@ -683,6 +687,8 @@
         "src/types/firewall-rule-item.ts",
         "src/types/firewall-rule-page.ts",
         "src/types/index.ts",
+        "src/types/initialize-official-upstream-account-groups-request.ts",
+        "src/types/initialize-official-upstream-account-groups-response.ts",
         "src/types/installation-status-response.ts",
         "src/types/ip-limit-rule-item.ts",
         "src/types/ip-limit-rule-page.ts",
@@ -718,6 +724,8 @@
         "src/types/official-pricing-region-facet.ts",
         "src/types/official-pricing-region-option.ts",
         "src/types/official-pricing-value-facet.ts",
+        "src/types/official-upstream-account-group-plan-item.ts",
+        "src/types/official-upstream-account-groups-initialization.ts",
         "src/types/page-info.ts",
         "src/types/payment-provider-inventory-item.ts",
         "src/types/payment-provider-inventory-list-response.ts",
@@ -995,6 +1003,8 @@
             "src/types/firewall-rule-item.ts",
             "src/types/firewall-rule-page.ts",
             "src/types/index.ts",
+            "src/types/initialize-official-upstream-account-groups-request.ts",
+            "src/types/initialize-official-upstream-account-groups-response.ts",
             "src/types/installation-status-response.ts",
             "src/types/ip-limit-rule-item.ts",
             "src/types/ip-limit-rule-page.ts",
@@ -1030,6 +1040,8 @@
             "src/types/official-pricing-region-facet.ts",
             "src/types/official-pricing-region-option.ts",
             "src/types/official-pricing-value-facet.ts",
+            "src/types/official-upstream-account-group-plan-item.ts",
+            "src/types/official-upstream-account-groups-initialization.ts",
             "src/types/page-info.ts",
             "src/types/payment-provider-inventory-item.ts",
             "src/types/payment-provider-inventory-list-response.ts",

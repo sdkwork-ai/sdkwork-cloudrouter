@@ -70,7 +70,7 @@ pub(super) async fn list(
                 OR group_name ILIKE $3 ESCAPE '\'
                 OR tags::text ILIKE $3 ESCAPE '\'
           )
-        ORDER BY priority ASC, updated_at DESC, id ASC
+        ORDER BY priority ASC, created_at DESC, id DESC
         LIMIT $4 OFFSET $5
         "#
     );
@@ -241,13 +241,24 @@ pub(super) async fn save(
         .begin()
         .await
         .map_err(|error| store_error("failed to begin account group transaction", error))?;
+    let item = save_in_transaction(&mut tx, &command).await?;
+    tx.commit()
+        .await
+        .map_err(|error| store_error("failed to commit account group transaction", error))?;
+    Ok(item)
+}
+
+async fn save_in_transaction(
+    tx: &mut Transaction<'_, Postgres>,
+    command: &SaveAdminUpstreamAccountGroupCommand,
+) -> DomainResult<AdminUpstreamAccountGroupItem> {
     if command.is_default {
         // Promote this group to the single default: clear the flag on every
         // other group in the scope before the insert/update so the partial
         // unique index keeps exactly one default. Versions advance so
         // concurrent optimistic-lock editors observe the change.
         clear_default_flag(
-            &mut tx,
+            tx,
             &command.subject,
             command.group_code.trim(),
             command.group_type.trim(),
@@ -256,11 +267,11 @@ pub(super) async fn save(
         .await?;
     }
     let account_group_id = match command.account_group_id {
-        Some(account_group_id) => update(&mut tx, account_group_id, &command).await?,
-        None => insert(&mut tx, &command).await?,
+        Some(account_group_id) => update(tx, account_group_id, command).await?,
+        None => insert(tx, command).await?,
     };
     super::model_access::replace_scope_model_access(
-        &mut tx,
+        tx,
         &command.subject,
         &command.requested_at,
         "account_group",
@@ -271,7 +282,7 @@ pub(super) async fn save(
     )
     .await?;
     ensure_account_group_rate_card(
-        &mut tx,
+        tx,
         command.subject.tenant_id,
         command.subject.organization_id,
         account_group_id,
@@ -285,7 +296,7 @@ pub(super) async fn save(
         "create_upstream_account_group"
     };
     record_routing_change(
-        &mut tx,
+        tx,
         &command.subject,
         &command.requested_at,
         "upstream_account_group",
@@ -294,13 +305,56 @@ pub(super) async fn save(
         serde_json::json!({"accountGroupCode": command.group_code}),
     )
     .await?;
-    let item = get_in_transaction(&mut tx, &command.subject, account_group_id)
+    get_in_transaction(tx, &command.subject, account_group_id)
         .await?
-        .ok_or_else(|| DomainError::new("saved upstream account group could not be reloaded"))?;
+        .ok_or_else(|| DomainError::new("saved upstream account group could not be reloaded"))
+}
+
+/// Persists a backend-computed official-group plan in one transaction.
+pub(super) async fn initialize_batch(
+    pool: &PgPool,
+    commands: Vec<SaveAdminUpstreamAccountGroupCommand>,
+) -> DomainResult<Vec<AdminUpstreamAccountGroupItem>> {
+    if commands.is_empty() {
+        return Ok(Vec::new());
+    }
+    for command in &commands {
+        validate_command(command)?;
+        if command.account_group_id.is_some() {
+            return Err(DomainError::new(
+                "official group initialization only accepts new account groups",
+            ));
+        }
+    }
+    let mut tx = pool
+        .begin()
+        .await
+        .map_err(|error| store_error("failed to begin account group initialization", error))?;
+    let mut created = Vec::new();
+    for command in commands {
+        let exists = sqlx::query_scalar::<_, i64>(
+            r#"
+            SELECT 1
+            FROM ai_upstream_account_group
+            WHERE tenant_id = $1 AND organization_id = $2 AND group_code = $3
+            LIMIT 1
+            "#,
+        )
+        .bind(command.subject.tenant_id)
+        .bind(command.subject.organization_id)
+        .bind(command.group_code.trim())
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(|error| store_error("failed to inspect account group initialization code", error))?;
+        if exists.is_some() {
+            continue;
+        }
+        created.push(save_in_transaction(&mut tx, &command).await?);
+    }
     tx.commit()
         .await
-        .map_err(|error| store_error("failed to commit account group transaction", error))?;
-    Ok(item)
+        .map_err(|error| store_error("failed to commit account group initialization", error))?;
+    Ok(created)
 }
 
 pub(super) async fn delete(

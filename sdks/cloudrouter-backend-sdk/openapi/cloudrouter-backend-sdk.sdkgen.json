@@ -9706,6 +9706,43 @@
         "description": "Gc jobs list result schema exposed by Cloud Router.",
         "x-operation-id": "gcJobs.list"
       },
+      "InitializeOfficialUpstreamAccountGroupsRequest": {
+        "additionalProperties": false,
+        "description": "Initialize official upstream account groups request schema exposed by Cloud Router.",
+        "name": "InitializeOfficialUpstreamAccountGroupsRequest",
+        "properties": {
+          "dryRun": {
+            "description": "When true, return the plan without creating any groups.",
+            "type": "boolean"
+          },
+          "locale": {
+            "description": "Locale field on initialize official upstream account groups request.",
+            "maxLength": 16,
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "InitializeOfficialUpstreamAccountGroupsResponse": {
+        "additionalProperties": false,
+        "description": "Initialize official upstream account groups response schema exposed by Cloud Router.",
+        "name": "InitializeOfficialUpstreamAccountGroupsResponse",
+        "properties": {
+          "item": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OfficialUpstreamAccountGroupsInitialization"
+              }
+            ],
+            "description": "Item field on initialize official upstream account groups response."
+          }
+        },
+        "required": [
+          "item"
+        ],
+        "type": "object"
+      },
       "InstallationStatusResponse": {
         "additionalProperties": false,
         "description": "Installation status response schema exposed by Cloud Router.",
@@ -11934,6 +11971,102 @@
         ],
         "description": "Official rates refresh result schema exposed by Cloud Router.",
         "x-operation-id": "officialRates.refresh"
+      },
+      "OfficialUpstreamAccountGroupPlanItem": {
+        "additionalProperties": false,
+        "description": "Official upstream account group plan item schema exposed by Cloud Router.",
+        "properties": {
+          "groupCode": {
+            "description": "Group code field on official upstream account group plan item.",
+            "maxLength": 128,
+            "type": "string"
+          },
+          "groupName": {
+            "description": "Group name field on official upstream account group plan item.",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "groupType": {
+            "description": "Group type field on official upstream account group plan item.",
+            "enum": [
+              "llm",
+              "image",
+              "video",
+              "audio",
+              "music",
+              "other"
+            ],
+            "type": "string"
+          },
+          "vendorCode": {
+            "description": "Vendor code field on official upstream account group plan item.",
+            "maxLength": 64,
+            "type": "string"
+          },
+          "vendorName": {
+            "description": "Vendor name field on official upstream account group plan item.",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "groupCode",
+          "groupName",
+          "vendorCode",
+          "vendorName",
+          "groupType"
+        ],
+        "type": "object"
+      },
+      "OfficialUpstreamAccountGroupsInitialization": {
+        "additionalProperties": false,
+        "description": "Official upstream account groups initialization schema exposed by Cloud Router.",
+        "properties": {
+          "created": {
+            "description": "Created field on official upstream account groups initialization.",
+            "items": {
+              "$ref": "#/components/schemas/OfficialUpstreamAccountGroupPlanItem"
+            },
+            "type": "array"
+          },
+          "createdCount": {
+            "description": "Created count field on official upstream account groups initialization.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "dryRun": {
+            "description": "Dry run field on official upstream account groups initialization.",
+            "type": "boolean"
+          },
+          "locale": {
+            "description": "Locale field on official upstream account groups initialization.",
+            "maxLength": 16,
+            "type": "string"
+          },
+          "planned": {
+            "description": "Planned field on official upstream account groups initialization.",
+            "items": {
+              "$ref": "#/components/schemas/OfficialUpstreamAccountGroupPlanItem"
+            },
+            "type": "array"
+          },
+          "skipped": {
+            "description": "Skipped field on official upstream account groups initialization.",
+            "items": {
+              "$ref": "#/components/schemas/OfficialUpstreamAccountGroupPlanItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "dryRun",
+          "locale",
+          "planned",
+          "skipped",
+          "created",
+          "createdCount"
+        ],
+        "type": "object"
       },
       "OssQuotasCreateResult": {
         "allOf": [
@@ -17584,6 +17717,33 @@
         "description": "Upstream account groups initialization preview result schema exposed by Cloud Router.",
         "x-operation-id": "upstreamAccountGroups.initializationPreview"
       },
+      "UpstreamAccountGroupsInitializeOfficialResult": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SdkWorkApiResponse"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Object schema used by upstream account groups initialize official result.",
+            "properties": {
+              "data": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/InitializeOfficialUpstreamAccountGroupsResponse"
+                  }
+                ],
+                "description": "Data field on upstream account groups initialize official result."
+              }
+            },
+            "required": [
+              "data"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "Upstream account groups initialize official result schema exposed by Cloud Router.",
+        "x-operation-id": "upstreamAccountGroups.initializeOfficial"
+      },
       "UpstreamAccountGroupsListResult": {
         "allOf": [
           {
@@ -22801,6 +22961,109 @@
         "x-sdkwork-resource": "upstreamAccountGroups",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
         "x-write-tables": [],
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
+        "x-sdkwork-permission": "cloudrouter.upstreamAccountGroups.manage",
+        "x-sdkwork-required-surface": "organizationMember"
+      }
+    },
+    "/backend/v3/api/ai/upstream_account_groups/initialize_official": {
+      "post": {
+        "description": "Initialize official upstream account groups. Reads ai_upstream_account_group. Writes ai_upstream_account_group, ops_audit_log, ops_config_snapshot. File targets none.",
+        "operationId": "upstreamAccountGroups.initializeOfficial",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InitializeOfficialUpstreamAccountGroupsRequest"
+              }
+            }
+          },
+          "description": "Typed request payload for initialize official upstream account groups.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpstreamAccountGroupsInitializeOfficialResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Server Error"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "security": [
+          {
+            "AccessToken": [],
+            "AuthToken": []
+          }
+        ],
+        "summary": "Initialize official upstream account groups",
+        "tags": [
+          "ai"
+        ],
+        "x-contract-kind": "action",
+        "x-file-targets": [],
+        "x-read-sources": [
+          "ai_upstream_account_group"
+        ],
+        "x-route-scope": "admin",
+        "x-sdk-domain": "intelligence",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.backend",
+        "x-sdkwork-api-surface": "backend-api",
+        "x-sdkwork-auth-mode": "dual-token",
+        "x-sdkwork-domain": "intelligence",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-resource": "upstreamAccountGroups",
+        "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
+        "x-write-tables": [
+          "ai_upstream_account_group",
+          "ops_audit_log",
+          "ops_config_snapshot"
+        ],
         "x-sdkwork-request-context": "WebRequestContext",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
         "x-sdkwork-permission": "cloudrouter.upstreamAccountGroups.manage",

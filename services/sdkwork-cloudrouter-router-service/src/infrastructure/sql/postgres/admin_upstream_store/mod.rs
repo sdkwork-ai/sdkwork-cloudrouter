@@ -372,6 +372,13 @@ impl AdminUpstreamStore for PostgresAdminUpstreamStore {
         Box::pin(async move { account_group::save(&self.pool, command).await })
     }
 
+    fn initialize_official_account_groups<'a>(
+        &'a self,
+        commands: Vec<SaveAdminUpstreamAccountGroupCommand>,
+    ) -> AdminUpstreamFuture<'a, Vec<AdminUpstreamAccountGroupItem>> {
+        Box::pin(async move { account_group::initialize_batch(&self.pool, commands).await })
+    }
+
     fn delete_account_group<'a>(
         &'a self,
         subject: AdminUpstreamSubject,

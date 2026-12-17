@@ -375,6 +375,23 @@ impl AdminUpstreamStore for AiRoutingCacheInvalidatingAdminUpstreamStore {
         })
     }
 
+    fn initialize_official_account_groups<'a>(
+        &'a self,
+        commands: Vec<SaveAdminUpstreamAccountGroupCommand>,
+    ) -> AdminUpstreamFuture<'a, Vec<AdminUpstreamAccountGroupItem>> {
+        Box::pin(async move {
+            let items = self
+                .inner
+                .initialize_official_account_groups(commands)
+                .await?;
+            if items.is_empty() {
+                Ok(items)
+            } else {
+                self.invalidate_after(items).await
+            }
+        })
+    }
+
     fn delete_account_group<'a>(
         &'a self,
         subject: AdminUpstreamSubject,

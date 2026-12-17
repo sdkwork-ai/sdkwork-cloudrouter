@@ -358,6 +358,10 @@ pub(super) fn routes() -> Router<UpstreamState> {
             post(preview_initialization),
         )
         .route(
+            "/backend/v3/api/ai/upstream_account_groups/initialize_official",
+            post(super::official_group_initialization::initialize_official_account_groups),
+        )
+        .route(
             "/backend/v3/api/ai/upstream_account_groups",
             get(list_groups).post(create_group),
         )

@@ -126,6 +126,8 @@ export type { FieldError } from './field-error';
 export type { FirewallRuleItem } from './firewall-rule-item';
 export type { FirewallRulePage } from './firewall-rule-page';
 
+export type { InitializeOfficialUpstreamAccountGroupsRequest } from './initialize-official-upstream-account-groups-request';
+export type { InitializeOfficialUpstreamAccountGroupsResponse } from './initialize-official-upstream-account-groups-response';
 export type { InstallationStatusResponse } from './installation-status-response';
 
 export type { IpLimitRuleItem } from './ip-limit-rule-item';
@@ -164,6 +166,9 @@ export type { OfficialPricingRefreshResponse } from './official-pricing-refresh-
 export type { OfficialPricingRegionFacet } from './official-pricing-region-facet';
 export type { OfficialPricingRegionOption } from './official-pricing-region-option';
 export type { OfficialPricingValueFacet } from './official-pricing-value-facet';
+
+export type { OfficialUpstreamAccountGroupPlanItem } from './official-upstream-account-group-plan-item';
+export type { OfficialUpstreamAccountGroupsInitialization } from './official-upstream-account-groups-initialization';
 
 export type { PageInfo } from './page-info';
 export type { PaymentProviderInventoryItem } from './payment-provider-inventory-item';

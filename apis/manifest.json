@@ -29,7 +29,7 @@
       "source": "generated/openapi/cloudrouter-backend-openapi.json",
       "apiAuthority": "sdkwork-cloudrouter-backend-api",
       "sdkFamily": "cloudrouter-backend-sdk",
-      "sha256": "06cf4a884bb667b33b495402693babafad30be5ab57b0cd203f74d8d9a7407c0"
+      "sha256": "ad26b0cfe9dd2a0fa04735f0aeacae521ea2f7ae1639f0a18fc2a6c9eb7acb57"
     }
   ],
   "materializeScript": "scripts/materialize-apis-contracts.mjs",

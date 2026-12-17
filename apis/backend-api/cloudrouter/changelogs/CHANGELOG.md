@@ -13,6 +13,14 @@
   `protocols` declarations are backfilled from the canonical seed, and
   soft-deleted rows are skipped. The response reports `total`, `created`,
   `updated`, and `skipped` counts.
+- New `POST /backend/v3/api/ai/upstream_account_groups/initialize_official`
+  (`upstreamAccountGroups.initializeOfficial`) plans and creates the official
+  1.0x account groups for every vendor and modality in the sdkwork-models
+  catalog. The Rust backend reads the catalog and existing groups, skips
+  equivalent groups, resolves code collisions, and persists the plan in one
+  transaction. `dryRun: true` returns the same plan without writing; the
+  response reports the planned, skipped, and created groups. Clients no longer
+  need to loop over vendors or call account-group creation per item.
 
 ## 0.16.0
 
