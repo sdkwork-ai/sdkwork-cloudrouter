@@ -16,6 +16,7 @@
     "sdkwork-drive-pc-admin-storage-providers": "workspace:*",
     "sdkwork-drive-pc-admin-core": "workspace:*",
     "sdkwork-drive-pc-commons": "workspace:*",
-    "sdkwork-drive-pc-core": "workspace:*"
+    "sdkwork-drive-pc-core": "workspace:*",
+    "sdkwork-knowledgebase-pc-admin-provider-ui": "workspace:*"
   }
 }

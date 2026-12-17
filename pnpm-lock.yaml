@@ -3524,6 +3524,24 @@ importers:
         specifier: workspace:*
         version: link:../../../../sdkwork-utils/packages/sdkwork-utils-typescript
 
+  ../sdkwork-knowledgebase/apps/sdkwork-knowledgebase-pc/packages/sdkwork-knowledgebase-pc-admin-provider-ui:
+    dependencies:
+      '@sdkwork/knowledgebase-backend-sdk':
+        specifier: workspace:*
+        version: link:../../../../sdks/sdkwork-knowledgebase-backend-sdk/sdkwork-knowledgebase-backend-sdk-typescript
+      '@sdkwork/utils':
+        specifier: workspace:*
+        version: link:../../../../../sdkwork-utils/packages/sdkwork-utils-typescript
+      i18next:
+        specifier: ^26.5.3
+        version: 26.6.0(typescript@6.0.3)
+      lucide-react:
+        specifier: ^0.546.0
+        version: 0.546.0(react@19.3.1)
+      react-i18next:
+        specifier: ^17.1.0
+        version: 17.1.9(i18next@26.6.0(typescript@6.0.3))(react@19.3.1)(typescript@6.0.3)
+
   ../sdkwork-knowledgebase/sdks/sdkwork-knowledgebase-app-sdk/sdkwork-knowledgebase-app-sdk-typescript:
     dependencies:
       '@sdkwork/sdk-common':
@@ -3536,6 +3554,15 @@ importers:
       typescript:
         specifier: ^5.8.2
         version: 5.8.3
+
+  ../sdkwork-knowledgebase/sdks/sdkwork-knowledgebase-backend-sdk/sdkwork-knowledgebase-backend-sdk-typescript:
+    dependencies:
+      '@sdkwork/sdk-common':
+        specifier: workspace:*
+        version: link:../../../../sdkwork-sdk-commons/sdkwork-sdk-common-typescript
+      '@sdkwork/utils':
+        specifier: workspace:*
+        version: link:../../../../sdkwork-utils/packages/sdkwork-utils-typescript
 
   ../sdkwork-log/apps/sdkwork-log-pc/packages/sdkwork-log-pc-admin-request-log:
     dependencies:
@@ -4371,9 +4398,6 @@ importers:
       lucide-react:
         specifier: 'catalog:'
         version: 1.31.0(react@19.3.1)
-      react:
-        specifier: 19.3.1
-        version: 19.3.1
       react-i18next:
         specifier: 'catalog:'
         version: 17.0.11(i18next@26.6.0(typescript@6.0.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3)
@@ -7895,6 +7919,9 @@ importers:
       sdkwork-drive-pc-core:
         specifier: workspace:*
         version: link:../../../../../sdkwork-drive/apps/sdkwork-drive-pc/packages/sdkwork-drive-pc-core
+      sdkwork-knowledgebase-pc-admin-provider-ui:
+        specifier: workspace:*
+        version: link:../../../../../sdkwork-knowledgebase/apps/sdkwork-knowledgebase-pc/packages/sdkwork-knowledgebase-pc-admin-provider-ui
 
   apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream:
     dependencies:
@@ -8590,6 +8617,9 @@ importers:
       '@sdkwork/inventory-backend-sdk':
         specifier: workspace:*
         version: link:../../../../../sdkwork-inventory/sdks/sdkwork-inventory-backend-sdk/sdkwork-inventory-backend-sdk-typescript
+      '@sdkwork/knowledgebase-backend-sdk':
+        specifier: workspace:*
+        version: link:../../../../../sdkwork-knowledgebase/sdks/sdkwork-knowledgebase-backend-sdk/sdkwork-knowledgebase-backend-sdk-typescript
       '@sdkwork/mcp-app-sdk':
         specifier: workspace:*
         version: link:../../../../../sdkwork-mcp/sdks/sdkwork-mcp-app-sdk/sdkwork-mcp-app-sdk-typescript

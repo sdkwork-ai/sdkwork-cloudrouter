@@ -28,6 +28,10 @@ import {
   sdkMetadata as driveBackendSdkMetadata,
 } from '@sdkwork/drive-backend-sdk';
 import {
+  createClient as createKnowledgebaseBackendClient,
+  type SdkworkKnowledgebaseBackendClient,
+} from '@sdkwork/knowledgebase-backend-sdk';
+import {
   DriveAdminStorageSdkError,
   DriveBackendSdkError,
   type DriveAdminStorageSdkClient,
@@ -2016,6 +2020,54 @@ export function getSdkworkDriveBackendSdkClient(
   return driveBackendClient;
 }
 
+export type SdkworkKnowledgebaseBackendSdkClientOptions = CloudRouterBackendSdkClientOptions;
+
+/**
+ * Knowledgebase backend (admin) SDK client.
+ *
+ * The storage center mounts the Knowledgebase-owned Provider administration
+ * workspace. It receives the generated Knowledgebase backend client bound to
+ * the CloudRouter session auth boundary rather than a second hand-written
+ * transport. The Knowledgebase base URL may be configured independently when
+ * its backend lives on another origin; otherwise it resolves through the same
+ * shared gateway surface as the other dependency backend APIs.
+ */
+export function createSdkworkKnowledgebaseBackendSdkClient(
+  options: SdkworkKnowledgebaseBackendSdkClientOptions = {},
+): SdkworkKnowledgebaseBackendClient {
+  const baseUrl = normalizeGeneratedSdkBaseUrl(
+    options.backendBaseUrl
+      ?? readCloudRouterRuntimeEnv('VITE_SDKWORK_KNOWLEDGEBASE_BACKEND_API_BASE_URL')
+      ?? readCloudRouterRuntimeEnv('VITE_CLOUDROUTER_BACKEND_API_BASE_URL')
+      ?? resolveSharedDependencySurfaceBaseUrl(BACKEND_API_PREFIX)
+      ?? BACKEND_API_PREFIX,
+    BACKEND_API_PREFIX,
+  );
+  const generatedClient = createKnowledgebaseBackendClient({
+    authMode: 'dual-token',
+    baseUrl,
+    platform: options.platform ?? 'web-admin',
+    tokenManager: resolveCloudRouterSdkTokenManager(options.tokenManager),
+    timeout: options.timeout,
+  });
+  attachCloudRouterSdkSessionAuthBoundary(generatedClient as unknown as CloudRouterSdkClientWithHttp);
+  return generatedClient;
+}
+
+let knowledgebaseBackendClient: SdkworkKnowledgebaseBackendClient | null = null;
+
+export function getSdkworkKnowledgebaseBackendSdkClient(
+  options: SdkworkKnowledgebaseBackendSdkClientOptions = {},
+): SdkworkKnowledgebaseBackendClient {
+  if (hasRuntimeOverrides(options)) {
+    return createSdkworkKnowledgebaseBackendSdkClient(options);
+  }
+  if (!knowledgebaseBackendClient) {
+    knowledgebaseBackendClient = createSdkworkKnowledgebaseBackendSdkClient();
+  }
+  return knowledgebaseBackendClient;
+}
+
 /** 替换操作路径中的 `{param}` 占位符（SDK 序列化职责，不做二次编码）。 */
 function resolveGeneratedSdkOperationPath(
   path: string,
@@ -2242,6 +2294,7 @@ function resetCloudRouterSdkClientCaches(): void {
   memoryBackendClient = null;
   pluginsBackendClient = null;
   driveAppClient = null;
+  knowledgebaseBackendClient = null;
   membershipBackendClient = null;
   courseBackendClient = null;
   paymentBackendClient = null;

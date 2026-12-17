@@ -8,6 +8,7 @@ const hoisted = vi.hoisted(() => ({
   spacesProps: undefined as undefined | Record<string, unknown>,
   filesProps: undefined as undefined | Record<string, unknown>,
   filesDialogProps: undefined as undefined | Record<string, unknown>,
+  knowledgeProps: undefined as undefined | Record<string, unknown>,
 }));
 
 vi.mock('react-i18next', () => ({
@@ -28,6 +29,23 @@ vi.mock('sdkwork-drive-pc-commons', () => ({
 
 vi.mock('@sdkwork/cloudroutes-pc-commons/runtime', () => ({
   getLoadErrorMessage: (_error: unknown, fallback: string) => fallback,
+  hasPortalPermission: () => true,
+}));
+
+vi.mock('sdkwork-knowledgebase-pc-admin-provider-ui', async () => {
+  const React = await import('react');
+  return {
+    ProviderAdminWorkspace: (props: Record<string, unknown>) => {
+      hoisted.knowledgeProps = props;
+      return React.createElement('div', { 'data-testid': 'kb-provider-admin' }, 'provider-admin');
+    },
+  };
+});
+
+vi.mock('../knowledgeService', () => ({
+  getKnowledgebaseProviderAdminService: () => ({
+    getProviderDefault: vi.fn(),
+  }),
 }));
 
 vi.mock('@sdkwork/cloudroutes-pc-commons', () => ({
@@ -171,5 +189,19 @@ describe('storage center workspace governance', () => {
 
     expect(await screen.findByTestId('files-page')).toBeTruthy();
     expect(hoisted.filesProps?.initialSpaceId).toBeUndefined();
+  });
+
+  it('mounts the Knowledgebase-owned Provider workspace in the storage knowledge group', async () => {
+    const { rerender } = render(<StorageAdmin sectionId="knowledgeDefaultProvider" />);
+
+    expect(await screen.findByTestId('kb-provider-admin')).toBeTruthy();
+    expect(hoisted.knowledgeProps?.embedded).toBe(true);
+    expect(hoisted.knowledgeProps?.initialTab).toBe('default');
+    expect(hoisted.knowledgeProps?.apiAvailable).toBe(true);
+    expect(typeof hoisted.knowledgeProps?.service).toBe('object');
+
+    rerender(<StorageAdmin sectionId="knowledgeProviders" />);
+    expect(hoisted.knowledgeProps?.initialTab).toBe('bindings');
+    cleanup();
   });
 });
