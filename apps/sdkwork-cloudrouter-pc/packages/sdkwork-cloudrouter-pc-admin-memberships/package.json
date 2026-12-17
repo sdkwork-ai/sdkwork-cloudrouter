@@ -11,6 +11,7 @@
   "dependencies": {
     "@sdkwork/appbase-pc-react": "workspace:*",
     "@sdkwork/cloudroutes-pc-commons": "workspace:*",
+    "@sdkwork/membership-pc-subscription": "workspace:*",
     "@sdkwork/ui-pc-react": "workspace:*"
   },
   "exports": {
@@ -23,6 +24,11 @@
       "types": "./src/components/OrganizationSeatSubscriptionAction.tsx",
       "import": "./src/components/OrganizationSeatSubscriptionAction.tsx",
       "default": "./src/components/OrganizationSeatSubscriptionAction.tsx"
+    },
+    "./grant-team-subscription-dialog": {
+      "types": "./src/components/GrantTeamSubscriptionDialog.tsx",
+      "import": "./src/components/GrantTeamSubscriptionDialog.tsx",
+      "default": "./src/components/GrantTeamSubscriptionDialog.tsx"
     }
   }
 }

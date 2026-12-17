@@ -1,11 +1,11 @@
 /**
  * Contract for the operator "open a seat subscription" flow.
  *
- * These assertions cover the two places a trial can silently go wrong: the
- * calendar term preview must match the backend's month arithmetic, and the
- * grant request must keep int64 ids as decimal strings with an idempotency
- * key. The service is exercised against a mocked membership backend so the
- * wire shape is the SDK's real shape, not a hand-built object.
+ * These assertions cover the two places a grant can silently go wrong: the
+ * expiry preview must match the backend's package-day arithmetic, and the grant
+ * request must keep int64 ids as decimal strings with an idempotency key. The
+ * service is exercised against a mocked membership backend so the wire shape is
+ * the SDK's real shape, not a hand-built object.
  */
 
 import assert from 'node:assert/strict';
@@ -18,13 +18,10 @@ const {
 const { resetCloudRouterSdkClients } = await import(
   './packages/sdkwork-cloudroutes-pc-commons/src/sdk-clients.ts'
 )
-const {
-  MEMBERSHIPS_ADMIN_TEAM_TERM_LIMITS,
-  grantMembershipsAdminTeamSubscription,
-} = await import(
+const { grantMembershipsAdminTeamSubscription } = await import(
   './packages/sdkwork-cloudrouter-pc-admin-memberships/src/membershipsService.ts'
 )
-const { addCalendarTerm, defaultTermForPackage, parseBackendTimestamp } = await import(
+const { addPackageTermDays, parseBackendTimestamp } = await import(
   './packages/sdkwork-cloudrouter-pc-admin-memberships/src/seatGrantTerm.ts'
 )
 
@@ -85,22 +82,12 @@ function installGrantMock(capture: { body?: Record<string, unknown>; path?: stri
   }) as typeof fetch
 }
 
-describe('seat grant calendar term', () => {
-  it('derives a calendar unit from the package day count', () => {
-    assert.deepEqual(defaultTermForPackage(365), { unit: 'year', value: 1 });
-    assert.deepEqual(defaultTermForPackage(730), { unit: 'year', value: 2 });
-    assert.deepEqual(defaultTermForPackage(90), { unit: 'month', value: 3 });
-    assert.deepEqual(defaultTermForPackage(30), { unit: 'month', value: 1 });
-    assert.deepEqual(defaultTermForPackage(7), { unit: 'day', value: 7 });
-  });
-
-  it('clamps month-end additions like the backend chrono arithmetic', () => {
-    const jan31 = new Date('2026-01-31T00:00:00Z');
-    assert.equal(addCalendarTerm(jan31, 'month', 1).toISOString(), '2026-02-28T00:00:00.000Z');
-    assert.equal(addCalendarTerm(jan31, 'month', 13).toISOString(), '2027-02-28T00:00:00.000Z');
-    const leapDay = new Date('2024-02-29T00:00:00Z');
-    assert.equal(addCalendarTerm(leapDay, 'year', 1).toISOString(), '2025-02-28T00:00:00.000Z');
-    assert.equal(addCalendarTerm(jan31, 'day', 1).toISOString(), '2026-02-01T00:00:00.000Z');
+describe('seat grant package term', () => {
+  it('adds the package duration in fixed days, like the paid term resolution', () => {
+    const start = new Date('2026-01-31T00:00:00Z');
+    assert.equal(addPackageTermDays(start, 30).toISOString(), '2026-03-02T00:00:00.000Z');
+    assert.equal(addPackageTermDays(start, 365).toISOString(), '2027-01-31T00:00:00.000Z');
+    assert.equal(addPackageTermDays(start, 0).toISOString(), '2026-02-01T00:00:00.000Z');
   });
 
   it('parses backend timestamps without a zone suffix as UTC', () => {
@@ -132,8 +119,6 @@ describe('seat grant service', () => {
         organizationId: '1001',
         packageId: '9007199254740993',
         seats: 10,
-        durationUnit: 'month',
-        durationValue: 1,
         extendExisting: false,
         reason: 'marketing trial',
         requestId: '018f5f0e-4d8e-7c1a-9f0e-2d1a3c4b5d6e',
@@ -145,12 +130,12 @@ describe('seat grant service', () => {
         // The exact 16-digit id survives; converting through Number would round it.
         packageId: '9007199254740993',
         seats: '10',
-        durationUnit: 'month',
-        durationValue: '1',
         extendExisting: false,
         reason: 'marketing trial',
         idempotencyKey: '018f5f0e-4d8e-7c1a-9f0e-2d1a3c4b5d6e',
       })
+      assert.equal(capture.body?.durationUnit, undefined)
+      assert.equal(capture.body?.durationValue, undefined)
       assert.equal(granted.organizationId, '1001')
       assert.equal(granted.status, 'active')
       assert.equal(granted.seatsPurchased, 10)
@@ -163,7 +148,7 @@ describe('seat grant service', () => {
     }
   });
 
-  it('rejects an invalid package id, seat count, or term before dispatch', async () => {
+  it('rejects an invalid package id, seat count, or request id before dispatch', async () => {
     installGrantMock({})
     try {
       await assert.rejects(
@@ -171,8 +156,6 @@ describe('seat grant service', () => {
           organizationId: '1001',
           packageId: 'not-an-id',
           seats: 1,
-          durationUnit: 'day',
-          durationValue: 7,
           extendExisting: false,
           requestId: 'req-1',
         }),
@@ -183,8 +166,6 @@ describe('seat grant service', () => {
           organizationId: '1001',
           packageId: '12',
           seats: 0,
-          durationUnit: 'day',
-          durationValue: 7,
           extendExisting: false,
           requestId: 'req-1',
         }),
@@ -195,12 +176,10 @@ describe('seat grant service', () => {
           organizationId: '1001',
           packageId: '12',
           seats: 1,
-          durationUnit: 'year',
-          durationValue: MEMBERSHIPS_ADMIN_TEAM_TERM_LIMITS.year + 1,
           extendExisting: false,
-          requestId: 'req-1',
+          requestId: '   ',
         }),
-        /term/i,
+        /requestId/i,
       )
     } finally {
       globalThis.fetch = originalFetch

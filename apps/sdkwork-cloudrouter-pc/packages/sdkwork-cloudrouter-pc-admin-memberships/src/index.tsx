@@ -100,5 +100,6 @@ export function RechargeAdmin({ sectionId }: RechargeAdminProps = {}) {
 
 export { OrganizationSeatSubscriptionAction } from './components/OrganizationSeatSubscriptionAction';
 export type { OrganizationSeatSubscriptionActionProps } from './components/OrganizationSeatSubscriptionAction';
+export { GrantTeamSubscriptionDialog } from './components/GrantTeamSubscriptionDialog';
 
 export default MembershipsAdmin;
