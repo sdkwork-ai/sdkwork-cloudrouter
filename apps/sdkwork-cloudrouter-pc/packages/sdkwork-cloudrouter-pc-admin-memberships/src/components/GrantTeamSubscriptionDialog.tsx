@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, CalendarClock, Check, CheckCircle2, Minus, Plus, Sparkles, Ticket, TicketCheck, UsersRound } from 'lucide-react';
 import { resolveProblemMessage } from '@sdkwork/cloudroutes-pc-commons';
@@ -583,7 +583,14 @@ export function GrantTeamSubscriptionDialog({
           ) : null}
 
           {activeOption ? (
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-4" data-team-plan-grid>
+            <div
+              className="sdkwork-team-plan-grid grid grid-cols-1 gap-5 md:grid-cols-4"
+              data-team-plan-grid
+              style={{
+                // One row holds every plan up to four columns; a fifth plan wraps.
+                '--sdkwork-team-plan-columns': String(Math.min(4, Math.max(1, planGroups.length))),
+              } as CSSProperties}
+            >
               {planGroups.map((group) => {
                 const activePackage = selectTeamPlanPackage(group, activeOption);
                 if (!activePackage) {
