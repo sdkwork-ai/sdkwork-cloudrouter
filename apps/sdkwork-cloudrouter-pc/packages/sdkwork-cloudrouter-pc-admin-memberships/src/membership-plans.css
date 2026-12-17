@@ -67,13 +67,13 @@
 .membership-plans-workbench .h1, .membership-plans-workbench .h2, .membership-plans-workbench .p { margin: 0; }
 .membership-plans-workbench .h1 { font-size: 28px; font-weight: 650; line-height: 1.25; letter-spacing: -.025em; }
 .membership-plans-workbench .h2 { font-size: 16px; font-weight: 600; line-height: 1.4; }
-.membership-plans-workbench .> div { width: 100%; max-width: 1640px; margin: 0 auto; padding: 26px 30px; display: flex; flex-direction: column; gap: 19px; }
+.membership-plans-workbench > div { width: 100%; max-width: 1640px; margin: 0 auto; padding: 26px 30px; display: flex; flex-direction: column; gap: 19px; }
 .membership-plans-workbench .header { align-items: center; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; }
 .membership-plans-workbench .header > div:first-child { min-width: 0; }
 .membership-plans-workbench .header > div:first-child > div { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .085em; color: #4f46e5; }
 .membership-plans-workbench .header p { max-width: 750px; font-size: 13px; line-height: 23px; color: #6b7a91; margin-top: 7px; }
 .membership-plans-workbench .header > div:last-child { display: flex; align-items: center; gap: 8px; }
-.membership-plans-workbench .> div > section:first-of-type { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 13px; }
+.membership-plans-workbench > div > section:first-of-type { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 13px; }
 .membership-plans-workbench .mp-audience > span:first-child { display: flex; gap: 10px; align-items: center; width: 100%; }
 .membership-plans-workbench .mp-audience > span:first-child > span:last-child { margin-left: auto; align-self: flex-start; font-size: 24px; line-height: 28px; font-weight: 500; }
 .membership-plans-workbench .mp-audience > span { font-family: 'Segoe UI', 'Microsoft YaHei UI', sans-serif; }
@@ -102,8 +102,8 @@
 .membership-plans-workbench .mp-catalog tbody tr:last-child { border-bottom: 0; }
 .membership-plans-workbench .mp-catalog > div:first-child { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .membership-plans-workbench .mp-catalog > div:last-child { display: flex; align-items: center; gap: 7px; font-size: 11px; color: #8d99ab; }
-.membership-plans-workbench .{ background: radial-gradient(ellipse at 88% -12%, rgba(99,102,241,.065), transparent 40%), #f5f7fb; }
-.dark .membership-plans-workbench .{ background: radial-gradient(ellipse at 88% -12%, rgba(99,102,241,.13), transparent 40%), #090e1a; }
+.membership-plans-workbench { background: radial-gradient(ellipse at 88% -12%, rgba(99,102,241,.065), transparent 40%), #f5f7fb; }
+.dark .membership-plans-workbench { background: radial-gradient(ellipse at 88% -12%, rgba(99,102,241,.13), transparent 40%), #090e1a; }
 .membership-plans-workbench .mp-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 36px; padding: 0 13px; border: 1px solid #d8deea; border-radius: 8px; background: #fff; color: #3f4a5d; font-size: 12px; font-weight: 500; transition: border-color .15s, background-color .15s, box-shadow .15s; }
 .membership-plans-workbench .mp-button:hover { border-color: #b6c0d5; background: #f8faff; }
 .membership-plans-workbench .mp-button:focus-visible, .membership-plans-workbench .mp-row-action:focus-visible, .membership-plans-workbench .mp-ghost:focus-visible, .membership-plans-workbench .mp-reset:focus-visible { outline: 2px solid #6366f1; outline-offset: 2px; }

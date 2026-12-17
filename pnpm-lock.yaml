@@ -4371,6 +4371,9 @@ importers:
       lucide-react:
         specifier: 'catalog:'
         version: 1.31.0(react@19.3.1)
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
       react-i18next:
         specifier: 'catalog:'
         version: 17.0.11(i18next@26.6.0(typescript@6.0.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3)
@@ -4387,6 +4390,9 @@ importers:
       '@sdkwork/order-app-sdk':
         specifier: workspace:*
         version: link:../../../../sdks/sdkwork-order-app-sdk/sdkwork-order-app-sdk-typescript
+      '@sdkwork/order-service':
+        specifier: workspace:*
+        version: link:../sdkwork-order-service
       '@sdkwork/ui-mobile-react':
         specifier: workspace:*
         version: link:../../../../../sdkwork-ui/sdkwork-ui-mobile-react
@@ -5876,6 +5882,9 @@ importers:
       '@sdkwork/cloudrouter-h5-orders':
         specifier: workspace:*
         version: link:../sdkwork-cloudrouter-h5-orders
+      '@sdkwork/cloudroutes-pc-commons':
+        specifier: workspace:*
+        version: link:../../../sdkwork-cloudrouter-pc/packages/sdkwork-cloudroutes-pc-commons
       '@sdkwork/community-contracts':
         specifier: workspace:*
         version: link:../../../../../sdkwork-community/apps/sdkwork-community-common/packages/sdkwork-community-contracts
@@ -5888,9 +5897,6 @@ importers:
       '@sdkwork/community-sdk-ports':
         specifier: workspace:*
         version: link:../../../../../sdkwork-community/apps/sdkwork-community-common/packages/sdkwork-community-sdk-ports
-      '@sdkwork/drive-upload-image-core':
-        specifier: workspace:*
-        version: link:../../../../../sdkwork-drive/apps/sdkwork-drive-common/packages/sdkwork-drive-upload-image-core
       i18next:
         specifier: 'catalog:'
         version: 26.3.6(typescript@6.0.3)
@@ -7652,6 +7658,9 @@ importers:
       '@sdkwork/shop-backend-sdk':
         specifier: workspace:*
         version: link:../../../../../sdkwork-shop/sdks/sdkwork-shop-backend-sdk/sdkwork-shop-backend-sdk-typescript
+      sdkwork-drive-pc-file-preview:
+        specifier: workspace:*
+        version: link:../../../../../sdkwork-drive/apps/sdkwork-drive-pc/packages/sdkwork-drive-pc-file-preview
       sdkwork-drive-pc-upload-image:
         specifier: workspace:*
         version: link:../../../../../sdkwork-drive/apps/sdkwork-drive-pc/packages/sdkwork-drive-pc-upload-image
@@ -7809,6 +7818,9 @@ importers:
       '@sdkwork/drive-app-sdk':
         specifier: workspace:*
         version: link:../../../../../sdkwork-drive/sdks/sdkwork-drive-app-sdk/sdkwork-drive-app-sdk-typescript
+      '@sdkwork/drive-upload-image-core':
+        specifier: workspace:*
+        version: link:../../../../../sdkwork-drive/apps/sdkwork-drive-common/packages/sdkwork-drive-upload-image-core
       '@sdkwork/settings-backend-sdk':
         specifier: workspace:*
         version: link:../../../../../sdkwork-settings/sdks/sdkwork-settings-backend-sdk/sdkwork-settings-backend-sdk-typescript
@@ -8512,6 +8524,9 @@ importers:
       '@sdkwork/community-backend-sdk':
         specifier: workspace:*
         version: link:../../../../../sdkwork-community/sdks/sdkwork-community-backend-sdk/sdkwork-community-backend-sdk-typescript
+      '@sdkwork/community-mobile-react-community':
+        specifier: workspace:*
+        version: link:../../../../../sdkwork-community/apps/sdkwork-community-common/packages/sdkwork-community-mobile-react-community
       '@sdkwork/company-backend-sdk':
         specifier: workspace:*
         version: link:../../../../../sdkwork-company/sdks/sdkwork-company-backend-sdk/sdkwork-company-backend-sdk-typescript
