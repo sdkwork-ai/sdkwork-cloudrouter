@@ -3,12 +3,12 @@ import { Activity, Globe, Network, Plus, Power, RefreshCw, Search, Server, Trash
 import { useTranslation } from 'react-i18next';
 import { resolveProblemMessage } from '@sdkwork/cloudroutes-pc-commons';
 import {
-  ServiceNodeService,
+  RegistryService,
   type ServiceNode,
   type ServiceNodeDeploymentProfile,
   type ServiceNodeInput,
   type ServiceNodeStatus,
-} from './serviceNodeService';
+} from './registryService';
 
 /**
  * Service Registry admin (服务注册中心).
@@ -105,7 +105,7 @@ export function RegistryAdmin() {
     setLoading(true);
     setLoadError(null);
     try {
-      const data = await ServiceNodeService.fetchNodes({ search: nextSearch, status: nextStatus });
+      const data = await RegistryService.fetchNodes({ search: nextSearch, status: nextStatus });
       setNodes(data);
       setDiscoveryService((current) => current || data[0]?.name || '');
     } catch (error) {
@@ -166,9 +166,9 @@ export function RegistryAdmin() {
     setFormError(null);
     try {
       if (editId) {
-        await ServiceNodeService.updateNode(editId, toInput(form));
+        await RegistryService.updateNode(editId, toInput(form));
       } else {
-        await ServiceNodeService.createNode(toInput(form));
+        await RegistryService.createNode(toInput(form));
       }
       setFormOpen(false);
       await load();
@@ -187,7 +187,7 @@ export function RegistryAdmin() {
     setBusyId(node.id);
     setLoadError(null);
     try {
-      await ServiceNodeService.updateNodeStatus(node.id, node.status === 'enabled' ? 'disabled' : 'enabled');
+      await RegistryService.updateNodeStatus(node.id, node.status === 'enabled' ? 'disabled' : 'enabled');
       await load();
     } catch (error) {
       setLoadError(resolveProblemMessage(
@@ -207,7 +207,7 @@ export function RegistryAdmin() {
     setBusyId(node.id);
     setLoadError(null);
     try {
-      await ServiceNodeService.deleteNode(node.id);
+      await RegistryService.deleteNode(node.id);
       await load();
     } catch (error) {
       setLoadError(resolveProblemMessage(

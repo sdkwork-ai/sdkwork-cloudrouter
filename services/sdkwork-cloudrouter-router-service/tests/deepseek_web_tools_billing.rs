@@ -339,9 +339,9 @@ async fn a_waived_web_tool_refunds_the_legacy_precharge_in_async_mode() {
         .expect("settlement of a waived charge");
 
     assert_eq!(
-        vec!["refund"],
+        vec!["refund", "mark_usage_settled"],
         store.calls(),
-        "async settlement owns the durable debit, so the legacy precharge is refunded in place"
+        "async settlement owns the durable debit, so the legacy precharge is refunded in place and the waived usage fact is marked settled"
     );
     assert!(invocation.charging.settled);
 }
