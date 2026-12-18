@@ -638,6 +638,7 @@ where
                     store,
                     verifier,
                     upstream_resource_store,
+                    model_store.clone(),
                     recharge_client,
                 ),
             ));

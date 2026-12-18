@@ -259,6 +259,7 @@
     "@sdkwork/iam-service": "workspace:*",
     "@sdkwork/iam-enterprise-certification-core": "workspace:*",
     "@sdkwork/inventory-backend-sdk": "workspace:*",
+    "@sdkwork/knowledgebase-backend-sdk": "workspace:*",
     "@sdkwork/company-backend-sdk": "workspace:*",
     "@sdkwork/mcp-app-sdk": "workspace:*",
     "@sdkwork/mcp-backend-sdk": "workspace:*",

@@ -52,7 +52,7 @@
     },
     {
       "path": "src/api/ai.ts",
-      "sha256": "c3fda71415a26ff29c6c6e4500ccb173081f57ac76c995e5c28b03aba7469490"
+      "sha256": "b47afcd8e867ba3b08fd7baef67e0b1008cb8d0353e167f826b49b9b40c4cf8c"
     },
     {
       "path": "src/api/base.ts",
@@ -588,7 +588,15 @@
     },
     {
       "path": "src/types/index.ts",
-      "sha256": "1c70c41c35c38e6b74ae59564cad788dbbc3f5413912bb52e53bd0a257979a04"
+      "sha256": "38014dd42ddba8a8e3be8dfa47507eb624e02ae99e00d04add49fbbb31303642"
+    },
+    {
+      "path": "src/types/initialize-official-upstream-account-groups-request.ts",
+      "sha256": "9319bb7948c8f3b26c9954d40539eb5f53549552fc422a39c6bae7f313adb51e"
+    },
+    {
+      "path": "src/types/initialize-official-upstream-account-groups-response.ts",
+      "sha256": "e89741fc864e864fc36a9a6cb9db95a3a2c4acb30aa9f747c188f53637e1c5de"
     },
     {
       "path": "src/types/installation-status-response.ts",
@@ -729,6 +737,14 @@
     {
       "path": "src/types/official-pricing-value-facet.ts",
       "sha256": "407628162e3668ffa5b11fe77a8ec2928507aea573aa4609038b738916f16fe6"
+    },
+    {
+      "path": "src/types/official-upstream-account-group-plan-item.ts",
+      "sha256": "2a8267be7ec26cc83d98dc43288187fd8766e1b04ab05678f0bc4837c98702f0"
+    },
+    {
+      "path": "src/types/official-upstream-account-groups-initialization.ts",
+      "sha256": "aa5ef83ca9ae8e40d9e86ab28cc60fb819311f9dba4f5b7f0d52435909e18c34"
     },
     {
       "path": "src/types/page-info.ts",
@@ -1117,6 +1133,14 @@
     {
       "path": "src/types/upstream-supplier-endpoint.ts",
       "sha256": "5fbb0deafc0d1b8bd6e79c4d3730baa09ccef7ed3484d68378f40c68f57e7704"
+    },
+    {
+      "path": "src/types/upstream-supplier-initialization-response.ts",
+      "sha256": "deea0a056d42291d9518745a76616c5b083ac491a09c1c56706910083b6ac388"
+    },
+    {
+      "path": "src/types/upstream-supplier-initialization.ts",
+      "sha256": "e8e24577f1802ad40682b759bdd848cfbb7e2b8a616d047a36b8dc09ffbdf65e"
     },
     {
       "path": "src/types/upstream-supplier-item-response.ts",

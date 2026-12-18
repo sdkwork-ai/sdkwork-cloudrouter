@@ -19,6 +19,7 @@ import { getCloudRouterIamAdminService } from './iamService';
 // Organization-keyed commercial action: the IAM organization table injects it
 // through a render prop so the IAM workspace never learns about commerce.
 import { OrganizationSeatSubscriptionAction } from '@sdkwork/cloudrouter-pc-admin-memberships/seat-subscription-action';
+import { GrantTeamSubscriptionDialog } from '@sdkwork/cloudrouter-pc-admin-memberships/grant-team-subscription-dialog';
 
 export { IAM_ADMIN_DEFAULT_PATH } from './iamAdminContribution';
 
@@ -215,18 +216,25 @@ const LazyIamOrganizationsAdmin = lazy(async () => {
       );
       const navigate = useNavigate();
       const canGrantSeatSubscription = can('commerce.memberships.manage');
+      const [seatGrantTarget, setSeatGrantTarget] = useState<{
+        organizationId: string;
+        organizationName: string;
+      } | null>(null);
       return (
-        <SdkworkIamOrganizationAdminWorkspace
-          controller={controller}
-          driveUploadImageService={driveUploadImageService}
-          renderOrganizationRowActions={canGrantSeatSubscription
-            ? (organization) => (
-              <OrganizationSeatSubscriptionAction
-                organizationId={organization.organizationId}
-                organizationName={organization.name}
-              />
-            )
-            : undefined}
+        <>
+          <SdkworkIamOrganizationAdminWorkspace
+            controller={controller}
+            driveUploadImageService={driveUploadImageService}
+            renderOrganizationRowActions={canGrantSeatSubscription
+              ? (organization) => (
+                <OrganizationSeatSubscriptionAction
+                  onOpen={() => setSeatGrantTarget({
+                    organizationId: organization.organizationId,
+                    organizationName: organization.name,
+                  })}
+                />
+              )
+              : undefined}
           onOpenApplications={(organization) =>
             navigate(`/admin/iam/organizations/${encodeURIComponent(organization.organizationId)}/applications`)}
           onOpenDetail={(organization) =>
@@ -262,8 +270,16 @@ const LazyIamOrganizationsAdmin = lazy(async () => {
               read: can('iam.organizations.read'),
               update: can('iam.organizations.update'),
             },
-          }}
-        />
+            }}
+          />
+          {seatGrantTarget ? (
+            <GrantTeamSubscriptionDialog
+              organizationId={seatGrantTarget.organizationId}
+              organizationName={seatGrantTarget.organizationName}
+              onClose={() => setSeatGrantTarget(null)}
+            />
+          ) : null}
+        </>
       );
     },
   };

@@ -1521,6 +1521,7 @@ fn list_query(subject: AdminUpstreamSubject) -> AdminUpstreamListQuery {
         subject,
         q: None,
         vendor_code: None,
+        supplier_type: None,
         page: 1,
         page_size: 20,
         offset: 0,
@@ -1879,3 +1880,83 @@ async fn postgres_account_group_tag_dictionary_enforces_scope_and_uniqueness() {
     );
 }
 
+#[tokio::test]
+async fn postgres_supplier_initialization_is_idempotent_and_filterable() {
+    let Some(context) = PostgresTestContext::new("supplier_initialize").await else {
+        return;
+    };
+    let codec = Arc::new(
+        RingAeadCredentialSecretCodec::new("0123456789abcdef0123456789abcdef")
+            .expect("credential codec"),
+    );
+    let store = PostgresAdminUpstreamStore::new(context.pool.clone(), codec);
+    let subject = upstream_subject(100001, 200001);
+
+    let first = store
+        .initialize_suppliers(subject.clone(), REQUESTED_AT.to_owned())
+        .await
+        .expect("initialize suppliers");
+    assert!(first.created > 0);
+    assert_eq!(first.total, first.created + first.updated + first.skipped);
+
+    // Operator edits survive a repeated initialization: the action is an
+    // idempotent bootstrap, not a destructive reset.
+    sqlx::query(
+        r#"
+        UPDATE ai_upstream_supplier
+        SET supplier_name = 'Operator OpenAI'
+        WHERE tenant_id = $1 AND organization_id = $2 AND supplier_code = 'openai'
+        "#,
+    )
+    .bind(subject.tenant_id)
+    .bind(subject.organization_id)
+    .execute(&context.pool)
+    .await
+    .expect("edit operator supplier name");
+
+    let second = store
+        .initialize_suppliers(subject.clone(), REQUESTED_AT.to_owned())
+        .await
+        .expect("re-initialize suppliers");
+    assert_eq!(0, second.created);
+    assert_eq!(0, second.updated);
+    assert_eq!(second.total, second.skipped);
+
+    let official = store
+        .list_suppliers(AdminUpstreamListQuery {
+            subject: subject.clone(),
+            q: None,
+            vendor_code: Some("openai".to_owned()),
+            supplier_type: Some("official".to_owned()),
+            page: 1,
+            page_size: 100,
+            offset: 0,
+        })
+        .await
+        .expect("list official suppliers");
+    assert!(official.items.iter().all(|supplier| supplier.supplier_type == "official"));
+    let openai = official
+        .items
+        .iter()
+        .find(|supplier| supplier.supplier_code == "openai")
+        .expect("official openai supplier");
+    assert_eq!("Operator OpenAI", openai.supplier_name);
+    assert_eq!(Some("openai"), openai.default_vendor_code.as_deref());
+    assert_eq!(vec!["openai".to_owned()], openai.supported_vendor_codes);
+
+    let relay = store
+        .list_suppliers(AdminUpstreamListQuery {
+            subject,
+            q: None,
+            vendor_code: Some("openai".to_owned()),
+            supplier_type: Some("relay".to_owned()),
+            page: 1,
+            page_size: 100,
+            offset: 0,
+        })
+        .await
+        .expect("list relay suppliers");
+    assert!(relay.items.iter().all(|supplier| supplier.supplier_type == "relay"));
+    assert!(relay.items.iter().any(|supplier| supplier.supplier_code == "openrouter"));
+    assert!(relay.items.iter().any(|supplier| supplier.supplier_code == "china-telecom"));
+}

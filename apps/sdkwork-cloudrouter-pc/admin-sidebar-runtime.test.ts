@@ -463,3 +463,33 @@ test("data center is an additive header module that owns only /admin/data", () =
   const visiblePaths = getFilteredAdminModuleMenu("dataCenter", ["cloudrouter.admin.access"]);
   assert.equal(visiblePaths.groups.length, dataCenterMenu.groups.length);
 });
+
+test("storage center exposes the knowledge base group and Provider administration entries", () => {
+  const storageMenu = getAdminModuleMenu("storageCenter");
+  const knowledgeGroup = storageMenu.groups.find(
+    (group) => group.groupKey === "admin.menu.storage.knowledge",
+  );
+
+  assert.ok(knowledgeGroup, "the knowledge base sidebar group must exist");
+  assert.deepEqual(
+    knowledgeGroup.items.map((item) => item.path),
+    [
+      "/admin/storage/knowledgeDefaultProvider",
+      "/admin/storage/knowledgeProviders",
+    ],
+  );
+  assert.deepEqual(
+    knowledgeGroup.items.map((item) => item.labelKey),
+    [
+      "admin.menu.storage.knowledgeDefaultProvider",
+      "admin.menu.storage.knowledgeProviders",
+    ],
+  );
+  assert.deepEqual(
+    getActiveSidebarItemPaths(
+      "/admin/storage/knowledgeDefaultProvider",
+      storageMenu,
+    ),
+    ["/admin/storage/knowledgeDefaultProvider"],
+  );
+});

@@ -622,6 +622,10 @@ export const ADMIN_MODULE_MENUS: AdminModuleMenu[] = [
         itemBlock({ path: '/admin/storage/kinds', labelKey: 'admin.menu.storage.kinds', icon: Boxes }),
         itemBlock({ path: '/admin/storage/buckets', labelKey: 'admin.menu.storage.buckets', icon: Database }),
       ]),
+      groupBlock('admin.menu.storage.knowledge', [
+        itemBlock({ path: '/admin/storage/knowledgeDefaultProvider', labelKey: 'admin.menu.storage.knowledgeDefaultProvider', icon: BookOpen }),
+        itemBlock({ path: '/admin/storage/knowledgeProviders', labelKey: 'admin.menu.storage.knowledgeProviders', icon: Bot }),
+      ]),
       groupBlock('admin.menu.storage.routing', [
         itemBlock({ path: '/admin/storage/bindings', labelKey: 'admin.menu.storage.bindings', icon: Network }),
         itemBlock({ path: '/admin/storage/defaultBuckets', labelKey: 'admin.menu.storage.defaultBuckets', icon: HardDrive }),

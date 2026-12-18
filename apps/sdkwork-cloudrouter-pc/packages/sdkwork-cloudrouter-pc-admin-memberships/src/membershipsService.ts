@@ -728,41 +728,29 @@ export async function allocateMembershipsAdminTeamSeats(
   );
 }
 
-/** Calendar unit of one operator-granted seat subscription term. */
-export type MembershipsAdminTeamTermUnit = 'day' | 'month' | 'year';
-
 /**
  * Operator input for opening an organization seat subscription.
  *
- * `packageId` names a sellable team token package; `durationUnit` and
- * `durationValue` describe a calendar term (a one-month term ends on the same
- * day of the next month). `requestId` is the idempotency key, so a retry after
- * a timeout returns the subscription already granted.
+ * `packageId` names a sellable team token package; the package's own billing
+ * term (the same term a paid team purchase uses) determines the subscription
+ * period. `requestId` is the idempotency key, so a retry after a timeout
+ * returns the subscription already granted.
  */
 export interface MembershipsAdminTeamSubscriptionGrantInput {
   organizationId: string;
   packageId: string;
   seats: number;
-  durationUnit: MembershipsAdminTeamTermUnit;
-  durationValue: number;
   extendExisting: boolean;
   reason?: string;
   requestId: string;
 }
 
-/** Per-unit term bounds mirrored from the backend command validation. */
-export const MEMBERSHIPS_ADMIN_TEAM_TERM_LIMITS: Record<MembershipsAdminTeamTermUnit, number> = {
-  day: 3650,
-  month: 120,
-  year: 10,
-};
-
 /**
  * Opens or extends an organization (team) seat subscription.
  *
- * This is the trial provisioning path: no order and no payment are created,
- * the term expires at the requested calendar end, and the lifecycle sweep
- * expires it without a renewal grace period.
+ * This is the operator provisioning path: no order and no payment are created,
+ * and the subscription uses the selected package's own billing term and the
+ * same lifecycle as a paid team purchase.
  */
 export async function grantMembershipsAdminTeamSubscription(
   input: MembershipsAdminTeamSubscriptionGrantInput,
@@ -781,10 +769,6 @@ export async function grantMembershipsAdminTeamSubscription(
   if (seats > 10_000) {
     throw new Error('seats must not exceed 10000');
   }
-  const durationValue = requiredPositiveInteger(input.durationValue, 'durationValue');
-  if (durationValue > MEMBERSHIPS_ADMIN_TEAM_TERM_LIMITS[input.durationUnit]) {
-    throw new Error('durationValue is outside the accepted term range');
-  }
   const requestId = input.requestId.trim();
   if (!requestId) {
     throw new Error('requestId is required');
@@ -793,8 +777,6 @@ export async function grantMembershipsAdminTeamSubscription(
     organizationId,
     packageId,
     seats: String(seats),
-    durationUnit: input.durationUnit,
-    durationValue: String(durationValue),
     extendExisting: input.extendExisting,
     ...(input.reason?.trim() ? { reason: input.reason.trim() } : {}),
     idempotencyKey: requestId,

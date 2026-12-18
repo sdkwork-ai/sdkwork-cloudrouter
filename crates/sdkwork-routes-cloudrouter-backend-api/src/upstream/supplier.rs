@@ -11,7 +11,8 @@ use sdkwork_cloudrouter_router_service::ports::{
     AdminLlmProtocolConfig, AdminUpstreamResourceInput, AdminUpstreamResourceItem,
     AdminUpstreamSupplierAuthMethodInput, AdminUpstreamSupplierAuthMethodItem,
     AdminUpstreamSupplierEndpointInput, AdminUpstreamSupplierEndpointItem,
-    AdminUpstreamSupplierItem, SaveAdminUpstreamSupplierCommand,
+    AdminUpstreamSupplierInitialization, AdminUpstreamSupplierItem,
+    SaveAdminUpstreamSupplierCommand,
 };
 use sdkwork_utils_rust::SdkWorkResultCode;
 use serde::{Deserialize, Serialize};
@@ -168,6 +169,26 @@ struct SupplierResponse {
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
+struct SupplierInitializationResponse {
+    total: i32,
+    created: i32,
+    updated: i32,
+    skipped: i32,
+}
+
+impl From<AdminUpstreamSupplierInitialization> for SupplierInitializationResponse {
+    fn from(result: AdminUpstreamSupplierInitialization) -> Self {
+        Self {
+            total: result.total,
+            created: result.created,
+            updated: result.updated,
+            skipped: result.skipped,
+        }
+    }
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 struct EndpointResponse {
     id: String,
     endpoint_code: String,
@@ -213,6 +234,10 @@ pub(super) fn routes() -> Router<UpstreamState> {
         .route(
             "/backend/v3/api/ai/upstream_suppliers",
             get(list_suppliers).post(create_supplier),
+        )
+        .route(
+            "/backend/v3/api/ai/upstream_suppliers/initialize",
+            axum::routing::post(initialize_suppliers),
         )
         .route(
             "/backend/v3/api/ai/upstream_suppliers/{supplierId}",
@@ -293,6 +318,22 @@ async fn create_supplier(
     };
     match state.store.save_supplier(command).await {
         Ok(item) => item_response(StatusCode::CREATED, SupplierResponse::from(item)),
+        Err(error) => domain_error(error),
+    }
+}
+
+async fn initialize_suppliers(
+    State(state): State<UpstreamState>,
+    RequiredAdminSqlScopedSubject(scoped): RequiredAdminSqlScopedSubject,
+) -> Response {
+    match state
+        .store
+        .initialize_suppliers(subject(scoped), requested_at())
+        .await
+    {
+        Ok(result) => {
+            item_response(StatusCode::OK, SupplierInitializationResponse::from(result))
+        }
         Err(error) => domain_error(error),
     }
 }

@@ -21,10 +21,12 @@ operator holds `commerce.memberships.manage`.
 ## Flow
 
 1. The operator opens the dialog from one organization row.
-2. The dialog loads sellable `team` + `token` packages (admin package list) and
-   the organization's current team subscription.
-3. The operator picks a package, a seat count, and a calendar term
-   (`day` / `month` / `year` + length). The dialog previews the exact expiry.
+2. The dialog loads the sellable team catalog exactly like the Cloud Router
+   Token Plan team page — `team` + `token` package groups (billing cycles),
+   packages and plan tiers — and the organization's current team subscription.
+3. The operator picks a billing-cycle tab (continuous monthly / quarterly /
+   annual, single month), a plan tier and a seat count. The dialog previews the
+   subscription's expiry from the package's own fixed-day term.
 4. Submit calls `POST /backend/v3/api/memberships/team_subscriptions/grant`
    through the generated `@sdkwork/membership-backend-sdk`.
 5. The backend records the grant and returns the active subscription. The
@@ -42,15 +44,13 @@ Permission: `commerce.memberships.manage` · Response: HTTP 200, `data.item`
   "organizationId": "930003",
   "packageId": "1001",
   "seats": "8",
-  "durationUnit": "month",
-  "durationValue": "1",
   "extendExisting": false,
   "reason": "marketing trial",
   "idempotencyKey": "018f5f0e-4d8e-7c1a-9f0e-2d1a3c4b5d6e"
 }
 ```
 
-`packageId`, `seats`, and `durationValue` are int64 decimal strings on the wire
+`packageId` and `seats` are int64 decimal strings on the wire
 (`API_SPEC.md` §13.6). `organizationId` is the **target** organization of an
 administration operation, not the caller's own scope; the server verifies it
 belongs to the caller's tenant through the IAM directory port.
@@ -64,35 +64,33 @@ belongs to the caller's tenant through the IAM directory port.
 | New term | When the organization has no running subscription, the term starts now and a new subscription row is created. |
 | Extension | When a term is running, `extendExisting: true` keeps the same subscription, plan, and owner, and starts the new period at the current expiry. A different plan is refused with `team_subscription_plan_mismatch`. |
 | Without extension | A running subscription is never overwritten: the command fails with `team_subscription_already_exists`. |
-| Calendar term | `month` / `year` use calendar arithmetic (`Jan 31 + 1 month = Feb 28`), not fixed 30/365-day approximations. |
+| Billing term | The subscription uses the selected package's own billing term — the same fixed-day term a paid team purchase uses. There is no operator-chosen calendar term. |
 | Seat expansion | The new total is written to the same seat pool; assigned seats are preserved. |
 | Owner | A new term's owner is the organization's IAM owner (resolved through the directory port), falling back to the operator. An extension keeps the existing owner. |
 | Audit | `membership_change_log` records `activate` (new) or `renew` (extension) with reason `admin_team_subscription_grant` and metadata `mode=admin_team_grant`, seats, duration, idempotency key, and the operator note. |
 | Idempotency | `idempotencyKey` is persisted as the grant's `source_order_id`; a replay returns the same subscription. A transaction-scoped advisory lock serializes concurrent retries of the same key. |
 
-## Automatic expiry
+## Lifecycle
 
-- The grant persists `grace_until = expires_at`, so an operator trial has **no
-  post-expiry renewal grace**.
-- The membership lifecycle worker runs every
-  `MEMBERSHIP_LIFECYCLE_SWEEP_INTERVAL_SECONDS` (default 300 s) under an
-  advisory lock. Once `expires_at` passes, the sweep moves the subscription to
-  `expired` and expires its periods, entitlement grants, qualification grants,
-  and entitlement accounts.
-- Team subscription reads also filter `expires_at > now()`, so an expired trial
-  stops licensing seats even before the next sweep tick.
+- The grant uses the same paid lifecycle as a team purchase: the package term
+  ends at `expires_at`, the standard renewal grace window applies, and the
+  membership lifecycle worker (every
+  `MEMBERSHIP_LIFECYCLE_SWEEP_INTERVAL_SECONDS`, default 300 s, under an
+  advisory lock) moves the subscription through the same states and expires its
+  periods, entitlement grants, qualification grants and entitlement accounts.
+- Team subscription reads use the same expiry/grace rules as a paid
+  subscription.
 
 ## Reuse of the paid purchase path
 
 The grant does not re-implement fulfillment. It builds the same
-`SubmitMembershipPurchaseCommand` the paid team order uses and runs the same
-`reserve_membership_purchase` + activation sequence in one transaction. Plan and
-package resolution, the seat pool, the period row, entitlement grants, and the
-seat audit therefore behave exactly like a purchase. The only differences are:
+`SubmitMembershipPurchaseCommand` the paid team order uses — package term,
+grace window and all — and runs the same `reserve_membership_purchase` +
+activation sequence in one transaction. Plan and package resolution, the seat
+pool, the period row, entitlement grants and the seat audit therefore behave
+exactly like a purchase. The only differences are:
 
 - no order/payment row, and an `admin-grant:` correlation id;
-- an operator-chosen calendar term instead of the package's fixed day count;
-- no grace period;
 - an immediate `active` status instead of `pending_activation`.
 
 ## Verification

@@ -11,6 +11,7 @@ use crate::ports::{
     AdminUpstreamStore, AdminUpstreamSubject, AdminUpstreamSupplierAuthMethodInput,
     AdminUpstreamSupplierAuthMethodItem, AdminUpstreamSupplierEndpointInput,
     AdminUpstreamSupplierEndpointItem, AdminUpstreamSupplierItem,
+    AdminUpstreamSupplierInitialization,
     CreateAdminUpstreamAccountCredentialCommand, SaveAdminUpstreamAccountCommand,
     SaveAdminUpstreamAccountGroupCommand, SaveAdminUpstreamAccountGroupTagCommand,
     SaveAdminUpstreamSupplierCommand,
@@ -65,6 +66,21 @@ impl AdminUpstreamStore for AiRoutingCacheInvalidatingAdminUpstreamStore {
         Box::pin(async move {
             let item = self.inner.save_supplier(command).await?;
             self.invalidate_after(item).await
+        })
+    }
+
+    fn initialize_suppliers<'a>(
+        &'a self,
+        subject: AdminUpstreamSubject,
+        requested_at: String,
+    ) -> AdminUpstreamFuture<'a, AdminUpstreamSupplierInitialization> {
+        Box::pin(async move {
+            let result = self.inner.initialize_suppliers(subject, requested_at).await?;
+            if result.created > 0 || result.updated > 0 {
+                self.invalidate_after(result).await
+            } else {
+                Ok(result)
+            }
         })
     }
 
@@ -356,6 +372,23 @@ impl AdminUpstreamStore for AiRoutingCacheInvalidatingAdminUpstreamStore {
         Box::pin(async move {
             let item = self.inner.save_account_group(command).await?;
             self.invalidate_after(item).await
+        })
+    }
+
+    fn initialize_official_account_groups<'a>(
+        &'a self,
+        commands: Vec<SaveAdminUpstreamAccountGroupCommand>,
+    ) -> AdminUpstreamFuture<'a, Vec<AdminUpstreamAccountGroupItem>> {
+        Box::pin(async move {
+            let items = self
+                .inner
+                .initialize_official_account_groups(commands)
+                .await?;
+            if items.is_empty() {
+                Ok(items)
+            } else {
+                self.invalidate_after(items).await
+            }
         })
     }
 

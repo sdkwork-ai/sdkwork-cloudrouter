@@ -20,6 +20,9 @@ pub struct AdminUpstreamListQuery {
     /// Supplier-only filter: keep suppliers whose supported-vendor
     /// declaration contains this vendor code. Other lists ignore it.
     pub vendor_code: Option<String>,
+    /// Supplier-only filter: keep suppliers of this type (`official` or
+    /// `relay`). Other lists ignore it.
+    pub supplier_type: Option<String>,
     pub page: i64,
     pub page_size: i64,
     pub offset: i64,
@@ -108,6 +111,20 @@ pub struct AdminUpstreamSupplierItem {
     pub balance_currency: Option<String>,
     /// Most recent account balance check, RFC 3339.
     pub balance_checked_at: Option<String>,
+}
+
+/// Result of the idempotent supplier initialization command.
+///
+/// `created` counts rows inserted from the bundled catalog, `updated` counts
+/// legacy rows whose missing vendor/protocol fields were backfilled, and
+/// `skipped` counts rows that already carried the complete canonical fields or
+/// were soft-deleted.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AdminUpstreamSupplierInitialization {
+    pub total: i32,
+    pub created: i32,
+    pub updated: i32,
+    pub skipped: i32,
 }
 
 /// Everything needed to call one supplier's relay recharge API.
@@ -574,6 +591,17 @@ pub trait AdminUpstreamStore: Send + Sync {
         &'a self,
         command: SaveAdminUpstreamSupplierCommand,
     ) -> AdminUpstreamFuture<'a, AdminUpstreamSupplierItem>;
+    /// Seed every bundled official vendor supplier and the configured
+    /// third-party relay suppliers into the caller's tenant + organization.
+    ///
+    /// The command is idempotent: an existing supplier is never overwritten,
+    /// and only canonical fields that are still empty are backfilled. It is
+    /// scoped by `subject` and never crosses tenants or organizations.
+    fn initialize_suppliers<'a>(
+        &'a self,
+        subject: AdminUpstreamSubject,
+        requested_at: String,
+    ) -> AdminUpstreamFuture<'a, AdminUpstreamSupplierInitialization>;
     fn delete_supplier<'a>(
         &'a self,
         subject: AdminUpstreamSubject,
@@ -735,6 +763,16 @@ pub trait AdminUpstreamStore: Send + Sync {
         &'a self,
         command: SaveAdminUpstreamAccountGroupCommand,
     ) -> AdminUpstreamFuture<'a, AdminUpstreamAccountGroupItem>;
+    /// Inserts all planned official account groups atomically.
+    ///
+    /// The plan itself is computed by the backend from the sdkwork-models
+    /// catalog; this method only persists it. A group code that already exists
+    /// in the scope (including a concurrently committed one) is skipped, which
+    /// keeps repeated initialization calls idempotent.
+    fn initialize_official_account_groups<'a>(
+        &'a self,
+        commands: Vec<SaveAdminUpstreamAccountGroupCommand>,
+    ) -> AdminUpstreamFuture<'a, Vec<AdminUpstreamAccountGroupItem>>;
     fn delete_account_group<'a>(
         &'a self,
         subject: AdminUpstreamSubject,

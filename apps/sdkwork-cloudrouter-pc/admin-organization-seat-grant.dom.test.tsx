@@ -2,8 +2,9 @@
  * DOM regression for the operator seat-subscription dialog.
  *
  * It renders the real dialog against a mocked membership backend, submits the
- * default form, and asserts the grant payload names the package's int64
- * external id plus the calendar term, then shows the automatic-expiry summary.
+ * plan card, and asserts the grant payload names the package's int64 external
+ * id and seats with the package's own term (no duration override), then shows
+ * the subscription summary.
  *
  * @vitest-environment jsdom
  */
@@ -68,6 +69,57 @@ function installDialogMock(capture: Capture, options: MockOptions = {}): void {
     if (path.includes('/auth/sessions') || path.includes('/app/v3/api/auth')) {
       return json({ accessToken: 'dialog-test-access', authToken: 'dialog-test-auth' })
     }
+    if (path.endsWith('/memberships/package_groups')) {
+      return json({
+        items: [
+          {
+            id: 'group-team-month',
+            code: 'group-team-month',
+            name: 'Monthly auto-renew',
+            description: '9.9折',
+            category: 'token',
+            audience: 'team',
+            billingCycle: 'month',
+            durationDays: '30',
+            sortWeight: 1,
+            status: 'active',
+            packageCount: 1,
+          },
+        ],
+        pageInfo: {
+          mode: 'offset',
+          page: 1,
+          pageSize: 200,
+          totalItems: '1',
+          totalPages: 1,
+          hasMore: false,
+        },
+      })
+    }
+    if (path.endsWith('/memberships/plans')) {
+      return json({
+        items: [
+          {
+            id: 'plan-team',
+            code: 'plan-team',
+            name: 'Team Plan',
+            rank: 1,
+            category: 'token',
+            audience: 'team',
+            status: 'active',
+            billingCycles: ['month'],
+          },
+        ],
+        pageInfo: {
+          mode: 'offset',
+          page: 1,
+          pageSize: 200,
+          totalItems: '1',
+          totalPages: 1,
+          hasMore: false,
+        },
+      })
+    }
     if (path.endsWith('/memberships/packages')) {
       return json({
         items: [
@@ -75,7 +127,7 @@ function installDialogMock(capture: Capture, options: MockOptions = {}): void {
             id: 'pkg-storage-1',
             externalId: '9007199254740993',
             code: 'team-monthly',
-            packageGroupId: 'group-team',
+            packageGroupId: 'group-team-month',
             planId: 'plan-team',
             name: 'Team Monthly',
             priceAmount: '99.00',
@@ -171,7 +223,7 @@ describe('operator seat subscription dialog', () => {
     globalThis.fetch = originalFetch
   })
 
-  it('submits the package external id and calendar term, then reports automatic expiry', async () => {
+  it('submits the package external id and seat count with the package term, then reports the subscription', async () => {
     const capture: Capture = {}
     installDialogMock(capture)
     render(
@@ -182,15 +234,9 @@ describe('operator seat subscription dialog', () => {
       />,
     )
 
-    await waitFor(() => {
-      expect(screen.getAllByText(/Team Monthly/).length).toBeGreaterThan(0)
-    })
-
-    const form = document.querySelector<HTMLFormElement>(
-      'form#organization-seat-subscription-grant-form',
-    )
-    expect(form).toBeTruthy()
-    fireEvent.submit(form as HTMLFormElement)
+    expect(await screen.findByText('Monthly auto-renew')).toBeTruthy()
+    expect(await screen.findByText('Team Plan')).toBeTruthy()
+    fireEvent.click(await screen.findByRole('button', { name: 'Open 5 seats' }))
 
     await waitFor(() => {
       expect(screen.getByText('Seat subscription opened')).toBeTruthy()
@@ -199,11 +245,10 @@ describe('operator seat subscription dialog', () => {
       organizationId: '1001',
       packageId: '9007199254740993',
       seats: '5',
-      durationUnit: 'month',
-      durationValue: '1',
       extendExisting: false,
     })
-    expect(screen.getByText(/expires automatically/)).toBeTruthy()
+    expect(capture.grantBody?.durationUnit).toBeUndefined()
+    expect(capture.grantBody?.durationValue).toBeUndefined()
   })
 
   it('extends a running subscription from its current expiry instead of opening a new term', async () => {
@@ -243,10 +288,7 @@ describe('operator seat subscription dialog', () => {
     const seatsInput = screen.getByDisplayValue('8')
     expect(seatsInput).toBeTruthy()
 
-    const form = document.querySelector<HTMLFormElement>(
-      'form#organization-seat-subscription-grant-form',
-    )
-    fireEvent.submit(form as HTMLFormElement)
+    fireEvent.click(await screen.findByRole('button', { name: 'Extend · 8 seats' }))
 
     await waitFor(() => {
       expect(screen.getByText('Seat subscription opened')).toBeTruthy()
@@ -261,13 +303,13 @@ describe('operator seat subscription dialog', () => {
 
   it('opens the dialog from the organization row action', async () => {
     installDialogMock({})
+    const onOpen = vi.fn()
     render(
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild><button type="button">More actions</button></DropdownMenuTrigger>
         <DropdownMenuContent>
           <OrganizationSeatSubscriptionAction
-            organizationId="1001"
-            organizationName="Acme Trials"
+            onOpen={onOpen}
           />
         </DropdownMenuContent>
       </DropdownMenu>,
@@ -276,8 +318,7 @@ describe('operator seat subscription dialog', () => {
     fireEvent.keyDown(screen.getByRole('button', { name: 'More actions' }), { key: 'Enter' })
     const menu = await screen.findByRole('menu')
     fireEvent.click(within(menu).getByRole('menuitem', { name: 'Open seat subscription' }))
-    await screen.findByText(/Grant Acme Trials a team token subscription/)
-    await waitFor(() => expect(document.activeElement?.tagName || '').not.toBe('DIV'))
-    expect(screen.queryByRole('menu')).toBeNull()
+    await waitFor(() => expect(onOpen).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
   })
 })

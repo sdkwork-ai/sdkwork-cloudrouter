@@ -5667,6 +5667,408 @@ fn json_decode_error(error: AiRoutingSeedLoadError) -> sqlx::Error {
     sqlx::Error::Protocol(format!("invalid bundled AI routing seed data: {error}"))
 }
 
+/// One supplier definition projected into the admin `ai_upstream_supplier`
+/// table by the tenant-scoped initialization command.
+///
+/// The definitions are assembled from the same bundled seed facts the system
+/// seed writes (vendor catalog names, adapter codes, per-protocol Base URLs,
+/// and relay protocol surfaces), so a caller never has to duplicate vendor
+/// metadata to initialize a workspace.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DefaultSupplierInitializationSeed {
+    pub supplier_code: String,
+    pub supplier_name: String,
+    pub display_name_i18n: Option<String>,
+    pub supplier_type: String,
+    pub default_vendor_code: Option<String>,
+    pub supported_vendor_codes: Vec<String>,
+    pub adapter_code: String,
+    pub protocol_code: String,
+    pub protocols: Vec<(String, String)>,
+    pub default_base_url: Option<String>,
+    pub region_code: Option<String>,
+    pub sort_order: i32,
+}
+
+/// Third-party (relay) suppliers initialized alongside the official vendors.
+///
+/// The four SDKWork / BirdCoder regional entries come from
+/// [`DEFAULT_RELAY_SUPPLIERS`]; this list adds the remaining operators. Every
+/// entry uses the same `relay` supplier type the admin create API accepts and
+/// declares the resolved protocol surfaces with their own Base URL, because a
+/// relay's OpenAI and Anthropic faces live on different path prefixes.
+struct DefaultThirdPartySupplierSeed {
+    supplier_code: &'static str,
+    supplier_name: &'static str,
+    display_name_i18n: &'static str,
+    region_code: &'static str,
+    protocols: &'static [DefaultRelayProtocolSeed],
+}
+
+const DEFAULT_THIRD_PARTY_SUPPLIERS: [DefaultThirdPartySupplierSeed; 11] = [
+    DefaultThirdPartySupplierSeed {
+        supplier_code: "openrouter",
+        supplier_name: "OpenRouter",
+        display_name_i18n: "{\"en-US\":\"OpenRouter\",\"zh-CN\":\"OpenRouter\"}",
+        region_code: "global",
+        protocols: &[
+            DefaultRelayProtocolSeed {
+                protocol_code: "openai_chat_completions",
+                base_url: "https://openrouter.ai/api/v1",
+            },
+            DefaultRelayProtocolSeed {
+                protocol_code: "openai_responses",
+                base_url: "https://openrouter.ai/api/v1",
+            },
+            DefaultRelayProtocolSeed {
+                protocol_code: "anthropic_messages",
+                base_url: "https://openrouter.ai/api",
+            },
+        ],
+    },
+    DefaultThirdPartySupplierSeed {
+        supplier_code: "opencode-go",
+        supplier_name: "OpenCode Go",
+        display_name_i18n: "{\"en-US\":\"OpenCode Go\",\"zh-CN\":\"OpenCode Go\"}",
+        region_code: "global",
+        protocols: &[
+            DefaultRelayProtocolSeed {
+                protocol_code: "openai_chat_completions",
+                base_url: "https://opencode.ai/zen/go/v1",
+            },
+            DefaultRelayProtocolSeed {
+                protocol_code: "openai_responses",
+                base_url: "https://opencode.ai/zen/go/v1",
+            },
+            DefaultRelayProtocolSeed {
+                protocol_code: "anthropic_messages",
+                base_url: "https://opencode.ai/zen/go",
+            },
+        ],
+    },
+    DefaultThirdPartySupplierSeed {
+        supplier_code: "siliconflow",
+        supplier_name: "SiliconFlow",
+        display_name_i18n: "{\"en-US\":\"SiliconFlow\",\"zh-CN\":\"硅基流动\"}",
+        region_code: "cn",
+        protocols: &[DefaultRelayProtocolSeed {
+            protocol_code: "openai_chat_completions",
+            base_url: "https://api.siliconflow.cn/v1",
+        }],
+    },
+    DefaultThirdPartySupplierSeed {
+        supplier_code: "aliyun",
+        supplier_name: "Alibaba Cloud Bailian",
+        display_name_i18n: "{\"en-US\":\"Alibaba Cloud Bailian\",\"zh-CN\":\"阿里云百炼\"}",
+        region_code: "cn",
+        protocols: &[
+            DefaultRelayProtocolSeed {
+                protocol_code: "openai_chat_completions",
+                base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1",
+            },
+            DefaultRelayProtocolSeed {
+                protocol_code: "openai_responses",
+                base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1",
+            },
+            DefaultRelayProtocolSeed {
+                protocol_code: "anthropic_messages",
+                base_url: "https://dashscope.aliyuncs.com/apps/anthropic",
+            },
+        ],
+    },
+    DefaultThirdPartySupplierSeed {
+        supplier_code: "volcengine-ark",
+        supplier_name: "Volcengine Ark",
+        display_name_i18n: "{\"en-US\":\"Volcengine Ark\",\"zh-CN\":\"火山引擎方舟\"}",
+        region_code: "cn",
+        protocols: &[
+            DefaultRelayProtocolSeed {
+                protocol_code: "openai_chat_completions",
+                base_url: "https://ark.cn-beijing.volces.com/api/v3",
+            },
+            DefaultRelayProtocolSeed {
+                protocol_code: "openai_responses",
+                base_url: "https://ark.cn-beijing.volces.com/api/v3",
+            },
+            DefaultRelayProtocolSeed {
+                protocol_code: "anthropic_messages",
+                base_url: "https://ark.cn-beijing.volces.com/api/compatible",
+            },
+        ],
+    },
+    DefaultThirdPartySupplierSeed {
+        supplier_code: "tencent-cloud",
+        supplier_name: "Tencent Cloud",
+        display_name_i18n: "{\"en-US\":\"Tencent Cloud\",\"zh-CN\":\"腾讯云\"}",
+        region_code: "cn",
+        protocols: &[
+            DefaultRelayProtocolSeed {
+                protocol_code: "openai_chat_completions",
+                base_url: "https://tokenhub.tencentmaas.com/v1",
+            },
+            DefaultRelayProtocolSeed {
+                protocol_code: "anthropic_messages",
+                base_url: "https://tokenhub.tencentmaas.com",
+            },
+        ],
+    },
+    DefaultThirdPartySupplierSeed {
+        supplier_code: "baidu-cloud",
+        supplier_name: "Baidu AI Cloud",
+        display_name_i18n: "{\"en-US\":\"Baidu AI Cloud\",\"zh-CN\":\"百度智能云\"}",
+        region_code: "cn",
+        protocols: &[
+            DefaultRelayProtocolSeed {
+                protocol_code: "openai_chat_completions",
+                base_url: "https://qianfan.baidubce.com/v2",
+            },
+            DefaultRelayProtocolSeed {
+                protocol_code: "anthropic_messages",
+                base_url: "https://qianfan.baidubce.com/anthropic",
+            },
+        ],
+    },
+    DefaultThirdPartySupplierSeed {
+        supplier_code: "huawei-cloud",
+        supplier_name: "Huawei Cloud",
+        display_name_i18n: "{\"en-US\":\"Huawei Cloud\",\"zh-CN\":\"华为云\"}",
+        region_code: "cn",
+        protocols: &[DefaultRelayProtocolSeed {
+            protocol_code: "openai_chat_completions",
+            base_url: "https://api.modelarts-maas.com/v1",
+        }],
+    },
+    DefaultThirdPartySupplierSeed {
+        supplier_code: "china-mobile",
+        supplier_name: "China Mobile",
+        display_name_i18n: "{\"en-US\":\"China Mobile\",\"zh-CN\":\"中国移动\"}",
+        region_code: "cn",
+        protocols: &[DefaultRelayProtocolSeed {
+            protocol_code: "openai_chat_completions",
+            base_url: "https://zhenze-huhehaote.cmecloud.cn/v1",
+        }],
+    },
+    DefaultThirdPartySupplierSeed {
+        supplier_code: "china-telecom",
+        supplier_name: "China Telecom",
+        display_name_i18n: "{\"en-US\":\"China Telecom\",\"zh-CN\":\"中国电信\"}",
+        region_code: "cn",
+        protocols: &[
+            DefaultRelayProtocolSeed {
+                protocol_code: "openai_chat_completions",
+                base_url: "https://ai.ctaigw.cn/v1",
+            },
+            DefaultRelayProtocolSeed {
+                protocol_code: "anthropic_messages",
+                base_url: "https://ai.ctaigw.cn",
+            },
+        ],
+    },
+    DefaultThirdPartySupplierSeed {
+        supplier_code: "china-unicom",
+        supplier_name: "China Unicom",
+        display_name_i18n: "{\"en-US\":\"China Unicom\",\"zh-CN\":\"中国联通\"}",
+        region_code: "cn",
+        protocols: &[
+            DefaultRelayProtocolSeed {
+                protocol_code: "openai_chat_completions",
+                base_url: "https://aigw-gzgy2.cucloud.cn:8443/v1",
+            },
+            DefaultRelayProtocolSeed {
+                protocol_code: "anthropic_messages",
+                base_url: "https://aigw-gzgy2.cucloud.cn:8443",
+            },
+        ],
+    },
+];
+
+/// Official vendors the sdkwork-models catalog publishes that are not part of
+/// the routing catalog's default-account seed list (it uses router aliases such
+/// as `gemini` for Google and `kling` for Kuaishou). They are still official
+/// vendor suppliers and must be initialized for the model portal.
+struct DefaultModelsVendorSupplierSeed {
+    supplier_code: &'static str,
+    supplier_name: &'static str,
+    display_name_i18n: &'static str,
+    region_code: &'static str,
+    adapter_code: &'static str,
+    protocol_code: &'static str,
+    default_base_url: &'static str,
+    protocols: &'static [DefaultRelayProtocolSeed],
+}
+
+const DEFAULT_MODELS_VENDOR_SUPPLIERS: [DefaultModelsVendorSupplierSeed; 3] = [
+    DefaultModelsVendorSupplierSeed {
+        supplier_code: "google",
+        supplier_name: "Google",
+        display_name_i18n: "{\"en-US\":\"Google\",\"zh-CN\":\"Google\"}",
+        region_code: "global",
+        adapter_code: "gemini",
+        protocol_code: "openai_compatible",
+        default_base_url: "https://generativelanguage.googleapis.com",
+        protocols: &[DefaultRelayProtocolSeed {
+            protocol_code: "openai_chat_completions",
+            base_url: "https://generativelanguage.googleapis.com/v1beta/openai",
+        }],
+    },
+    DefaultModelsVendorSupplierSeed {
+        supplier_code: "kuaishou",
+        supplier_name: "Kuaishou",
+        display_name_i18n: "{\"en-US\":\"Kuaishou\",\"zh-CN\":\"快手\"}",
+        region_code: "cn",
+        adapter_code: "kling",
+        protocol_code: "kling_native",
+        default_base_url: "https://api-beijing.klingai.com",
+        protocols: &[],
+    },
+    DefaultModelsVendorSupplierSeed {
+        supplier_code: "sand_ai",
+        supplier_name: "Sand.ai",
+        display_name_i18n: "{\"en-US\":\"Sand.ai\",\"zh-CN\":\"Sand.ai\"}",
+        region_code: "cn",
+        adapter_code: "sand_ai",
+        protocol_code: "vendor_native",
+        default_base_url: "https://api.sand.ai/v2",
+        protocols: &[],
+    },
+];
+
+/// The complete set of suppliers the `/models` "initialize suppliers" action
+/// creates: every official vendor the bundled routing catalog knows about plus
+/// the SDKWork/BirdCoder and third-party relay operators.
+pub fn default_supplier_initialization_seeds() -> Vec<DefaultSupplierInitializationSeed> {
+    let vendor_codes: Vec<String> = DEFAULT_VENDOR_UPSTREAM_ACCOUNTS
+        .iter()
+        .map(|seed| seed.vendor_code.to_owned())
+        .chain(
+            DEFAULT_MODELS_VENDOR_SUPPLIERS
+                .iter()
+                .map(|seed| seed.supplier_code.to_owned()),
+        )
+        .collect();
+    let mut seeds = Vec::with_capacity(
+        DEFAULT_VENDOR_UPSTREAM_ACCOUNTS.len()
+            + DEFAULT_MODELS_VENDOR_SUPPLIERS.len()
+            + DEFAULT_RELAY_SUPPLIERS.len()
+            + DEFAULT_THIRD_PARTY_SUPPLIERS.len(),
+    );
+    for seed in DEFAULT_VENDOR_UPSTREAM_ACCOUNTS.iter() {
+        seeds.push(DefaultSupplierInitializationSeed {
+            supplier_code: seed.vendor_code.to_owned(),
+            supplier_name: seed.supplier_name.to_owned(),
+            display_name_i18n: Some(seed.supplier_display_name_i18n.to_owned()),
+            supplier_type: "official".to_owned(),
+            default_vendor_code: Some(seed.vendor_code.to_owned()),
+            supported_vendor_codes: vec![seed.vendor_code.to_owned()],
+            adapter_code: seed.adapter_code.to_owned(),
+            protocol_code: seed.protocol_code.to_owned(),
+            protocols: vendor_protocol_base_urls(seed.vendor_code)
+                .iter()
+                .map(|(protocol_code, base_url)| {
+                    ((*protocol_code).to_owned(), (*base_url).to_owned())
+                })
+                .collect(),
+            default_base_url: Some(seed.base_url.to_owned()),
+            region_code: None,
+            sort_order: seeded_supplier_sort_order(seed.vendor_code),
+        });
+    }
+    for (index, seed) in DEFAULT_MODELS_VENDOR_SUPPLIERS.iter().enumerate() {
+        seeds.push(DefaultSupplierInitializationSeed {
+            supplier_code: seed.supplier_code.to_owned(),
+            supplier_name: seed.supplier_name.to_owned(),
+            display_name_i18n: Some(seed.display_name_i18n.to_owned()),
+            supplier_type: "official".to_owned(),
+            default_vendor_code: Some(seed.supplier_code.to_owned()),
+            supported_vendor_codes: vec![seed.supplier_code.to_owned()],
+            adapter_code: seed.adapter_code.to_owned(),
+            protocol_code: seed.protocol_code.to_owned(),
+            protocols: seed
+                .protocols
+                .iter()
+                .map(|protocol| {
+                    (
+                        protocol.protocol_code.to_owned(),
+                        protocol.base_url.to_owned(),
+                    )
+                })
+                .collect(),
+            default_base_url: Some(seed.default_base_url.to_owned()),
+            region_code: Some(seed.region_code.to_owned()),
+            sort_order: 100_i32.saturating_add(i32::try_from(index).unwrap_or(i32::MAX)),
+        });
+    }
+    for seed in DEFAULT_RELAY_SUPPLIERS.iter() {
+        seeds.push(relay_initialization_seed(
+            seed.supplier_code,
+            seed.supplier_name,
+            seed.supplier_display_name_i18n,
+            seed.adapter_code,
+            if seed.supplier_code.ends_with("-cn") {
+                "cn"
+            } else {
+                "global"
+            },
+            seed.protocols,
+            seeded_relay_supplier_sort_order(seed.supplier_code),
+            &vendor_codes,
+        ));
+    }
+    for (index, seed) in DEFAULT_THIRD_PARTY_SUPPLIERS.iter().enumerate() {
+        seeds.push(relay_initialization_seed(
+            seed.supplier_code,
+            seed.supplier_name,
+            seed.display_name_i18n,
+            "openai_compatible",
+            seed.region_code,
+            seed.protocols,
+            2_000_i32.saturating_add(i32::try_from(index).unwrap_or(i32::MAX)),
+            &vendor_codes,
+        ));
+    }
+    seeds
+}
+
+fn relay_initialization_seed(
+    supplier_code: &'static str,
+    supplier_name: &'static str,
+    display_name_i18n: &'static str,
+    adapter_code: &'static str,
+    region_code: &'static str,
+    protocols: &'static [DefaultRelayProtocolSeed],
+    sort_order: i32,
+    vendor_codes: &[String],
+) -> DefaultSupplierInitializationSeed {
+    let first = protocols.first();
+    DefaultSupplierInitializationSeed {
+        supplier_code: supplier_code.to_owned(),
+        supplier_name: supplier_name.to_owned(),
+        display_name_i18n: Some(display_name_i18n.to_owned()),
+        supplier_type: RELAY_SUPPLIER_TYPE.to_owned(),
+        default_vendor_code: None,
+        // A relay fronts the catalog's vendors. Declaring them lets the
+        // vendor filter and account-group support checks resolve it.
+        supported_vendor_codes: vendor_codes.to_vec(),
+        adapter_code: adapter_code.to_owned(),
+        protocol_code: first
+            .map(|protocol| protocol.protocol_code)
+            .unwrap_or("openai_chat_completions")
+            .to_owned(),
+        protocols: protocols
+            .iter()
+            .map(|protocol| {
+                (
+                    protocol.protocol_code.to_owned(),
+                    protocol.base_url.to_owned(),
+                )
+            })
+            .collect(),
+        default_base_url: first.map(|protocol| protocol.base_url.to_owned()),
+        region_code: Some(region_code.to_owned()),
+        sort_order,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -7119,6 +7521,82 @@ mod tests {
                 global.contains(resource_code),
                 "`relay.global.visual_generation` must grant `{resource_code}`"
             );
+        }
+    }
+
+    #[test]
+    fn supplier_initialization_covers_every_bundled_vendor_and_third_party() {
+        let seeds = default_supplier_initialization_seeds();
+        let official_codes: BTreeSet<&str> = seeds
+            .iter()
+            .filter(|seed| seed.supplier_type == "official")
+            .map(|seed| seed.supplier_code.as_str())
+            .collect();
+        assert_eq!(
+            official_codes.len(),
+            DEFAULT_VENDOR_UPSTREAM_ACCOUNTS.len() + DEFAULT_MODELS_VENDOR_SUPPLIERS.len()
+        );
+        for vendor in DEFAULT_VENDOR_UPSTREAM_ACCOUNTS.iter() {
+            assert!(
+                official_codes.contains(vendor.vendor_code),
+                "official vendor `{}` must be initialized",
+                vendor.vendor_code
+            );
+        }
+        for vendor in DEFAULT_MODELS_VENDOR_SUPPLIERS.iter() {
+            assert!(
+                official_codes.contains(vendor.supplier_code),
+                "sdkwork-models vendor `{}` must be initialized",
+                vendor.supplier_code
+            );
+        }
+        let relay_codes: BTreeSet<&str> = seeds
+            .iter()
+            .filter(|seed| seed.supplier_type == "relay")
+            .map(|seed| seed.supplier_code.as_str())
+            .collect();
+        for code in [
+            "sdkwork-global",
+            "sdkwork-cn",
+            "birdcoder-global",
+            "birdcoder-cn",
+            "openrouter",
+            "opencode-go",
+            "siliconflow",
+            "aliyun",
+            "volcengine-ark",
+            "tencent-cloud",
+            "baidu-cloud",
+            "huawei-cloud",
+            "china-mobile",
+            "china-telecom",
+            "china-unicom",
+        ] {
+            assert!(
+                relay_codes.contains(code),
+                "third-party supplier `{code}` must be initialized"
+            );
+        }
+        let unique_codes: BTreeSet<&str> = seeds
+            .iter()
+            .map(|seed| seed.supplier_code.as_str())
+            .collect();
+        assert_eq!(unique_codes.len(), seeds.len(), "supplier codes must be unique");
+        for seed in &seeds {
+            assert!(!seed.supplier_name.trim().is_empty());
+            assert!(!seed.adapter_code.trim().is_empty());
+            if seed.supplier_type == "relay" {
+                assert!(!seed.protocols.is_empty());
+                assert!(seed.default_vendor_code.is_none());
+            } else {
+                assert_eq!(
+                    seed.default_vendor_code.as_deref(),
+                    Some(seed.supplier_code.as_str())
+                );
+            }
+            for (_, base_url) in &seed.protocols {
+                assert!(base_url.starts_with("https://"));
+            }
         }
     }
 }

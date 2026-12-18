@@ -29,6 +29,7 @@ use crate::ports::{
     AdminUpstreamStore, AdminUpstreamSubject, AdminUpstreamSupplierAuthMethodInput,
     AdminUpstreamSupplierAuthMethodItem, AdminUpstreamSupplierEndpointInput,
     AdminUpstreamSupplierEndpointItem, AdminUpstreamSupplierItem,
+    AdminUpstreamSupplierInitialization,
     CreateAdminUpstreamAccountCredentialCommand, SaveAdminUpstreamAccountCommand,
     SaveAdminUpstreamAccountGroupCommand, SaveAdminUpstreamAccountGroupTagCommand,
     SaveAdminUpstreamSupplierCommand,
@@ -82,6 +83,14 @@ impl AdminUpstreamStore for PostgresAdminUpstreamStore {
         command: SaveAdminUpstreamSupplierCommand,
     ) -> AdminUpstreamFuture<'a, AdminUpstreamSupplierItem> {
         Box::pin(async move { supplier::save(&self.pool, command).await })
+    }
+
+    fn initialize_suppliers<'a>(
+        &'a self,
+        subject: AdminUpstreamSubject,
+        requested_at: String,
+    ) -> AdminUpstreamFuture<'a, AdminUpstreamSupplierInitialization> {
+        Box::pin(async move { supplier::initialize(&self.pool, subject, requested_at).await })
     }
 
     fn delete_supplier<'a>(
@@ -361,6 +370,13 @@ impl AdminUpstreamStore for PostgresAdminUpstreamStore {
         command: SaveAdminUpstreamAccountGroupCommand,
     ) -> AdminUpstreamFuture<'a, AdminUpstreamAccountGroupItem> {
         Box::pin(async move { account_group::save(&self.pool, command).await })
+    }
+
+    fn initialize_official_account_groups<'a>(
+        &'a self,
+        commands: Vec<SaveAdminUpstreamAccountGroupCommand>,
+    ) -> AdminUpstreamFuture<'a, Vec<AdminUpstreamAccountGroupItem>> {
+        Box::pin(async move { account_group::initialize_batch(&self.pool, commands).await })
     }
 
     fn delete_account_group<'a>(

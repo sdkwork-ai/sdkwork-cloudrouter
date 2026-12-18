@@ -10,6 +10,7 @@ import type {
   CreateUpstreamAccountRequest,
   CreateUpstreamSupplierRequest,
   ExplainUpstreamAccountGroupRouteRequest,
+  InitializeOfficialUpstreamAccountGroupsRequest,
   ReplaceUpstreamAccountGroupMembersRequest,
   ReplaceUpstreamAccountGroupResourcePricesRequest,
   ReplaceUpstreamAccountGroupResourcesRequest,
@@ -98,6 +99,10 @@ export async function createUpstreamSupplier(input: CreateUpstreamSupplierReques
     input,
     createIdempotencyParams('create-upstream-supplier'),
   );
+}
+
+export async function initializeUpstreamSuppliers() {
+  return getCloudRouterBackendSdkClient().ai.upstreamSuppliers.initialize();
 }
 
 export async function updateUpstreamSupplier(
@@ -374,6 +379,12 @@ export async function previewUpstreamAccountGroupInitialization(
   return getCloudRouterBackendSdkClient().ai.upstreamAccountGroups.initializationPreview(input);
 }
 
+export async function initializeOfficialUpstreamAccountGroups(
+  input: InitializeOfficialUpstreamAccountGroupsRequest = {},
+) {
+  return getCloudRouterBackendSdkClient().ai.upstreamAccountGroups.initializeOfficial(input);
+}
+
 export async function explainUpstreamAccountGroupRoute(
   accountGroupId: string,
   input: ExplainUpstreamAccountGroupRouteRequest,
@@ -387,6 +398,7 @@ export const upstreamService = {
     list: listUpstreamSuppliers,
     retrieve: getUpstreamSupplier,
     create: createUpstreamSupplier,
+    initialize: initializeUpstreamSuppliers,
     update: updateUpstreamSupplier,
     delete: deleteUpstreamSupplier,
     listEndpoints: listUpstreamSupplierEndpoints,
@@ -423,6 +435,7 @@ export const upstreamService = {
     listPrices: listUpstreamAccountGroupPrices,
     replacePrices: updateUpstreamAccountGroupPrices,
     previewInitialization: previewUpstreamAccountGroupInitialization,
+    initializeOfficial: initializeOfficialUpstreamAccountGroups,
     explain: explainUpstreamAccountGroupRoute,
   },
   /** Tag dictionary: the tenant-owned set of account-group labels. */
@@ -545,4 +558,3 @@ export async function deleteUpstreamAccountGroupTag(tag: AccountGroupTagRecord):
   );
   invalidateUpstreamAccountGroupTags();
 }
-

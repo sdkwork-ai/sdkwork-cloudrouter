@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { getLoadErrorMessage } from '@sdkwork/cloudroutes-pc-commons/runtime';
+import { getLoadErrorMessage, hasPortalPermission } from '@sdkwork/cloudroutes-pc-commons/runtime';
 import {
   Activity,
   BarChart3,
@@ -44,6 +44,8 @@ import {
   type AdminResourceSection,
 } from '@sdkwork/cloudroutes-pc-commons';
 import { BucketManagerSection } from './buckets/BucketManagerSection';
+import { ProviderAdminWorkspace } from 'sdkwork-knowledgebase-pc-admin-provider-ui';
+import { getKnowledgebaseProviderAdminService } from './knowledgeService';
 import { createSpaceBrowserActions } from './spaceBrowserActions';
 import { createSpaceBrowserUploader } from './spaceBrowserUploader';
 import type { DriveSpaceAdminView } from 'sdkwork-drive-pc-admin-operations';
@@ -89,7 +91,9 @@ type StorageAdminSectionId =
   | 'quotas'
   | 'usage'
   | 'reconciliation'
-  | 'garbageCollection';
+  | 'garbageCollection'
+  | 'knowledgeProviders'
+  | 'knowledgeDefaultProvider';
 
 /**
  * 通用配置对话框覆盖的区段。
@@ -107,6 +111,7 @@ type StorageAdminSectionId =
 type StorageDialogKind = Exclude<
   StorageAdminSectionId,
   'usage' | 'providers' | 'spaces' | 'files' | 'overview' | 'kinds' | 'buckets' | 'bindings' | 'defaultBuckets'
+  | 'knowledgeProviders' | 'knowledgeDefaultProvider'
 >;
 
 type StorageAdminProps = {
@@ -191,6 +196,8 @@ const SECTION_IDS: readonly StorageAdminSectionId[] = [
   'usage',
   'reconciliation',
   'garbageCollection',
+  'knowledgeProviders',
+  'knowledgeDefaultProvider',
 ];
 
 /**
@@ -455,6 +462,26 @@ function StorageAdminSections({ sectionId, onSectionChange }: StorageAdminProps 
       ],
       columns: createStorageProviderColumns(t),
       searchFields: ['name', 'providerType', 'bucket', 'endpointUrl', 'region', 'status'],
+    },
+    {
+      id: 'knowledgeDefaultProvider',
+      title: t('admin.storage.knowledge.defaultTitle', 'Default Knowledge Provider'),
+      description: t('admin.storage.knowledge.defaultDesc', 'The Provider implementation new knowledge spaces and Provider bindings start from.'),
+      icon: <ShieldCheck className="h-4 w-4" />,
+      group: t('admin.menu.storage.knowledge', 'Knowledge Base'),
+      load: async () => [],
+      columns: [],
+      searchFields: [],
+    },
+    {
+      id: 'knowledgeProviders',
+      title: t('admin.storage.knowledge.providersTitle', 'Knowledge Provider Management'),
+      description: t('admin.storage.knowledge.providersDesc', 'Credential references, space bindings, tested capability activation, and recoverable Provider cutovers.'),
+      icon: <CloudCog className="h-4 w-4" />,
+      group: t('admin.menu.storage.knowledge', 'Knowledge Base'),
+      load: async () => [],
+      columns: [],
+      searchFields: [],
     },
     {
       id: 'defaultBuckets',
@@ -732,6 +759,28 @@ function StorageAdminSections({ sectionId, onSectionChange }: StorageAdminProps 
    * Cloud Router is how the console drifted from drive in the first place, so
    * the host only supplies chrome, i18n bridge, and cross-section handoffs.
    */
+  if (activeSectionId === 'knowledgeProviders' || activeSectionId === 'knowledgeDefaultProvider') {
+    const isDefaultProvider = activeSectionId === 'knowledgeDefaultProvider';
+    return (
+      <div className="flex h-full min-h-0 flex-col">
+        <div className="min-h-0 flex-1 overflow-auto rounded-xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-[#1a1a1a] [--color-kb-bg:transparent] [--color-kb-panel:#ffffff] [--color-kb-panel-border:#e2e8f0] [--color-kb-text:#0f172a] [--color-kb-text-muted:#64748b] [--color-kb-panel-hover:#f1f5f9] [--theme-accent:#ef4444] dark:[--color-kb-panel:#1a1a1a] dark:[--color-kb-panel-border:#ffffff1a] dark:[--color-kb-text:#f1f5f9] dark:[--color-kb-text-muted:#94a3b8] dark:[--color-kb-panel-hover:#ffffff0f]">
+          <ProviderAdminWorkspace
+            apiAvailable
+            canAccess={hasPortalPermission('knowledge.platform.manage')}
+            embedded
+            initialTab={isDefaultProvider ? 'default' : 'bindings'}
+            resolveErrorMessage={(error) => getLoadErrorMessage(
+              error,
+              t('admin.storage.knowledge.error', 'The Knowledge Provider operation could not be completed.'),
+              t,
+            )}
+            service={getKnowledgebaseProviderAdminService()}
+          />
+        </div>
+      </div>
+    );
+  }
+
   if (activeSectionId === 'overview' || activeSectionId === 'kinds' || activeSectionId === 'bindings') {
     const title = activeSectionId === 'overview'
       ? t('admin.storage.overview.title', 'Storage Overview')

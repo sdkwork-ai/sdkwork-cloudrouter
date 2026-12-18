@@ -3,6 +3,11 @@ import type { I18nMessageBundle } from '../types';
 export const adminStorageMessages = {
   en: {
     'admin.storage.providers.title': 'Storage Providers',
+    'admin.storage.knowledge.defaultTitle': 'Default Knowledge Provider',
+    'admin.storage.knowledge.defaultDesc': 'The Provider implementation new knowledge spaces and Provider bindings start from.',
+    'admin.storage.knowledge.providersTitle': 'Knowledge Provider Management',
+    'admin.storage.knowledge.providersDesc': 'Credential references, space bindings, tested capability activation, and recoverable Provider cutovers.',
+    'admin.storage.knowledge.error': 'The Knowledge Provider operation could not be completed.',
     'admin.storage.providers.desc': 'S3-compatible provider endpoints and capability profiles. Credentials are represented only by managed secret references.',
     'admin.storage.providers.add': 'Add provider',
     'admin.storage.providers.initialize': 'Initialize providers',
@@ -267,6 +272,11 @@ export const adminStorageMessages = {
   },
   zh: {
     'admin.storage.providers.title': '存储服务商',
+    'admin.storage.knowledge.defaultTitle': '默认知识库 Provider',
+    'admin.storage.knowledge.defaultDesc': '新建知识空间与 Provider 绑定时默认使用的 Provider 实现。',
+    'admin.storage.knowledge.providersTitle': '知识库 Provider 管理',
+    'admin.storage.knowledge.providersDesc': '凭据引用、空间绑定、能力测试与激活，以及可恢复的 Provider 切换。',
+    'admin.storage.knowledge.error': '知识库 Provider 操作未能完成。',
     'admin.storage.providers.desc': 'S3 兼容服务商端点与能力配置。凭证仅以托管的密钥引用形式表示。',
     'admin.storage.providers.add': '添加服务商',
     'admin.storage.providers.initialize': '初始化服务商',

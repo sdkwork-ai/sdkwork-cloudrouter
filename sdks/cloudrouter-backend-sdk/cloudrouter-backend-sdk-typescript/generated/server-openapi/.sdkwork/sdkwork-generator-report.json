@@ -12,7 +12,7 @@
   "mode": "apply",
   "hasChanges": true,
   "hasDestructiveChanges": false,
-  "changeFingerprint": "6e0169f79c7153cd7153f88669c091925030202dce520c928ed293c50db650fe",
+  "changeFingerprint": "318ed9c6a4b5f72d646fa3e48f3a4eb607f5819ebd9db6b09749960e40126134",
   "changeImpact": {
     "schemaVersion": 1,
     "areas": [
@@ -166,6 +166,8 @@
           "src/types/firewall-rule-item.ts",
           "src/types/firewall-rule-page.ts",
           "src/types/index.ts",
+          "src/types/initialize-official-upstream-account-groups-request.ts",
+          "src/types/initialize-official-upstream-account-groups-response.ts",
           "src/types/installation-status-response.ts",
           "src/types/ip-limit-rule-item.ts",
           "src/types/ip-limit-rule-page.ts",
@@ -201,6 +203,8 @@
           "src/types/official-pricing-region-facet.ts",
           "src/types/official-pricing-region-option.ts",
           "src/types/official-pricing-value-facet.ts",
+          "src/types/official-upstream-account-group-plan-item.ts",
+          "src/types/official-upstream-account-groups-initialization.ts",
           "src/types/page-info.ts",
           "src/types/payment-provider-inventory-item.ts",
           "src/types/payment-provider-inventory-list-response.ts",
@@ -298,6 +302,8 @@
           "src/types/upstream-supplier-endpoint-input.ts",
           "src/types/upstream-supplier-endpoint-list-response.ts",
           "src/types/upstream-supplier-endpoint.ts",
+          "src/types/upstream-supplier-initialization-response.ts",
+          "src/types/upstream-supplier-initialization.ts",
           "src/types/upstream-supplier-item-response.ts",
           "src/types/upstream-supplier-list-response.ts",
           "src/types/upstream-supplier-model-list-entry.ts",
@@ -478,10 +484,10 @@
     "localVersions": []
   },
   "stats": {
-    "totalFiles": 424,
-    "models": 393,
+    "totalFiles": 432,
+    "models": 401,
     "apis": 8,
-    "types": 395
+    "types": 403
   },
   "warnings": [
     {
@@ -528,12 +534,12 @@
   "syncSummary": {
     "dryRun": false,
     "controlPlaneEnabled": true,
-    "writtenFiles": 293,
+    "writtenFiles": 299,
     "skippedScaffoldFiles": 0,
     "skippedUnchangedGeneratedFiles": 0,
     "deletedGeneratedFiles": 0,
     "changeSummaryPath": ".sdkwork/sdkwork-generator-changes.json",
-    "changeFingerprint": "6e0169f79c7153cd7153f88669c091925030202dce520c928ed293c50db650fe",
+    "changeFingerprint": "318ed9c6a4b5f72d646fa3e48f3a4eb607f5819ebd9db6b09749960e40126134",
     "changes": {
       "createdGeneratedFiles": [
         "bin/publish-core.mjs",
@@ -681,6 +687,8 @@
         "src/types/firewall-rule-item.ts",
         "src/types/firewall-rule-page.ts",
         "src/types/index.ts",
+        "src/types/initialize-official-upstream-account-groups-request.ts",
+        "src/types/initialize-official-upstream-account-groups-response.ts",
         "src/types/installation-status-response.ts",
         "src/types/ip-limit-rule-item.ts",
         "src/types/ip-limit-rule-page.ts",
@@ -716,6 +724,8 @@
         "src/types/official-pricing-region-facet.ts",
         "src/types/official-pricing-region-option.ts",
         "src/types/official-pricing-value-facet.ts",
+        "src/types/official-upstream-account-group-plan-item.ts",
+        "src/types/official-upstream-account-groups-initialization.ts",
         "src/types/page-info.ts",
         "src/types/payment-provider-inventory-item.ts",
         "src/types/payment-provider-inventory-list-response.ts",
@@ -813,6 +823,8 @@
         "src/types/upstream-supplier-endpoint-input.ts",
         "src/types/upstream-supplier-endpoint-list-response.ts",
         "src/types/upstream-supplier-endpoint.ts",
+        "src/types/upstream-supplier-initialization-response.ts",
+        "src/types/upstream-supplier-initialization.ts",
         "src/types/upstream-supplier-item-response.ts",
         "src/types/upstream-supplier-list-response.ts",
         "src/types/upstream-supplier-model-list-entry.ts",
@@ -991,6 +1003,8 @@
             "src/types/firewall-rule-item.ts",
             "src/types/firewall-rule-page.ts",
             "src/types/index.ts",
+            "src/types/initialize-official-upstream-account-groups-request.ts",
+            "src/types/initialize-official-upstream-account-groups-response.ts",
             "src/types/installation-status-response.ts",
             "src/types/ip-limit-rule-item.ts",
             "src/types/ip-limit-rule-page.ts",
@@ -1026,6 +1040,8 @@
             "src/types/official-pricing-region-facet.ts",
             "src/types/official-pricing-region-option.ts",
             "src/types/official-pricing-value-facet.ts",
+            "src/types/official-upstream-account-group-plan-item.ts",
+            "src/types/official-upstream-account-groups-initialization.ts",
             "src/types/page-info.ts",
             "src/types/payment-provider-inventory-item.ts",
             "src/types/payment-provider-inventory-list-response.ts",
@@ -1123,6 +1139,8 @@
             "src/types/upstream-supplier-endpoint-input.ts",
             "src/types/upstream-supplier-endpoint-list-response.ts",
             "src/types/upstream-supplier-endpoint.ts",
+            "src/types/upstream-supplier-initialization-response.ts",
+            "src/types/upstream-supplier-initialization.ts",
             "src/types/upstream-supplier-item-response.ts",
             "src/types/upstream-supplier-list-response.ts",
             "src/types/upstream-supplier-model-list-entry.ts",
