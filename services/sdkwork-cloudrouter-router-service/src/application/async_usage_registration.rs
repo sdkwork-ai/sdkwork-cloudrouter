@@ -9,6 +9,8 @@ use crate::application::{
 use crate::domain::{AsyncUsageTaskKind, DomainError, DomainResult, NewAsyncUsageTask};
 use crate::ports::AsyncUsageTaskStore;
 
+use super::async_usage_billing_context::AsyncUsageBillingContext;
+
 /// Builds and enqueues reconciliation rows for asynchronous upstream tasks.
 ///
 /// The caller invokes this **after** a successful create response has been
@@ -64,6 +66,38 @@ fn new_task_from_invocation(
         .subject
         .api_key_id
         .ok_or_else(|| DomainError::new("async usage registration requires api key context"))?;
+    let mut metadata = serde_json::json!({
+        "method": invocation.request.method.as_str(),
+        "path": invocation.request.path.as_str(),
+        "model": invocation.resource.requested_model.as_deref(),
+        "apiCode": invocation.resource.api_code.as_str(),
+        "routeKey": invocation.resource.route_key.as_str(),
+        "accountGroupId": invocation
+            .subject
+            .account_group_id
+            .or(account.account_group_id),
+        "pricingPlanCode": invocation
+            .subject
+            .pricing_plan_code
+            .as_deref()
+            .or(account.pricing_plan_code.as_deref()),
+        "pollPath": poll_path,
+        "pollQuery": poll_query,
+        // The ordered media length, captured at create: some vendors' task
+        // read carries no duration at all (Runway answers `output[]` URLs),
+        // so completion settlement can only scale the requested length.
+        "durationSeconds": media_duration_seconds(invocation, kind),
+    });
+    // The billing context is server-authored from the verified subject and
+    // admission. Request body/header fields (even fields with the same names)
+    // are never merged into this metadata.
+    let billing_context = AsyncUsageBillingContext::from_invocation(invocation)?;
+    billing_context.write_metadata(
+        metadata
+            .as_object_mut()
+            .ok_or_else(|| DomainError::new("async usage task metadata must be an object"))?,
+        invocation,
+    );
     Ok(NewAsyncUsageTask {
         tenant_id: invocation.subject.tenant_id,
         organization_id: invocation.subject.organization_id,
@@ -83,28 +117,7 @@ fn new_task_from_invocation(
         // The pricing resolution is not serializable, so the settler re-prices
         // at completion. Capture the creation context that re-pricing needs:
         // the original surface, model, account group and plan.
-        metadata: Some(serde_json::json!({
-            "method": invocation.request.method.as_str(),
-            "path": invocation.request.path.as_str(),
-            "model": invocation.resource.requested_model.as_deref(),
-            "apiCode": invocation.resource.api_code.as_str(),
-            "routeKey": invocation.resource.route_key.as_str(),
-            "accountGroupId": invocation
-                .subject
-                .account_group_id
-                .or(account.account_group_id),
-            "pricingPlanCode": invocation
-                .subject
-                .pricing_plan_code
-                .as_deref()
-                .or(account.pricing_plan_code.as_deref()),
-            "pollPath": poll_path,
-            "pollQuery": poll_query,
-            // The ordered media length, captured at create: some vendors' task
-            // read carries no duration at all (Runway answers `output[]` URLs),
-            // so completion settlement can only scale the requested length.
-            "durationSeconds": media_duration_seconds(invocation, kind),
-        })),
+        metadata: Some(metadata),
     })
 }
 
@@ -173,16 +186,20 @@ fn vector_store_file_batch_id(path: &str) -> Option<&str> {
         .filter(|store_id| !store_id.is_empty())
 }
 
-/// Identifies a successful asynchronous create and its pollable read path.
+/// Whether this invocation is an asynchronous create route that the response
+/// interceptor will register.
 ///
-/// `Ok(None)` means "not an asynchronous creation route" and is the common
-/// case; `Err` means the route is asynchronous but the upstream response cannot
-/// be reconciled (missing id / thread id), which must fail closed.
-fn pending_async_task(
-    invocation: &Invocation,
-) -> Result<Option<PendingAsyncTask>, InvocationError> {
+/// This is the route allow-list only; the response body/provider id is checked
+/// later. The create gate uses it to admit an organization deferred/Free POST
+/// only when async usage registration is actually wired and will persist the
+/// server-resolved billing context.
+pub fn is_async_usage_registration_route(invocation: &Invocation) -> bool {
+    async_usage_task_kind(invocation).is_some()
+}
+
+fn async_usage_task_kind(invocation: &Invocation) -> Option<AsyncUsageTaskKind> {
     if invocation.request.method != Method::POST {
-        return Ok(None);
+        return None;
     }
     // No `settlement_required` gate here: a deferred create is deliberately
     // Free at creation (the charge happens at completion), so requiring a
@@ -257,8 +274,24 @@ fn pending_async_task(
             "bytedance.video_generation" | "volcengine.video_generation",
             "/api/v3/contents/generations/tasks",
         ) => AsyncUsageTaskKind::MediaTask,
-        _ => return Ok(None),
+        _ => return None,
     };
+    Some(kind)
+}
+
+/// Identifies a successful asynchronous create and its pollable read path.
+///
+/// `Ok(None)` means "not an asynchronous creation route" and is the common
+/// case; `Err` means the route is asynchronous but the upstream response cannot
+/// be reconciled (missing id / thread id), which must fail closed.
+fn pending_async_task(
+    invocation: &Invocation,
+) -> Result<Option<PendingAsyncTask>, InvocationError> {
+    let Some(kind) = async_usage_task_kind(invocation) else {
+        return Ok(None);
+    };
+    let path = invocation.request.path.as_str();
+    let api_code = invocation.resource.api_code.as_str();
 
     let Some(response) = invocation.dispatch.response.as_ref() else {
         return Ok(None);
@@ -453,8 +486,9 @@ mod tests {
         InvocationDispatch, InvocationRequest, InvocationResource, InvocationSubject,
         InvocationSurface, ResourceType,
     };
-    use crate::domain::{AsyncUsageTaskKind, DomainError, RoutingCapability};
+    use crate::domain::{AsyncUsageTaskKind, BillingOwnerKind, DomainError, RoutingCapability};
     use crate::infrastructure::InMemoryAsyncUsageTaskStore;
+    use crate::ports::GatewayUsageAttribution;
 
     fn invocation() -> Invocation {
         let mut invocation = Invocation::new(
@@ -1220,5 +1254,133 @@ mod tests {
                 "{api_code} poll path {poll_path:?} must start with {poll_prefix:?}"
             );
         }
+    }
+
+    fn team_invocation() -> Invocation {
+        let mut invocation = invocation();
+        invocation.subject.organization_id = 20;
+        invocation.subject.billing_owner = BillingOwnerKind::Organization;
+        invocation.subject.billing_organization_id = 20;
+        let mut attribution = GatewayUsageAttribution::resolved(20, 20, 1_000);
+        attribution.membership_subscription_id = Some("subscription-team-1".to_owned());
+        attribution.membership_seat_assignment_id = Some("seat-team-1".to_owned());
+        attribution.commerce_subscription_id = Some("subscription-team-1".to_owned());
+        invocation.subject.session_usage_attribution = Some(attribution);
+        invocation
+    }
+
+    #[tokio::test]
+    async fn organization_registration_persists_only_server_billing_context() {
+        let store = Arc::new(InMemoryAsyncUsageTaskStore::new());
+        let mut invocation = team_invocation();
+        // Client-supplied fields must never override the verified billing
+        // subject, seat evidence or server-owned admission classification.
+        invocation.request.body = InvocationBody::json(serde_json::json!({
+            "input_file_id": "file-1",
+            "billingOwner": "personal",
+            "billingOrganizationId": 0,
+            "membershipSubscriptionId": "spoofed-subscription",
+            "membershipSeatAssignmentId": "spoofed-seat",
+            "billingAdmission": "byok",
+            "byok": true,
+            "waived": true
+        }));
+        invocation.dispatch =
+            InvocationDispatch::json_response(200, serde_json::json!({"id": "batch-team-1"}));
+
+        AsyncUsageRegistrationInterceptor::new(store.clone())
+            .after(&mut invocation)
+            .await
+            .expect("organization registration");
+
+        let task = registered_task(&store).await;
+        let metadata = task.metadata.as_ref().expect("billing metadata");
+        assert_eq!(Some("organization"), metadata["billingOwner"].as_str());
+        assert_eq!(Some(20), metadata["billingOrganizationId"].as_i64());
+        assert_eq!(
+            Some("subscription-team-1"),
+            metadata["membershipSubscriptionId"].as_str()
+        );
+        assert_eq!(
+            Some("seat-team-1"),
+            metadata["membershipSeatAssignmentId"].as_str()
+        );
+        assert_eq!(Some("free"), metadata["billingMode"].as_str());
+        assert_eq!(Some("credits"), metadata["billingAdmission"].as_str());
+        assert_eq!(Some(1), metadata["billingContextVersion"].as_i64());
+        assert!(
+            metadata["billingContextCapturedAtEpochMillis"]
+                .as_i64()
+                .unwrap_or_default()
+                > 0
+        );
+    }
+
+    #[tokio::test]
+    async fn organization_registration_persists_server_byok_waiver_evidence() {
+        let store = Arc::new(InMemoryAsyncUsageTaskStore::new());
+        let mut invocation = team_invocation();
+        invocation.charging.waived =
+            Some(crate::application::TEAM_BYOK_ACCOUNT_POLICY_WAIVER_REASON.to_owned());
+        invocation.dispatch =
+            InvocationDispatch::json_response(200, serde_json::json!({"id": "batch-team-byok"}));
+
+        AsyncUsageRegistrationInterceptor::new(store.clone())
+            .after(&mut invocation)
+            .await
+            .expect("byok registration");
+
+        let task = registered_task(&store).await;
+        let metadata = task.metadata.as_ref().expect("billing metadata");
+        assert_eq!(Some("organization"), metadata["billingOwner"].as_str());
+        assert_eq!(Some("byok"), metadata["billingAdmission"].as_str());
+    }
+
+    #[tokio::test]
+    async fn personal_registration_keeps_personal_billing_context() {
+        let store = Arc::new(InMemoryAsyncUsageTaskStore::new());
+        let mut invocation = invocation();
+        invocation.subject.organization_id = 20;
+        invocation.dispatch =
+            InvocationDispatch::json_response(200, serde_json::json!({"id": "batch-personal"}));
+
+        AsyncUsageRegistrationInterceptor::new(store.clone())
+            .after(&mut invocation)
+            .await
+            .expect("personal registration");
+
+        let task = registered_task(&store).await;
+        let metadata = task.metadata.as_ref().expect("billing metadata");
+        assert_eq!(Some("personal"), metadata["billingOwner"].as_str());
+        assert_eq!(Some(0), metadata["billingOrganizationId"].as_i64());
+        assert_eq!(Some("personal"), metadata["billingAdmission"].as_str());
+        assert!(metadata.get("membershipSubscriptionId").is_none());
+        assert!(metadata.get("membershipSeatAssignmentId").is_none());
+    }
+
+    #[tokio::test]
+    async fn organization_registration_without_verified_seat_fails_closed() {
+        let store = Arc::new(InMemoryAsyncUsageTaskStore::new());
+        let mut invocation = team_invocation();
+        invocation.subject.session_usage_attribution = None;
+        invocation.dispatch =
+            InvocationDispatch::json_response(200, serde_json::json!({"id": "batch-no-seat"}));
+
+        let error = AsyncUsageRegistrationInterceptor::new(store.clone())
+            .after(&mut invocation)
+            .await
+            .expect_err("organization registration must persist a verified seat");
+        assert!(error.message.contains("membership seat evidence"));
+        assert!(
+            store
+                .claim_due(
+                    chrono::Utc::now() + chrono::Duration::seconds(1),
+                    10,
+                    chrono::Duration::seconds(30),
+                )
+                .await
+                .expect("claim")
+                .is_empty()
+        );
     }
 }

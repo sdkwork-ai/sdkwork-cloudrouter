@@ -11,6 +11,7 @@ use sdkwork_cloudrouter_router_service::domain::DomainError;
 use sdkwork_cloudrouter_router_service::ports::{
     parse_recharge_settings_model, CustomerChargeMode, GatewayBillingAmount, GatewayBillingContext,
     GatewayBillingFuture, GatewayBillingSettlementMode, GatewayBillingStore, RechargeSettingsModel,
+    TeamSeatAdmission, TeamSeatAdmissionRequest, TeamSeatAdmissionResolver, TeamServiceCreditQuery,
 };
 use sdkwork_contract_service::{
     BillingAdmission, BillingPolicyParams, CommerceAccountAssetType, CommerceLedgerDirection,
@@ -42,6 +43,38 @@ const CASH_TO_POINTS_RULE_NO: &str = "CASH_TO_POINTS";
 const PLATFORM_CATALOG_ORGANIZATION_ID: i64 = 0;
 const ENV_PLATFORM_CATALOG_TENANT_ID: &str = "SDKWORK_ORDER_PLATFORM_CATALOG_TENANT_ID";
 const DEFAULT_PLATFORM_CATALOG_TENANT_ID: i64 = 100_001;
+/// Reads the account-owned team Token Bank wallet for one organization.
+///
+/// Mirrors `PostgresBillingPolicyStore::evaluate_billing`'s wallet identifier.
+const TEAM_TOKEN_BANK_WALLET_SQL: &str = r#"
+SELECT id, available_amount
+FROM acct_account
+WHERE tenant_id = $1
+  AND organization_id = $2
+  AND owner_type = 'ORGANIZATION'
+  AND owner_id = $2
+  AND asset_code = 'token_bank'
+  AND account_purpose = 'GENERAL'
+ORDER BY id ASC
+LIMIT 1
+"#;
+/// Sums live, unexpired, unreserved Token Bank lot balances for one account.
+///
+/// `acct_token_bank_lot.remaining_amount` is the unreserved (spendable) part of
+/// a lot; `reserved_amount` is already frozen by current holds. Expired or
+/// inactive lots are excluded even when the aggregate balance has not been
+/// swept yet.
+const TEAM_TOKEN_BANK_USABLE_LOT_SQL: &str = r#"
+SELECT
+    COUNT(*) AS lot_count,
+    CAST(COALESCE(SUM(CASE
+        WHEN status = 1
+         AND remaining_amount > 0
+         AND (expires_at IS NULL OR expires_at > now())
+        THEN remaining_amount ELSE 0 END), 0) AS BIGINT) AS usable_remaining
+FROM acct_token_bank_lot
+WHERE tenant_id = $1 AND account_id = $2
+"#;
 /// Bounded attempts for one account mutation that lost the wallet's optimistic
 /// version race.
 ///
@@ -406,7 +439,7 @@ impl GatewayBillingStore for PostgresGatewayBillingStore {
                     tenant_id: context.tenant_id.to_string(),
                     organization_id: Some(context.organization_id.to_string()),
                     owner_user_id: context.user_id.to_string(),
-                    api_key_id: None,
+                    api_key_id: context.api_key_id.map(|value| value.to_string()),
                 })
                 .await
                 .map_err(|error| DomainError::new(error.message().to_owned()))?;
@@ -418,6 +451,88 @@ impl GatewayBillingStore for PostgresGatewayBillingStore {
                 // the subject; the domain defaults are exactly that policy.
                 None => Ok(BillingPolicyParams::default()),
             }
+        })
+    }
+
+    /// Account-owned enterprise service availability for team-plan traffic.
+    ///
+    /// Reads only the organization's Token Bank wallet and lot subledger. The
+    /// policy (`acct_billing_policy`) is deliberately not consulted: postpaid,
+    /// credit-line or overdraft modes cannot make a zero-Credit team plan pass
+    /// this gate. Held funds are represented by `reserved_amount` on the lots
+    /// (never spendable `remaining_amount`), so a balance that is entirely
+    /// frozen/reserved yields zero usable Credits. Wallets that predate the lot
+    /// subledger and have no lot rows keep the account admission API's legacy
+    /// aggregate fallback (`available_amount` is already unreserved).
+    fn team_service_credit_usable_points<'a>(
+        &'a self,
+        query: TeamServiceCreditQuery,
+    ) -> GatewayBillingFuture<'a, i64> {
+        Box::pin(async move {
+            let wallet = sqlx::query(TEAM_TOKEN_BANK_WALLET_SQL)
+                .bind(query.tenant_id)
+                .bind(query.organization_id)
+                .fetch_optional(&self.pool)
+                .await
+                .map_err(|error| {
+                    DomainError::new(format!(
+                        "failed to read the team Token Bank wallet: {error}"
+                    ))
+                })?;
+            let Some(wallet) = wallet else {
+                // No organization wallet means no account-owned usable Credits.
+                return Ok(0);
+            };
+            let account_id = wallet.try_get::<i64, _>("id").map_err(|error| {
+                DomainError::new(format!("failed to decode the team Token Bank wallet id: {error}"))
+            })?;
+            let available_amount = wallet
+                .try_get::<i64, _>("available_amount")
+                .map_err(|error| {
+                    DomainError::new(format!(
+                        "failed to decode the team Token Bank wallet balance: {error}"
+                    ))
+                })?;
+            let lots = sqlx::query(TEAM_TOKEN_BANK_USABLE_LOT_SQL)
+                .bind(query.tenant_id)
+                .bind(account_id)
+                .fetch_one(&self.pool)
+                .await
+                .map_err(|error| {
+                    DomainError::new(format!(
+                        "failed to read the team Token Bank lot availability: {error}"
+                    ))
+                })?;
+            let lot_count = lots.try_get::<i64, _>("lot_count").map_err(|error| {
+                DomainError::new(format!("failed to decode the team Token Bank lot count: {error}"))
+            })?;
+            if lot_count == 0 {
+                return Ok(available_amount.max(0));
+            }
+            let usable_remaining = lots
+                .try_get::<i64, _>("usable_remaining")
+                .map_err(|error| {
+                    DomainError::new(format!(
+                        "failed to decode the team Token Bank usable Credits: {error}"
+                    ))
+                })?;
+            Ok(usable_remaining.max(0))
+        })
+    }
+
+    /// Re-reads the membership-owned team seat at completion. The adapter is
+    /// read-only and uses the same canonical membership/IAM projection
+    /// predicate as synchronous admission; no seat state is written here.
+    fn current_team_seat_admission<'a>(
+        &'a self,
+        request: TeamSeatAdmissionRequest,
+    ) -> GatewayBillingFuture<'a, TeamSeatAdmission> {
+        Box::pin(async move {
+            let resolver = sdkwork_cloudrouter_router_service::infrastructure::sql::postgres::team_seat_admission::PostgresTeamSeatAdmissionResolver::new(self.pool.clone());
+            resolver
+                .admit(&request)
+                .await
+                .map_err(|error| DomainError::new(error.message()))
         })
     }
 
@@ -434,6 +549,7 @@ impl GatewayBillingStore for PostgresGatewayBillingStore {
             sdkwork_cloudrouter_router_service::domain::BillingOwnerKind::Personal => "USER",
         };
         let wallet_owner_id = context.wallet_owner_user_id();
+        let api_key_id = context.api_key_id.map(|value| value.to_string());
         let policy_store = PostgresBillingPolicyStore::new(self.pool.clone());
         Box::pin(async move {
             let points = estimated.amount.parse::<i64>().map_err(|error| {
@@ -446,7 +562,7 @@ impl GatewayBillingStore for PostgresGatewayBillingStore {
                     tenant_id: context.tenant_id.to_string(),
                     organization_id: Some(context.organization_id.to_string()),
                     owner_user_id: context.user_id.to_string(),
-                    api_key_id: None,
+                    api_key_id,
                     estimated_points: points,
                     wallet_owner_type: Some(wallet_owner_type.to_owned()),
                     wallet_owner_id: Some(wallet_owner_id),
@@ -1213,6 +1329,7 @@ mod tests {
             tenant_id: 100_001,
             organization_id: 0,
             user_id: 42,
+            api_key_id: Some(101),
             request_id: "fe6bec23-7be1-47f0-a9b1-8f335f9ed036".to_owned(),
             pricing_plan_code: "standard".to_owned(),
             billing_owner: BillingOwnerKind::Personal,
@@ -1253,6 +1370,7 @@ mod tests {
             tenant_id: 100_001,
             organization_id: 3001,
             user_id: 42,
+            api_key_id: Some(102),
             request_id: "fe6bec23-7be1-47f0-a9b1-8f335f9ed037".to_owned(),
             pricing_plan_code: "standard".to_owned(),
             billing_owner: BillingOwnerKind::Organization,
@@ -1281,5 +1399,28 @@ mod tests {
         assert_eq!(Some("ORGANIZATION".to_owned()), command.owner_type);
         // source_id 保留实际成员，审计可追溯到人。
         assert_eq!("42", command.source_id);
+    }
+
+    #[test]
+    fn team_credit_query_reads_live_unreserved_account_owned_lots() {
+        use super::{TEAM_TOKEN_BANK_USABLE_LOT_SQL, TEAM_TOKEN_BANK_WALLET_SQL};
+        assert!(TEAM_TOKEN_BANK_WALLET_SQL.contains("FROM acct_account"));
+        assert!(TEAM_TOKEN_BANK_WALLET_SQL.contains("owner_type = 'ORGANIZATION'"));
+        assert!(TEAM_TOKEN_BANK_WALLET_SQL.contains("owner_id = $2"));
+        assert!(TEAM_TOKEN_BANK_WALLET_SQL.contains("asset_code = 'token_bank'"));
+        assert!(TEAM_TOKEN_BANK_WALLET_SQL.contains("account_purpose = 'GENERAL'"));
+        assert!(TEAM_TOKEN_BANK_USABLE_LOT_SQL.contains("FROM acct_token_bank_lot"));
+        assert!(TEAM_TOKEN_BANK_USABLE_LOT_SQL.contains("status = 1"));
+        assert!(TEAM_TOKEN_BANK_USABLE_LOT_SQL.contains("remaining_amount > 0"));
+        assert!(
+            TEAM_TOKEN_BANK_USABLE_LOT_SQL.contains("expires_at IS NULL OR expires_at > now()")
+        );
+        // remaining_amount is the unreserved part of a lot; reserved_amount is
+        // held/frozen and therefore never counted as usable.
+        assert!(!TEAM_TOKEN_BANK_USABLE_LOT_SQL.contains("reserved_amount"));
+        // The funding policy must never participate in team service availability:
+        // postpaid/credit-line cannot bypass zero usable Credits.
+        assert!(!TEAM_TOKEN_BANK_USABLE_LOT_SQL.contains("acct_billing_policy"));
+        assert!(!TEAM_TOKEN_BANK_WALLET_SQL.contains("acct_billing_policy"));
     }
 }

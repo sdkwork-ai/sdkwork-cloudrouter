@@ -158,6 +158,7 @@ packages:
   - "../sdkwork-drive/sdks/sdkwork-drive-backend-sdk/sdkwork-drive-backend-sdk-typescript/src/index.ts"
   - "../sdkwork-drive/sdks/sdkwork-drive-sdk/sdkwork-drive-sdk-typescript"
   - "../sdkwork-knowledgebase/apps/sdkwork-knowledgebase-pc/packages/sdkwork-knowledgebase-pc-admin-provider-ui"
+  - "../sdkwork-knowledgebase/apps/sdkwork-knowledgebase-pc/packages/sdkwork-knowledgebase-pc-admin-provider-commons"
   - "../sdkwork-knowledgebase/sdks/sdkwork-knowledgebase-backend-sdk/sdkwork-knowledgebase-backend-sdk-typescript"
   - "../sdkwork-feeds/sdks/sdkwork-feeds-sdk/sdkwork-feeds-sdk-typescript"
   - "../sdkwork-generations/apps/sdkwork-generations-pc/packages/sdkwork-generations-pc-asset-config"
@@ -410,5 +411,59 @@ catalog:
   pnpm: ^10.33.0
   turbo: ^2.9.4
 overrides:
+  "@types/react": ^19.0.0
+  "@types/react-dom": ^19.0.0
+  "@sdkwork/sdk-common": workspace:*
+  vitest@4>vite: "catalog:"
+  "@sdkwork/utils": workspace:*
   react: 19.3.1
   react-dom: 19.3.1
+packageExtensions:
+  "@sdkwork/log-pc-admin-request-log":
+    dependencies:
+      react-i18next: "catalog:"
+  "@sdkwork/models-pc-admin-catalog":
+    dependencies:
+      "@sdkwork/cloudroutes-pc-commons": workspace:*
+  "@sdkwork/models-pc-admin-resource":
+    dependencies:
+      "@sdkwork/cloudroutes-pc-commons": workspace:*
+  "@sdkwork/image-pc-generation":
+    dependencies:
+      "@sdkwork/assets-pc-assets": workspace:*
+      "@sdkwork/generations-pc-studio": workspace:*
+      "@sdkwork/generations-pc-workspace": workspace:*
+      "@sdkwork/ui-pc-react": workspace:*
+  "@sdkwork/generations-pc-studio":
+    dependencies:
+      "@sdkwork/utils": workspace:*
+  "@sdkwork/video-pc-generation":
+    dependencies:
+      "@sdkwork/assets-pc-assets": workspace:*
+      "@sdkwork/generations-pc-studio": workspace:*
+      "@sdkwork/ui-pc-react": workspace:*
+  "@sdkwork/music-pc-generation":
+    dependencies:
+      "@sdkwork/assets-pc-assets": workspace:*
+      "@sdkwork/generations-pc-studio": workspace:*
+      "@sdkwork/ui-pc-react": workspace:*
+  "@sdkwork/audio-pc-generation":
+    dependencies:
+      "@sdkwork/assets-pc-assets": workspace:*
+      "@sdkwork/generations-pc-studio": workspace:*
+      "@sdkwork/ui-pc-react": workspace:*
+  "@sdkwork/assets-pc-assets":
+    dependencies:
+      "@sdkwork/models-pc-picker": workspace:*
+  "@sdkwork/image-pc":
+    dependencies:
+      "@sdkwork/ui-pc-react": workspace:*
+peerDependencyRules:
+  allowAny:
+    - "@sdkwork/ui-pc-react"
+    - "@sdkwork/cloudroutes-pc-commons"
+    - "@sdkwork/cloudrouter-pc-commons"
+    - "@sdkwork/appbase-pc-react"
+    - "@sdkwork/core-pc-react"
+autoInstallPeers: false
+preferWorkspacePackages: true

@@ -254,7 +254,13 @@ fn task() -> AsyncUsageTask {
             "path": "/v1/responses",
             "model": "gpt-4o",
             "accountGroupId": ACCOUNT_GROUP_ID,
-            "pricingPlanCode": "standard"
+            "pricingPlanCode": "standard",
+            "billingOwner": "personal",
+            "billingOrganizationId": 0,
+            "billingMode": "free",
+            "billingAdmission": "personal",
+            "billingContextVersion": 1,
+            "billingContextCapturedAtEpochMillis": 1_000
         })),
     }
 }
@@ -338,7 +344,13 @@ async fn a_completed_batch_settles_one_charge_per_model_and_endpoint_row() {
         "path": "/v1/batches",
         "model": "gpt-4o",
         "accountGroupId": ACCOUNT_GROUP_ID,
-        "pricingPlanCode": "standard"
+        "pricingPlanCode": "standard",
+        "billingOwner": "personal",
+        "billingOrganizationId": 0,
+        "billingMode": "free",
+        "billingAdmission": "personal",
+        "billingContextVersion": 1,
+        "billingContextCapturedAtEpochMillis": 1_000
     }));
     let snapshot = json!({
         "batchUsage": [
@@ -411,7 +423,13 @@ async fn a_batch_rate_from_the_catalog_halves_the_row_charge() {
         "path": "/v1/batches",
         "model": "gpt-4o",
         "accountGroupId": ACCOUNT_GROUP_ID,
-        "pricingPlanCode": "standard"
+        "pricingPlanCode": "standard",
+        "billingOwner": "personal",
+        "billingOrganizationId": 0,
+        "billingMode": "free",
+        "billingAdmission": "personal",
+        "billingContextVersion": 1,
+        "billingContextCapturedAtEpochMillis": 1_000
     }));
     let snapshot = json!({
         "batchUsage": [

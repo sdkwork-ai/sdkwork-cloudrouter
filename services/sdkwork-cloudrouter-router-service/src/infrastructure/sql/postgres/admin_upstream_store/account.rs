@@ -108,7 +108,7 @@ pub(super) async fn list(
                 OR account.account_name ILIKE $3 ESCAPE '\'
                 OR account.supplier_code ILIKE $3 ESCAPE '\'
           )
-        ORDER BY account.updated_at DESC, account.id ASC
+        ORDER BY account.created_at DESC, account.id DESC
         LIMIT $4 OFFSET $5
         "#
     );

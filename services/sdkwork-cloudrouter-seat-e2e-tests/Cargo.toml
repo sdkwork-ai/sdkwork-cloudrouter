@@ -1,0 +1,39 @@
+[package]
+name = "sdkwork-cloudrouter-seat-e2e-tests"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+publish = false
+
+[lib]
+name = "sdkwork_cloudrouter_seat_e2e_tests"
+path = "src/lib.rs"
+
+[dependencies]
+async-trait.workspace = true
+axum.workspace = true
+chrono.workspace = true
+futures-util.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+tokio.workspace = true
+tower.workspace = true
+sdkwork-cloudrouter-config.workspace = true
+sdkwork-cloudrouter-edge-runtime.workspace = true
+sdkwork-cloudrouter-http.workspace = true
+sdkwork-cloudrouter-router-service.workspace = true
+sdkwork-cloudrouter-security.workspace = true
+sdkwork-cloudrouter-test-support.workspace = true
+sdkwork-web-core.workspace = true
+sdkwork-utils-rust.workspace = true
+sdkwork_contract_service.workspace = true
+sdkwork_account_service.workspace = true
+sdkwork_account_repository_sqlx.workspace = true
+sdkwork_membership_repository_sqlx.workspace = true
+sdkwork_order_repository_sqlx.workspace = true
+sdkwork_order_service.workspace = true
+sdkwork_order_integration_payment.workspace = true
+
+[lints]
+workspace = true

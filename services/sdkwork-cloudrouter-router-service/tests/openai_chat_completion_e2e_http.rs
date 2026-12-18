@@ -160,8 +160,10 @@ fn catalog_for_upstream_base_url(
         Money::usd("0.000000").unwrap(),
     ));
     catalog.add_upstream_account_group(
-        UpstreamAccountGroup::new(
+        UpstreamAccountGroup::new_scoped(
             10,
+            10,
+            20,
             "standard-group",
             "standard",
             DecimalValue::parse("1.100000").unwrap(),

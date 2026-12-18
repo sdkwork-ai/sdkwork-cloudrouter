@@ -24,6 +24,14 @@ describe('H5 IAM auth integration', () => {
       'the sign-in route renders the IAM login surface',
     );
     assert.ok(authGate.includes('iamAuthController'), 'the IAM controller is supplied by the runtime');
+    assert.ok(
+      authGate.includes('useCloudRouterH5AuthRuntimeConfig(runtime.iamRuntime)'),
+      'the sign-in surface receives IAM login-entry metadata',
+    );
+    assert.ok(
+      authGate.includes('runtimeConfig={authRuntimeConfig}'),
+      'the IAM login-entry state reaches the shared login surface',
+    );
     // The gate/route must not build its own credential form.
     assert.ok(!authGate.includes('<input'), 'no local credential form is rendered');
     assert.ok(!authGate.includes('onSignIn'), 'no local sign-in callback is implemented');
@@ -38,7 +46,16 @@ describe('H5 IAM auth integration', () => {
     const providers = read('src/providers/AppProviders.tsx');
     assert.ok(providers.includes('createCloudRouterIamAuth'), 'the runtime builds the IAM auth host');
     assert.ok(providers.includes('iamAuthController'), 'the runtime exposes the IAM controller');
+    assert.ok(providers.includes('iamRuntime: iamAuth.runtime'), 'the runtime exposes the IAM runtime for login-entry lookup');
     assert.ok(!providers.includes('signInConsoleSession'), 'the runtime no longer owns a local sign-in');
+  });
+
+  it('resolves the IAM login entry without changing the legacy CloudRouter switches', () => {
+    const config = read('src/authRuntimeConfig.ts');
+    assert.match(config, /system\.iam\.runtime\.retrieve\(\)/u, 'the IAM runtime endpoint supplies loginEntry');
+    assert.match(config, /readCloudRouterLoginEntry\(/u, 'the IAM login entry is read before projection');
+    assert.match(config, /state !== 'LOCAL' && state !== 'SSO' && state !== 'UNAVAILABLE'/u, 'only valid IAM login-entry states are projected');
+    assert.match(config, /loginEntry\s*\}\s*:\s*\{\}\)/u, 'an absent or legacy loginEntry leaves the existing local login untouched');
   });
 
   it('uses the IAM surface for the hosted app sign-in too', () => {

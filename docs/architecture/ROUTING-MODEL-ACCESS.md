@@ -8,14 +8,17 @@
 ```text
 请求
  │
- ├─1. 认证与主体
- │    API Key / Auth Token → tenant / organization / api_key / 默认分组
+  ├─1. 认证与主体
+  │    API Key / Auth Token → tenant / organization / api_key / 默认分组
+  │    登录作用域由服务端从已验证凭据解析：TENANT → organization_id=0；
+  │    ORGANIZATION → 该组织自身 id（不得回退到 0 或其他组织）
  │
   ├─2. 选择账号分组候选列表
   │    ① 请求头显式分组覆盖（只在 API Key 已绑定分组内收窄）
   │    ② API Key 的多条 route 绑定：按 priority 升序 → weight 降序组成候选列表
   │    ③ 会话默认分组：按 modality 命中的 is_default → 混合默认 → code=default → 唯一分组
-  │    （以上均受 tenant/organization 作用域过滤；多组且无匹配时 fail closed）
+  │    （以上按运行时解析的 organization_id 精确过滤：0 只匹配租户级分组，
+  │     正数只匹配该组织分组；多组且无匹配时 fail closed）
  │
  ├─3. 解析模型身份
  │    请求模型（可为别名/冒号/斜杠 wire 写法）
@@ -115,6 +118,9 @@
 | 供应商/账号黑白名单淘汰全部候选 | `ModelForbidden`（403，message 指明 supplier/account） |
 | 支持范围内但无可用账号/无价 | `UpstreamRouteUnavailable` / `PricingUnavailable` |
 | sticky 失效 | 回退常规规划；常规规划再按上表报错 |
+| 组织登录（`organization_id > 0`）没有可用的组织范围分组 | 503 `organization_account_group_unavailable`（message 含组织 id、能力/模型与配置指引） |
+| TENANT 登录（`organization_id = 0`）没有可用的租户级分组 | 503 `account_group_unavailable`（message 含 `organization_id=0` 与配置指引） |
+| 组织登录选中的分组缺少账号/账号不可调用/资源未授权 | 503 `upstream_route_not_available`，message 追加组织 scope 与分组原因 |
 
 单分组请求（最常见的情况）在语义上与旧实现一致：唯一的分组拒绝该模型就是
 整单 403。差别只出现在一个 API Key 绑定多个 route 分组时——旧实现会把
@@ -265,7 +271,97 @@
     `ModelSupportEditor`）；禁止模型（黑名单）仍是独立硬禁止，供应商/账号
     级黑白名单为各自访问控制语义，不在此次术语统一范围内。
 
-## 9. 代码索引
+## 9. 登录作用域与组织资源隔离（2026-12-17）
+
+当前 SaaS 有 `TENANT` 与 `ORGANIZATION` 两类登录。作用域只从服务端验证过的凭据解析，
+客户端不得通过路由、Host、请求字段或默认值指定租户/组织。
+
+| 登录作用域 | 已验证凭据事实 | 解析后 `organization_id` | 可读取/路由的分组 |
+| --- | --- | --- | --- |
+| `TENANT` | `login_scope = "TENANT"`，组织缺省或 `0` | 哨兵 `0` | 仅 `organization_id = 0` 的租户级分组 |
+| `ORGANIZATION` | `login_scope = "ORGANIZATION"`，组织 id 为正且绑定租户/用户成员关系 | 该组织 id | 仅 `organization_id` 等于该组织 id 的分组 |
+
+- **分组精确归属**：`upstream_account_group_in_subject_scope` 要求分组的
+  `organization_id` 与解析后的组织 id 完全相等。安装器写入的
+  `organization_id = 0` 默认混合组（`default-group`）只服务 `TENANT` 登录，
+  **不再是该租户所有组织的共享兜底**。`tenant_id = 0` 仅保留平台全局租户维度，
+  不放大组织维度。
+- **账号随组织分组受限**：路由快照的组成员子查询要求
+  `member.organization_id = account.organization_id = group.organization_id`
+  （`load_upstream_account_routes` SQL），所以组织登录选中的组织分组只能包含
+  该组织拥有的账号。API Key 的绑定组解析与 `x-sdkwork-account-group` 覆盖同样
+  按上述精确组织谓词过滤；绑定到 `organization_id = 0` 或其他组织的残留组对
+  组织登录不可达。
+- **不回退**：组织登录没有自己的分组、或分组不服务请求的能力/模型时，fail closed。
+  不得回退到租户默认组、其他组织的组或任意第一个组。
+- **租户全局 `0` 的回退边界**：`organization_id = 0` 是租户级全站共享桶（同一租户的
+  所有用户共享），不是组织登录的默认数据，也不是仅属于 TENANT 登录的私有数据。按
+  `API_SPEC.md` §10.4.2，组织登录默认禁止 `organization_id IN (:org, 0)`；只有支付、
+  存储、短信、邮箱、模型定价、基础数据等在模块/API 契约中显式声明的白名单领域可以
+  回退。**账号分组、上游账号、凭据、模型路由授权、成员、权限、配额等路由资源不在
+  白名单内，绝不回退到 `0`。** 计费/模型定价读取仅可按声明回退，且不得扩大权限或授权。
+- **会话与 API Key 同口径**：auth-token（会话）选组、API Key 绑定组解析、
+  `/v1/models` 与控制台模型分组目录共用同一作用域谓词；API Key 的归属组织视为
+  该主体的等效作用域。IAM auth-token 通道还会拒绝 `login_scope` 与
+  `organization_id` 相互矛盾的凭据（40103 语义）。
+
+### 9.1 客户端错误契约
+
+- `/v1/*` 继续使用 OpenAI 兼容错误信封
+  `{ "error": { "type", "code", "message" } }`（外部协议豁免，不套用 SDKWork
+  `ProblemDetail`）；日志与 trace 只保留可关联的诊断信息。
+- 组织登录无可用分组：HTTP `503`，`type = "server_error"`，
+  `code = "organization_account_group_unavailable"`。message 明确写出
+  `organization login scope`、请求能力（及已知时的模型），
+  并指出需要为该组织配置组织范围分组，或把该组织的分组设为能力默认/配置模型路由规则；
+  没有组织分组时同时提示租户级 `organization_id = 0` 分组不会被组织登录使用。
+- `TENANT` 登录（`organization_id = 0`）无可用分组：HTTP `503`，
+  `code = "account_group_unavailable"`；message 明确写出
+  `tenant-level login scope` 与需要的租户级默认/混合组。
+- 分组已解析但账号数据不足（组织分组没有绑定账号、账号不可调用、资源授权不覆盖、
+  无可用定价候选）：HTTP `503`，沿用 `upstream_route_not_available`
+  （或 `upstream_route_snapshot_empty`）等既有码；组织登录的 message 追加
+  `; loginScope=ORGANIZATION`，并保留分组身份与具体原因。
+- 客户端 message 不包含 `tenant_id` / `organization_id` / `api_key_id` / `user_id`
+  等内部标识字段；解析后的组织 id 只进入服务端日志与 trace（既有脱敏契约）。
+  客户端通过稳定的 `code`、登录作用域文案与分组身份获得足够明确的修复指引。
+- 模型被分组/供应商/账号策略拒绝：HTTP `403`，`code = "model_forbidden"`，保持既有语义。
+- 所有“组织相关数据不足”的场景必须返回上述明确错误，不得以空列表、200 成功或
+  含糊的“服务暂不可用”掩盖；失败时不得跨组织读取、借用或自动创建无关资源。
+
+### 9.2 回归验证（2026-12-17）
+
+- `upstream_account_group_in_subject_scope` 单测：租户级分组只命中
+  `organization_id = 0`；组织分组只命中自身组织；其他组织与租户级登录均 fail closed。
+- auth-token 选组单测：组织登录不回退租户默认组、跨组织隔离、能力不匹配时给出
+  `organization_account_group_unavailable` 与登录作用域/能力/数量；`TENANT` 登录只读
+  `organization_id = 0` 分组；`x-sdkwork-account-group` 不能逃逸组织作用域。
+- 路由快照 SQL 契约：成员与账号/分组的 `organization_id` 相等条件保持在快照查询内。
+- 验证命令：`cargo test -p sdkwork-cloudrouter-router-service --lib upstream_account_group_selection`
+  与 `cargo test -p sdkwork-cloudrouter-router-service --lib api::openai_auth_token`。
+
+### 9.3 本仓库已声明的 `organization_id = 0` fallback（API_SPEC §10.4.2）
+
+按 `API_SPEC.md` §10.4.2，只有支付、存储、短信、邮箱、模型定价、基础数据等白名单领域
+可以在模块/API 契约显式声明后回退租户全局 `0`。本仓库路由相关声明：
+
+- [organization-global-fallback.json](../../services/sdkwork-cloudrouter-router-service/specs/organization-global-fallback.json)
+  （router-service）：仅 **model-pricing** 只读；覆盖模型价格、计费方案/规则/rate card
+  读取与默认分组定价方案解析。解析顺序为组织自有 → 同租户 `organization_id = 0` →
+  平台全局 `tenant_id = 0, organization_id = 0`，单次查询取一个最高优先级层级。
+- [organization-global-fallback.json](../../crates/sdkwork-cloudrouter-edge-runtime/specs/organization-global-fallback.json)
+  （edge-runtime）：仅 **model-pricing** 只读；覆盖网关 `settlementMode` / `chargeMode`
+  的计费方案 metadata 读取。
+- [organization-global-fallback.json](../../crates/sdkwork-cloudrouter-http/specs/organization-global-fallback.json)
+  （sdkwork-cloudrouter-http）：仅 **base-data** 只读；覆盖部署作用域的 `stg_cors_policy`
+  运行时策略读取（先读取部署租户作用域，缺失时才读取平台全局 `tenant_id = 0` 行）。
+- 除以上声明外，管理分析、数据中心、监控、AI 能力集合（taxonomy/items/releases）、服务节点、
+  仪表盘配置节点与模型限流的分组解析均已精确绑定解析后的组织 id；不再通过 SQL 的
+  `OR organization_id = 0` / `organization_id IN (..., 0)` 扩大组织登录可见范围。
+- 账号分组、上游账号、凭据、成员、权限、配额与账号路由选择 **没有** fallback 声明，
+  继续按精确 `organization_id` fail closed。
+
+## 10. 代码索引
 
 - 分组选择：`services/sdkwork-cloudrouter-router-service/src/domain/upstream_account_group_selection.rs`
 - 模型解析/拼写：`application/upstream_route_selector.rs`、`domain/model_request_alias.rs`
@@ -278,4 +374,8 @@
 - 支持范围领域模型：`domain/account_group_support.rs`
 - 目录读取：`infrastructure/sql/catalog.rs`、`infrastructure/in_memory_pricing_catalog.rs`
 - 对外模型列表：`api/openai_vendors.rs`
+- 会话选组与组织错误契约：`api/openai_auth_token.rs`、`application/route_selection_diagnostics.rs`
+- IAM auth-token 作用域校验：`crates/sdkwork-cloudrouter-edge-runtime/src/iam_auth_token_authenticator.rs`
+- 组织全局 fallback 声明：`services/sdkwork-cloudrouter-router-service/specs/organization-global-fallback.json`、
+  `crates/sdkwork-cloudrouter-edge-runtime/specs/organization-global-fallback.json`
 - 管理端：`apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/accountGroupsPage.tsx`

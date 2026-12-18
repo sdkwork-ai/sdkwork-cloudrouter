@@ -22,6 +22,7 @@ import {
 } from '../domainVerificationGuide';
 import type {
   DomainHostname,
+  DomainVerificationFilePlatform,
   DomainVerificationFile,
   DomainVerificationFileCheck,
   DomainZone,
@@ -48,7 +49,7 @@ export function DomainVerificationWorkspace({
   initialHostname?: string;
 }) {
   const { t } = useTranslation();
-  const [scope, setScope] = useState(verificationOwner(zone.apexHostname, initialHostname ?? ''));
+  const [scope, setScope] = useState(verificationOwner(zone.apexHostname, initialHostname ?? '@'));
   const [platform, setPlatform] = useState('WECHAT_OFFICIAL_ACCOUNT');
   const [fileName, setFileName] = useState('');
   const [content, setContent] = useState('');
@@ -56,6 +57,7 @@ export function DomainVerificationWorkspace({
   const [hostnames, setHostnames] = useState<DomainHostname[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [initializing, setInitializing] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [checks, setChecks] = useState<Record<string, DomainVerificationFileCheck>>({});
@@ -63,11 +65,18 @@ export function DomainVerificationWorkspace({
   const [refreshKey, setRefreshKey] = useState(0);
   const spec = domainVerificationPlatform(platform);
   const owner = verificationOwner(zone.apexHostname, scope);
-  const validOwner = isZoneExactHostname(zone.apexHostname, scope);
+  const apex = zone.apexHostname.trim().replace(/\.+$/u, '').toLowerCase();
+  const exactOwner = isZoneExactHostname(zone.apexHostname, scope)
+    || scope.trim().replace(/\.+$/u, '').toLowerCase() === apex;
 
   useEffect(() => {
-    setScope(verificationOwner(zone.apexHostname, initialHostname ?? ''));
+    setScope(verificationOwner(zone.apexHostname, initialHostname ?? '@'));
+    setInitializing(true);
   }, [zone.id, zone.apexHostname, initialHostname]);
+
+  useEffect(() => {
+    if (initializing && !loading) setInitializing(false);
+  }, [initializing, loading]);
 
   useEffect(() => {
     let current = true;
@@ -89,20 +98,19 @@ export function DomainVerificationWorkspace({
     return () => { current = false; };
   }, [zone.id, refreshKey, t]);
 
-  const scopeFiles = useMemo(() => files.filter(file => validOwner
-    && (file.hostname === owner || (!file.hostname && file.hostnameId
-      && hostnames.some(host => host.id === file.hostnameId && host.hostname === owner)))),
-  [files, hostnames, owner, validOwner]);
+  const scopeFiles = useMemo(() => {
+    if (!exactOwner) return [];
+    if (owner === apex) return files.filter(file => (file.hostname ?? apex) === apex && !file.hostnameId);
+    return files.filter(file => file.hostname === owner || (!file.hostname && file.hostnameId
+      && hostnames.some(host => host.id === file.hostnameId && host.hostname === owner)));
+  }, [files, hostnames, owner, exactOwner, apex]);
 
   const refresh = () => setRefreshKey(key => key + 1);
   const hostnameIdFor = (target: string) => hostnames.find(host => host.hostname === target)?.id;
-  const register = async (file: DomainVerificationFile, target: string, rawContent?: string) => {
-    if (!isZoneExactHostname(zone.apexHostname, target)) throw new Error('admin.domainCenter.validation.invalidVerificationFileName');
-    const filePlatform = file.platform ?? '';
-    const name = file.fileName ?? '';
+  const register = async (filePlatform: DomainVerificationFilePlatform, name: string, writeContent: string, target: string) => {
+    if (!exactOwner) throw new Error('admin.domainCenter.validation.invalidVerificationFileName');
     const platformError = validateVerificationFileNameForPlatform(filePlatform, name);
     if (platformError) throw new Error(platformError);
-    const writeContent = rawContent ?? content;
     if (!writeContent) throw new Error('admin.domainCenter.validation.required');
     const contentError = validateVerificationFileContent(filePlatform, writeContent);
     if (contentError) throw new Error(contentError);
@@ -112,7 +120,7 @@ export function DomainVerificationWorkspace({
       fileName: name,
       content: writeContent,
       ...(existing ? { hostnameId: existing } : {}),
-      ...(target === zone.apexHostname ? {} : { hostname: target }),
+      ...(target === apex ? {} : { hostname: target }),
     });
     setFiles(current => [created, ...current.filter(item => item.id !== created.id)]);
     return created;
@@ -121,11 +129,13 @@ export function DomainVerificationWorkspace({
   const publishUpload = async () => {
     const nameError = validateVerificationFileNameForPlatform(platform, fileName);
     const contentError = validateVerificationFileContent(platform, content);
-    if (!validOwner) { setError(t('admin.domainCenter.validation.invalidVerificationFileName')); return; }
-    if (nameError || contentError) { setError(t(nameError ?? contentError, 'Verification file is invalid')); return; }
+    if (!exactOwner) { setError(t('admin.domainCenter.validation.invalidVerificationFileName')); return; }
+    if (nameError) { setError(t(nameError, 'Verification file is invalid')); return; }
+    if (contentError) { setError(t(contentError, 'Verification file is invalid')); return; }
     setBusy(true); setError(''); setNotice('');
     try {
-      const created = await register({ id: '', fileName, platform: platform as DomainVerificationFile['platform'] }, owner);
+      if (!spec) { throw new Error('admin.domainCenter.validation.invalidPlatform'); }
+      const created = await register(spec.platform, fileName, content, owner);
       setNotice(t('admin.domainCenter.verificationFiles.uploaded', 'Published {{fileName}} on {{hostname}}', { fileName: created.fileName, hostname: owner }));
       setFileName(''); setContent('');
       refresh();
@@ -134,14 +144,14 @@ export function DomainVerificationWorkspace({
     } finally { setBusy(false); }
   };
 
-  const check = async (file: DomainVerificationFile, target: string) => {
+  const check = async (file: DomainVerificationFile) => {
     setBusy(true); setError(''); setNotice('');
     try {
       const result = await domainCenterService.checkVerificationFile(zone.id, file.id);
       setChecks(current => ({ ...current, [file.id]: result }));
       if (result.reachable) refresh();
       setNotice(result.matched
-        ? t('admin.domainCenter.verificationFiles.reachableHint', 'The file content was returned. Configure the TXT record in your DNS provider and verify that record. Platform approval is separate.')
+          ? t('admin.domainCenter.verificationFiles.reachableHint', 'The file was returned. Confirm that DNS and all public gateways are available, then validate the domain in the platform console. Approval is separate.')
         : result.reachable
           ? t('admin.domainCenter.verificationFiles.reachableMismatch', 'Reachable, content mismatch')
           : t('admin.domainCenter.verificationFiles.unreachable', 'Not reachable'));
@@ -161,7 +171,7 @@ export function DomainVerificationWorkspace({
       <div className="min-w-48 flex-1">
         <DomainField label={t('admin.domainCenter.verificationFiles.fields.hostname', 'Exact hostname')}
           hint={t('admin.domainCenter.verificationFiles.fields.hostnameHint', 'Enter a subdomain such as mp.example.com. No wildcard or protocol.')}
-          error={validOwner ? undefined : t('admin.domainCenter.validation.invalidVerificationFileName')}>
+          error={exactOwner ? undefined : t('admin.domainCenter.validation.invalidVerificationFileName')}>
           <DomainTextInput mono ariaLabel={t('admin.domainCenter.verificationFiles.fields.hostname', 'Exact hostname')}
             value={scope} onChange={setScope} placeholder={zone.apexHostname}/>
         </DomainField>
@@ -190,7 +200,7 @@ export function DomainVerificationWorkspace({
         ]}/>
         <tbody className="divide-y divide-slate-100 dark:divide-white/5">
           {loading ? <DomainStateRows colSpan={4} kind="loading" title={t('admin.domainCenter.verificationFiles.loading', 'Loading files...')}/> :
-            !validOwner ? <DomainStateRows colSpan={4} kind="empty" title={t('admin.domainCenter.verificationFiles.fields.hostnameHint', 'Enter an exact hostname')}/> :
+            !exactOwner ? <DomainStateRows colSpan={4} kind="empty" title={t('admin.domainCenter.verificationFiles.fields.hostnameHint', 'Enter an exact hostname')}/> :
             scopeFiles.length === 0 ? <DomainStateRows colSpan={4} kind="empty" title={t('admin.domainCenter.verificationFiles.empty', 'No verification file registered')}/> :
             scopeFiles.map(file => {
               const result = checks[file.id];
@@ -213,7 +223,7 @@ export function DomainVerificationWorkspace({
                     result.matched ? 'Matched' : result.reachable ? 'Reachable, content mismatch' : 'Not reachable')}/> : '—'}
                   {result?.hostname ? <div className="mt-1 text-[11px] text-slate-500">{result.hostname}</div> : null}</td>
                 <td className="p-3"><div className="flex items-center justify-end gap-1">
-                  <button type="button" disabled={busy || !file.id} onClick={() => void check(file, owner)}
+                  <button type="button" disabled={busy || !file.id} onClick={() => void check(file)}
                     className="rounded border border-slate-200 px-2 py-1 disabled:opacity-60 dark:border-white/10">
                     {t('admin.domainCenter.verificationFiles.check', 'Check')}
                   </button>
@@ -262,7 +272,7 @@ export function DomainVerificationWorkspace({
           onClick={() => { const name = suggestVerificationFileName(platform, content) ?? suggestVerificationFileName(platform, fileName); if (name) setFileName(name); }}>
           {t('admin.domainCenter.verificationFiles.autoFillName', 'Derive file name')}
         </button> : null}
-        <button type="button" disabled={loading || busy || !validOwner} onClick={() => void publishUpload()}
+        <button type="button" disabled={loading || initializing || busy || !exactOwner} onClick={() => void publishUpload()}
           className="inline-flex h-9 items-center gap-2 rounded-lg bg-lobster-500 px-3 text-xs font-semibold text-white disabled:opacity-60">
           <FileCheck2 className="h-4 w-4" />
           {busy ? t('common.actions.saving', 'Saving...') : t('admin.domainCenter.verificationFiles.publish', 'Upload verification file')}
@@ -273,4 +283,3 @@ export function DomainVerificationWorkspace({
     </div>
   </div>;
 }
-

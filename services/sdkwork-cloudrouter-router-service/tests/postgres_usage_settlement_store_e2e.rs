@@ -930,6 +930,10 @@ async fn append_token_bank_ledger_with_request_no(
         reversed_ledger_id: None,
         fencing_key: None,
         fence_resource_id: None,
+        token_bank_source_type: None,
+        token_bank_source_id: None,
+        token_bank_posting_ref: None,
+        token_bank_cap_eligible: false,
     };
     let digest = sha256_hash(transaction_no.as_bytes());
     let request_hash =

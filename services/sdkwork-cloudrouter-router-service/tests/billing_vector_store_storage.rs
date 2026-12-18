@@ -432,7 +432,13 @@ async fn a_completed_file_batch_settles_its_stored_bytes_once() {
             "method": "POST",
             "path": "/v1/vector_stores/vs_1/file_batches",
             "accountGroupId": ACCOUNT_GROUP_ID,
-            "pricingPlanCode": "standard"
+            "pricingPlanCode": "standard",
+            "billingOwner": "personal",
+            "billingOrganizationId": 0,
+            "billingMode": "free",
+            "billingAdmission": "personal",
+            "billingContextVersion": 1,
+            "billingContextCapturedAtEpochMillis": 1_000
         })),
     };
 

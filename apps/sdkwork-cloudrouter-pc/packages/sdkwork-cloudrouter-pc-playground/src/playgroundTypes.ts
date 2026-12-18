@@ -72,6 +72,13 @@ export interface GenerationAgentRunCreateInput {
    * or the command is dispatched to the wrong upstream.
    */
   selectedVendorCode?: string;
+  /**
+   * Agent-mode media models: the image / video models the orchestration agent
+   * may call. They ride the runtime invocation's request JSON beside the
+   * orchestration model (`selectedModel`).
+   */
+  agentImageModels?: string[];
+  agentVideoModels?: string[];
   generationConfig?: PlaygroundGenerationConfig;
   referenceAssets?: PlaygroundReferenceAssetInput[];
   referenceImages?: PlaygroundReferenceImageInput[];
@@ -87,6 +94,13 @@ export interface PlaygroundGenerationSubmitInput {
   selectedModel?: string;
   /** Catalog vendor code of the selected model (see `GenerationAgentRunCreateInput`). */
   selectedVendorCode?: string;
+  /**
+   * Agent-mode media models: the image / video models the orchestration agent
+   * may call. They ride the runtime invocation's request JSON beside the
+   * orchestration model (`selectedModel`).
+   */
+  agentImageModels?: string[];
+  agentVideoModels?: string[];
   generationConfig?: PlaygroundGenerationConfig;
   referenceAssets?: PlaygroundReferenceAssetInput[];
   referenceImages?: PlaygroundReferenceImageInput[];

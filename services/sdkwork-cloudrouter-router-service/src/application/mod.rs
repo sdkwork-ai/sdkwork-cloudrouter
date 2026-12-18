@@ -4,6 +4,7 @@ mod ai_routing_cache_invalidation;
 mod alipay_payment_adapter;
 mod api_key_secret_codec;
 mod api_key_secret_generator;
+mod async_usage_billing_context;
 mod async_usage_registration;
 mod async_usage_settlement;
 mod async_usage_task_worker;
@@ -41,6 +42,9 @@ mod runtime_invocation_reaper;
 mod runtime_stream_bus;
 mod site_settings_cache;
 mod stripe_payment_adapter;
+mod team_seat_admission;
+mod team_seat_login;
+mod team_service_credit;
 mod upstream_account_route_planner;
 mod upstream_base_url;
 mod upstream_cache_invalidation;
@@ -74,7 +78,9 @@ pub use api_key_secret_codec::{
     ApiKeySecretCodec, ApiKeySecretContext, ApiKeySecretStorageConfig, EncodedApiKeySecret,
 };
 pub use api_key_secret_generator::{ApiKeySecretGenerator, EntityUuidGenerator};
-pub use async_usage_registration::{AsyncUsageRegistrar, AsyncUsageRegistrationInterceptor};
+pub use async_usage_registration::{
+    is_async_usage_registration_route, AsyncUsageRegistrar, AsyncUsageRegistrationInterceptor,
+};
 pub use async_usage_settlement::{
     AsyncUsageSettlementFuture, AsyncUsageSettler, ReplayAsyncUsageSettler,
 };
@@ -218,6 +224,14 @@ pub use payment_reconciliation_runtime::{
     RuntimeReconciliationLedgerEntry,
 };
 pub use provider_async_usage_executor::ProviderAsyncUsageExecutor;
+pub use team_seat_admission::TeamSeatAdmissionBillingSubjectResolver;
+pub use team_seat_login::TeamSeatLoginTriggerBillingSubjectResolver;
+pub use team_service_credit::{
+    account_charge_mode_is_explicit_byok, admit_team_service_credit, check_team_service_credit,
+    organization_subject_has_seat_evidence, route_classification_is_explicitly_non_charging,
+    TeamServiceCreditAdmission, TeamServiceCreditDenial, TeamServiceCreditInterceptor,
+    TEAM_BYOK_ACCOUNT_POLICY_WAIVER_REASON,
+};
 
 pub use billing_subject_cache::{BillingSubjectCacheMetrics, CachedBillingSubjectResolver};
 #[cfg(test)]

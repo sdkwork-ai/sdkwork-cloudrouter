@@ -609,6 +609,7 @@ where
             include_openai_models_router: false,
             auth_token_authenticator: auth_token_authenticator.clone(),
             billing_subject_resolver: billing_subject_resolver.clone(),
+            team_service_credit_store: Some(billing_store.clone()),
         });
         router_with_invocation_runtime_routes(InvocationRuntimeRoutesInput {
             base_router: router,
@@ -970,6 +971,9 @@ struct OpenAiRuntimeRoutesInput<C> {
     /// 计费主体解析器（团队计费）；`None` 保持个人主体既有行为。
     billing_subject_resolver:
         Option<Arc<dyn sdkwork_cloudrouter_router_service::ports::BillingSubjectResolver>>,
+    /// Account-owned team Credits availability for the OpenAI relay channel.
+    team_service_credit_store:
+        Option<Arc<dyn sdkwork_cloudrouter_router_service::ports::GatewayBillingStore + Send + Sync>>,
 }
 
 pub fn router_with_product_catalog_and_api_key_hasher<C>(
@@ -993,6 +997,7 @@ where
         include_openai_models_router: true,
         auth_token_authenticator: None,
         billing_subject_resolver: None,
+        team_service_credit_store: None,
     })
 }
 
@@ -1024,6 +1029,7 @@ where
         include_openai_models_router: true,
         auth_token_authenticator: None,
         billing_subject_resolver: None,
+        team_service_credit_store: None,
     })
 }
 
@@ -1055,6 +1061,7 @@ where
         include_openai_models_router: true,
         auth_token_authenticator: None,
         billing_subject_resolver: None,
+        team_service_credit_store: None,
     })
 }
 
@@ -1086,6 +1093,7 @@ where
         include_openai_models_router: true,
         auth_token_authenticator: None,
         billing_subject_resolver: None,
+        team_service_credit_store: None,
     })
 }
 
@@ -1134,6 +1142,7 @@ where
         include_openai_models_router: true,
         auth_token_authenticator: None,
         billing_subject_resolver: None,
+        team_service_credit_store: None,
     })
 }
 
@@ -1172,6 +1181,7 @@ where
         include_openai_models_router,
         auth_token_authenticator,
         billing_subject_resolver,
+        team_service_credit_store,
     } = input;
     // The decision log is a built-in surface plugin for every OpenAI-compatible
     // endpoint; the routing algorithm never calls it directly.
@@ -1195,7 +1205,7 @@ where
                     Some(usage_recorder),
                     invocation_plugins.clone(),
                     OpenAiRuntimeRouteConfig::new(default_retry_policy.clone(), failure_strategy)
-                        .with_billing_subject_resolver(billing_subject_resolver.clone())
+                        .with_billing_subject_resolver(billing_subject_resolver.clone()).with_team_service_credit_store(team_service_credit_store.clone())
                         .with_region_settings_store(region_settings_store.clone()),
                     auth_token_authenticator.clone(),
                     sdkwork_web_core::default_open_api_bearer_classifier(),
@@ -1209,7 +1219,7 @@ where
                     None,
                     invocation_plugins.clone(),
                     OpenAiRuntimeRouteConfig::new(default_retry_policy.clone(), failure_strategy)
-                        .with_billing_subject_resolver(billing_subject_resolver.clone()),
+                        .with_billing_subject_resolver(billing_subject_resolver.clone()).with_team_service_credit_store(team_service_credit_store.clone()),
                     auth_token_authenticator.clone(),
                     sdkwork_web_core::default_open_api_bearer_classifier(),
                 )
@@ -1225,7 +1235,7 @@ where
                     Some(usage_recorder),
                     invocation_plugins.clone(),
                     OpenAiRuntimeRouteConfig::new(default_retry_policy.clone(), failure_strategy)
-                        .with_billing_subject_resolver(billing_subject_resolver.clone())
+                        .with_billing_subject_resolver(billing_subject_resolver.clone()).with_team_service_credit_store(team_service_credit_store.clone())
                         .with_region_settings_store(region_settings_store.clone()),
                     auth_token_authenticator.clone(),
                     sdkwork_web_core::default_open_api_bearer_classifier(),
@@ -1239,7 +1249,7 @@ where
                     None,
                     invocation_plugins.clone(),
                     OpenAiRuntimeRouteConfig::new(default_retry_policy.clone(), failure_strategy)
-                        .with_billing_subject_resolver(billing_subject_resolver.clone()),
+                        .with_billing_subject_resolver(billing_subject_resolver.clone()).with_team_service_credit_store(team_service_credit_store.clone()),
                     auth_token_authenticator.clone(),
                     sdkwork_web_core::default_open_api_bearer_classifier(),
                 )
@@ -1254,7 +1264,7 @@ where
                 None,
                 invocation_plugins.clone(),
                 OpenAiRuntimeRouteConfig::new(default_retry_policy.clone(), failure_strategy)
-                        .with_billing_subject_resolver(billing_subject_resolver.clone()),
+                        .with_billing_subject_resolver(billing_subject_resolver.clone()).with_team_service_credit_store(team_service_credit_store.clone()),
                 auth_token_authenticator.clone(),
                 sdkwork_web_core::default_open_api_bearer_classifier(),
             )
@@ -1268,7 +1278,7 @@ where
                 None,
                 invocation_plugins.clone(),
                 OpenAiRuntimeRouteConfig::new(default_retry_policy.clone(), failure_strategy)
-                        .with_billing_subject_resolver(billing_subject_resolver.clone()),
+                        .with_billing_subject_resolver(billing_subject_resolver.clone()).with_team_service_credit_store(team_service_credit_store.clone()),
                 auth_token_authenticator.clone(),
                 sdkwork_web_core::default_open_api_bearer_classifier(),
             )
@@ -1288,16 +1298,23 @@ where
                     OpenAiRuntimeRouteConfig::new(
                         default_retry_policy.clone(),
                         responses_failure_strategy,
-                    ),
+                    )
+                    .with_billing_subject_resolver(billing_subject_resolver.clone())
+                    .with_team_service_credit_store(team_service_credit_store.clone()),
                 )
             } else {
-                sdkwork_cloudrouter_router_service::api::openai_responses_router_with_relays_plugins_and_failure_strategy(
+                sdkwork_cloudrouter_router_service::api::openai_responses_router_with_relays_plugins_and_runtime_config(
                     Arc::clone(&catalog),
                     Arc::clone(&api_key_hasher),
                     relay,
                     stream_relay,
                     invocation_plugins.clone(),
-                    responses_failure_strategy,
+                    OpenAiRuntimeRouteConfig::new(
+                        default_retry_policy.clone(),
+                        responses_failure_strategy,
+                    )
+                    .with_billing_subject_resolver(billing_subject_resolver.clone())
+                    .with_team_service_credit_store(team_service_credit_store.clone()),
                 )
             }
         }
@@ -1316,16 +1333,18 @@ where
                     usage_recorder,
                     invocation_plugins.clone(),
                     OpenAiRuntimeRouteConfig::new(default_retry_policy.clone(), failure_strategy)
-                        .with_billing_subject_resolver(billing_subject_resolver.clone())
+                        .with_billing_subject_resolver(billing_subject_resolver.clone()).with_team_service_credit_store(team_service_credit_store.clone())
                         .with_region_settings_store(region_settings_store.clone()),
                 )
             } else {
-                sdkwork_cloudrouter_router_service::api::openai_embeddings_router_with_relay_plugins_and_failure_strategy(
+                sdkwork_cloudrouter_router_service::api::openai_embeddings_router_with_relay_plugins_and_runtime_config(
                     Arc::clone(&catalog),
                     Arc::clone(&api_key_hasher),
                     relay,
                     invocation_plugins.clone(),
-                    failure_strategy,
+                    OpenAiRuntimeRouteConfig::new(default_retry_policy.clone(), failure_strategy)
+                        .with_billing_subject_resolver(billing_subject_resolver.clone())
+                        .with_team_service_credit_store(team_service_credit_store.clone()),
                 )
             }
         }

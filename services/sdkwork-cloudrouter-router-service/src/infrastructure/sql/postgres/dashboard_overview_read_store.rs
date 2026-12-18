@@ -391,8 +391,8 @@ SELECT
     COALESCE(i.metadata::text, '') AS metadata,
     i.health_status AS health_status
 FROM ops_gateway_instance i
-WHERE (i.tenant_id = $1 OR i.tenant_id = 0)
-  AND (i.organization_id = $2 OR i.organization_id = 0 OR i.organization_id = '0')
+WHERE i.tenant_id = $1
+  AND i.organization_id = $2
   AND i.status = 1
   AND i.deleted_at IS NULL
 ORDER BY i.last_heartbeat_at DESC NULLS LAST, i.updated_at DESC NULLS LAST, i.id DESC
@@ -846,5 +846,23 @@ mod tests {
         assert_eq!("error", announcement_type_label(Some(4)));
         assert_eq!("unknown", announcement_type_label(None));
         assert_eq!("unknown", announcement_type_label(Some(99)));
+    }
+
+    #[test]
+    fn configuration_nodes_bind_the_resolved_organization_exactly() {
+        assert!(LOAD_CONFIGURATION_NODES.contains("WHERE i.tenant_id = $1"));
+        assert!(LOAD_CONFIGURATION_NODES.contains("AND i.organization_id = $2"));
+        for widening in [
+            "i.tenant_id = 0",
+            "i.organization_id = 0",
+            "i.organization_id = '0'",
+            "organization_id IN (",
+            "tenant_id IN (",
+        ] {
+            assert!(
+                !LOAD_CONFIGURATION_NODES.contains(widening),
+                "dashboard configuration nodes must not widen scope with `{widening}`"
+            );
+        }
     }
 }

@@ -39,7 +39,7 @@ pub(super) async fn list(
         WHERE tenant_id = $1 AND organization_id = $2
           AND deleted_at IS NULL
           AND ($3::boolean OR status = 1)
-        ORDER BY sort_order ASC, tag_code ASC, id ASC
+        ORDER BY sort_order ASC, created_at DESC, id DESC
         "#
     );
     let rows = sqlx::query(sqlx::AssertSqlSafe(sql))

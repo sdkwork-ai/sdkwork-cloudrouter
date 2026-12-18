@@ -25,6 +25,7 @@ import type {
   AcmeAccountEnvironment,
   RevokeCertificateRequest,
   UpdateCertificateRequest,
+  CreateDomainVerificationFileRequest,
 } from '@sdkwork/deployments-app-sdk';
 
 export type {
@@ -196,22 +197,7 @@ export type DomainCertificateArtifact = CertificateArtifactResponse & {
 
 export type DomainRenewalStatus = 'NONE' | 'PLANNED' | 'PROCESSING' | 'FAILED';
 export type DomainValidityPhase = 'NOT_YET_VALID' | 'VALID' | 'EXPIRING_SOON' | 'EXPIRED';
-export type DomainVerificationFilePlatform =
-  | 'WECHAT_OFFICIAL_ACCOUNT'
-  | 'WECHAT_MINI_PROGRAM'
-  | 'ALIPAY'
-  | 'BYTEDANCE'
-  | 'APPLE'
-  | 'GOOGLE'
-  | 'CUSTOM';
-
-/** Public ownership TXT, independent from the platform's file content and policy. */
-/** Verified file scope; only the server-reported host is eligible for publication. */
-export interface DomainOwnershipTxt {
-  hostname?: string;
-  name?: string;
-  value?: string;
-}
+export type DomainVerificationFilePlatform = CreateDomainVerificationFileRequest['platform'];
 
 /** The seven operator surfaces of the Domain Center. */
 export type DomainCenterSectionId =

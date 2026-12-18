@@ -166,7 +166,7 @@ pub(super) async fn list(
                 $7::text IS NULL
                 OR supplier.supplier_type = $7::text
           )
-        ORDER BY supplier.sort_order ASC, supplier.updated_at DESC, supplier.id ASC
+        ORDER BY supplier.sort_order ASC, supplier.created_at DESC, supplier.id DESC
         LIMIT $4 OFFSET $5
         "#
     );

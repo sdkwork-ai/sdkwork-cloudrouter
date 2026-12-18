@@ -46,8 +46,9 @@ fn collection_statements_are_static_and_workspace_scoped() {
         !source.contains("format!(\"SELECT") && !source.contains("format!(\"UPDATE"),
         "collection SQL must stay a static literal so the statement shape is auditable"
     );
-    // Every category/collection query carries the tenant predicate; the org
-    // predicate allows the tenant-wide (organization 0) fallback.
+    // Every category/collection query carries the tenant predicate and binds
+    // the resolved organization exactly; the tenant-global 0 bucket is never
+    // mixed into an organization login's catalog or write path.
     for predicate in [
         "c.tenant_id = $1",
         "c.tenant_id = $2",
@@ -56,13 +57,29 @@ fn collection_statements_are_static_and_workspace_scoped() {
         "r.collection_id = $1",
         "tenant_id = $1",
         "tenant_id = $2",
+        "AND c.organization_id = $2",
+        "AND c.organization_id = $3",
+        "AND organization_id = $2",
+        "AND organization_id = $3",
+        "AND i.organization_id = $3",
     ] {
         assert!(
             source.contains(predicate),
             "collection SQL must include workspace predicate {predicate}"
         );
     }
-    assert!(source.contains("(c.organization_id = $2 OR c.organization_id = 0)"));
+    for widening in [
+        "OR c.organization_id = 0",
+        "OR organization_id = 0",
+        "OR i.organization_id = 0",
+        "organization_id = '0'",
+        "organization_id IN (",
+    ] {
+        assert!(
+            !source.contains(widening),
+            "collection SQL must not widen organization scope with {widening}"
+        );
+    }
 }
 
 #[test]

@@ -254,8 +254,10 @@ fn relay_harness_with_balance(
     );
     let key_hash = hasher.hash_secret(RELAY_SECRET).expect("hash");
     let mut catalog = InMemoryPricingCatalog::default();
-    catalog.add_upstream_account_group(UpstreamAccountGroup::new(
+    catalog.add_upstream_account_group(UpstreamAccountGroup::new_scoped(
         10,
+        TENANT_ID,
+        ORGANIZATION_ID,
         "standard-group",
         "standard",
         DecimalValue::parse("1.100000").expect("reference price"),

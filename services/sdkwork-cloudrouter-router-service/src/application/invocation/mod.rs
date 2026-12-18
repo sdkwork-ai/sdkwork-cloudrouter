@@ -53,8 +53,11 @@ pub use batch_usage::{
     BatchUsageTotals,
 };
 pub use billing::{BillingMode, BillingQuantitySource, BillingResultGate, InvocationBilling};
-pub use billing_policy::{media_completion_billing, BillingPolicyInterceptor};
+pub use billing_policy::{
+    deferred_async_completion_billing, media_completion_billing, BillingPolicyInterceptor,
+};
 pub use billing_transaction::{BillingSettlementInterceptor, BillingTransactionInterceptor};
+pub(crate) use billing_transaction::billing_context;
 pub use body::InvocationBody;
 pub use circuit_breaker::{
     CircuitBreakerConfig, CircuitBreakerInterceptor, CircuitBreakerStateStore, CircuitCallPermit,

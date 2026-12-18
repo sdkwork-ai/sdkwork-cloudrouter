@@ -1,7 +1,7 @@
 import { backendApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { AdminAnalyticsOverview, AdminAppSettingsResponse, AdminAppSettingsUpdateRequest, AdminAuthSettingsResponse, AdminAuthSettingsUpdateRequest, AdminDashboardOverview, AdminFirewallRuleCreateRequest, AdminIpLimitCreateRequest, AdminModelLimitCreateRequest, AdminRecordPage, AdminRecordSummary, AdminRuntimeRegionSettingsResponse, AdminRuntimeRegionSettingsUpdateRequest, AdminServiceNodeCreateRequest, AdminServiceNodeItem, AdminServiceNodePage, AdminServiceNodeStatusUpdateRequest, AdminServiceNodeUpdateRequest, AdminSiteSettingsResponse, AdminSiteSettingsUpdateRequest, AdminTokenLimitCreateRequest, CacheNamespaceKeyPage, CacheOperationOutcome, CacheOverview, ChainPolicyInput, FirewallRuleItem, FirewallRulePage, InstallationStatusResponse, IpLimitRuleItem, IpLimitRulePage, JsonValue, ModelLimitRuleItem, ModelLimitRulePage, MonitorAlertPage, MonitorNodePage, MonitorPerformancePage, TokenLimitRuleItem, TokenLimitRulePage } from '../types';
+import type { AdminAnalyticsOverview, AdminAppSettingsResponse, AdminAppSettingsUpdateRequest, AdminAuthSettingsResponse, AdminAuthSettingsUpdateRequest, AdminDashboardOverview, AdminFirewallRuleCreateRequest, AdminIpLimitCreateRequest, AdminModelLimitCreateRequest, AdminRecordPage, AdminRecordSummary, AdminRegistryDiscoverResponse, AdminRegistryInstancePage, AdminRegistryRegisterRequest, AdminRegistryRegistration, AdminRegistryRenewRequest, AdminRegistryServicesResponse, AdminRuntimeRegionSettingsResponse, AdminRuntimeRegionSettingsUpdateRequest, AdminServiceNodeCreateRequest, AdminServiceNodeItem, AdminServiceNodePage, AdminServiceNodeStatusUpdateRequest, AdminServiceNodeUpdateRequest, AdminSiteSettingsResponse, AdminSiteSettingsUpdateRequest, AdminTokenLimitCreateRequest, CacheNamespaceKeyPage, CacheOperationOutcome, CacheOverview, ChainPolicyInput, FirewallRuleItem, FirewallRulePage, InstallationStatusResponse, IpLimitRuleItem, IpLimitRulePage, JsonValue, ModelLimitRuleItem, ModelLimitRulePage, MonitorAlertPage, MonitorNodePage, MonitorPerformancePage, TokenLimitRuleItem, TokenLimitRulePage } from '../types';
 
 
 export class SystemSiteSettingsApi {
@@ -30,6 +30,102 @@ export class SystemSiteApi {
     this.settings = new SystemSiteSettingsApi(client);
   }
 
+}
+
+export class SystemServiceRegistryDiscoverApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** Discover service */
+  async retrieve(serviceName: string, requestOptions?: ApiRequestOptions): Promise<AdminRegistryDiscoverResponse> {
+    return this.client.request<AdminRegistryDiscoverResponse>(backendApiPath(`/system/service_registry/services/${serializePathParameter(serviceName, { name: 'serviceName', style: 'simple', explode: false })}/discover`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'data' });
+  }
+}
+
+export class SystemServiceRegistryServicesApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** List services */
+  async retrieve(requestOptions?: ApiRequestOptions): Promise<AdminRegistryServicesResponse> {
+    return this.client.request<AdminRegistryServicesResponse>(backendApiPath(`/system/service_registry/services`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'data' });
+  }
+}
+
+export class SystemServiceRegistryInstancesRenewApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** Renew instance */
+  async update(serviceName: string, instanceId: string, body: AdminRegistryRenewRequest, requestOptions?: ApiRequestOptions): Promise<AdminRegistryRegistration> {
+    return this.client.request<AdminRegistryRegistration>(backendApiPath(`/system/service_registry/instances/${serializePathParameter(serviceName, { name: 'serviceName', style: 'simple', explode: false })}/${serializePathParameter(instanceId, { name: 'instanceId', style: 'simple', explode: false })}/renew`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'PUT' as any, body, contentType: 'application/json', sdkworkUnwrapKind: 'data' });
+  }
+}
+
+export class SystemServiceRegistryInstancesApi {
+  private client: HttpClient;
+  public readonly renew: SystemServiceRegistryInstancesRenewApi;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+    this.renew = new SystemServiceRegistryInstancesRenewApi(client);
+  }
+
+
+/** Register instance */
+  async create(body: AdminRegistryRegisterRequest, requestOptions?: ApiRequestOptions): Promise<AdminRegistryRegistration> {
+    return this.client.request<AdminRegistryRegistration>(backendApiPath(`/system/service_registry/instances`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', sdkworkUnwrapKind: 'data' });
+  }
+
+/** Deregister instance */
+  async delete(serviceName: string, instanceId: string, requestOptions?: ApiRequestOptions): Promise<void> {
+    return this.client.request<void>(backendApiPath(`/system/service_registry/instances/${serializePathParameter(serviceName, { name: 'serviceName', style: 'simple', explode: false })}/${serializePathParameter(instanceId, { name: 'instanceId', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'DELETE' as any });
+  }
+}
+
+export interface SystemServiceRegistryListParams {
+  service?: string;
+  q?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export class SystemServiceRegistryApi {
+  private client: HttpClient;
+  public readonly instances: SystemServiceRegistryInstancesApi;
+  public readonly services: SystemServiceRegistryServicesApi;
+  public readonly discover: SystemServiceRegistryDiscoverApi;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+    this.instances = new SystemServiceRegistryInstancesApi(client);
+    this.services = new SystemServiceRegistryServicesApi(client);
+    this.discover = new SystemServiceRegistryDiscoverApi(client);
+  }
+
+
+/** List instances */
+  async list(params?: SystemServiceRegistryListParams, requestOptions?: ApiRequestOptions): Promise<AdminRegistryInstancePage> {
+    const query = buildQueryString([
+      { name: 'service', value: params?.service, style: 'form', explode: true, allowReserved: false },
+      { name: 'q', value: params?.q, style: 'form', explode: true, allowReserved: false },
+      { name: 'page', value: params?.page, style: 'form', explode: true, allowReserved: false },
+      { name: 'page_size', value: params?.pageSize, style: 'form', explode: true, allowReserved: false },
+    ]);
+    return this.client.request<AdminRegistryInstancePage>(appendQueryString(backendApiPath(`/system/service_registry/instances`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'page' });
+  }
 }
 
 export class SystemServiceNodesStatusApi {
@@ -743,6 +839,7 @@ export class SystemApi {
   public readonly records: SystemRecordsApi;
   public readonly runtimeRegion: SystemRuntimeRegionApi;
   public readonly serviceNodes: SystemServiceNodesApi;
+  public readonly serviceRegistry: SystemServiceRegistryApi;
   public readonly site: SystemSiteApi;
 
   constructor(client: HttpClient) {
@@ -759,6 +856,7 @@ export class SystemApi {
     this.records = new SystemRecordsApi(client);
     this.runtimeRegion = new SystemRuntimeRegionApi(client);
     this.serviceNodes = new SystemServiceNodesApi(client);
+    this.serviceRegistry = new SystemServiceRegistryApi(client);
     this.site = new SystemSiteApi(client);
   }
 

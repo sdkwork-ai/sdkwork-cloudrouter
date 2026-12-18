@@ -11,6 +11,13 @@ pub use billing_subject_resolver::{
     BillingSubjectError, BillingSubjectFuture, BillingSubjectResolver, BillingSubjectSource,
     ResolvedBillingSubject,
 };
+pub use team_seat_admission::{
+    TeamSeatAdmission, TeamSeatAdmissionError, TeamSeatAdmissionRequest, TeamSeatAdmissionResolver,
+};
+pub use team_seat_login::{
+    TeamSeatLoginTrigger, TeamSeatLoginTriggerError, TeamSeatLoginTriggerOutcome,
+    TeamSeatLoginTriggerRequest,
+};
 mod admin_analytics_read_store;
 mod admin_announcement_store;
 mod admin_api_key_rate_limit_store;
@@ -30,6 +37,7 @@ mod admin_pricing_store;
 mod admin_record_store;
 mod admin_referral_store;
 mod admin_service_node_store;
+mod admin_service_registry_store;
 mod admin_storage_store;
 mod admin_transaction_center_store;
 mod admin_upstream_account_verifier;
@@ -71,6 +79,8 @@ mod settings_store;
 mod settlements_dashboard_read_store;
 mod site_settings_store;
 mod sticky_route_store;
+mod team_seat_admission;
+mod team_seat_login;
 mod upstream_account_route_catalog;
 mod upstream_credential_rotation_store;
 mod upstream_health_recorder;
@@ -227,6 +237,10 @@ pub use admin_service_node_store::{
     CreateAdminServiceNodeCommand, DeleteAdminServiceNodeCommand, ListAdminServiceNodesQuery,
     UpdateAdminServiceNodeCommand, UpdateAdminServiceNodeStatusCommand,
 };
+pub use admin_service_registry_store::{
+    AdminRegistryInstanceItem, AdminRegistryRegistration, AdminRegistryTargetItem,
+    AdminServiceRegistryStore, RegisterAdminRegistryInstanceCommand,
+};
 pub use admin_storage_store::{
     AdminStorageCollection, AdminStorageCommandFuture, AdminStorageCursor, AdminStorageJsonRecord,
     AdminStorageStore, AdminStorageSubject, CreateStorageGarbageCollectionJobCommand,
@@ -326,7 +340,7 @@ pub use gateway_accounting_retry_queue::{
 };
 pub use gateway_billing_store::{
     CustomerChargeMode, GatewayBillingAmount, GatewayBillingContext, GatewayBillingFuture,
-    GatewayBillingSettlementMode, GatewayBillingStore,
+    GatewayBillingSettlementMode, GatewayBillingStore, TeamServiceCreditQuery,
 };
 pub use gateway_chain_policy_store::{
     ChainPolicyRecord, GatewayChainPolicyStore, CHAIN_POLICY_SCOPE_API_KEY,

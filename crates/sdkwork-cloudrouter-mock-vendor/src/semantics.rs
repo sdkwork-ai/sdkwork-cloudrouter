@@ -104,8 +104,36 @@ fn apply_status_profile(
         // Media vendors spell terminal success differently; pin the spelling
         // their own poll parser recognizes.
         ("GET", "/kling/v1/videos/generations/{task_id}")
-        | ("GET", "/kling/v1/tasks/{task_id}")
         | ("GET", "/kling/v1/audio/text-to-audio/{task_id}") => set_status(map, "succeed"),
+        // Kling's IMAGE task envelope wraps the record in `data` and spells the
+        // terminal state as `task_status: "succeed"`. The generations image
+        // adapter polls `/kling/v1/tasks/{task_id}` until that nested field is
+        // terminal, so a mock that leaves the schema's first enum value
+        // ("submitted") makes every Kling image poll forever.
+        ("POST", "/kling/v1/images/generations") | ("GET", "/kling/v1/tasks/{task_id}") => {
+            if let Some(Value::Object(data)) = map.get_mut("data") {
+                data.insert("task_status".to_owned(), Value::from("succeed"));
+                data.insert("task_status_msg".to_owned(), Value::from(""));
+            }
+        }
+        // Google Veo is a long-running operation: the generations video adapter
+        // treats `done: false` as pending and re-polls the operation name. The
+        // schema-derived sample flips every boolean to false, so finish the
+        // operation (with the generated sample already present) on both the
+        // create and the operations query surfaces.
+        ("POST", "/google/v1beta/models/{model}:generateVideos")
+        | ("GET", "/google/v1beta/models/{model}/operations/{operation_id}") => {
+            map.insert("done".to_owned(), Value::from(true));
+        }
+        // MiniMax music is synchronous on this surface: `data.status` 2 means
+        // finished, 1 means in progress. The generations music adapter rejects
+        // any non-terminal status (there is no polling handle), so a mock that
+        // emits the schema's first enum value fails every MiniMax music run.
+        ("POST", "/minimax/v1/music_generation") => {
+            if let Some(Value::Object(data)) = map.get_mut("data") {
+                data.insert("status".to_owned(), Value::from(2));
+            }
+        }
         ("GET", "/vidu/ent/v2/tasks/{task_id}/creations") => {
             map.insert("state".to_owned(), Value::from("success"));
             map.insert("err_code".to_owned(), Value::from(""));

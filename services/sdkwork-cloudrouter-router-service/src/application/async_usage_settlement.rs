@@ -3,23 +3,33 @@ use std::pin::Pin;
 use std::sync::Arc;
 
 use axum::http::Method;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use super::invocation::BatchUsageKind;
 use super::{
-    apply_pricing_identity, resolve_pricing_identity, AccountBillingMode, BillingPolicyInterceptor,
-    BillingSettlementInterceptor, Invocation, InvocationAccount, InvocationAuthType,
-    InvocationBody, InvocationClassificationRequest, InvocationDispatch, InvocationInterceptor,
-    InvocationRequest, InvocationResourceClassifier, InvocationSubject, OpenAiResourceClassifier,
-    PricingFinalizationInterceptor, PricingPreflightInterceptor, PricingSettlementInterceptor,
-    ProviderNativeResourceClassifier, UsageExtractionInterceptor, UsageRecordingInterceptor,
+    AccountBillingMode, BillingPolicyInterceptor, BillingSettlementInterceptor, Invocation,
+    InvocationAccount, InvocationAuthType, InvocationBody, InvocationClassificationRequest,
+    InvocationDispatch, InvocationInterceptor, InvocationRequest, InvocationResourceClassifier,
+    InvocationSubject, OpenAiResourceClassifier, PricingFinalizationInterceptor,
+    PricingPreflightInterceptor, PricingSettlementInterceptor, ProviderNativeResourceClassifier,
+    UsageExtractionInterceptor, UsageRecordingInterceptor, apply_pricing_identity,
+    resolve_pricing_identity,
+};
+use super::{
+    TEAM_BYOK_ACCOUNT_POLICY_WAIVER_REASON, TeamServiceCreditAdmission, admit_team_service_credit,
 };
 use crate::domain::{
     AsyncUsageTask, AsyncUsageTaskKind, BillingOwnerKind, DomainError, DomainResult,
 };
 use crate::ports::{
-    CustomerChargeMode, GatewayBillingSettlementMode, GatewayBillingStore, GatewayUsageRecorder,
-    PricingCatalog, PricingDefaultRegionProvider, UpstreamAccountRouteCatalog,
+    AsyncUsageTaskStore, CustomerChargeMode, GatewayBillingContext, GatewayBillingSettlementMode,
+    GatewayBillingStore, GatewayUsageRecorder, PricingCatalog, PricingDefaultRegionProvider,
+    TeamSeatAdmission, TeamSeatAdmissionRequest, TeamServiceCreditQuery,
+    UpstreamAccountRouteCatalog,
+};
+
+use super::async_usage_billing_context::{
+    AsyncUsageBillingContext, persisted_billing_context, persisted_completion_decision,
 };
 
 pub type AsyncUsageSettlementFuture<'a> =
@@ -50,6 +60,21 @@ pub struct ReplayAsyncUsageSettler<C> {
     catalog: Arc<C>,
     recorder: Option<Arc<dyn GatewayUsageRecorder + Send + Sync>>,
     billing_store: Arc<dyn GatewayBillingStore + Send + Sync>,
+    task_store: Option<Arc<dyn AsyncUsageTaskStore>>,
+}
+
+/// Authoritative billing subject and team admission for one completion.
+///
+/// The seat is re-read from the membership/IAM projection and the Credits/BYOK
+/// gate is re-evaluated from the account store on every settlement attempt, so
+/// a task that lost its seat or usable Credits after creation fails closed.
+enum TaskBillingDecision {
+    Personal,
+    Organization {
+        context: AsyncUsageBillingContext,
+        admission: TeamSeatAdmission,
+        waived: Option<String>,
+    },
 }
 
 impl<C> ReplayAsyncUsageSettler<C>
@@ -66,6 +91,7 @@ where
             catalog,
             recorder: None,
             billing_store,
+            task_store: None,
         }
     }
 
@@ -77,11 +103,154 @@ where
         self
     }
 
+    /// Wires the task queue so an organization completion decision/waiver is
+    /// persisted before pricing and debiting. Production always supplies this;
+    /// a retry then reuses the persisted decision instead of flipping wallets.
+    pub fn with_task_store(mut self, store: Arc<dyn AsyncUsageTaskStore>) -> Self {
+        self.task_store = Some(store);
+        self
+    }
+
+    async fn billing_decision(&self, task: &AsyncUsageTask) -> DomainResult<TaskBillingDecision> {
+        let context = match persisted_billing_context(task)? {
+            Some(context) => context,
+            None if task.organization_id == 0 => AsyncUsageBillingContext::legacy_personal(),
+            None => {
+                return Err(DomainError::new(
+                    "organization-scoped asynchronous usage requires a persisted billing context",
+                ));
+            }
+        };
+        if !context.is_organization() {
+            return Ok(TaskBillingDecision::Personal);
+        }
+        let user_id = task
+            .user_id
+            .filter(|user_id| *user_id > 0)
+            .ok_or_else(|| {
+                DomainError::new(
+                    "organization asynchronous usage requires the original verified member",
+                )
+            })?;
+        if task.tenant_id <= 0 || context.billing_organization_id <= 0 {
+            return Err(DomainError::new(
+                "organization asynchronous usage has no resolved billing scope",
+            ));
+        }
+        let admission = self
+            .billing_store
+            .current_team_seat_admission(TeamSeatAdmissionRequest {
+                tenant_id: task.tenant_id,
+                organization_id: context.billing_organization_id,
+                user_id,
+            })
+            .await
+            .map_err(|error| {
+                DomainError::new(format!(
+                    "organization asynchronous usage membership seat revalidation failed: {error}"
+                ))
+            })?;
+        if !context.matches_admission(&admission) {
+            return Err(DomainError::new(
+                "organization asynchronous usage membership team seat changed or was revoked since creation",
+            ));
+        }
+        let billing_context = GatewayBillingContext {
+            tenant_id: task.tenant_id,
+            organization_id: context.billing_organization_id,
+            user_id,
+            api_key_id: Some(task.api_key_id),
+            request_id: task.billing_request_id(),
+            pricing_plan_code: metadata_string(task.metadata.as_ref(), "pricingPlanCode")
+                .unwrap_or_default()
+                .to_owned(),
+            billing_owner: BillingOwnerKind::Organization,
+        };
+        // Read the persisted completion decision before evaluating the current
+        // account policy: an already-persisted BYOK waiver is the task's
+        // immutable classification and must survive a later policy change or a
+        // depleted Credits balance on retry. The membership seat was still
+        // revalidated above for every attempt.
+        let persisted_decision = persisted_completion_decision(task)?;
+        if let Some(decision) = persisted_decision.as_ref() {
+            if !decision.matches_context(&context) {
+                return Err(DomainError::new(
+                    "persisted async completion billing decision does not match the task billing context",
+                ));
+            }
+        }
+        let waived = if persisted_decision
+            .as_ref()
+            .is_some_and(|decision| decision.waived)
+        {
+            Some(TEAM_BYOK_ACCOUNT_POLICY_WAIVER_REASON.to_owned())
+        } else {
+            let admitted = admit_team_service_credit(
+                Some(&self.billing_store),
+                TeamServiceCreditQuery {
+                    tenant_id: task.tenant_id,
+                    organization_id: context.billing_organization_id,
+                },
+                billing_context,
+            )
+            .await
+            .map_err(|denial| {
+                DomainError::new(format!(
+                    "organization asynchronous usage settlement denied: {}",
+                    denial.message()
+                ))
+            })?;
+            let current_waived = match admitted {
+                TeamServiceCreditAdmission::CreditsAvailable => None,
+                TeamServiceCreditAdmission::ByokExempt => {
+                    Some(TEAM_BYOK_ACCOUNT_POLICY_WAIVER_REASON.to_owned())
+                }
+            };
+            if persisted_decision.is_some() {
+                // A persisted non-waived decision stays a charged decision; do
+                // not let a later BYOK switch flip an already-decided task.
+                None
+            } else {
+                let decision = context.completion_decision_json(current_waived.as_deref())?;
+                if let Some(store) = self.task_store.as_ref() {
+                    store
+                        .record_settlement_decision(task.id, decision)
+                        .await
+                        .map_err(|error| {
+                            DomainError::new(format!(
+                                "organization asynchronous usage could not persist its completion decision: {error}"
+                            ))
+                        })?;
+                }
+                current_waived
+            }
+        };
+        Ok(TaskBillingDecision::Organization {
+            context,
+            admission,
+            waived,
+        })
+    }
+
     fn invocation(
         &self,
         task: &AsyncUsageTask,
         target: Option<&SettleTarget>,
+        decision: &TaskBillingDecision,
     ) -> DomainResult<Invocation> {
+        let (billing_owner, billing_organization_id, attribution, waived) = match decision {
+            TaskBillingDecision::Personal => (BillingOwnerKind::Personal, 0, None, None),
+            TaskBillingDecision::Organization {
+                context,
+                admission,
+                waived,
+            } => (
+                BillingOwnerKind::Organization,
+                context.billing_organization_id,
+                Some(context.usage_attribution(admission, task.organization_id)),
+                waived.clone(),
+            ),
+        };
         let metadata = task.metadata.as_ref();
         let method = metadata_method(metadata);
         let path = target
@@ -137,15 +306,15 @@ where
                 .with_request_id(request_id.clone())
                 .with_body(InvocationBody::json(body)),
             InvocationSubject {
-                session_usage_attribution: None,
+                session_usage_attribution: attribution,
                 auth_type: InvocationAuthType::GatewayApiKey,
                 api_key_id: Some(task.api_key_id),
                 api_key_name_snapshot: None,
                 tenant_id: task.tenant_id,
                 organization_id: task.organization_id,
                 user_id: task.user_id.unwrap_or_default(),
-                billing_organization_id: 0,
-                billing_owner: BillingOwnerKind::Personal,
+                billing_organization_id,
+                billing_owner,
                 account_group_id: metadata_i64(metadata, "accountGroupId"),
                 account_group_code: None,
                 pricing_plan_code: metadata_string(metadata, "pricingPlanCode").map(str::to_owned),
@@ -156,6 +325,7 @@ where
             billing,
         );
         invocation.routing = routing;
+        invocation.charging.waived = waived;
         invocation.account = Some(InvocationAccount {
             supplier_code: task.supplier_code.clone(),
             account_id: task.account_id,
@@ -193,13 +363,14 @@ where
         snapshot: &'a Value,
     ) -> AsyncUsageSettlementFuture<'a> {
         Box::pin(async move {
+            let decision = self.billing_decision(task).await?;
             if let Some(rows) = snapshot.get("batchUsage").and_then(Value::as_array) {
-                return self.settle_batch(task, rows).await;
+                return self.settle_batch(task, rows, &decision).await;
             }
             if let Some(bytes) = snapshot.get("storageBytes").and_then(Value::as_i64) {
-                return self.settle_storage(task, bytes).await;
+                return self.settle_storage(task, bytes, &decision).await;
             }
-            let invocation = self.invocation(task, None)?;
+            let invocation = self.invocation(task, None, &decision)?;
             self.settle_invocation(invocation, snapshot, task.task_kind)
                 .await
         })
@@ -239,6 +410,21 @@ where
             )
             .ok_or_else(|| {
                 DomainError::new("media completion has no billable media meter to settle on")
+            })?;
+        }
+        // Background Responses and thread runs are deferred Free at creation
+        // while async reconciliation is enabled; their completion replays the
+        // create route, so restore the ordinary billable policy for this one
+        // charge instead of treating the settled job as free again.
+        if matches!(
+            task_kind,
+            AsyncUsageTaskKind::ThreadRun | AsyncUsageTaskKind::BackgroundResponse
+        ) {
+            invocation.billing = crate::application::invocation::deferred_async_completion_billing(
+                &invocation,
+            )
+            .ok_or_else(|| {
+                DomainError::new("deferred async completion has no billable policy to settle on")
             })?;
         }
         let identity = resolve_pricing_identity(self.catalog.as_ref(), &invocation);
@@ -330,7 +516,12 @@ where
     /// completions, Responses calls, embeddings and Anthropic messages keep
     /// their own meters. Rows are keyed `task:model:kind` so a retry after a
     /// crash cannot double-charge an already debited row.
-    async fn settle_batch(&self, task: &AsyncUsageTask, rows: &[Value]) -> DomainResult<()> {
+    async fn settle_batch(
+        &self,
+        task: &AsyncUsageTask,
+        rows: &[Value],
+        decision: &TaskBillingDecision,
+    ) -> DomainResult<()> {
         if rows.is_empty() {
             return Err(DomainError::new(
                 "async batch settlement received no usage rows",
@@ -374,7 +565,7 @@ where
                 path: path.to_owned(),
                 request_id: format!("{}:{}:{}", task.billing_request_id(), model, kind.as_str()),
             };
-            let invocation = self.invocation(task, Some(&target))?;
+            let invocation = self.invocation(task, Some(&target), decision)?;
             self.settle_invocation(invocation, &shaped, AsyncUsageTaskKind::OpenAiBatch)
                 .await?;
         }
@@ -387,7 +578,12 @@ where
     /// settlement call is a `POST /v1/vector_stores/{store}/files` carrying the
     /// summed `usage_bytes`; the storage meter then prices GB-day exactly like a
     /// single-file attach.
-    async fn settle_storage(&self, task: &AsyncUsageTask, bytes: i64) -> DomainResult<()> {
+    async fn settle_storage(
+        &self,
+        task: &AsyncUsageTask,
+        bytes: i64,
+        decision: &TaskBillingDecision,
+    ) -> DomainResult<()> {
         if bytes <= 0 {
             return Err(DomainError::new(
                 "async storage settlement requires a positive byte count",
@@ -403,7 +599,7 @@ where
             path,
             request_id: format!("{}:storage", task.billing_request_id()),
         };
-        let invocation = self.invocation(task, Some(&target))?;
+        let invocation = self.invocation(task, Some(&target), decision)?;
         self.settle_invocation(
             invocation,
             &json!({ "usage_bytes": bytes }),
@@ -571,7 +767,13 @@ mod tests {
                 "path": "/v1/responses",
                 "model": "gpt-4o",
                 "accountGroupId": 10,
-                "pricingPlanCode": "standard"
+                "pricingPlanCode": "standard",
+                "billingOwner": "personal",
+                "billingOrganizationId": 0,
+                "billingMode": "free",
+                "billingAdmission": "personal",
+                "billingContextVersion": 1,
+                "billingContextCapturedAtEpochMillis": 1_000
             })),
         }
     }

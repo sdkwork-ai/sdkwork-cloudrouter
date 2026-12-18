@@ -124,7 +124,8 @@ fn context(group_id: i64) -> AuthenticatedApiKeyContext {
 }
 
 fn model_query(group_id: i64) -> SelectUpstreamModelRouteQuery {
-    SelectUpstreamModelRouteQuery { preferred_group_id: None,
+    SelectUpstreamModelRouteQuery {
+        preferred_group_id: None,
         context: context(group_id),
         catalog_key: MODEL_CATALOG_KEY.to_owned(),
         requested_model: MODEL_ID.to_owned(),
@@ -249,7 +250,8 @@ fn add_upstream_costs_for_key(
 }
 
 fn account_route_query(group_id: i64) -> SelectUpstreamAccountRouteQuery {
-    SelectUpstreamAccountRouteQuery { preferred_group_id: None,
+    SelectUpstreamAccountRouteQuery {
+        preferred_group_id: None,
         context: context(group_id),
         route_key: RESOURCE_ROUTE_KEY.to_owned(),
         api_code: RESOURCE_API_CODE.to_owned(),
@@ -354,6 +356,55 @@ fn authenticated_api_key_scope_mismatch_fails_closed() {
     assert!(error
         .to_string()
         .contains("authenticated api key context does not match catalog ownership"));
+}
+
+#[test]
+fn organization_login_rejects_a_tenant_level_group_as_its_routing_entry() {
+    let group_id = 15;
+    let tenant_level_group = UpstreamAccountGroup::new_scoped(
+        group_id,
+        TENANT_ID,
+        0,
+        "tenant-default",
+        "standard",
+        decimal("1.100000"),
+    )
+    .with_routing_strategy(UpstreamAccountRoutingStrategy::Failover)
+    .with_fallback_mode(UpstreamAccountFallbackMode::None);
+    let catalog = catalog_for_group(tenant_level_group);
+
+    let error = UpstreamRouteSelector::new(&catalog)
+        .select_model_route(model_query(group_id))
+        .unwrap_err();
+
+    let message = error.to_string();
+    assert!(message.contains("organization login scope"), "{message}");
+    assert!(message.contains("account group group-15"), "{message}");
+    assert!(message.contains("not owned"), "{message}");
+}
+
+#[test]
+fn tenant_level_login_rejects_an_organization_group_as_its_routing_entry() {
+    let group_id = 16;
+    let mut catalog = catalog_for_group(account_group(
+        group_id,
+        UpstreamAccountRoutingStrategy::Failover,
+        UpstreamAccountFallbackMode::None,
+    ));
+    catalog.add_api_key(
+        GatewayApiKey::new(API_KEY_ID, group_id, "sk-test", "hash:sk-test")
+            .with_owner(TENANT_ID, 0, USER_ID),
+    );
+    let mut query = model_query(group_id);
+    query.context.organization_id = 0;
+
+    let error = UpstreamRouteSelector::new(&catalog)
+        .select_model_route(query)
+        .unwrap_err();
+
+    let message = error.to_string();
+    assert!(message.contains("tenant-level login scope"), "{message}");
+    assert!(message.contains("account group group-16"), "{message}");
 }
 
 #[test]
@@ -1054,7 +1105,8 @@ fn route_key_requests_use_the_same_group_strategy() {
     );
 
     let selected = UpstreamRouteSelector::new(&catalog)
-        .select_account_route(SelectUpstreamAccountRouteQuery { preferred_group_id: None,
+        .select_account_route(SelectUpstreamAccountRouteQuery {
+            preferred_group_id: None,
             context: context(group_id),
             route_key: RESOURCE_ROUTE_KEY.to_owned(),
             api_code: "openai.files".to_owned(),
@@ -1146,7 +1198,8 @@ fn account_route_api_resource_entitlement_must_match_the_request() {
             .with_account_group_bindings(vec![binding]),
     );
 
-    let query = SelectUpstreamAccountRouteQuery { preferred_group_id: None,
+    let query = SelectUpstreamAccountRouteQuery {
+        preferred_group_id: None,
         context: context(group_id),
         route_key: RESOURCE_ROUTE_KEY.to_owned(),
         api_code: "openai.files".to_owned(),
@@ -1182,7 +1235,8 @@ fn account_route_denies_api_resource_not_covered_by_entitlements() {
             .with_account_group_bindings(vec![binding]),
     );
 
-    let query = SelectUpstreamAccountRouteQuery { preferred_group_id: None,
+    let query = SelectUpstreamAccountRouteQuery {
+        preferred_group_id: None,
         context: context(group_id),
         route_key: RESOURCE_ROUTE_KEY.to_owned(),
         api_code: "openai.files".to_owned(),
@@ -1224,7 +1278,8 @@ fn account_route_model_scoped_entitlement_fails_closed_on_model_less_request() {
             .with_account_group_bindings(vec![binding]),
     );
 
-    let query = SelectUpstreamAccountRouteQuery { preferred_group_id: None,
+    let query = SelectUpstreamAccountRouteQuery {
+        preferred_group_id: None,
         context: context(group_id),
         route_key: RESOURCE_ROUTE_KEY.to_owned(),
         api_code: "openai.files".to_owned(),
@@ -1359,7 +1414,8 @@ fn account_route_without_any_catalog_rate_reports_pricing_unavailable() {
     ));
     catalog.add_upstream_account_route(account_route(group_id, 3001, "supplier-a", 1, 100));
 
-    let query = SelectUpstreamAccountRouteQuery { preferred_group_id: None,
+    let query = SelectUpstreamAccountRouteQuery {
+        preferred_group_id: None,
         context: context(group_id),
         route_key: "openai/unpriced-resource".to_owned(),
         api_code: "openai.unpriced_resource".to_owned(),

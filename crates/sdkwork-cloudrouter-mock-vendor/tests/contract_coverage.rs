@@ -431,6 +431,90 @@ fn successful_media_bodies_do_not_report_a_business_failure() {
     );
 }
 
+/// `/playground/generate` reaches the generations provider adapter through the
+/// mock vendor. Each media surface must answer what the adapter's poll and
+/// terminal parsers expect, or a local run never completes even though the
+/// mock "answered".
+#[test]
+fn playground_generation_media_operations_finish_successfully() {
+    let engine = engine();
+
+    // Kling image: the wrapped task envelope, with the nested `task_status`
+    // the image adapter polls. Schema's first enum value is "submitted".
+    let kling_create = response_body(&engine, "POST", "/kling/v1/images/generations", "kling");
+    assert_eq!(Some(0), kling_create.get("code").and_then(Value::as_i64));
+    assert_eq!(
+        Some("succeed"),
+        kling_create
+            .pointer("/data/task_status")
+            .and_then(Value::as_str),
+        "a Kling image create must finish: {kling_create}"
+    );
+    let kling_query = response_body(&engine, "GET", "/kling/v1/tasks/task_1", "kling");
+    assert_eq!(
+        Some("succeed"),
+        kling_query
+            .pointer("/data/task_status")
+            .and_then(Value::as_str),
+        "a Kling image query must finish: {kling_query}"
+    );
+    assert!(
+        kling_query
+            .pointer("/data/task_result/images/0/url")
+            .and_then(Value::as_str)
+            .is_some_and(|value| !value.is_empty()),
+        "the finished Kling image task must carry a result url: {kling_query}"
+    );
+    assert!(kling_query.get("error").is_none_or(Value::is_null));
+
+    // Google Veo is a long-running operation: `done` must be true for both the
+    // create and the operations query, with a generated sample present.
+    for (method, path) in [
+        (
+            "POST",
+            "/google/v1beta/models/veo-3.1-generate-preview:generateVideos",
+        ),
+        (
+            "GET",
+            "/google/v1beta/models/veo-3.1-generate-preview/operations/op_1",
+        ),
+    ] {
+        let body = response_body(&engine, method, path, "google");
+        assert_eq!(
+            Some(true),
+            body.get("done").and_then(Value::as_bool),
+            "{method} {path} must finish the Veo operation: {body}"
+        );
+        assert!(
+            body.get("error").is_none_or(Value::is_null),
+            "{method} {path} must not carry a success error: {body}"
+        );
+        assert!(
+            body.pointer("/response/generateVideoResponse/generatedSamples/0/video/uri")
+                .and_then(Value::as_str)
+                .is_some_and(|uri| !uri.is_empty()),
+            "{method} {path} must carry a generated video uri: {body}"
+        );
+    }
+
+    // MiniMax music is synchronous on the URL output surface: data.status 2
+    // means finished (1 means in progress), and the adapter rejects anything
+    // else because there is no polling handle for it.
+    let minimax = response_body(&engine, "POST", "/minimax/v1/music_generation", "minimax");
+    assert_eq!(
+        Some(2),
+        minimax.pointer("/data/status").and_then(Value::as_i64),
+        "a MiniMax music success must be terminal: {minimax}"
+    );
+    assert!(
+        minimax
+            .pointer("/data/audio")
+            .and_then(Value::as_str)
+            .is_some_and(|value| !value.is_empty()),
+        "a MiniMax music success must carry an audio locator: {minimax}"
+    );
+}
+
 #[test]
 fn async_terminal_statuses_match_the_gateway_reconciler() {
     let engine = engine();

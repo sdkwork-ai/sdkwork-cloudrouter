@@ -65,7 +65,7 @@ pub(super) async fn list(
          AND endpoint_health.endpoint_id = endpoint.id
         WHERE endpoint.tenant_id = $1 AND endpoint.organization_id = $2
           AND endpoint.supplier_id = $3 AND endpoint.deleted_at IS NULL
-        ORDER BY endpoint.priority ASC, endpoint.routing_weight DESC, endpoint.id ASC
+        ORDER BY endpoint.priority ASC, endpoint.routing_weight DESC, endpoint.created_at DESC, endpoint.id DESC
         LIMIT {limit}
         "#,
         limit = MAX_NESTED_ITEMS + 1
@@ -309,7 +309,7 @@ async fn list_in_transaction(
          AND endpoint_health.endpoint_id = endpoint.id
         WHERE endpoint.tenant_id = $1 AND endpoint.organization_id = $2
           AND endpoint.supplier_id = $3 AND endpoint.deleted_at IS NULL
-        ORDER BY endpoint.priority ASC, endpoint.routing_weight DESC, endpoint.id ASC
+        ORDER BY endpoint.priority ASC, endpoint.routing_weight DESC, endpoint.created_at DESC, endpoint.id DESC
         LIMIT {MAX_NESTED_ITEMS}
         "#
     );

@@ -399,6 +399,8 @@ describe('storage admin provider section wired to the shared drive editor', () =
     expect(screen.getByText('Add provider')).toBeTruthy();
     expect(hoisted.sections.map((section) => section.id)).toEqual([
       'providers',
+      'knowledgeDefaultProvider',
+      'knowledgeProviders',
       'defaultBuckets',
       'quotas',
       'usage',

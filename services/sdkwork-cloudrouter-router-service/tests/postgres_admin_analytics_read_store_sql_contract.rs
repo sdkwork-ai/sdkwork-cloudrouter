@@ -179,28 +179,34 @@ fn postgres_admin_analytics_read_store_keeps_sqlite_aligned_usage_fact_fallbacks
 }
 
 #[test]
-fn postgres_admin_analytics_read_store_includes_default_scope_usage_rows() {
+fn postgres_admin_analytics_read_store_binds_the_resolved_organization_exactly() {
     for expected in [
-        "usage.tenant_id = $1",
-        "(usage.organization_id = $2 OR usage.organization_id = 0 OR usage.organization_id = '0')",
-        "AND tenant_id = $1",
-        "(organization_id = $2 OR organization_id = 0 OR organization_id = '0')",
+        "WHERE usage.tenant_id = $1 AND usage.organization_id = $2",
+        "AND c.tenant_id = $1 AND c.organization_id = $2",
+        "AND legacy.tenant_id = $1 AND legacy.organization_id = $2",
+        "WHERE tenant_id = $1 AND organization_id = $2",
     ] {
         assert_sql_contains(POSTGRES_ADMIN_ANALYTICS_READ_STORE, expected);
     }
 
     let actual = compact_sql(POSTGRES_ADMIN_ANALYTICS_READ_STORE);
-    assert!(
-        !actual.contains("AND usage.tenant_id = $1 AND usage.organization_id = $2"),
-        "Postgres analytics SQL must not require exact organization scope for usage facts"
-    );
+    for widening in [
+        "usage.organization_id = $2 OR",
+        "c.organization_id = $2 OR",
+        "legacy.organization_id = $2 OR",
+        "organization_id = $2 OR",
+        "organization_id = 0",
+        "organization_id = '0'",
+        "organization_id IN (",
+    ] {
+        assert!(
+            !actual.contains(widening),
+            "Postgres analytics usage reads must bind the resolved organization exactly, not widen with `{widening}`"
+        );
+    }
     assert!(
         !actual.contains("usage.tenant_id = 0"),
-        "Postgres analytics SQL must not include global tenant usage facts in tenant admin analytics"
-    );
-    assert!(
-        !actual.contains("AND tenant_id = $1 AND organization_id = $2"),
-        "Postgres analytics SQL must not require exact organization scope for analytics subqueries"
+        "Postgres analytics SQL must not include platform-global usage facts"
     );
 }
 

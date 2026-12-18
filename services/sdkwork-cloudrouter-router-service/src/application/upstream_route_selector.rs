@@ -631,14 +631,17 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
                     "empty upstream route snapshot diagnosed against catalog inputs"
                 );
             }
-            let message = unavailable_model_route_message(
-                &query,
-                model_routes_loaded,
-                account_routes_loaded,
-                &account_group_bindings,
-                routes.len(),
-                account_routes.len(),
-                diagnosis.as_ref(),
+            let message = with_organization_scope_hint(
+                unavailable_model_route_message(
+                    &query,
+                    model_routes_loaded,
+                    account_routes_loaded,
+                    &account_group_bindings,
+                    routes.len(),
+                    account_routes.len(),
+                    diagnosis.as_ref(),
+                ),
+                query.context.organization_id,
             );
             crate::application::log_selector_route_selection_failed(
                 crate::application::classify_route_selection_failure(&message),
@@ -714,21 +717,24 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
             } else {
                 crate::application::RouteSelectionFailureStage::ResourceNotEntitled
             };
-            let message = if all_unhealthy_or_not_callable {
-                format!(
-                    "no upstream account in account group {} supports model {} for api {} \
-                     (all {} group-bound account(s) are unhealthy or missing callable base url or credential)",
-                    query.context.group_code,
-                    query.catalog_key,
-                    query.api_code,
-                    account_routes.len()
-                )
-            } else {
-                format!(
-                    "no upstream account in account group {} supports model {} for api {}",
-                    query.context.group_code, query.catalog_key, query.api_code
-                )
-            };
+            let message = with_organization_scope_hint(
+                if all_unhealthy_or_not_callable {
+                    format!(
+                        "no upstream account in account group {} supports model {} for api {} \
+                         (all {} group-bound account(s) are unhealthy or missing callable base url or credential)",
+                        query.context.group_code,
+                        query.catalog_key,
+                        query.api_code,
+                        account_routes.len()
+                    )
+                } else {
+                    format!(
+                        "no upstream account in account group {} supports model {} for api {}",
+                        query.context.group_code, query.catalog_key, query.api_code
+                    )
+                },
+                query.context.organization_id,
+            );
             crate::application::log_selector_route_selection_failed(
                 stage,
                 query.context.api_key_id,
@@ -754,9 +760,12 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
             return Ok(selection);
         }
 
-        let message = format!(
-            "upstream route is not available for configured upstream account route: no group-bound callable priced candidate upstream account is available for model {}",
-            query.catalog_key
+        let message = with_organization_scope_hint(
+            format!(
+                "upstream route is not available for configured upstream account route: no group-bound callable priced candidate upstream account is available for model {}",
+                query.catalog_key
+            ),
+            query.context.organization_id,
         );
         crate::application::log_selector_route_selection_failed(
             crate::application::classify_route_selection_failure(&message),
@@ -857,10 +866,16 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
             // existed at all. The group is resolved semantically (see
             // `domain::select_default_account_group_for_subject`), so the code
             // is what tells an operator which rule step picked the pool.
-            return Err(UpstreamRouteSelectionError::upstream_route_unavailable(format!(
-                "upstream route is not available for configured upstream account route: no upstream account routes are configured for account group {} (id {}) on api scope {}",
-                query.context.group_code, query.context.group_id, query.api_code,
-            )));
+            let message = with_organization_scope_hint(
+                format!(
+                    "upstream route is not available for configured upstream account route: no upstream account routes are configured for account group {} (id {}) on api scope {}",
+                    query.context.group_code, query.context.group_id, query.api_code,
+                ),
+                query.context.organization_id,
+            );
+            return Err(UpstreamRouteSelectionError::upstream_route_unavailable(
+                message,
+            ));
         }
 
         // Account-resource gate: the selected account group must contain at
@@ -906,20 +921,23 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
                     },
                 );
             }
-            let message = if all_unhealthy_or_not_callable {
-                format!(
-                    "no upstream account in account group {} supports api resource {} \
-                     (all {} group-bound account(s) are unhealthy or missing callable base url or credential)",
-                    query.context.group_code,
-                    query.api_code,
-                    routes.len()
-                )
-            } else {
-                format!(
-                    "no upstream account in account group {} supports api resource {}",
-                    query.context.group_code, query.api_code
-                )
-            };
+            let message = with_organization_scope_hint(
+                if all_unhealthy_or_not_callable {
+                    format!(
+                        "no upstream account in account group {} supports api resource {} \
+                         (all {} group-bound account(s) are unhealthy or missing callable base url or credential)",
+                        query.context.group_code,
+                        query.api_code,
+                        routes.len()
+                    )
+                } else {
+                    format!(
+                        "no upstream account in account group {} supports api resource {}",
+                        query.context.group_code, query.api_code
+                    )
+                },
+                query.context.organization_id,
+            );
             crate::application::log_selector_route_selection_failed(
                 crate::application::classify_route_selection_failure(&message),
                 query.context.api_key_id,
@@ -942,9 +960,12 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
             return Ok(selection);
         }
 
-        let message = format!(
-            "upstream route is not available for configured upstream account route: no group-bound callable priced candidate upstream account is available for route {}",
-            query.route_key
+        let message = with_organization_scope_hint(
+            format!(
+                "upstream route is not available for configured upstream account route: no group-bound callable priced candidate upstream account is available for route {}",
+                query.route_key
+            ),
+            query.context.organization_id,
         );
         crate::application::log_selector_route_selection_failed(
             crate::application::classify_route_selection_failure(&message),
@@ -967,17 +988,47 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
         context: &AuthenticatedApiKeyContext,
         preferred_group_id: Option<i64>,
     ) -> Result<Vec<AuthenticatedApiKeyContext>, UpstreamRouteSelectionError> {
-        let Some(api_key) = self.catalog.find_api_key(context.api_key_id) else {
+        let api_key = self.catalog.find_api_key(context.api_key_id);
+        if let Some(api_key) = api_key.as_ref() {
+            if api_key.tenant_id != context.tenant_id
+                || api_key.organization_id != context.organization_id
+                || api_key.user_id != context.user_id
+            {
+                return Err(UpstreamRouteSelectionError::upstream_route_unavailable(
+                    "authenticated api key context does not match catalog ownership",
+                ));
+            }
+        }
+        // The context's group is the routing entry point. Before expanding API
+        // key bindings, verify that this group belongs to the caller's resolved
+        // tenant/organization scope. This closes the legacy-key hole where an
+        // ORGANIZATION key's default group still points at a tenant-level
+        // (organization_id == 0) or foreign-organization group: the selector
+        // would otherwise match that group's bound accounts by id alone.
+        if let Some(group) = self.catalog.find_upstream_account_group(context.group_id) {
+            if !crate::domain::upstream_account_group_in_subject_scope(
+                &group,
+                context.tenant_id,
+                context.organization_id,
+            ) {
+                let scope = if context.organization_id > 0 {
+                    "organization login scope".to_owned()
+                } else {
+                    "tenant-level login scope".to_owned()
+                };
+                return Err(UpstreamRouteSelectionError::upstream_route_unavailable(
+                    format!(
+                        "account group {} (id {}) is not owned by the resolved {scope}; \
+                         the request is rejected instead of borrowing another scope's \
+                         account group",
+                        context.group_code, group.id
+                    ),
+                ));
+            }
+        }
+        let Some(api_key) = api_key else {
             return Ok(vec![context.clone()]);
         };
-        if api_key.tenant_id != context.tenant_id
-            || api_key.organization_id != context.organization_id
-            || api_key.user_id != context.user_id
-        {
-            return Err(UpstreamRouteSelectionError::upstream_route_unavailable(
-                "authenticated api key context does not match catalog ownership",
-            ));
-        }
 
         let route_bindings: Vec<_> = api_key
             .effective_account_group_bindings()
@@ -1019,8 +1070,7 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
             // 永远先被尝试。普通流量下两者皆无：保留绑定优先级顺序（运营
             // 配置的故障转移序），不能让默认组无条件插队。
             let explicit_group_id = preferred_group_id.or_else(|| {
-                (context.group_id != api_key.default_account_group_id)
-                    .then_some(context.group_id)
+                (context.group_id != api_key.default_account_group_id).then_some(context.group_id)
             });
             if let Some(group_id) = explicit_group_id {
                 let preferred = contexts
@@ -1046,11 +1096,13 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
             .catalog
             .find_upstream_account_group(binding.account_group_id)?;
         // Verify the bound account group belongs to the same tenant/organization,
-        // or is a global resource (tenant_id == 0)
+        // or is a platform-global resource (tenant_id == 0). The organization
+        // dimension is exact: an ORGANIZATION login may only route through its
+        // own organization's groups, never a tenant-level or foreign-org group.
         if group.tenant_id != 0 && group.tenant_id != context.tenant_id {
             return None;
         }
-        if group.organization_id != 0 && group.organization_id != context.organization_id {
+        if group.organization_id != context.organization_id {
             return None;
         }
         Some(AuthenticatedApiKeyContext {
@@ -2354,6 +2406,21 @@ fn normalize_region_code(value: &str) -> String {
     }
 }
 
+/// Appends the resolved login scope to a routing failure so an ORGANIZATION
+/// login's error names the scope whose data was insufficient. It deliberately
+/// carries no raw tenant/organization identifiers: those stay in server logs
+/// and traces, while the client message identifies the scope and remediation.
+/// Tenant-level logins (`organization_id == 0`) keep the existing message
+/// unchanged.
+fn with_organization_scope_hint(message: impl Into<String>, organization_id: i64) -> String {
+    let message = message.into();
+    if organization_id > 0 {
+        format!("{message}; loginScope=ORGANIZATION")
+    } else {
+        message
+    }
+}
+
 fn unavailable_model_route_message(
     query: &SelectUpstreamModelRouteQuery,
     model_routes_loaded: usize,
@@ -3165,7 +3232,9 @@ where
     if scope.is_unconstrained() {
         return None;
     }
-    let vendor_code = vendor_code.map(str::trim).filter(|value| !value.is_empty())?;
+    let vendor_code = vendor_code
+        .map(str::trim)
+        .filter(|value| !value.is_empty())?;
     if spellings.is_empty() {
         return None;
     }

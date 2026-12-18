@@ -181,19 +181,13 @@ async fn find_upstream_account_group(
         r#"
         SELECT id, COALESCE(group_code, '') AS code, COALESCE(group_name, '') AS name
         FROM ai_upstream_account_group
-        WHERE (tenant_id = $1 OR tenant_id = 0)
-          AND (organization_id = $2 OR organization_id = 0 OR organization_id = '0')
+        WHERE tenant_id = $1
+          AND organization_id = $2
           AND (group_code = $3 OR group_name = $4)
           AND status = 1
           AND deleted_at IS NULL
         ORDER BY
-          CASE
-            WHEN tenant_id = $5 AND organization_id = $6 THEN 0
-            WHEN tenant_id = $5 AND organization_id = 0 THEN 1
-            WHEN tenant_id = 0 AND organization_id = 0 THEN 2
-            ELSE 3
-          END,
-          CASE WHEN group_code = $7 THEN 0 ELSE 1 END,
+          CASE WHEN group_code = $5 THEN 0 ELSE 1 END,
           updated_at DESC NULLS LAST,
           id DESC
         LIMIT 1
@@ -203,8 +197,6 @@ async fn find_upstream_account_group(
     .bind(command.subject.organization_id)
     .bind(&command.account_group)
     .bind(&command.account_group)
-    .bind(command.subject.tenant_id)
-    .bind(command.subject.organization_id)
     .bind(&command.account_group)
     .fetch_optional(&mut **tx)
     .await
@@ -620,4 +612,30 @@ fn store_error(context: &str, error: sqlx::Error) -> DomainError {
         }
     }
     redacted_store_error(context, error)
+}
+
+#[cfg(test)]
+mod tests {
+    const SOURCE: &str = include_str!("admin_model_rate_limit_store.rs");
+
+    #[test]
+    fn model_rate_limit_group_lookup_binds_the_resolved_scope_exactly() {
+        let source = SOURCE.split("#[cfg(test)]").next().unwrap_or(SOURCE);
+        for widening in [
+            "OR tenant_id = 0",
+            "OR organization_id = 0",
+            "organization_id = '0'",
+            "tenant_id IN (",
+            "organization_id IN (",
+        ] {
+            assert!(
+                !source.contains(widening),
+                "model rate-limit routing lookups must not widen scope with `{widening}`"
+            );
+        }
+        let compact = source.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(compact.contains(
+            "FROM ai_upstream_account_group WHERE tenant_id = $1 AND organization_id = $2 AND (group_code = $3 OR group_name = $4) AND status = 1 AND deleted_at IS NULL ORDER BY CASE WHEN group_code = $5 THEN 0 ELSE 1 END, updated_at DESC NULLS LAST, id DESC LIMIT 1"
+        ));
+    }
 }

@@ -4,7 +4,7 @@
   "private": true,
   "license": "AGPL-3.0-or-later",
   "type": "module",
-  "packageManager": "pnpm@10.33.0",
+  "packageManager": "pnpm@12.29.0",
   "dependencies": {
     "@sdkwork/app-topology": "workspace:*",
     "@sdkwork/iam-application-bootstrap": "workspace:*",
@@ -225,87 +225,6 @@
     "test:fresh-cluster-init:db": "node scripts/regression/fresh-cluster-init.mjs --db",
     "check:release-access-token:require-anchor": "node ../sdkwork-specs/tools/check-release-access-token-env.mjs --root . --require-anchor",
     "check:body-read-contract": "node ../sdkwork-specs/tools/check-body-read-contract.mjs --root ."
-  },
-  "pnpm": {
-    "overrides": {
-      "@types/react": "^19.0.0",
-      "@types/react-dom": "^19.0.0",
-      "@sdkwork/sdk-common": "workspace:*",
-      "vitest@4>vite": "catalog:",
-      "@sdkwork/utils": "workspace:*",
-      "react": "19.3.1",
-      "react-dom": "19.3.1"
-    },
-    "packageExtensions": {
-      "@sdkwork/log-pc-admin-request-log": {
-        "dependencies": {
-          "react-i18next": "catalog:"
-        }
-      },
-      "@sdkwork/models-pc-admin-catalog": {
-        "dependencies": {
-          "@sdkwork/cloudroutes-pc-commons": "workspace:*"
-        }
-      },
-      "@sdkwork/models-pc-admin-resource": {
-        "dependencies": {
-          "@sdkwork/cloudroutes-pc-commons": "workspace:*"
-        }
-      },
-      "@sdkwork/image-pc-generation": {
-        "dependencies": {
-          "@sdkwork/assets-pc-assets": "workspace:*",
-          "@sdkwork/generations-pc-studio": "workspace:*",
-          "@sdkwork/generations-pc-workspace": "workspace:*",
-          "@sdkwork/ui-pc-react": "workspace:*"
-        }
-      },
-      "@sdkwork/generations-pc-studio": {
-        "dependencies": {
-          "@sdkwork/utils": "workspace:*"
-        }
-      },
-      "@sdkwork/video-pc-generation": {
-        "dependencies": {
-          "@sdkwork/assets-pc-assets": "workspace:*",
-          "@sdkwork/generations-pc-studio": "workspace:*",
-          "@sdkwork/ui-pc-react": "workspace:*"
-        }
-      },
-      "@sdkwork/music-pc-generation": {
-        "dependencies": {
-          "@sdkwork/assets-pc-assets": "workspace:*",
-          "@sdkwork/generations-pc-studio": "workspace:*",
-          "@sdkwork/ui-pc-react": "workspace:*"
-        }
-      },
-      "@sdkwork/audio-pc-generation": {
-        "dependencies": {
-          "@sdkwork/assets-pc-assets": "workspace:*",
-          "@sdkwork/generations-pc-studio": "workspace:*",
-          "@sdkwork/ui-pc-react": "workspace:*"
-        }
-      },
-      "@sdkwork/assets-pc-assets": {
-        "dependencies": {
-          "@sdkwork/models-pc-picker": "workspace:*"
-        }
-      },
-      "@sdkwork/image-pc": {
-        "dependencies": {
-          "@sdkwork/ui-pc-react": "workspace:*"
-        }
-      }
-    },
-    "peerDependencyRules": {
-      "allowAny": [
-        "@sdkwork/ui-pc-react",
-        "@sdkwork/cloudroutes-pc-commons",
-        "@sdkwork/cloudrouter-pc-commons",
-        "@sdkwork/appbase-pc-react",
-        "@sdkwork/core-pc-react"
-      ]
-    }
   },
   "exports": {
     ".": {

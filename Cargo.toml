@@ -37,6 +37,7 @@ members = [
     "services/sdkwork-cloudrouter-admin-gateway",
     "services/sdkwork-cloudrouter-standalone-gateway",
     "services/sdkwork-cloudrouter-router-service",
+    "services/sdkwork-cloudrouter-seat-e2e-tests",
     "services/sdkwork-cloudrouter-installer",
     "services/sdkwork-cloudrouter-provider-adapter-host",
     "crates/sdkwork-cloudrouter-database-host",
@@ -244,6 +245,7 @@ sdkwork_iam_context_service = { package = "sdkwork-iam-context-service", path = 
 sdkwork_iam_directory_repository_sqlx = { package = "sdkwork-iam-directory-repository-sqlx", path = "../sdkwork-iam/crates/sdkwork-iam-directory-repository-sqlx" }
 sdkwork-rpc-core = { path = "../sdkwork-rpc-framework/crates/sdkwork-rpc-core" }
 sdkwork-rpc-discovery = { path = "../sdkwork-rpc-framework/crates/sdkwork-rpc-discovery" }
+sdkwork-discovery-client = { path = "../sdkwork-discovery/crates/sdkwork-discovery-client" }
 sdkwork-rpc-server = { path = "../sdkwork-rpc-framework/crates/sdkwork-rpc-server" }
 sdkwork-rpc-client = { path = "../sdkwork-rpc-framework/crates/sdkwork-rpc-client" }
 
@@ -277,6 +279,8 @@ sdkwork_inventory_database_host = { package = "sdkwork-inventory-database-host",
 sdkwork_api_inventory_assembly = { package = "sdkwork-api-inventory-assembly", path = "../sdkwork-inventory/crates/sdkwork-api-inventory-assembly" }
 sdkwork_order_service = { package = "sdkwork-order-service", path = "../sdkwork-order/crates/sdkwork-order-service" }
 sdkwork_order_repository_sqlx = { package = "sdkwork-order-repository-sqlx", path = "../sdkwork-order/crates/sdkwork-order-repository-sqlx" }
+sdkwork_order_integration_membership = { package = "sdkwork-order-integration-membership", path = "../sdkwork-order/crates/sdkwork-order-integration-membership" }
+sdkwork_order_integration_payment = { package = "sdkwork-order-integration-payment", path = "../sdkwork-order/crates/sdkwork-order-integration-payment" }
 sdkwork_commerce_promotion_service = { package = "sdkwork-commerce-promotion-service", path = "../sdkwork-promotion/crates/sdkwork-commerce-promotion-service" }
 sdkwork_commerce_promotion_repository_sqlx = { package = "sdkwork-commerce-promotion-repository-sqlx", path = "../sdkwork-promotion/crates/sdkwork-commerce-promotion-repository-sqlx" }
 sdkwork_shop_service = { package = "sdkwork-shop-service", path = "../sdkwork-shop/crates/sdkwork-shop-service" }

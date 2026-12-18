@@ -18,7 +18,7 @@ import { useCloudRouterH5AuthRuntimeConfig } from './authRuntimeConfig.js';
  */
 export function ConsoleSignInRoute() {
   const runtime = useConsoleRuntime();
-  const authRuntimeConfig = useCloudRouterH5AuthRuntimeConfig();
+  const authRuntimeConfig = useCloudRouterH5AuthRuntimeConfig(runtime.iamRuntime);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -84,7 +84,7 @@ export interface AppAuthGateProps {
  */
 export function AppAuthGate({ children }: AppAuthGateProps) {
   const runtime = useConsoleRuntime();
-  const authRuntimeConfig = useCloudRouterH5AuthRuntimeConfig();
+  const authRuntimeConfig = useCloudRouterH5AuthRuntimeConfig(runtime.iamRuntime);
 
   if (runtime.authenticated) {
     return <>{children}</>;

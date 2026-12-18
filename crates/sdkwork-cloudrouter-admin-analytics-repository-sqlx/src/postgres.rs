@@ -33,7 +33,7 @@ LEFT JOIN {FAILED_REQUEST_TEMP_TABLE} failed_request
  AND failed_request.organization_id IS NOT DISTINCT FROM usage.organization_id
  AND failed_request.request_id = usage.request_id
 WHERE usage.tenant_id = $1
-  AND (usage.organization_id = $2 OR usage.organization_id = 0 OR usage.organization_id = '0')
+  AND usage.organization_id = $2
   AND usage.occurred_at >= $3::timestamptz
   AND usage.occurred_at <= $4::timestamptz
 "#
@@ -113,7 +113,7 @@ WHERE c.status = 1
   -- scans every tenant's ledger rows in the window and only filters afterwards
   -- in the outer query, which no index can drive.
   AND c.tenant_id = $1
-  AND (c.organization_id = $2 OR c.organization_id = 0)
+  AND c.organization_id = $2
   AND d.status = 1
   AND d.decision_status = 'rated'
   AND d.billability = 'chargeable'
@@ -144,7 +144,7 @@ WHERE legacy.status = 1
   AND legacy.occurred_at >= $3::timestamptz
   AND legacy.occurred_at <= $4::timestamptz
   AND legacy.tenant_id = $1
-  AND (legacy.organization_id = $2 OR legacy.organization_id = 0)
+  AND legacy.organization_id = $2
   AND NOT EXISTS (
       SELECT 1
       FROM cloudrouter_rating_decision current_decision
@@ -301,12 +301,12 @@ const USER_NAME: &str = "COALESCE(NULLIF(owner_name_snapshot, ''), CAST(NULLIF(o
 const MODEL_NAME: &str = "COALESCE(NULLIF(model, ''), NULLIF(catalog_key, ''), 'unknown')";
 const MODEL_CATALOG_KEY: &str = "COALESCE(NULLIF(catalog_key, ''), NULLIF(model, ''), 'unknown')";
 const USAGE_SCOPE: &str = "usage.tenant_id = $1
-  AND (usage.organization_id = $2 OR usage.organization_id = 0 OR usage.organization_id = '0')
+  AND usage.organization_id = $2
   AND usage.occurred_at >= $3::timestamptz
   AND usage.occurred_at <= $4::timestamptz";
 const FAILED_REQUEST_SCOPE: &str = "status = 1
       AND tenant_id = $1
-      AND (organization_id = $2 OR organization_id = 0 OR organization_id = '0')
+      AND organization_id = $2
       AND NULLIF(request_id, '') IS NOT NULL
       AND started_at IS NOT NULL
       AND started_at >= $3::timestamptz
@@ -331,7 +331,7 @@ const USER_AGGREGATE: &str = r#"
         {RANKING_AGGREGATES}
     FROM billable_usage
     WHERE tenant_id = $1
-      AND (organization_id = $2 OR organization_id = 0 OR organization_id = '0')
+      AND organization_id = $2
       AND occurred_at >= $3::timestamptz
       AND occurred_at <= $4::timestamptz
     GROUP BY {USER_GROUP_KEY}, {USER_NAME}
@@ -427,7 +427,7 @@ fn user_model_distribution_sql() -> sqlx::AssertSqlSafe<String> {
         COALESCE(SUM(COALESCE(customer_charge_amount, 0)), 0) AS value
     FROM billable_usage
     WHERE tenant_id = $1
-      AND (organization_id = $2 OR organization_id = 0 OR organization_id = '0')
+      AND organization_id = $2
       AND occurred_at >= $3::timestamptz
       AND occurred_at <= $4::timestamptz
       AND occurred_at IS NOT NULL
@@ -481,7 +481,7 @@ fn model_distribution_sql() -> sqlx::AssertSqlSafe<String> {
         COALESCE(SUM(COALESCE(request_count, 1)), 0) AS value
     FROM billable_usage
     WHERE tenant_id = $1
-      AND (organization_id = $2 OR organization_id = 0 OR organization_id = '0')
+      AND organization_id = $2
       AND occurred_at >= $3::timestamptz
       AND occurred_at <= $4::timestamptz
     GROUP BY COALESCE(NULLIF(model, ''), NULLIF(catalog_key, ''), 'unknown')
@@ -529,7 +529,7 @@ fn modality_distribution_sql() -> sqlx::AssertSqlSafe<String> {
         COALESCE(SUM(COALESCE(request_count, 1)), 0) AS value
     FROM billable_usage
     WHERE tenant_id = $1
-      AND (organization_id = $2 OR organization_id = 0 OR organization_id = '0')
+      AND organization_id = $2
       AND occurred_at >= $3::timestamptz
       AND occurred_at <= $4::timestamptz
     GROUP BY COALESCE(modality, 0)
@@ -875,7 +875,7 @@ fn trend_sql(time_range: AdminAnalyticsTimeRange) -> sqlx::AssertSqlSafe<String>
                 COUNT(DISTINCT COALESCE(CAST(NULLIF(owner_id, 0) AS TEXT), CAST(NULLIF(user_id, 0) AS TEXT), NULLIF(owner_name_snapshot, ''), 'unknown')) AS users
             FROM billable_usage
             WHERE tenant_id = $1
-              AND (organization_id = $2 OR organization_id = 0 OR organization_id = '0')
+              AND organization_id = $2
               AND occurred_at IS NOT NULL
               AND occurred_at >= $3::timestamptz
               AND occurred_at <= $4::timestamptz

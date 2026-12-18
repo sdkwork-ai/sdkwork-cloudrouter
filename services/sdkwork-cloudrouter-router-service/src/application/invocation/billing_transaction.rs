@@ -42,6 +42,13 @@ impl InvocationInterceptor for BillingTransactionInterceptor {
             {
                 return Ok(());
             }
+            // A server-owned classification may already have marked this call
+            // non-charging before pricing (the team Credits gate does this for
+            // an account billing policy of `ChargeMode::Byok`). Such a request
+            // needs no estimate, hold, wallet lookup or settlement.
+            if invocation.charging.waived.is_some() {
+                return Ok(());
+            }
             // A locally synthesised response never left the gateway: the
             // idempotency replays and the catalogue endpoints answer from local
             // state. `PricingPreflightInterceptor` skips them, so there is no
@@ -529,7 +536,7 @@ impl InvocationInterceptor for BillingSettlementInterceptor {
     }
 }
 
-fn billing_context(invocation: &Invocation) -> GatewayBillingContext {
+pub(crate) fn billing_context(invocation: &Invocation) -> GatewayBillingContext {
     // 计费主体：团队计费时 organization_id/billing_owner 来自计费解析；
     // 个人计费保持 key 自身上下文（既有行为）。
     let (organization_id, billing_owner) = match invocation.subject.billing_owner {
@@ -546,6 +553,7 @@ fn billing_context(invocation: &Invocation) -> GatewayBillingContext {
         tenant_id: invocation.subject.tenant_id,
         organization_id,
         user_id: invocation.subject.user_id,
+        api_key_id: invocation.subject.api_key_id,
         request_id: invocation.request.request_id.clone(),
         pricing_plan_code: invocation
             .usage
@@ -580,16 +588,22 @@ async fn release_without_charge(
                 .await
                 .map_err(billing_error)?;
         }
-        store
-            .mark_usage_settled(context.clone())
-            .await
-            .map_err(billing_error)?;
     } else if let Some(reserved) = invocation.charging.reserved_amount.clone() {
         store
             .refund(context.clone(), reserved)
             .await
             .map_err(billing_error)?;
     }
+    // Mark the usage facts settled for asynchronous billing as well. Without
+    // this the usage settlement worker would later see the still-pending fact
+    // and resurrect a charge that a server-owned waiver (for example account
+    // billing policy BYOK) explicitly waived. For synchronous billing this is
+    // the existing terminal marker; for asynchronous billing it removes the
+    // fact from the retry set.
+    store
+        .mark_usage_settled(context.clone())
+        .await
+        .map_err(billing_error)?;
     invocation.charging.settled = true;
     invocation.charging.provider_completed = true;
     Ok(())

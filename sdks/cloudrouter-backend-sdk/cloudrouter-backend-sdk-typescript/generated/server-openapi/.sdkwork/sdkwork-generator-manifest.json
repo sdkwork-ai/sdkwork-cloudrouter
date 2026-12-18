@@ -92,7 +92,7 @@
     },
     {
       "path": "src/api/system.ts",
-      "sha256": "b5610658e5ae03fe15098ac47866f764295e159272e177c02e0e8e64c01d678d"
+      "sha256": "8d93b990a6efe8461d52360a290bbc8c28198172e0dd57758ef1ad2e2d2f73ea"
     },
     {
       "path": "src/auth/index.ts",
@@ -305,6 +305,30 @@
     {
       "path": "src/types/admin-referral-strategy.ts",
       "sha256": "0ba2aa30a6a50e3ffbb6ed01408a386e19710fce73283c2a4049217ad415fd8a"
+    },
+    {
+      "path": "src/types/admin-registry-discover-response.ts",
+      "sha256": "fffdf0e2b58fd1a1d209a66a725ebd9f70bbd057db6448fe966cfaead717befd"
+    },
+    {
+      "path": "src/types/admin-registry-instance-page.ts",
+      "sha256": "9a6354df805c90d6c09afacdcc57c81656eec92f7dd8bab5a216c8a7ddf9ecef"
+    },
+    {
+      "path": "src/types/admin-registry-register-request.ts",
+      "sha256": "7e52e990384a9b3340d02d9a6c2b1fc17c4c0f4e0dd1c35ac98ecc87b970d48d"
+    },
+    {
+      "path": "src/types/admin-registry-registration.ts",
+      "sha256": "ee0d7b930cf9d3211bfe34f3d120fff454ec0734701405a75d504631aa11e21e"
+    },
+    {
+      "path": "src/types/admin-registry-renew-request.ts",
+      "sha256": "3af4246a98c786068e3aeb2ccaee50c9f0006a1ca4ebd1f02f822b44cf478ed4"
+    },
+    {
+      "path": "src/types/admin-registry-services-response.ts",
+      "sha256": "333c6b1a3c1b4b5b4b847ba501bf51e7210ff2cf918fdce841986e4d59446748"
     },
     {
       "path": "src/types/admin-runtime-region-settings-response.ts",
@@ -588,7 +612,7 @@
     },
     {
       "path": "src/types/index.ts",
-      "sha256": "38014dd42ddba8a8e3be8dfa47507eb624e02ae99e00d04add49fbbb31303642"
+      "sha256": "fb4396f287197a0c217d4c8c8a3b33fefd3f7b1b7142326adffd7814df77132b"
     },
     {
       "path": "src/types/initialize-official-upstream-account-groups-request.ts",

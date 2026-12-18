@@ -48,7 +48,9 @@ Root SDKWork standards remain authoritative. Local component specs can narrow or
 
 ## Local Extension Specs
 
-- No local extension specs are declared yet.
+- [organization-global-fallback.json](./organization-global-fallback.json) declares the
+  read-only gateway pricing-plan metadata fallback (`settlementMode` / `chargeMode`) under
+  `API_SPEC.md` §10.4.2. Routing resources and credentials never use that fallback.
 
 ## Verification
 

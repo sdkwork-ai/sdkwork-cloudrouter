@@ -49,7 +49,7 @@ async fn list_accounts_due_for_rotation(
         WHERE a.deleted_at IS NULL
           AND a.status = 1
           AND ($1 = 0 OR a.tenant_id = $1)
-          AND ($2 = 0 OR a.organization_id = $2)
+          AND a.organization_id = $2
           AND (
               (a.next_rotate_at IS NOT NULL AND a.next_rotate_at <= $3::timestamptz)
               OR EXISTS (

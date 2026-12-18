@@ -1278,8 +1278,11 @@ fn default_pricing_plan_code(
         .upstream_account_groups
         .iter()
         .filter(|group| {
-            (group.tenant_id == 0 || group.tenant_id == tenant_id)
-                && (group.organization_id == 0 || group.organization_id == organization_id)
+            crate::domain::upstream_account_group_in_subject_scope(
+                group,
+                tenant_id,
+                organization_id,
+            )
         })
         .map(|group| group.pricing_plan_code.trim())
         .find(|value| !value.is_empty())

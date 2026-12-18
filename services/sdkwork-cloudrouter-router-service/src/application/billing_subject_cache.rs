@@ -168,7 +168,15 @@ impl BillingSubjectResolver for CachedBillingSubjectResolver {
                 Ok(_) | Err(BillingSubjectError::MembershipRequired { .. }) => {
                     self.store(key, value.clone());
                 }
-                Err(BillingSubjectError::Transient(_)) => {
+                Err(BillingSubjectError::TeamSeatRequired { .. }) => {
+                    // Seat entitlements change while the process is running.
+                    // Do not cache a denial under the user-only key.
+                    self.metrics
+                        .membership_required
+                        .fetch_add(1, Ordering::Relaxed);
+                }
+                Err(BillingSubjectError::Transient(_))
+                | Err(BillingSubjectError::TeamSeatUnavailable { .. }) => {
                     self.metrics
                         .transient_errors
                         .fetch_add(1, Ordering::Relaxed);

@@ -41,7 +41,7 @@ pub(super) async fn list(
          AND account.deleted_at IS NULL
         WHERE member.tenant_id = $1 AND member.organization_id = $2
           AND member.account_group_id = $3 AND member.deleted_at IS NULL
-        ORDER BY member.priority ASC, member.routing_weight DESC, member.id ASC
+        ORDER BY member.priority ASC, member.routing_weight DESC, member.created_at DESC, member.id DESC
         LIMIT {limit}
         "#,
         limit = MAX_NESTED_ITEMS + 1
@@ -232,7 +232,7 @@ async fn list_in_transaction(
          AND account.deleted_at IS NULL
         WHERE member.tenant_id = $1 AND member.organization_id = $2
           AND member.account_group_id = $3 AND member.deleted_at IS NULL
-        ORDER BY member.priority ASC, member.routing_weight DESC, member.id ASC
+        ORDER BY member.priority ASC, member.routing_weight DESC, member.created_at DESC, member.id DESC
         LIMIT {MAX_NESTED_ITEMS}
         "#
     );

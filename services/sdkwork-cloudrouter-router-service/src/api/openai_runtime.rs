@@ -5,16 +5,19 @@ use std::sync::Arc;
 
 use crate::api::openai_error::openai_error;
 use crate::application::{
-    describe_base_url_missing, protocol_code_from_api_code, resolve_upstream_base_url,
-    ApiKeyAuthenticator, ApiKeySecretHasher, AuthenticateApiKeyQuery, AuthenticatedApiKeyContext,
-    SelectUpstreamModelRouteQuery, SelectedUpstreamModelRoute, UpstreamRouteSelectionError,
+    admit_team_service_credit, describe_base_url_missing, protocol_code_from_api_code,
+    resolve_upstream_base_url, ApiKeyAuthenticator, ApiKeySecretHasher, AuthenticateApiKeyQuery,
+    AuthenticatedApiKeyContext, SelectUpstreamModelRouteQuery, SelectedUpstreamModelRoute,
+    TeamServiceCreditAdmission, TeamServiceCreditDenial, UpstreamRouteSelectionError,
     UpstreamRouteSelectionErrorKind, UpstreamRouteSelector,
 };
 use crate::domain::{
-    has_text, normalize_wire_model_id, AiModel, BillingMeter, ModelMappingRule,
+    has_text, normalize_wire_model_id, AiModel, BillingMeter, BillingOwnerKind, ModelMappingRule,
     ProviderAuthProfile, ProviderRetryPolicy, ResolveModelMappingContext, RoutingCapability,
 };
-use crate::ports::{PricingCatalog, UpstreamAccountRouteCatalog};
+use crate::ports::{
+    GatewayBillingContext, PricingCatalog, TeamServiceCreditQuery, UpstreamAccountRouteCatalog,
+};
 
 pub(crate) type OpenAiRouteError = Box<Response>;
 
@@ -65,6 +68,9 @@ pub struct OpenAiRuntimeRouteConfig {
         Option<Arc<dyn crate::ports::RuntimeRegionSettingsStore + Send + Sync>>,
     /// Optional 计费主体解析器（团队计费）。`None` 保持个人主体既有行为。
     pub billing_subject_resolver: Option<Arc<dyn crate::ports::BillingSubjectResolver>>,
+    /// Account-owned team Credits availability used by the OpenAI relay channel.
+    pub team_service_credit_store:
+        Option<Arc<dyn crate::ports::GatewayBillingStore + Send + Sync>>,
 }
 
 impl OpenAiRuntimeRouteConfig {
@@ -77,6 +83,7 @@ impl OpenAiRuntimeRouteConfig {
             failure_strategy,
             region_settings_store: None,
             billing_subject_resolver: None,
+            team_service_credit_store: None,
         }
     }
 
@@ -95,6 +102,16 @@ impl OpenAiRuntimeRouteConfig {
         billing_subject_resolver: Option<Arc<dyn crate::ports::BillingSubjectResolver>>,
     ) -> Self {
         self.billing_subject_resolver = billing_subject_resolver;
+        self
+    }
+
+    pub fn with_team_service_credit_store(
+        mut self,
+        team_service_credit_store: Option<
+            Arc<dyn crate::ports::GatewayBillingStore + Send + Sync>,
+        >,
+    ) -> Self {
+        self.team_service_credit_store = team_service_credit_store;
         self
     }
 }
@@ -131,17 +148,72 @@ where
 /// 鉴权成功后解析计费主体（团队计费）。
 ///
 /// - `MembershipRequired`：key 绑定组织但用户已不是成员 → 显式 403。
-/// - `Transient`：解析失败降级个人主体（fail-safe），打告警日志。
+/// - `TeamSeatRequired`：组织团队流量缺少有效的商业会员团队席位 → 显式 403。
+/// - `TeamSeatUnavailable`：席位解析器缺失/不可用 → 组织流量 fail-closed 503。
+/// - `Transient`：未绑定组织的流量维持既有个人降级；显式绑定组织的流量
+///   属于团队/组织流量，无法验证时 fail-closed 503。
 /// - 组合未注入解析器：保持个人主体既有行为。
 pub(super) async fn resolve_billing_subject_or_personal(
     resolver: Option<&Arc<dyn crate::ports::BillingSubjectResolver>>,
+    team_service_credit_store: Option<
+        &Arc<dyn crate::ports::GatewayBillingStore + Send + Sync>,
+    >,
     context: &AuthenticatedApiKeyContext,
 ) -> Result<crate::ports::ResolvedBillingSubject, OpenAiRouteError> {
     let Some(resolver) = resolver else {
         return Ok(crate::ports::ResolvedBillingSubject::personal());
     };
     match resolver.resolve(context).await {
-        Ok(resolved) => Ok(resolved),
+        Ok(resolved) => {
+            if resolved.kind == BillingOwnerKind::Organization {
+                let organization_id = resolved.organization_id;
+                if resolved.team_seat_admission.is_none() {
+                    // Defense in depth: seat admission must succeed before the
+                    // team credit gate is allowed to consider Credits.
+                    return Err(Box::new(openai_error(
+                        StatusCode::FORBIDDEN,
+                        "team_seat_required",
+                        "permission_error",
+                        format!(
+                            "organization {organization_id} team traffic requires an active commercial membership team seat"
+                        ),
+                    )));
+                }
+                let credit_admission = admit_team_service_credit(
+                    team_service_credit_store,
+                    TeamServiceCreditQuery {
+                        tenant_id: context.tenant_id,
+                        organization_id,
+                    },
+                    GatewayBillingContext {
+                        tenant_id: context.tenant_id,
+                        organization_id,
+                        user_id: context.user_id,
+                        api_key_id: Some(context.api_key_id),
+                        // The account policy resolver does not key on a request
+                        // id; the relay handler has not generated its invocation
+                        // request id yet.
+                        request_id: String::new(),
+                        pricing_plan_code: context.pricing_plan_code.clone(),
+                        billing_owner: BillingOwnerKind::Organization,
+                    },
+                )
+                .await;
+                match credit_admission {
+                    Ok(TeamServiceCreditAdmission::CreditsAvailable) => {}
+                    Ok(TeamServiceCreditAdmission::ByokExempt) => {
+                        // Server-owned account billing policy BYOK: the seat was
+                        // admitted above, no Credits are required, and the relay
+                        // usage recorder must not produce a customer charge.
+                        return Ok(resolved.with_byok_exemption());
+                    }
+                    Err(denial) => {
+                        return Err(Box::new(team_service_credit_openai_error(denial)));
+                    }
+                }
+            }
+            Ok(resolved)
+        }
         Err(crate::ports::BillingSubjectError::MembershipRequired { organization_id }) => {
             Err(Box::new(openai_error(
                 StatusCode::FORBIDDEN,
@@ -152,7 +224,49 @@ pub(super) async fn resolve_billing_subject_or_personal(
                 ),
             )))
         }
+        Err(crate::ports::BillingSubjectError::TeamSeatRequired {
+            organization_id,
+            reason_code,
+        }) => Err(Box::new(openai_error(
+            StatusCode::FORBIDDEN,
+            "team_seat_required",
+            "permission_error",
+            format!(
+                "organization {organization_id} team traffic requires an active commercial membership team seat ({reason_code})"
+            ),
+        ))),
+        Err(crate::ports::BillingSubjectError::TeamSeatUnavailable {
+            organization_id,
+            message,
+        }) => {
+            tracing::warn!(
+                error = %message,
+                organization_id,
+                "membership team seat admission unavailable; failing closed for organization traffic"
+            );
+            Err(Box::new(openai_error(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "team_seat_unavailable",
+                "server_error",
+                "organization team seat admission is temporarily unavailable",
+            )))
+        }
         Err(crate::ports::BillingSubjectError::Transient(message)) => {
+            if context.organization_id != 0 {
+                tracing::warn!(
+                    error = %message,
+                    tenant_id = context.tenant_id,
+                    user_id = context.user_id,
+                    organization_id = context.organization_id,
+                    "billing subject resolution failed for organization team traffic; failing closed"
+                );
+                return Err(Box::new(openai_error(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "team_seat_unavailable",
+                    "server_error",
+                    "organization team seat admission is temporarily unavailable",
+                )));
+            }
             tracing::warn!(
                 error = %message,
                 tenant_id = context.tenant_id,
@@ -160,6 +274,35 @@ pub(super) async fn resolve_billing_subject_or_personal(
                 "billing subject resolution failed; falling back to personal billing"
             );
             Ok(crate::ports::ResolvedBillingSubject::personal())
+        }
+    }
+}
+
+fn team_service_credit_openai_error(denial: TeamServiceCreditDenial) -> Response {
+    match denial {
+        TeamServiceCreditDenial::Required { organization_id } => openai_error(
+            StatusCode::FORBIDDEN,
+            "team_credits_required",
+            "permission_error",
+            format!(
+                "organization {organization_id} team traffic requires usable Credits; no usable unreserved Token Bank Credits remain for this billing period"
+            ),
+        ),
+        TeamServiceCreditDenial::Unavailable {
+            organization_id,
+            message,
+        } => {
+            tracing::warn!(
+                error = %message,
+                organization_id,
+                "team credit availability unavailable; failing closed for organization traffic"
+            );
+            openai_error(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "team_credits_unavailable",
+                "server_error",
+                "organization team credit availability is temporarily unavailable",
+            )
         }
     }
 }
@@ -797,4 +940,271 @@ fn sanitize_reason_header(message: &str) -> String {
         .take(MAX_HEADER_BYTES)
         .collect();
     sanitized
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Arc;
+
+    use axum::http::StatusCode;
+
+    use super::resolve_billing_subject_or_personal;
+    use crate::application::AuthenticatedApiKeyContext;
+    use crate::domain::{BillingOwnerKind, DomainError};
+    use crate::ports::{
+        BillingSubjectFuture, BillingSubjectResolver, BillingSubjectSource, CustomerChargeMode,
+        GatewayBillingAmount, GatewayBillingContext, GatewayBillingFuture, GatewayBillingStore,
+        RechargeSettingsModel, ResolvedBillingSubject, TeamSeatAdmission,
+    };
+    use sdkwork_contract_service::{BillingPolicyParams, ChargeMode};
+
+    const TENANT_ID: i64 = 100_001;
+    const ORGANIZATION_ID: i64 = 3001;
+    const USER_ID: i64 = 42;
+    const API_KEY_ID: i64 = 100;
+
+    fn context() -> AuthenticatedApiKeyContext {
+        AuthenticatedApiKeyContext {
+            tenant_id: TENANT_ID,
+            organization_id: 0,
+            user_id: USER_ID,
+            api_key_id: API_KEY_ID,
+            api_key_name_snapshot: "Team key".to_owned(),
+            group_id: 200,
+            group_code: "standard-group".to_owned(),
+            pricing_plan_code: "standard".to_owned(),
+        }
+    }
+
+    fn team_subject(with_seat: bool) -> ResolvedBillingSubject {
+        let mut resolved = ResolvedBillingSubject::team(
+            ORGANIZATION_ID,
+            Some("Team".to_owned()),
+            BillingSubjectSource::KeyBound,
+        );
+        if with_seat {
+            resolved = resolved.with_team_seat_admission(TeamSeatAdmission {
+                subscription_id: "subscription-1".to_owned(),
+                seat_assignment_id: "seat-1".to_owned(),
+                seat_no: 1,
+                subscription_status: "active".to_owned(),
+            });
+        }
+        resolved
+    }
+
+    struct FixedSubjectResolver {
+        subject: Result<ResolvedBillingSubject, crate::ports::BillingSubjectError>,
+    }
+
+    impl BillingSubjectResolver for FixedSubjectResolver {
+        fn resolve<'a>(
+            &'a self,
+            _context: &'a AuthenticatedApiKeyContext,
+        ) -> BillingSubjectFuture<'a> {
+            let subject = self.subject.clone();
+            Box::pin(async move { subject })
+        }
+    }
+
+    struct RelayCreditStore {
+        usable_points: i64,
+        usable_calls: AtomicUsize,
+        policy_calls: AtomicUsize,
+        policy: ChargeMode,
+    }
+
+    impl RelayCreditStore {
+        fn new(policy: ChargeMode) -> Self {
+            Self {
+                usable_points: 0,
+                usable_calls: AtomicUsize::new(0),
+                policy_calls: AtomicUsize::new(0),
+                policy,
+            }
+        }
+    }
+
+    impl GatewayBillingStore for RelayCreditStore {
+        fn customer_charge_mode<'a>(
+            &'a self,
+            _context: GatewayBillingContext,
+        ) -> GatewayBillingFuture<'a, CustomerChargeMode> {
+            Box::pin(async { Ok(CustomerChargeMode::PrepaidAdjustment) })
+        }
+
+        fn load_cash_to_points_settings<'a>(
+            &'a self,
+            _context: GatewayBillingContext,
+        ) -> GatewayBillingFuture<'a, RechargeSettingsModel> {
+            Box::pin(async {
+                Ok(RechargeSettingsModel {
+                    base_currency_code: "CNY".to_owned(),
+                    base_points_per_cny: "1".to_owned(),
+                    currency_to_cny_rates: BTreeMap::new(),
+                })
+            })
+        }
+
+        fn precharge_hold<'a>(
+            &'a self,
+            _context: GatewayBillingContext,
+            _amount: GatewayBillingAmount,
+        ) -> GatewayBillingFuture<'a, String> {
+            Box::pin(async { Err(DomainError::new("unexpected precharge hold")) })
+        }
+
+        fn settle_hold<'a>(
+            &'a self,
+            _context: GatewayBillingContext,
+            _hold_id: String,
+            _actual: GatewayBillingAmount,
+        ) -> GatewayBillingFuture<'a, ()> {
+            Box::pin(async { Err(DomainError::new("unexpected settle hold")) })
+        }
+
+        fn release_hold<'a>(
+            &'a self,
+            _context: GatewayBillingContext,
+            _hold_id: String,
+        ) -> GatewayBillingFuture<'a, ()> {
+            Box::pin(async { Err(DomainError::new("unexpected release hold")) })
+        }
+
+        fn precharge<'a>(
+            &'a self,
+            _context: GatewayBillingContext,
+            _amount: GatewayBillingAmount,
+        ) -> GatewayBillingFuture<'a, ()> {
+            Box::pin(async { Err(DomainError::new("unexpected precharge")) })
+        }
+
+        fn refund<'a>(
+            &'a self,
+            _context: GatewayBillingContext,
+            _reserved: GatewayBillingAmount,
+        ) -> GatewayBillingFuture<'a, ()> {
+            Box::pin(async { Err(DomainError::new("unexpected refund")) })
+        }
+
+        fn charge_postpaid<'a>(
+            &'a self,
+            _context: GatewayBillingContext,
+            _actual: GatewayBillingAmount,
+        ) -> GatewayBillingFuture<'a, ()> {
+            Box::pin(async { Err(DomainError::new("unexpected postpaid charge")) })
+        }
+
+        fn billing_policy<'a>(
+            &'a self,
+            _context: GatewayBillingContext,
+        ) -> GatewayBillingFuture<'a, BillingPolicyParams> {
+            self.policy_calls.fetch_add(1, Ordering::SeqCst);
+            let charge_mode = self.policy;
+            Box::pin(async move {
+                Ok(BillingPolicyParams {
+                    charge_mode,
+                    ..BillingPolicyParams::default()
+                })
+            })
+        }
+
+        fn team_service_credit_usable_points<'a>(
+            &'a self,
+            _query: crate::ports::TeamServiceCreditQuery,
+        ) -> GatewayBillingFuture<'a, i64> {
+            self.usable_calls.fetch_add(1, Ordering::SeqCst);
+            let usable = self.usable_points;
+            Box::pin(async move { Ok(usable) })
+        }
+    }
+
+    #[tokio::test]
+    async fn relay_account_byok_policy_with_zero_credits_and_valid_seat_is_admitted() {
+        let resolver: Arc<dyn BillingSubjectResolver> =
+            Arc::new(FixedSubjectResolver {
+                subject: Ok(team_subject(true)),
+            });
+        let store = Arc::new(RelayCreditStore::new(ChargeMode::Byok));
+        let store_port: Arc<dyn GatewayBillingStore + Send + Sync> = store.clone();
+        let resolved = resolve_billing_subject_or_personal(
+            Some(&resolver),
+            Some(&store_port),
+            &context(),
+        )
+        .await
+        .expect("BYOK with a valid membership seat must pass the relay credit gate");
+        assert_eq!(BillingOwnerKind::Organization, resolved.kind);
+        assert!(resolved.byok_exempt);
+        assert_eq!(1, store.policy_calls.load(Ordering::SeqCst));
+        assert_eq!(0, store.usable_calls.load(Ordering::SeqCst));
+    }
+
+    #[tokio::test]
+    async fn relay_ordinary_billable_with_zero_credits_is_denied_before_dispatch() {
+        for policy in [
+            ChargeMode::PrepaidBalance,
+            ChargeMode::CreditLine,
+            ChargeMode::PostpaidInvoice,
+        ] {
+            let resolver: Arc<dyn BillingSubjectResolver> =
+                Arc::new(FixedSubjectResolver {
+                    subject: Ok(team_subject(true)),
+                });
+            let store = Arc::new(RelayCreditStore::new(policy));
+            let store_port: Arc<dyn GatewayBillingStore + Send + Sync> = store.clone();
+            let error = resolve_billing_subject_or_personal(
+                Some(&resolver),
+                Some(&store_port),
+                &context(),
+            )
+            .await
+            .expect_err("ordinary billable team traffic must fail closed at zero Credits");
+            assert_eq!(StatusCode::FORBIDDEN, error.status(), "{policy:?}");
+            assert_eq!(1, store.usable_calls.load(Ordering::SeqCst), "{policy:?}");
+        }
+    }
+
+    #[tokio::test]
+    async fn relay_byok_without_a_membership_seat_is_denied_before_policy_or_credits() {
+        let resolver: Arc<dyn BillingSubjectResolver> =
+            Arc::new(FixedSubjectResolver {
+                subject: Ok(team_subject(false)),
+            });
+        let store = Arc::new(RelayCreditStore::new(ChargeMode::Byok));
+        let store_port: Arc<dyn GatewayBillingStore + Send + Sync> = store.clone();
+        let error = resolve_billing_subject_or_personal(
+            Some(&resolver),
+            Some(&store_port),
+            &context(),
+        )
+        .await
+        .expect_err("BYOK must never waive the membership seat");
+        assert_eq!(StatusCode::FORBIDDEN, error.status());
+        assert_eq!(0, store.policy_calls.load(Ordering::SeqCst));
+        assert_eq!(0, store.usable_calls.load(Ordering::SeqCst));
+    }
+
+    #[tokio::test]
+    async fn relay_personal_traffic_is_unaffected_by_the_team_byok_gate() {
+        let resolver: Arc<dyn BillingSubjectResolver> =
+            Arc::new(FixedSubjectResolver {
+                subject: Ok(ResolvedBillingSubject::personal()),
+            });
+        let store = Arc::new(RelayCreditStore::new(ChargeMode::Byok));
+        let store_port: Arc<dyn GatewayBillingStore + Send + Sync> = store.clone();
+        let resolved = resolve_billing_subject_or_personal(
+            Some(&resolver),
+            Some(&store_port),
+            &context(),
+        )
+        .await
+        .expect("personal traffic stays on the existing path");
+        assert_eq!(BillingOwnerKind::Personal, resolved.kind);
+        assert!(!resolved.byok_exempt);
+        assert_eq!(0, store.policy_calls.load(Ordering::SeqCst));
+        assert_eq!(0, store.usable_calls.load(Ordering::SeqCst));
+    }
 }

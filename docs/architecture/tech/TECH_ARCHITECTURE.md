@@ -315,9 +315,20 @@ The retired upstream aggregates are not valid production authorities:
 1. Authenticate the request through the dual-channel bearer credential
    (`sk-`/`sp-` prefixed gateway API key, or product login auth token resolved
    through IAM). Auth-token authentication yields identity only; after the
-   invocation is classified, the session resolves the tenant's default account
-   group **for the request modality** (llm/image/video/audio/music) and falls
-   back to the `mixed` default. API keys use their own default/bound groups.
+   invocation is classified, the session resolves a default account group
+   **for the request modality** (llm/image/video/audio/music) and falls back to
+   a `mixed` default **inside the login's resolved scope**. A `TENANT` login
+   resolves `organization_id = 0` and reads only tenant-level
+   (`organization_id = 0`) groups; an `ORGANIZATION` login resolves its own
+   positive id and may read only groups whose `organization_id` equals that id.
+   The seeded organization-0 `default-group` is therefore a tenant-level pool,
+   never a shared fallback for organization logins. API keys use their own
+   default/bound groups, filtered by the same exact organization predicate;
+   a key bound to a tenant-level or foreign-organization group cannot route for
+   an organization login. If the scope has no usable group the gateway fails
+   closed with `organization_account_group_unavailable` (organization scope)
+   or `account_group_unavailable` (tenant scope) instead of borrowing another
+   scope's pool.
    Auth-token identity resolution is short-TTL cached in Redis (default 10s,
    `SDKWORK_CLOUDROUTER_AUTH_TOKEN_CACHE_TTL_SECONDS`, `0` disables) keyed by a
    credential hash so repeat sessions skip the per-request IAM database
@@ -352,9 +363,20 @@ The detailed account-pool routing pipeline (policy scopes, rule matching,
 in-group ordering, circuit breaker, model mapping) is documented in
 [TECH-2026-05-10-group-account-pool-routing](TECH-2026-05-10-group-account-pool-routing.md).
 
-No fallback crosses tenant/organization boundaries. No credential may be used
-for another account, auth method, or endpoint target. Candidate snapshots,
-errors, logs, and traces exclude raw credential material.
+No routing resource (account group, upstream account, credential, membership,
+or quota) falls back across tenant/organization boundaries. `organization_id =
+0` is the tenant-global bucket shared by every user of the verified tenant; an
+organization login includes it only through an explicitly declared, allowlisted
+fallback (`API_SPEC.md` §10.4.2: payment, storage, SMS, email, model pricing,
+base data). Model-pricing reads in this service use that declared fallback for
+tenant-global/platform pricing plans; group and account selection never does.
+The organizations of the routing snapshot's group membership, account, and
+group rows must be equal
+(`member.organization_id = account.organization_id = group.organization_id`),
+so an organization login's selected group can only contain that organization's
+accounts. No credential may be used for another account, auth method, or
+endpoint target. Candidate snapshots, errors, logs, and traces exclude raw
+credential material.
 
 Accounting payload capacity is enforced at each ownership boundary. Usage
 commands reject a `pricing_snapshot` larger than 16 KiB before JSON parsing;

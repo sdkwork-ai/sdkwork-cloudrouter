@@ -538,8 +538,7 @@ export function DomainDnsRecordsPage({
           >
             <DomainVerificationWorkspace
               zone={selectedZone}
-              initialHostname={hostSearch}
-              onDnsChanged={() => records.reload()}
+              initialHostname={hostSearch || selectedZone.apexHostname}
             />
           </DomainFormDialog>
         </Suspense>

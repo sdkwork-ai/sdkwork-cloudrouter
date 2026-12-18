@@ -306,8 +306,10 @@ fn catalog_with_hashed_api_key(key_hash: String) -> InMemoryPricingCatalog {
         DecimalValue::parse("1.200000").unwrap(),
         Money::usd("0.000000").unwrap(),
     ));
-    catalog.add_upstream_account_group(UpstreamAccountGroup::new(
+    catalog.add_upstream_account_group(UpstreamAccountGroup::new_scoped(
         10,
+        10,
+        20,
         "standard-group",
         "standard",
         DecimalValue::parse("1.100000").unwrap(),

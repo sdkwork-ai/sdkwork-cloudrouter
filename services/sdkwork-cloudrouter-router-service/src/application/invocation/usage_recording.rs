@@ -307,7 +307,10 @@ fn status_code_for_error(error: &InvocationError) -> u16 {
     match error.kind {
         InvocationErrorKind::InvalidRequest | InvocationErrorKind::ResourceClassification => 400,
         InvocationErrorKind::Authentication => 401,
-        InvocationErrorKind::Authorization | InvocationErrorKind::ModelForbidden => 403,
+        InvocationErrorKind::Authorization
+        | InvocationErrorKind::ModelForbidden
+        | InvocationErrorKind::TeamSeatRequired
+        | InvocationErrorKind::TeamCreditsRequired => 403,
         InvocationErrorKind::Idempotency => 409,
         // Insufficient balance is a client-side, self-healable funding problem:
         // 402 (Payment Required) instead of the 502 used for infrastructure
@@ -315,7 +318,9 @@ fn status_code_for_error(error: &InvocationError) -> u16 {
         InvocationErrorKind::InsufficientBalance => 402,
         // No routable upstream account/model → 503 (route unavailable), same
         // as the HTTP surface in `response_from_invocation_error`.
-        InvocationErrorKind::Routing => 503,
+        InvocationErrorKind::Routing
+        | InvocationErrorKind::TeamSeatUnavailable
+        | InvocationErrorKind::TeamCreditsUnavailable => 503,
         InvocationErrorKind::BillingUnavailable => 501,
         InvocationErrorKind::Pricing
         | InvocationErrorKind::Dispatch

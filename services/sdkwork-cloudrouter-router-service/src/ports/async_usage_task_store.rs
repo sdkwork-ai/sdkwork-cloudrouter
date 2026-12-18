@@ -32,6 +32,19 @@ pub trait AsyncUsageTaskStore: Send + Sync {
         usage_snapshot: Value,
     ) -> AsyncUsageTaskFuture<'_, ()>;
 
+    /// Persists the adjudicated completion billing decision (for example the
+    /// server-owned BYOK waiver) before pricing/debiting. Rows without an
+    /// implementation keep their previous behavior; stores used for
+    /// organization async billing must persist it so a retry cannot flip the
+    /// wallet or reuse a stale classification.
+    fn record_settlement_decision(
+        &self,
+        _task_id: i64,
+        _decision: Value,
+    ) -> AsyncUsageTaskFuture<'_, ()> {
+        Box::pin(async { Ok(()) })
+    }
+
     /// Releases a claimed task for a later poll without charging it.
     fn reschedule(
         &self,

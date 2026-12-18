@@ -52,6 +52,9 @@ struct OpenAiEmbeddingsState<C> {
     region_settings_store: Option<Arc<dyn RuntimeRegionSettingsStore + Send + Sync>>,
     /// 计费主体解析器（团队计费）；`None` 保持个人主体既有行为。
     billing_subject_resolver: Option<Arc<dyn crate::ports::BillingSubjectResolver>>,
+    /// Account-owned team Credits availability for the relay channel.
+    team_service_credit_store:
+        Option<Arc<dyn crate::ports::GatewayBillingStore + Send + Sync>>,
 }
 
 impl<C> Clone for OpenAiEmbeddingsState<C> {
@@ -67,6 +70,7 @@ impl<C> Clone for OpenAiEmbeddingsState<C> {
             default_retry_policy: self.default_retry_policy.clone(),
             region_settings_store: self.region_settings_store.clone(),
             billing_subject_resolver: self.billing_subject_resolver.clone(),
+            team_service_credit_store: self.team_service_credit_store.clone(),
         }
     }
 }
@@ -138,6 +142,28 @@ where
         None,
         plugins,
         failure_strategy,
+    )
+}
+
+/// Same relay router, with a server-owned runtime config so the organization
+/// membership-seat and team-Credit admission gates are wired on this path.
+pub fn openai_embeddings_router_with_relay_plugins_and_runtime_config<C>(
+    catalog: Arc<C>,
+    api_key_hasher: Arc<dyn ApiKeySecretHasher + Send + Sync>,
+    relay: Arc<dyn EmbeddingsRelay + Send + Sync>,
+    plugins: Vec<OpenAiInvocationPluginRef>,
+    runtime_config: OpenAiRuntimeRouteConfig,
+) -> Router
+where
+    C: UpstreamAccountRouteCatalog + Send + Sync + 'static,
+{
+    openai_embeddings_router_with_optional_relay_and_runtime_config(
+        catalog,
+        api_key_hasher,
+        Some(relay),
+        None,
+        plugins,
+        runtime_config,
     )
 }
 
@@ -293,6 +319,7 @@ where
             default_retry_policy: runtime_config.default_retry_policy,
             region_settings_store: runtime_config.region_settings_store.clone(),
             billing_subject_resolver: runtime_config.billing_subject_resolver.clone(),
+            team_service_credit_store: runtime_config.team_service_credit_store.clone(),
         })
 }
 
@@ -337,6 +364,7 @@ where
     };
     let billing_resolution = match resolve_billing_subject_or_personal(
         state.billing_subject_resolver.as_ref(),
+        state.team_service_credit_store.as_ref(),
         &context,
     )
     .await

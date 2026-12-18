@@ -30,27 +30,27 @@ const LOAD_OVERVIEW: &str = r#"
 SELECT
     CAST((SELECT COUNT(*) FROM dc_data_source
       WHERE status = 1 AND deleted_at IS NULL
-        AND tenant_id = $1 AND (organization_id = $2 OR organization_id = 0)) AS TEXT) AS sources,
+        AND tenant_id = $1 AND organization_id = $2) AS TEXT) AS sources,
     CAST((SELECT COUNT(*) FROM dc_table
       WHERE status = 1 AND deleted_at IS NULL
         AND table_kind = 'landed'
-        AND tenant_id = $1 AND (organization_id = $2 OR organization_id = 0)) AS TEXT) AS tables,
+        AND tenant_id = $1 AND organization_id = $2) AS TEXT) AS tables,
     CAST((SELECT COUNT(*) FROM dc_audit_log
       WHERE status = 1 AND deleted_at IS NULL
         AND audit_action = 'dml'
         AND created_at >= date_trunc('day', CURRENT_TIMESTAMP)
-        AND tenant_id = $1 AND (organization_id = $2 OR organization_id = 0)) AS TEXT) AS today_instances,
+        AND tenant_id = $1 AND organization_id = $2) AS TEXT) AS today_instances,
     CAST((SELECT COUNT(*) FROM dc_export_job
       WHERE status = 1 AND deleted_at IS NULL
         AND export_status IN ('pending_approval', 'running')
-        AND tenant_id = $1 AND (organization_id = $2 OR organization_id = 0)) AS TEXT) AS pending_exports,
+        AND tenant_id = $1 AND organization_id = $2) AS TEXT) AS pending_exports,
     (SELECT COUNT(*) FROM dc_data_source
       WHERE status = 1 AND deleted_at IS NULL
-        AND tenant_id = $1 AND (organization_id = $2 OR organization_id = 0)) AS total_sources,
+        AND tenant_id = $1 AND organization_id = $2) AS total_sources,
     (SELECT COUNT(*) FROM dc_data_source
       WHERE status = 1 AND deleted_at IS NULL
         AND health IN ('healthy', 'warning')
-        AND tenant_id = $1 AND (organization_id = $2 OR organization_id = 0)) AS reachable_sources
+        AND tenant_id = $1 AND organization_id = $2) AS reachable_sources
 "#;
 
 // List windows are pushed into SQL (`PAGINATION_SPEC.md` §2): the `$3`
@@ -63,7 +63,7 @@ const LIST_SOURCES: &str = r#"
 SELECT id, name, source_kind, health, table_count, last_tested_at
 FROM dc_data_source
 WHERE status = 1 AND deleted_at IS NULL
-  AND tenant_id = $1 AND (organization_id = $2 OR organization_id = 0)
+  AND tenant_id = $1 AND organization_id = $2
   AND ($3::text IS NULL
     OR lower(name) LIKE $3 ESCAPE '\'
     OR lower(source_kind) LIKE $3 ESCAPE '\'
@@ -76,7 +76,7 @@ const COUNT_SOURCES: &str = r#"
 SELECT COUNT(*) AS total
 FROM dc_data_source
 WHERE status = 1 AND deleted_at IS NULL
-  AND tenant_id = $1 AND (organization_id = $2 OR organization_id = 0)
+  AND tenant_id = $1 AND organization_id = $2
   AND ($3::text IS NULL
     OR lower(name) LIKE $3 ESCAPE '\'
     OR lower(source_kind) LIKE $3 ESCAPE '\'
@@ -95,7 +95,7 @@ SELECT
     updated_at
 FROM dc_table
 WHERE status = 1 AND deleted_at IS NULL
-  AND tenant_id = $1 AND (organization_id = $2 OR organization_id = 0)
+  AND tenant_id = $1 AND organization_id = $2
   AND ($3::text IS NULL
     OR lower(COALESCE(NULLIF(btrim(display_name), ''), table_key)) LIKE $3 ESCAPE '\'
     OR lower(CASE table_kind WHEN 'external' THEN 'external' WHEN 'view' THEN 'view' ELSE 'landed' END) LIKE $3 ESCAPE '\'
@@ -108,7 +108,7 @@ const COUNT_TABLES: &str = r#"
 SELECT COUNT(*) AS total
 FROM dc_table
 WHERE status = 1 AND deleted_at IS NULL
-  AND tenant_id = $1 AND (organization_id = $2 OR organization_id = 0)
+  AND tenant_id = $1 AND organization_id = $2
   AND ($3::text IS NULL
     OR lower(COALESCE(NULLIF(btrim(display_name), ''), table_key)) LIKE $3 ESCAPE '\'
     OR lower(CASE table_kind WHEN 'external' THEN 'external' WHEN 'view' THEN 'view' ELSE 'landed' END) LIKE $3 ESCAPE '\'
@@ -125,7 +125,7 @@ SELECT
     expires_at
 FROM dc_export_job
 WHERE status = 1 AND deleted_at IS NULL
-  AND tenant_id = $1 AND (organization_id = $2 OR organization_id = 0)
+  AND tenant_id = $1 AND organization_id = $2
   AND ($3::text IS NULL
     OR lower(dataset_name) LIKE $3 ESCAPE '\'
     OR lower(CASE export_status WHEN 'running' THEN 'running' WHEN 'succeeded' THEN 'succeeded' WHEN 'failed' THEN 'failed' WHEN 'expired' THEN 'expired' ELSE 'pending_approval' END) LIKE $3 ESCAPE '\'
@@ -138,7 +138,7 @@ const COUNT_EXPORTS: &str = r#"
 SELECT COUNT(*) AS total
 FROM dc_export_job
 WHERE status = 1 AND deleted_at IS NULL
-  AND tenant_id = $1 AND (organization_id = $2 OR organization_id = 0)
+  AND tenant_id = $1 AND organization_id = $2
   AND ($3::text IS NULL
     OR lower(dataset_name) LIKE $3 ESCAPE '\'
     OR lower(CASE export_status WHEN 'running' THEN 'running' WHEN 'succeeded' THEN 'succeeded' WHEN 'failed' THEN 'failed' WHEN 'expired' THEN 'expired' ELSE 'pending_approval' END) LIKE $3 ESCAPE '\'
@@ -157,7 +157,7 @@ SELECT
     created_at
 FROM dc_audit_log
 WHERE status = 1 AND deleted_at IS NULL
-  AND tenant_id = $1 AND (organization_id = $2 OR organization_id = 0)
+  AND tenant_id = $1 AND organization_id = $2
   AND ($3::text IS NULL
     OR lower(actor) LIKE $3 ESCAPE '\'
     OR lower(CASE audit_action WHEN 'connect' THEN 'connect' WHEN 'query' THEN 'query' WHEN 'download' THEN 'download' WHEN 'ddl' THEN 'ddl' WHEN 'dml' THEN 'dml' WHEN 'publish' THEN 'publish' WHEN 'approve' THEN 'approve' ELSE 'rollback' END) LIKE $3 ESCAPE '\'
@@ -176,7 +176,7 @@ const COUNT_AUDITS: &str = r#"
 SELECT COUNT(*) AS total
 FROM dc_audit_log
 WHERE status = 1 AND deleted_at IS NULL
-  AND tenant_id = $1 AND (organization_id = $2 OR organization_id = 0)
+  AND tenant_id = $1 AND organization_id = $2
   AND ($3::text IS NULL
     OR lower(actor) LIKE $3 ESCAPE '\'
     OR lower(CASE audit_action WHEN 'connect' THEN 'connect' WHEN 'query' THEN 'query' WHEN 'download' THEN 'download' WHEN 'ddl' THEN 'ddl' WHEN 'dml' THEN 'dml' WHEN 'publish' THEN 'publish' WHEN 'approve' THEN 'approve' ELSE 'rollback' END) LIKE $3 ESCAPE '\'
@@ -710,17 +710,27 @@ mod tests {
     }
 
     #[test]
-    fn every_scoped_statement_carries_the_workspace_predicate() {
+    fn every_scoped_statement_binds_the_resolved_organization_exactly() {
         for statement in [
             LOAD_OVERVIEW,
             LIST_SOURCES,
+            COUNT_SOURCES,
             LIST_TABLES,
+            COUNT_TABLES,
             LIST_EXPORTS,
+            COUNT_EXPORTS,
             LIST_AUDITS,
+            COUNT_AUDITS,
         ] {
             assert!(
-                statement.contains("tenant_id = $1 AND (organization_id = $2 OR organization_id = 0)"),
-                "every data-center read must be scoped by tenant and organization"
+                statement.contains("tenant_id = $1 AND organization_id = $2"),
+                "every data-center statement must bind the resolved tenant and organization"
+            );
+            assert!(
+                !statement.contains("organization_id = 0")
+                    && !statement.contains("organization_id = '0'")
+                    && !statement.contains("organization_id IN"),
+                "data-center business and audit records must not fall back to the tenant-global bucket"
             );
         }
     }

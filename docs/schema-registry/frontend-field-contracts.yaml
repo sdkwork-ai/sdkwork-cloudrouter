@@ -15311,6 +15311,84 @@ frontend_operations:
       - name: page_size
         schema: { type: integer, format: int32, minimum: 1, maximum: 200, default: 20 }
 
+  - route: /admin/registry
+    source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-service-nodes/src/registryService.ts
+    operation: listInstances
+    operation_id: serviceRegistry.list
+    kind: read
+    api_surface: backend
+    api_method: GET
+    api_path: /backend/v3/api/system/service_registry/instances
+    sdk_domain: system
+    read_sources:
+      - discovery_service_instance
+    response_schema: {"name":"AdminRegistryInstancePage","schema":{"additionalProperties":false,"description":"Paged registry instances.","type":"object","required":["items","pageInfo"],"properties":{"items":{"type":"array","items":{"$ref":"#/components/schemas/AdminRegistryInstanceItem"},"description":"Instances."},"pageInfo":{"$ref":"#/components/schemas/PageInfo"}}}}
+    query_parameters: [{"name":"service","schema":{"type":"string","maxLength":128}},{"name":"q","schema":{"type":"string","maxLength":256}},{"name":"page","schema":{"type":"integer","minimum":1,"default":1}},{"name":"page_size","schema":{"type":"integer","minimum":1,"maximum":200,"default":20}}]
+  - route: /admin/registry
+    source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-service-nodes/src/registryService.ts
+    operation: registerInstance
+    operation_id: serviceRegistry.register
+    kind: create
+    api_surface: backend
+    api_method: POST
+    api_path: /backend/v3/api/system/service_registry/instances
+    sdk_domain: system
+    read_sources:
+      - discovery_service_instance
+    request_schema: {"name":"AdminRegistryRegisterRequest","schema":{"additionalProperties":false,"description":"Register an instance.","type":"object","required":["serviceName","instanceId","endpoint"],"properties":{"serviceName":{"type":"string","description":"Service."},"instanceId":{"type":"string","description":"Instance."},"endpoint":{"type":"string","description":"Base URL."},"version":{"type":"string","description":"Version."},"region":{"type":"string","description":"Region."},"zone":{"type":"string","description":"Zone."},"weight":{"type":"integer","description":"Weight."},"priority":{"type":"integer","description":"Priority."},"leaseTtlSeconds":{"type":"integer","description":"Lease TTL seconds."},"metadata":{"type":"object","additionalProperties":{"type":"string"},"description":"Metadata."}}}}
+    response_schema: {"name":"AdminRegistryRegistration","schema":{"additionalProperties":false,"description":"Registration result.","type":"object","required":["leaseId","instanceId","endpoint","expiresAtMs"],"properties":{"leaseId":{"type":"string","description":"Lease."},"instanceId":{"type":"string","description":"Instance."},"endpoint":{"type":"string","description":"Base URL."},"expiresAtMs":{"type":"integer","description":"Expiry ms."}}}}
+  - route: /admin/registry
+    source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-service-nodes/src/registryService.ts
+    operation: renewInstance
+    operation_id: serviceRegistry.renew
+    kind: update
+    api_surface: backend
+    api_method: PUT
+    api_path: /backend/v3/api/system/service_registry/instances/{serviceName}/{instanceId}/renew
+    sdk_domain: system
+    read_sources:
+      - discovery_service_instance
+    request_schema: {"name":"AdminRegistryRenewRequest","schema":{"additionalProperties":false,"description":"Renew lease.","type":"object","properties":{"leaseTtlSeconds":{"type":"integer","description":"Lease TTL seconds."}}}}
+    response_schema: {"name":"AdminRegistryRegistration","schema":{"additionalProperties":false,"description":"Registration result.","type":"object","required":["leaseId","instanceId","endpoint","expiresAtMs"],"properties":{"leaseId":{"type":"string","description":"Lease."},"instanceId":{"type":"string","description":"Instance."},"endpoint":{"type":"string","description":"Base URL."},"expiresAtMs":{"type":"integer","description":"Expiry ms."}}}}
+  - route: /admin/registry
+    source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-service-nodes/src/registryService.ts
+    operation: deregisterInstance
+    operation_id: serviceRegistry.deregister
+    kind: delete
+    api_surface: backend
+    api_method: DELETE
+    api_path: /backend/v3/api/system/service_registry/instances/{serviceName}/{instanceId}
+    sdk_domain: system
+    read_sources:
+      - discovery_service_instance
+    response_schema: {"name":"NoData","schema":{"additionalProperties":false,"description":"No response payload.","properties":{},"type":"object"}}
+  - route: /admin/registry
+    source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-service-nodes/src/registryService.ts
+    operation: listServices
+    operation_id: serviceRegistry.services.retrieve
+    kind: read
+    api_surface: backend
+    api_method: GET
+    api_path: /backend/v3/api/system/service_registry/services
+    sdk_domain: system
+    read_sources:
+      - discovery_service_instance
+    response_schema: {"name":"AdminRegistryServicesResponse","schema":{"additionalProperties":false,"description":"Live registry services.","type":"object","required":["services"],"properties":{"services":{"type":"array","items":{"type":"string"},"description":"Service names."}}}}
+    query_parameters: []
+  - route: /admin/registry
+    source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-service-nodes/src/registryService.ts
+    operation: discoverService
+    operation_id: serviceRegistry.discover.retrieve
+    kind: read
+    api_surface: backend
+    api_method: GET
+    api_path: /backend/v3/api/system/service_registry/services/{serviceName}/discover
+    sdk_domain: system
+    read_sources:
+      - discovery_service_instance
+    response_schema: {"name":"AdminRegistryDiscoverResponse","schema":{"additionalProperties":false,"description":"Discovery preview.","type":"object","required":["serviceName","targets"],"properties":{"serviceName":{"type":"string","description":"Service."},"targets":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["instanceId","endpoint","priority","weight","status"],"description":"One discoverable target.","properties":{"instanceId":{"type":"string","description":"Instance id."},"endpoint":{"type":"string","description":"Base URL."},"priority":{"type":"integer","description":"Priority."},"weight":{"type":"integer","description":"Weight."},"status":{"type":"string","description":"State."}}},"description":"Targets."}}}}
+
+    query_parameters: []
 routes:
   - route: /admin/data
     dependency_owned: true

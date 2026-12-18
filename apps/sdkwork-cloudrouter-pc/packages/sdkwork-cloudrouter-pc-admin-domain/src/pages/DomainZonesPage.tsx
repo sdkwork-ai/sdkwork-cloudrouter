@@ -36,7 +36,7 @@ import {
   DomainTextInput,
 } from '../components/domainUi';
 import { DomainZoneFilingDialog } from '../components/DomainZoneFilingDialog';
-import { VerificationFilesDialog } from '../components/VerificationFilesDialog';
+import { DomainVerificationWorkspace } from '../components/DomainVerificationWorkspace';
 import { domainCenterService } from '../domainService';
 import {
   formatDomainCount,
@@ -514,10 +514,19 @@ export function DomainZonesPage({
       ) : null}
 
       {verificationZone ? (
-        <VerificationFilesDialog
-          zone={verificationZone}
+        <DomainFormDialog
+          wide
           onClose={() => setVerificationZone(null)}
-        />
+          title={t('admin.domainCenter.verificationFiles.title', 'Ownership verification files')}
+          description={t('admin.domainCenter.verificationFiles.zoneScopeDescription', 'Choose the apex {{hostname}} or an exact subdomain in this zone.', { hostname: verificationZone.apexHostname })}
+          footer={<DomainSecondaryButton onClick={() => setVerificationZone(null)}>{t('common.actions.close', 'Close')}</DomainSecondaryButton>}
+        >
+          <DomainVerificationWorkspace
+            key={verificationZone.id}
+            zone={verificationZone}
+            initialHostname={verificationZone.apexHostname}
+          />
+        </DomainFormDialog>
       ) : null}
 
       {deleteTarget ? (

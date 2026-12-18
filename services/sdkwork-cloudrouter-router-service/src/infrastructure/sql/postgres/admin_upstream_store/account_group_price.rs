@@ -40,7 +40,7 @@ pub(super) async fn list(
         WHERE tenant_id = $1 AND organization_id = $2
           AND account_group_id = $3
           AND deleted_at IS NULL
-        ORDER BY catalog_key ASC, meter_code ASC, region_code ASC, provider_code ASC, id ASC
+        ORDER BY created_at DESC, id DESC
         LIMIT {limit}
         "#,
         limit = MAX_NESTED_ITEMS + 1
@@ -239,7 +239,7 @@ async fn list_in_transaction(
         WHERE tenant_id = $1 AND organization_id = $2
           AND account_group_id = $3
           AND deleted_at IS NULL
-        ORDER BY catalog_key ASC, meter_code ASC, region_code ASC, provider_code ASC, id ASC
+        ORDER BY created_at DESC, id DESC
         LIMIT {MAX_NESTED_ITEMS}
         "#
     );

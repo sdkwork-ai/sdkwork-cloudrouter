@@ -29,6 +29,22 @@ async fn gateway_main() -> anyhow::Result<()> {
             .and_then(|config| config.runtime.deployment_mode.clone()),
     )
     .map_err(anyhow::Error::msg)?;
+    // Register this gateway process in the sdkwork-discovery HTTP service
+    // registry (lease + heartbeat + graceful deregister). Unconfigured
+    // deployments skip it and keep the authored topology; a registry outage
+    // only logs and never blocks startup.
+    let discovery_registration =
+        match sdkwork_cloudrouter_edge_runtime::discovery_registration::start_from_env(
+            env!("CARGO_PKG_VERSION"),
+        )
+        .await
+        {
+            Ok(registration) => registration,
+            Err(error) => {
+                tracing::warn!(%error, "service registry registration failed; continuing without it");
+                None
+            }
+        };
     if sdkwork_cloudrouter_edge_runtime::edge_server_enabled(runtime_toml.as_ref())
         .map_err(anyhow::Error::msg)?
     {
@@ -63,18 +79,26 @@ async fn gateway_main() -> anyhow::Result<()> {
         }
         edge_config =
             edge_config.with_portal_license_edition(Some(license.edition().as_str().to_owned()));
-        sdkwork_cloudrouter_edge_runtime::serve_edge_server_with_runtime_config(
+        let result = sdkwork_cloudrouter_edge_runtime::serve_edge_server_with_runtime_config(
             config.bind_addr(),
             edge_config,
             runtime_toml.as_ref(),
         )
-        .await
+        .await;
+        if let Some(registration) = discovery_registration {
+            registration.shutdown().await;
+        }
+        result
     } else {
-        sdkwork_cloudrouter_edge_runtime::serve_with_runtime_config(
+        let result = sdkwork_cloudrouter_edge_runtime::serve_with_runtime_config(
             config.bind_addr(),
             runtime_toml.as_ref(),
         )
-        .await
+        .await;
+        if let Some(registration) = discovery_registration {
+            registration.shutdown().await;
+        }
+        result
     }
 }
 

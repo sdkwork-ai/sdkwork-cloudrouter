@@ -236,14 +236,14 @@ SELECT
     CAST((SELECT COUNT(*) FROM ai_collection col
       WHERE col.category_id = c.id AND col.deleted_at IS NULL
         AND col.tenant_id = c.tenant_id
-        AND (col.organization_id = c.organization_id OR c.organization_id = 0)) AS TEXT) AS collection_count,
+        AND col.organization_id = c.organization_id) AS TEXT) AS collection_count,
     COALESCE(c.created_at::text, '') AS created_at,
     COALESCE(c.updated_at::text, '') AS updated_at,
     COUNT(*) OVER() AS total
 FROM ai_collection_category c
 WHERE c.deleted_at IS NULL
   AND c.tenant_id = $1
-  AND (c.organization_id = $2 OR c.organization_id = 0)
+  AND c.organization_id = $2
   AND ($3::text IS NULL OR c.collection_kind = $3)
   AND ($4::integer IS NULL OR c.status = $4)
   AND ($5::text IS NULL
@@ -560,7 +560,7 @@ FROM ai_collection_category c
 WHERE c.id = $1
   AND c.deleted_at IS NULL
   AND c.tenant_id = $2
-  AND (c.organization_id = $3 OR c.organization_id = 0)
+  AND c.organization_id = $3
 LIMIT 1
 FOR UPDATE
 "#;
@@ -586,7 +586,7 @@ FROM ai_collection_category c
 WHERE c.id = $1
   AND c.deleted_at IS NULL
   AND c.tenant_id = $2
-  AND (c.organization_id = $3 OR c.organization_id = 0)
+  AND c.organization_id = $3
 LIMIT 1
 "#;
 
@@ -694,7 +694,7 @@ LEFT JOIN ai_collection_category cat
     ON cat.id = c.category_id AND cat.deleted_at IS NULL
 WHERE c.deleted_at IS NULL
   AND c.tenant_id = $1
-  AND (c.organization_id = $2 OR c.organization_id = 0)
+  AND c.organization_id = $2
   AND ($3::text IS NULL OR c.collection_kind = $3)
   AND ($4::bigint IS NULL OR c.category_id = $4)
   AND ($5::text IS NULL OR c.publish_status = $5)
@@ -761,7 +761,7 @@ LEFT JOIN ai_collection_category cat
 WHERE c.deleted_at IS NULL
   AND c.tenant_id = $1
   AND c.id = $2
-  AND (c.organization_id = $3 OR c.organization_id = 0)
+  AND c.organization_id = $3
 LIMIT 1
 "#;
 
@@ -809,7 +809,7 @@ SELECT
 FROM ai_collection_item i
 WHERE i.collection_id = ANY($1::bigint[])
   AND i.tenant_id = $2
-  AND (i.organization_id = $3 OR i.organization_id = 0)
+  AND i.organization_id = $3
 ORDER BY i.collection_id ASC, i.sort_order ASC, i.id ASC
 "#;
 
@@ -1133,7 +1133,7 @@ async fn delete_collection(
             version = version + 1
         WHERE id = $1
           AND tenant_id = $2
-          AND (organization_id = $5 OR organization_id = 0)
+          AND organization_id = $5
           AND deleted_at IS NULL
         "#,
     )
@@ -1332,8 +1332,8 @@ async fn update_collection_status(
 }
 
 /// Tenant-wide bulk collection record-status flip in one statement. The
-/// workspace predicate mirrors the list scope (tenant rows plus tenant-level
-/// organization `0` rows); `collection_kind` narrows when named.
+/// workspace predicate binds the resolved organization exactly (the tenant id
+/// and resolved organization id); `collection_kind` narrows when named.
 async fn set_collections_status(
     pool: &PgPool,
     command: SetAdminCollectionsStatusCommand,
@@ -1346,7 +1346,7 @@ async fn set_collections_status(
         SET status = $4, version = version + 1,
             updated_by = $5, updated_at = CURRENT_TIMESTAMP
         WHERE tenant_id = $1
-          AND (organization_id = $2 OR organization_id = 0)
+          AND organization_id = $2
           AND deleted_at IS NULL AND status = $3
           AND ($6::text IS NULL OR collection_kind = $6)
         "#,
@@ -1382,7 +1382,7 @@ async fn set_collection_categories_status(
         SET status = $4, version = version + 1,
             updated_by = $5, updated_at = CURRENT_TIMESTAMP
         WHERE tenant_id = $1
-          AND (organization_id = $2 OR organization_id = 0)
+          AND organization_id = $2
           AND deleted_at IS NULL AND status = $3
           AND COALESCE(metadata->>'system', '') <> 'true'
           AND ($6::text IS NULL OR collection_kind = $6)
@@ -1419,7 +1419,7 @@ async fn list_collection_releases(
             FROM ai_collection
             WHERE id = $1
               AND tenant_id = $2
-              AND (organization_id = $3 OR organization_id = 0)
+              AND organization_id = $3
               AND deleted_at IS NULL
         )
         "#,
@@ -1475,7 +1475,7 @@ JOIN ai_collection c ON c.id = r.collection_id AND c.deleted_at IS NULL
 WHERE r.collection_id = $1
   AND r.deleted_at IS NULL
   AND c.tenant_id = $2
-  AND (c.organization_id = $3 OR c.organization_id = 0)
+  AND c.organization_id = $3
 ORDER BY r.release_no DESC, r.id DESC
 LIMIT $4 OFFSET $5
 "#;
@@ -1576,7 +1576,7 @@ where
              FROM ai_collection_category
              WHERE id = $1
                AND tenant_id = $2
-               AND (organization_id = $3 OR organization_id = 0)
+               AND organization_id = $3
                AND deleted_at IS NULL
                AND status = 1
              LIMIT 1) AS parent_kind,
@@ -1628,7 +1628,7 @@ async fn ensure_category_kind(
         FROM ai_collection_category
         WHERE id = $1
           AND tenant_id = $2
-          AND (organization_id = $3 OR organization_id = 0)
+          AND organization_id = $3
           AND deleted_at IS NULL
           AND status = 1
         LIMIT 1
@@ -1687,7 +1687,7 @@ async fn load_collection_scope_for_update(
         FROM ai_collection
         WHERE id = $1
           AND tenant_id = $2
-          AND (organization_id = $3 OR organization_id = 0)
+          AND organization_id = $3
           AND deleted_at IS NULL
         LIMIT 1
         FOR UPDATE

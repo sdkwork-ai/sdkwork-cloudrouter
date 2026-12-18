@@ -202,6 +202,8 @@ async function createPlaygroundRuntimeInvocation(
       model: selectedModel || undefined,
       provider: selectedVendorCode,
       requestJson: compactJsonObject({
+        agentImageModels: input.agentImageModels,
+        agentVideoModels: input.agentVideoModels,
         generationConfig: input.generationConfig,
         generationMode: mapReferenceModeToRuntimeGenerationMode(input.referenceMode),
         prompt,

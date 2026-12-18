@@ -22,8 +22,8 @@ use sdkwork_cloudrouter_router_service::application::{
     PricingSettlementInterceptor, ProviderAdapterDispatchInterceptor,
     ResponseNormalizationInterceptor, RoutePlanningInterceptor, RoutingDecisionLogInterceptor,
     StickyCommitInterceptor, StickyResolutionInterceptor, TenantInflightConfig,
-    TenantInflightInterceptor, TraceTelemetryInterceptor, UsageExtractionInterceptor,
-    UsageRecordingInterceptor,
+    TeamServiceCreditInterceptor, TenantInflightInterceptor, TraceTelemetryInterceptor,
+    UsageExtractionInterceptor, UsageRecordingInterceptor,
 };
 use sdkwork_cloudrouter_router_service::ports::{
     AsyncUsageTaskStore, BillingSubjectResolver, GatewayBillingStore, GatewayUsageRecorder,
@@ -532,12 +532,27 @@ where
         Some(recorder) => circuit_breaker.with_health_recorder(recorder),
         None => circuit_breaker,
     };
+    // A deferred organization create may pass the team Credits/BYOK gate only
+    // when the async usage registration stage below is actually wired. That
+    // stage is the one that persists the server-resolved billing context the
+    // completion settler revalidates.
+    let async_usage_registration_active = async_usage_store.is_some()
+        && sdkwork_cloudrouter_router_service::application::async_usage_worker_config_from_env(None)
+            .map(|config| config.enabled)
+            .unwrap_or(false);
 
     let mut pipeline = InvocationPipeline::new()
         .with_interceptor(MetricsInterceptor::new())
         .with_interceptor(idempotency)
         .with_interceptor(PayloadExtractionInterceptor)
-        .with_interceptor(BillingPolicyInterceptor);
+        .with_interceptor(BillingPolicyInterceptor)
+        // Team-plan enterprise service availability: after the membership seat
+        // gate and the server-owned billing classification, but before route
+        // planning, pricing, precharge/holds, usage recording or dispatch.
+        .with_interceptor(
+            TeamServiceCreditInterceptor::new(billing_store.clone())
+                .with_async_usage_registration(async_usage_registration_active),
+        );
 
     if let Some(sticky_store) = sticky_store.clone() {
         pipeline = pipeline.with_interceptor(StickyResolutionInterceptor::new(sticky_store));

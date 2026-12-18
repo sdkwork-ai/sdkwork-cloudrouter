@@ -111,8 +111,10 @@ fn catalog_with_hashed_api_key_without_routing(key_hash: String) -> InMemoryPric
         Money::usd("0.000000").unwrap(),
     ));
     catalog.add_upstream_account_group(
-        UpstreamAccountGroup::new(
+        UpstreamAccountGroup::new_scoped(
             10,
+            10,
+            20,
             "standard-group",
             "standard",
             DecimalValue::parse("1.100000").unwrap(),
@@ -195,8 +197,10 @@ fn catalog_with_hashed_api_key_without_upstream_route_snapshot(
         DecimalValue::parse("1.200000").unwrap(),
         Money::usd("0.000000").unwrap(),
     ));
-    catalog.add_upstream_account_group(UpstreamAccountGroup::new(
+    catalog.add_upstream_account_group(UpstreamAccountGroup::new_scoped(
         10,
+        10,
+        20,
         "standard-group",
         "standard",
         DecimalValue::parse("1.100000").unwrap(),
@@ -286,7 +290,9 @@ fn catalog_with_group_channel_routes(
     premium_key_hash: String,
 ) -> InMemoryPricingCatalog {
     let mut catalog = catalog_with_hashed_api_key(standard_key_hash);
-    catalog.add_upstream_account_group(UpstreamAccountGroup::new(
+    catalog.add_upstream_account_group(UpstreamAccountGroup::new_scoped(
+        20,
+        10,
         20,
         "premium-group",
         "standard",
@@ -414,8 +420,10 @@ fn catalog_with_regional_minimax_pricing_and_routes(key_hash: String) -> InMemor
         DecimalValue::parse("1.000000").unwrap(),
         Money::cny("0.000000").unwrap(),
     ));
-    catalog.add_upstream_account_group(UpstreamAccountGroup::new(
+    catalog.add_upstream_account_group(UpstreamAccountGroup::new_scoped(
         10,
+        10,
+        20,
         "standard-group",
         "standard",
         DecimalValue::parse("1.000000").unwrap(),
@@ -1632,8 +1640,10 @@ async fn openai_chat_completions_routes_vendor_qualified_model_by_bare_model_fal
         Money::usd("0.000000").unwrap(),
     ));
     catalog.add_upstream_account_group(
-        UpstreamAccountGroup::new(
+        UpstreamAccountGroup::new_scoped(
             10,
+            10,
+            20,
             "standard-group",
             "standard",
             DecimalValue::parse("1.100000").unwrap(),
@@ -1740,8 +1750,10 @@ async fn openai_chat_completions_sends_relay_suppliers_the_qualified_catalog_key
         Money::usd("0.000000").unwrap(),
     ));
     catalog.add_upstream_account_group(
-        UpstreamAccountGroup::new(
+        UpstreamAccountGroup::new_scoped(
             10,
+            10,
+            20,
             "standard-group",
             "standard",
             DecimalValue::parse("1.100000").unwrap(),
@@ -1943,8 +1955,10 @@ async fn openai_chat_completions_reports_pricing_unavailable_for_callable_route_
         DecimalValue::parse("1.200000").unwrap(),
         Money::usd("0.000000").unwrap(),
     ));
-    catalog.add_upstream_account_group(UpstreamAccountGroup::new(
+    catalog.add_upstream_account_group(UpstreamAccountGroup::new_scoped(
         10,
+        10,
+        20,
         "standard-group",
         "standard",
         DecimalValue::parse("1.100000").unwrap(),
@@ -2785,7 +2799,8 @@ async fn openai_chat_completions_fails_over_to_next_account_after_primary_relay_
     add_openrouter_fallback_prices(&mut catalog);
 
     let route_plan = UpstreamRouteSelector::new(&catalog)
-        .select_model_route_plan(SelectUpstreamModelRouteQuery { preferred_group_id: None,
+        .select_model_route_plan(SelectUpstreamModelRouteQuery {
+            preferred_group_id: None,
             context: AuthenticatedApiKeyContext {
                 api_key_id: 101,
                 tenant_id: 10,

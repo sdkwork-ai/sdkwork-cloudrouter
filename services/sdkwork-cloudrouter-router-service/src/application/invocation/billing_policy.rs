@@ -1,7 +1,8 @@
 use super::{
     measurement_profile_for_catalog_meter, meter_is_streamable, result_gate_for_api_code,
     BillingMode, BillingQuantitySource, BillingResultGate, Invocation, InvocationBilling,
-    InvocationFuture, InvocationInterceptor, InvocationShape, InvocationSurface, ResourceType,
+    InvocationBody, InvocationFuture, InvocationInterceptor, InvocationShape, InvocationSurface,
+    ResourceType,
 };
 use crate::domain::{AiRouteModelRequirement, BillingMeter, RoutingCapability};
 
@@ -287,6 +288,35 @@ pub fn media_completion_billing(invocation: &Invocation) -> Option<InvocationBil
     declared_media_meter_policy(invocation)
 }
 
+/// Billing policy for an asynchronous completion that replays the *create*
+/// request shape.
+///
+/// Background Responses and Assistants thread runs have no billable quantity in
+/// the create response: while async reconciliation is enabled the create is
+/// deferred Free exactly like a batch submission, and the completion snapshot
+/// is the one and only charge. The settler rebuilds an invocation with the same
+/// method and path as the create, so the deferred-create rule would otherwise
+/// report Free at completion as well and skip the charge. This function
+/// suppresses only that create-time rule and re-derives the ordinary billable
+/// policy for the replay. It returns `None` for every other shape.
+pub fn deferred_async_completion_billing(invocation: &Invocation) -> Option<InvocationBilling> {
+    if invocation.request.method.as_str() != "POST" {
+        return None;
+    }
+    let path = invocation.request.path.as_str();
+    let is_background_response =
+        invocation.resource.api_code == "openai.responses" && path == "/v1/responses";
+    let is_thread_run_create =
+        invocation.resource.api_code == "openai.threads" && path.ends_with("/runs");
+    if !is_background_response && !is_thread_run_create {
+        return None;
+    }
+    Some(with_result_gate(
+        invocation,
+        openai_compatible_policy_by_resource_type(invocation),
+    ))
+}
+
 /// Media creation routes whose completion the async usage worker reconciles.
 ///
 /// Membership is deliberate and per vendor: the completion body must carry the
@@ -470,6 +500,16 @@ fn openai_management_is_free(invocation: &Invocation) -> bool {
             if method == "GET" || path.ends_with("/cancel") {
                 return true;
             }
+            if method == "POST"
+                && path.ends_with("/runs")
+                && invocation.resource.api_code == "openai.threads"
+                && super::pricing::async_usage_reconciliation_is_enabled()
+            {
+                // A thread-run create computes tokens asynchronously. When the
+                // usage reconciliation worker is enabled, charge only at
+                // completion; the create itself is deferred Free.
+                return true;
+            }
             if path.ends_with("/submit_tool_outputs") {
                 return false;
             }
@@ -529,6 +569,15 @@ fn openai_management_is_free(invocation: &Invocation) -> bool {
         // 免费的 token 计数工具，不产生模型推理。
         return true;
     }
+    if path == "/v1/responses" {
+        // A background response returns before the provider reports usage; the
+        // completion worker prices the final snapshot, so the create is deferred
+        // Free exactly like a batch create while reconciliation is enabled.
+        return method == "POST"
+            && invocation.resource.api_code == "openai.responses"
+            && background_response_requested(invocation)
+            && super::pricing::async_usage_reconciliation_is_enabled();
+    }
     if path.starts_with("/v1/responses/") {
         return method == "GET"
             || method == "DELETE"
@@ -554,6 +603,16 @@ fn is_single_file_attribute_update(path: &str) -> bool {
     path.split_once("/files/")
         .map(|(_, file_id)| !file_id.is_empty() && !file_id.contains('/'))
         .unwrap_or(false)
+}
+
+/// Whether the request body opts into a background Responses call.
+fn background_response_requested(invocation: &Invocation) -> bool {
+    match &invocation.request.body {
+        InvocationBody::Json(body) => {
+            body.get("background").and_then(serde_json::Value::as_bool) == Some(true)
+        }
+        _ => false,
+    }
 }
 
 /// `/v1/x` 之外还有路径段（例如 `/v1/x/{id}/files`）。

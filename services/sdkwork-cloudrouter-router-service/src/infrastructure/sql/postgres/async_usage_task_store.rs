@@ -256,6 +256,41 @@ impl AsyncUsageTaskStore for PostgresAsyncUsageTaskStore {
         })
     }
 
+    fn record_settlement_decision(
+        &self,
+        task_id: i64,
+        decision: Value,
+    ) -> AsyncUsageTaskFuture<'_, ()> {
+        Box::pin(async move {
+            let affected = sqlx::query(
+                r#"
+                UPDATE ai_metering_async_task
+                SET metadata = jsonb_set(
+                        COALESCE(metadata, '{}'::jsonb),
+                        '{completionBillingDecision}',
+                        $2::jsonb,
+                        true
+                    ),
+                    updated_at = now()
+                WHERE id = $1
+                  AND task_status IN ('pending', 'running')
+                  AND deleted_at IS NULL
+                "#,
+            )
+            .bind(task_id)
+            .bind(decision)
+            .execute(&self.pool)
+            .await
+            .map_err(|error| store_error("failed to persist async settlement decision", error))?;
+            if affected.rows_affected() == 0 {
+                return Err(DomainError::new(format!(
+                    "async usage task {task_id} was not claimable for settlement decision persistence"
+                )));
+            }
+            Ok(())
+        })
+    }
+
     fn reschedule(
         &self,
         task_id: i64,

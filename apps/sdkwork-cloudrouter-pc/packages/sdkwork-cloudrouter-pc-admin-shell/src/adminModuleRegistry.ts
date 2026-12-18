@@ -107,6 +107,7 @@ export type AdminModuleId =
   | 'notifyCenter'
   | 'documentCenter'
   | 'hardwareCenter'
+  | 'serviceRegistry'
   | 'operations';
 
 export interface AdminModuleDef {
@@ -297,6 +298,13 @@ export const ADMIN_MODULES: AdminModuleDef[] = [
       '/admin/site',
       '/admin/cors',
     ],
+  }),
+  moduleBlock({
+    id: 'serviceRegistry',
+    nameKey: 'admin.header.serviceRegistry',
+    icon: Network,
+    defaultPath: '/admin/registry',
+    pathPrefixes: ['/admin/registry'],
   }),
 ];
 
@@ -701,6 +709,15 @@ export const ADMIN_MODULE_MENUS: AdminModuleMenu[] = [
       groupBlock('admin.menu.ops.system', [
         itemBlock({ path: '/admin/runtime-region', labelKey: 'admin.menu.runtimeRegion', icon: Globe2, iconColor: 'text-lobster-400' }),
         itemBlock({ path: '/admin/site', labelKey: 'admin.menu.siteSettings', icon: Settings, iconColor: 'text-lobster-400' }),
+      ]),
+    ],
+  },
+  {
+    moduleId: 'serviceRegistry',
+    groups: [
+      groupBlock('admin.menu.registry.management', [
+        itemBlock({ path: '/admin/registry', labelKey: 'admin.menu.serviceRegistry', icon: Network, iconColor: 'text-lobster-400' }),
+        itemBlock({ path: '/admin/service-nodes', labelKey: 'admin.menu.serviceNodes', icon: Server, iconColor: 'text-lobster-400' }),
       ]),
     ],
   },

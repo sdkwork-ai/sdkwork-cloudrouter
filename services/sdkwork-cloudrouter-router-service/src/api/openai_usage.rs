@@ -222,6 +222,10 @@ pub(crate) struct GatewayUsageRecordCommandBuilder {
     input_quote: PriceResolution,
     output_quote: Option<PriceResolution>,
     cache_read_quote: Option<PriceResolution>,
+    /// The account billing policy explicitly classified this subject as BYOK.
+    /// Usage is still recorded as evidence, but the customer charge and the
+    /// Token Bank debit must be zero.
+    billing_waived: bool,
 }
 
 impl GatewayUsageRecordCommandBuilder {
@@ -298,7 +302,7 @@ impl GatewayUsageRecordCommandBuilder {
                 }
                 _ => (pricing.base_unit_price.clone(), zero.clone(), zero),
             };
-        Ok(GatewayUsageRecordCommand {
+        let mut command = GatewayUsageRecordCommand {
             request_id: self.request_id.clone(),
             trace_id: self.trace_id.clone(),
             tenant_id: self.tenant_id,
@@ -366,7 +370,12 @@ impl GatewayUsageRecordCommandBuilder {
             pricing_snapshot: openai_pricing_snapshot(self, &resolution),
             pricing_layer: pricing.pricing_layer,
             official_rate: pricing.official_rate,
-        })
+        };
+        if self.billing_waived {
+            command.customer_charge_amount = "0.000000000000".to_owned();
+            command.debit_points = Some(0);
+        }
+        Ok(command)
     }
 
     pub(crate) fn trace_command(&self) -> GatewayRequestTraceCommand {
@@ -714,33 +723,39 @@ fn openai_usage_attribution(
     billing_organization_id: i64,
     resolved_at_epoch_millis: i64,
 ) -> GatewayUsageAttribution {
-    if let Some(mut attribution) = invocation_context.session_usage_attribution.clone() {
-        attribution.authorization_organization_id = authorization_organization_id;
-        attribution.billing_organization_id = billing_organization_id;
-        // The session attribution is built from the verified IAM seat projection,
-        // which carries no billing organization name. Fill the denormalized name
-        // from the resolved billing subject so seat-attributed usage keeps the
-        // same human-readable organization snapshot as API-key usage.
-        if attribution.billing_organization_name_snapshot.is_none() {
+    let mut attribution =
+        if let Some(mut attribution) = invocation_context.session_usage_attribution.clone() {
+            attribution.authorization_organization_id = authorization_organization_id;
+            attribution.billing_organization_id = billing_organization_id;
+            // The session attribution is built from the verified IAM seat projection,
+            // which carries no billing organization name. Fill the denormalized name
+            // from the resolved billing subject so seat-attributed usage keeps the
+            // same human-readable organization snapshot as API-key usage.
+            if attribution.billing_organization_name_snapshot.is_none() {
+                attribution.billing_organization_name_snapshot = invocation_context
+                    .billing
+                    .organization_name_snapshot
+                    .clone();
+            }
+            if attribution.status == GatewayUsageAttributionStatus::Resolved {
+                attribution.resolved_at_epoch_millis = Some(resolved_at_epoch_millis);
+            }
+            attribution
+        } else {
+            let mut attribution = GatewayUsageAttribution::resolved(
+                authorization_organization_id,
+                billing_organization_id,
+                resolved_at_epoch_millis,
+            );
             attribution.billing_organization_name_snapshot = invocation_context
                 .billing
                 .organization_name_snapshot
                 .clone();
-        }
-        if attribution.status == GatewayUsageAttributionStatus::Resolved {
-            attribution.resolved_at_epoch_millis = Some(resolved_at_epoch_millis);
-        }
-        return attribution;
+            attribution
+        };
+    if let Some(admission) = invocation_context.billing.team_seat_admission.as_ref() {
+        attribution.apply_membership_team_seat(admission);
     }
-    let mut attribution = GatewayUsageAttribution::resolved(
-        authorization_organization_id,
-        billing_organization_id,
-        resolved_at_epoch_millis,
-    );
-    attribution.billing_organization_name_snapshot = invocation_context
-        .billing
-        .organization_name_snapshot
-        .clone();
     attribution
 }
 
@@ -893,6 +908,7 @@ where
         input_quote,
         output_quote: output_price,
         cache_read_quote: cache_read_price,
+        billing_waived: invocation_context.billing.byok_exempt,
     })
 }
 

@@ -474,7 +474,45 @@ where
             Err(BillingSubjectError::MembershipRequired { organization_id }) => {
                 return forbidden_billing_subject_response(organization_id);
             }
+            Err(BillingSubjectError::TeamSeatRequired {
+                organization_id,
+                reason_code,
+            }) => {
+                return response_from_invocation_error(&InvocationError::new(
+                    InvocationErrorKind::TeamSeatRequired,
+                    format!(
+                        "organization {organization_id} team traffic requires an active commercial membership team seat ({reason_code})"
+                    ),
+                ));
+            }
+            Err(BillingSubjectError::TeamSeatUnavailable {
+                organization_id,
+                message,
+            }) => {
+                tracing::warn!(
+                    error = %message,
+                    organization_id,
+                    "membership team seat admission unavailable; failing closed for organization traffic"
+                );
+                return response_from_invocation_error(&InvocationError::new(
+                    InvocationErrorKind::TeamSeatUnavailable,
+                    "organization team seat admission is temporarily unavailable",
+                ));
+            }
             Err(BillingSubjectError::Transient(message)) => {
+                if auth_context.organization_id != 0 {
+                    tracing::warn!(
+                        error = %message,
+                        tenant_id = auth_context.tenant_id,
+                        user_id = auth_context.user_id,
+                        organization_id = auth_context.organization_id,
+                        "billing subject resolution failed for organization team traffic; failing closed"
+                    );
+                    return response_from_invocation_error(&InvocationError::new(
+                        InvocationErrorKind::TeamSeatUnavailable,
+                        "organization team seat admission is temporarily unavailable",
+                    ));
+                }
                 tracing::warn!(
                     error = %message,
                     tenant_id = auth_context.tenant_id,
@@ -1552,13 +1590,16 @@ pub(crate) fn response_from_invocation_error(error: &InvocationError) -> Respons
             StatusCode::BAD_REQUEST
         }
         InvocationErrorKind::Authentication => StatusCode::UNAUTHORIZED,
-        InvocationErrorKind::Authorization | InvocationErrorKind::ModelForbidden => {
-            StatusCode::FORBIDDEN
-        }
+        InvocationErrorKind::Authorization
+        | InvocationErrorKind::ModelForbidden
+        | InvocationErrorKind::TeamSeatRequired
+        | InvocationErrorKind::TeamCreditsRequired => StatusCode::FORBIDDEN,
         // No routable upstream account/model: the gateway cannot serve the
         // request right now → 503, consistent with the router-service explicit
         // routers (`upstream_route_unavailable`) and the auth-token channel.
-        InvocationErrorKind::Routing => StatusCode::SERVICE_UNAVAILABLE,
+        InvocationErrorKind::Routing
+        | InvocationErrorKind::TeamSeatUnavailable
+        | InvocationErrorKind::TeamCreditsUnavailable => StatusCode::SERVICE_UNAVAILABLE,
         // Published operation whose vendor billing/reconciliation path is not
         // enabled. A retry will not help; 501 tells the caller this gateway
         // deliberately does not implement that billing mode yet.

@@ -293,6 +293,7 @@ export const CLOUD_ROUTER_BROWSER_DEVELOPMENT_DEFAULT_VITE_ENV = Object.freeze({
   VITE_CLOUDROUTER_BACKEND_API_BASE_URL: STANDALONE_SAME_ORIGIN_API_PREFIXES.backendApi,
   VITE_SDKWORK_APPBASE_BACKEND_API_BASE_URL: STANDALONE_SAME_ORIGIN_API_PREFIXES.backendApi,
   VITE_SDKWORK_DRIVE_BACKEND_API_BASE_URL: STANDALONE_SAME_ORIGIN_API_PREFIXES.backendApi,
+  VITE_SDKWORK_KNOWLEDGEBASE_BACKEND_API_BASE_URL: STANDALONE_SAME_ORIGIN_API_PREFIXES.backendApi,
   VITE_SDKWORK_FEEDS_OPEN_API_BASE_URL: STANDALONE_SAME_ORIGIN_API_PREFIXES.feedsOpenApi,
   VITE_TOOL_API_ENABLED: 'false',
 });
@@ -313,6 +314,7 @@ export const CLOUD_ROUTER_BROWSER_DEVELOPMENT_ENV_KEY_ORDER = Object.freeze([
   'VITE_CLOUDROUTER_APP_API_BASE_URL',
   'VITE_CLOUDROUTER_BACKEND_API_BASE_URL',
   'VITE_SDKWORK_DRIVE_BACKEND_API_BASE_URL',
+  'VITE_SDKWORK_KNOWLEDGEBASE_BACKEND_API_BASE_URL',
   'VITE_SDKWORK_FEEDS_OPEN_API_BASE_URL',
   'VITE_TOOL_API_ENABLED',
 ]);
@@ -374,6 +376,8 @@ export const CLOUD_ROUTER_BROWSER_DEVELOPMENT_ENV_KEY_COMMENTS = Object.freeze({
   VITE_CLOUDROUTER_BACKEND_API_BASE_URL: '# @sdkwork/cloudrouter-backend-sdk base URL.',
   VITE_SDKWORK_DRIVE_BACKEND_API_BASE_URL:
     '# @sdkwork/drive-admin-storage-sdk / drive backend base URL (same-origin /backend/v3/api in standalone dev).',
+  VITE_SDKWORK_KNOWLEDGEBASE_BACKEND_API_BASE_URL:
+    '# @sdkwork/knowledgebase-backend-sdk base URL for the storage center Knowledge Base provider administration.',
   VITE_TOOL_API_ENABLED: '# Browser gate for local tool/codegen routes.',
 });
 
@@ -896,4 +900,3 @@ export function assertBrowserDevRuntimeEnvDocument(document, { profileId, sameOr
     requireSameOriginBases: sameOriginBaseEntries === undefined && jsonShape,
   });
 }
-

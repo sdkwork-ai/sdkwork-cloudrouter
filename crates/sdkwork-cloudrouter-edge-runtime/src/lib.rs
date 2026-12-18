@@ -16,6 +16,7 @@
 mod async_usage_wiring;
 mod call_chain;
 pub mod edge_server;
+pub mod discovery_registration;
 mod edge_server_runtime_config;
 mod gateway_api_key_auth;
 mod gateway_balance_account;
@@ -52,6 +53,7 @@ pub use edge_server_runtime_config::{
     edge_server_config_from_env_or_runtime_toml, edge_server_enabled,
 };
 pub use invocation_dispatcher::InvocationHttpDispatcher;
+pub use gateway_billing_account::PostgresGatewayBillingStore;
 pub use mock_dispatcher::MockAwareInvocationDispatcher;
 pub use invocation_router::{
     invocation_policy_guard_from_runtime_toml_with_instance_count,

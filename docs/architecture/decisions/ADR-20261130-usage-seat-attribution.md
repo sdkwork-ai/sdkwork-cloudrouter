@@ -111,3 +111,79 @@ not the only query surface.
 - IAM resolver contract tests proving client headers cannot select a seat.
 - Human review of this ADR, migration, public contract, and security boundary
   before activation.
+
+## Addendum 2026-12-18: Commercial membership team-seat admission
+
+`sdkwork-membership` is the sole authority for commercial WorkBuddy team seats
+(`membership_subscription` + `membership_seat_assignment`). IAM application
+enterprise seats (`iam_application_enterprise_order/seat`) remain a separate
+application-authorization product and continue to be attribution evidence only;
+they are not the commercial seat source.
+
+Cloud Router gates only an organization billing subject resolved by the
+billing-subject resolver; personal/consumer traffic is never gated for lacking
+a membership team seat. For organization traffic the read-only admission port
+requires an active seat assignment scoped to the resolved tenant, organization,
+and member, belonging to an organization-bound subscription for that same
+organization and tenant, in an effective lifecycle state (active, or grace
+within the service's grace deadline), with the member active in the existing
+IAM membership projection. The query mirrors membership's own team-subscription
+effectiveness predicate and never writes a seat ledger.
+
+Missing or failed membership admission fails closed for organization traffic
+with `team_seat_required` (403, denied entitlement) or `team_seat_unavailable`
+(503, resolver or store unavailable). An explicitly organization-bound request
+also fails closed when the billing-subject projection is unavailable instead of
+falling back to personal billing. The gate runs before routing, billing
+preflight, holds, or usage recording, so rejected requests produce no billable
+usage or ledger entry. Existing resource/route availability checks still run
+for admitted traffic.
+
+Admitted usage keeps the existing immutable attribution contract: the verified
+membership subscription id is stored in `commerce_subscription_id`, and the
+membership subscription/seat-assignment ids are captured in the existing
+attribution snapshot. IAM enterprise-seat fields keep their original meaning;
+no public DTO field or database column is added and historical rows are
+unchanged.
+
+## Addendum 2026-12-18: Account-billing BYOK exemption for team Credits
+
+The team Credits gate accepts one additional explicit server-owned non-charging
+classification besides the existing `BillingMode::Free` route classification:
+the account-owned billing policy (`acct_billing_policy`) resolved for the
+request's server-derived billing subject whose `charge_mode` is `byok`
+(`ChargeMode::Byok`). The account service owns the policy row, its scope and
+the meaning "the caller brings its own upstream key; inference is not charged
+here". CloudRouter reads the resolved policy through
+`GatewayBillingStore::billing_policy`; the billing subject supplies tenant,
+user, organization and API key, and the account resolver applies its
+specificity order (API key, user, organization, tenant, platform).
+`GatewayBillingContext` carries the verified API key id so an operator can
+scope BYOK to one key rather than an entire organization. No request body
+field, header, missing estimate or zero estimate creates the classification.
+
+The seat-before-credits order is unchanged. Only after membership admission may
+`ChargeMode::Byok` skip the usable Token Bank Credits availability query. It
+marks the invocation with the existing no-charge waiver reason
+`account_billing_policy_byok`, so pricing settlement records zero Token Bank
+debit points and billing settlement does not call precharge/hold/debit and
+marks pending usage facts settled (synchronous and asynchronous settlement).
+Relay-path usage facts get a zero customer charge for the same subject
+classification so the asynchronous usage worker cannot debit them. Every other
+account charge mode (prepaid balance, credit line, postpaid invoice, plan
+allowance, free trial) still requires usable unreserved Credits and cannot
+bypass the gate. Personal traffic never enters this gate.
+
+The BYOK classification is subject-scoped, not model-scoped: `acct_billing_policy`
+has no model dimension. To exempt only custom-model usage an operator must scope
+the BYOK policy to the dedicated API key (or user) that serves that usage. If
+product requirements later need mixed official and custom-model traffic on the
+same subject, a separate explicit model-level classification contract is
+required; neither a client field nor an estimate may stand in for it.
+
+Verification: `team_service_credit::tests` (17 passed) covers the server BYOK
+classification with zero Credits and a valid seat, ordinary billable denial,
+postpaid/credit-line denial, client spoof fields, missing-seat denial, personal
+traffic, policy resolution failure, and no hold/debit settlement (including
+async); `api::openai_runtime::tests` (4 passed) covers the same contract on the
+OpenAI relay gate.

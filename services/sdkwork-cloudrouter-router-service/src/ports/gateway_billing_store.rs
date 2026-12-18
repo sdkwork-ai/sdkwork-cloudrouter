@@ -1,8 +1,8 @@
 use std::future::Future;
 use std::pin::Pin;
 
-use crate::domain::{BillingOwnerKind, DomainResult};
-use crate::ports::RechargeSettingsModel;
+use crate::domain::{BillingOwnerKind, DomainError, DomainResult};
+use crate::ports::{RechargeSettingsModel, TeamSeatAdmission, TeamSeatAdmissionRequest};
 use sdkwork_contract_service::{AdmissionDecision, BillingAdmission, BillingPolicyParams};
 
 pub type GatewayBillingFuture<'a, T> = Pin<Box<dyn Future<Output = DomainResult<T>> + Send + 'a>>;
@@ -31,6 +31,17 @@ pub struct GatewayBillingAmount {
     pub currency: String,
 }
 
+/// Identifies the organization Token Bank wallet whose usable Credits gate a
+/// team-plan billable request.
+///
+/// These ids come from the server-resolved billing subject, never from a
+/// client-supplied organization header.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TeamServiceCreditQuery {
+    pub tenant_id: i64,
+    pub organization_id: i64,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GatewayBillingContext {
     pub tenant_id: i64,
@@ -39,6 +50,12 @@ pub struct GatewayBillingContext {
     pub organization_id: i64,
     /// 实际发起请求的用户（个人与团队计费都保留，审计维度）。
     pub user_id: i64,
+    /// API key that issued the call, when the caller is a key rather than a
+    /// session. Account billing policies can be scoped to one API key (the
+    /// most specific scope), so the router must pass this identity to policy
+    /// resolution instead of silently resolving only the wider user/organization
+    /// scope.
+    pub api_key_id: Option<i64>,
     pub request_id: String,
     pub pricing_plan_code: String,
     /// 计费主体类型：决定钱包 owner_type（USER/ORGANIZATION）与
@@ -222,6 +239,47 @@ pub trait GatewayBillingStore: Send + Sync {
         _context: GatewayBillingContext,
     ) -> GatewayBillingFuture<'a, BillingPolicyParams> {
         Box::pin(async { Ok(BillingPolicyParams::default()) })
+    }
+
+    /// Returns the account-owned usable, unreserved Token Bank Credits for an
+    /// organization wallet.
+    ///
+    /// This is deliberately independent of `acct_billing_policy`: a team plan
+    /// cannot make itself service-available by choosing postpaid or a credit
+    /// line. Implementations must read the account-owned Token Bank lot
+    /// subledger (live, unexpired, unreserved `remaining_amount`) and current
+    /// holds, never a third balance and never a membership entitlement.
+    ///
+    /// The default fails closed because a store that does not implement this
+    /// query cannot prove the organization has usable Credits. Personal traffic
+    /// does not call it.
+    fn team_service_credit_usable_points<'a>(
+        &'a self,
+        _query: TeamServiceCreditQuery,
+    ) -> GatewayBillingFuture<'a, i64> {
+        Box::pin(async {
+            Err(DomainError::new(
+                "team service credit availability is not configured",
+            ))
+        })
+    }
+
+    /// Re-reads the current commercial membership team seat for the
+    /// server-resolved organization/member. Completion settlement uses this
+    /// after a deferred create to prove the persisted seat is still active
+    /// before pricing or debiting the organization wallet.
+    ///
+    /// The default fails closed: a store that cannot revalidate the seat cannot
+    /// safely settle an organization async task. Personal tasks never call it.
+    fn current_team_seat_admission<'a>(
+        &'a self,
+        _request: TeamSeatAdmissionRequest,
+    ) -> GatewayBillingFuture<'a, TeamSeatAdmission> {
+        Box::pin(async {
+            Err(DomainError::new(
+                "current team membership seat revalidation is not configured",
+            ))
+        })
     }
 
     /// Decides whether an estimated charge may proceed.

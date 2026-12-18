@@ -36,6 +36,7 @@ export const ADMIN_ROUTE_PERMISSION_HINTS: readonly AdminRoutePermissionHint[] =
   { pathPrefix: '/admin/monitor', requiredPermission: 'cloudrouter.system.read' },
   { pathPrefix: '/admin/ratelimit', requiredPermission: 'cloudrouter.system.read' },
   { pathPrefix: '/admin/service-nodes', requiredPermission: 'cloudrouter.system.read' },
+  { pathPrefix: '/admin/registry', requiredPermission: 'cloudrouter.system.read' },
   { pathPrefix: '/admin/cache', requiredPermission: 'cloudrouter.system.read' },
   { pathPrefix: '/admin/runtime-region', requiredPermission: 'cloudrouter.system.read' },
   { pathPrefix: '/admin/cors', requiredPermission: 'iam:system:admin' },

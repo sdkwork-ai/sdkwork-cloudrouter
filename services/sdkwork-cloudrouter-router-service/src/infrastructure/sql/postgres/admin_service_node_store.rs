@@ -81,8 +81,8 @@ async fn list_service_nodes(
             COALESCE(updated_at::text, created_at::text, '') AS updated_at,
             COUNT(*) OVER() AS total
         FROM ops_gateway_instance
-        WHERE (tenant_id = $1 OR tenant_id = 0)
-          AND (organization_id = $2 OR organization_id = 0 OR organization_id = '0')
+        WHERE tenant_id = $1
+          AND organization_id = $2
           AND deleted_at IS NULL
           AND ($3::text IS NULL
                OR LOWER(COALESCE(instance_code, '')) LIKE '%' || LOWER($3::text) || '%'
@@ -207,7 +207,7 @@ async fn update_service_node(
             updated_at = CURRENT_TIMESTAMP,
             version = COALESCE(version, 0) + 1
         WHERE tenant_id = $4
-          AND (organization_id = $5 OR organization_id = 0 OR organization_id = '0')
+          AND organization_id = $5
           AND deleted_at IS NULL
           AND (instance_code = $6 OR id::text = $6)
         "#,
@@ -249,7 +249,7 @@ async fn update_service_node_status(
             updated_at = CURRENT_TIMESTAMP,
             version = COALESCE(version, 0) + 1
         WHERE tenant_id = $2
-          AND (organization_id = $3 OR organization_id = 0 OR organization_id = '0')
+          AND organization_id = $3
           AND deleted_at IS NULL
           AND (instance_code = $4 OR id::text = $4)
         "#,
@@ -285,7 +285,7 @@ async fn delete_service_node(
             updated_at = CURRENT_TIMESTAMP,
             version = COALESCE(version, 0) + 1
         WHERE tenant_id = $2
-          AND (organization_id = $3 OR organization_id = 0 OR organization_id = '0')
+          AND organization_id = $3
           AND deleted_at IS NULL
           AND (instance_code = $4 OR id::text = $4)
         "#,
@@ -319,8 +319,8 @@ async fn load_service_node(
             health_status,
             COALESCE(updated_at::text, created_at::text, '') AS updated_at
         FROM ops_gateway_instance
-        WHERE (tenant_id = $1 OR tenant_id = 0)
-          AND (organization_id = $2 OR organization_id = 0 OR organization_id = '0')
+        WHERE tenant_id = $1
+          AND organization_id = $2
           AND deleted_at IS NULL
           AND (instance_code = $3 OR id::text = $3)
         LIMIT 1
@@ -352,8 +352,8 @@ where
         r#"
         SELECT COALESCE(metadata::text, '{}') AS metadata
         FROM ops_gateway_instance
-        WHERE (tenant_id = $1 OR tenant_id = 0)
-          AND (organization_id = $2 OR organization_id = 0 OR organization_id = '0')
+        WHERE tenant_id = $1
+          AND organization_id = $2
           AND deleted_at IS NULL
           AND (instance_code = $3 OR id::text = $3)
         LIMIT 1
@@ -492,4 +492,30 @@ fn row_error(error: sqlx::Error) -> DomainError {
 
 fn store_error(context: &str, error: sqlx::Error) -> DomainError {
     redacted_store_error(context, error)
+}
+
+#[cfg(test)]
+mod tests {
+    const SOURCE: &str = include_str!("admin_service_node_store.rs");
+
+    #[test]
+    fn service_node_statements_bind_the_resolved_organization_exactly() {
+        let source = SOURCE.split("#[cfg(test)]").next().unwrap_or(SOURCE);
+        for widening in [
+            "OR tenant_id = 0",
+            "OR organization_id = 0",
+            "organization_id = '0'",
+            "tenant_id IN (",
+            "organization_id IN (",
+        ] {
+            assert!(
+                !source.contains(widening),
+                "service-node operational records must not widen scope with `{widening}`"
+            );
+        }
+        assert_eq!(3, source.matches("WHERE tenant_id = $1").count());
+        assert_eq!(3, source.matches("AND organization_id = $2").count());
+        assert_eq!(2, source.matches("AND organization_id = $3").count());
+        assert_eq!(1, source.matches("AND organization_id = $5").count());
+    }
 }

@@ -464,9 +464,10 @@ fn status_code_for_error(error: &InvocationError) -> u16 {
         super::InvocationErrorKind::InvalidRequest
         | super::InvocationErrorKind::ResourceClassification => 400,
         super::InvocationErrorKind::Authentication => 401,
-        super::InvocationErrorKind::Authorization | super::InvocationErrorKind::ModelForbidden => {
-            403
-        }
+        super::InvocationErrorKind::Authorization
+        | super::InvocationErrorKind::ModelForbidden
+        | super::InvocationErrorKind::TeamSeatRequired
+        | super::InvocationErrorKind::TeamCreditsRequired => 403,
         super::InvocationErrorKind::Idempotency => 409,
         // Insufficient balance is a client-side, self-healable funding problem:
         // 402 (Payment Required) instead of the 502 used for infrastructure
@@ -478,7 +479,9 @@ fn status_code_for_error(error: &InvocationError) -> u16 {
         // and the usage/trace status. Previously this arm returned 502 while the
         // HTTP layer recorded 503 for the same failure, so clients saw one status
         // and incident reports another.
-        super::InvocationErrorKind::Routing => 503,
+        super::InvocationErrorKind::Routing
+        | super::InvocationErrorKind::TeamSeatUnavailable
+        | super::InvocationErrorKind::TeamCreditsUnavailable => 503,
         super::InvocationErrorKind::Pricing
         | super::InvocationErrorKind::Dispatch
         | super::InvocationErrorKind::ProviderPassthroughFailed
@@ -570,6 +573,24 @@ mod tests {
             "async usage reconciliation is not enabled",
         );
         assert_eq!(501, status_code_for_error(&error));
+    }
+
+    #[test]
+    fn team_credit_denials_map_to_forbidden_and_service_unavailable() {
+        assert_eq!(
+            403,
+            status_code_for_error(&InvocationError::new(
+                InvocationErrorKind::TeamCreditsRequired,
+                "no usable team Credits",
+            ))
+        );
+        assert_eq!(
+            503,
+            status_code_for_error(&InvocationError::new(
+                InvocationErrorKind::TeamCreditsUnavailable,
+                "team credit availability unavailable",
+            ))
+        );
     }
 
     /// Capacity/routing failures must read as "try again later" and match the

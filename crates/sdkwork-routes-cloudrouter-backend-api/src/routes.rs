@@ -45,6 +45,7 @@ use sdkwork_cloudrouter_router_service::infrastructure::sql::postgres::{
     PostgresAdminFirewallRuleStore, PostgresAdminIpRateLimitStore, PostgresAdminMarketingStore,
     PostgresAdminModelRateLimitStore, PostgresAdminModuleEntryStore, PostgresAdminPricingStore,
     PostgresAdminRecordStore, PostgresAdminReferralStore, PostgresAdminServiceNodeStore,
+    PostgresAdminServiceRegistryStore,
     PostgresAdminStorageStore, PostgresAdminTransactionCenterStore,
     PostgresAdminUpstreamAccountVerifier, PostgresAdminUpstreamStore, PostgresCatalogLoadError,
     PostgresGatewayApiKeyCommandStore, PostgresOfficialPricingCatalogReadStore,
@@ -57,7 +58,8 @@ use sdkwork_cloudrouter_router_service::ports::{
     AdminAuthSettingsStore, AdminChainPolicyStore, AdminCollectionStore, AdminDashboardReadStore,
     AdminFinanceStore, AdminFirewallRuleStore, AdminIpRateLimitStore, AdminMarketingStore,
     AdminModelRateLimitStore, AdminModuleEntryStore, AdminMonitorReadStore, AdminPricingStore,
-    AdminRecordStore, AdminReferralStore, AdminServiceNodeStore, AdminStorageStore,
+    AdminRecordStore, AdminReferralStore, AdminServiceNodeStore, AdminServiceRegistryStore,
+    AdminStorageStore,
     AdminTransactionCenterStore, AdminUpstreamAccountVerifier, AdminUpstreamStore, DataCenterStore,
     GatewayApiKeyCommandStore, ModelRankingRefreshStore, ModelRankingsReadModelStore,
     OfficialPricingCatalogReadStore, OfficialPricingRefreshStore, RuntimeRegionSettingsStore,
@@ -118,6 +120,7 @@ type OfficialPricingRuntimeReadStore = Arc<dyn OfficialPricingCatalogReadStore +
 type OfficialPricingRefreshRuntimeStore = Arc<dyn OfficialPricingRefreshStore + Send + Sync>;
 type AdminReferralRuntimeStore = Arc<dyn AdminReferralStore + Send + Sync>;
 type AdminServiceNodeRuntimeStore = Arc<dyn AdminServiceNodeStore + Send + Sync>;
+type AdminServiceRegistryRuntimeStore = Arc<dyn AdminServiceRegistryStore + Send + Sync>;
 type AdminStorageRuntimeStore = Arc<dyn AdminStorageStore + Send + Sync>;
 type AdminCollectionRuntimeStore = Arc<dyn AdminCollectionStore + Send + Sync>;
 type AdminTransactionCenterRuntimeStore = Arc<dyn AdminTransactionCenterStore + Send + Sync>;
@@ -200,6 +203,7 @@ struct AdminRouterRuntime<'a> {
     official_pricing_read_store: Option<OfficialPricingRuntimeReadStore>,
     referral_store: Option<AdminReferralRuntimeStore>,
     service_node_store: Option<AdminServiceNodeRuntimeStore>,
+    service_registry_store: Option<AdminServiceRegistryRuntimeStore>,
     storage_store: Option<AdminStorageRuntimeStore>,
     admin_collection_store: Option<AdminCollectionRuntimeStore>,
     transaction_center_store: Option<AdminTransactionCenterRuntimeStore>,
@@ -386,6 +390,7 @@ where
         official_pricing_read_store,
         referral_store,
         service_node_store,
+        service_registry_store,
         storage_store,
         admin_collection_store,
         transaction_center_store,
@@ -746,6 +751,14 @@ where
                 ),
             ));
         }
+        if let Some(store) = service_registry_store {
+            router = router.merge(layer_with_admin_subject_boundary(
+                admin_subject_boundary_config.clone(),
+                sdkwork_cloudrouter_router_service::api::admin_service_registry_router_with_store(
+                    store,
+                ),
+            ));
+        }
         if let Some(store) = storage_store {
             router = router.merge(layer_with_admin_subject_boundary(
                 admin_subject_boundary_config.clone(),
@@ -988,6 +1001,8 @@ pub async fn router_with_postgres_shared_runtime(
         Arc::new(PostgresAdminReferralStore::new(pool.clone()));
     let service_node_store: AdminServiceNodeRuntimeStore =
         Arc::new(PostgresAdminServiceNodeStore::new(pool.clone()));
+    let service_registry_store: AdminServiceRegistryRuntimeStore =
+        Arc::new(PostgresAdminServiceRegistryStore::new(pool.clone()));
     let storage_store: Option<AdminStorageRuntimeStore> =
         Some(Arc::new(PostgresAdminStorageStore::new(pool.clone())));
     let admin_collection_store: AdminCollectionRuntimeStore =
@@ -1107,6 +1122,8 @@ pub async fn router_with_postgres_shared_runtime(
             official_pricing_read_store: Some(official_pricing_read_store),
             referral_store: Some(referral_store),
             service_node_store: Some(service_node_store),
+
+            service_registry_store: Some(service_registry_store),
             storage_store,
             admin_collection_store: Some(admin_collection_store),
             transaction_center_store: Some(transaction_center_store),
@@ -1326,6 +1343,8 @@ async fn router_with_database_api_key_trusted_subject_app_session_and_startup_in
         Arc::new(PostgresAdminReferralStore::new(pool.clone()));
     let service_node_store: AdminServiceNodeRuntimeStore =
         Arc::new(PostgresAdminServiceNodeStore::new(pool.clone()));
+    let service_registry_store: AdminServiceRegistryRuntimeStore =
+        Arc::new(PostgresAdminServiceRegistryStore::new(pool.clone()));
     let storage_store: Option<AdminStorageRuntimeStore> =
         Some(Arc::new(PostgresAdminStorageStore::new(pool.clone())));
     let admin_collection_store: AdminCollectionRuntimeStore =
@@ -1385,6 +1404,8 @@ async fn router_with_database_api_key_trusted_subject_app_session_and_startup_in
                     official_pricing_read_store: Some(official_pricing_read_store),
                     referral_store: Some(referral_store),
                     service_node_store: Some(service_node_store),
+
+                    service_registry_store: Some(service_registry_store),
                     storage_store,
                     admin_collection_store: Some(admin_collection_store),
                     transaction_center_store: Some(transaction_center_store),

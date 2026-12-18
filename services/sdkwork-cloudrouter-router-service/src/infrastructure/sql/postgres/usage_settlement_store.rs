@@ -798,6 +798,10 @@ async fn append_user_token_bank(
         reversed_ledger_id: None,
         fencing_key: None,
         fence_resource_id: None,
+        token_bank_source_type: None,
+        token_bank_source_id: None,
+        token_bank_posting_ref: None,
+        token_bank_cap_eligible: false,
     };
     let request_hash = settlement_request_hash(&append);
     account_store

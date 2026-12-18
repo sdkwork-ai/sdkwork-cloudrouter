@@ -217,6 +217,21 @@ fn upstream_account_route_query_projects_the_complete_callable_route() {
     );
     assert!(sql.contains("member.account_id = c.id"));
     assert!(sql.contains("COALESCE(member.enabled, true)"));
+    // Organization-login routing: a group's accounts must be owned by the same
+    // organization as the group (the member row ties group and account scope).
+    // An organization login therefore cannot pick up a tenant-level
+    // (organization_id = 0) or another organization's account through its
+    // group's bindings.
+    assert!(
+        sql.contains("g.organization_id = b.organization_id")
+            && sql.contains("b.organization_id = c.organization_id"),
+        "group membership must bind group, member and account to the same organization"
+    );
+    assert!(
+        sql.contains("member.organization_id = c.organization_id")
+            && sql.contains("g.organization_id = member.organization_id"),
+        "the callable-account existence predicate must keep the same organization equality"
+    );
     // Accounts without explicit resource bindings must stay unrestricted:
     // the deny sentinel only applies when the account itself has bindings
     // that intersect to nothing (see 0015_upstream_account_resource.up.sql).

@@ -35,7 +35,7 @@ use sdkwork_cloudrouter_router_service::ports::{
 };
 use sdkwork_database_sqlx::DatabasePool;
 use sdkwork_iam_context_service::{
-    ActiveEnterpriseSeat, ActiveEnterpriseSeatError, ActiveEnterpriseSeatResolver,
+    ActiveEnterpriseSeat, ActiveEnterpriseSeatError, ActiveEnterpriseSeatResolver, LoginScope,
 };
 use sdkwork_iam_web_adapter::{
     resolve_iam_app_context_from_auth_token, resolve_iam_app_context_from_dual_tokens_pool,
@@ -212,6 +212,20 @@ impl IamAuthTokenAuthenticator {
             })
             .transpose()?
             .unwrap_or(0);
+        // The login scope decides the routing scope: TENANT resolves to the
+        // sentinel organization_id == 0, ORGANIZATION resolves to its positive
+        // organization id. A contradictory credential fails closed (40103
+        // surface) instead of routing with a guessed scope.
+        let login_scope_is_organization = match &context.login_scope {
+            LoginScope::Organization => true,
+            LoginScope::Tenant => false,
+        };
+        if (organization_id > 0) != login_scope_is_organization {
+            return Err(auth_token_error(
+                "invalid_auth_token",
+                "auth token login scope and organization scope are inconsistent",
+            ));
+        }
         // The verified session's `user_id` may be a non-numeric synthetic
         // principal (e.g. the bootstrap `system` user issued by
         // `issue_standalone_bootstrap_access_credential` for portal login). The
@@ -438,14 +452,8 @@ mod tests {
     fn a_cached_session_snapshot_keeps_its_seat_instead_of_degrading_to_unresolved() {
         use sdkwork_cloudrouter_router_service::ports::GatewayUsageAttribution;
 
-        let attribution = session_usage_attribution(
-            "app-1",
-            "Alice",
-            10,
-            Some(&seat()),
-            None,
-            1_800_000_001_000,
-        );
+        let attribution =
+            session_usage_attribution("app-1", "Alice", 10, Some(&seat()), None, 1_800_000_001_000);
         let cached = CachedAuthTokenIdentity {
             tenant_id: 1,
             organization_id: 10,
@@ -458,10 +466,7 @@ mod tests {
             .clone()
             .expect("cached snapshot is present");
         assert_eq!(replayed.seat_id.as_deref(), Some("seat-1"));
-        assert_eq!(
-            replayed.seat_status,
-            GatewaySeatAttributionStatus::Resolved
-        );
+        assert_eq!(replayed.seat_status, GatewaySeatAttributionStatus::Resolved);
         // An old-shaped entry (no snapshot) must not be handed back as a
         // resolved seat; the authenticator resolves it from the database.
         let without_snapshot = CachedAuthTokenIdentity {

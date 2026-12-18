@@ -48,7 +48,10 @@ Root SDKWork standards remain authoritative. Local component specs can narrow or
 
 ## Local Extension Specs
 
-- No local extension specs are declared yet.
+- [organization-global-fallback.json](./organization-global-fallback.json) declares the
+  read-only model-pricing / pricing-plan tenant-global (`organization_id = 0`) and
+  platform-global fallback under `API_SPEC.md` §10.4.2. Account groups, upstream accounts,
+  credentials, membership, permissions, and quotas never use that fallback.
 
 ## Runtime ID Lease
 

@@ -21,7 +21,7 @@ fn rotation_worker_lists_accounts_due_by_schedule_or_expired_credential() {
         "a.deleted_at IS NULL",
         "a.status = 1",
         "AND ($1 = 0 OR a.tenant_id = $1)",
-        "AND ($2 = 0 OR a.organization_id = $2)",
+        "AND a.organization_id = $2",
         "(a.next_rotate_at IS NOT NULL AND a.next_rotate_at <= $3::timestamptz)",
         "c.expires_at IS NOT NULL",
         "AND c.expires_at <= $3::timestamptz",
@@ -30,6 +30,11 @@ fn rotation_worker_lists_accounts_due_by_schedule_or_expired_credential() {
     ] {
         assert_sql_contains(POSTGRES_UPSTREAM_CREDENTIAL_ROTATION_STORE, expected);
     }
+    let source = compact_sql(POSTGRES_UPSTREAM_CREDENTIAL_ROTATION_STORE);
+    assert!(
+        !source.contains("($2 = 0 OR a.organization_id = $2)"),
+        "credential rotation sweep must bind the resolved organization exactly"
+    );
 }
 
 #[test]

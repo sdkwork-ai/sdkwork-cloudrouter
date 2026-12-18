@@ -713,3 +713,5 @@ function formatUpdatedAt(value: string): string {
   }
   return date.toLocaleString();
 }
+
+export { RegistryAdmin } from './registryAdmin';

@@ -29,7 +29,7 @@ pub(super) async fn list(
         FROM ai_upstream_supplier_auth_method
         WHERE tenant_id = $1 AND organization_id = $2
           AND supplier_id = $3 AND deleted_at IS NULL
-        ORDER BY priority ASC, id ASC
+        ORDER BY priority ASC, created_at DESC, id DESC
         LIMIT {limit}
         "#,
         limit = MAX_NESTED_ITEMS + 1
@@ -221,7 +221,7 @@ async fn list_in_transaction(
         FROM ai_upstream_supplier_auth_method
         WHERE tenant_id = $1 AND organization_id = $2
           AND supplier_id = $3 AND deleted_at IS NULL
-        ORDER BY priority ASC, id ASC
+        ORDER BY priority ASC, created_at DESC, id DESC
         LIMIT {MAX_NESTED_ITEMS}
         "#
     );

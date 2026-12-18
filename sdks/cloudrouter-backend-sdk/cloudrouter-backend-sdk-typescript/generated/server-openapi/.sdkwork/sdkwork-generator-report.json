@@ -12,7 +12,7 @@
   "mode": "apply",
   "hasChanges": true,
   "hasDestructiveChanges": false,
-  "changeFingerprint": "318ed9c6a4b5f72d646fa3e48f3a4eb607f5819ebd9db6b09749960e40126134",
+  "changeFingerprint": "adad78aa347437a532f0398ca18c77299da24805e66715201d620887ffb12d52",
   "changeImpact": {
     "schemaVersion": 1,
     "areas": [
@@ -95,6 +95,12 @@
           "src/types/admin-referral-strategy-list-response.ts",
           "src/types/admin-referral-strategy-mutation-request.ts",
           "src/types/admin-referral-strategy.ts",
+          "src/types/admin-registry-discover-response.ts",
+          "src/types/admin-registry-instance-page.ts",
+          "src/types/admin-registry-register-request.ts",
+          "src/types/admin-registry-registration.ts",
+          "src/types/admin-registry-renew-request.ts",
+          "src/types/admin-registry-services-response.ts",
           "src/types/admin-runtime-region-settings-response.ts",
           "src/types/admin-runtime-region-settings-update-request.ts",
           "src/types/admin-service-node-create-request.ts",
@@ -484,10 +490,10 @@
     "localVersions": []
   },
   "stats": {
-    "totalFiles": 432,
-    "models": 401,
+    "totalFiles": 443,
+    "models": 412,
     "apis": 8,
-    "types": 403
+    "types": 414
   },
   "warnings": [
     {
@@ -534,12 +540,12 @@
   "syncSummary": {
     "dryRun": false,
     "controlPlaneEnabled": true,
-    "writtenFiles": 299,
+    "writtenFiles": 305,
     "skippedScaffoldFiles": 0,
     "skippedUnchangedGeneratedFiles": 0,
     "deletedGeneratedFiles": 0,
     "changeSummaryPath": ".sdkwork/sdkwork-generator-changes.json",
-    "changeFingerprint": "318ed9c6a4b5f72d646fa3e48f3a4eb607f5819ebd9db6b09749960e40126134",
+    "changeFingerprint": "adad78aa347437a532f0398ca18c77299da24805e66715201d620887ffb12d52",
     "changes": {
       "createdGeneratedFiles": [
         "bin/publish-core.mjs",
@@ -616,6 +622,12 @@
         "src/types/admin-referral-strategy-list-response.ts",
         "src/types/admin-referral-strategy-mutation-request.ts",
         "src/types/admin-referral-strategy.ts",
+        "src/types/admin-registry-discover-response.ts",
+        "src/types/admin-registry-instance-page.ts",
+        "src/types/admin-registry-register-request.ts",
+        "src/types/admin-registry-registration.ts",
+        "src/types/admin-registry-renew-request.ts",
+        "src/types/admin-registry-services-response.ts",
         "src/types/admin-runtime-region-settings-response.ts",
         "src/types/admin-runtime-region-settings-update-request.ts",
         "src/types/admin-service-node-create-request.ts",
@@ -932,6 +944,12 @@
             "src/types/admin-referral-strategy-list-response.ts",
             "src/types/admin-referral-strategy-mutation-request.ts",
             "src/types/admin-referral-strategy.ts",
+            "src/types/admin-registry-discover-response.ts",
+            "src/types/admin-registry-instance-page.ts",
+            "src/types/admin-registry-register-request.ts",
+            "src/types/admin-registry-registration.ts",
+            "src/types/admin-registry-renew-request.ts",
+            "src/types/admin-registry-services-response.ts",
             "src/types/admin-runtime-region-settings-response.ts",
             "src/types/admin-runtime-region-settings-update-request.ts",
             "src/types/admin-service-node-create-request.ts",

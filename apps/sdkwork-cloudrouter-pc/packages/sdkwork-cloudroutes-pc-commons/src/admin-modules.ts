@@ -126,6 +126,11 @@ export const ADMIN_MODULE_CATALOG = [
     descriptionKey: 'admin.siteSettings.adminModules.items.hardwareCenter.description',
   },
   {
+    id: 'serviceRegistry',
+    labelKey: 'admin.siteSettings.adminModules.items.serviceRegistry.label',
+    descriptionKey: 'admin.siteSettings.adminModules.items.serviceRegistry.description',
+  },
+  {
     id: 'operations',
     labelKey: 'admin.siteSettings.adminModules.items.operations.label',
     descriptionKey: 'admin.siteSettings.adminModules.items.operations.description',

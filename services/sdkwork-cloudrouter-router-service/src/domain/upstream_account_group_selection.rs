@@ -43,14 +43,25 @@
 //!
 //! # Scope
 //!
-//! A group is in a subject's scope when it is owned by the subject, or is a
-//! global / organization-agnostic resource (`tenant_id == 0` /
-//! `organization_id == 0`). The installer seeds the default mixed group with
-//! `organization_id == 0` (`DEFAULT_IAM_ORGANIZATION_SQL_ID`), so it serves
-//! every organization of its tenant. This is the same predicate
-//! `upstream_route_selector::context_from_group_binding` and
-//! `ports::api_key_management_read_store` already apply — this module is its
-//! single definition.
+//! A group is in a subject's scope only when it belongs to the exact
+//! `(tenant_id, organization_id)` scope the server resolved from the verified
+//! credential:
+//!
+//! * an **ORGANIZATION** login (`organization_id > 0`) sees only groups owned
+//!   by that organization — never a tenant-level (`organization_id == 0`)
+//!   group, another organization's group, or a deployment default;
+//! * a **TENANT** login resolves to the sentinel `organization_id == 0` and
+//!   sees only tenant-level groups (`organization_id == 0`), never an
+//!   organization's group.
+//!
+//! The installer seeds the default mixed group with `organization_id == 0`
+//! (`DEFAULT_IAM_ORGANIZATION_SQL_ID`), so it serves tenant-level logins only.
+//! An organization login has to be given its own account groups and accounts.
+//! A platform-global row (`tenant_id == 0`) is still visible across tenants,
+//! but the organization dimension is never widened. This is the same predicate
+//! `upstream_route_selector::context_from_group_binding`,
+//! `ports::api_key_management_read_store`, and the console model-group catalog
+//! already apply — this module is its single definition.
 
 use crate::domain::{RoutingCapability, UpstreamAccountGroup};
 
@@ -271,16 +282,21 @@ pub struct DefaultAccountGroupSelection {
 /// True when `group` may serve a request coming from
 /// `(tenant_id, organization_id)`.
 ///
-/// A zero on *either* side of a dimension means "not scoped to that dimension":
-/// `tenant_id == 0` is a global group, `organization_id == 0` is an
-/// organization-agnostic group. Both are seeded that way by the installer.
+/// `organization_id` is the resolved login scope, not a wildcard: `0` is the
+/// sentinel for a `TENANT` login and a positive value is the exact organization
+/// of an `ORGANIZATION` login. A group is therefore usable only when its
+/// `organization_id` equals the caller's resolved value. A group owned by the
+/// tenant (`organization_id == 0`) must never become a fallback for an
+/// organization login, and an organization's group must never leak into a
+/// tenant-level login. `tenant_id == 0` remains the platform-global tenant
+/// dimension for rows shared by every tenant.
 pub fn upstream_account_group_in_subject_scope(
     group: &UpstreamAccountGroup,
     tenant_id: i64,
     organization_id: i64,
 ) -> bool {
     (group.tenant_id == 0 || group.tenant_id == tenant_id)
-        && (group.organization_id == 0 || group.organization_id == organization_id)
+        && group.organization_id == organization_id
 }
 
 /// Resolves the upstream account group for a session of `(tenant_id,
@@ -345,7 +361,7 @@ pub fn select_default_session_account_group(
 
     if let Some(group) = in_scope.iter().find(|group| {
         group.group.code == DEFAULT_ACCOUNT_GROUP_CODE
-            && modality.is_none_or( |modality| {
+            && modality.is_none_or(|modality| {
                 group.modality_scope.serves(modality) || group.modality_scope.is_mixed()
             })
     }) {
@@ -360,7 +376,7 @@ pub fn select_default_session_account_group(
         // (for example a text-only LLM pool serving a video request) must fail
         // closed here instead of being picked and failing later at the resource
         // gate; a mixed / unscoped single group still serves every modality.
-        let covers_modality = modality.is_none_or( |modality| {
+        let covers_modality = modality.is_none_or(|modality| {
             group.modality_scope.serves(modality) || group.modality_scope.is_mixed()
         });
         if covers_modality {
@@ -632,34 +648,53 @@ mod tests {
     }
 
     #[test]
-    fn global_and_org_agnostic_groups_are_in_scope() {
-        // The seeded default: tenant-scoped, organization-agnostic.
+    fn tenant_level_groups_serve_only_tenant_level_logins() {
+        // The installer-seeded default has organization_id == 0: it is the
+        // TENANT login's pool (the resolved sentinel is 0), never a shared
+        // fallback for an ORGANIZATION login.
         let groups = vec![group(10, TENANT_ID, 0, DEFAULT_ACCOUNT_GROUP_CODE, true)];
-        for organization_id in [0, 5, 999] {
-            let selection =
+        let tenant_selection = select_default_account_group_for_subject(&groups, TENANT_ID, 0)
+            .expect("a TENANT login resolves to organization_id 0");
+        assert_eq!(tenant_selection.group.id, 10);
+        for organization_id in [5, 999] {
+            assert!(
                 select_default_account_group_for_subject(&groups, TENANT_ID, organization_id)
-                    .unwrap_or_else(|| {
-                        panic!("org {organization_id} must reach the seeded default")
-                    });
-            assert_eq!(selection.group.id, 10);
+                    .is_none(),
+                "organization login {organization_id} must not fall back to the tenant-level group"
+            );
         }
-        // A fully global group serves any tenant.
-        let globals = vec![group(11, 0, 0, DEFAULT_ACCOUNT_GROUP_CODE, true)];
+    }
+
+    #[test]
+    fn organization_scoped_groups_serve_only_their_own_organization() {
+        let groups = vec![
+            group(11, TENANT_ID, 5, DEFAULT_ACCOUNT_GROUP_CODE, true),
+            group(12, TENANT_ID, 6, DEFAULT_ACCOUNT_GROUP_CODE, true),
+        ];
+        let org_five = select_default_account_group_for_subject(&groups, TENANT_ID, 5)
+            .expect("organization 5 reaches its own group");
+        assert_eq!(org_five.group.id, 11);
+        let org_six = select_default_account_group_for_subject(&groups, TENANT_ID, 6)
+            .expect("organization 6 reaches its own group");
+        assert_eq!(org_six.group.id, 12);
         assert!(
-            select_default_account_group_for_subject(&globals, TENANT_ID, 5).is_some(),
-            "tenant_id == 0 is a global group"
-        );
-        // An organization-scoped group does not leak into an organization-less
-        // session.
-        let org_scoped = vec![group(12, TENANT_ID, 5, DEFAULT_ACCOUNT_GROUP_CODE, true)];
-        assert!(
-            select_default_account_group_for_subject(&org_scoped, TENANT_ID, 5).is_some(),
-            "the owning organization reaches its group"
+            select_default_account_group_for_subject(&groups, TENANT_ID, 0).is_none(),
+            "a TENANT login must not fall into an organization's pool"
         );
         assert!(
-            select_default_account_group_for_subject(&org_scoped, TENANT_ID, 0).is_none(),
-            "a session without an organization must not fall into another organization's pool"
+            select_default_account_group_for_subject(&groups, TENANT_ID, 7).is_none(),
+            "an organization with no owned group must fail closed"
         );
+    }
+
+    #[test]
+    fn platform_global_groups_still_require_the_matching_organization_dimension() {
+        // tenant_id == 0 is the platform-global tenant dimension; the
+        // organization dimension is still exact.
+        let groups = vec![group(13, 0, 5, DEFAULT_ACCOUNT_GROUP_CODE, true)];
+        assert!(select_default_account_group_for_subject(&groups, TENANT_ID, 5).is_some());
+        assert!(select_default_account_group_for_subject(&groups, TENANT_ID, 0).is_none());
+        assert!(select_default_account_group_for_subject(&groups, TENANT_ID, 6).is_none());
     }
 
     #[test]

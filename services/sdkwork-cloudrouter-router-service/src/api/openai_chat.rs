@@ -81,6 +81,9 @@ struct OpenAiChatState<C> {
     bearer_classifier: DynOpenApiBearerCredentialClassifier,
     /// 计费主体解析器（团队计费）；`None` 保持个人主体既有行为。
     billing_subject_resolver: Option<Arc<dyn crate::ports::BillingSubjectResolver>>,
+    /// Account-owned team Credits availability for the relay channel.
+    team_service_credit_store:
+        Option<Arc<dyn crate::ports::GatewayBillingStore + Send + Sync>>,
 }
 
 impl<C> Clone for OpenAiChatState<C> {
@@ -99,6 +102,7 @@ impl<C> Clone for OpenAiChatState<C> {
             auth_token_authenticator: self.auth_token_authenticator.clone(),
             bearer_classifier: Arc::clone(&self.bearer_classifier),
             billing_subject_resolver: self.billing_subject_resolver.clone(),
+            team_service_credit_store: self.team_service_credit_store.clone(),
         }
     }
 }
@@ -508,6 +512,7 @@ where
             default_retry_policy: runtime_config.default_retry_policy,
             region_settings_store: runtime_config.region_settings_store.clone(),
             billing_subject_resolver: runtime_config.billing_subject_resolver.clone(),
+            team_service_credit_store: runtime_config.team_service_credit_store.clone(),
             auth_token_authenticator: None,
             bearer_classifier: default_open_api_bearer_classifier(),
         })
@@ -555,6 +560,7 @@ where
                 auth_token_authenticator: None,
                 bearer_classifier: default_open_api_bearer_classifier(),
                 billing_subject_resolver: runtime_config.billing_subject_resolver.clone(),
+                team_service_credit_store: runtime_config.team_service_credit_store.clone(),
             }
             .with_auth_extensions(auth_token_authenticator, bearer_classifier),
         )
@@ -655,6 +661,7 @@ where
     };
     let billing_resolution = match resolve_billing_subject_or_personal(
         state.billing_subject_resolver.as_ref(),
+        state.team_service_credit_store.as_ref(),
         &context,
     )
     .await

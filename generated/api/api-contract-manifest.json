@@ -19118,6 +19118,485 @@
       ]
     },
     {
+      "api_method": "DELETE",
+      "api_path": "/backend/v3/api/system/service_registry/instances/{serviceName}/{instanceId}",
+      "api_surface": "backend",
+      "file_targets": [],
+      "idempotency_required": false,
+      "if_match_required": false,
+      "key": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-service-nodes/src/registryService.ts#deregisterInstance@/admin/registry",
+      "kind": "delete",
+      "module": "pc-admin-service-nodes",
+      "openapi_exposed": true,
+      "operation": "deregisterInstance",
+      "operation_id": "serviceRegistry.instances.delete",
+      "path_params": [
+        "serviceName",
+        "instanceId"
+      ],
+      "query_parameters": [],
+      "query_parameters_declared": false,
+      "read_sources": [
+        "discovery_service_instance"
+      ],
+      "request_body_required": null,
+      "request_id_header": false,
+      "response_schema": {
+        "name": "NoData",
+        "schema": {
+          "additionalProperties": false,
+          "description": "No response payload.",
+          "properties": {},
+          "type": "object"
+        }
+      },
+      "route": "/admin/registry",
+      "route_scope": "admin",
+      "sdk_api_prefix": "/backend/v3/api",
+      "sdk_client": "SdkworkBackendClient",
+      "sdk_domain": "system",
+      "sdk_family": "cloudrouter-backend-sdk",
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-service-nodes/src/registryService.ts",
+      "tag": "system",
+      "write_tables": []
+    },
+    {
+      "api_method": "GET",
+      "api_path": "/backend/v3/api/system/service_registry/services/{serviceName}/discover",
+      "api_surface": "backend",
+      "file_targets": [],
+      "idempotency_required": false,
+      "if_match_required": false,
+      "key": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-service-nodes/src/registryService.ts#discoverService@/admin/registry",
+      "kind": "read",
+      "module": "pc-admin-service-nodes",
+      "openapi_exposed": true,
+      "operation": "discoverService",
+      "operation_id": "serviceRegistry.discover.retrieve",
+      "path_params": [
+        "serviceName"
+      ],
+      "query_parameters": [],
+      "query_parameters_declared": true,
+      "read_sources": [
+        "discovery_service_instance"
+      ],
+      "request_body_required": null,
+      "request_id_header": false,
+      "response_schema": {
+        "name": "AdminRegistryDiscoverResponse",
+        "schema": {
+          "additionalProperties": false,
+          "description": "Discovery preview.",
+          "properties": {
+            "serviceName": {
+              "description": "Service.",
+              "type": "string"
+            },
+            "targets": {
+              "description": "Targets.",
+              "items": {
+                "additionalProperties": false,
+                "description": "One discoverable target.",
+                "properties": {
+                  "endpoint": {
+                    "description": "Base URL.",
+                    "type": "string"
+                  },
+                  "instanceId": {
+                    "description": "Instance id.",
+                    "type": "string"
+                  },
+                  "priority": {
+                    "description": "Priority.",
+                    "type": "integer"
+                  },
+                  "status": {
+                    "description": "State.",
+                    "type": "string"
+                  },
+                  "weight": {
+                    "description": "Weight.",
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "instanceId",
+                  "endpoint",
+                  "priority",
+                  "weight",
+                  "status"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "serviceName",
+            "targets"
+          ],
+          "type": "object"
+        }
+      },
+      "route": "/admin/registry",
+      "route_scope": "admin",
+      "sdk_api_prefix": "/backend/v3/api",
+      "sdk_client": "SdkworkBackendClient",
+      "sdk_domain": "system",
+      "sdk_family": "cloudrouter-backend-sdk",
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-service-nodes/src/registryService.ts",
+      "tag": "system",
+      "write_tables": []
+    },
+    {
+      "api_method": "GET",
+      "api_path": "/backend/v3/api/system/service_registry/instances",
+      "api_surface": "backend",
+      "file_targets": [],
+      "idempotency_required": false,
+      "if_match_required": false,
+      "key": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-service-nodes/src/registryService.ts#listInstances@/admin/registry",
+      "kind": "read",
+      "module": "pc-admin-service-nodes",
+      "openapi_exposed": true,
+      "operation": "listInstances",
+      "operation_id": "serviceRegistry.list",
+      "path_params": [],
+      "query_parameters": [
+        {
+          "in": "query",
+          "name": "service",
+          "required": false,
+          "schema": {
+            "maxLength": 128,
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "q",
+          "required": false,
+          "schema": {
+            "maxLength": 256,
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "page",
+          "required": false,
+          "schema": {
+            "default": 1,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        {
+          "in": "query",
+          "name": "page_size",
+          "required": false,
+          "schema": {
+            "default": 20,
+            "maximum": 200,
+            "minimum": 1,
+            "type": "integer"
+          }
+        }
+      ],
+      "query_parameters_declared": true,
+      "read_sources": [
+        "discovery_service_instance"
+      ],
+      "request_body_required": null,
+      "request_id_header": false,
+      "response_schema": {
+        "name": "AdminRegistryInstancePage",
+        "schema": {
+          "additionalProperties": false,
+          "description": "Paged registry instances.",
+          "properties": {
+            "items": {
+              "description": "Instances.",
+              "items": {
+                "$ref": "#/components/schemas/AdminRegistryInstanceItem"
+              },
+              "type": "array"
+            },
+            "pageInfo": {
+              "$ref": "#/components/schemas/PageInfo"
+            }
+          },
+          "required": [
+            "items",
+            "pageInfo"
+          ],
+          "type": "object"
+        }
+      },
+      "route": "/admin/registry",
+      "route_scope": "admin",
+      "sdk_api_prefix": "/backend/v3/api",
+      "sdk_client": "SdkworkBackendClient",
+      "sdk_domain": "system",
+      "sdk_family": "cloudrouter-backend-sdk",
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-service-nodes/src/registryService.ts",
+      "tag": "system",
+      "write_tables": []
+    },
+    {
+      "api_method": "GET",
+      "api_path": "/backend/v3/api/system/service_registry/services",
+      "api_surface": "backend",
+      "file_targets": [],
+      "idempotency_required": false,
+      "if_match_required": false,
+      "key": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-service-nodes/src/registryService.ts#listServices@/admin/registry",
+      "kind": "read",
+      "module": "pc-admin-service-nodes",
+      "openapi_exposed": true,
+      "operation": "listServices",
+      "operation_id": "serviceRegistry.services.retrieve",
+      "path_params": [],
+      "query_parameters": [],
+      "query_parameters_declared": true,
+      "read_sources": [
+        "discovery_service_instance"
+      ],
+      "request_body_required": null,
+      "request_id_header": false,
+      "response_schema": {
+        "name": "AdminRegistryServicesResponse",
+        "schema": {
+          "additionalProperties": false,
+          "description": "Live registry services.",
+          "properties": {
+            "services": {
+              "description": "Service names.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "services"
+          ],
+          "type": "object"
+        }
+      },
+      "route": "/admin/registry",
+      "route_scope": "admin",
+      "sdk_api_prefix": "/backend/v3/api",
+      "sdk_client": "SdkworkBackendClient",
+      "sdk_domain": "system",
+      "sdk_family": "cloudrouter-backend-sdk",
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-service-nodes/src/registryService.ts",
+      "tag": "system",
+      "write_tables": []
+    },
+    {
+      "api_method": "POST",
+      "api_path": "/backend/v3/api/system/service_registry/instances",
+      "api_surface": "backend",
+      "file_targets": [],
+      "idempotency_required": false,
+      "if_match_required": false,
+      "key": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-service-nodes/src/registryService.ts#registerInstance@/admin/registry",
+      "kind": "create",
+      "module": "pc-admin-service-nodes",
+      "openapi_exposed": true,
+      "operation": "registerInstance",
+      "operation_id": "serviceRegistry.instances.create",
+      "path_params": [],
+      "query_parameters": [],
+      "query_parameters_declared": false,
+      "read_sources": [
+        "discovery_service_instance"
+      ],
+      "request_body_required": null,
+      "request_id_header": false,
+      "request_schema": {
+        "name": "AdminRegistryRegisterRequest",
+        "schema": {
+          "additionalProperties": false,
+          "description": "Register an instance.",
+          "properties": {
+            "endpoint": {
+              "description": "Base URL.",
+              "type": "string"
+            },
+            "instanceId": {
+              "description": "Instance.",
+              "type": "string"
+            },
+            "leaseTtlSeconds": {
+              "description": "Lease TTL seconds.",
+              "type": "integer"
+            },
+            "metadata": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Metadata.",
+              "type": "object"
+            },
+            "priority": {
+              "description": "Priority.",
+              "type": "integer"
+            },
+            "region": {
+              "description": "Region.",
+              "type": "string"
+            },
+            "serviceName": {
+              "description": "Service.",
+              "type": "string"
+            },
+            "version": {
+              "description": "Version.",
+              "type": "string"
+            },
+            "weight": {
+              "description": "Weight.",
+              "type": "integer"
+            },
+            "zone": {
+              "description": "Zone.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "serviceName",
+            "instanceId",
+            "endpoint"
+          ],
+          "type": "object"
+        }
+      },
+      "response_schema": {
+        "name": "AdminRegistryRegistration",
+        "schema": {
+          "additionalProperties": false,
+          "description": "Registration result.",
+          "properties": {
+            "endpoint": {
+              "description": "Base URL.",
+              "type": "string"
+            },
+            "expiresAtMs": {
+              "description": "Expiry ms.",
+              "type": "integer"
+            },
+            "instanceId": {
+              "description": "Instance.",
+              "type": "string"
+            },
+            "leaseId": {
+              "description": "Lease.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "leaseId",
+            "instanceId",
+            "endpoint",
+            "expiresAtMs"
+          ],
+          "type": "object"
+        }
+      },
+      "route": "/admin/registry",
+      "route_scope": "admin",
+      "sdk_api_prefix": "/backend/v3/api",
+      "sdk_client": "SdkworkBackendClient",
+      "sdk_domain": "system",
+      "sdk_family": "cloudrouter-backend-sdk",
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-service-nodes/src/registryService.ts",
+      "tag": "system",
+      "write_tables": []
+    },
+    {
+      "api_method": "PUT",
+      "api_path": "/backend/v3/api/system/service_registry/instances/{serviceName}/{instanceId}/renew",
+      "api_surface": "backend",
+      "file_targets": [],
+      "idempotency_required": false,
+      "if_match_required": false,
+      "key": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-service-nodes/src/registryService.ts#renewInstance@/admin/registry",
+      "kind": "update",
+      "module": "pc-admin-service-nodes",
+      "openapi_exposed": true,
+      "operation": "renewInstance",
+      "operation_id": "serviceRegistry.instances.renew.update",
+      "path_params": [
+        "serviceName",
+        "instanceId"
+      ],
+      "query_parameters": [],
+      "query_parameters_declared": false,
+      "read_sources": [
+        "discovery_service_instance"
+      ],
+      "request_body_required": null,
+      "request_id_header": false,
+      "request_schema": {
+        "name": "AdminRegistryRenewRequest",
+        "schema": {
+          "additionalProperties": false,
+          "description": "Renew lease.",
+          "properties": {
+            "leaseTtlSeconds": {
+              "description": "Lease TTL seconds.",
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "response_schema": {
+        "name": "AdminRegistryRegistration",
+        "schema": {
+          "additionalProperties": false,
+          "description": "Registration result.",
+          "properties": {
+            "endpoint": {
+              "description": "Base URL.",
+              "type": "string"
+            },
+            "expiresAtMs": {
+              "description": "Expiry ms.",
+              "type": "integer"
+            },
+            "instanceId": {
+              "description": "Instance.",
+              "type": "string"
+            },
+            "leaseId": {
+              "description": "Lease.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "leaseId",
+            "instanceId",
+            "endpoint",
+            "expiresAtMs"
+          ],
+          "type": "object"
+        }
+      },
+      "route": "/admin/registry",
+      "route_scope": "admin",
+      "sdk_api_prefix": "/backend/v3/api",
+      "sdk_client": "SdkworkBackendClient",
+      "sdk_domain": "system",
+      "sdk_family": "cloudrouter-backend-sdk",
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-service-nodes/src/registryService.ts",
+      "tag": "system",
+      "write_tables": []
+    },
+    {
       "api_method": "POST",
       "api_path": "/backend/v3/api/system/service_nodes",
       "api_surface": "backend",
@@ -40729,25 +41208,25 @@
   },
   "summary": {
     "api_method_counts": {
-      "DELETE": 24,
-      "GET": 133,
+      "DELETE": 25,
+      "GET": 136,
       "PATCH": 24,
-      "POST": 68,
-      "PUT": 16
+      "POST": 69,
+      "PUT": 17
     },
     "api_surface_counts": {
       "app": 83,
-      "backend": 182
+      "backend": 188
     },
-    "operation_count": 265,
+    "operation_count": 271,
     "route_scope_counts": {
-      "admin": 182,
+      "admin": 188,
       "console": 39,
       "public": 44
     },
     "sdk_client_counts": {
       "SdkworkAppClient": 83,
-      "SdkworkBackendClient": 182
+      "SdkworkBackendClient": 188
     }
   }
 }

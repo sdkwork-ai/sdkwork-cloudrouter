@@ -49,6 +49,7 @@ where
     if let Some(recorder) = usage_recorder {
         settler = settler.with_recorder(recorder);
     }
+    settler = settler.with_task_store(Arc::clone(&store));
     AsyncUsageTaskWorker::new(
         store,
         Arc::new(executor),

@@ -26,8 +26,9 @@ const PRICING_GROUP_MAX_PAGES = 200;
  *
  * 价格页是公开页面，数据来自 app-api 的 `/ai/routing/account_groups`
  * （会话内可见的公开分组）。按 `pageInfo.hasMore` 逐页拉齐全部分组，避免只读
- * 第一页导致后页分组缺失、过滤不完整。读取失败时由页面向用户降级提示，
- * 不影响官方价格。
+ * 第一页导致后页分组缺失、过滤不完整。归一化时只保留 `enabled` 可用分组，
+ * 停用/未知状态分组不进入筛选与模型行分组卡片。读取失败时由页面向用户
+ * 降级提示，不影响官方价格。
  */
 export async function fetchPricingGroups(signal?: AbortSignal): Promise<PricingGroupOption[]> {
   const client = getCloudRouterAppSdkClient();
@@ -114,8 +115,8 @@ function pageInfoHasTotal(collected: number, pageInfo: ApiRecord): boolean {
 }
 
 /**
- * 把接口记录规范化为分组筛选项：跳过停用/无 code 的分组，按 code 去重。
- * 纯函数，便于单测覆盖脏数据的降级行为。
+ * 把接口记录规范化为分组筛选项：只保留可用（`enabled`）且有 code 的分组，
+ * 按 code 去重。纯函数，便于单测覆盖脏数据的降级行为。
  */
 export function normalizePricingGroups(records: readonly ApiRecord[]): PricingGroupOption[] {
   const groups = new Map<string, PricingGroupOption>();
@@ -124,8 +125,10 @@ export function normalizePricingGroups(records: readonly ApiRecord[]): PricingGr
     if (code.length === 0 || groups.has(code)) {
       continue;
     }
-    // 停用分组不参与价格页筛选，否则会筛出没有任何在线服务的空分组。
-    if (readString(record, 'status').trim().toLowerCase() === 'disabled') {
+    // 价格页只展示可用状态的分组：接口无 status 查询参数（后端剔除停用行），
+    // 前端仍按白名单收口——非 `enabled`（停用、缺失或未知状态）一律丢弃，
+    // 否则会筛出没有任何在线服务的空分组。
+    if (readString(record, 'status').trim().toLowerCase() !== 'enabled') {
       continue;
     }
     const name = readString(record, 'groupName').trim() || code;

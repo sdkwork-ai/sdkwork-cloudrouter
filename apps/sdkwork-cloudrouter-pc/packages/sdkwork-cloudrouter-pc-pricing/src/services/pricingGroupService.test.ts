@@ -47,6 +47,18 @@ describe('normalizePricingGroups', () => {
     expect(groups[0].saleMultiplier).toBeUndefined();
   });
 
+  it('keeps only enabled groups, dropping missing or unknown statuses', () => {
+    const groups = normalizePricingGroups([
+      { groupCode: 'on', groupName: 'On', status: 'enabled' },
+      { groupCode: 'on-padded', groupName: 'On padded', status: ' ENABLED ' },
+      { groupCode: 'off', groupName: 'Off', status: 'disabled' },
+      { groupCode: 'no-status', groupName: 'No status' },
+      { groupCode: 'blank', groupName: 'Blank', status: '  ' },
+      { groupCode: 'paused', groupName: 'Paused', status: 'paused' },
+    ]);
+    expect(groups.map((group) => group.code)).toEqual(['on', 'on-padded']);
+  });
+
   it('sorts by display name and then code so the filter list is stable', () => {
     const groups = normalizePricingGroups([
       { groupCode: 'z.text', groupName: 'Zeta', status: 'enabled' },

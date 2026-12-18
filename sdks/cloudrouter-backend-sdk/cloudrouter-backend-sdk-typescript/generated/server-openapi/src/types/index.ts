@@ -47,6 +47,12 @@ export type { AdminReferralStatListResponse } from './admin-referral-stat-list-r
 export type { AdminReferralStrategy } from './admin-referral-strategy';
 export type { AdminReferralStrategyListResponse } from './admin-referral-strategy-list-response';
 export type { AdminReferralStrategyMutationRequest } from './admin-referral-strategy-mutation-request';
+export type { AdminRegistryDiscoverResponse } from './admin-registry-discover-response';
+export type { AdminRegistryInstancePage } from './admin-registry-instance-page';
+export type { AdminRegistryRegisterRequest } from './admin-registry-register-request';
+export type { AdminRegistryRegistration } from './admin-registry-registration';
+export type { AdminRegistryRenewRequest } from './admin-registry-renew-request';
+export type { AdminRegistryServicesResponse } from './admin-registry-services-response';
 export type { AdminRuntimeRegionSettingsResponse } from './admin-runtime-region-settings-response';
 export type { AdminRuntimeRegionSettingsUpdateRequest } from './admin-runtime-region-settings-update-request';
 export type { AdminServiceNodeCreateRequest } from './admin-service-node-create-request';

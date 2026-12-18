@@ -4,6 +4,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 
 import {
+  mergeCloudRouterAuthLoginEntry,
   mergeCloudRouterAuthRuntimeConfig,
   DEFAULT_CLOUD_ROUTER_AUTH_RUNTIME_CONFIG,
 } from "./src/auth/cloudRouterAuthConfig.ts";
@@ -693,7 +694,10 @@ test("cloud router auth controller reuses appbase runtime while preserving app S
   assert.doesNotMatch(configSource, /fetchCloudRouterAuthSettings/);
   assert.match(settingsServiceSource, /getCloudRouterAppSdkClient/);
   assert.match(settingsServiceSource, /\.iam\.auth\.runtime\.retrieve\(\)/);
-  assert.doesNotMatch(settingsServiceSource, /\.system\.iam\.runtime\.retrieve\(\)/);
+  // The IAM runtime endpoint supplies only the server-resolved login entry
+  // (SSO/local); the legacy login-method switches still come from the
+  // CloudRouter auth runtime document above.
+  assert.match(settingsServiceSource, /getSdkworkAppbaseAppSdkClient\(\)\.system\.iam\.runtime\.retrieve\(\)/);
   assert.match(settingsServiceSource, /\.system\.iam\.verificationPolicy\.retrieve\(\)/);
   assert.doesNotMatch(settingsServiceSource, /\.auth\.runtimeSettings/);
   assert.doesNotMatch(settingsServiceSource, /\.auth\.verificationPolicy/);
@@ -982,6 +986,47 @@ test("auth runtime config applies backend IAM settings without tenant or organiz
   });
   assert.equal(DEFAULT_CLOUD_ROUTER_AUTH_RUNTIME_CONFIG.qrLoginEnabled, true);
   assert.equal(DEFAULT_CLOUD_ROUTER_AUTH_RUNTIME_CONFIG.verificationPolicy?.emailRegistrationVerificationRequired, false);
+});
+
+test("auth runtime config carries IAM SSO state alongside the legacy login switches", () => {
+  const base = mergeCloudRouterAuthRuntimeConfig(authRuntimeSettingsFixture());
+  const resolved = mergeCloudRouterAuthLoginEntry(base, {
+    auth: {
+      loginEntry: {
+        state: "SSO",
+        policyRevision: "3",
+        ssoAuthorityId: "authority-1",
+        ssoAuthorityRevision: "7",
+        ssoLoginOrigin: "https://sso.example.com",
+      },
+    },
+  });
+
+  assert.deepEqual(resolved.loginEntry, {
+    state: "SSO",
+    policyRevision: "3",
+    ssoAuthorityId: "authority-1",
+    ssoAuthorityRevision: "7",
+    ssoLoginOrigin: "https://sso.example.com",
+  });
+  assert.deepEqual(resolved.loginMethods, base.loginMethods);
+  assert.equal(resolved.oauthLoginEnabled, base.oauthLoginEnabled);
+});
+
+test("auth runtime config keeps legacy local login when IAM omits or cannot supply loginEntry", () => {
+  const base = mergeCloudRouterAuthRuntimeConfig(authRuntimeSettingsFixture());
+  assert.equal(mergeCloudRouterAuthLoginEntry(base, undefined).loginEntry, undefined);
+  assert.equal(mergeCloudRouterAuthLoginEntry(base, { auth: {} }).loginEntry, undefined);
+  assert.equal(
+    mergeCloudRouterAuthLoginEntry(base, { auth: { loginEntry: { state: "UNKNOWN" } } }).loginEntry,
+    undefined,
+  );
+  assert.deepEqual(
+    mergeCloudRouterAuthLoginEntry(base, {
+      data: { auth: { loginEntry: { state: "LOCAL", policyRevision: "0" } } },
+    }).loginEntry,
+    { state: "LOCAL", policyRevision: "0" },
+  );
 });
 
 test("auth runtime config carries the personal and enterprise account switches", () => {

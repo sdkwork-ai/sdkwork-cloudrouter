@@ -87,6 +87,29 @@ impl InvocationSubject {
             BillingOwnerKind::Organization => {
                 self.billing_owner = BillingOwnerKind::Organization;
                 self.billing_organization_id = resolution.organization_id;
+                if let Some(admission) = resolution.team_seat_admission.as_ref() {
+                    // Membership team-seat evidence rides on the immutable
+                    // usage-attribution snapshot. An existing session snapshot
+                    // (which carries IAM enterprise-seat attribution) keeps its
+                    // own status and seat fields; any other organization
+                    // billing attribution gets a resolved snapshot that
+                    // `usage_attribution` stamps with the request resolution
+                    // time.
+                    match self.session_usage_attribution.as_mut() {
+                        Some(attribution) => attribution.apply_membership_team_seat(admission),
+                        None => {
+                            let mut attribution = GatewayUsageAttribution::resolved(
+                                self.organization_id,
+                                self.billing_organization_id,
+                                0,
+                            );
+                            attribution.billing_organization_name_snapshot =
+                                resolution.organization_name_snapshot.clone();
+                            attribution.apply_membership_team_seat(admission);
+                            self.session_usage_attribution = Some(attribution);
+                        }
+                    }
+                }
             }
             BillingOwnerKind::Personal => {
                 self.billing_owner = BillingOwnerKind::Personal;
@@ -100,31 +123,33 @@ impl InvocationSubject {
             BillingOwnerKind::Organization => self.billing_organization_id,
             BillingOwnerKind::Personal => self.organization_id,
         };
-        if let Some(mut attribution) = self.session_usage_attribution.clone() {
+        let attribution = if let Some(mut attribution) = self.session_usage_attribution.clone() {
             attribution.authorization_organization_id = self.organization_id;
             attribution.billing_organization_id = billing_organization_id;
             if attribution.status == GatewayUsageAttributionStatus::Resolved {
                 attribution.resolved_at_epoch_millis = Some(resolved_at_epoch_millis);
             }
-            return attribution;
-        }
-        let mut attribution = GatewayUsageAttribution::resolved(
-            self.organization_id,
-            billing_organization_id,
-            resolved_at_epoch_millis,
-        );
-        attribution.billing_organization_name_snapshot = None;
-        if self.auth_type == InvocationAuthType::AnonymousFree {
-            attribution.status = GatewayUsageAttributionStatus::Unresolved;
-            attribution.reason_code = Some("anonymous_user_unresolved".to_owned());
-            attribution.resolved_at_epoch_millis = None;
-        }
-        if self.auth_type == InvocationAuthType::AppSession {
-            attribution.status = GatewayUsageAttributionStatus::Unresolved;
-            attribution.seat_status = GatewaySeatAttributionStatus::Unresolved;
-            attribution.reason_code = Some("active_enterprise_seat_unresolved".to_owned());
-            attribution.resolved_at_epoch_millis = None;
-        }
+            attribution
+        } else {
+            let mut attribution = GatewayUsageAttribution::resolved(
+                self.organization_id,
+                billing_organization_id,
+                resolved_at_epoch_millis,
+            );
+            attribution.billing_organization_name_snapshot = None;
+            if self.auth_type == InvocationAuthType::AnonymousFree {
+                attribution.status = GatewayUsageAttributionStatus::Unresolved;
+                attribution.reason_code = Some("anonymous_user_unresolved".to_owned());
+                attribution.resolved_at_epoch_millis = None;
+            }
+            if self.auth_type == InvocationAuthType::AppSession {
+                attribution.status = GatewayUsageAttributionStatus::Unresolved;
+                attribution.seat_status = GatewaySeatAttributionStatus::Unresolved;
+                attribution.reason_code = Some("active_enterprise_seat_unresolved".to_owned());
+                attribution.resolved_at_epoch_millis = None;
+            }
+            attribution
+        };
         attribution
     }
 
@@ -202,6 +227,50 @@ mod tests {
         assert_eq!(usage.seat_id.as_deref(), Some("seat-1"));
         assert_eq!(usage.resolved_at_epoch_millis, Some(2_000));
         usage.validate().expect("valid session attribution");
+    }
+
+    #[test]
+    fn team_seat_admission_evidence_is_captured_in_usage_attribution() {
+        let mut subject = InvocationSubject::from_api_key_context(context());
+        let resolution = ResolvedBillingSubject::team(
+            9,
+            Some("Team".to_owned()),
+            BillingSubjectSource::KeyBound,
+        )
+        .with_team_seat_admission(crate::ports::TeamSeatAdmission {
+            subscription_id: "subscription-1".to_owned(),
+            seat_assignment_id: "seat-assignment-1".to_owned(),
+            seat_no: 2,
+            subscription_status: "active".to_owned(),
+        });
+        subject.apply_billing_resolution(&resolution);
+
+        let usage = subject.usage_attribution(2_000);
+
+        assert_eq!(usage.authorization_organization_id, 2);
+        assert_eq!(usage.billing_organization_id, 9);
+        assert_eq!(
+            usage.membership_subscription_id.as_deref(),
+            Some("subscription-1")
+        );
+        assert_eq!(
+            usage.membership_seat_assignment_id.as_deref(),
+            Some("seat-assignment-1")
+        );
+        assert_eq!(
+            usage.commerce_subscription_id.as_deref(),
+            Some("subscription-1")
+        );
+        // Membership evidence must not be reported as an IAM enterprise seat.
+        assert_eq!(usage.seat_id, None);
+        assert_eq!(
+            usage.seat_status,
+            GatewaySeatAttributionStatus::NotApplicable
+        );
+        assert_eq!(usage.resolved_at_epoch_millis, Some(2_000));
+        usage
+            .validate()
+            .expect("valid membership-team-seat attribution");
     }
 
     #[test]

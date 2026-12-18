@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.organization-global-fallback",
+  "authority": {
+    "spec": "../../../../sdkwork-specs/API_SPEC.md",
+    "section": "10.4.2"
+  },
+  "declarations": [
+    {
+      "domain": "model-pricing",
+      "readOnly": true,
+      "operations": [
+        "gateway_billing_account.customer_settlement_mode",
+        "gateway_billing_account.customer_charge_mode",
+        "gateway_billing_account.customer_plan_modes"
+      ],
+      "resources": [
+        "cloudrouter_pricing_plan"
+      ],
+      "sources": [
+        "src/gateway_billing_account.rs"
+      ],
+      "fallbackRule": "Resolve pricing-plan settlementMode/chargeMode metadata only: prefer the organization-owned plan, then the tenant-global organization_id = 0 plan of the verified tenant, then the platform-global tenant_id = 0 / organization_id = 0 plan. The query keeps the verified tenant predicate for tenant-owned rows and selects one plan in specificity order. This declaration does not apply to account groups, upstream accounts, credentials, membership, or routing selection."
+    }
+  ]
+}

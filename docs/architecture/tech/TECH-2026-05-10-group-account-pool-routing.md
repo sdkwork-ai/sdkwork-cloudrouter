@@ -23,13 +23,51 @@ A single `Authorization: Bearer` credential is classified by the framework-level
 | Channel | Credential | Identity resolution | Group context |
 | --- | --- | --- | --- |
 | API key | `sk-` / `sp-` prefixed | `iam_gateway_api_key` hash lookup | `default_account_group_id` + `iam_gateway_api_key_account_group` route bindings (priority/weight) |
-| Auth token | anything else | IAM session lookup (tenant/org/user) | tenant default group `code="default"` |
+| Auth token | anything else | IAM session lookup (tenant/org/user + login scope) | subject-scoped default group for the request modality (`organization_id`-exact) |
 
 Both channels produce the same `AuthenticatedApiKeyContext { tenant_id,
 organization_id, user_id, group_id, group_code, pricing_plan_code }` consumed by
 the route selector. The auth-token channel is injected as an
 `OpenAiAuthTokenAuthenticator` (IAM-backed implementation in the edge runtime);
 it is optional per assembly and fails closed when absent.
+
+### Login scope (TENANT vs ORGANIZATION)
+
+The resolved `organization_id` is part of the group predicate, not a hint:
+
+| Login scope | Resolved `organization_id` | Groups/accounts that may be routed |
+| --- | --- | --- |
+| `TENANT` | `0` (sentinel) | only rows with `organization_id = 0` |
+| `ORGANIZATION` | the organization's positive id | only rows with `organization_id` equal to that id |
+
+The shared predicate is
+`domain::upstream_account_group_in_subject_scope(&group, tenant_id, organization_id)`:
+`tenant_id == 0` keeps its platform-global tenant meaning, but the organization
+dimension is **exact**. The installer's `organization_id = 0` `default-group`
+serves tenant-level logins only; an organization login must have its own group.
+The route snapshot enforces the same equality on membership rows
+(`member.organization_id = account.organization_id = group.organization_id`), so a
+selected organization group cannot expose another organization's account.
+API-key bindings and the `x-sdkwork-account-group` override are filtered through
+the same predicate; a tenant-level or foreign-organization binding is ignored
+for an organization login.
+
+`organization_id = 0` is the tenant-global bucket shared by every user of the
+verified tenant, not an implicit fallback for an organization login. Under
+`API_SPEC.md` §10.4.2 an organization login may include `0` rows only for an
+explicitly declared, allowlisted fallback domain (payment, storage, SMS, email,
+model pricing, base data). This routing layer never falls back for account
+groups, upstream accounts, credentials, membership, or quotas; model-pricing
+reads use a declared fallback only for tenant-global/platform pricing plans.
+
+Failure contract: no usable organization group returns HTTP 503
+`organization_account_group_unavailable` with a message naming the organization
+scope and remediation; a tenant-level login keeps `account_group_unavailable`
+with the tenant-level login scope named in the message. Later account/routing gaps keep their
+existing codes and append `; loginScope=ORGANIZATION` for an organization login.
+Client-facing messages identify the login scope without raw tenant/organization
+identifier fields (the resolved id stays in server logs and traces). See
+`docs/architecture/ROUTING-MODEL-ACCESS.md` §9.
 
 Implementation: `services/sdkwork-cloudrouter-router-service/src/api/openai_chat.rs`
 (classification branch), `crates/sdkwork-cloudrouter-edge-runtime/src/iam_auth_token_authenticator.rs`.

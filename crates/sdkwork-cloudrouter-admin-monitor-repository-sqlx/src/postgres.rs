@@ -82,8 +82,8 @@ async fn list_monitor_nodes(
                 ORDER BY latest.heartbeat_at DESC NULLS LAST, latest.id DESC
                 LIMIT 1
             ) h ON true
-            WHERE (i.tenant_id = $1 OR i.tenant_id = 0)
-              AND (i.organization_id = $2 OR i.organization_id = 0)
+            WHERE i.tenant_id = $1
+              AND i.organization_id = $2
               AND i.status = 1
               AND i.deleted_at IS NULL
               AND (
@@ -150,8 +150,8 @@ async fn list_monitor_alerts(
                 resolved_at::text AS resolved_at,
                 COALESCE(source, '') AS source
             FROM ops_alert_event
-            WHERE (tenant_id = $1 OR tenant_id = 0)
-              AND (organization_id = $2 OR organization_id = 0)
+            WHERE tenant_id = $1
+              AND organization_id = $2
               AND status = 1
               AND (
                   $3::text IS NULL
@@ -209,8 +209,8 @@ async fn list_monitor_performance(
                 MAX(CASE WHEN metric_name IN ('memory', 'memory_percent', 'system.memory') THEN metric_value END)::text AS memory,
                 MAX(CASE WHEN metric_name IN ('network', 'network_mbps', 'network_traffic', 'system.network') THEN metric_value END)::text AS network
             FROM ops_metric_snapshot
-            WHERE (tenant_id = $1 OR tenant_id = 0)
-              AND (organization_id = $2 OR organization_id = 0)
+            WHERE tenant_id = $1
+              AND organization_id = $2
               AND status = 1
               AND metric_name IN ('cpu', 'cpu_percent', 'system.cpu', 'memory', 'memory_percent', 'system.memory', 'network', 'network_mbps', 'network_traffic', 'system.network')
               AND period_start >= now() - interval '90 days'
@@ -370,4 +370,30 @@ fn required_decimal_cell(row: &sqlx::postgres::PgRow, column: &str) -> Repositor
         .flatten()
         .and_then(|value| value.parse().ok())
         .ok_or_else(|| RepositoryError::new(format!("invalid monitor {column} from database row")))
+}
+
+#[cfg(test)]
+mod tests {
+    const SOURCE: &str = include_str!("postgres.rs");
+
+    #[test]
+    fn monitor_reads_bind_the_resolved_organization_exactly() {
+        let source = SOURCE.split("#[cfg(test)]").next().unwrap_or(SOURCE);
+        for widening in [
+            "OR tenant_id = 0",
+            "OR organization_id = 0",
+            "organization_id = '0'",
+            "tenant_id IN (",
+            "organization_id IN (",
+        ] {
+            assert!(
+                !source.contains(widening),
+                "monitor operational reads must not widen scope with `{widening}`"
+            );
+        }
+        assert_eq!(1, source.matches("WHERE i.tenant_id = $1").count());
+        assert_eq!(1, source.matches("AND i.organization_id = $2").count());
+        assert_eq!(2, source.matches("WHERE tenant_id = $1").count());
+        assert_eq!(2, source.matches("AND organization_id = $2").count());
+    }
 }

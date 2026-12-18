@@ -22,7 +22,7 @@ pub(super) async fn list(
         WHERE tenant_id = $1 AND organization_id = $2
           AND binding_scope = 'account_group'
           AND account_group_id = $3 AND deleted_at IS NULL
-        ORDER BY priority ASC, resource_group_code ASC, resource_code ASC, id ASC
+        ORDER BY priority ASC, created_at DESC, id DESC
         LIMIT {limit}
         "#,
         limit = MAX_NESTED_ITEMS + 1
@@ -146,7 +146,7 @@ async fn list_in_transaction(
         WHERE tenant_id = $1 AND organization_id = $2
           AND binding_scope = 'account_group'
           AND account_group_id = $3 AND deleted_at IS NULL
-        ORDER BY priority ASC, resource_group_code ASC, resource_code ASC, id ASC
+        ORDER BY priority ASC, created_at DESC, id DESC
         LIMIT {MAX_NESTED_ITEMS}
         "#
     );

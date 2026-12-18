@@ -1582,7 +1582,10 @@ impl PostgresTestContext {
                 let schema = schema_for_connections.clone();
                 Box::pin(async move {
                     sqlx::query(sqlx::AssertSqlSafe(format!(
-                        "SET search_path TO {}",
+                        // Keep the isolated test schema first; `public` trails it so
+                        // database-wide extensions such as `pg_trgm` (used by the
+                        // folded baseline's trigram indexes) are resolvable.
+                        "SET search_path TO {}, public",
                         quote_identifier(&schema)
                     )))
                     .execute(&mut *connection)
@@ -1593,6 +1596,24 @@ impl PostgresTestContext {
             .connect(&database_url)
             .await
             .expect("connect PostgreSQL test pool");
+        // The folded CloudRouter baseline carries migration 0070's finance-ledger
+        // index over `acct_ledger_entry`, a table owned by the separate account
+        // module baseline. This harness only provisions CloudRouter + gateway-iam,
+        // so provide the minimum ledger shape the index/ANALYZE statements need.
+        // The upstream store tests never read this table.
+        sqlx::raw_sql(
+            r#"
+            CREATE TABLE IF NOT EXISTS acct_ledger_entry (
+                id BIGINT NOT NULL PRIMARY KEY,
+                tenant_id BIGINT NOT NULL,
+                organization_id BIGINT NOT NULL DEFAULT 0,
+                created_at TIMESTAMPTZ NOT NULL
+            );
+            "#,
+        )
+        .execute(&pool)
+        .await
+        .expect("create cross-module acct_ledger_entry prerequisite");
         sqlx::raw_sql(include_str!(
             "../../../database/ddl/baseline/postgres/0001_cloudrouter_baseline.sql"
         ))
@@ -1959,4 +1980,499 @@ async fn postgres_supplier_initialization_is_idempotent_and_filterable() {
     assert!(relay.items.iter().all(|supplier| supplier.supplier_type == "relay"));
     assert!(relay.items.iter().any(|supplier| supplier.supplier_code == "openrouter"));
     assert!(relay.items.iter().any(|supplier| supplier.supplier_code == "china-telecom"));
+}
+
+/// Default ordering for every backend-admin upstream list used by the console's
+/// model-group page. The lists expose no caller sort parameter, so the default
+/// order is the contract: operator-configured ordering keys first, then newest
+/// rows (`created_at DESC, id DESC`) for everything they leave unconfigured.
+///
+/// Timestamps within each tie group are deliberately equal so the assertions
+/// also pin the `id DESC` tie-breaker.
+#[tokio::test]
+async fn postgres_admin_upstream_lists_default_to_newest_first() {
+    let Some(context) = PostgresTestContext::new("admin_upstream_list_order").await else {
+        return;
+    };
+    let subject = upstream_subject(100001, 200001);
+    sqlx::raw_sql(
+        r#"
+        INSERT INTO ai_upstream_supplier (
+            id, uuid, tenant_id, organization_id, data_scope, status, created_at,
+            supplier_code, supplier_name, display_name, supplier_type,
+            adapter_code, protocol_code, environment, sort_order
+        ) VALUES
+            (92001, 'order-supplier-config', 100001, 200001, 1, 1, '2026-01-01T00:00:00Z',
+             'supplier-config', 'Supplier config', 'Supplier config', 'official',
+             'openai', 'openai', 1, 1),
+            (92002, 'order-supplier-old', 100001, 200001, 1, 1, '2026-01-02T00:00:00Z',
+             'supplier-old', 'Supplier old', 'Supplier old', 'official',
+             'openai', 'openai', 1, 100),
+            (92003, 'order-supplier-mid', 100001, 200001, 1, 1, '2026-01-03T00:00:00Z',
+             'supplier-mid', 'Supplier mid', 'Supplier mid', 'official',
+             'openai', 'openai', 1, 100),
+            (92004, 'order-supplier-new', 100001, 200001, 1, 1, '2026-01-04T00:00:00Z',
+             'supplier-new', 'Supplier new', 'Supplier new', 'official',
+             'openai', 'openai', 1, 100);
+
+        INSERT INTO ai_upstream_supplier_auth_method (
+            id, uuid, tenant_id, organization_id, data_scope, status, created_at,
+            supplier_id, supplier_code, auth_method_code, auth_method_name, auth_type,
+            runtime_auth_config, priority
+        ) VALUES
+            (92101, 'order-auth-tie-low', 100001, 200001, 1, 1, '2026-01-04T00:00:00Z',
+             92002, 'supplier-old', 'api-key-tie-low', 'API key tie low', 'api_key',
+             '{}'::jsonb, 100),
+            (92102, 'order-auth-tie-high', 100001, 200001, 1, 1, '2026-01-04T00:00:00Z',
+             92002, 'supplier-old', 'api-key-tie-high', 'API key tie high', 'api_key',
+             '{}'::jsonb, 100),
+            (92103, 'order-auth-config', 100001, 200001, 1, 1, '2026-01-01T00:00:00Z',
+             92002, 'supplier-old', 'api-key', 'API key config', 'api_key',
+             '{}'::jsonb, 1);
+
+        INSERT INTO ai_upstream_account (
+            id, uuid, tenant_id, organization_id, data_scope, status, created_at,
+            supplier_id, supplier_code, default_base_url, protocols, account_code,
+            account_name, auth_method_code
+        ) VALUES
+            (92011, 'order-account-old', 100001, 200001, 1, 1, '2026-01-02T00:00:00Z',
+             92002, 'supplier-old', 'https://example.test/v1', '[]'::jsonb,
+             'order-account-old', 'Account old', 'api-key'),
+            (92012, 'order-account-tie-low', 100001, 200001, 1, 1, '2026-01-04T00:00:00Z',
+             92002, 'supplier-old', 'https://example.test/v1', '[]'::jsonb,
+             'order-account-tie-low', 'Account tie low', 'api-key'),
+            (92013, 'order-account-tie-high', 100001, 200001, 1, 1, '2026-01-04T00:00:00Z',
+             92002, 'supplier-old', 'https://example.test/v1', '[]'::jsonb,
+             'order-account-tie-high', 'Account tie high', 'api-key');
+
+        INSERT INTO ai_upstream_supplier_endpoint (
+            id, uuid, tenant_id, organization_id, data_scope, status, created_at,
+            supplier_id, supplier_code, endpoint_code, endpoint_name, base_url,
+            protocol_code, priority, routing_weight
+        ) VALUES
+            (92201, 'order-endpoint-old', 100001, 200001, 1, 1, '2026-01-02T00:00:00Z',
+             92002, 'supplier-old', 'endpoint-old', 'Endpoint old', 'https://example.test/v1',
+             'openai', 100, 100),
+            (92202, 'order-endpoint-new', 100001, 200001, 1, 1, '2026-01-04T00:00:00Z',
+             92002, 'supplier-old', 'endpoint-new', 'Endpoint new', 'https://example.test/v1',
+             'openai', 100, 100),
+            (92203, 'order-endpoint-weighted', 100001, 200001, 1, 1, '2026-01-01T00:00:00Z',
+             92002, 'supplier-old', 'endpoint-weighted', 'Endpoint weighted', 'https://example.test/v1',
+             'openai', 100, 200),
+            (92204, 'order-endpoint-config', 100001, 200001, 1, 1, '2026-01-01T00:00:00Z',
+             92002, 'supplier-old', 'endpoint-config', 'Endpoint config', 'https://example.test/v1',
+             'openai', 1, 100);
+
+        INSERT INTO ai_account_group_tag (
+            id, uuid, tenant_id, organization_id, data_scope, status, created_at,
+            tag_code, label_i18n, color_token, sort_order, system
+        ) VALUES
+            (92301, 'order-tag-config', 100001, 200001, 1, 1, '2026-01-01T00:00:00Z',
+             'order_config', '{}'::jsonb, 'slate', 1, FALSE),
+            (92302, 'order-tag-old', 100001, 200001, 1, 1, '2026-01-02T00:00:00Z',
+             'order_old', '{}'::jsonb, 'slate', 100, FALSE),
+            (92303, 'order-tag-tie-low', 100001, 200001, 1, 1, '2026-01-04T00:00:00Z',
+             'order_tie_low', '{}'::jsonb, 'slate', 100, FALSE),
+            (92304, 'order-tag-tie-high', 100001, 200001, 1, 1, '2026-01-04T00:00:00Z',
+             'order_tie_high', '{}'::jsonb, 'slate', 100, FALSE);
+
+        INSERT INTO ai_upstream_account_group (
+            id, uuid, tenant_id, organization_id, data_scope, status, created_at,
+            group_code, group_name, priority
+        ) VALUES
+            (92401, 'order-group-config', 100001, 200001, 1, 1, '2026-01-01T00:00:00Z',
+             'order-group-config', 'Group config', 1),
+            (92402, 'order-group-old', 100001, 200001, 1, 1, '2026-01-02T00:00:00Z',
+             'order-group-old', 'Group old', 100),
+            (92403, 'order-group-new', 100001, 200001, 1, 1, '2026-01-04T00:00:00Z',
+             'order-group-new', 'Group new', 100),
+            (92404, 'order-group-mid', 100001, 200001, 1, 1, '2026-01-03T00:00:00Z',
+             'order-group-mid', 'Group mid', 100);
+
+        INSERT INTO ai_upstream_account_group_member (
+            id, uuid, tenant_id, organization_id, data_scope, status, created_at,
+            account_group_id, account_id, priority, routing_weight, enabled
+        ) VALUES
+            (92501, 'order-member-old', 100001, 200001, 1, 1, '2026-01-02T00:00:00Z',
+             92402, 92011, 100, 100, TRUE),
+            (92502, 'order-member-tie-low', 100001, 200001, 1, 1, '2026-01-04T00:00:00Z',
+             92402, 92012, 100, 100, TRUE),
+            (92503, 'order-member-tie-high', 100001, 200001, 1, 1, '2026-01-04T00:00:00Z',
+             92402, 92013, 100, 100, TRUE);
+
+        INSERT INTO ai_resource_binding (
+            id, uuid, tenant_id, organization_id, data_scope, status, created_at,
+            binding_scope, account_group_id, resource_code, resource_group_code,
+            grant_type, priority
+        ) VALUES
+            (92601, 'order-group-resource-old', 100001, 200001, 1, 1, '2026-01-02T00:00:00Z',
+             'account_group', 92402, 'model:group-old', '', 'allow', 100),
+            (92602, 'order-group-resource-new', 100001, 200001, 1, 1, '2026-01-04T00:00:00Z',
+             'account_group', 92402, 'model:group-new', '', 'allow', 100),
+            (92603, 'order-group-resource-config', 100001, 200001, 1, 1, '2026-01-01T00:00:00Z',
+             'account_group', 92402, 'model:group-config', '', 'allow', 1);
+
+        INSERT INTO cloudrouter_group_resource_price (
+            id, uuid, tenant_id, organization_id, data_scope, status, created_at,
+            account_group_id, account_group_code_snapshot, resource_type,
+            catalog_key, operation_code, meter_code, region_code, provider_code,
+            price_mode, multiplier, markup_amount, currency_code, effective_from
+        ) VALUES
+            (92801, 'order-price-old', 100001, 200001, 1, 1, '2026-01-02T00:00:00Z',
+             92402, 'order-group-old', 'model', 'order-price-old', 'chat', 'input_tokens',
+             'global', '', 'multiplier', 1, 0, 'USD', '2026-01-01T00:00:00Z'),
+            (92802, 'order-price-tie-low', 100001, 200001, 1, 1, '2026-01-04T00:00:00Z',
+             92402, 'order-group-old', 'model', 'order-price-tie-low', 'chat', 'input_tokens',
+             'global', '', 'multiplier', 1, 0, 'USD', '2026-01-01T00:00:00Z'),
+            (92803, 'order-price-tie-high', 100001, 200001, 1, 1, '2026-01-04T00:00:00Z',
+             92402, 'order-group-old', 'model', 'order-price-tie-high', 'chat', 'input_tokens',
+             'global', '', 'multiplier', 1, 0, 'USD', '2026-01-01T00:00:00Z');
+
+        INSERT INTO ai_resource_binding (
+            id, uuid, tenant_id, organization_id, data_scope, status, created_at,
+            binding_scope, supplier_id, supplier_code, resource_code,
+            resource_group_code, grant_type, priority
+        ) VALUES
+            (92901, 'order-supplier-resource-old', 100001, 200001, 1, 1, '2026-01-02T00:00:00Z',
+             'supplier', 92002, 'supplier-old', 'model:supplier-old', '', 'allow', 100),
+            (92902, 'order-supplier-resource-new', 100001, 200001, 1, 1, '2026-01-04T00:00:00Z',
+             'supplier', 92002, 'supplier-old', 'model:supplier-new', '', 'allow', 100);
+
+        INSERT INTO ai_resource_binding (
+            id, uuid, tenant_id, organization_id, data_scope, status, created_at,
+            binding_scope, account_id, account_code, resource_code,
+            resource_group_code, grant_type, priority
+        ) VALUES
+            (93001, 'order-account-resource-old', 100001, 200001, 1, 1, '2026-01-02T00:00:00Z',
+             'account', 92011, 'order-account-old', 'model:account-old', '', 'allow', 100),
+            (93002, 'order-account-resource-new', 100001, 200001, 1, 1, '2026-01-04T00:00:00Z',
+             'account', 92011, 'order-account-old', 'model:account-new', '', 'allow', 100);
+        "#,
+    )
+    .execute(&context.pool)
+    .await
+    .expect("seed upstream list ordering fixtures");
+
+    let codec = Arc::new(
+        RingAeadCredentialSecretCodec::new("0123456789abcdef0123456789abcdef")
+            .expect("credential codec"),
+    );
+    let store = PostgresAdminUpstreamStore::new(context.pool.clone(), codec);
+
+    let suppliers = store
+        .list_suppliers(list_query(subject.clone()))
+        .await
+        .expect("list suppliers");
+    assert_eq!(
+        vec![92001, 92004, 92003, 92002],
+        suppliers
+            .items
+            .iter()
+            .map(|item| item.id)
+            .collect::<Vec<_>>(),
+        "sort_order stays first; rows sharing the default sort_order fall back to newest first"
+    );
+
+    let account_groups = store
+        .list_account_groups(list_query(subject.clone()))
+        .await
+        .expect("list account groups");
+    assert_eq!(
+        vec![92401, 92403, 92404, 92402],
+        account_groups
+            .items
+            .iter()
+            .map(|item| item.id)
+            .collect::<Vec<_>>(),
+        "group priority stays first; default-priority groups fall back to newest first"
+    );
+
+    let accounts = store
+        .list_accounts(list_query(subject.clone()))
+        .await
+        .expect("list accounts");
+    assert_eq!(
+        vec![92013, 92012, 92011],
+        accounts
+            .items
+            .iter()
+            .map(|item| item.id)
+            .collect::<Vec<_>>(),
+        "accounts without any operator sort key are ordered created_at DESC, id DESC"
+    );
+
+    let tags = store
+        .list_account_group_tags(subject.clone(), true)
+        .await
+        .expect("list account group tags");
+    assert_eq!(
+        vec![92301, 92304, 92303, 92302],
+        tags.iter().map(|item| item.id).collect::<Vec<_>>(),
+        "tag sort_order stays first; shared/default order falls back to newest first"
+    );
+
+    let auth_methods = store
+        .list_supplier_auth_methods(subject.clone(), 92002)
+        .await
+        .expect("list supplier auth methods");
+    assert_eq!(
+        vec![92103, 92102, 92101],
+        auth_methods.iter().map(|item| item.id).collect::<Vec<_>>(),
+        "auth method priority stays first; ties fall back to newest first"
+    );
+
+    let endpoints = store
+        .list_supplier_endpoints(subject.clone(), 92002)
+        .await
+        .expect("list supplier endpoints");
+    assert_eq!(
+        vec![92204, 92203, 92202, 92201],
+        endpoints.iter().map(|item| item.id).collect::<Vec<_>>(),
+        "endpoint priority/weight stay first; ties fall back to newest first"
+    );
+
+    let members = store
+        .list_account_group_members(subject.clone(), 92402)
+        .await
+        .expect("list account group members");
+    assert_eq!(
+        vec![92503, 92502, 92501],
+        members.iter().map(|item| item.id).collect::<Vec<_>>(),
+        "member priority/weight stay first; ties fall back to newest first"
+    );
+
+    let group_resources = store
+        .list_account_group_resources(subject.clone(), 92402)
+        .await
+        .expect("list account group resources");
+    assert_eq!(
+        vec![92603, 92602, 92601],
+        group_resources
+            .iter()
+            .map(|item| item.id)
+            .collect::<Vec<_>>(),
+        "group resources keep priority, then newest first"
+    );
+
+    let group_prices = store
+        .list_account_group_resource_prices(subject.clone(), 92402)
+        .await
+        .expect("list account group resource prices");
+    assert_eq!(
+        vec![92803, 92802, 92801],
+        group_prices.iter().map(|item| item.id).collect::<Vec<_>>(),
+        "price rows have no operator sort order and are ordered newest first"
+    );
+
+    let supplier_resources = store
+        .list_supplier_resources(subject.clone(), 92002)
+        .await
+        .expect("list supplier resources");
+    assert_eq!(
+        vec![92902, 92901],
+        supplier_resources
+            .iter()
+            .map(|item| item.id)
+            .collect::<Vec<_>>()
+    );
+
+    let account_resources = store
+        .list_account_resources(subject.clone(), 92011)
+        .await
+        .expect("list account resources");
+    assert_eq!(
+        vec![93002, 93001],
+        account_resources
+            .iter()
+            .map(|item| item.id)
+            .collect::<Vec<_>>()
+    );
+
+    context.cleanup().await;
+}
+
+/// The official pricing read model is the other backend-admin list family the
+/// model-management page calls. Its flat rate list and its resource-paged
+/// product groups must both put the newest pricing data first.
+#[tokio::test]
+async fn postgres_official_pricing_lists_default_to_newest_first() {
+    let Some(context) = PostgresTestContext::new("official_pricing_list_order").await else {
+        return;
+    };
+    sqlx::raw_sql(
+        r#"
+        CREATE OR REPLACE FUNCTION pricing_resource_key(
+            vendor_code TEXT,
+            provider_code TEXT,
+            catalog_key TEXT,
+            product_code TEXT,
+            resource_code TEXT
+        )
+        RETURNS TEXT
+        LANGUAGE sql
+        IMMUTABLE
+        PARALLEL SAFE
+        AS $$
+            SELECT md5(concat_ws(chr(31),
+                lower(BTRIM(vendor_code)),
+                lower(BTRIM(provider_code)),
+                lower(BTRIM(COALESCE(catalog_key, ''))),
+                lower(BTRIM(product_code)),
+                lower(BTRIM(resource_code))))
+        $$;
+
+        CREATE TABLE IF NOT EXISTS ai_model (
+            id BIGINT PRIMARY KEY,
+            catalog_key VARCHAR(256),
+            model VARCHAR(256),
+            display_name VARCHAR(256),
+            capabilities JSONB NOT NULL DEFAULT '[]'::jsonb,
+            input_modalities JSONB NOT NULL DEFAULT '[]'::jsonb,
+            output_modalities JSONB NOT NULL DEFAULT '[]'::jsonb,
+            usage_scopes JSONB NOT NULL DEFAULT '[]'::jsonb,
+            context_tokens BIGINT,
+            max_input_tokens BIGINT,
+            max_output_tokens BIGINT,
+            supports_streaming BOOLEAN NOT NULL DEFAULT FALSE,
+            supports_tools BOOLEAN NOT NULL DEFAULT FALSE,
+            supports_json_schema BOOLEAN NOT NULL DEFAULT FALSE,
+            status INTEGER NOT NULL DEFAULT 1,
+            deleted_at TIMESTAMPTZ
+        );
+
+        INSERT INTO pricing_price_book (
+            id, uuid, tenant_id, organization_id, data_scope, status, created_at,
+            namespace_code, price_book_code, price_book_version, price_side,
+            source_system, vendor_code, region_code, source_catalog_version,
+            source_hash, lifecycle_state, currency_code, effective_from
+        ) VALUES (
+            94001, 'order-price-book', 0, 0, 0, 1, '2026-01-01T00:00:00Z',
+            'official', 'order-book', 'v1', 'official_reference',
+            'sdkwork-models', 'openai', 'global', 'order-v1',
+            'order-hash', 'active', 'USD', '2020-01-01T00:00:00Z'
+        );
+
+        INSERT INTO pricing_rate (
+            id, uuid, tenant_id, organization_id, data_scope, status, created_at,
+            price_book_id, rate_code, rate_hash, product_code, product_kind,
+            product_display_name, operation_code, operation_kind,
+            operation_display_name, meter_code, meter_display_name, quantity_kind,
+            unit_code, vendor_code, provider_code, region_code, resource_type,
+            resource_code, catalog_key, billability, charge_timing,
+            calculation_mode, quantity_aggregation, unit_size, unit_price,
+            minimum_quantity, currency_code, priority, effective_from,
+            source_url, source_observed_at
+        ) VALUES
+            (94101, 'order-rate-94101', 0, 0, 0, 1, '2026-01-02T00:00:00Z',
+             94001, 'rate-94101', 'hash-94101', 'prod-a', 'model',
+             'Product A', 'chat', 'inference', 'Chat', 'input_tokens',
+             'Input tokens', 'tokens', 'token', 'openai', 'openai', 'global',
+             'model', 'gpt-a', 'openai/gpt-a', 'chargeable', 'request_accepted',
+             'per_unit', 'sum', 1, 1, 0, 'USD', 100, '2020-01-01T00:00:00Z',
+             'https://example.test/pricing', '2026-01-01T00:00:00Z'),
+            (94102, 'order-rate-94102', 0, 0, 0, 1, '2026-01-03T00:00:00Z',
+             94001, 'rate-94102', 'hash-94102', 'prod-b', 'model',
+             'Product B', 'chat', 'inference', 'Chat', 'input_tokens',
+             'Input tokens', 'tokens', 'token', 'openai', 'openai', 'global',
+             'model', 'gpt-b', 'openai/gpt-b', 'chargeable', 'request_accepted',
+             'per_unit', 'sum', 1, 1, 0, 'USD', 100, '2020-01-01T00:00:00Z',
+             'https://example.test/pricing', '2026-01-01T00:00:00Z'),
+            (94103, 'order-rate-94103', 0, 0, 0, 1, '2026-01-04T00:00:00Z',
+             94001, 'rate-94103', 'hash-94103', 'prod-c', 'model',
+             'Product C', 'chat', 'inference', 'Chat', 'input_tokens',
+             'Input tokens', 'tokens', 'token', 'openai', 'openai', 'global',
+             'model', 'gpt-c', 'openai/gpt-c', 'chargeable', 'request_accepted',
+             'per_unit', 'sum', 1, 1, 0, 'USD', 100, '2020-01-01T00:00:00Z',
+             'https://example.test/pricing', '2026-01-01T00:00:00Z'),
+            (94104, 'order-rate-94104', 0, 0, 0, 1, '2026-01-04T00:00:00Z',
+             94001, 'rate-94104', 'hash-94104', 'prod-d', 'model',
+             'Product D', 'chat', 'inference', 'Chat', 'input_tokens',
+             'Input tokens', 'tokens', 'token', 'openai', 'openai', 'global',
+             'model', 'gpt-d', 'openai/gpt-d', 'chargeable', 'request_accepted',
+             'per_unit', 'sum', 1, 1, 0, 'USD', 100, '2020-01-01T00:00:00Z',
+             'https://example.test/pricing', '2026-01-01T00:00:00Z'),
+            (94105, 'order-rate-94105', 0, 0, 0, 1, '2026-01-05T00:00:00Z',
+             94001, 'rate-94105', 'hash-94105', 'prod-a', 'model',
+             'Product A', 'chat', 'inference', 'Chat', 'output_tokens',
+             'Output tokens', 'tokens', 'token', 'openai', 'openai', 'global',
+             'model', 'gpt-a', 'openai/gpt-a', 'chargeable', 'request_accepted',
+             'per_unit', 'sum', 1, 2, 0, 'USD', 100, '2020-01-01T00:00:00Z',
+             'https://example.test/pricing', '2026-01-01T00:00:00Z');
+        "#,
+    )
+    .execute(&context.pool)
+    .await
+    .expect("seed official pricing ordering fixtures");
+
+    use sdkwork_cloudrouter_router_service::infrastructure::sql::postgres::PostgresOfficialPricingCatalogReadStore;
+    use sdkwork_cloudrouter_router_service::ports::{
+        OfficialPricingCatalogQuery, OfficialPricingCatalogReadStore,
+        OfficialPricingProductCatalogQuery,
+    };
+
+    let store = PostgresOfficialPricingCatalogReadStore::new(context.pool.clone());
+    let rates = store
+        .load_official_pricing_catalog(OfficialPricingCatalogQuery {
+            category: "all".to_owned(),
+            search_query: None,
+            vendor_code: None,
+            region_code: None,
+            meter_code: None,
+            currency_code: None,
+            page_size: 50,
+            offset: 0,
+        })
+        .await
+        .expect("load official pricing rates");
+    assert_eq!(
+        vec![
+            "rate-94105",
+            "rate-94104",
+            "rate-94103",
+            "rate-94102",
+            "rate-94101"
+        ],
+        rates
+            .items
+            .iter()
+            .map(|rate| rate.rate_code.as_str())
+            .collect::<Vec<_>>(),
+        "official rates default to created_at DESC, id DESC"
+    );
+    assert_eq!(5, rates.total_items);
+
+    let products = store
+        .load_official_pricing_product_catalog(OfficialPricingProductCatalogQuery {
+            category: "all".to_owned(),
+            search_query: None,
+            vendor_codes: Vec::new(),
+            region_code: None,
+            tenant_id: 0,
+            organization_id: 0,
+            page_size: 50,
+            offset: 0,
+        })
+        .await
+        .expect("load official pricing product groups");
+    assert_eq!(
+        vec!["prod-a", "prod-d", "prod-c", "prod-b"],
+        products
+            .items
+            .iter()
+            .map(|group| group.product_code.as_str())
+            .collect::<Vec<_>>(),
+        "product groups page by the newest rate's created_at and id"
+    );
+    assert_eq!(
+        vec!["rate-94105", "rate-94101"],
+        products.items[0]
+            .rates
+            .iter()
+            .map(|rate| rate.rate_code.as_str())
+            .collect::<Vec<_>>(),
+        "rates inside one product group are also newest first"
+    );
+    assert_eq!(4, products.total_items);
+
+    context.cleanup().await;
 }

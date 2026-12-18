@@ -6,6 +6,23 @@ pub enum InvocationErrorKind {
     /// Request rejected because the account group's model blacklist/whitelist
     /// forbids the requested model. Maps to HTTP 403.
     ModelForbidden,
+    /// Organization team traffic was rejected because the resolved member has no
+    /// active commercial membership team seat for the billing organization.
+    /// Distinct from `Authorization` so clients can surface the seat state
+    /// instead of a generic permission failure. Maps to HTTP 403.
+    TeamSeatRequired,
+    /// Membership team-seat admission could not be evaluated (resolver missing
+    /// or storage unavailable). Organization traffic fails closed. Maps to 503.
+    TeamSeatUnavailable,
+    /// Organization team-plan billable traffic has no usable, unreserved
+    /// account-owned Token Bank Credits (the enterprise service is not
+    /// available). Distinct from `InsufficientBalance` because this gate runs
+    /// before pricing/precharge and cannot be bypassed by a postpaid or
+    /// credit-line billing policy. Maps to HTTP 403.
+    TeamCreditsRequired,
+    /// The account-owned team credit availability could not be evaluated.
+    /// Organization traffic fails closed. Maps to HTTP 503.
+    TeamCreditsUnavailable,
     ResourceClassification,
     Routing,
     Pricing,
@@ -36,6 +53,10 @@ impl InvocationErrorKind {
             Self::Authentication => "authentication_failed",
             Self::Authorization => "authorization_failed",
             Self::ModelForbidden => "model_forbidden",
+            Self::TeamSeatRequired => "team_seat_required",
+            Self::TeamSeatUnavailable => "team_seat_unavailable",
+            Self::TeamCreditsRequired => "team_credits_required",
+            Self::TeamCreditsUnavailable => "team_credits_unavailable",
             Self::ResourceClassification => "resource_classification_failed",
             Self::Routing => "routing_failed",
             Self::Pricing => "pricing_failed",
@@ -62,7 +83,12 @@ impl InvocationErrorKind {
         match self {
             Self::InvalidRequest | Self::ResourceClassification => "invalid_request_error",
             Self::Authentication => "authentication_error",
-            Self::Authorization | Self::ModelForbidden => "permission_error",
+            Self::Authorization
+            | Self::ModelForbidden
+            | Self::TeamSeatRequired
+            | Self::TeamCreditsRequired => {
+                "permission_error"
+            }
             Self::Idempotency => "conflict_error",
             Self::RateLimit => "rate_limit_error",
             // OpenAI's official vocabulary has a dedicated value for a funding
@@ -73,6 +99,8 @@ impl InvocationErrorKind {
             Self::Routing
             | Self::Pricing
             | Self::BillingUnavailable
+            | Self::TeamSeatUnavailable
+            | Self::TeamCreditsUnavailable
             | Self::Dispatch
             | Self::ProviderPassthroughFailed
             | Self::Usage
@@ -97,6 +125,10 @@ impl InvocationErrorKind {
             | Self::Authentication
             | Self::Authorization
             | Self::ModelForbidden
+            | Self::TeamSeatRequired
+            | Self::TeamSeatUnavailable
+            | Self::TeamCreditsRequired
+            | Self::TeamCreditsUnavailable
             | Self::Idempotency
             | Self::RateLimit
             | Self::InsufficientBalance

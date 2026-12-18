@@ -7,7 +7,10 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::domain::{BillingMeter, BillingOwnerKind, DecimalValue, DomainError, DomainResult};
-use crate::ports::{points_per_currency_unit_string, token_points_for_charge, RechargeSettingsModel};
+use crate::ports::{
+    points_per_currency_unit_string, token_points_for_charge, RechargeSettingsModel,
+    TeamSeatAdmission,
+};
 
 pub type GatewayUsageRecordFuture<'a> = Pin<Box<dyn Future<Output = DomainResult<()>> + Send + 'a>>;
 
@@ -131,6 +134,13 @@ pub struct GatewayUsageAttribution {
     pub commerce_subscription_id: Option<String>,
     pub commerce_payment_id: Option<String>,
     pub billing_wallet_id: Option<String>,
+    /// Membership-owned commercial team-seat evidence. These fields are part of
+    /// the immutable attribution snapshot only; they never replace the IAM
+    /// enterprise-seat attribution (`seat_id`) and add no public DTO fields.
+    #[serde(default)]
+    pub membership_subscription_id: Option<String>,
+    #[serde(default)]
+    pub membership_seat_assignment_id: Option<String>,
 }
 
 impl GatewayUsageAttribution {
@@ -161,6 +171,8 @@ impl GatewayUsageAttribution {
             commerce_subscription_id: None,
             commerce_payment_id: None,
             billing_wallet_id: None,
+            membership_subscription_id: None,
+            membership_seat_assignment_id: None,
         }
     }
 
@@ -191,6 +203,23 @@ impl GatewayUsageAttribution {
             commerce_subscription_id: None,
             commerce_payment_id: None,
             billing_wallet_id: None,
+            membership_subscription_id: None,
+            membership_seat_assignment_id: None,
+        }
+    }
+
+    /// Captures verified membership team-seat evidence on an admitted
+    /// organization usage attribution. Existing values are never overwritten
+    /// so a replay keeps the attribution frozen with its original evidence.
+    pub fn apply_membership_team_seat(&mut self, admission: &TeamSeatAdmission) {
+        if self.membership_subscription_id.is_none() {
+            self.membership_subscription_id = Some(admission.subscription_id.clone());
+        }
+        if self.membership_seat_assignment_id.is_none() {
+            self.membership_seat_assignment_id = Some(admission.seat_assignment_id.clone());
+        }
+        if self.commerce_subscription_id.is_none() {
+            self.commerce_subscription_id = Some(admission.subscription_id.clone());
         }
     }
 
@@ -226,6 +255,16 @@ impl GatewayUsageAttribution {
                 64,
             ),
             ("billing_wallet_id", self.billing_wallet_id.as_deref(), 64),
+            (
+                "membership_subscription_id",
+                self.membership_subscription_id.as_deref(),
+                64,
+            ),
+            (
+                "membership_seat_assignment_id",
+                self.membership_seat_assignment_id.as_deref(),
+                64,
+            ),
         ] {
             validate_optional_snapshot_text(field, value, max_characters)?;
         }
@@ -357,6 +396,8 @@ impl Default for GatewayUsageAttribution {
             commerce_subscription_id: None,
             commerce_payment_id: None,
             billing_wallet_id: None,
+            membership_subscription_id: None,
+            membership_seat_assignment_id: None,
         }
     }
 }

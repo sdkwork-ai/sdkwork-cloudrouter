@@ -11,11 +11,15 @@
 
 use sqlx::PgPool;
 
+use super::team_seat_admission::PostgresTeamSeatAdmissionResolver;
+use super::team_seat_login::PostgresTeamSeatLoginTrigger;
 use crate::application::AuthenticatedApiKeyContext;
+use crate::application::TeamSeatAdmissionBillingSubjectResolver;
+use crate::application::TeamSeatLoginTriggerBillingSubjectResolver;
 use crate::infrastructure::sql::store_error::redacted_store_error;
 use crate::ports::{
     BillingSubjectError, BillingSubjectFuture, BillingSubjectResolver, BillingSubjectSource,
-    ResolvedBillingSubject,
+    ResolvedBillingSubject, TeamSeatAdmissionResolver, TeamSeatLoginTrigger,
 };
 
 #[derive(Debug, Clone)]
@@ -156,38 +160,94 @@ fn non_empty(value: &str) -> Option<String> {
     }
 }
 
-/// 投影表缺失时的降级实现：恒返回个人计费（保持既有行为）。
+/// 投影表缺失时的降级实现。
+///
+/// 不含组织上下文的主体可以继续按个人计费（既有行为）；显式绑定组织的
+/// 流量属于团队/组织流量，无法验证成员关系时必须 fail-closed，不能静默
+/// 降级为个人计费从而绕过团队席位准入。
 #[derive(Debug, Clone, Default)]
 pub struct PersonalFallbackBillingSubjectResolver;
 
 impl BillingSubjectResolver for PersonalFallbackBillingSubjectResolver {
-    fn resolve<'a>(&'a self, _context: &'a AuthenticatedApiKeyContext) -> BillingSubjectFuture<'a> {
-        Box::pin(async move { Ok(ResolvedBillingSubject::personal()) })
+    fn resolve<'a>(&'a self, context: &'a AuthenticatedApiKeyContext) -> BillingSubjectFuture<'a> {
+        Box::pin(async move {
+            if context.organization_id != 0 {
+                return Err(BillingSubjectError::Transient(
+                    "iam_gateway_membership projection is unavailable; cannot validate organization team traffic"
+                        .to_owned(),
+                ));
+            }
+            Ok(ResolvedBillingSubject::personal())
+        })
     }
 }
 
-/// 组合辅助：表就绪用真实投影解析，否则降级。
+/// 组合辅助：表就绪用真实投影解析，否则按上面的“个人可降级、组织流量
+/// fail-closed”规则处理；返回的解析器统一经过商业团队席位准入装饰器。
 pub async fn billing_subject_resolver_for_pool(
     pool: PgPool,
 ) -> std::sync::Arc<dyn BillingSubjectResolver> {
-    let store = PostgresBillingSubjectResolver::new(pool);
-    if store.table_ready().await {
+    let store = PostgresBillingSubjectResolver::new(pool.clone());
+    let base: std::sync::Arc<dyn BillingSubjectResolver> = if store.table_ready().await {
         std::sync::Arc::new(store)
     } else {
         tracing::warn!(
             "iam_gateway_membership table is missing; billing subject resolution degrades to personal billing"
         );
         std::sync::Arc::new(PersonalFallbackBillingSubjectResolver)
-    }
+    };
+    // Resolved organization traffic first runs the membership-owned LOGIN
+    // trigger (system/self semantics, no manager capability). Only after that
+    // does the outer seat-admission decorator read the ledger, so a freshly
+    // allocated DEPT_LOGIN grant is visible to admission on this request.
+    // Both adapters use the same federated database; a missing dependency is
+    // never a fallback: organization traffic fails closed with a typed
+    // TeamSeatUnavailable error.
+    let login_trigger: std::sync::Arc<dyn TeamSeatLoginTrigger> =
+        std::sync::Arc::new(PostgresTeamSeatLoginTrigger::new(pool.clone()));
+    let base_with_login_trigger: std::sync::Arc<dyn BillingSubjectResolver> = std::sync::Arc::new(
+        TeamSeatLoginTriggerBillingSubjectResolver::new(base, Some(login_trigger)),
+    );
+    let seat_admission: std::sync::Arc<dyn TeamSeatAdmissionResolver> =
+        std::sync::Arc::new(PostgresTeamSeatAdmissionResolver::new(pool));
+    std::sync::Arc::new(TeamSeatAdmissionBillingSubjectResolver::new(
+        base_with_login_trigger,
+        Some(seat_admission),
+    ))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::non_empty;
+    use super::{non_empty, PersonalFallbackBillingSubjectResolver};
+    use crate::application::AuthenticatedApiKeyContext;
+    use crate::ports::{BillingSubjectError, BillingSubjectResolver};
 
     #[test]
     fn non_empty_trims_and_rejects_blank() {
         assert_eq!(non_empty(" 团队A ").as_deref(), Some("团队A"));
         assert_eq!(non_empty("   "), None);
+    }
+
+    fn context(organization_id: i64) -> AuthenticatedApiKeyContext {
+        AuthenticatedApiKeyContext {
+            api_key_id: 1,
+            api_key_name_snapshot: "key".to_owned(),
+            tenant_id: 100,
+            organization_id,
+            user_id: 7,
+            group_id: 1,
+            group_code: "group".to_owned(),
+            pricing_plan_code: "plan".to_owned(),
+        }
+    }
+
+    #[tokio::test]
+    async fn fallback_fails_closed_for_org_bound_traffic_but_keeps_personal() {
+        let resolver = PersonalFallbackBillingSubjectResolver;
+        assert!(matches!(
+            resolver.resolve(&context(9)).await,
+            Err(BillingSubjectError::Transient(_))
+        ));
+        assert!(resolver.resolve(&context(0)).await.is_ok());
     }
 }

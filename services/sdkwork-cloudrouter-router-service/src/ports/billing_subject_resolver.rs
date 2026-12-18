@@ -11,6 +11,7 @@ use std::pin::Pin;
 
 use crate::application::AuthenticatedApiKeyContext;
 use crate::domain::BillingOwnerKind;
+use crate::ports::TeamSeatAdmission;
 
 /// 计费主体解析失败类型。
 ///
@@ -22,6 +23,18 @@ use crate::domain::BillingOwnerKind;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BillingSubjectError {
     MembershipRequired { organization_id: i64 },
+    /// Organization team traffic has no valid commercial membership team seat.
+    /// The reason code comes from the membership seat admission port.
+    TeamSeatRequired {
+        organization_id: i64,
+        reason_code: &'static str,
+    },
+    /// The membership seat resolver is missing or failed. Organization team
+    /// traffic fails closed; it is never reclassified as personal billing.
+    TeamSeatUnavailable {
+        organization_id: i64,
+        message: String,
+    },
     Transient(String),
 }
 
@@ -30,6 +43,18 @@ impl BillingSubjectError {
         match self {
             Self::MembershipRequired { organization_id } => format!(
                 "api key is bound to organization {organization_id} but the user is not an active member"
+            ),
+            Self::TeamSeatRequired {
+                organization_id,
+                reason_code,
+            } => format!(
+                "organization {organization_id} team traffic requires an active membership team seat ({reason_code})"
+            ),
+            Self::TeamSeatUnavailable {
+                organization_id,
+                message,
+            } => format!(
+                "organization {organization_id} membership team seat admission is unavailable: {message}"
             ),
             Self::Transient(message) => message.clone(),
         }
@@ -69,6 +94,17 @@ pub struct ResolvedBillingSubject {
     /// 团队名称快照（写入 usage 归因列；个人计费为 None）。
     pub organization_name_snapshot: Option<String>,
     pub source: BillingSubjectSource,
+    /// Membership-team-seat evidence captured while resolving this organization
+    /// billing subject. `None` for personal subjects and for organization
+    /// subjects resolved without the commercial seat gate (tests only).
+    pub team_seat_admission: Option<TeamSeatAdmission>,
+    /// Explicit server-owned BYOK classification for organization traffic.
+    ///
+    /// Set only by the account billing policy gate when `acct_billing_policy`
+    /// resolves `ChargeMode::Byok` for this subject. It is never read from a
+    /// request field. The OpenAI relay path uses it to avoid creating a
+    /// customer charge that the team Credits gate already waived.
+    pub byok_exempt: bool,
 }
 
 impl ResolvedBillingSubject {
@@ -79,6 +115,8 @@ impl ResolvedBillingSubject {
             organization_id: 0,
             organization_name_snapshot: None,
             source: BillingSubjectSource::ExplicitPersonal,
+            team_seat_admission: None,
+            byok_exempt: false,
         }
     }
 
@@ -92,7 +130,23 @@ impl ResolvedBillingSubject {
             organization_id,
             organization_name_snapshot,
             source,
+            team_seat_admission: None,
+            byok_exempt: false,
         }
+    }
+
+    /// Attaches verified membership team-seat evidence to an admitted
+    /// organization billing subject.
+    pub fn with_team_seat_admission(mut self, admission: TeamSeatAdmission) -> Self {
+        self.team_seat_admission = Some(admission);
+        self
+    }
+
+    /// Records the server-owned account-billing BYOK classification for this
+    /// admitted organization subject.
+    pub fn with_byok_exemption(mut self) -> Self {
+        self.byok_exempt = true;
+        self
     }
 }
 

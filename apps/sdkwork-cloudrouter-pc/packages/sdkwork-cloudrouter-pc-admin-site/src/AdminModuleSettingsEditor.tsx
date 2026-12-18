@@ -73,6 +73,7 @@ const MODULE_ICONS: Record<AdminModuleId, LucideIcon> = {
   domainCenter: Globe2,
   documentCenter: BookOpen,
   hardwareCenter: CircuitBoard,
+  serviceRegistry: Network,
   operations: Wrench,
 };
 

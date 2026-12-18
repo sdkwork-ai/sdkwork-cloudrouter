@@ -9,6 +9,7 @@ name = "sdkwork_cloudrouter_router_service"
 
 [dependencies]
 async-trait.workspace = true
+sdkwork-discovery-client.workspace = true
 arc-swap.workspace = true
 axum.workspace = true
 base64.workspace = true
@@ -53,6 +54,7 @@ sdkwork-cloudrouter-provider-adapter-registry.workspace = true
 sdkwork-database-id.workspace = true
 sdkwork_contract_service.workspace = true
 sdkwork_account_service.workspace = true
+sdkwork_account_repository_sqlx.workspace = true
 sdkwork_invoice_service.workspace = true
 sdkwork_invoice_database_bootstrap.workspace = true
 sdkwork_payment_service.workspace = true
@@ -60,6 +62,7 @@ sdkwork-sdk-generator-client.workspace = true
 sdkwork-database-config.workspace = true
 sdkwork-database-sqlx.workspace = true
 sdkwork-database-repository.workspace = true
+sdkwork_membership_repository_sqlx.workspace = true
 sdkwork-iam-bootstrap.workspace = true
 sdkwork-iam-web-adapter.workspace = true
 sdkwork-cloudrouter-database-host = { workspace = true }

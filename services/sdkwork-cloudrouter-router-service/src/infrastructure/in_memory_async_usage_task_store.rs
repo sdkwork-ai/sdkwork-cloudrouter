@@ -135,6 +135,31 @@ impl AsyncUsageTaskStore for InMemoryAsyncUsageTaskStore {
         })
     }
 
+    fn record_settlement_decision(
+        &self,
+        task_id: i64,
+        decision: Value,
+    ) -> AsyncUsageTaskFuture<'_, ()> {
+        Box::pin(async move {
+            let mut inner = self.lock()?;
+            let task = inner
+                .tasks
+                .get_mut(&task_id)
+                .ok_or_else(|| DomainError::new(format!("async usage task {task_id} not found")))?;
+            let mut metadata = task
+                .metadata
+                .take()
+                .and_then(|value| match value {
+                    Value::Object(map) => Some(map),
+                    _ => None,
+                })
+                .unwrap_or_default();
+            metadata.insert("completionBillingDecision".to_owned(), decision);
+            task.metadata = Some(Value::Object(metadata));
+            Ok(())
+        })
+    }
+
     fn reschedule(
         &self,
         task_id: i64,

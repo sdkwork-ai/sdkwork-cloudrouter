@@ -769,6 +769,7 @@ function StorageAdminSections({ sectionId, onSectionChange }: StorageAdminProps 
             canAccess={hasPortalPermission('knowledge.platform.manage')}
             embedded
             initialTab={isDefaultProvider ? 'default' : 'bindings'}
+            key={isDefaultProvider ? 'knowledge-default-provider' : 'knowledge-providers'}
             resolveErrorMessage={(error) => getLoadErrorMessage(
               error,
               t('admin.storage.knowledge.error', 'The Knowledge Provider operation could not be completed.'),

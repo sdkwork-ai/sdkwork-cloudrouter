@@ -43,7 +43,7 @@ ARRAY_REMOVE(ARRAY[
 const LOAD_RATES_PREFIX: &str = r#"
 WITH eligible AS (
     SELECT
-        r.id, r.rate_code, r.rate_hash, __CATEGORY_CODES__ AS group_codes,
+        r.id, r.created_at, r.rate_code, r.rate_hash, __CATEGORY_CODES__ AS group_codes,
         pricing_resource_key(r.vendor_code, r.provider_code, COALESCE(r.catalog_key, ''),
             r.product_code, r.resource_code) AS product_group_key,
         r.product_code, r.product_kind, r.product_display_name,
@@ -125,7 +125,7 @@ const FILTERED_PRODUCT_RATES_CTE_SUFFIX: &str = r#"
 const COUNT_RATES_SUFFIX: &str = "\nSELECT COUNT(*) AS total FROM filtered\n";
 const LOAD_RATES_SUFFIX: &str = r#"
 SELECT * FROM filtered
-ORDER BY product_display_name, resource_code, operation_code, meter_code, rate_code
+ORDER BY created_at DESC, id DESC
 LIMIT $7 OFFSET $8
 "#;
 
@@ -134,17 +134,18 @@ const COUNT_PRODUCT_GROUPS_SUFFIX: &str =
 const LOAD_PRODUCT_GROUP_RATES_SUFFIX: &str = r#"
 , product_groups AS (
     SELECT product_group_key, MIN(product_display_name) AS product_display_name,
-        MIN(resource_code) AS resource_code, MIN(rate_code) AS first_rate_code
+        MIN(resource_code) AS resource_code, MIN(rate_code) AS first_rate_code,
+        MAX(created_at) AS latest_created_at, MAX(id) AS latest_id
     FROM filtered GROUP BY product_group_key
 ), paged_products AS (
-    SELECT product_group_key FROM product_groups
-    ORDER BY product_display_name, resource_code, first_rate_code, product_group_key
+    SELECT product_group_key, latest_created_at, latest_id FROM product_groups
+    ORDER BY latest_created_at DESC, latest_id DESC, product_group_key
     LIMIT $7 OFFSET $8
 )
 SELECT filtered.* FROM filtered
 JOIN paged_products USING (product_group_key)
-ORDER BY product_display_name, resource_code, product_group_key,
-    operation_code, meter_code, rate_code
+ORDER BY paged_products.latest_created_at DESC, paged_products.latest_id DESC,
+    filtered.product_group_key, filtered.created_at DESC, filtered.id DESC
 "#;
 
 const LOAD_PRODUCT_GROUP_FACETS_SUFFIX: &str = r#"
@@ -769,5 +770,27 @@ mod tests {
         // The flat rate list keeps the strict region filter: it is a list of
         // prices, not of resources.
         assert!(FILTERED_RATES_CTE_SUFFIX.contains("AND ($4::text IS NULL OR region_code = $4)"));
+    }
+
+    #[test]
+    fn official_rate_list_defaults_to_newest_first() {
+        assert!(LOAD_RATES_PREFIX.contains("r.created_at"));
+        assert!(LOAD_RATES_SUFFIX.contains("ORDER BY created_at DESC, id DESC"));
+        assert!(!LOAD_RATES_SUFFIX.contains("product_display_name"));
+    }
+
+    #[test]
+    fn official_product_groups_page_by_their_newest_rate() {
+        assert!(LOAD_PRODUCT_GROUP_RATES_SUFFIX
+            .contains("MAX(created_at) AS latest_created_at, MAX(id) AS latest_id"));
+        assert!(LOAD_PRODUCT_GROUP_RATES_SUFFIX
+            .contains("ORDER BY latest_created_at DESC, latest_id DESC, product_group_key"));
+        assert!(LOAD_PRODUCT_GROUP_RATES_SUFFIX.contains(
+            "ORDER BY paged_products.latest_created_at DESC, paged_products.latest_id DESC"
+        ));
+        assert!(LOAD_PRODUCT_GROUP_RATES_SUFFIX
+            .contains("filtered.product_group_key, filtered.created_at DESC, filtered.id DESC"));
+        assert!(!LOAD_PRODUCT_GROUP_RATES_SUFFIX
+            .contains("ORDER BY product_display_name, resource_code, first_rate_code"));
     }
 }

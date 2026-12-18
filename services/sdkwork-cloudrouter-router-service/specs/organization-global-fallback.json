@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.organization-global-fallback",
+  "authority": {
+    "spec": "../../../../sdkwork-specs/API_SPEC.md",
+    "section": "10.4.2"
+  },
+  "declarations": [
+    {
+      "domain": "model-pricing",
+      "readOnly": true,
+      "operations": [
+        "infrastructure.sql.catalog.visible_model_prices",
+        "infrastructure.sql.catalog.scoped_pricing_plan",
+        "infrastructure.sql.account_rate_card.find_active_pricing_plan",
+        "infrastructure.sql.account_rate_card.sync_legacy_account_group_rate_cards",
+        "infrastructure.sql.postgres.api_key_command_store.find_pricing_plan_id"
+      ],
+      "resources": [
+        "model_price",
+        "cloudrouter_pricing_plan",
+        "cloudrouter_pricing_rule",
+        "cloudrouter_account_rate_card"
+      ],
+      "sources": [
+        "src/infrastructure/sql/catalog.rs",
+        "src/infrastructure/sql/account_rate_card.rs",
+        "src/infrastructure/sql/postgres/api_key_command_store.rs"
+      ],
+      "fallbackRule": "For model pricing and pricing-plan resolution only: select the organization-owned tier first, then the tenant-global organization_id = 0 tier when no organization row applies, and the platform-global tenant_id = 0 / organization_id = 0 catalog tier as the final declared tier. A single lookup returns one highest-specificity tier. tenant_id remains bound to the verified tenant for tenant-owned rows. Routing resources (account groups, upstream accounts, credentials, membership, permissions, quotas) never use this fallback."
+    }
+  ]
+}

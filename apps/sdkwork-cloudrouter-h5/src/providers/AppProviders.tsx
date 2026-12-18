@@ -58,6 +58,8 @@ export interface ConsoleRuntimeValue extends ConsoleRuntimeConfiguration {
   readonly setTheme: (theme: ThemePreference) => void;
   /** IAM-owned sign-in/sign-up/recovery controller rendered by the auth routes. */
   readonly iamAuthController: ReturnType<typeof createCloudRouterIamAuth>['controller'];
+  /** IAM runtime service used to read the server-resolved login entry policy. */
+  readonly iamRuntime: ReturnType<typeof createCloudRouterIamAuth>['runtime'];
   readonly signOut: () => void;
 }
 
@@ -169,6 +171,7 @@ export function ConsoleRuntimeProvider({ configuration: runtimeConfiguration, ch
       toggleTheme,
       setTheme: (nextTheme) => setTheme(nextTheme),
       iamAuthController: iamAuth.controller,
+      iamRuntime: iamAuth.runtime,
       signOut: () => {
         // IAM owns the server-side session revocation; local state is cleared
         // regardless so a failed network call cannot leave the UI signed in.

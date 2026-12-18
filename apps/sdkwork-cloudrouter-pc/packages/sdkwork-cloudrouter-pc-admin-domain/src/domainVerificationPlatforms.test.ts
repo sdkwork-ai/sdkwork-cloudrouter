@@ -45,7 +45,7 @@ describe('WeChat proof workflow', () => {
   });
 
   it('rejects TXT rows for another owner, type, state or token', () => {
-    const record = {
+    const record: import('./domainTypes').DomainDnsRecord = { id: 'record-id', host: '_sdkwork-verification-file.1.mp.example.com', dnsProvider: 'manual', providerAccountId: 'manual', syncedAt: '2026-12-17T00:00:00Z', verificationStatus: 'UNVERIFIED',
       recordType: 'TXT', recordName: '_sdkwork-verification-file.1.mp.example.com',
       recordStatus: 'ENABLED', recordValue: 'sdkwork-verification=MP_verify_abcdef.txt',
     };
