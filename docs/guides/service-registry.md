@@ -161,3 +161,12 @@ endpoint / region / zone) and `LIMIT`/`OFFSET` pagination in PostgreSQL
 (`HttpRegistry::list_instances_page`), returning the total matching count
 alongside the page. The admin console never loads the whole partition into
 memory for one page.
+## Per-instance metrics (resolver, in-process)
+
+`HttpRegistryResolver::target_metrics()` returns `Vec<TargetMetrics>` with, per
+`service + instance_id`: `endpoint`, `successes`, `failures`, `demotions`
+(threshold crossings), `consecutive_failures`, `down_until_ms`,
+`last_success_ms`, `last_failure_ms`. Counters live outside the snapshot
+cache, so a background refresh never resets them. Every consumer process that
+installs the registry resolver can read them for monitoring or expose them
+through its own metrics endpoint.
