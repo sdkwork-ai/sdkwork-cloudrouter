@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   signedIn: true,
   createCheckout: vi.fn(),
+  createRechargeOrder: vi.fn(),
+  retrieveTokenBank: vi.fn(),
 }));
 
 vi.mock("@sdkwork/cloudrouter-h5-core/sdk", () => ({
@@ -41,7 +43,13 @@ function createRuntime(options: RuntimeFixtureOptions = {}) {
     ? vi.fn().mockRejectedValue(new Error("status unavailable"))
     : vi.fn().mockResolvedValue(options.status ?? { code: 0, data: { active: false, planRank: 0 } });
   const services = {
-    account: {},
+    account: {
+      tokenBank: {
+        account: {
+          retrieve: mocks.retrieveTokenBank,
+        },
+      },
+    },
     couponRecharge: {},
     iamApp: {},
     membership: {
@@ -58,7 +66,9 @@ function createRuntime(options: RuntimeFixtureOptions = {}) {
       getCheckoutStatus: vi.fn(),
     },
     order: {},
-    tokenBankRecharge: {},
+    tokenBankRecharge: {
+      createOrder: mocks.createRechargeOrder,
+    },
   };
   const runtime = createCloudRouterMembershipRuntime(services as never);
   return { infoRetrieve, runtime, statusRetrieve };
@@ -76,6 +86,8 @@ beforeEach(() => {
     status: "pending",
     targetLevelName: "标准会员",
   });
+  mocks.createRechargeOrder.mockReset();
+  mocks.retrieveTokenBank.mockReset();
 });
 
 describe("H5 membership runtime purchase action", () => {
@@ -154,5 +166,51 @@ describe("H5 membership runtime purchase action", () => {
       targetPlanRank: 2,
     })).rejects.toThrow("status unavailable");
     expect(mocks.createCheckout).not.toHaveBeenCalled();
+  });
+
+  it("creates the H5 Token Bank recharge with the selected package or custom amount", async () => {
+    mocks.createRechargeOrder.mockResolvedValue({
+      amountCny: 90,
+      cashierUrl: "https://cashier.test/recharge-h5",
+      orderId: "recharge-order-h5",
+      points: 125_000_000,
+      status: "pending",
+    });
+    const { runtime } = createRuntime();
+
+    await expect(runtime.createRechargeOrder({
+      packageId: "recharge-900",
+      paymentMethod: "alipay",
+    })).resolves.toEqual({
+      amountCny: 90,
+      cashierUrl: "https://cashier.test/recharge-h5",
+      orderId: "recharge-order-h5",
+      points: 125,
+      status: "pending",
+    });
+    expect(mocks.createRechargeOrder).toHaveBeenCalledWith({
+      packageId: "recharge-900",
+      paymentMethod: "alipay",
+      paymentProduct: "mobile_cashier_h5",
+      source: "cloudrouter-h5-membership",
+    });
+
+    await runtime.createRechargeOrder({ amount: " 12.50 ", paymentMethod: "wechat_pay" });
+    expect(mocks.createRechargeOrder).toHaveBeenLastCalledWith({
+      amount: "12.50",
+      paymentMethod: "wechat_pay",
+      paymentProduct: "mobile_cashier_h5",
+      source: "cloudrouter-h5-membership",
+    });
+  });
+
+  it("reads the Token Bank balance in whole Compute Credits rather than raw micro-credits", async () => {
+    mocks.retrieveTokenBank.mockResolvedValue({
+      code: 0,
+      data: { availableAmount: "250000000" },
+    });
+    const { runtime } = createRuntime();
+
+    await expect(runtime.loadTokenBankBalance()).resolves.toBe(250);
   });
 });
