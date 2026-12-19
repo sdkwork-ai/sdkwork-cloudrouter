@@ -188,9 +188,11 @@ export function MembershipTeamSeatsPage() {
     );
   };
 
-  const handlePolicyChange = (patch: { seatPolicy?: 'strict' | 'flex_overflow'; autoAssignSeat?: boolean }) => {
+  const handlePolicyChange = (patch: { seatPolicy?: 'strict'; autoAssignSeat?: boolean }) => {
     if (!subscription) return;
-    const seatPolicy = patch.seatPolicy ?? subscription.seatPolicy;
+    // `flex_overflow` is legacy read-only data; any policy write normalizes
+    // the organization to strict capacity.
+    const seatPolicy = patch.seatPolicy ?? 'strict';
     const autoAssignSeat = patch.autoAssignSeat ?? subscription.autoAssignSeat;
     void runMutation(async () => {
       const updated = await updateMembershipsAdminTeamSeatPolicy(organizationId, {
@@ -362,11 +364,11 @@ export function MembershipTeamSeatsPage() {
               <label className="flex items-center gap-2">
                 <input
                   checked={subscription.seatPolicy === 'strict'}
-                  disabled={isMutating}
+                  disabled={isMutating || subscription.seatPolicy === 'strict'}
                   onChange={(event) =>
-                    handlePolicyChange({
-                      seatPolicy: event.target.checked ? 'strict' : 'flex_overflow',
-                    })
+                    event.target.checked
+                      ? handlePolicyChange({ seatPolicy: 'strict' })
+                      : undefined
                   }
                   type="checkbox"
                 />

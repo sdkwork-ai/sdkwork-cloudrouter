@@ -273,6 +273,7 @@ export const membershipMessages: Record<string, string> = {
   'cloudrouter.console.membership.team.policy.flexLabel': "Flex overflow",
   'cloudrouter.console.membership.team.policy.strictHint': "Adding seats is required once every seat is assigned.",
   'cloudrouter.console.membership.team.policy.flexHint': "When members exceed seats, benefits follow assignment order.",
+  'cloudrouter.console.membership.team.policy.flexLegacy': "Legacy overflow policy is read-only; saving normalizes it to strict capacity.",
   'cloudrouter.console.membership.team.policy.save': "Save seat policy",
   'cloudrouter.console.membership.team.policy.saving': "Saving…",
   'cloudrouter.console.membership.team.policy.saved': "Seat policy updated.",

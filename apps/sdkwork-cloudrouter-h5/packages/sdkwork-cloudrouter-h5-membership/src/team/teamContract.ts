@@ -21,6 +21,7 @@ export const TEAM_ROSTER_MAX_PAGES = 10;
 /** Directory page size on the mobile seat list. */
 export const TEAM_DIRECTORY_PAGE_SIZE = 10;
 
+/** Stored/read policy vocabulary; `flex_overflow` is legacy read-only data. */
 export type TeamSeatPolicy = 'strict' | 'flex_overflow';
 export type TeamMembershipKind = 'owner' | 'admin' | 'member';
 export type TeamSubscriptionStatus = 'completed' | 'failed' | 'pending';
@@ -163,7 +164,8 @@ export interface TeamCheckoutRequest {
 
 export interface TeamSeatPolicyInput {
   readonly autoAssignSeat: boolean;
-  readonly seatPolicy: TeamSeatPolicy;
+  /** Only `strict` can be enabled; legacy `flex_overflow` is read-only. */
+  readonly seatPolicy: 'strict';
 }
 
 /** Machine-readable reasons the membership/IAM APIs return for team failures. */

@@ -6,7 +6,6 @@ import type { TeamDirectoryState } from '../team/useTeamMembership.js';
 import type {
   TeamErrorReason,
   TeamSeatPolicyInput,
-  TeamSeatPolicy,
   TeamSeatReconciliation,
   TeamSubscriptionOverview,
 } from '../team/teamContract.js';
@@ -90,7 +89,6 @@ export function TeamSeatManagement({
   t,
 }: TeamSeatManagementProps) {
   const [autoAssignSeat, setAutoAssignSeat] = useState(overview.autoAssignSeat);
-  const [seatPolicy, setSeatPolicy] = useState<TeamSeatPolicy>(overview.seatPolicy);
   const [query, setQuery] = useState(directory.query);
   const [revokeTarget, setRevokeTarget] = useState<string | null>(null);
   const [revokeName, setRevokeName] = useState('');
@@ -103,8 +101,7 @@ export function TeamSeatManagement({
 
   useEffect(() => {
     setAutoAssignSeat(overview.autoAssignSeat);
-    setSeatPolicy(overview.seatPolicy);
-  }, [overview.autoAssignSeat, overview.seatPolicy]);
+  }, [overview.autoAssignSeat]);
 
   useEffect(() => () => {
     if (debounceRef.current !== null) {
@@ -112,8 +109,11 @@ export function TeamSeatManagement({
     }
   }, []);
 
-  const dirty = autoAssignSeat !== overview.autoAssignSeat || seatPolicy !== overview.seatPolicy;
-  const capacityBlocked = overview.seatPolicy === 'strict' && overview.seatsAvailable <= 0;
+  const isLegacyOverflow = overview.seatPolicy === 'flex_overflow';
+  const dirty = autoAssignSeat !== overview.autoAssignSeat || isLegacyOverflow;
+  // `flex_overflow` rows are legacy data: the backend caps every assignment at
+  // seatsPurchased, so the mobile directory must block at capacity for them too.
+  const capacityBlocked = overview.seatsAvailable <= 0;
   const overCapacity = overview.seatsUsed > overview.seatsPurchased;
   const membersLabel = useMemo(
     () => t('team.seats.summary', '已分配 {{used}} / {{purchased}} 个坐席')
@@ -156,7 +156,7 @@ export function TeamSeatManagement({
     setSavingPolicy(true);
     setActionError(null);
     try {
-      await onSavePolicy({ autoAssignSeat, seatPolicy });
+      await onSavePolicy({ autoAssignSeat, seatPolicy: 'strict' });
       setNotice(t('team.policy.saved', '坐席策略已更新。'));
     } catch (cause) {
       setActionError(errorMessage(cause, t));
@@ -219,32 +219,26 @@ export function TeamSeatManagement({
             <p className="text-[12px] font-medium text-ink-subtle">
               {t('team.policy.title', '超员策略')}
             </p>
+            {isLegacyOverflow ? (
+              <p className="mt-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
+                {t('team.policy.flexLegacy', '旧版弹性超配策略为只读，保存后将统一收敛为严格容量。')}
+              </p>
+            ) : null}
             <div className="mt-1.5 grid grid-cols-2 gap-2">
-              {(['strict', 'flex_overflow'] as const).map((policy) => {
-                const selected = seatPolicy === policy;
-                return (
-                  <button
-                    aria-pressed={selected}
-                    className={`min-h-10 rounded-xl border px-2 text-[12px] font-medium ${
-                      selected
-                        ? 'border-brand bg-brand-soft text-brand'
-                        : 'border-line bg-surface text-ink-muted'
-                    }`}
-                    key={policy}
-                    onClick={() => setSeatPolicy(policy)}
-                    type="button"
-                  >
-                    {policy === 'strict'
-                      ? t('team.policy.strictLabel', '严格匹配')
-                      : t('team.policy.flexLabel', '弹性超配')}
-                  </button>
-                );
-              })}
+              <button
+                aria-pressed={!isLegacyOverflow}
+                className={`min-h-10 rounded-xl border px-2 text-[12px] font-medium ${
+                  !isLegacyOverflow
+                    ? 'border-brand bg-brand-soft text-brand'
+                    : 'border-line bg-surface text-ink-muted'
+                }`}
+                type="button"
+              >
+                {t('team.policy.strictLabel', '严格匹配')}
+              </button>
             </div>
             <p className="mt-1 text-[10px] leading-snug text-ink-subtle">
-              {seatPolicy === 'strict'
-                ? t('team.policy.strictHint', '坐席分配满后必须扩容才能继续分配。')
-                : t('team.policy.flexHint', '组织成员多于坐席时，按分配顺序保留权益。')}
+              {t('team.policy.strictHint', '坐席分配满后必须扩容才能继续分配。')}
             </p>
           </div>
           <button

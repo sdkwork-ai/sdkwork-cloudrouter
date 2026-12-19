@@ -685,7 +685,7 @@ export async function releaseMembershipsAdminTeamSeat(
 /** Updates the seat policy and auto-assign flag of an organization subscription. */
 export async function updateMembershipsAdminTeamSeatPolicy(
   organizationId: string,
-  input: { seatPolicy: 'strict' | 'flex_overflow'; autoAssignSeat: boolean },
+  input: { seatPolicy: 'strict'; autoAssignSeat: boolean },
 ): Promise<MembershipsAdminTeamSubscription> {
   const result = await getSdkworkMembershipBackendSdkClient().memberships.teamSeatPolicy.update({
     organizationId,

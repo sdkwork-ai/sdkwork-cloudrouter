@@ -275,6 +275,7 @@ export const membershipMessages: Record<string, string> = {
   'cloudrouter.console.membership.team.policy.flexLabel': "弹性超配",
   'cloudrouter.console.membership.team.policy.strictHint': "坐席分配满后必须扩容才能继续分配。",
   'cloudrouter.console.membership.team.policy.flexHint': "组织成员多于坐席时，按分配顺序保留权益。",
+  'cloudrouter.console.membership.team.policy.flexLegacy': "旧版弹性超配策略为只读，保存后将统一收敛为严格容量。",
   'cloudrouter.console.membership.team.policy.save': "保存坐席策略",
   'cloudrouter.console.membership.team.policy.saving': "保存中…",
   'cloudrouter.console.membership.team.policy.saved': "坐席策略已更新。",
