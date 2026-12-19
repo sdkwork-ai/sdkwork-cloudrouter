@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   signedIn: true,
   createCheckout: vi.fn(),
   createRechargeOrder: vi.fn(),
+  listRechargePackages: vi.fn(),
   retrieveTokenBank: vi.fn(),
 }));
 
@@ -68,6 +69,7 @@ function createRuntime(options: RuntimeFixtureOptions = {}) {
     order: {},
     tokenBankRecharge: {
       createOrder: mocks.createRechargeOrder,
+      listPackages: mocks.listRechargePackages,
     },
   };
   const runtime = createCloudRouterMembershipRuntime(services as never);
@@ -87,6 +89,7 @@ beforeEach(() => {
     targetLevelName: "标准会员",
   });
   mocks.createRechargeOrder.mockReset();
+  mocks.listRechargePackages.mockReset();
   mocks.retrieveTokenBank.mockReset();
 });
 
@@ -212,5 +215,29 @@ describe("H5 membership runtime purchase action", () => {
     const { runtime } = createRuntime();
 
     await expect(runtime.loadTokenBankBalance()).resolves.toBe(250);
+  });
+
+  it("converts the package grant from micro-credits once and leaves bonus credits whole", async () => {
+    mocks.listRechargePackages.mockResolvedValue([
+      {
+        bonusPoints: 20,
+        currencyCode: "CNY",
+        grantAmount: 125_000_000,
+        id: "recharge-900",
+        points: 125_000_000,
+        priceAmount: 90,
+      },
+    ]);
+    const { runtime } = createRuntime();
+
+    await expect(runtime.loadRechargePackages()).resolves.toEqual([
+      {
+        bonusPoints: 20,
+        currencyCode: "CNY",
+        id: "recharge-900",
+        points: 125,
+        priceAmount: 90,
+      },
+    ]);
   });
 });

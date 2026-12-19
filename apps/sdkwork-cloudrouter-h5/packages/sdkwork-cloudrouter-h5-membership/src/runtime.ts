@@ -520,11 +520,12 @@ export function createCloudRouterMembershipRuntime(
 
     async loadRechargePackages() {
       const packages = await services.tokenBankRecharge.listPackages();
-      // The order catalog serializes credited points as micro-points (1 point =
-      // 1e6); every surface must divide once, exactly like the PC recharge
-      // dialog does with `sdkworkTokenBankPointsMicroToDecimal`.
+      // The package's main `points` grant is serialized in micro-credits
+      // (1 Compute Credit = 1e6 micro), so divide it once. `bonusPoints` is
+      // already a whole Compute Credits amount on the wire and must not be
+      // divided again.
       return packages.map((item) => ({
-        bonusPoints: toSdkworkAccountPointsFromMicro(item.bonusPoints),
+        bonusPoints: item.bonusPoints,
         currencyCode: item.currencyCode,
         id: item.id,
         points: toSdkworkAccountPointsFromMicro(item.points),
