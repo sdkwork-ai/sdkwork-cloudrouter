@@ -798,7 +798,7 @@ export interface DomainVerificationFileForm {
 export function validateVerificationFileForm(form: DomainVerificationFileForm): DomainFieldErrors {
   const errors: DomainFieldErrors = {};
   if (!DOMAIN_VERIFICATION_FILE_PLATFORMS.includes(form.platform)) {
-    errors.platform = validationKey('invalidPlatform');
+    errors.platform = validationKey('invalidVerificationPlatform');
   }
   const fileName = form.fileName.trim();
   if (isBlank(fileName)) {
@@ -813,7 +813,7 @@ export function validateVerificationFileForm(form: DomainVerificationFileForm): 
   if (isBlank(form.content)) {
     errors.content = validationKey('required');
   } else if (new TextEncoder().encode(form.content).length > DOMAIN_VERIFICATION_FILE_CONTENT_MAX) {
-    errors.content = validationKey('tooLong');
+    errors.content = validationKey('verificationFileTooLong');
   }
   return errors;
 }

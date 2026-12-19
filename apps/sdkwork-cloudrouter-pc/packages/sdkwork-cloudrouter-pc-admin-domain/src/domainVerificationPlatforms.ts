@@ -184,7 +184,7 @@ export function validateVerificationFileNameForPlatform(
 ): string | undefined {
   const fileName = rawFileName.trim();
   const spec = domainVerificationPlatform(platform);
-  if (!spec) return 'admin.domainCenter.validation.invalidPlatform';
+  if (!spec) return 'admin.domainCenter.validation.invalidVerificationPlatform';
   if (!isServableVerificationFileName(fileName)) return 'admin.domainCenter.validation.invalidVerificationFileName';
   if (!platformAcceptsExtension(platform, verificationFileExtension(fileName))) {
     return 'admin.domainCenter.validation.verificationFilePlatformExtension';
@@ -203,7 +203,7 @@ export function validateVerificationFileNameForPlatform(
 /** The platform issues a proof, not an HTML page: do not trim, rewrap or decode its bytes. */
 export function validateVerificationFileContent(platform: string, content: string): string | undefined {
   if (!content) return 'admin.domainCenter.validation.required';
-  if (new TextEncoder().encode(content).length > 4096) return 'admin.domainCenter.validation.tooLong';
+  if (new TextEncoder().encode(content).length > 4096) return 'admin.domainCenter.validation.verificationFileTooLong';
   if ([...content].some(ch => ch.charCodeAt(0) < 32 && ch !== '\n' && ch !== '\r' && ch !== '\t')) {
     return 'admin.domainCenter.validation.invalidVerificationFileContent';
   }

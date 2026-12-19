@@ -108,7 +108,7 @@ export function DomainVerificationWorkspace({
   const refresh = () => setRefreshKey(key => key + 1);
   const hostnameIdFor = (target: string) => hostnames.find(host => host.hostname === target)?.id;
   const register = async (filePlatform: DomainVerificationFilePlatform, name: string, writeContent: string, target: string) => {
-    if (!exactOwner) throw new Error('admin.domainCenter.validation.invalidVerificationFileName');
+    if (!exactOwner) throw new Error('admin.domainCenter.validation.verificationHostnameOutOfZone');
     const platformError = validateVerificationFileNameForPlatform(filePlatform, name);
     if (platformError) throw new Error(platformError);
     if (!writeContent) throw new Error('admin.domainCenter.validation.required');
@@ -129,12 +129,12 @@ export function DomainVerificationWorkspace({
   const publishUpload = async () => {
     const nameError = validateVerificationFileNameForPlatform(platform, fileName);
     const contentError = validateVerificationFileContent(platform, content);
-    if (!exactOwner) { setError(t('admin.domainCenter.validation.invalidVerificationFileName')); return; }
+    if (!exactOwner) { setError(t('admin.domainCenter.validation.verificationHostnameOutOfZone')); return; }
     if (nameError) { setError(t(nameError, 'Verification file is invalid')); return; }
     if (contentError) { setError(t(contentError, 'Verification file is invalid')); return; }
     setBusy(true); setError(''); setNotice('');
     try {
-      if (!spec) { throw new Error('admin.domainCenter.validation.invalidPlatform'); }
+      if (!spec) { throw new Error('admin.domainCenter.validation.invalidVerificationPlatform'); }
       const created = await register(spec.platform, fileName, content, owner);
       setNotice(t('admin.domainCenter.verificationFiles.uploaded', 'Published {{fileName}} on {{hostname}}', { fileName: created.fileName, hostname: owner }));
       setFileName(''); setContent('');
@@ -171,7 +171,7 @@ export function DomainVerificationWorkspace({
       <div className="min-w-48 flex-1">
         <DomainField label={t('admin.domainCenter.verificationFiles.fields.hostname', 'Exact hostname')}
           hint={t('admin.domainCenter.verificationFiles.fields.hostnameHint', 'Enter a subdomain such as mp.example.com. No wildcard or protocol.')}
-          error={exactOwner ? undefined : t('admin.domainCenter.validation.invalidVerificationFileName')}>
+          error={exactOwner ? undefined : t('admin.domainCenter.validation.verificationHostnameOutOfZone')}>
           <DomainTextInput mono ariaLabel={t('admin.domainCenter.verificationFiles.fields.hostname', 'Exact hostname')}
             value={scope} onChange={setScope} placeholder={zone.apexHostname}/>
         </DomainField>
