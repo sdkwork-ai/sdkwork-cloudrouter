@@ -93,6 +93,8 @@ export interface MembershipRechargeSettings {
   readonly baseCurrencyCode: string;
   /** Compute points credited per one major unit of the base currency. */
   readonly basePointsPerCny: number;
+  /** Currency-to-CNY rates published by the same exchange rule as basePointsPerCny. */
+  readonly currencyToCnyRates: Readonly<Record<string, string>>;
 }
 
 export interface MembershipOrderOutcome {
@@ -543,10 +545,11 @@ export function createCloudRouterMembershipRuntime(
         if (!settings || !Number.isFinite(settings.basePointsPerCny) || settings.basePointsPerCny <= 0) {
           return null;
         }
-        return {
-          baseCurrencyCode: settings.baseCurrencyCode,
-          basePointsPerCny: settings.basePointsPerCny,
-        };
+      return {
+        baseCurrencyCode: settings.baseCurrencyCode,
+        basePointsPerCny: settings.basePointsPerCny,
+        currencyToCnyRates: settings.currencyToCnyRates,
+      };
       } catch {
         return null;
       }

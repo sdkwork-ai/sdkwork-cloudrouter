@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   createCheckout: vi.fn(),
   createRechargeOrder: vi.fn(),
   listRechargePackages: vi.fn(),
+  readRechargeSettings: vi.fn(),
   retrieveTokenBank: vi.fn(),
 }));
 
@@ -70,6 +71,7 @@ function createRuntime(options: RuntimeFixtureOptions = {}) {
     tokenBankRecharge: {
       createOrder: mocks.createRechargeOrder,
       listPackages: mocks.listRechargePackages,
+      readSettings: mocks.readRechargeSettings,
     },
   };
   const runtime = createCloudRouterMembershipRuntime(services as never);
@@ -90,6 +92,7 @@ beforeEach(() => {
   });
   mocks.createRechargeOrder.mockReset();
   mocks.listRechargePackages.mockReset();
+  mocks.readRechargeSettings.mockReset();
   mocks.retrieveTokenBank.mockReset();
 });
 
@@ -239,5 +242,20 @@ describe("H5 membership runtime purchase action", () => {
         priceAmount: 90,
       },
     ]);
+  });
+
+  it("preserves the base currency, points rate, and currency rates from the same exchange-rule settings", async () => {
+    mocks.readRechargeSettings.mockResolvedValue({
+      baseCurrencyCode: "CNY",
+      basePointsPerCny: 10,
+      currencyToCnyRates: { CNY: "1", USD: "7.5" },
+    });
+    const { runtime } = createRuntime();
+
+    await expect(runtime.loadRechargeSettings()).resolves.toEqual({
+      baseCurrencyCode: "CNY",
+      basePointsPerCny: 10,
+      currencyToCnyRates: { CNY: "1", USD: "7.5" },
+    });
   });
 });
