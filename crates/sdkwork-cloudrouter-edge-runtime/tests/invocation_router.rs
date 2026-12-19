@@ -960,7 +960,7 @@ async fn invocation_router_dispatches_openai_model_call_through_pipeline() {
 fn catalog_with_deepseek_chat_route(key_hash: &str) -> InMemoryPricingCatalog {
     let base_url = "https://api.deepseek.com/v1";
     let secret_ref = "vault://providers/deepseek/account/main";
-    let mut catalog = catalog_with_hashed_api_key(key_hash);
+    let mut catalog = InMemoryPricingCatalog::default();
     catalog.add_vendor(ModelVendorDefinition::new(
         "deepseek",
         ModelVendor::Custom,
@@ -995,6 +995,21 @@ fn catalog_with_deepseek_chat_route(key_hash: &str) -> InMemoryPricingCatalog {
             .with_timeout_ms(30_000)
             .with_retry_policy(ProviderRetryPolicy::new(1, vec![], 0).unwrap()),
     );
+    catalog.add_plan(PricingPlan::new(
+        "standard",
+        PriceSide::OfficialReference,
+        DecimalValue::parse("1.200000").unwrap(),
+        Money::usd("0.000000").unwrap(),
+    ));
+    catalog.add_upstream_account_group(UpstreamAccountGroup::new_scoped(
+        10,
+        10,
+        20,
+        "standard-group",
+        "standard",
+        DecimalValue::parse("1.000000").unwrap(),
+    ));
+    catalog.add_api_key(GatewayApiKey::new(101, 10, "sk-live", key_hash).with_owner(10, 20, 30));
     for meter in [BillingMeter::LlmInputToken, BillingMeter::LlmOutputToken] {
         catalog.add_price(ModelPrice::new_for_catalog_key(
             "deepseek/deepseek-flash",
