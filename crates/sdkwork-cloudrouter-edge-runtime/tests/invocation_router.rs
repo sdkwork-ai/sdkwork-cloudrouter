@@ -470,8 +470,10 @@ fn catalog_with_hashed_api_key_and_base_url(
         DecimalValue::parse("1.200000").unwrap(),
         Money::usd("0.000000").unwrap(),
     ));
-    catalog.add_upstream_account_group(UpstreamAccountGroup::new(
+    catalog.add_upstream_account_group(UpstreamAccountGroup::new_scoped(
         10,
+        10,
+        20,
         "standard-group",
         "standard",
         DecimalValue::parse("1.000000").unwrap(),
@@ -688,6 +690,10 @@ fn secret_resolver() -> Arc<dyn ProviderSecretResolver + Send + Sync> {
             (
                 "vault://providers/fallback/account/main".to_owned(),
                 "sk-fallback-provider-secret".to_owned(),
+            ),
+            (
+                "vault://providers/deepseek/account/main".to_owned(),
+                "sk-deepseek-provider-secret".to_owned(),
             ),
         ]),
     })
@@ -951,6 +957,153 @@ async fn invocation_router_dispatches_openai_model_call_through_pipeline() {
     );
 }
 
+fn catalog_with_deepseek_chat_route(key_hash: &str) -> InMemoryPricingCatalog {
+    let base_url = "https://api.deepseek.com/v1";
+    let secret_ref = "vault://providers/deepseek/account/main";
+    let mut catalog = catalog_with_hashed_api_key(key_hash);
+    catalog.add_vendor(ModelVendorDefinition::new(
+        "deepseek",
+        ModelVendor::Custom,
+        "DeepSeek",
+    ));
+    catalog.add_model(
+        AiModel::new(
+            "deepseek-flash",
+            "DeepSeek Flash",
+            "deepseek",
+            vec!["chat", "tools"],
+        )
+        .with_catalog_key("deepseek/deepseek-flash"),
+    );
+    catalog.add_model_upstream_route(
+        ModelUpstreamRoute::new_for_catalog_key(
+            "deepseek/deepseek-flash",
+            "deepseek-flash",
+            "deepseek",
+            3003,
+            "deepseek-flash",
+        )
+        .with_api_code("openai.chat_completions")
+        .with_upstream_endpoint(Some(base_url), Some(secret_ref))
+        .with_timeout_ms(30_000)
+        .with_retry_policy(ProviderRetryPolicy::new(1, vec![], 0).unwrap()),
+    );
+    catalog.add_upstream_account_route(
+        UpstreamAccountRoute::new("deepseek", 3003)
+            .with_account_group_binding(10, 10, 100)
+            .with_upstream_endpoint(Some(base_url), Some(secret_ref))
+            .with_timeout_ms(30_000)
+            .with_retry_policy(ProviderRetryPolicy::new(1, vec![], 0).unwrap()),
+    );
+    for meter in [BillingMeter::LlmInputToken, BillingMeter::LlmOutputToken] {
+        catalog.add_price(ModelPrice::new_for_catalog_key(
+            "deepseek/deepseek-flash",
+            "deepseek-flash",
+            PriceSide::OfficialReference,
+            meter.clone(),
+            Money::usd("0.150000").unwrap(),
+        ));
+        catalog.add_price(
+            ModelPrice::new_for_catalog_key(
+                "deepseek/deepseek-flash",
+                "deepseek-flash",
+                PriceSide::UpstreamCost,
+                meter,
+                Money::usd("0.110000").unwrap(),
+            )
+            .for_upstream_account("deepseek", 3003),
+        );
+    }
+    catalog
+}
+
+#[tokio::test]
+async fn invocation_router_repairs_deepseek_reasoning_history_before_dispatch() {
+    let hasher = hasher();
+    let key_hash = hasher.hash_secret("sk-live-secret").unwrap();
+    let dispatcher = Arc::new(CapturingDispatcher::default());
+    let router =
+        sdkwork_cloudrouter_edge_runtime::invocation_router_with_catalog_api_key_hasher_dispatcher_and_secret_resolver(
+            Arc::new(catalog_with_deepseek_chat_route(&key_hash)),
+            hasher,
+            dispatcher.clone(),
+            secret_resolver(),
+        );
+    let request_body = json!({
+        "model": "deepseek-flash",
+        "tools": [{
+            "type": "function",
+            "function": {"name": "read", "parameters": {"type": "object"}}
+        }],
+        "messages": [
+            {"role": "user", "content": "inspect"},
+            {
+                "role": "assistant",
+                "content": "checking",
+                "tool_calls": [{
+                    "id": "call_1",
+                    "type": "function",
+                    "function": {"name": "read", "arguments": "{}"}
+                }]
+            },
+            {"role": "tool", "tool_call_id": "call_1", "content": "ok"},
+            {"role": "assistant", "content": "another note"}
+        ]
+    });
+
+    let response = router
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/v1/chat/completions")
+                .header("authorization", "Bearer sk-live-secret")
+                .header("content-type", "application/json")
+                .body(Body::from(request_body.to_string()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let status = response.status();
+    let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
+    assert_eq!(
+        StatusCode::OK,
+        status,
+        "unexpected response: {}",
+        String::from_utf8_lossy(&body)
+    );
+
+    let calls = dispatcher.calls();
+    assert_eq!(1, calls.len());
+    let provider_request = calls[0]
+        .provider_request
+        .as_ref()
+        .expect("provider request");
+    assert_eq!(
+        Some("https://api.deepseek.com/v1/chat/completions"),
+        provider_request.url.as_deref()
+    );
+    let InvocationBody::Json(provider_body) = &provider_request.body else {
+        panic!("expected JSON provider request body");
+    };
+    assert_eq!("deepseek-flash", provider_body["model"]);
+    assert_eq!(
+        "tool call",
+        provider_body["messages"][1]["reasoning_content"]
+    );
+    assert_eq!(
+        "tool call",
+        provider_body["messages"][3]["reasoning_content"]
+    );
+    assert_eq!("checking", provider_body["messages"][1]["content"]);
+    assert_eq!(
+        "call_1",
+        provider_body["messages"][1]["tool_calls"][0]["id"]
+    );
+    assert_eq!("read", provider_body["tools"][0]["function"]["name"]);
+}
+
 /// 目录按厂商原生 id 存连字符形态（`anthropic/claude-opus-4-5`），而
 /// OpenRouter 格式的客户端按点号 wire id 传模型（`anthropic/claude-opus-4.5`）。
 fn catalog_with_openrouter_style_model_and_hashed_api_key(
@@ -1000,8 +1153,10 @@ fn catalog_with_openrouter_style_model_and_hashed_api_key(
         DecimalValue::parse("1.200000").unwrap(),
         Money::usd("0.000000").unwrap(),
     ));
-    catalog.add_upstream_account_group(UpstreamAccountGroup::new(
+    catalog.add_upstream_account_group(UpstreamAccountGroup::new_scoped(
         10,
+        10,
+        20,
         "standard-group",
         "standard",
         DecimalValue::parse("1.000000").unwrap(),
