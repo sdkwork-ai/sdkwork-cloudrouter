@@ -144,3 +144,20 @@ node --test apps/sdkwork-cloudrouter-pc/admin-service-registry-wiring.test.mjs
 - **Horizontal scale:** every gateway process registers its own `instance_id`
   and each admin API replica reads the shared registry database; the admin
   control plane is stateless, so it scales with the gateway replicas.
+## Audit log
+
+Every registry mutation from the admin console (register, renew, de-register)
+writes one `ops_audit_log` row with the operator's tenant / organization /
+operator identity, `action` (`service_registry.instance.register|renew|deregister`),
+`target_type = service_registry_instance`, `target_id = {service}/{instance}`
+and a JSON change summary. Audit writes are best-effort: a failure is logged
+and does not turn a completed mutation into an error response.
+
+## List performance
+
+`GET /backend/v3/api/system/service_registry/instances` performs the service
+filter, free-text search (`q`, case-insensitive over service / instance /
+endpoint / region / zone) and `LIMIT`/`OFFSET` pagination in PostgreSQL
+(`HttpRegistry::list_instances_page`), returning the total matching count
+alongside the page. The admin console never loads the whole partition into
+memory for one page.
