@@ -321,7 +321,7 @@ where
         // no local record. A lost insert race surfaces as a typed conflict,
         // in which case the concurrent winner's record is replayed and no
         // second provider order is placed.
-        let intent = match self
+        let mut intent = match self
             .store
             .insert_payment_intent(intent, route_decision)
             .await
@@ -370,6 +370,7 @@ where
                         "subject": command.subject.clone(),
                         "payment_method": payment_method.clone(),
                         "scene": scene.clone(),
+                        "idempotency_key": command.idempotency_key.clone(),
                     }),
                 })
                 .await
@@ -398,6 +399,13 @@ where
                             command.requested_at.clone(),
                         )
                         .await?;
+                    // The returned intent is the durable read model the caller
+                    // receives. Keep it in lockstep with the provider-dispatch
+                    // transition just persisted; otherwise the purchase response
+                    // says `requires_confirmation` even though the provider order
+                    // is live and the database already says `requires_action`.
+                    intent.status = PaymentIntentStatus::RequiresAction;
+                    intent.updated_at = command.requested_at.clone();
                     Some(outcome)
                 }
                 Err(error) => {
@@ -460,7 +468,9 @@ where
         match adapter
             .confirm_payment_intent(PaymentConfirmPaymentIntentRequest {
                 payment_intent_id: Some(intent.id.clone()),
-                metadata: serde_json::Value::Null,
+                metadata: serde_json::json!({
+                    "idempotency_key": command.idempotency_key.clone(),
+                }),
             })
             .await
         {
@@ -530,7 +540,9 @@ where
             .capture_payment_intent(PaymentCapturePaymentIntentRequest {
                 payment_intent_id: Some(intent.id.clone()),
                 amount_minor: capture_amount_minor,
-                metadata: serde_json::Value::Null,
+                metadata: serde_json::json!({
+                    "idempotency_key": command.idempotency_key.clone(),
+                }),
             })
             .await
         {
@@ -593,7 +605,9 @@ where
             .cancel_payment_intent(PaymentCancelPaymentIntentRequest {
                 payment_intent_id: Some(intent.id.clone()),
                 reason: command.reason.clone(),
-                metadata: serde_json::Value::Null,
+                metadata: serde_json::json!({
+                    "idempotency_key": command.idempotency_key.clone(),
+                }),
             })
             .await
         {

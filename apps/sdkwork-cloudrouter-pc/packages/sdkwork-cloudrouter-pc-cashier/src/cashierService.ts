@@ -151,6 +151,7 @@ export function createCloudRouterCashierCheckoutDriver(
   // reused by every later status poll: the dialog had been counting down the
   // longer order window again as soon as it started polling.
   let attemptExpiresAt: string | undefined;
+  let settlementNotified = false;
 
   const paymentIdempotencyKey =
     createIdempotencyParams(`cloudrouter-cashier-payment:${order.id}:${paymentMethod}`)
@@ -196,7 +197,10 @@ export function createCloudRouterCashierCheckoutDriver(
     async getPaymentStatus(): Promise<SdkworkOrderCheckoutPayment> {
       const probe = await client.orders.paymentSuccess.retrieve(order.id);
       if (probe.paid) {
-        options.onSettled?.();
+        if (!settlementNotified) {
+          settlementNotified = true;
+          options.onSettled?.();
+        }
         return {
           cashierUrl: undefined,
           expiresAt: order.expireTime,

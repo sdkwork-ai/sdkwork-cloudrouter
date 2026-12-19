@@ -316,7 +316,9 @@ where
                         .map_err(money_error)?,
                 ),
                 reason: Some(command.reason.clone()),
-                metadata: serde_json::Value::Null,
+                metadata: serde_json::json!({
+                    "idempotency_key": command.idempotency_key.clone(),
+                }),
             })
             .await
         {
@@ -438,7 +440,9 @@ where
                 refund_id: Some(refund.id.clone()),
                 refund_no: Some(refund.merchant_refund_no.clone()),
                 reason: command.reason.clone(),
-                metadata: serde_json::Value::Null,
+                metadata: serde_json::json!({
+                    "idempotency_key": command.idempotency_key.clone(),
+                }),
             })
             .await
         {

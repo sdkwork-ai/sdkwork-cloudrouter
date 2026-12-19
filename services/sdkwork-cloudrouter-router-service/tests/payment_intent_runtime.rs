@@ -1,5 +1,6 @@
 pub mod common;
 use std::sync::Arc;
+use std::sync::Mutex;
 
 use common::payment_in_memory_stores::InMemoryPaymentIntentRuntimeStore;
 use sdkwork_cloudrouter_router_service::application::{
@@ -14,7 +15,8 @@ use sdkwork_cloudrouter_router_service::application::{
     PaymentStatementDownloadOutcome, PaymentStatementParseOutcome, PaymentVerifyWebhookRequest,
     PaymentWebhookVerificationOutcome, RuntimeCancelPaymentIntentCommand,
     RuntimeCapturePaymentIntentCommand, RuntimeConfirmPaymentIntentCommand,
-    RuntimeCreatePaymentIntentCommand,
+    RuntimeCreatePaymentIntentCommand, StripePaymentHttpClient, StripePaymentProviderAdapter,
+    StripePaymentProviderConfig,
 };
 use sdkwork_cloudrouter_router_service::domain::DomainResult;
 use serde_json::json;
@@ -210,10 +212,7 @@ async fn create_payment_intent_places_provider_order_when_adapter_is_real() {
 
     assert_eq!("wechat_pay", result.intent.supplier_code);
     assert_eq!("wechat_native", result.intent.payment_method);
-    assert_eq!(
-        PaymentIntentStatus::RequiresConfirmation,
-        result.intent.status
-    );
+    assert_eq!(PaymentIntentStatus::RequiresAction, result.intent.status);
     let outcome = result
         .provider_outcome
         .expect("real adapter places an order");
@@ -234,6 +233,31 @@ async fn create_payment_intent_places_provider_order_when_adapter_is_real() {
     assert_eq!("SUCCESS", attempts[0].status);
     assert_eq!("idem-create-2001", attempts[0].idempotency_key);
     assert_eq!(result.intent.id, attempts[0].sdkwork_resource_id);
+    assert_eq!(
+        PaymentIntentStatus::RequiresAction,
+        store.payment_intents()[0].status,
+        "the returned intent must match the durable requires_action state"
+    );
+
+    let replay = service
+        .create_payment_intent(create_command(
+            "idem-create-2001",
+            "order-qr-2001",
+            "wechat_pay",
+        ))
+        .await
+        .unwrap();
+    assert_eq!(
+        PaymentIntentStatus::RequiresAction,
+        replay.intent.status,
+        "an idempotent retry replays the dispatched intent state"
+    );
+    assert!(replay.provider_outcome.is_none());
+    assert_eq!(
+        1,
+        store.operation_attempts().len(),
+        "an idempotent retry must not place a second provider order"
+    );
 }
 
 #[tokio::test]
@@ -274,6 +298,120 @@ async fn create_payment_intent_marks_intent_failed_but_keeps_durable_record_when
     let attempts = store.operation_attempts();
     assert_eq!(1, attempts.len());
     assert_eq!("FAILED", attempts[0].status);
+}
+
+/// Local stand-in for the third-party Stripe API. It records every provider
+/// call so the regression can prove a purchase (and an idempotent replay)
+/// reaches the real adapter exactly once with the intended form fields.
+struct MockStripeApi {
+    requests: Mutex<Vec<MockStripeRequest>>,
+}
+
+struct MockStripeRequest {
+    path: String,
+    idempotency_key: Option<String>,
+    form: Vec<(String, String)>,
+}
+
+impl StripePaymentHttpClient for MockStripeApi {
+    fn post_form<'a>(
+        &'a self,
+        path: &'a str,
+        idempotency_key: Option<&'a str>,
+        form: Vec<(String, String)>,
+    ) -> PaymentAdapterFuture<'a, serde_json::Value> {
+        Box::pin(async move {
+            self.requests.lock().unwrap().push(MockStripeRequest {
+                path: path.to_owned(),
+                idempotency_key: idempotency_key.map(str::to_owned),
+                form,
+            });
+            Ok(json!({
+                "id": "pi_mock_purchase_1",
+                "status": "requires_payment_method",
+                "client_secret": "pi_mock_purchase_1_secret"
+            }))
+        })
+    }
+
+    fn get<'a>(&'a self, _path: &'a str) -> PaymentAdapterFuture<'a, serde_json::Value> {
+        Box::pin(async move { Ok(json!({})) })
+    }
+}
+
+#[tokio::test]
+async fn real_stripe_purchase_uses_mocked_provider_api_and_returns_the_dispatched_state() {
+    let store = InMemoryPaymentIntentRuntimeStore::default();
+    let api = Arc::new(MockStripeApi {
+        requests: Mutex::new(Vec::new()),
+    });
+    let adapter = StripePaymentProviderAdapter::new(
+        StripePaymentProviderConfig {
+            secret_key: "sk_test_runtime_mock".to_owned(),
+            webhook_secret: None,
+        },
+        api.clone(),
+    )
+    .unwrap();
+    let registry = default_payment_provider_registry().with_adapter("stripe", Arc::new(adapter));
+    let service =
+        PaymentIntentRuntimeService::new(&store, registry, &TestUuidGenerator { prefix: "pay" });
+
+    let command = create_command("idem-stripe-purchase-1", "token-plan-order-1", "stripe");
+    let first = service
+        .create_payment_intent(command.clone())
+        .await
+        .unwrap();
+
+    assert_eq!(PaymentIntentStatus::RequiresAction, first.intent.status);
+    let outcome = first
+        .provider_outcome
+        .expect("real Stripe order was placed");
+    assert_eq!("stripe", outcome.supplier_code);
+    assert_eq!(Some("pi_mock_purchase_1".to_owned()), outcome.native_id);
+    assert_eq!(
+        Some("requires_payment_method".to_owned()),
+        outcome.raw_status
+    );
+    assert_eq!(
+        "pi_mock_purchase_1_secret",
+        outcome.payload["client_secret"]
+    );
+
+    let requests = api.requests.lock().unwrap();
+    assert_eq!(1, requests.len());
+    assert_eq!("/v1/payment_intents", requests[0].path);
+    assert_eq!(
+        Some("idem-stripe-purchase-1".to_owned()),
+        requests[0].idempotency_key
+    );
+    assert!(requests[0]
+        .form
+        .iter()
+        .any(|(name, value)| name == "amount" && value == "8850"));
+    assert!(requests[0]
+        .form
+        .iter()
+        .any(|(name, value)| name == "currency" && value == "cny"));
+    assert!(requests[0].form.iter().any(
+        |(name, value)| name == "metadata[merchant_order_no]" && value == "token-plan-order-1"
+    ));
+    drop(requests);
+
+    let replay = service.create_payment_intent(command).await.unwrap();
+    assert_eq!(PaymentIntentStatus::RequiresAction, replay.intent.status);
+    assert!(replay.provider_outcome.is_none());
+    assert_eq!(
+        1,
+        api.requests.lock().unwrap().len(),
+        "idempotent retry must not call the third-party payment API again"
+    );
+    assert_eq!(1, store.operation_attempts().len());
+    assert_eq!("SUCCESS", store.operation_attempts()[0].status);
+    assert_eq!(
+        first.intent.id, replay.intent.id,
+        "idempotent retry replays the original intent"
+    );
 }
 
 const FAKE_QR_OPERATIONS: &[PaymentAdapterOperation] = &[
