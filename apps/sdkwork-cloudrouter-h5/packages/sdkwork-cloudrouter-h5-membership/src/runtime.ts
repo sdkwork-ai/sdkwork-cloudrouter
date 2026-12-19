@@ -369,63 +369,94 @@ async function collectMembershipPages<T>(
 export function createCloudRouterMembershipRuntime(
   services: CloudRouterH5CommerceServices,
 ): CloudRouterH5MembershipRuntime {
+  const mapInfoProfile = (info: {
+    expiresAt?: string;
+    membershipStatus?: string;
+    planName?: string;
+    planRank?: unknown;
+    remainingDays?: unknown;
+  } | null): MembershipMemberProfile | null => {
+    if (!info) {
+      return null;
+    }
+    const planRank = toNullableSdkworkMembershipNumber(info.planRank) ?? 0;
+    const status = toSdkworkMembershipOptionalString(info.membershipStatus)?.toLowerCase();
+    const expired = status === 'expired' || status === 'inactive' || status === 'none';
+    const levelName = toSdkworkMembershipOptionalString(info.planName);
+    return {
+      active: planRank > 0 && !expired,
+      ...(toSdkworkMembershipOptionalString(info.expiresAt)
+        ? { expiresAt: toSdkworkMembershipOptionalString(info.expiresAt) }
+        : {}),
+      ...(levelName ? { levelName } : {}),
+      planRank: planRank > 0 ? planRank : null,
+      remainingDays: toNullableSdkworkMembershipNumber(info.remainingDays),
+    };
+  };
+
+  const loadStatusProfile = async (): Promise<MembershipMemberProfile> => {
+    const status = unwrapSdkworkMembershipResponse<{
+      active?: boolean;
+      expiresAt?: string;
+      planRank?: unknown;
+    } | null>(await services.membership.memberships.current.status.retrieve());
+    const planRank = toNullableSdkworkMembershipNumber(status?.planRank) ?? 0;
+    const active = Boolean(status?.active) && planRank > 0;
+    return {
+      active,
+      ...(toSdkworkMembershipOptionalString(status?.expiresAt)
+        ? { expiresAt: toSdkworkMembershipOptionalString(status?.expiresAt) }
+        : {}),
+      planRank: planRank > 0 ? planRank : null,
+      remainingDays: null,
+    };
+  };
+
   const loadMemberProfile = async (): Promise<MembershipMemberProfile | null> => {
     if (!hasCloudRouterCommerceSession()) {
       return null;
     }
 
     try {
-      const info = unwrapSdkworkMembershipResponse<{
-        expiresAt?: string;
-        membershipStatus?: string;
-        planName?: string;
-        planRank?: unknown;
-        remainingDays?: unknown;
-      } | null>(await services.membership.memberships.current.retrieve());
-      if (!info) {
-        return null;
-      }
-      const planRank = toNullableSdkworkMembershipNumber(info.planRank) ?? 0;
-      const status = toSdkworkMembershipOptionalString(info.membershipStatus)?.toLowerCase();
-      const expired = status === 'expired' || status === 'inactive' || status === 'none';
-      const levelName = toSdkworkMembershipOptionalString(info.planName);
-      return {
-        active: planRank > 0 && !expired,
-        ...(toSdkworkMembershipOptionalString(info.expiresAt)
-          ? { expiresAt: toSdkworkMembershipOptionalString(info.expiresAt) }
-          : {}),
-        ...(levelName ? { levelName } : {}),
-        planRank: planRank > 0 ? planRank : null,
-        remainingDays: toNullableSdkworkMembershipNumber(info.remainingDays),
-      };
+      return mapInfoProfile(
+        unwrapSdkworkMembershipResponse<Parameters<typeof mapInfoProfile>[0]>(
+          await services.membership.memberships.current.retrieve(),
+        ),
+      );
     } catch {
       // The info projection needs an active subscription; fall back to the
-      // status projection, which answers for any signed-in account.
+      // status projection, which answers for any signed-in account. UI reads
+      // may stay inert when both projections are unavailable.
       try {
-        const status = unwrapSdkworkMembershipResponse<{
-          active?: boolean;
-          expiresAt?: string;
-          planRank?: unknown;
-        } | null>(await services.membership.memberships.current.status.retrieve());
-        const planRank = toNullableSdkworkMembershipNumber(status?.planRank) ?? 0;
-        const active = Boolean(status?.active) && planRank > 0;
-        return {
-          active,
-          ...(toSdkworkMembershipOptionalString(status?.expiresAt)
-            ? { expiresAt: toSdkworkMembershipOptionalString(status?.expiresAt) }
-            : {}),
-          planRank: planRank > 0 ? planRank : null,
-          remainingDays: null,
-        };
+        return await loadStatusProfile();
       } catch {
         return null;
       }
     }
   };
 
+  // Checkout action inference must fail closed: swallowing both profile reads
+  // would turn an existing member's renewal/upgrade into a fresh purchase.
+  const loadMemberProfileForCheckout = async (): Promise<MembershipMemberProfile | null> => {
+    if (!hasCloudRouterCommerceSession()) {
+      return null;
+    }
+    try {
+      const info = unwrapSdkworkMembershipResponse<Parameters<typeof mapInfoProfile>[0]>(
+        await services.membership.memberships.current.retrieve(),
+      );
+      if (info) {
+        return mapInfoProfile(info);
+      }
+    } catch {
+      // Fall through to the authoritative status projection.
+    }
+    return loadStatusProfile();
+  };
+
   return {
     async createMembershipOrder(input) {
-      const profile = await loadMemberProfile().catch(() => null);
+      const profile = await loadMemberProfileForCheckout();
       const currentRank = profile?.active ? profile.planRank ?? 0 : 0;
       const action = currentRank > 0
         ? input.targetPlanRank > currentRank
