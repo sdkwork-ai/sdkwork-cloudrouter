@@ -296,7 +296,7 @@ pub struct AdminGroupResourcePriceItem {
 /// `billing_peak_windows` / `billing_holiday_dates` columns. They are already
 /// locale-free at this boundary: an IANA zone identifier, ISO weekdays, and
 /// `HH:mm:ss` wall-clock strings that `serde_json` can round-trip unchanged.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GroupBillingScheduleColumns {
     /// Canonical IANA zone; blank means "no schedule configured".
     pub time_zone: String,
@@ -304,6 +304,18 @@ pub struct GroupBillingScheduleColumns {
     pub peak_windows: String,
     /// JSON array of `YYYY-MM-DD` holiday dates; always a JSON array.
     pub holiday_dates: String,
+}
+
+impl Default for GroupBillingScheduleColumns {
+    fn default() -> Self {
+        Self {
+            time_zone: String::new(),
+            // These columns are JSONB. An empty Rust string is not valid JSON,
+            // so the persisted default must be the empty JSON array.
+            peak_windows: "[]".to_owned(),
+            holiday_dates: "[]".to_owned(),
+        }
+    }
 }
 
 /// A price definition supplied by the admin surface. `id` is absent for a new

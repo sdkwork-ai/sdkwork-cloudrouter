@@ -607,4 +607,14 @@ mod tests {
         assert_eq!(columns.peak_windows, "[]");
         assert_eq!(columns.holiday_dates, "[]");
     }
+
+    #[test]
+    fn default_columns_are_valid_json_arrays() {
+        let columns = GroupBillingScheduleColumns::default();
+        assert!(columns.time_zone.is_empty());
+        assert_eq!(columns.peak_windows, "[]");
+        assert_eq!(columns.holiday_dates, "[]");
+        assert!(serde_json::from_str::<serde_json::Value>(&columns.peak_windows).is_ok());
+        assert!(serde_json::from_str::<serde_json::Value>(&columns.holiday_dates).is_ok());
+    }
 }
