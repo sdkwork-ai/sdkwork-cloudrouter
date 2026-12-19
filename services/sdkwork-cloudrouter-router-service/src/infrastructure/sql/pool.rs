@@ -63,7 +63,13 @@ fn with_postgres_session_guards(database_url: &str) -> String {
 }
 
 /// Maximum time a single readiness probe may take before it is reported as not ready.
-pub const READINESS_CHECK_TIMEOUT: Duration = Duration::from_millis(500);
+///
+/// 500 ms was too tight under production LLM traffic: a healthy PostgreSQL
+/// pool can queue a schema-catalog probe behind one in-flight invocation and
+/// then report the entire gateway not-ready even though business requests
+/// succeed. Two seconds still bounds a stalled dependency while tolerating a
+/// normal busy pool.
+pub const READINESS_CHECK_TIMEOUT: Duration = Duration::from_secs(2);
 
 const ROOT_DATABASE_MANIFEST: &str = include_str!("../../../../../database/database.manifest.json");
 const GATEWAY_IAM_DATABASE_MANIFEST: &str =
@@ -600,6 +606,12 @@ mod tests {
         .await;
 
         assert!(ready, "a successful connectivity query must pass readiness");
+    }
+
+    #[test]
+    fn readiness_timeout_tolerates_busy_pool_while_remaining_bounded() {
+        assert!(READINESS_CHECK_TIMEOUT >= Duration::from_secs(2));
+        assert!(READINESS_CHECK_TIMEOUT <= Duration::from_secs(5));
     }
 
     #[tokio::test]
