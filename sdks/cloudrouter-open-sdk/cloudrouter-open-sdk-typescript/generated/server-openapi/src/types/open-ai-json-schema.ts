@@ -9,12 +9,12 @@ export interface OpenAiJsonSchema {
   description?: string;
   /** Allowed literal values. */
   enum?: ProviderJsonValue[];
-  /** Items field on the open ai json schema, using the open ai json schema module. */
-  items?: unknown;
+  /** Element schema, or the draft-07 tuple form with one schema per position. */
+  items?: unknown | unknown[];
   /** Object property schemas. */
   properties?: Record<string, unknown>;
   /** Required object property names. */
   required?: string[];
-  /** JSON schema type. */
-  type?: string;
+  /** JSON Schema type name or union of type names, for example ["string", "null"]. */
+  type?: string | string[];
 }

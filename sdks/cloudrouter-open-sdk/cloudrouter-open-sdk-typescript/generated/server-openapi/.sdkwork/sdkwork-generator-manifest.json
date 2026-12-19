@@ -44,7 +44,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "cf91c874e4baec5f40c3710b2f33c2ab83d1b892d0f84cc153b700a65ce945e7"
+      "sha256": "3e5e3c5d07d14b70dd12cabe9820752b1702a0d4844bd6bbd2354850d60f0956"
     },
     {
       "path": "sdkwork-sdk.json",
@@ -240,7 +240,7 @@
     },
     {
       "path": "src/api/recharge.ts",
-      "sha256": "0144d0447762ab2b6bc059fed8244e84e9042a3574f81637c65425a71e9fd9ca"
+      "sha256": "45761239dff34cf564c9b3c784061ae05a1f141c5630f21db5d92ef7ffb3e3f1"
     },
     {
       "path": "src/api/responses-google.ts",
@@ -272,7 +272,7 @@
     },
     {
       "path": "src/api/videos-alibaba.ts",
-      "sha256": "2178376ae4eea5fa87d344eda9cba356dc538b7dd45e425a22412ada22ca6ef4"
+      "sha256": "16b13b825838457e66362dd7b104e3d3f259f537662cc80f9b484659ff4c2d46"
     },
     {
       "path": "src/api/videos-black-forest-labs.ts",
@@ -376,7 +376,7 @@
     },
     {
       "path": "src/types/alibaba-video-generation-request.ts",
-      "sha256": "364ee9c447fe1503509ade9c520177ac5031168045ba46db9ff8a20db236e7c8"
+      "sha256": "5ced805cedcb192642aa450fbbbf080259460630024a920a44a92c6bc3d7d53f"
     },
     {
       "path": "src/types/alibaba-video-generation-response.ts",
@@ -385,6 +385,10 @@
     {
       "path": "src/types/alibaba-video-generation-task.ts",
       "sha256": "4a98dc41535b0a20da5aee16c80f9ac8e0e3dadbcc6ed1c0294bb529f781fdf6"
+    },
+    {
+      "path": "src/types/alibaba-video-media.ts",
+      "sha256": "50ee30a7db4ed537b2aa1d4fd7bf8a8589e0f2fa32534a535d98825b7b74d4e6"
     },
     {
       "path": "src/types/anthropic-cache-control.ts",
@@ -876,7 +880,7 @@
     },
     {
       "path": "src/types/index.ts",
-      "sha256": "8df57bacba55a8a71be089b9a53152e64ae62f27d04ccc1b8ff9db9fcfaf271f"
+      "sha256": "c92efb30a65d334cd05b5f4755836c34ef919e5d20fb232756fd85ab1d4a838a"
     },
     {
       "path": "src/types/jimeng-video-generation-request.ts",
@@ -1132,7 +1136,7 @@
     },
     {
       "path": "src/types/open-ai-chat-completion-request.ts",
-      "sha256": "784a028927b3197541d28e2ec7100399ed7ab05abb6eada3c1461fe6b4c5b0c8"
+      "sha256": "3d16cb5fc82cbf14bb74cb021fafa489306c0a67b1fa6c24283428a57098eb12"
     },
     {
       "path": "src/types/open-ai-chat-completion-update-request.ts",
@@ -1144,7 +1148,7 @@
     },
     {
       "path": "src/types/open-ai-chat-content-part.ts",
-      "sha256": "6b32ca377822babf5bf81264b51552df4739c449fe71d90f9e826487c7a00e68"
+      "sha256": "8d01d716840680b7752691836e6f8d2912efc4dfb39d6e150a8a4c3fa1fe0302"
     },
     {
       "path": "src/types/open-ai-chat-file.ts",
@@ -1364,7 +1368,7 @@
     },
     {
       "path": "src/types/open-ai-json-schema.ts",
-      "sha256": "9a4893c1d6cb6a34314fa679ab01b6b881472a4e28e3b789db89e2b6c2f38250"
+      "sha256": "638a40d56c8c1696b4823ba956377a6e65cae62ea32837243796feb8a0e14918"
     },
     {
       "path": "src/types/open-ai-model-group-list.ts",
@@ -1372,7 +1376,7 @@
     },
     {
       "path": "src/types/open-ai-model-group.ts",
-      "sha256": "0546df5eed4826c93c52b7e19d33033c1f78a9ae79e4a5c130cf4a846f5aaed1"
+      "sha256": "81ae541b61c77511d1f7f833766775cae31e5fe4d4fdbb9dcadb56905953db03"
     },
     {
       "path": "src/types/open-ai-model-list.ts",
@@ -1404,7 +1408,7 @@
     },
     {
       "path": "src/types/open-ai-named-tool-choice.ts",
-      "sha256": "cbc958ac57352868b9ca01b95c061c6eaa1fb272f20177ca27ab4d24f41cab33"
+      "sha256": "32b9e2115ddea2c14ed6228760ab6ebdb01d6388db18fa21a6fb4b0f60edaac2"
     },
     {
       "path": "src/types/open-ai-prediction-config.ts",
@@ -1480,7 +1484,27 @@
     },
     {
       "path": "src/types/open-ai-reasoning-config.ts",
-      "sha256": "73b1b22fa67b048fc45506c7c652027cc6d193b9f1508c46d3527c035df94488"
+      "sha256": "6c172622a2ea56cb3ced3e70ad2aa31b8a1daf9d1fc93f33e963c735fcb99b79"
+    },
+    {
+      "path": "src/types/open-ai-recharge-balance.ts",
+      "sha256": "f071b01421b2c0da31be3127c3110e00f51a86d27952c78fc600a96686abdda7"
+    },
+    {
+      "path": "src/types/open-ai-recharge-option.ts",
+      "sha256": "e1cc16a3babaf28ac7d308eefab5d91dbe066ae795c459d04d7433847e2c2ee7"
+    },
+    {
+      "path": "src/types/open-ai-recharge-options.ts",
+      "sha256": "49f2eaea6f12aa08cb830cfb103673e9a9d394b9593c76ec4a23b1c61bc1fd79"
+    },
+    {
+      "path": "src/types/open-ai-recharge-order-create-request.ts",
+      "sha256": "980a6cfa78c410b7acc316d139d06a6ac576f32ee836fb26162c29be34977ad3"
+    },
+    {
+      "path": "src/types/open-ai-recharge-order.ts",
+      "sha256": "bc291da5f9673a8466239c77485ce4b0481a45f715b877700e886f08a8e282a8"
     },
     {
       "path": "src/types/open-ai-response-compact-request.ts",
@@ -1496,7 +1520,7 @@
     },
     {
       "path": "src/types/open-ai-response-input-content-part.ts",
-      "sha256": "68a6c16a2a4c551167ee7948758b849a82aa46509256789dec3d7bb7deff5ac2"
+      "sha256": "a11fb6e0d1957e062fcad9a6a396ed5351e64d671617ea3391d9c4e03e2a5108"
     },
     {
       "path": "src/types/open-ai-response-input-item-list.ts",
@@ -1540,7 +1564,7 @@
     },
     {
       "path": "src/types/open-ai-responses-request.ts",
-      "sha256": "86a2078b1cb08e1b3531f208a97579912dc3b034b76bb7c1942d6e9e0ac9eddd"
+      "sha256": "02c46c82b090d2adfda9b7962856117713148b0ce5b2a21d8ce940042c2847c6"
     },
     {
       "path": "src/types/open-ai-run-create-request.ts",
@@ -1624,7 +1648,7 @@
     },
     {
       "path": "src/types/open-ai-tool-call.ts",
-      "sha256": "635998466649a815736789d1a6bc8bdf793d83cb4f37d5781a56eeb852a522a8"
+      "sha256": "e7427772578fb32db4f3be9b587bf72daf18ce6f6974d8de179f862da695f32b"
     },
     {
       "path": "src/types/open-ai-tool-choice.ts",
@@ -1632,7 +1656,7 @@
     },
     {
       "path": "src/types/open-ai-tool.ts",
-      "sha256": "bd5546d13d39f2d4d627ffd7eb227b2cc940f0a1446dcc1308449ac94ac799ac"
+      "sha256": "f09a09ec1faa0a6cc066df41d5041a005a4d6f12ecfefd3b720a23c14e61ceee"
     },
     {
       "path": "src/types/open-ai-top-logprob.ts",
@@ -1837,26 +1861,6 @@
     {
       "path": "src/types/provider-task-error.ts",
       "sha256": "8e71a74018d8673115617bd72b0e8170dc8b81c897e6bbd967b8a47e5598aca2"
-    },
-    {
-      "path": "src/types/recharge-balance.ts",
-      "sha256": "132ae65cd60baafcebe49484b3612b17d0bc249047e19ca7e859fb1dab48b27a"
-    },
-    {
-      "path": "src/types/recharge-option.ts",
-      "sha256": "8d6650a826f804485051978dc3811b786d710025a1cb9c3de404e5f61c698169"
-    },
-    {
-      "path": "src/types/recharge-options.ts",
-      "sha256": "9eca8a8bf38355c1761b7625761d60ff798bf345620b89b108ad7c0047856729"
-    },
-    {
-      "path": "src/types/recharge-order-create-request.ts",
-      "sha256": "0f0dc6bd75cefad2edc529f7a8140f008986699a9f338c7bc43f9dc40353d44a"
-    },
-    {
-      "path": "src/types/recharge-order.ts",
-      "sha256": "70c9c43970a54b0f71cf88a7bdbfd55db69c02c867f4a6386b1d303304927db1"
     },
     {
       "path": "src/types/runway-image-to-video-request.ts",

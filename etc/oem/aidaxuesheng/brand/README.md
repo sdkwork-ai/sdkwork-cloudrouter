@@ -1,8 +1,10 @@
 # aidaxuesheng OEM brand artwork
 
-This directory carries the AI学伴 brand mark for the `aidaxuesheng` OEM build. It is selected by
-`SDKWORK_OEM=aidaxuesheng` (or `VITE_SDKWORK_OEM=aidaxuesheng`) and emitted over the Cloud Router
-PC/H5 fallback artwork at build time.
+This directory carries the AI学伴 brand mark for the `aidaxuesheng` OEM build. The build is selected
+only by `--oem-domain aidaxuesheng.com` (or `SDKWORK_OEM_DOMAIN=aidaxuesheng.com`); its generated
+profile records the binding key as provenance (`SDKWORK_OEM=aidaxuesheng`, or
+`VITE_SDKWORK_OEM=aidaxuesheng` for Vite surfaces), which also keys this brand directory. The
+artwork is emitted over the Cloud Router PC/H5 fallback at build time.
 
 Source: `D:\sdkwork-space\sdkwork-daxuedazi\apps\desktop\build\icon.png` — the canonical AI学伴
 mascot raster shipped by the `sdkwork-daxuedazi` desktop application.

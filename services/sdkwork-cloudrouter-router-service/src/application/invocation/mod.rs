@@ -25,6 +25,7 @@ mod pricing_identity;
 mod provider_adapter_dispatch;
 mod provider_native_classifier;
 mod provider_request;
+mod reasoning_history;
 mod request_transform;
 mod resource;
 mod response_normalization;

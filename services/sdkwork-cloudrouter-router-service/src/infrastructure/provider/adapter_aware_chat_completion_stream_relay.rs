@@ -222,31 +222,24 @@ fn normalize_chat_completion_stream_event(mut value: Value) -> Value {
 }
 
 fn message_to_delta(message: Value) -> Value {
-    let Some(message_object) = message.as_object() else {
-        return message;
-    };
-    let mut delta = serde_json::Map::new();
-    if let Some(role) = message_object.get("role") {
-        delta.insert("role".to_owned(), role.clone());
-    }
-    if let Some(content) = message_object.get("content") {
-        delta.insert("content".to_owned(), content.clone());
-    }
-    // Preserve reasoning/thinking deltas so streamed clients can render
-    // collapsible reasoning blocks instead of losing the signal on relay.
-    for reasoning_key in ["reasoning_content", "reasoning"] {
-        if let Some(reasoning) = message_object.get(reasoning_key) {
-            delta.insert(
-                "reasoning_content".to_owned(),
-                serde_json::Value::String(reasoning.as_str().unwrap_or_default().to_owned()),
-            );
-            break;
+    match message {
+        Value::Object(mut delta) => {
+            // A buffered Chat completion message and a streaming delta share
+            // the same field vocabulary. Keep the whole object (including
+            // refusal, annotations, function_call, reasoning_details, and
+            // vendor extensions) instead of rebuilding a lossy allow-list.
+            if !delta.contains_key("reasoning_content") {
+                if let Some(reasoning) = delta.get("reasoning").and_then(Value::as_str) {
+                    delta.insert(
+                        "reasoning_content".to_owned(),
+                        Value::String(reasoning.to_owned()),
+                    );
+                }
+            }
+            Value::Object(delta)
         }
+        other => other,
     }
-    if let Some(tool_calls) = message_object.get("tool_calls") {
-        delta.insert("tool_calls".to_owned(), tool_calls.clone());
-    }
-    Value::Object(delta)
 }
 
 fn push_json_sse_event(output: &mut String, value: Value) {
@@ -286,4 +279,88 @@ fn response_content_type(headers: &BTreeMap<String, String>) -> Option<String> {
         .iter()
         .find(|(name, _)| name.eq_ignore_ascii_case("content-type"))
         .map(|(_, value)| value.to_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::normalize_chat_completion_stream_event;
+    use serde_json::{json, Value};
+
+    #[test]
+    fn buffered_completion_to_chunk_keeps_reasoning_before_tool_calls() {
+        let event = json!({
+            "id": "chatcmpl_1",
+            "object": "chat.completion",
+            "model": "deepseek-flash",
+            "choices": [{
+                "index": 0,
+                "message": {
+                    "role": "assistant",
+                    "content": null,
+                    "reasoning_content": "need the read tool",
+                    "tool_calls": [{
+                        "index": 0,
+                        "id": "call_1",
+                        "type": "function",
+                        "function": {"name": "read", "arguments": "{}"}
+                    }]
+                },
+                "finish_reason": "tool_calls"
+            }]
+        });
+
+        let normalized = normalize_chat_completion_stream_event(event);
+        let delta = &normalized["choices"][0]["delta"];
+        assert_eq!(normalized["object"], "chat.completion.chunk");
+        assert_eq!(delta["reasoning_content"], "need the read tool");
+        assert_eq!(delta["tool_calls"][0]["id"], "call_1");
+    }
+
+    #[test]
+    fn buffered_completion_to_chunk_keeps_empty_reasoning_field() {
+        let event = json!({
+            "object": "chat.completion",
+            "choices": [{
+                "index": 0,
+                "message": {
+                    "role": "assistant",
+                    "content": null,
+                    "reasoning_content": "",
+                    "tool_calls": [{"id": "call_1", "type": "function", "function": {"name": "read", "arguments": "{}"}}]
+                }
+            }]
+        });
+
+        let normalized = normalize_chat_completion_stream_event(event);
+        let delta = &normalized["choices"][0]["delta"];
+        assert_eq!(delta["reasoning_content"], "");
+    }
+
+    #[test]
+    fn buffered_completion_to_chunk_keeps_non_allowlisted_message_fields() {
+        let event = json!({
+            "object": "chat.completion",
+            "choices": [{
+                "index": 0,
+                "message": {
+                    "role": "assistant",
+                    "content": null,
+                    "refusal": "policy refusal",
+                    "function_call": {"name": "legacy", "arguments": "{}"},
+                    "reasoning_content": "plan",
+                    "reasoning_details": [{"type": "reasoning.text", "text": "plan"}],
+                    "annotations": [{"type": "url_citation", "url": "https://example.com"}],
+                    "provider_extension": {"keep": true}
+                }
+            }]
+        });
+
+        let normalized = normalize_chat_completion_stream_event(event);
+        let delta = &normalized["choices"][0]["delta"];
+        assert_eq!(delta["refusal"], "policy refusal");
+        assert_eq!(delta["function_call"]["name"], "legacy");
+        assert_eq!(delta["reasoning_details"][0]["text"], "plan");
+        assert_eq!(delta["annotations"][0]["url"], "https://example.com");
+        assert_eq!(delta["provider_extension"]["keep"], Value::Bool(true));
+    }
 }

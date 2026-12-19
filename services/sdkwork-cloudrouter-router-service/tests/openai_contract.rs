@@ -249,7 +249,7 @@ fn responses_contract_strongly_types_input_output_and_text_format() {
     }))
     .unwrap();
 
-    let OpenAiResponseInput::Items(items) = &request.input else {
+    let Some(OpenAiResponseInput::Items(items)) = &request.input else {
         panic!("expected typed response input items");
     };
     let OpenAiResponseInputContent::Parts(parts) = items[0].content.as_ref().unwrap() else {
@@ -735,7 +735,7 @@ fn responses_request_accepts_assistant_output_text_history() {
     }))
     .expect("assistant history round-trips through output_text parts");
 
-    let OpenAiResponseInput::Items(items) = &request.input else {
+    let Some(OpenAiResponseInput::Items(items)) = &request.input else {
         panic!("expected typed response input items");
     };
     assert_eq!(3, items.len());
@@ -748,6 +748,53 @@ fn responses_request_accepts_assistant_output_text_history() {
     );
     assert_eq!(Some("hello"), parts[0].text.as_deref());
     assert_eq!(Some("You are helpful."), request.instructions.as_deref());
+}
+
+#[test]
+fn responses_request_accepts_reasoning_history_and_instructions_only_input() {
+    let request: OpenAiResponsesRequest = serde_json::from_value(serde_json::json!({
+        "model": "deepseek-flash",
+        "stream": true,
+        "input": [
+            {"role": "user", "content": [{"type": "input_text", "text": "run the tool"}]},
+            {
+                "id": "rs_1",
+                "type": "reasoning",
+                "status": "completed",
+                "content": [{"type": "reasoning_text", "text": "need the tool"}]
+            },
+            {
+                "type": "function_call",
+                "call_id": "call_1",
+                "name": "lookup",
+                "arguments": "{}"
+            },
+            {
+                "type": "function_call_output",
+                "call_id": "call_1",
+                "output": "ok"
+            }
+        ]
+    }))
+    .expect("reasoning output items are legal Responses input history");
+    let Some(OpenAiResponseInput::Items(items)) = &request.input else {
+        panic!("expected typed response input items");
+    };
+    let OpenAiResponseInputContent::Parts(parts) = items[1].content.as_ref().unwrap() else {
+        panic!("expected typed reasoning content parts");
+    };
+    assert_eq!(
+        OpenAiResponseInputContentPartType::ReasoningText,
+        parts[0].part_type
+    );
+    assert_eq!(Some("need the tool"), parts[0].text.as_deref());
+
+    let instructions_only: OpenAiResponsesRequest = serde_json::from_value(serde_json::json!({
+        "model": "deepseek-flash",
+        "instructions": "Answer in one sentence."
+    }))
+    .expect("Responses input is optional");
+    assert!(instructions_only.input.is_none());
 }
 
 /// Responses tools: chat-shaped nested functions, the flat function form, and

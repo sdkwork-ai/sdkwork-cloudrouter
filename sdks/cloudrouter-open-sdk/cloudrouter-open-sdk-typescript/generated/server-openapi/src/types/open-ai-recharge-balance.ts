@@ -1,5 +1,5 @@
-/** Recharge balance schema exposed by Cloud Router. */
-export interface RechargeBalance {
+/** OpenAI-compatible open ai recharge balance schema exposed by Cloud Router. */
+export interface OpenAiRechargeBalance {
   /** Available balance as a decimal string in `unit`. */
   amount: string;
   /** Time the snapshot was produced (RFC 3339). */

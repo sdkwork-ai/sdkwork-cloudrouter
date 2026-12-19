@@ -9,6 +9,7 @@ export type { AlibabaTaskUsage } from './alibaba-task-usage';
 export type { AlibabaVideoGenerationRequest } from './alibaba-video-generation-request';
 export type { AlibabaVideoGenerationResponse } from './alibaba-video-generation-response';
 export type { AlibabaVideoGenerationTask } from './alibaba-video-generation-task';
+export type { AlibabaVideoMedia } from './alibaba-video-media';
 export type { AnthropicCacheControl } from './anthropic-cache-control';
 export type { AnthropicContainer } from './anthropic-container';
 export type { AnthropicContentBlock } from './anthropic-content-block';
@@ -281,6 +282,14 @@ export type { OpenAiRealtimeTranscriptionSessionCreateRequest } from './open-ai-
 export type { OpenAiRealtimeTranslationSession } from './open-ai-realtime-translation-session';
 export type { OpenAiRealtimeTranslationSessionCreateRequest } from './open-ai-realtime-translation-session-create-request';
 export type { OpenAiReasoningConfig } from './open-ai-reasoning-config';
+export type { OpenAiRechargeBalance } from './open-ai-recharge-balance';
+
+export type { OpenAiRechargeOption } from './open-ai-recharge-option';
+export type { OpenAiRechargeOptions } from './open-ai-recharge-options';
+
+export type { OpenAiRechargeOrder } from './open-ai-recharge-order';
+export type { OpenAiRechargeOrderCreateRequest } from './open-ai-recharge-order-create-request';
+
 export type { OpenAiResponse } from './open-ai-response';
 export type { OpenAiResponseCompactRequest } from './open-ai-response-compact-request';
 export type { OpenAiResponseError } from './open-ai-response-error';
@@ -370,14 +379,6 @@ export type { ProviderJsonObject } from './provider-json-object';
 export type { ProviderJsonSchema } from './provider-json-schema';
 export type { ProviderJsonValue } from './provider-json-value';
 export type { ProviderTaskError } from './provider-task-error';
-export type { RechargeBalance } from './recharge-balance';
-
-export type { RechargeOption } from './recharge-option';
-export type { RechargeOptions } from './recharge-options';
-
-export type { RechargeOrder } from './recharge-order';
-export type { RechargeOrderCreateRequest } from './recharge-order-create-request';
-
 export type { RunwayImageToVideoRequest } from './runway-image-to-video-request';
 export type { RunwayTask } from './runway-task';
 export type { RunwayTaskAccepted } from './runway-task-accepted';

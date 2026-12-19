@@ -978,6 +978,7 @@ export const en: ApplicationCatalogMessages = {
     sso: {
       action: "SSO settings",
       title: "SSO login configuration",
+      tabLabel: "SSO login",
       description: "By default this application uses its integrated SDKWork IAM login page and paths. When enabled, unauthenticated users are sent to the configured trusted SSO login domain.",
       enabledLabel: "Enable SSO login",
       enabledHint: "Off is the default and keeps the application's own IAM login. On replaces the local credential entry with a redirect to the SSO authority.",

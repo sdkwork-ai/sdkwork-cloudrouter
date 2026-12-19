@@ -9956,13 +9956,7 @@
             "type": "number"
           },
           "reasoning_effort": {
-            "description": "Reasoning effort hint for reasoning models.",
-            "enum": [
-              "minimal",
-              "low",
-              "medium",
-              "high"
-            ],
+            "description": "Reasoning effort hint for reasoning models; vendor-specific levels are forwarded verbatim.",
             "type": "string"
           },
           "response_format": {
@@ -9979,13 +9973,7 @@
             "type": "integer"
           },
           "service_tier": {
-            "description": "Requested upstream service tier when supported.",
-            "enum": [
-              "auto",
-              "default",
-              "flex",
-              "priority"
-            ],
+            "description": "Requested upstream service tier when supported; vendor-specific tiers are forwarded verbatim.",
             "type": "string"
           },
           "stop": {
@@ -10131,13 +10119,7 @@
             "type": "string"
           },
           "type": {
-            "description": "Content part type, such as text, image_url, input_audio, or file.",
-            "enum": [
-              "text",
-              "image_url",
-              "input_audio",
-              "file"
-            ],
+            "description": "Content part type. Known values include text, image_url, input_audio, file, and refusal; vendor extension types are forwarded verbatim.",
             "type": "string"
           }
         },
@@ -12725,12 +12707,24 @@
             "type": "array"
           },
           "items": {
-            "allOf": [
+            "description": "Element schema, or the draft-07 tuple form with one schema per position.",
+            "oneOf": [
               {
-                "$ref": "#/components/schemas/OpenAiJsonSchema"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/OpenAiJsonSchema"
+                  }
+                ],
+                "description": "Items variant using the open ai json schema module."
+              },
+              {
+                "description": "Array variant containing open ai json schema module items accepted by the items field.",
+                "items": {
+                  "$ref": "#/components/schemas/OpenAiJsonSchema"
+                },
+                "type": "array"
               }
-            ],
-            "description": "Items field on the open ai json schema, using the open ai json schema module."
+            ]
           },
           "properties": {
             "additionalProperties": {
@@ -12753,8 +12747,21 @@
             "type": "array"
           },
           "type": {
-            "description": "JSON schema type.",
-            "type": "string"
+            "description": "JSON Schema type name or union of type names, for example [\"string\", \"null\"].",
+            "oneOf": [
+              {
+                "description": "String variant accepted by the type field.",
+                "type": "string"
+              },
+              {
+                "description": "Array variant containing string items accepted by the type field.",
+                "items": {
+                  "description": "String variant used as array items.",
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ]
           }
         },
         "type": "object"
@@ -13101,17 +13108,17 @@
             ],
             "description": "Function field on the open ai named tool choice, using the open ai named tool choice function module."
           },
+          "name": {
+            "description": "Flat tool name used by Responses API tool_choice objects.",
+            "type": "string"
+          },
           "type": {
-            "description": "Tool type selected by name.",
-            "enum": [
-              "function"
-            ],
+            "description": "Tool type selected by name, including built-in or vendor extension tools.",
             "type": "string"
           }
         },
         "required": [
-          "type",
-          "function"
+          "type"
         ],
         "type": "object"
       },
@@ -14131,13 +14138,7 @@
         "description": "OpenAI-compatible open ai reasoning config schema exposed by Cloud Router.",
         "properties": {
           "effort": {
-            "description": "Reasoning effort hint.",
-            "enum": [
-              "minimal",
-              "low",
-              "medium",
-              "high"
-            ],
+            "description": "Reasoning effort hint; vendor-specific levels such as xhigh are forwarded verbatim.",
             "type": "string"
           },
           "summary": {
@@ -14765,12 +14766,7 @@
             "type": "string"
           },
           "type": {
-            "description": "Responses API input content part type.",
-            "enum": [
-              "input_text",
-              "input_image",
-              "input_file"
-            ],
+            "description": "Responses API input content part type. Known values include input_text, input_image, input_file, input_audio, output_text, output_audio, refusal, and reasoning_text; vendor extension types are forwarded verbatim.",
             "type": "string"
           }
         },
@@ -15311,13 +15307,7 @@
             "description": "Reasoning field on the open ai responses request, using the open ai reasoning config module."
           },
           "service_tier": {
-            "description": "Requested upstream service tier when supported.",
-            "enum": [
-              "auto",
-              "default",
-              "flex",
-              "priority"
-            ],
+            "description": "Requested upstream service tier when supported; vendor-specific tiers are forwarded verbatim.",
             "type": "string"
           },
           "store": {
@@ -15383,8 +15373,7 @@
           }
         },
         "required": [
-          "model",
-          "input"
+          "model"
         ],
         "type": "object"
       },
@@ -16565,6 +16554,10 @@
         },
         "description": "OpenAI-compatible open ai tool schema exposed by Cloud Router.",
         "properties": {
+          "description": {
+            "description": "Flat function description used by Responses API function tools.",
+            "type": "string"
+          },
           "function": {
             "allOf": [
               {
@@ -16573,11 +16566,24 @@
             ],
             "description": "Function field on the open ai tool, using the open ai function definition module."
           },
-          "type": {
-            "description": "Tool type, commonly function.",
-            "enum": [
-              "function"
+          "name": {
+            "description": "Flat function name used by Responses API function tools.",
+            "type": "string"
+          },
+          "parameters": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OpenAiJsonSchema"
+              }
             ],
+            "description": "Parameters field on the open ai tool, using the open ai json schema module."
+          },
+          "strict": {
+            "description": "Whether strict JSON Schema adherence is requested.",
+            "type": "boolean"
+          },
+          "type": {
+            "description": "Tool type. Known values include function, custom, web_search, file_search, local_shell, mcp, code_interpreter, and image_generation; vendor extension types are forwarded verbatim.",
             "type": "string"
           }
         },
@@ -16610,10 +16616,7 @@
             "type": "string"
           },
           "type": {
-            "description": "Tool call type, commonly function.",
-            "enum": [
-              "function"
-            ],
+            "description": "Tool call type, commonly function; vendor extension types are forwarded verbatim.",
             "type": "string"
           }
         },

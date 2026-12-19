@@ -33,11 +33,14 @@ function trim(value) {
 }
 
 /**
- * Resolve the OEM key a build should use from its environment.
+ * Resolve the OEM key whose brand artwork a build should use from its
+ * recorded build provenance.
  *
- * The canonical build runners export `SDKWORK_OEM`; a Vite profile carries the
- * same value as `VITE_SDKWORK_OEM`. An absent key means "no OEM selection" and
- * keeps the shipped fallback artwork.
+ * The canonical build runners export `SDKWORK_OEM` after resolving the explicit
+ * OEM domain; a materialized Vite profile carries the same provenance value as
+ * `VITE_SDKWORK_OEM`. This keys the `etc/oem/<key>/brand/` lookup only and
+ * never selects or switches a binding. An absent key keeps the shipped
+ * fallback artwork.
  * @param env - build environment bag
  * @returns the OEM key or an empty string
  */

@@ -7,6 +7,6 @@ export interface OpenAiToolCall {
   function?: OpenAiFunctionCall;
   /** Tool call identifier. */
   id: string;
-  /** Tool call type, commonly function. */
-  type: 'function';
+  /** Tool call type, commonly function; vendor extension types are forwarded verbatim. */
+  type: string;
 }

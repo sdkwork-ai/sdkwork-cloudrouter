@@ -38,7 +38,7 @@ node -e '
     if (e.environment !== "production" || e.deploymentProfile !== "cloud" || e.profileId !== "cloud.production")
       throw new Error(k + " wrong runtime-env profile: " + JSON.stringify(e));
     if (e.cloudApiBaseUrls?.[0] !== "https://api.aidaxuesheng.com")
-      throw new Error(k + " customer API origin is not first (build with --oem aidaxuesheng): " + e.cloudApiBaseUrls?.[0]);
+      throw new Error(k + " customer API origin is not first (build with --oem-domain aidaxuesheng.com): " + e.cloudApiBaseUrls?.[0]);
   }
 ' "${PC_DIST}" "${H5_DIST}"
 

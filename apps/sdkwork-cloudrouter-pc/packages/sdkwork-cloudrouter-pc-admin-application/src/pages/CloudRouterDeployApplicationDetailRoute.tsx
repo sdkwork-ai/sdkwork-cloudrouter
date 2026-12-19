@@ -4,6 +4,7 @@ import {
   DeploymentApplicationDetailPage,
   type DeploymentApplicationDetailCapabilityPort,
   type DeploymentApplicationDetailDataSource,
+  type DeploymentApplicationDetailTab,
   type DeployApplicationDetail,
 } from "@sdkwork/deployments-pc-admin-app-detail";
 
@@ -53,9 +54,9 @@ function toCatalogRecord(detail: DeployApplicationDetail): ApplicationRecord {
  * The page belongs to `@sdkwork/deployments-pc-admin-app-detail` so any console
  * can reuse it. What stays here is exactly what is Cloud Router's own: the route
  * param, the back target, this application's permission scope, its SDK-backed
- * data source, and the two drawers this console already owns (application
+ * data source, the two drawers this console already owns (application
  * configuration and source/remix), which the detail surface opens as host
- * capabilities.
+ * capabilities, and the IAM-owned SSO settings view it contributes as a tab.
  */
 export const CloudRouterDeployApplicationDetailPage: ComponentType =
   function CloudRouterDeployApplicationDetailPageEntry() {
@@ -109,10 +110,30 @@ export const CloudRouterDeployApplicationDetailPage: ComponentType =
       // The drawer persists the binding document itself; the surface re-reads the
       // fact sheet on the next refresh, so nothing here holds a stale copy.
     };
+    const additionalTabs: DeploymentApplicationDetailTab[] | undefined =
+      record?.deployApplicationId && record.environment
+        ? [
+            {
+              value: "sso",
+              label: catalogMessages.applicationConfig.sso.tabLabel,
+              content: (
+                <div className="space-y-4 pb-6">
+                  <div className="rounded-[var(--sdk-radius-panel)] border border-[var(--sdk-color-border-default)] bg-[var(--sdk-color-surface-panel)] p-5 shadow-[var(--sdk-shadow-sm)] sm:p-6">
+                    <ApplicationSsoLoginSettingsPanel
+                      applicationId={record.deployApplicationId}
+                      environment={record.environment}
+                    />
+                  </div>
+                </div>
+              ),
+            },
+          ]
+        : undefined;
 
     return (
       <>
         <DeploymentApplicationDetailPage
+          additionalTabs={additionalTabs}
           appId={appId}
           backTo={backTo}
           capabilities={capabilities}
@@ -120,16 +141,6 @@ export const CloudRouterDeployApplicationDetailPage: ComponentType =
           onBack={onBack}
           permissions={{ sourceRead: () => canReadSource, sourceWrite: () => canWriteSource }}
         />
-        {record?.deployApplicationId && record.environment ? (
-          <div className="px-4 pb-8 sm:px-6 lg:px-8">
-            <div className="rounded-[var(--sdk-radius-panel)] border border-[var(--sdk-color-border-default)] bg-[var(--sdk-color-surface-panel)] p-5 shadow-[var(--sdk-shadow-sm)] sm:p-6">
-              <ApplicationSsoLoginSettingsPanel
-                applicationId={record.deployApplicationId}
-                environment={record.environment}
-              />
-            </div>
-          </div>
-        ) : null}
         {integrationKind && record ? (
           <ApplicationIntegrationDrawer
             application={record}

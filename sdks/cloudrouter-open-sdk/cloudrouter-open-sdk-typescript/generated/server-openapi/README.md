@@ -1099,10 +1099,10 @@ const body = {
   },
   prompt_cache_key: 'prompt_cache_key',
   reasoning: {
-    effort: 'minimal',
+    effort: 'effort',
     summary: 'auto',
   },
-  service_tier: 'auto',
+  service_tier: 'service_tier',
   store: true,
   stream: true,
   temperature: 1,

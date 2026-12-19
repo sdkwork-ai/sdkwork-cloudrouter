@@ -43,14 +43,14 @@ export interface OpenAiChatCompletionRequest {
   prediction?: OpenAiPredictionConfig;
   /** Penalty applied to new topic tokens. */
   presence_penalty?: number;
-  /** Reasoning effort hint for reasoning models. */
-  reasoning_effort?: 'minimal' | 'low' | 'medium' | 'high';
+  /** Reasoning effort hint for reasoning models; vendor-specific levels are forwarded verbatim. */
+  reasoning_effort?: string;
   /** Response format field on the open ai chat completion request, using the open ai response format module. */
   response_format?: OpenAiResponseFormat;
   /** Best-effort deterministic sampling seed. */
   seed?: string;
-  /** Requested upstream service tier when supported. */
-  service_tier?: 'auto' | 'default' | 'flex' | 'priority';
+  /** Requested upstream service tier when supported; vendor-specific tiers are forwarded verbatim. */
+  service_tier?: string;
   /** Stop sequence or list of stop sequences. */
   stop?: string | string[];
   /** Whether the upstream should store the chat completion when supported. */

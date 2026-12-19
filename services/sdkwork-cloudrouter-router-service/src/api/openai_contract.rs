@@ -65,14 +65,17 @@ pub enum OpenAiChatMessageRole {
     Function,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum OpenAiChatContentPartType {
-    Text,
-    ImageUrl,
-    InputAudio,
-    File,
-}
+// Chat content parts are wire-compatible extension points: assistants can
+// return refusal parts, and vendors add new part kinds over time. The relay
+// forwards the caller's raw body, so validation must not reject an unknown
+// part type before routing.
+permissive_string_enum!(OpenAiChatContentPartType {
+    Text => "text",
+    ImageUrl => "image_url",
+    InputAudio => "input_audio",
+    File => "file",
+    Refusal => "refusal",
+});
 
 // `type` of a tool definition and of a tool call. Chat Completions started
 // with `function` only; Responses adds `web_search`, `file_search`, `mcp`,
@@ -138,18 +141,20 @@ pub enum OpenAiTruncationStrategy {
     Disabled,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum OpenAiResponseInputContentPartType {
-    InputText,
-    InputImage,
-    InputFile,
-    /// Assistant history fed back into `input` carries the model's own output
-    /// parts (`output_text`), which is how a Responses conversation round-trips.
-    OutputText,
-    InputAudio,
-    OutputAudio,
-}
+// Responses history re-feeds the model's own output parts, including
+// `output_text`, `refusal`, and `reasoning_text` from a reasoning item. New
+// OpenAI output modalities also arrive as content part types, so preserve
+// unknown types instead of rejecting the whole follow-up turn.
+permissive_string_enum!(OpenAiResponseInputContentPartType {
+    InputText => "input_text",
+    InputImage => "input_image",
+    InputFile => "input_file",
+    OutputText => "output_text",
+    OutputAudio => "output_audio",
+    InputAudio => "input_audio",
+    Refusal => "refusal",
+    ReasoningText => "reasoning_text",
+});
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -674,7 +679,10 @@ pub struct OpenAiCompletionTokensDetails {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct OpenAiResponsesRequest {
     pub model: String,
-    pub input: OpenAiResponseInput,
+    /// Optional per the Responses contract: a request may continue from
+    /// `previous_response_id`/`prompt`, or carry only `instructions`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub input: Option<OpenAiResponseInput>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub background: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -818,12 +826,6 @@ pub struct OpenAiTextConfig {
 pub enum OpenAiResponseInput {
     Text(String),
     Items(Vec<OpenAiResponseInputItem>),
-}
-
-impl OpenAiResponseInput {
-    pub fn is_null(&self) -> bool {
-        false
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -1130,7 +1132,11 @@ pub struct OpenAiModelGroupResponse {
     /// The group's sale multiplier ("倍率"): what a caller on this group pays
     /// relative to the catalog price. `1` is list price. Omitted when the
     /// catalog carries no group rows, so older clients see the previous shape.
-    #[serde(rename = "saleMultiplier", default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        rename = "saleMultiplier",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
     pub sale_multiplier: Option<String>,
 }
 

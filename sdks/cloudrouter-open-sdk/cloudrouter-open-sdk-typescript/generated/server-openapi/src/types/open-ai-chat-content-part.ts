@@ -13,6 +13,6 @@ export interface OpenAiChatContentPart {
   input_audio?: OpenAiChatInputAudio;
   /** Text content for text parts. */
   text?: string;
-  /** Content part type, such as text, image_url, input_audio, or file. */
-  type: 'text' | 'image_url' | 'input_audio' | 'file';
+  /** Content part type. Known values include text, image_url, input_audio, file, and refusal; vendor extension types are forwarded verbatim. */
+  type: string;
 }

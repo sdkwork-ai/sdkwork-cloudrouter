@@ -5,6 +5,7 @@ use serde_json::{json, Value};
 
 use super::model_fields::{rewrite_json_model_fields, rewrite_query_model_fields};
 use super::multipart_form::{request_content_type_is_multipart_form, rewrite_multipart_model};
+use super::reasoning_history::normalize_provider_reasoning_history;
 use super::{
     DispatchMode, Invocation, InvocationAccount, InvocationBody, InvocationError,
     InvocationErrorKind, InvocationProviderRequest, InvocationSurface, ResolvedProviderSecret,
@@ -83,6 +84,13 @@ impl ProviderRequestBuilder {
             &invocation.request.headers,
             provider_model,
         )?;
+        let body = normalize_provider_reasoning_history(
+            &invocation.resource.api_code,
+            &account.supplier_code,
+            account.base_url.as_deref(),
+            account.provider_model.as_deref(),
+            body,
+        );
         let body = ensure_stream_usage_requested(
             &invocation.resource.surface,
             &invocation.resource.api_code,
@@ -410,6 +418,15 @@ fn build_adapter_body(
         .filter(|value| !value.is_empty())
     {
         rewrite_json_model_fields(&mut body, provider_model);
+    }
+    if let InvocationBody::Json(normalized) = normalize_provider_reasoning_history(
+        &invocation.resource.api_code,
+        &account.supplier_code,
+        account.base_url.as_deref(),
+        account.provider_model.as_deref(),
+        InvocationBody::Json(body.clone()),
+    ) {
+        body = normalized;
     }
     let secret = resolved_secret
         .map(|secret| {

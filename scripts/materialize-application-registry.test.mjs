@@ -76,7 +76,7 @@ test('OEM overlay re-brands names/domains without changing the token identity', 
   assert.equal(base.applications, 1);
   const baseRegistry = JSON.parse(readFileSync(path.join(out, 'application-registry.json'), 'utf8'));
 
-  const oem = run(['--workspace', workspace, '--environment', 'production', '--oem', overlayPath, '--out', oemOut]);
+  const oem = run(['--workspace', workspace, '--environment', 'production', '--oem-overlay', overlayPath, '--out', oemOut]);
   assert.equal(oem.applications, 1);
   const oemRegistry = JSON.parse(readFileSync(path.join(oemOut, 'application-registry.json'), 'utf8'));
   assert.equal(oemRegistry.applications[0].name, 'Acme');

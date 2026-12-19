@@ -5,8 +5,10 @@ bundles for the OEM binding `aidaxuesheng` on `aidaxuesheng.com`
 (OEM_DEPLOYMENT_SPEC.md §2.1/§3/§4: `aidaxuesheng.com` is a
 framework-registered brand base, declared first in
 `etc/brand-domains.json` `bases`/`primary` and bound by
-`etc/oem/aidaxuesheng/oem.json` — the catalog default, so every
-build selects it unless `--oem` names another binding).
+`etc/oem/aidaxuesheng/oem.json` — the catalog default). Builds still select a
+binding only by domain: pass `--oem-domain aidaxuesheng.com` (or set
+`SDKWORK_OEM_DOMAIN=aidaxuesheng.com`); the catalog default is never a release
+selection.
 
 | Name | Role | Served by |
 | --- | --- | --- |
@@ -30,8 +32,8 @@ OEM_DEPLOYMENT_SPEC.md §2.5.3 step 4 / §5):
 
 ```bash
 cd sdkwork-cloudrouter
-SDKWORK_OEM=aidaxuesheng node ../sdkwork-specs/tools/materialize-topology-env.mjs --root .
-SDKWORK_OEM=aidaxuesheng node ../sdkwork-specs/tools/materialize-client-env.mjs --root .
+SDKWORK_OEM_DOMAIN=aidaxuesheng.com node ../sdkwork-specs/tools/materialize-topology-env.mjs --root .
+SDKWORK_OEM_DOMAIN=aidaxuesheng.com node ../sdkwork-specs/tools/materialize-client-env.mjs --root .
 node ../sdkwork-specs/tools/check-oem-binding-standard.mjs --root . --all --require-materialized
 node ../sdkwork-specs/tools/check-brand-domains.mjs --root .
 ```
@@ -47,14 +49,15 @@ non-OEM canonical bundles):
 
 ```bash
 NODE_OPTIONS="--require /opt/source/sdkwork-space/.deploy-aidaxuesheng/tools/fs-copy-fallback.cjs" \
-  node ../sdkwork-specs/tools/build-browser-client.mjs --root . --architecture pc --environment prod --deployment-profile cloud --oem aidaxuesheng
+  node ../sdkwork-specs/tools/build-browser-client.mjs --root . --architecture pc --environment prod --deployment-profile cloud --oem-domain aidaxuesheng.com
 NODE_OPTIONS="--require /opt/source/sdkwork-space/.deploy-aidaxuesheng/tools/fs-copy-fallback.cjs" \
-  node ../sdkwork-specs/tools/build-browser-client.mjs --root . --architecture h5 --environment prod --deployment-profile cloud --oem aidaxuesheng
+  node ../sdkwork-specs/tools/build-browser-client.mjs --root . --architecture h5 --environment prod --deployment-profile cloud --oem-domain aidaxuesheng.com
 ```
 
 (With `aidaxuesheng` as the catalog default, the canonical
-`pnpm build:pc:prod:cloud` / `pnpm build:h5:prod:cloud` scripts select
-the same binding; pass `--oem aidaxuesheng` explicitly for provenance.)
+`pnpm build:pc:prod:cloud -- --oem-domain aidaxuesheng.com` /
+`pnpm build:h5:prod:cloud -- --oem-domain aidaxuesheng.com` scripts select
+the same binding; a cloud build requires the explicit domain.)
 
 ## Deploy + regression (one command)
 

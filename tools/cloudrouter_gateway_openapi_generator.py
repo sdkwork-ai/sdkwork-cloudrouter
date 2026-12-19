@@ -4838,10 +4838,10 @@ class CloudRouterGatewayOpenApiGenerator:
                         "parallel_tool_calls": {"type": "boolean", "description": "Whether tool calls may be executed in parallel by compatible upstreams."},
                         "prediction": {"$ref": "#/components/schemas/OpenAiPredictionConfig"},
                         "presence_penalty": {"type": "number", "minimum": -2, "maximum": 2, "description": "Penalty applied to new topic tokens."},
-                        "reasoning_effort": {"type": "string", "enum": ["minimal", "low", "medium", "high"], "description": "Reasoning effort hint for reasoning models."},
+                        "reasoning_effort": {"type": "string", "description": "Reasoning effort hint for reasoning models; vendor-specific levels are forwarded verbatim."},
                         "response_format": {"$ref": "#/components/schemas/OpenAiResponseFormat"},
                         "seed": {"type": "integer", "format": "int64", "description": "Best-effort deterministic sampling seed."},
-                        "service_tier": {"type": "string", "enum": ["auto", "default", "flex", "priority"], "description": "Requested upstream service tier when supported."},
+                        "service_tier": {"type": "string", "description": "Requested upstream service tier when supported; vendor-specific tiers are forwarded verbatim."},
                         "stop": {"oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}], "description": "Stop sequence or list of stop sequences."},
                         "store": {"type": "boolean", "description": "Whether the upstream should store the chat completion when supported."},
                         "stream": {"type": "boolean", "default": False, "description": "Whether to stream chat completion chunks."},
@@ -4880,7 +4880,7 @@ class CloudRouterGatewayOpenApiGenerator:
                     "additionalProperties": True,
                     "required": ["type"],
                     "properties": {
-                        "type": {"type": "string", "enum": ["text", "image_url", "input_audio", "file"], "description": "Content part type, such as text, image_url, input_audio, or file."},
+                        "type": {"type": "string", "description": "Content part type. Known values include text, image_url, input_audio, file, and refusal; vendor extension types are forwarded verbatim."},
                         "text": {"type": "string", "description": "Text content for text parts."},
                         "image_url": {"$ref": "#/components/schemas/OpenAiChatImageUrl"},
                         "input_audio": {"$ref": "#/components/schemas/OpenAiChatInputAudio"},
@@ -4928,11 +4928,23 @@ class CloudRouterGatewayOpenApiGenerator:
                     "type": "object",
                     "additionalProperties": True,
                     "properties": {
-                        "type": {"type": "string", "description": "JSON schema type."},
+                        "type": {
+                            "oneOf": [
+                                {"type": "string"},
+                                {"type": "array", "items": {"type": "string"}},
+                            ],
+                            "description": "JSON Schema type name or union of type names, for example [\"string\", \"null\"].",
+                        },
                         "description": {"type": "string", "description": "JSON schema description."},
                         "properties": {"type": "object", "additionalProperties": {"$ref": "#/components/schemas/OpenAiJsonSchema"}, "description": "Object property schemas."},
                         "required": {"type": "array", "items": {"type": "string"}, "description": "Required object property names."},
-                        "items": {"$ref": "#/components/schemas/OpenAiJsonSchema"},
+                        "items": {
+                            "oneOf": [
+                                {"$ref": "#/components/schemas/OpenAiJsonSchema"},
+                                {"type": "array", "items": {"$ref": "#/components/schemas/OpenAiJsonSchema"}},
+                            ],
+                            "description": "Element schema, or the draft-07 tuple form with one schema per position.",
+                        },
                         "additionalProperties": {"$ref": "#/components/schemas/OpenAiJsonSchemaAdditionalProperties"},
                         "enum": {"type": "array", "items": {}, "description": "Allowed literal values."},
                     },
@@ -4983,8 +4995,12 @@ class CloudRouterGatewayOpenApiGenerator:
                     "additionalProperties": True,
                     "required": ["type"],
                     "properties": {
-                        "type": {"type": "string", "enum": ["function"], "description": "Tool type, commonly function."},
+                        "type": {"type": "string", "description": "Tool type. Known values include function, custom, web_search, file_search, local_shell, mcp, code_interpreter, and image_generation; vendor extension types are forwarded verbatim."},
                         "function": {"$ref": "#/components/schemas/OpenAiFunctionDefinition"},
+                        "name": {"type": "string", "description": "Flat function name used by Responses API function tools."},
+                        "description": {"type": "string", "description": "Flat function description used by Responses API function tools."},
+                        "parameters": {"$ref": "#/components/schemas/OpenAiJsonSchema"},
+                        "strict": {"type": "boolean", "description": "Whether strict JSON Schema adherence is requested."},
                     },
                 },
                 "OpenAiToolChoice": {
@@ -4997,10 +5013,11 @@ class CloudRouterGatewayOpenApiGenerator:
                 "OpenAiNamedToolChoice": {
                     "type": "object",
                     "additionalProperties": True,
-                    "required": ["type", "function"],
+                    "required": ["type"],
                     "properties": {
-                        "type": {"type": "string", "enum": ["function"], "description": "Tool type selected by name."},
+                        "type": {"type": "string", "description": "Tool type selected by name, including built-in or vendor extension tools."},
                         "function": {"$ref": "#/components/schemas/OpenAiNamedToolChoiceFunction"},
+                        "name": {"type": "string", "description": "Flat tool name used by Responses API tool_choice objects."},
                     },
                 },
                 "OpenAiNamedToolChoiceFunction": {
@@ -5043,7 +5060,7 @@ class CloudRouterGatewayOpenApiGenerator:
                     "required": ["id", "type"],
                     "properties": {
                         "id": {"type": "string", "description": "Tool call identifier."},
-                        "type": {"type": "string", "enum": ["function"], "description": "Tool call type, commonly function."},
+                        "type": {"type": "string", "description": "Tool call type, commonly function; vendor extension types are forwarded verbatim."},
                         "function": {"$ref": "#/components/schemas/OpenAiFunctionCall"},
                     },
                 },
@@ -5145,7 +5162,7 @@ class CloudRouterGatewayOpenApiGenerator:
                 "OpenAiResponsesRequest": {
                     "type": "object",
                     "additionalProperties": True,
-                    "required": ["model", "input"],
+                    "required": ["model"],
                     "properties": {
                         "model": {"type": "string", "description": "Model id or Cloud Router catalog key routed to a provider account."},
                         "input": {
@@ -5167,7 +5184,7 @@ class CloudRouterGatewayOpenApiGenerator:
                         "prompt": {"$ref": "#/components/schemas/OpenAiPromptReference"},
                         "prompt_cache_key": {"type": "string", "description": "Application supplied cache key for prompt caching."},
                         "reasoning": {"$ref": "#/components/schemas/OpenAiReasoningConfig"},
-                        "service_tier": {"type": "string", "enum": ["auto", "default", "flex", "priority"], "description": "Requested upstream service tier when supported."},
+                        "service_tier": {"type": "string", "description": "Requested upstream service tier when supported; vendor-specific tiers are forwarded verbatim."},
                         "store": {"type": "boolean", "description": "Whether the upstream should store the response."},
                         "stream": {"type": "boolean", "default": False, "description": "Whether to stream response events."},
                         "temperature": {"type": "number", "minimum": 0, "maximum": 2, "description": "Sampling temperature."},
@@ -5200,7 +5217,7 @@ class CloudRouterGatewayOpenApiGenerator:
                     "type": "object",
                     "additionalProperties": True,
                     "properties": {
-                        "effort": {"type": "string", "enum": ["minimal", "low", "medium", "high"], "description": "Reasoning effort hint."},
+                        "effort": {"type": "string", "description": "Reasoning effort hint; vendor-specific levels such as xhigh are forwarded verbatim."},
                         "summary": {"type": "string", "enum": ["auto", "concise", "detailed"], "description": "Reasoning summary behavior when supported."},
                     },
                 },
@@ -5233,7 +5250,7 @@ class CloudRouterGatewayOpenApiGenerator:
                     "additionalProperties": True,
                     "required": ["type"],
                     "properties": {
-                        "type": {"type": "string", "enum": ["input_text", "input_image", "input_file"], "description": "Responses API input content part type."},
+                        "type": {"type": "string", "description": "Responses API input content part type. Known values include input_text, input_image, input_file, input_audio, output_text, output_audio, refusal, and reasoning_text; vendor extension types are forwarded verbatim."},
                         "text": {"type": "string", "description": "Text for input_text parts."},
                         "image_url": {"type": "string", "description": "Image URL for input_image parts."},
                         "detail": {"type": "string", "description": "Image detail preference when supported."},

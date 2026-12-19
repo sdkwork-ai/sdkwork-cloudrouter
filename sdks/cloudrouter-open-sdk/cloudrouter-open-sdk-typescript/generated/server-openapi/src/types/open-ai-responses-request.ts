@@ -16,7 +16,7 @@ export interface OpenAiResponsesRequest {
   /** Additional response fields to include. */
   include?: string[];
   /** Text or structured multimodal input items for the Responses API. */
-  input: string | OpenAiResponseInputItem[];
+  input?: string | OpenAiResponseInputItem[];
   /** System or developer instructions for the response. */
   instructions?: string;
   /** Maximum number of output tokens to generate. */
@@ -37,8 +37,8 @@ export interface OpenAiResponsesRequest {
   prompt_cache_key?: string;
   /** Reasoning field on the open ai responses request, using the open ai reasoning config module. */
   reasoning?: OpenAiReasoningConfig;
-  /** Requested upstream service tier when supported. */
-  service_tier?: 'auto' | 'default' | 'flex' | 'priority';
+  /** Requested upstream service tier when supported; vendor-specific tiers are forwarded verbatim. */
+  service_tier?: string;
   /** Whether the upstream should store the response. */
   store?: boolean;
   /** Whether to stream response events. */

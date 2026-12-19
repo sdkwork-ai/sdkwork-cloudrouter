@@ -65,6 +65,7 @@ use std::time::{Duration, Instant};
 
 use dashmap::DashMap;
 use tokio::sync::Mutex as AsyncMutex;
+use tokio::sync::MutexGuard as AsyncMutexGuard;
 
 use crate::domain::DomainResult;
 use crate::ports::{
@@ -284,13 +285,7 @@ where
                 self.refresh_in_background(&key);
                 Ok((*value).clone())
             }
-            Some(CacheLookup::Expired) => {
-                // Past the stale window the snapshot is no longer a valid
-                // answer; drop it and pay for a real load so an outage never
-                // masquerades as fresh data indefinitely.
-                self.entries.remove(&key);
-                self.load_coalesced(key).await
-            }
+            Some(CacheLookup::Expired) => self.load_coalesced(key).await,
             None => self.load_coalesced(key).await,
         }
     }
@@ -322,6 +317,13 @@ where
                 .fetch_add(1, Ordering::Relaxed);
             return Ok((*value).clone());
         }
+        match self.lookup(&key) {
+            Some(CacheLookup::Fresh(value)) | Some(CacheLookup::Stale(value)) => {
+                self.counters.coalesced_waits.fetch_add(1, Ordering::Relaxed);
+                return Ok((*value).clone());
+            }
+            _ => {}
+        }
         let started = Instant::now();
         let value = (self.loader)(key.clone()).await?;
         tracing::debug!(
@@ -331,8 +333,10 @@ where
         );
         self.counters.origin_loads.fetch_add(1, Ordering::Relaxed);
         if self.config.caching_enabled() {
-            self.store(key, Arc::new(value.clone()));
+            self.store(key, Arc::new(value.clone()), false);
         }
+        // A waiter that arrives after expiry finds no entry after its gate. It
+        // may also observe the loader's new value even when it skipped the first lookup.
         Ok(value)
     }
 
@@ -364,7 +368,7 @@ where
                     "admin read model background refresh"
                 );
                 self.counters.origin_loads.fetch_add(1, Ordering::Relaxed);
-                self.store(key, Arc::new(value));
+                self.store(key, Arc::new(value), false);
             }
             Err(error) => {
                 self.counters.refresh_errors.fetch_add(1, Ordering::Relaxed);
@@ -394,7 +398,7 @@ where
         }
     }
 
-    fn store(&self, key: K, value: Arc<V>) {
+    fn store(&self, key: K, value: Arc<V>, keep_timestamp: bool) {
         if self.entries.len() >= self.config.max_entries && !self.entries.contains_key(&key) {
             self.evict_one();
         }
@@ -402,18 +406,19 @@ where
         // only an incoming request (which touches the entry through `lookup`)
         // extends the hot window. On a cold load there is no entry yet, so the
         // request that caused it becomes the access timestamp.
-        let last_access_millis = self
-            .entries
-            .get(&key)
+        let existing = keep_timestamp.then(|| self.entries.get(&key)).flatten();
+        let last_access_millis = existing.as_ref()
             .map(|entry| entry.last_access_millis.load(Ordering::Relaxed))
             .unwrap_or_else(|| self.elapsed_millis());
+        let stored_at = existing.as_ref().map(|entry| entry.stored_at).unwrap_or_else(Instant::now);
+        drop(existing);
         self.entries.insert(
             key,
             CacheEntry {
                 value,
-                stored_at: Instant::now(),
+                stored_at,
                 refreshing: false,
-                last_access_millis: AtomicU64::new(last_access_millis),
+            last_access_millis: AtomicU64::new(last_access_millis),
             },
         );
     }

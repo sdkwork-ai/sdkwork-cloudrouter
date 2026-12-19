@@ -12,7 +12,7 @@
  * (`ensure_tenant_application_from_app_root`) registers/provisions/enables every
  * application in the database on startup - idempotently, so redeploys converge.
  *
- * OEM deployments pass `--oem <overlay.json>`: tenant/organization/domain/name
+ * OEM deployments pass `--oem-overlay <overlay.json>`: tenant/organization/domain/name
  * overrides (and optional runtime app-id rewrites) are applied to the generated
  * manifests, and `<out>/tokens.json` carries the matching public application
  * tokens for the selected environment.
@@ -23,7 +23,7 @@
  *     --out dist/application-registry
  *
  *   node scripts/materialize-application-registry.mjs ... --check
- *   node scripts/materialize-application-registry.mjs ... --oem deployments/oem/oem.profile.json
+ *   node scripts/materialize-application-registry.mjs ... --oem-overlay deployments/oem/oem.profile.json
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -41,7 +41,7 @@ function parseArgs(argv) {
     workspace: path.resolve(repoRoot, '..'),
     environment: '',
     deploymentProfiles: ['standalone', 'cloud'],
-    oem: '',
+    oemOverlay: '',
     domainSuffix: '',
     out: path.join(repoRoot, 'dist', 'application-registry'),
     check: false,
@@ -64,8 +64,8 @@ function parseArgs(argv) {
       case '--deployment-profile':
         options.deploymentProfiles = [value().trim().toLowerCase()];
         break;
-      case '--oem':
-        options.oem = path.resolve(value());
+      case '--oem-overlay':
+        options.oemOverlay = path.resolve(value());
         break;
       case '--domain-suffix':
         options.domainSuffix = value().trim().toLowerCase();
@@ -78,7 +78,7 @@ function parseArgs(argv) {
         break;
       case '-h':
       case '--help':
-        console.log('Usage: node scripts/materialize-application-registry.mjs --workspace <dir> --environment <development|test|staging|production> [--deployment-profile standalone|cloud] [--oem <overlay.json>] [--domain-suffix <domain>] [--out <dir>] [--check]');
+        console.log('Usage: node scripts/materialize-application-registry.mjs --workspace <dir> --environment <development|test|staging|production> [--deployment-profile standalone|cloud] [--oem-overlay <overlay.json>] [--domain-suffix <domain>] [--out <dir>] [--check]');
         process.exit(0);
         break;
       default:
@@ -230,7 +230,7 @@ function tokenFor({ appId, tenantId, organizationId, environment, deploymentProf
 
 function main() {
   const options = parseArgs(process.argv.slice(2));
-  const overlay = readOverlay(options.oem);
+  const overlay = readOverlay(options.oemOverlay);
   const surfaces = readWorkspaceSurfaces(options.workspace);
   if (surfaces.length === 0) throw new Error(`no application manifests under ${options.workspace}`);
 
@@ -325,7 +325,7 @@ function main() {
     workspace: options.workspace,
     environment: options.environment,
     deploymentProfiles: options.deploymentProfiles,
-    oem: options.oem ? path.relative(options.workspace, options.oem) : undefined,
+    oem: options.oemOverlay ? path.relative(options.workspace, options.oemOverlay) : undefined,
     applications,
     tokens,
   }, null, 2)}\n`, 'utf8');

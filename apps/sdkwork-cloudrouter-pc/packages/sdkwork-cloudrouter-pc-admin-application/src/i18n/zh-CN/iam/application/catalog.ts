@@ -975,6 +975,7 @@ export const zh: ApplicationCatalogMessages = {
     sso: {
       action: "SSO 设置",
       title: "SSO 登录配置",
+      tabLabel: "SSO 登录",
       description: "默认使用本应用集成的 SDKWork IAM 登录页和路径。开启后，未登录用户会跳转到配置的受信任 SSO 登录域名。",
       enabledLabel: "开启 SSO 登录",
       enabledHint: "默认关闭，继续使用本应用自身的 IAM 登录；开启后不再展示本地登录表单，而是跳转到 SSO 权威。",

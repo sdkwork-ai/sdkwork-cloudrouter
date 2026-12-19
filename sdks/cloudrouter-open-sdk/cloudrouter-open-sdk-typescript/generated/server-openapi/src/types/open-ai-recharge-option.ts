@@ -1,5 +1,5 @@
-/** Recharge option schema exposed by Cloud Router. */
-export interface RechargeOption {
+/** OpenAI-compatible open ai recharge option schema exposed by Cloud Router. */
+export interface OpenAiRechargeOption {
   /** Extra points granted on top of `points`. */
   bonusPoints: number;
   /** ISO-4217 currency code of `priceAmount`. */

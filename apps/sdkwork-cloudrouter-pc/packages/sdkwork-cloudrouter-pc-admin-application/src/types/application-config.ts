@@ -221,6 +221,8 @@ export interface ApplicationConfigMessages {
   sso: {
     action: string;
     title: string;
+    /** Tab label of the SSO view on the deployment application detail page. */
+    tabLabel: string;
     description: string;
     enabledLabel: string;
     enabledHint: string;

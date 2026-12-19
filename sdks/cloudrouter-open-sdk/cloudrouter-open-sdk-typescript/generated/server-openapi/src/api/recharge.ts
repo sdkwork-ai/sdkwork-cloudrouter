@@ -1,6 +1,6 @@
 import { aiApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
-import type { RechargeOrderCreateRequest, RechargeBalance, RechargeOptions, RechargeOrder } from '../types';
+import type { OpenAiRechargeOrderCreateRequest, OpenAiRechargeBalance, OpenAiRechargeOptions, OpenAiRechargeOrder } from '../types';
 export class RechargeOrdersApi {
   private client: HttpClient;
 
@@ -10,13 +10,13 @@ export class RechargeOrdersApi {
 
 
 /** Create a relay recharge order */
-  async create(body: RechargeOrderCreateRequest, requestOptions?: ApiRequestOptions): Promise<RechargeOrder> {
-    return this.client.request<RechargeOrder>(aiApiPath(`/recharge/orders`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async create(body: OpenAiRechargeOrderCreateRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiRechargeOrder> {
+    return this.client.request<OpenAiRechargeOrder>(aiApiPath(`/recharge/orders`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 
 /** Retrieve a relay recharge order */
-  async retrieve(orderId: string, requestOptions?: ApiRequestOptions): Promise<RechargeOrder> {
-    return this.client.request<RechargeOrder>(aiApiPath(`/recharge/orders/${serializePathParameter(orderId, { name: 'order_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+  async retrieve(orderId: string, requestOptions?: ApiRequestOptions): Promise<OpenAiRechargeOrder> {
+    return this.client.request<OpenAiRechargeOrder>(aiApiPath(`/recharge/orders/${serializePathParameter(orderId, { name: 'order_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
   }
 }
 
@@ -29,8 +29,8 @@ export class RechargeOptionsApi {
 
 
 /** Relay recharge options */
-  async list(requestOptions?: ApiRequestOptions): Promise<RechargeOptions> {
-    return this.client.request<RechargeOptions>(aiApiPath(`/recharge/options`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+  async list(requestOptions?: ApiRequestOptions): Promise<OpenAiRechargeOptions> {
+    return this.client.request<OpenAiRechargeOptions>(aiApiPath(`/recharge/options`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
   }
 }
 
@@ -43,8 +43,8 @@ export class RechargeBalanceApi {
 
 
 /** Relay recharge balance */
-  async list(requestOptions?: ApiRequestOptions): Promise<RechargeBalance> {
-    return this.client.request<RechargeBalance>(aiApiPath(`/recharge/balance`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+  async list(requestOptions?: ApiRequestOptions): Promise<OpenAiRechargeBalance> {
+    return this.client.request<OpenAiRechargeBalance>(aiApiPath(`/recharge/balance`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
   }
 }
 

@@ -58,8 +58,7 @@ struct OpenAiResponsesState<C> {
     /// 计费主体解析器（团队计费）；`None` 保持个人主体既有行为。
     billing_subject_resolver: Option<Arc<dyn crate::ports::BillingSubjectResolver>>,
     /// Account-owned team Credits availability for the relay channel.
-    team_service_credit_store:
-        Option<Arc<dyn crate::ports::GatewayBillingStore + Send + Sync>>,
+    team_service_credit_store: Option<Arc<dyn crate::ports::GatewayBillingStore + Send + Sync>>,
 }
 
 impl<C> Clone for OpenAiResponsesState<C> {
@@ -619,9 +618,6 @@ fn parse_request(body: &[u8]) -> Result<ParsedOpenAiResponsesRequest, String> {
         .map_err(|error| format!("invalid request body: {error}"))?;
     if request.model.trim().is_empty() {
         return Err("model is required".to_owned());
-    }
-    if request.input.is_null() {
-        return Err("input is required".to_owned());
     }
     Ok(ParsedOpenAiResponsesRequest {
         model: request.model,

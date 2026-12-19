@@ -159,7 +159,24 @@ pub(crate) fn restore_relayed_streaming_model(stream: Body, requested_model: &st
 async fn next_relay_sse_model_restore_frame(
     mut state: RelaySseModelRestoreState,
 ) -> Option<(Result<Bytes, axum::Error>, RelaySseModelRestoreState)> {
-    let frame = state.upstream.next().await?;
+    let Some(frame) = state.upstream.next().await else {
+        // SSE permits the final event line to end at EOF without a newline.
+        // Flush it instead of silently losing the last model/usage frame.
+        if state.pending_line.is_empty() {
+            return None;
+        }
+        let mut line = std::mem::take(&mut state.pending_line);
+        if line.last() == Some(&b'\r') {
+            line.pop();
+        }
+        return Some((
+            Ok(Bytes::from(rewrite_relay_sse_model_line(
+                &line,
+                &state.requested_model,
+            ))),
+            state,
+        ));
+    };
     let mut output: Vec<u8> = Vec::new();
     match frame {
         Ok(bytes) => {
@@ -268,7 +285,10 @@ pub(crate) struct OpenAiRouteRelayExecution<'a, C> {
 
 #[cfg(test)]
 mod tests {
-    use super::{redact_json_secrets, restore_relayed_model, rewrite_relay_sse_model_line};
+    use super::{
+        redact_json_secrets, restore_relayed_model, restore_relayed_streaming_model,
+        rewrite_relay_sse_model_line,
+    };
     use serde_json::json;
 
     /// A provider rejection that echoes the platform's upstream credential must
@@ -376,5 +396,17 @@ mod tests {
             let rewritten = rewrite_relay_sse_model_line(line, "gpt-4o-mini");
             assert_eq!(line, rewritten.as_slice());
         }
+    }
+
+    #[tokio::test]
+    async fn relayed_sse_final_line_without_newline_is_flushed() {
+        let body = axum::body::Body::from(
+            r#"data: {"id":"x","object":"response","model":"provider-native-9"}"#,
+        );
+        let restored = restore_relayed_streaming_model(body, "gpt-5");
+        let bytes = axum::body::to_bytes(restored, 4096).await.unwrap();
+        let text = String::from_utf8(bytes.to_vec()).unwrap();
+        assert!(text.contains(r#""model":"gpt-5""#), "{text}");
+        assert!(!text.contains("provider-native-9"), "{text}");
     }
 }

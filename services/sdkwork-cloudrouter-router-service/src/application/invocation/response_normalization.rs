@@ -107,8 +107,9 @@ fn normalize_dispatch_response(
 ) -> InvocationNormalizedResponse {
     if invocation.dispatch.mode == DispatchMode::InternalProviderAdapter {
         if let Some(mut normalized) = normalize_adapter_response(response) {
-            if stream_body.is_some() {
-                normalized.stream_body = Mutex::new(stream_body);
+            if let Some(stream_body) = stream_body {
+                normalized.stream_body =
+                    Mutex::new(Some(restore_streaming_model(invocation, stream_body)));
                 return normalized;
             }
             return restore_openai_compatible_model(invocation, normalized);
@@ -248,6 +249,20 @@ fn restore_json_model_field(body: &mut Value, requested_model: &str) -> bool {
     let Some(object) = body.as_object_mut() else {
         return false;
     };
+    let mut restored = restore_model_fields_in_object(object, requested_model);
+    // Responses streaming events wrap the response object; `response.created`,
+    // `response.in_progress`, and `response.completed` carry the model under
+    // `response.model`, not at the event's top level.
+    if let Some(response) = object.get_mut("response").and_then(Value::as_object_mut) {
+        restored |= restore_model_fields_in_object(response, requested_model);
+    }
+    restored
+}
+
+fn restore_model_fields_in_object(
+    object: &mut serde_json::Map<String, Value>,
+    requested_model: &str,
+) -> bool {
     let mut restored = false;
     for field in crate::domain::MODEL_REQUEST_FIELD_NAMES {
         if let Some(Value::String(current)) = object.get(field) {
@@ -681,6 +696,34 @@ mod tests {
         assert!(text.contains(r#""model":"gpt-4o-mini""#), "{text}");
         assert!(!text.contains("provider-native-9"), "{text}");
         assert!(text.contains(r#""id":"x""#), "{text}");
+    }
+
+    #[test]
+    fn sse_model_rewrite_preserves_thinking_history() {
+        let line = r#"data: {"id":"x","object":"chat.completion.chunk","model":"provider-native-9","choices":[{"index":0,"delta":{"reasoning_content":"need the tool","tool_calls":[{"index":0,"id":"call_1","type":"function","function":{"name":"read","arguments":"{}"}}]}}]}"#;
+        let rewritten = rewrite_sse_model_line(line.as_bytes(), "deepseek/deepseek-flash");
+        let text = String::from_utf8(rewritten).expect("UTF-8 SSE line");
+        assert!(
+            text.contains(r#""reasoning_content":"need the tool""#),
+            "{text}"
+        );
+        assert!(text.contains(r#""tool_calls""#), "{text}");
+        assert!(
+            text.contains(r#""model":"deepseek/deepseek-flash""#),
+            "{text}"
+        );
+    }
+
+    #[test]
+    fn sse_model_rewrite_restores_nested_responses_model_and_output() {
+        let line = r#"data: {"type":"response.completed","sequence_number":9,"response":{"id":"resp_1","object":"response","status":"completed","model":"deepseek-flash","output":[{"id":"rs_1","type":"reasoning","content":[{"type":"reasoning_text","text":"plan"}]},{"id":"msg_1","type":"message","role":"assistant","content":[{"type":"output_text","text":"done"}]}]}}"#;
+        let rewritten = rewrite_sse_model_line(line.as_bytes(), "deepseek/deepseek-flash");
+        let text = String::from_utf8(rewritten).expect("UTF-8 SSE line");
+        let value: serde_json::Value =
+            serde_json::from_str(text.strip_prefix("data: ").unwrap()).unwrap();
+        assert_eq!(value["response"]["model"], "deepseek/deepseek-flash");
+        assert_eq!(value["response"]["output"][0]["content"][0]["text"], "plan");
+        assert_eq!(value["response"]["output"][1]["content"][0]["text"], "done");
     }
 
     #[test]

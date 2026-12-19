@@ -1,7 +1,7 @@
-import type { RechargeOption } from './recharge-option';
+import type { OpenAiRechargeOption } from './open-ai-recharge-option';
 
-/** Recharge options schema exposed by Cloud Router. */
-export interface RechargeOptions {
+/** OpenAI-compatible open ai recharge options schema exposed by Cloud Router. */
+export interface OpenAiRechargeOptions {
   /** Agreement copy the caller must accept before paying. */
   agreement: string;
   /** Currency shared by `items`. */
@@ -9,7 +9,7 @@ export interface RechargeOptions {
   /** Whether the relay accepts an arbitrary amount. */
   customAmountSupported: boolean;
   /** Fixed recharge packages in relay display order. */
-  items: RechargeOption[];
+  items: OpenAiRechargeOption[];
   /** Highest accepted custom amount in major units. */
   maxAmount?: string | null;
   /** Lowest accepted custom amount in major units. */

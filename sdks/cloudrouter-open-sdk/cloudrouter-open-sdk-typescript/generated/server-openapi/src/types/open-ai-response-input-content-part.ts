@@ -14,6 +14,6 @@ export interface OpenAiResponseInputContentPart {
   image_url?: string;
   /** Text for input_text parts. */
   text?: string;
-  /** Responses API input content part type. */
-  type: 'input_text' | 'input_image' | 'input_file';
+  /** Responses API input content part type. Known values include input_text, input_image, input_file, input_audio, output_text, output_audio, refusal, and reasoning_text; vendor extension types are forwarded verbatim. */
+  type: string;
 }

@@ -1,5 +1,5 @@
-/** Recharge order schema exposed by Cloud Router. */
-export interface RechargeOrder {
+/** OpenAI-compatible open ai recharge order schema exposed by Cloud Router. */
+export interface OpenAiRechargeOrder {
   /** Payable amount in major units as a decimal string. */
   amount: string;
   /** Cashier deep link when the relay produced one. */

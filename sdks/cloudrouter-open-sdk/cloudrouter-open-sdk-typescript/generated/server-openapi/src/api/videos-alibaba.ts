@@ -29,7 +29,7 @@ export class VideosAlibabaApiV1ServicesAigcVideoGenerationVideoSynthesisApi {
   }
 
 
-/** Alibaba Wan video generation */
+/** Alibaba Wan and HappyWan video generation */
   async create(body: AlibabaVideoGenerationRequest, params: VideosAlibabaApiV1ServicesAigcVideoGenerationVideoSynthesisCreateParams, requestOptions?: ApiRequestOptions): Promise<AlibabaVideoGenerationResponse> {
     const requestHeaders = buildRequestHeaders(
       {
