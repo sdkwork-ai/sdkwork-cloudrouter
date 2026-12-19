@@ -87,7 +87,7 @@ describe('H5 IAM auth integration', () => {
     assert.ok(workspace.includes('sdkwork-iam-h5/packages/sdkwork-iam-h5-core'));
   });
 
-  it('aligns the IAM H5 auth surface with the tech-blue theme', () => {
+  it('aligns the IAM H5 auth surface with the neutral dark theme', () => {
     const iamAuthRoot = path.resolve(
       ROOT,
       '../../../sdkwork-iam/apps/sdkwork-iam-h5/packages/sdkwork-iam-h5-auth',
@@ -96,9 +96,9 @@ describe('H5 IAM auth integration', () => {
       path.join(iamAuthRoot, 'src/styles/iam-h5-auth-surface.css'),
       'utf8',
     );
-    assert.match(css, /--iam-h5-auth-accent:\s*#2563eb/u, 'the IAM accent is tech blue');
-    assert.match(css, /--iam-h5-auth-bg:\s*#0b1220/u, 'the IAM surface uses the navy tech base');
-    assert.match(css, /--iam-h5-auth-link:\s*#60a5fa/u, 'links use the blue accent');
+    assert.match(css, /--iam-h5-auth-accent:\s*#4080ff/u, 'the IAM accent is the SDKWork dark-mode brand blue');
+    assert.match(css, /--iam-h5-auth-bg:\s*#151517/u, 'the IAM surface uses the neutral near-black base');
+    assert.match(css, /--iam-h5-auth-link:\s*#6aa0ff/u, 'links use the accessible light blue accent');
     const header = fs.readFileSync(
       path.join(iamAuthRoot, 'src/components/AuthHeader.tsx'),
       'utf8',

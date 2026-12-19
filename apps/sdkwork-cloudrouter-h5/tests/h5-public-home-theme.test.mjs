@@ -101,7 +101,7 @@ describe('H5 public home tab', () => {
 
   it('keeps operator branding for content surfaces without a brand navbar', () => {
     const branding = read('packages/sdkwork-cloudrouter-h5-core/src/branding/siteBranding.ts');
-    assert.match(branding, /system\.site\.runtime\.retrieve/u, 'the shared site runtime is the brand authority');
+    assert.match(branding, /system\.app\.runtime\.retrieve/u, 'the shared app runtime is the brand authority');
     assert.match(branding, /shortName/u);
     assert.match(branding, /siteName/u);
     assert.match(branding, /logo/u);
