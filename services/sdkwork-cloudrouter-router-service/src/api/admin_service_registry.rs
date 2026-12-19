@@ -15,13 +15,13 @@ use axum::routing::{get, post, put};
 use axum::{Json, Router};
 use serde::{Deserialize, Serialize};
 
-use crate::api::admin_sql_subject::RequiredAdminSqlScopedSubject;
+use crate::api::admin_sql_subject::{RequiredAdminSqlScopedSubject, SqlScopedAdminSubject};
 use crate::api::response::{
-    json_created_response, json_success_list_response, json_success_response,
+    json_created_response, json_success_list_response, json_success_response, new_trace_id,
     offset_page_info, parse_offset_list_query, problem_from_wire_code, validation_problem,
 };
 use crate::ports::{
-    AdminServiceRegistryStore, RegisterAdminRegistryInstanceCommand,
+    AdminRegistryAuditEntry, AdminServiceRegistryStore, RegisterAdminRegistryInstanceCommand,
 };
 
 const MAX_TEXT_LEN: usize = 128;
@@ -138,15 +138,13 @@ async fn list_instances(
         .as_deref()
         .map(str::trim)
         .filter(|value| !value.is_empty());
-    match state.store.list_instances(service, query.q.as_deref()).await {
-        Ok(items) => {
-            let total = items.len() as i64;
-            let page_items: Vec<_> = items
-                .into_iter()
-                .skip(page.offset.max(0) as usize)
-                .take(page.page_size.max(1) as usize)
-                .collect();
-            json_success_list_response(None, page_items, offset_page_info(page.page_no, page.page_size, total))
+    match state
+        .store
+        .list_instances(service, query.q.as_deref(), page.page_size.max(1), page.offset.max(0))
+        .await
+    {
+        Ok((items, total)) => {
+            json_success_list_response(None, items, offset_page_info(page.page_no, page.page_size, total))
         }
         Err(error) => system_error("service registry list is unavailable", error),
     }
@@ -185,7 +183,7 @@ async fn discover_service(
 
 async fn register_instance(
     State(state): State<AdminServiceRegistryState>,
-    RequiredAdminSqlScopedSubject(_scoped): RequiredAdminSqlScopedSubject,
+    RequiredAdminSqlScopedSubject(scoped): RequiredAdminSqlScopedSubject,
     Json(payload): Json<AdminRegistryRegisterRequest>,
 ) -> Response {
     let service_name = match require_token(payload.service_name.as_deref(), "serviceName", MAX_TEXT_LEN) {
@@ -204,6 +202,8 @@ async fn register_instance(
         .lease_ttl_seconds
         .unwrap_or(DEFAULT_LEASE_TTL_SECONDS)
         .clamp(1, MAX_LEASE_TTL_SECONDS);
+    let audit_service = service_name.clone();
+    let audit_instance = instance_id.clone();
     let command = RegisterAdminRegistryInstanceCommand {
         service_name,
         instance_id,
@@ -217,22 +217,36 @@ async fn register_instance(
         metadata: payload.metadata.unwrap_or_default(),
     };
     match state.store.register(command).await {
-        Ok(registration) => json_created_response(
-            None,
-            AdminRegistryRegistrationResponse {
-                lease_id: registration.lease_id,
-                instance_id: registration.instance_id,
-                endpoint: registration.endpoint,
-                expires_at_ms: registration.expires_at_ms,
-            },
-        ),
+        Ok(registration) => {
+            audit_registry(
+                &state,
+                &scoped,
+                "service_registry.instance.register",
+                &audit_service,
+                &audit_instance,
+                serde_json::json!({
+                    "endpoint": registration.endpoint,
+                    "leaseExpiresAtMs": registration.expires_at_ms.to_string(),
+                }),
+            )
+            .await;
+            json_created_response(
+                None,
+                AdminRegistryRegistrationResponse {
+                    lease_id: registration.lease_id,
+                    instance_id: registration.instance_id,
+                    endpoint: registration.endpoint,
+                    expires_at_ms: registration.expires_at_ms,
+                },
+            )
+        }
         Err(error) => system_error("service registry register failed", error),
     }
 }
 
 async fn renew_instance(
     State(state): State<AdminServiceRegistryState>,
-    RequiredAdminSqlScopedSubject(_scoped): RequiredAdminSqlScopedSubject,
+    RequiredAdminSqlScopedSubject(scoped): RequiredAdminSqlScopedSubject,
     Path((service_name, instance_id)): Path<(String, String)>,
     body: Option<Json<AdminRegistryRenewRequest>>,
 ) -> Response {
@@ -253,15 +267,28 @@ async fn renew_instance(
         .renew(&service_name, &instance_id, lease_ttl_seconds)
         .await
     {
-        Ok(Some(registration)) => json_success_response(
-            None,
-            AdminRegistryRegistrationResponse {
-                lease_id: registration.lease_id,
-                instance_id: registration.instance_id,
-                endpoint: registration.endpoint,
-                expires_at_ms: registration.expires_at_ms,
-            },
-        ),
+        Ok(Some(registration)) => {
+            audit_registry(
+                &state,
+                &scoped,
+                "service_registry.instance.renew",
+                &service_name,
+                &instance_id,
+                serde_json::json!({
+                    "leaseExpiresAtMs": registration.expires_at_ms.to_string(),
+                }),
+            )
+            .await;
+            json_success_response(
+                None,
+                AdminRegistryRegistrationResponse {
+                    lease_id: registration.lease_id,
+                    instance_id: registration.instance_id,
+                    endpoint: registration.endpoint,
+                    expires_at_ms: registration.expires_at_ms,
+                },
+            )
+        }
         Ok(None) => problem_from_wire_code("40401", "registry instance was not found").into_response(),
         Err(error) => system_error("service registry renew failed", error),
     }
@@ -269,7 +296,7 @@ async fn renew_instance(
 
 async fn deregister_instance(
     State(state): State<AdminServiceRegistryState>,
-    RequiredAdminSqlScopedSubject(_scoped): RequiredAdminSqlScopedSubject,
+    RequiredAdminSqlScopedSubject(scoped): RequiredAdminSqlScopedSubject,
     Path((service_name, instance_id)): Path<(String, String)>,
 ) -> Response {
     let service_name = match require_token(Some(&service_name), "serviceName", MAX_TEXT_LEN) {
@@ -281,8 +308,48 @@ async fn deregister_instance(
         Err(response) => return response,
     };
     match state.store.deregister(&service_name, &instance_id).await {
-        Ok(_changed) => crate::api::response::no_content_response(None),
+        Ok(changed) => {
+            audit_registry(
+                &state,
+                &scoped,
+                "service_registry.instance.deregister",
+                &service_name,
+                &instance_id,
+                serde_json::json!({ "changed": changed }),
+            )
+            .await;
+            crate::api::response::no_content_response(None)
+        }
         Err(error) => system_error("service registry deregister failed", error),
+    }
+}
+
+const AUDIT_TARGET_TYPE: &str = "service_registry_instance";
+
+/// Writes an admin audit row for a registry mutation. Audit failures are
+/// logged but never turn a completed mutation into an error response.
+async fn audit_registry(
+    state: &AdminServiceRegistryState,
+    scoped: &SqlScopedAdminSubject,
+    action: &'static str,
+    service_name: &str,
+    instance_id: &str,
+    change: serde_json::Value,
+) {
+    let entry = AdminRegistryAuditEntry {
+        uuid: new_trace_id(),
+        request_id: new_trace_id(),
+        tenant_id: scoped.tenant_id,
+        organization_id: scoped.organization_id,
+        operator_id: scoped.operator_id,
+        operator_type: scoped.operator_type,
+        action,
+        target_type: AUDIT_TARGET_TYPE,
+        target_id: format!("{service_name}/{instance_id}"),
+        change_summary: change,
+    };
+    if let Err(error) = state.store.record_audit(entry).await {
+        tracing::warn!(%error, action, "service registry admin audit write failed");
     }
 }
 

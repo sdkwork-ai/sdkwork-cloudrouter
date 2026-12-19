@@ -2,8 +2,10 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Activity, Globe, Network, Plus, Power, RefreshCw, Search, Server, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { resolveProblemMessage } from '@sdkwork/cloudroutes-pc-commons';
+import { summarizeRegistryServices } from './registryViewModel';
 import {
   RegistryService,
+  type DiscoveryTarget,
   type ServiceNode,
   type ServiceNodeDeploymentProfile,
   type ServiceNodeInput,
@@ -100,6 +102,9 @@ export function RegistryAdmin() {
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [discoveryService, setDiscoveryService] = useState<string>('');
+  const [previewTargets, setPreviewTargets] = useState<DiscoveryTarget[]>([]);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
 
   const load = useCallback(async (nextSearch = search, nextStatus = statusFilter) => {
     setLoading(true);
@@ -127,8 +132,9 @@ export function RegistryAdmin() {
   const stats = useMemo(() => {
     const enabled = nodes.filter((node) => node.status === 'enabled').length;
     const online = nodes.filter((node) => node.healthStatus === 'online').length;
+    const degraded = nodes.filter((node) => node.healthStatus === 'warning').length;
     const services = new Set(nodes.map((node) => node.name || node.id)).size;
-    return { total: nodes.length, powered: enabled, online, services };
+    return { total: nodes.length, powered: enabled, online, degraded, services };
   }, [nodes]);
 
   const serviceNames = useMemo(() => {
@@ -139,13 +145,38 @@ export function RegistryAdmin() {
     return [...names].sort();
   }, [nodes]);
 
-  const eligible = useMemo(
-    () => nodes
-      .filter((node) => (node.name || node.id) === discoveryService)
-      .filter((node) => node.status === 'enabled' && node.healthStatus === 'online')
-      .sort((left, right) => left.baseUrl.localeCompare(right.baseUrl)),
-    [discoveryService, nodes],
-  );
+  useEffect(() => {
+    if (!discoveryService) {
+      setPreviewTargets([]);
+      setPreviewError(null);
+      return;
+    }
+    let cancelled = false;
+    setPreviewLoading(true);
+    setPreviewError(null);
+    RegistryService.previewDiscovery(discoveryService)
+      .then((targets) => {
+        if (!cancelled) setPreviewTargets(targets);
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setPreviewTargets([]);
+          setPreviewError(resolveProblemMessage(
+            error,
+            t,
+            t('admin.serviceRegistry.errors.discover', 'Failed to preview service discovery'),
+          ));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setPreviewLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [discoveryService, nodes, t]);
+
+  const serviceSummaries = useMemo(() => summarizeRegistryServices(nodes), [nodes]);
 
   const openCreate = () => {
     setEditId(null);
@@ -220,6 +251,23 @@ export function RegistryAdmin() {
     }
   };
 
+  const renewNode = async (node: ServiceNode) => {
+    setBusyId(node.id);
+    setLoadError(null);
+    try {
+      await RegistryService.renewNode(node.id);
+      await load();
+    } catch (error) {
+      setLoadError(resolveProblemMessage(
+        error,
+        t,
+        t('admin.serviceRegistry.errors.renew', 'Failed to renew the instance lease'),
+      ));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const statCard = (label: string, value: number, tone: string) => (
     <div className="rounded-xl border border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900">
       <div className="text-xs text-zinc-500">{label}</div>
@@ -257,11 +305,12 @@ export function RegistryAdmin() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         {statCard(t('admin.serviceRegistry.stats.services', 'Services'), stats.services, 'text-zinc-900 dark:text-white')}
         {statCard(t('admin.serviceRegistry.stats.instances', 'Instances'), stats.total, 'text-zinc-900 dark:text-white')}
         {statCard(t('admin.serviceRegistry.stats.enabled', 'Enabled'), stats.powered, 'text-emerald-600')}
         {statCard(t('admin.serviceRegistry.stats.online', 'Online'), stats.online, 'text-sky-600')}
+        {statCard(t('admin.serviceRegistry.stats.degraded', 'Degraded'), stats.degraded, 'text-amber-600')}
       </div>
 
       {loadError ? (
@@ -427,6 +476,15 @@ export function RegistryAdmin() {
                     <div className="flex items-center justify-end gap-1">
                       <button
                         type="button"
+                        title={t('admin.serviceRegistry.action.renew', 'Renew lease')}
+                        disabled={busyId === node.id}
+                        onClick={() => void renewNode(node)}
+                        className="rounded-md border border-zinc-200 p-1.5 hover:bg-zinc-50 disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
+                      >
+                        <RefreshCw size={13} />
+                      </button>
+                      <button
+                        type="button"
                         title={node.status === 'enabled'
                           ? t('admin.serviceRegistry.action.disable', 'Disable')
                           : t('admin.serviceRegistry.action.enable', 'Enable')}
@@ -463,6 +521,26 @@ export function RegistryAdmin() {
       </div>
 
       <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="mb-2 text-sm font-medium">{t('admin.serviceRegistry.monitor.title', 'Service health')}</div>
+        <p className="mb-3 text-xs text-zinc-500">
+          {t('admin.serviceRegistry.monitor.hint', 'Per-service instance health: online, degraded and offline counts.')}
+        </p>
+        {serviceSummaries.length === 0 ? (
+          <div className="text-xs text-zinc-500">{t('admin.serviceRegistry.monitor.none', 'No registered instances.')}</div>
+        ) : (
+          <ul className="flex flex-col gap-1.5 text-xs">
+            {serviceSummaries.map((summary) => (
+              <li key={summary.service} className="flex flex-wrap items-center gap-2">
+                <code className="rounded bg-zinc-100 px-1.5 py-0.5 dark:bg-zinc-800">{summary.service}</code>
+                <span className="text-emerald-600">{t('admin.serviceRegistry.monitor.online', 'Online')} {summary.online}/{summary.total}</span>
+                {summary.degraded > 0 ? <span className="text-amber-600">{t('admin.serviceRegistry.monitor.degraded', 'Degraded')} {summary.degraded}</span> : null}
+                {summary.offline > 0 ? <span className="text-red-600">{t('admin.serviceRegistry.monitor.offline', 'Offline')} {summary.offline}</span> : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
         <div className="mb-2 text-sm font-medium">{t('admin.serviceRegistry.discovery.title', 'Discovery preview')}</div>
         <p className="mb-3 text-xs text-zinc-500">
           {t('admin.serviceRegistry.discovery.hint', 'Instances eligible for dispatch: enabled and currently online.')}
@@ -477,17 +555,26 @@ export function RegistryAdmin() {
             {serviceNames.map((name) => <option key={name} value={name}>{name}</option>)}
           </select>
           <span className="text-xs text-zinc-500">
-            {t('admin.serviceRegistry.discovery.count', '{{count}} eligible instance(s)', { count: eligible.length })}
+            {t('admin.serviceRegistry.discovery.count', '{{count}} eligible instance(s)', { count: previewTargets.length })}
           </span>
         </div>
+        {previewError ? (
+          <div className="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+            {previewError}
+          </div>
+        ) : null}
         <ul className="mt-3 flex flex-col gap-1 text-xs">
-          {eligible.length === 0 ? (
+          {previewLoading ? (
+            <li className="text-zinc-500">{t('admin.serviceRegistry.discovery.loading', 'Discovering…')}</li>
+          ) : previewTargets.length === 0 ? (
             <li className="text-zinc-500">{t('admin.serviceRegistry.discovery.none', 'No eligible instance — this service would fall back to the authored topology URL.')}</li>
-          ) : eligible.map((node) => (
-            <li key={node.id} className="flex items-center gap-2">
+          ) : previewTargets.map((target) => (
+            <li key={target.instanceId} className="flex flex-wrap items-center gap-2">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-              <code className="rounded bg-zinc-100 px-1.5 py-0.5 dark:bg-zinc-800">{node.baseUrl}</code>
-              <span className="text-zinc-500">{node.deploymentProfile}</span>
+              <code className="rounded bg-zinc-100 px-1.5 py-0.5 dark:bg-zinc-800">{target.endpoint}</code>
+              <span className="text-zinc-500">{target.instanceId}</span>
+              <span className="text-zinc-500">priority {target.priority} · weight {target.weight}</span>
+              <span className="text-zinc-500">{target.status}</span>
             </li>
           ))}
         </ul>

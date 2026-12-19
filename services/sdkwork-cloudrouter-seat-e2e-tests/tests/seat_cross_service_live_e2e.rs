@@ -318,6 +318,10 @@ impl TestSchema {
                 include_str!("../../../../sdkwork-membership/database/migrations/postgres/0021_membership_team_seat_first_source.up.sql"),
             ),
             (
+                "membership 0022",
+                include_str!("../../../../sdkwork-membership/database/migrations/postgres/0022_membership_bulk_release_idempotency_and_refund_credit_cap.up.sql"),
+            ),
+            (
                 "order 0038",
                 include_str!("../../../../sdkwork-order/database/migrations/postgres/0038_membership_team_term_quote.up.sql"),
             ),
@@ -532,8 +536,10 @@ async fn seed_iam(pool: &PgPool, now: &str) -> Result<(), String> {
     .map_err(compact_debug)?;
     sqlx::query(
         "INSERT INTO iam_role
-            (id, tenant_id, organization_id, code, name, status, created_at, updated_at)
-         VALUES ('role-seat-admin', $1, '0', 'seat_admin', 'Seat Admin', 'active', $2, $2)",
+            (id, tenant_id, organization_id, code, name, status, role_class, standard,
+             created_at, updated_at)
+         VALUES ('role-seat-admin', $1, '0', 'seat_admin', 'Seat Admin', 'active',
+                 'domain_standard', 1, $2, $2)",
     )
     .bind(TENANT_STR)
     .bind(now)

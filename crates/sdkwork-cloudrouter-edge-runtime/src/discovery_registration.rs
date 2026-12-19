@@ -29,11 +29,19 @@ pub const ENV_SERVICE_NAME: &str = "SDKWORK_CLOUDROUTER_DISCOVERY_SERVICE_NAME";
 pub const ENV_INSTANCE_ID: &str = "SDKWORK_CLOUDROUTER_DISCOVERY_INSTANCE_ID";
 /// Lease TTL in seconds (default 30; heartbeat interval is TTL/3).
 pub const ENV_LEASE_TTL_SECONDS: &str = "SDKWORK_CLOUDROUTER_DISCOVERY_LEASE_TTL_SECONDS";
+/// Optional expiry-sweep interval in seconds (default 60; `0` disables it).
+pub const ENV_REAP_INTERVAL_SECONDS: &str =
+    "SDKWORK_CLOUDROUTER_DISCOVERY_REAP_INTERVAL_SECONDS";
 
 const DEFAULT_SERVICE_NAME: &str = "cloudrouter";
 const DEFAULT_LEASE_TTL_SECONDS: u64 = 30;
 const MIN_LEASE_TTL_SECONDS: u64 = 6;
 const MAX_LEASE_TTL_SECONDS: u64 = 600;
+const DEFAULT_REAP_INTERVAL_SECONDS: u64 = 60;
+const MAX_REAP_INTERVAL_SECONDS: u64 = 3_600;
+/// Bounded batch size of one sweep so a large expired backlog never holds a
+/// long transaction on the shared registry pool.
+const REAP_BATCH_SIZE: u32 = 64;
 
 /// Resolved registration settings for one gateway process.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -48,6 +56,9 @@ pub struct DiscoveryRegistrationConfig {
     pub weight: u32,
     pub priority: u32,
     pub lease_ttl_seconds: u64,
+    /// How often this process sweeps expired registry rows. `0` disables the sweep
+    /// (the discovery control plane remains the authoritative reaper).
+    pub reap_interval_seconds: u64,
 }
 
 impl DiscoveryRegistrationConfig {
@@ -55,6 +66,13 @@ impl DiscoveryRegistrationConfig {
     /// beats still leave the lease live while a dead process expires quickly.
     pub fn heartbeat_interval(&self) -> Duration {
         Duration::from_millis((self.lease_ttl_seconds * 1000 / 3).max(1_000))
+    }
+
+    /// Optional periodic expiry sweep: a disabled interval means the discovery
+    /// control plane owns the reaping (embedded deployments keep their rows tidy).
+    pub fn reap_interval(&self) -> Option<Duration> {
+        (self.reap_interval_seconds > 0)
+            .then(|| Duration::from_secs(self.reap_interval_seconds))
     }
 }
 
@@ -106,6 +124,10 @@ pub fn config_from_lookup(
         .and_then(|value| value.parse::<u64>().ok())
         .unwrap_or(DEFAULT_LEASE_TTL_SECONDS)
         .clamp(MIN_LEASE_TTL_SECONDS, MAX_LEASE_TTL_SECONDS);
+    let reap_interval_seconds = non_empty(lookup(ENV_REAP_INTERVAL_SECONDS))
+        .and_then(|value| value.parse::<u64>().ok())
+        .unwrap_or(DEFAULT_REAP_INTERVAL_SECONDS)
+        .min(MAX_REAP_INTERVAL_SECONDS);
     Some(DiscoveryRegistrationConfig {
         database_url,
         service_name,
@@ -121,6 +143,7 @@ pub fn config_from_lookup(
             .and_then(|value| value.parse::<u32>().ok())
             .unwrap_or(100),
         lease_ttl_seconds,
+        reap_interval_seconds,
     })
 }
 
@@ -134,6 +157,7 @@ pub struct DiscoveryRegistration {
     registry: HttpRegistry,
     config: DiscoveryRegistrationConfig,
     heartbeat: tokio::task::JoinHandle<()>,
+    reaper: Option<tokio::task::JoinHandle<()>>,
 }
 
 impl DiscoveryRegistration {
@@ -141,6 +165,9 @@ impl DiscoveryRegistration {
     /// registry failure is logged and does not fail process shutdown.
     pub async fn shutdown(self) {
         self.heartbeat.abort();
+        if let Some(reaper) = self.reaper {
+            reaper.abort();
+        }
         match self
             .registry
             .deregister(&self.config.service_name, &self.config.instance_id)
@@ -260,10 +287,36 @@ pub async fn start(
             }
         }
     });
+    // Expiry sweep: expired rows are soft-deleted while the lease itself is
+    // renewed separately. The sweep is bounded (batch + interval) and optional;
+    // failures are logged and retried on the next tick.
+    let reaper = config.reap_interval().map(|interval| {
+        let reap_registry = registry.clone();
+        tokio::spawn(async move {
+            let mut ticker = tokio::time::interval(interval);
+            ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+            ticker.tick().await;
+            loop {
+                ticker.tick().await;
+                match reap_registry.reap_expired(REAP_BATCH_SIZE).await {
+                    Ok(0) => {}
+                    Ok(count) => tracing::info!(
+                        reaped = count,
+                        "swept expired instances from the sdkwork-discovery service registry"
+                    ),
+                    Err(error) => tracing::warn!(
+                        %error,
+                        "service registry expiry sweep failed; retrying on the next tick"
+                    ),
+                }
+            }
+        })
+    });
     Ok(DiscoveryRegistration {
         registry,
         config,
         heartbeat,
+        reaper,
     })
 }
 
@@ -346,5 +399,38 @@ mod tests {
             default_instance_id("http://10.0.0.6:18080"),
             "10.0.0.6:18080"
         );
+    }
+
+    #[test]
+    fn expiry_sweep_interval_defaults_to_60s_and_can_be_disabled_or_bounded() {
+        let base = [
+            ("SDKWORK_DATABASE_URL", "postgres://app/db"),
+            (ENV_ADVERTISED_ENDPOINT, "https://api-1.example.com"),
+        ];
+        let defaults = config_from_lookup(&lookup(&base), "v1").expect("configured");
+        assert_eq!(defaults.reap_interval_seconds, DEFAULT_REAP_INTERVAL_SECONDS);
+        assert_eq!(defaults.reap_interval(), Some(Duration::from_secs(60)));
+
+        let disabled = config_from_lookup(
+            &lookup(&[
+                ("SDKWORK_DATABASE_URL", "postgres://app/db"),
+                (ENV_ADVERTISED_ENDPOINT, "https://api-1.example.com"),
+                (ENV_REAP_INTERVAL_SECONDS, "0"),
+            ]),
+            "v1",
+        )
+        .expect("configured");
+        assert_eq!(disabled.reap_interval(), None, "0 disables the sweep");
+
+        let bounded = config_from_lookup(
+            &lookup(&[
+                ("SDKWORK_DATABASE_URL", "postgres://app/db"),
+                (ENV_ADVERTISED_ENDPOINT, "https://api-1.example.com"),
+                (ENV_REAP_INTERVAL_SECONDS, "999999"),
+            ]),
+            "v1",
+        )
+        .expect("configured");
+        assert_eq!(bounded.reap_interval_seconds, MAX_REAP_INTERVAL_SECONDS);
     }
 }

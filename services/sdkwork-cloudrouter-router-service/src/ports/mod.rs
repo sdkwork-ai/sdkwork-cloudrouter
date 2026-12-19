@@ -238,8 +238,8 @@ pub use admin_service_node_store::{
     UpdateAdminServiceNodeCommand, UpdateAdminServiceNodeStatusCommand,
 };
 pub use admin_service_registry_store::{
-    AdminRegistryInstanceItem, AdminRegistryRegistration, AdminRegistryTargetItem,
-    AdminServiceRegistryStore, RegisterAdminRegistryInstanceCommand,
+    AdminRegistryAuditEntry, AdminRegistryInstanceItem, AdminRegistryRegistration,
+    AdminRegistryTargetItem, AdminServiceRegistryStore, RegisterAdminRegistryInstanceCommand,
 };
 pub use admin_storage_store::{
     AdminStorageCollection, AdminStorageCommandFuture, AdminStorageCursor, AdminStorageJsonRecord,

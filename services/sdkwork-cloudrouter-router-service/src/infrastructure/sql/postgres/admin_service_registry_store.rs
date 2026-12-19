@@ -16,9 +16,10 @@ use sdkwork_discovery_client::{
 use sqlx::PgPool;
 
 use crate::domain::{DomainError, DomainResult};
+use crate::infrastructure::sql::runtime_id::next_cloud_runtime_id;
 use crate::ports::{
-    AdminRegistryInstanceItem, AdminRegistryRegistration, AdminRegistryTargetItem,
-    AdminServiceRegistryStore, RegisterAdminRegistryInstanceCommand,
+    AdminRegistryAuditEntry, AdminRegistryInstanceItem, AdminRegistryRegistration,
+    AdminRegistryTargetItem, AdminServiceRegistryStore, RegisterAdminRegistryInstanceCommand,
 };
 
 /// Service registry admin store bound to the platform database pool.
@@ -28,13 +29,46 @@ pub struct PostgresAdminServiceRegistryStore {
 
 impl PostgresAdminServiceRegistryStore {
     pub fn new(pool: PgPool) -> Self {
-        Self { pool }
+        Self {
+            pool: registry_pool_or(pool),
+        }
     }
 
     /// Builds a registry scoped to the process's discovery namespace /
     /// environment partition (same identity the resolver and producers use).
     fn registry(&self) -> HttpRegistry {
         HttpRegistry::new(self.pool.clone(), registry_identity_from_env())
+    }
+}
+
+/// The discovery registry may live in its own database. Registration and every
+/// consumer already honour `SDKWORK_DISCOVERY_DATABASE_URL`; the admin control
+/// plane must read the same partition instead of the application database.
+/// Without that variable (embedded registry hosted in the application schema)
+/// the shared application pool is used. A lazily connected pool is created so
+/// construction stays synchronous; an unparsable URL keeps the application
+/// pool and logs the cause.
+fn registry_pool_or(application_pool: PgPool) -> PgPool {
+    let url = std::env::var("SDKWORK_DISCOVERY_DATABASE_URL")
+        .ok()
+        .map(|value| value.trim().to_owned())
+        .filter(|value| !value.is_empty());
+    let Some(url) = url else {
+        return application_pool;
+    };
+    match sqlx::postgres::PgPoolOptions::new()
+        .max_connections(2)
+        .connect_lazy(&url)
+    {
+        Ok(pool) => pool,
+        Err(error) => {
+            tracing::warn!(
+                %error,
+                "SDKWORK_DISCOVERY_DATABASE_URL is not a usable PostgreSQL URL; \
+                 the service registry admin console falls back to the application pool"
+            );
+            application_pool
+        }
     }
 }
 
@@ -60,28 +94,16 @@ impl AdminServiceRegistryStore for PostgresAdminServiceRegistryStore {
         &self,
         service_name: Option<&str>,
         search: Option<&str>,
-    ) -> DomainResult<Vec<AdminRegistryInstanceItem>> {
+        limit: i64,
+        offset: i64,
+    ) -> DomainResult<(Vec<AdminRegistryInstanceItem>, i64)> {
         let registry = self.registry();
-        let rows = registry
-            .list_instances(service_name)
+        let (rows, total) = registry
+            .list_instances_page(service_name, search, limit, offset)
             .await
             .map_err(|error| registry_error("service registry list", error))?;
-        let needle = search
-            .map(str::trim)
-            .filter(|value| !value.is_empty())
-            .map(str::to_ascii_lowercase);
-        Ok(rows
+        let items = rows
             .into_iter()
-            .filter(|row| {
-                let Some(needle) = needle.as_deref() else {
-                    return true;
-                };
-                row.service_name.to_ascii_lowercase().contains(needle)
-                    || row.instance_id.to_ascii_lowercase().contains(needle)
-                    || row.endpoint.to_ascii_lowercase().contains(needle)
-                    || row.region.to_ascii_lowercase().contains(needle)
-                    || row.zone.to_ascii_lowercase().contains(needle)
-            })
             .map(|row| AdminRegistryInstanceItem {
                 uuid: row.uuid,
                 service_name: row.service_name,
@@ -101,7 +123,8 @@ impl AdminServiceRegistryStore for PostgresAdminServiceRegistryStore {
                 created_at: row.created_at,
                 updated_at: row.updated_at,
             })
-            .collect())
+            .collect();
+        Ok((items, total))
     }
 
     async fn list_services(&self) -> DomainResult<Vec<String>> {
@@ -190,5 +213,36 @@ impl AdminServiceRegistryStore for PostgresAdminServiceRegistryStore {
             .deregister(service_name, instance_id)
             .await
             .map_err(|error| registry_error("service registry deregister", error))
+    }
+
+    async fn record_audit(&self, entry: AdminRegistryAuditEntry) -> DomainResult<()> {
+        let id = next_cloud_runtime_id("ops_audit_log")?;
+        sqlx::query(
+            r#"
+            INSERT INTO ops_audit_log
+                (uuid, tenant_id, organization_id, action, target_type, target_id, request_id,
+                 operator_id, operator_type, change_summary, id)
+            VALUES
+                ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11)
+            "#,
+        )
+        .bind(&entry.uuid)
+        .bind(entry.tenant_id)
+        .bind(entry.organization_id)
+        .bind(entry.action)
+        .bind(entry.target_type)
+        .bind(&entry.target_id)
+        .bind(&entry.request_id)
+        .bind(entry.operator_id)
+        .bind(entry.operator_type)
+        .bind(entry.change_summary.to_string())
+        .bind(id)
+        .execute(&self.pool)
+        .await
+        .map_err(|error| {
+            tracing::error!(action = entry.action, "service registry audit write failed: {error}");
+            DomainError::new("service registry audit write failed")
+        })?;
+        Ok(())
     }
 }
