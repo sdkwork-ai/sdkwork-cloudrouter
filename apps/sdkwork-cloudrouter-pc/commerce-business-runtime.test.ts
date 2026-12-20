@@ -14,6 +14,10 @@ import {
   fetchMembershipAdminPackages,
   fetchMembershipAdminPlans,
 } from "./packages/sdkwork-cloudrouter-pc-admin-memberships/src/membershipsService.ts";
+import {
+  filterTokenPlanTeamPackageGroups,
+  filterTokenPlanTeamPackages,
+} from "./src/token-plan/team/tokenPlanTeamCatalogFilter.ts";
 
 const originalFetch = globalThis.fetch;
 const originalWindowDescriptor = Object.getOwnPropertyDescriptor(globalThis, "window");
@@ -777,6 +781,10 @@ test("token plan page mounts the shared audience switch and team seat surface", 
   assert.match(portSource, /teamSeats\.policy\.update\(/);
   assert.match(portSource, /teamSeats\.reconcile\(\)/);
   assert.match(portSource, /packages\.list\(/);
+  // The WorkBuddy Enterprise family is capability reference data, not a Token
+  // Plan product: drop it from both the saleable package list and cycle tabs.
+  assert.match(portSource, /filterTokenPlanTeamPackages\(packages\)/);
+  assert.match(portSource, /filterTokenPlanTeamPackageGroups\(groups\)/);
   // The four team billing options (annual / monthly / quarterly / single month)
   // come from membership package groups, so the shared cycle tabs render the
   // catalog's own group names and discounts.
@@ -812,6 +820,103 @@ test("the team port forwards the checkout action and seat quantity unchanged", (
   assert.doesNotMatch(portSource, /action: input\.action === 'purchase' \? 'renew'/);
   // The int64 catalog id is validated before it becomes the numeric order id.
   assert.match(portSource, /packageId: readSdkworkTeamPackageNumericId\(input\.packageId\)/);
+});
+
+test("the Token Plan team catalog drops the WorkBuddy family from packages and billing groups", () => {
+  const cloudRouterPackage = {
+    id: "611",
+    packageGroupId: "601",
+    name: "团队基础版 - 按月按坐席",
+    planId: "plan-team-starter",
+    planName: "团队基础版",
+    planRank: "11",
+    recurrenceCycle: "month",
+    price: "99",
+    seatMin: "3",
+    seatMax: "200",
+    seatPointsAmount: "990",
+    recommended: false,
+    sortWeight: "11",
+  };
+  const workbuddyMonthly = {
+    id: "911",
+    packageGroupId: "901",
+    name: "WorkBuddy Enterprise Flagship - monthly",
+    planId: "plan-workbuddy-enterprise-flagship",
+    planName: "WorkBuddy Enterprise Flagship",
+    planRank: "21",
+    recurrenceCycle: "month",
+    price: "198",
+    seatMin: "1",
+    seatMax: "10000",
+    seatPointsAmount: "0",
+    recommended: false,
+    sortWeight: "21",
+  };
+  const workbuddyAnnual = {
+    id: "912",
+    packageGroupId: "902",
+    name: "WorkBuddy Enterprise Flagship - annual",
+    planId: "plan-workbuddy-enterprise-flagship",
+    planName: "WorkBuddy Enterprise Flagship",
+    planRank: "21",
+    recurrenceCycle: "year",
+    price: "2376",
+    seatMin: "1",
+    seatMax: "10000",
+    seatPointsAmount: "0",
+    recommended: false,
+    sortWeight: "21",
+  };
+
+  const packages = filterTokenPlanTeamPackages([
+    cloudRouterPackage,
+    workbuddyMonthly,
+    workbuddyAnnual,
+  ]);
+  assert.deepEqual(packages.map((pkg) => pkg.id), ["611"]);
+
+  const groups = filterTokenPlanTeamPackageGroups([
+    {
+      id: "601",
+      name: "连续包月 9.9折",
+      billingCycle: "month",
+      durationDays: "30",
+      packages: [cloudRouterPackage, workbuddyMonthly],
+    },
+    {
+      id: "901",
+      name: "WorkBuddy Enterprise monthly",
+      billingCycle: "month",
+      durationDays: "30",
+      packages: [workbuddyMonthly],
+    },
+    {
+      id: "902",
+      name: "WorkBuddy Enterprise annual",
+      billingCycle: "year",
+      durationDays: "365",
+      packages: [workbuddyAnnual],
+    },
+    {
+      id: "603",
+      name: "单次购买",
+      billingCycle: "once",
+      durationDays: "30",
+      packages: [],
+    },
+  ]);
+  assert.deepEqual(groups.map((group) => group.id), ["601", "603"]);
+  assert.deepEqual(groups[0]?.packages.map((pkg) => pkg.id), ["611"]);
+  assert.equal(groups[0]?.name, "连续包月 9.9折");
+
+  // The family is identified by its stable plan id, trimmed and case-insensitively.
+  assert.deepEqual(
+    filterTokenPlanTeamPackages([
+      { ...workbuddyAnnual, planId: "  PLAN-WORKBUDDY-ENTERPRISE-DEDICATED " },
+    ]),
+    [],
+  );
 });
 
 test("token plan audience and team seat copy exist in both locales", () => {
