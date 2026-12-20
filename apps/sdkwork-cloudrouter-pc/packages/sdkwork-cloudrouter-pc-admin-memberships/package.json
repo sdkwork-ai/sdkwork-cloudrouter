@@ -25,10 +25,20 @@
       "import": "./src/components/OrganizationSeatSubscriptionAction.tsx",
       "default": "./src/components/OrganizationSeatSubscriptionAction.tsx"
     },
+    "./seat-expansion-action": {
+      "types": "./src/components/OrganizationSeatExpansionAction.tsx",
+      "import": "./src/components/OrganizationSeatExpansionAction.tsx",
+      "default": "./src/components/OrganizationSeatExpansionAction.tsx"
+    },
     "./grant-team-subscription-dialog": {
       "types": "./src/components/GrantTeamSubscriptionDialog.tsx",
       "import": "./src/components/GrantTeamSubscriptionDialog.tsx",
       "default": "./src/components/GrantTeamSubscriptionDialog.tsx"
+    },
+    "./expand-team-subscription-seats-dialog": {
+      "types": "./src/components/ExpandTeamSubscriptionSeatsDialog.tsx",
+      "import": "./src/components/ExpandTeamSubscriptionSeatsDialog.tsx",
+      "default": "./src/components/ExpandTeamSubscriptionSeatsDialog.tsx"
     }
   }
 }

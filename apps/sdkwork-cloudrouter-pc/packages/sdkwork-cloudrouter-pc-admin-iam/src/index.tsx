@@ -20,6 +20,8 @@ import { getCloudRouterIamAdminService } from './iamService';
 // through a render prop so the IAM workspace never learns about commerce.
 import { OrganizationSeatSubscriptionAction } from '@sdkwork/cloudrouter-pc-admin-memberships/seat-subscription-action';
 import { GrantTeamSubscriptionDialog } from '@sdkwork/cloudrouter-pc-admin-memberships/grant-team-subscription-dialog';
+import { OrganizationSeatExpansionAction } from '@sdkwork/cloudrouter-pc-admin-memberships/seat-expansion-action';
+import { ExpandTeamSubscriptionSeatsDialog } from '@sdkwork/cloudrouter-pc-admin-memberships/expand-team-subscription-seats-dialog';
 
 export { IAM_ADMIN_DEFAULT_PATH } from './iamAdminContribution';
 
@@ -220,6 +222,10 @@ const LazyIamOrganizationsAdmin = lazy(async () => {
         organizationId: string;
         organizationName: string;
       } | null>(null);
+      const [seatExpansionTarget, setSeatExpansionTarget] = useState<{
+        organizationId: string;
+        organizationName: string;
+      } | null>(null);
       return (
         <>
           <SdkworkIamOrganizationAdminWorkspace
@@ -227,12 +233,20 @@ const LazyIamOrganizationsAdmin = lazy(async () => {
             driveUploadImageService={driveUploadImageService}
             renderOrganizationRowActions={canGrantSeatSubscription
               ? (organization) => (
-                <OrganizationSeatSubscriptionAction
-                  onOpen={() => setSeatGrantTarget({
-                    organizationId: organization.organizationId,
-                    organizationName: organization.name,
-                  })}
-                />
+                <>
+                  <OrganizationSeatSubscriptionAction
+                    onOpen={() => setSeatGrantTarget({
+                      organizationId: organization.organizationId,
+                      organizationName: organization.name,
+                    })}
+                  />
+                  <OrganizationSeatExpansionAction
+                    onOpen={() => setSeatExpansionTarget({
+                      organizationId: organization.organizationId,
+                      organizationName: organization.name,
+                    })}
+                  />
+                </>
               )
               : undefined}
           onOpenApplications={(organization) =>
@@ -277,6 +291,13 @@ const LazyIamOrganizationsAdmin = lazy(async () => {
               organizationId={seatGrantTarget.organizationId}
               organizationName={seatGrantTarget.organizationName}
               onClose={() => setSeatGrantTarget(null)}
+            />
+          ) : null}
+          {seatExpansionTarget ? (
+            <ExpandTeamSubscriptionSeatsDialog
+              organizationId={seatExpansionTarget.organizationId}
+              organizationName={seatExpansionTarget.organizationName}
+              onClose={() => setSeatExpansionTarget(null)}
             />
           ) : null}
         </>

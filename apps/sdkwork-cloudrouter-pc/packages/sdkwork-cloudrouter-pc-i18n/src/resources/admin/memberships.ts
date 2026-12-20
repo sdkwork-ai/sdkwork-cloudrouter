@@ -475,6 +475,41 @@ export const adminMembershipsMessages = {
     'admin.commerce.memberships.seatGrant.successSeats': 'Seats',
     'admin.commerce.memberships.seatGrant.successExpires': 'Expires at',
     'admin.commerce.memberships.seatGrant.done': 'Done',
+    'admin.commerce.memberships.seatExpansion.action': 'Expand seats',
+    'admin.commerce.memberships.seatExpansion.title': 'Expand team subscription seats',
+    'admin.commerce.memberships.seatExpansion.description':
+      "Add seats to the organization's running team subscription. Added seats increase the licensed pool and earn a prorated share of this cycle's team Credits.",
+    'admin.commerce.memberships.seatExpansion.loading': 'Loading current subscription...',
+    'admin.commerce.memberships.seatExpansion.loadError':
+      'The current team subscription could not be loaded.',
+    'admin.commerce.memberships.seatExpansion.noSubscription':
+      'This organization has no team subscription yet. Open one before expanding seats.',
+    'admin.commerce.memberships.seatExpansion.inactive':
+      'Only an active, bound team subscription can be expanded. Open or renew it first.',
+    'admin.commerce.memberships.seatExpansion.currentTitle': 'Current subscription',
+    'admin.commerce.memberships.seatExpansion.currentSeats':
+      '{{purchased}} seats purchased · {{used}} assigned · {{available}} available',
+    'admin.commerce.memberships.seatExpansion.totalLabel': 'Total seats',
+    'admin.commerce.memberships.seatExpansion.usedLabel': 'Assigned',
+    'admin.commerce.memberships.seatExpansion.availableLabel': 'Available',
+    'admin.commerce.memberships.seatExpansion.seatsLabel': 'Seats to add',
+    'admin.commerce.memberships.seatExpansion.seatsHint':
+      'The number of additional seats. The total must stay within the plan seat ceiling.',
+    'admin.commerce.memberships.seatExpansion.seatsInvalid':
+      'Enter a whole number of seats between 1 and 10000.',
+    'admin.commerce.memberships.seatExpansion.reasonLabel': 'Operator note (optional)',
+    'admin.commerce.memberships.seatExpansion.reasonPlaceholder':
+      'Why are these seats being added?',
+    'admin.commerce.memberships.seatExpansion.submit': 'Expand seats',
+    'admin.commerce.memberships.seatExpansion.submitting': 'Expanding...',
+    'admin.commerce.memberships.seatExpansion.cancel': 'Cancel',
+    'admin.commerce.memberships.seatExpansion.error': 'The seats could not be expanded.',
+    'admin.commerce.memberships.seatExpansion.successTitle': 'Seats expanded',
+    'admin.commerce.memberships.seatExpansion.successDescription':
+      '{{organization}} now has {{seats}} licensed seats.',
+    'admin.commerce.memberships.seatExpansion.successHint':
+      'The added seats contribute a prorated team Credit for the remainder of this cycle. No seat reassignment is required.',
+    'admin.commerce.memberships.seatExpansion.done': 'Done',
   },
   zh: {
     'admin.commerce.memberships.loading': '正在加载会员记录...',
@@ -939,5 +974,38 @@ export const adminMembershipsMessages = {
     'admin.commerce.memberships.seatGrant.successSeats': '席位',
     'admin.commerce.memberships.seatGrant.successExpires': '到期时间',
     'admin.commerce.memberships.seatGrant.done': '完成',
+    'admin.commerce.memberships.seatExpansion.action': '扩容席位',
+    'admin.commerce.memberships.seatExpansion.title': '扩容席位',
+    'admin.commerce.memberships.seatExpansion.description':
+      '为组织当前的团队订阅增加席位。新增席位会扩大已购席位池，并按本周期剩余时间比例补发团队额度。',
+    'admin.commerce.memberships.seatExpansion.loading': '正在加载当前订阅...',
+    'admin.commerce.memberships.seatExpansion.loadError': '当前团队订阅加载失败。',
+    'admin.commerce.memberships.seatExpansion.noSubscription':
+      '该组织还没有团队订阅，请先开通订阅再扩容席位。',
+    'admin.commerce.memberships.seatExpansion.inactive':
+      '只有生效且已绑定组织的团队订阅可以扩容席位，请先开通或续期。',
+    'admin.commerce.memberships.seatExpansion.currentTitle': '当前订阅',
+    'admin.commerce.memberships.seatExpansion.currentSeats':
+      '已购 {{purchased}} 席 · 已分配 {{used}} 席 · 可用 {{available}} 席',
+    'admin.commerce.memberships.seatExpansion.totalLabel': '总席位',
+    'admin.commerce.memberships.seatExpansion.usedLabel': '已分配',
+    'admin.commerce.memberships.seatExpansion.availableLabel': '可用',
+    'admin.commerce.memberships.seatExpansion.seatsLabel': '新增席位',
+    'admin.commerce.memberships.seatExpansion.seatsHint':
+      '填写要增加的席位数，总席位数不能超过套餐席位上限。',
+    'admin.commerce.memberships.seatExpansion.seatsInvalid':
+      '请输入 1 到 10000 之间的整数席位数。',
+    'admin.commerce.memberships.seatExpansion.reasonLabel': '操作备注（可选）',
+    'admin.commerce.memberships.seatExpansion.reasonPlaceholder': '为什么扩容这些席位？',
+    'admin.commerce.memberships.seatExpansion.submit': '确认扩容',
+    'admin.commerce.memberships.seatExpansion.submitting': '正在扩容...',
+    'admin.commerce.memberships.seatExpansion.cancel': '取消',
+    'admin.commerce.memberships.seatExpansion.error': '席位扩容失败。',
+    'admin.commerce.memberships.seatExpansion.successTitle': '席位已扩容',
+    'admin.commerce.memberships.seatExpansion.successDescription':
+      '{{organization}} 现在共有 {{seats}} 个已购席位。',
+    'admin.commerce.memberships.seatExpansion.successHint':
+      '新增席位已按本周期剩余时间比例补发团队额度，无需重新分配席位。',
+    'admin.commerce.memberships.seatExpansion.done': '完成',
   },
 } satisfies I18nMessageBundle;

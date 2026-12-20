@@ -784,6 +784,54 @@ export async function grantMembershipsAdminTeamSubscription(
   return toMembershipsAdminTeamSubscription(result as unknown as ApiRecord);
 }
 
+/**
+ * Operator input for expanding a running organization seat subscription.
+ *
+ * `seats` is the number of ADDITIONAL seats. The operator expansion path has no
+ * order or payment (like the grant path) and applies the same prorated
+ * current-cycle team-Credit obligation the paid `add_seats` action records.
+ * `requestId` is the idempotency key, so a retry returns the subscription
+ * already expanded.
+ */
+export interface MembershipsAdminTeamSubscriptionExpandSeatsInput {
+  organizationId: string;
+  seats: number;
+  reason?: string;
+  requestId: string;
+}
+
+/**
+ * Expands a running organization (team) seat subscription without an order.
+ *
+ * Added seats increase the licensed pool immediately and contribute a
+ * prorated share of the current cycle's team Credits. A replay with the same
+ * `requestId` never adds seats or issues Credits twice.
+ */
+export async function expandMembershipsAdminTeamSubscriptionSeats(
+  input: MembershipsAdminTeamSubscriptionExpandSeatsInput,
+): Promise<MembershipsAdminTeamSubscription> {
+  const organizationId = input.organizationId.trim();
+  if (!organizationId) {
+    throw new Error('organizationId is required');
+  }
+  const seats = requiredPositiveInteger(input.seats, 'seats');
+  if (seats > 10_000) {
+    throw new Error('seats must not exceed 10000');
+  }
+  const requestId = input.requestId.trim();
+  if (!requestId) {
+    throw new Error('requestId is required');
+  }
+  const result =
+    await getSdkworkMembershipBackendSdkClient().memberships.teamSubscriptions.expandSeats({
+      organizationId,
+      seats: String(seats),
+      ...(input.reason?.trim() ? { reason: input.reason.trim() } : {}),
+      idempotencyKey: requestId,
+    });
+  return toMembershipsAdminTeamSubscription(result as unknown as ApiRecord);
+}
+
 async function backendMembershipsRechargePackagesList(params?: Parameters<BackendRechargesService['packages']['list']>[0]) {
   return getCloudRouterBackendSdkClient().recharges.packages.list(params);
 }
