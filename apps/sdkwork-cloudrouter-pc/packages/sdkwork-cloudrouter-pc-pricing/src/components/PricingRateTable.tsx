@@ -1,5 +1,5 @@
-import { ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
-import { useMemo } from 'react';
+import { Check, ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { humanizeCode, pricingMeterDisplayName, regionDisplayName, vendorDisplayName } from '../catalog/dataNames';
@@ -12,11 +12,17 @@ import {
 import { multiplyPriceByMultiplier } from '../types/pricingPrice';
 import {
   formatPricingScheduleLines,
-  pricingRateIsActiveAt,
+  groupRatesByRegionAndVariant,
   pricingRateVariantKey,
   pricingRateVariantLabelKey,
   type PricingRateVariantKey,
 } from '../types/pricingVariant';
+import {
+  pricingSkuRates,
+  pricingSkuVariantIsActiveAt,
+  resolvePricingSkuSelection,
+  type PricingSkuSelection,
+} from '../types/pricingSku';
 
 interface PricingRateTableProps {
   items: readonly OfficialPricingRate[];
@@ -70,16 +76,40 @@ function ModelPriceRow({
   onToggleSelection: (rate: OfficialPricingRate) => void;
 }) {
   const { t } = useTranslation();
+  const [skuRequest, setSkuRequest] = useState<Partial<PricingSkuSelection>>({});
   const rate = group.rates[0];
-  const regions = uniqueValues(group.rates, (entry) => entry.regionCode);
   const regionVariantGroups = useMemo(
     () => groupRatesByRegionAndVariant(group.rates),
     [group.rates],
   );
-  const attributes = useMemo(
+  const sku = useMemo(
+    () => resolvePricingSkuSelection(group.rates, skuRequest),
+    [group.rates, skuRequest],
+  );
+  const skuRates = useMemo(
+    () => (sku ? pricingSkuRates(group.rates, sku) : []),
+    [group.rates, sku],
+  );
+  const skuAttributes = useMemo(
+    () => aggregateModelCardAttributes(skuRates),
+    [skuRates],
+  );
+  const modelAttributes = useMemo(
     () => aggregateModelCardAttributes(group.rates),
     [group.rates],
   );
+  const scheduleLines = useMemo(() => {
+    const lines: string[] = [];
+    const seen = new Set<string>();
+    for (const entry of skuRates) {
+      for (const line of formatPricingScheduleLines(entry.schedule, t)) {
+        if (seen.has(line)) continue;
+        seen.add(line);
+        lines.push(line);
+      }
+    }
+    return lines;
+  }, [skuRates, t]);
   const hasTiers = group.rates.some((entry) => entry.tiers.length > 0);
   const hasFormula = group.rates.some((entry) => isPricingFormula(entry.formula));
   const presentVariants = useMemo(
@@ -87,10 +117,19 @@ function ModelPriceRow({
     [group.rates],
   );
   const identityLine = [
-    ...attributes.catalogKeys.filter((key) => key !== rate.resourceCode),
-    ...attributes.productCodes,
+    ...modelAttributes.catalogKeys.filter((key) => key !== rate.resourceCode),
+    ...modelAttributes.productCodes,
   ].join(' · ');
+  const skuRegions = regionVariantGroups.map(([regionCode]) => regionCode);
+  const skuVariants = regionVariantGroups.find(([regionCode]) => regionCode === sku?.regionCode)?.[1] ?? [];
   const selected = selectedKeys.has(group.key);
+  const selectRegion = (regionCode: string) => {
+    setSkuRequest({ regionCode, variant: sku?.variant });
+  };
+  const selectVariant = (variant: PricingRateVariantKey) => {
+    if (!sku) return;
+    setSkuRequest({ regionCode: sku.regionCode, variant });
+  };
 
   return (
     <article
@@ -125,21 +164,10 @@ function ModelPriceRow({
                 {identityLine}
               </p>
             ) : null}
-            <div className="mt-1.5 flex flex-wrap gap-1">
-              {regions.map((code) => (
-                <span
-                  key={code}
-                  title={code}
-                  className="inline-flex rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300"
-                >
-                  {regionDisplayName(code, language)} · {code}
-                </span>
-              ))}
-            </div>
           </div>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {attributes.billabilities.map((billability) => (
+          {modelAttributes.billabilities.map((billability) => (
             <BillabilityBadge key={billability} billability={billability} t={t} />
           ))}
           <span className="text-[11px] tabular-nums text-slate-400">
@@ -147,6 +175,55 @@ function ModelPriceRow({
           </span>
         </div>
       </header>
+
+      <div className="mt-3 space-y-2 border-t border-slate-100 px-4 pt-3 dark:border-white/5">
+        <div className="flex flex-wrap items-start gap-x-5 gap-y-1.5">
+          <SkuTagGroup label={t('pricing.sku.region')}>
+            {skuRegions.map((regionCode) => (
+              <SkuTag
+                key={regionCode}
+                selected={regionCode === sku?.regionCode}
+                onSelect={() => selectRegion(regionCode)}
+              >
+                <span>{regionDisplayName(regionCode, language)}</span>
+                <span className="font-mono text-[10px] font-normal text-slate-400">{regionCode}</span>
+              </SkuTag>
+            ))}
+          </SkuTagGroup>
+          {skuVariants.length > 0 ? (
+            <SkuTagGroup label={t('pricing.sku.variant')}>
+              {skuVariants.map(({ variant }) => {
+                const activeNow = sku
+                  ? pricingSkuVariantIsActiveAt(group.rates, { regionCode: sku.regionCode, variant })
+                  : false;
+                return (
+                  <SkuTag
+                    key={variant}
+                    selected={variant === sku?.variant}
+                    activeNowLabel={activeNow ? t('pricing.sku.current') : undefined}
+                    onSelect={() => selectVariant(variant)}
+                  >
+                    <span>{t(pricingRateVariantLabelKey(variant))}</span>
+                  </SkuTag>
+                );
+              })}
+            </SkuTagGroup>
+          ) : null}
+        </div>
+        {scheduleLines.length > 0 ? (
+          <details className="group text-[11px] text-slate-500 dark:text-slate-400">
+            <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded text-[11px] font-medium text-slate-500 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lobster-500 dark:text-slate-400 dark:hover:text-slate-200">
+              <ChevronRight className="h-3 w-3 transition-transform group-open:rotate-90" aria-hidden="true" />
+              {t('pricing.sku.schedule')}
+            </summary>
+            <div className="mt-1 space-y-0.5 pl-4 text-[10px] leading-tight text-slate-400 dark:text-slate-500">
+              {scheduleLines.map((line) => (
+                <div key={line}>{line}</div>
+              ))}
+            </div>
+          </details>
+        ) : null}
+      </div>
 
       <div
         className="mt-3 overflow-x-auto px-4 pb-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lobster-500/40"
@@ -159,8 +236,7 @@ function ModelPriceRow({
             title={t('pricing.columns.official')}
             subtitle="default"
             multiplier="1"
-            regionVariantGroups={regionVariantGroups}
-            language={language}
+            rates={skuRates}
             t={t}
             official
           />
@@ -170,8 +246,7 @@ function ModelPriceRow({
               title={pricingGroup.name}
               subtitle={pricingGroup.code}
               multiplier={pricingGroupMultiplier(pricingGroup)}
-              regionVariantGroups={regionVariantGroups}
-              language={language}
+              rates={skuRates}
               t={t}
             />
           ))}
@@ -180,7 +255,7 @@ function ModelPriceRow({
 
       <footer className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-slate-100 px-4 py-3 dark:border-white/5">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <ModelCapabilities attributes={attributes} t={t} />
+          <ModelCapabilities attributes={skuAttributes} t={t} />
           <span className="flex flex-wrap gap-1.5">
             {uniqueValues(group.rates, (entry) => entry.calculationMode).map((mode) => (
               <PolicyBadge key={mode}>{calculationLabel(mode, t)}</PolicyBadge>
@@ -197,10 +272,10 @@ function ModelPriceRow({
           <span aria-hidden="true">·</span>
           <span>
             {t('pricing.effective', {
-              date: attributes.effectiveFroms.map((value) => dateOnly(value)).join(', '),
+              date: modelAttributes.effectiveFroms.map((value) => dateOnly(value)).join(', '),
             })}
           </span>
-          {attributes.sourceUrls.map((sourceUrl) => (
+          {modelAttributes.sourceUrls.map((sourceUrl) => (
             <a
               key={sourceUrl}
               href={sourceUrl}
@@ -221,24 +296,21 @@ function ModelPriceRow({
 }
 
 /**
- * 单个价格列（官方分组或某个账号分组）：同一模型的全部价格按
- * 「区域 → 时段变体（标准/峰时/谷时/批量/时段）→ 计量行」完整列出，
- * 组列的价格 = 官方价 × 该分组销售倍率。
+ * 单个价格列（官方分组或某个账号分组）：只展示卡片当前选中的
+ * 「区域 × 时段」规格组合下的计量行，组列价格 = 官方价 × 该分组销售倍率。
  */
 function PriceColumn({
   title,
   subtitle,
   multiplier,
-  regionVariantGroups,
-  language,
+  rates,
   t,
   official = false,
 }: {
   title: string;
   subtitle: string;
   multiplier: string;
-  regionVariantGroups: ReadonlyArray<[string, PricingVariantGroup[]]>;
-  language: string;
+  rates: readonly OfficialPricingRate[];
   t: TFunction;
   official?: boolean;
 }) {
@@ -267,40 +339,9 @@ function PriceColumn({
           ×{formatDecimal(multiplier)}
         </span>
       </header>
-      <div className="mt-2 space-y-2.5">
-        {regionVariantGroups.map(([regionCode, variantGroups]) => (
-          <div key={regionCode}>
-            <div
-              className="mb-1 flex flex-wrap items-baseline gap-x-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"
-              title={regionCode}
-            >
-              <span>{regionDisplayName(regionCode, language)}</span>
-              <span className="font-mono font-normal normal-case text-slate-400">{regionCode}</span>
-            </div>
-            <div className="space-y-2">
-              {variantGroups.map(({ variant, rates }) => (
-                <div key={variant}>
-                  <div className="mb-1 flex flex-wrap items-center gap-1.5 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
-                    <span>{t(pricingRateVariantLabelKey(variant))}</span>
-                    {rates.some((entry) => pricingRateIsActiveAt(entry)) ? (
-                      <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-300">
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
-                        {t('pricing.variant.activeNow', {
-                          variant: t(pricingRateVariantLabelKey(variant)),
-                          defaultValue: 'Now: {{variant}}',
-                        })}
-                      </span>
-                    ) : null}
-                  </div>
-                  <div className="space-y-1.5">
-                    {rates.map((entry) => (
-                      <ColumnPriceLine key={entry.rateCode} entry={entry} multiplier={multiplier} t={t} />
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+      <div className="mt-2 space-y-2">
+        {rates.map((entry) => (
+          <ColumnPriceLine key={entry.rateCode} entry={entry} multiplier={multiplier} t={t} />
         ))}
       </div>
     </section>
@@ -320,6 +361,7 @@ function ColumnPriceLine({ entry, multiplier, t }: { entry: OfficialPricingRate;
     ...entry.conditions.map((condition) => `${condition.dimensionCode} ${condition.operatorCode} ${String(condition.value)}`),
   ];
   const title = titleParts.filter((part) => part.trim().length > 0).join('\n') || undefined;
+  const hasDetails = entry.tiers.length > 0 || formulaSummary !== null;
 
   return (
     <div title={title}>
@@ -343,33 +385,76 @@ function ColumnPriceLine({ entry, multiplier, t }: { entry: OfficialPricingRate;
           </span>
         ) : null}
       </div>
-      {entry.tiers.length > 0 ? (
-        <div className="mt-0.5 space-y-0.5 text-[10px] leading-tight text-slate-400">
-          {entry.tiers.map((tier) => (
-            <div key={tier.tierCode} className="flex items-baseline justify-between gap-2">
-              <span className="truncate" title={tier.tierCode}>
-                {formatPricingTierRange(tier)}
-              </span>
-              <span className="shrink-0 tabular-nums">
-                {multiplyPriceByMultiplier(tier.unitPrice, multiplier)} {tier.currencyCode}/{formatDecimal(tier.unitSize)}
-              </span>
-            </div>
-          ))}
-        </div>
-      ) : null}
-      {formulaSummary ? (
-        <div className="mt-0.5 break-words text-[10px] leading-tight text-slate-400" title={formulaSummary}>
-          {formulaSummary}
-        </div>
-      ) : null}
-      {scheduleLines.length > 0 ? (
-        <div className="mt-0.5 space-y-0.5 text-[10px] leading-tight text-slate-400">
-          {scheduleLines.map((line, index) => (
-            <div key={`${index}-${line}`}>{line}</div>
-          ))}
-        </div>
+      {hasDetails ? (
+        <details className="group mt-0.5 text-[10px] leading-tight text-slate-400">
+          <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lobster-500 dark:hover:text-slate-300">
+            <ChevronRight className="h-2.5 w-2.5 transition-transform group-open:rotate-90" aria-hidden="true" />
+            {t('pricing.sku.details')}
+          </summary>
+          <div className="mt-0.5 space-y-0.5">
+            {entry.tiers.map((tier) => (
+              <div key={tier.tierCode} className="flex items-baseline justify-between gap-2">
+                <span className="truncate" title={tier.tierCode}>
+                  {formatPricingTierRange(tier)}
+                </span>
+                <span className="shrink-0 tabular-nums">
+                  {multiplyPriceByMultiplier(tier.unitPrice, multiplier)} {tier.currencyCode}/{formatDecimal(tier.unitSize)}
+                </span>
+              </div>
+            ))}
+            {formulaSummary ? (
+              <div className="break-words" title={formulaSummary}>
+                {formulaSummary}
+              </div>
+            ) : null}
+          </div>
+        </details>
       ) : null}
     </div>
+  );
+}
+
+/** 电商式多规格 tags：一行一个规格维度（区域 / 时段），选中项以勾选与文字状态标识。 */
+function SkuTagGroup({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-1.5" role="group" aria-label={label}>
+      <span className="shrink-0 text-[11px] font-medium text-slate-400">{label}</span>
+      {children}
+    </div>
+  );
+}
+
+function SkuTag({
+  selected,
+  onSelect,
+  activeNowLabel,
+  children,
+}: {
+  selected: boolean;
+  onSelect: () => void;
+  activeNowLabel?: string;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onSelect}
+      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lobster-500 ${
+        selected
+          ? 'border-lobster-500 bg-lobster-500/10 text-lobster-700 dark:border-lobster-400/60 dark:bg-lobster-500/15 dark:text-lobster-200'
+          : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300 dark:hover:border-white/20 dark:hover:text-white'
+      }`}
+    >
+      {selected ? <Check className="h-3 w-3 shrink-0" aria-hidden="true" /> : null}
+      {children}
+      {activeNowLabel ? (
+        <span className="inline-flex items-center gap-1 text-[10px] font-normal text-emerald-600 dark:text-emerald-300">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+          {activeNowLabel}
+        </span>
+      ) : null}
+    </button>
   );
 }
 
@@ -400,56 +485,8 @@ function uniqueValues<T>(rates: readonly OfficialPricingRate[], pick: (rate: Off
   return [...new Set(rates.map(pick))];
 }
 
-/** 时段变体在卡片中的固定列出顺序：标准价在前，峰时/谷时/批量/其他时段依次其后。 */
-export const PRICING_VARIANT_ORDER: readonly PricingRateVariantKey[] = [
-  'standard',
-  'peak',
-  'off_peak',
-  'batch',
-  'time_window',
-];
-
-export interface PricingVariantGroup {
-  variant: PricingRateVariantKey;
-  rates: OfficialPricingRate[];
-}
-
 /**
- * 按「区域 → 时段变体」两级分组一个模型的全部费率：区域保持首见顺序，
- * 变体按 {@link PRICING_VARIANT_ORDER} 固定排序（组内保持原费率行顺序），
- * 保证峰时价与空闲（谷时）价在每个区域下列全、列齐，而不是仅靠行内小徽标区分。
- */
-export function groupRatesByRegionAndVariant(
-  rates: readonly OfficialPricingRate[],
-): Array<[string, PricingVariantGroup[]]> {
-  const regionOrder: string[] = [];
-  const byRegion = new Map<string, Map<PricingRateVariantKey, OfficialPricingRate[]>>();
-  for (const rate of rates) {
-    let variants = byRegion.get(rate.regionCode);
-    if (!variants) {
-      variants = new Map();
-      byRegion.set(rate.regionCode, variants);
-      regionOrder.push(rate.regionCode);
-    }
-    const variant = pricingRateVariantKey(rate);
-    const bucket = variants.get(variant);
-    if (bucket) {
-      bucket.push(rate);
-    } else {
-      variants.set(variant, [rate]);
-    }
-  }
-  return regionOrder.map((regionCode) => {
-    const variants = byRegion.get(regionCode)!;
-    const groups = PRICING_VARIANT_ORDER
-      .filter((variant) => variants.has(variant))
-      .map((variant) => ({ variant, rates: variants.get(variant)! }));
-    return [regionCode, groups] as [string, PricingVariantGroup[]];
-  });
-}
-
-/**
- * 一个模型卡片的全部属性（跨该模型全部费率行聚合）：模态并集、token 取值全集、
+ * 一组费率行的全部属性（模型级元数据或当前规格组合）：模态并集、token 取值全集、
  * 功能开关取或、计费属性/生效日/来源/目录键/产品码取有序去重全集。
  * 只取首行会漏掉其他区域/变体行携带的属性，故展示层不再只读 `rates[0]`。
  */

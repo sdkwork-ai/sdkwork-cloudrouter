@@ -43,6 +43,54 @@ export function pricingRateVariantLabelKey(variant: PricingRateVariantKey): stri
   }
 }
 
+/** 时段变体在卡片中的固定列出顺序：标准价在前，峰时/谷时/批量/其他时段依次其后。 */
+export const PRICING_VARIANT_ORDER: readonly PricingRateVariantKey[] = [
+  'standard',
+  'peak',
+  'off_peak',
+  'batch',
+  'time_window',
+];
+
+export interface PricingVariantGroup {
+  variant: PricingRateVariantKey;
+  rates: OfficialPricingRate[];
+}
+
+/**
+ * 按「区域 → 时段变体」两级分组一个模型的全部费率：区域保持首见顺序，
+ * 变体按 {@link PRICING_VARIANT_ORDER} 固定排序（组内保持原费率行顺序）。
+ * 价格卡片用这两级分组结果作为 region / 时段多规格 tags。
+ */
+export function groupRatesByRegionAndVariant(
+  rates: readonly OfficialPricingRate[],
+): Array<[string, PricingVariantGroup[]]> {
+  const regionOrder: string[] = [];
+  const byRegion = new Map<string, Map<PricingRateVariantKey, OfficialPricingRate[]>>();
+  for (const rate of rates) {
+    let variants = byRegion.get(rate.regionCode);
+    if (!variants) {
+      variants = new Map();
+      byRegion.set(rate.regionCode, variants);
+      regionOrder.push(rate.regionCode);
+    }
+    const variant = pricingRateVariantKey(rate);
+    const bucket = variants.get(variant);
+    if (bucket) {
+      bucket.push(rate);
+    } else {
+      variants.set(variant, [rate]);
+    }
+  }
+  return regionOrder.map((regionCode) => {
+    const variants = byRegion.get(regionCode)!;
+    const groups = PRICING_VARIANT_ORDER
+      .filter((variant) => variants.has(variant))
+      .map((variant) => ({ variant, rates: variants.get(variant)! }));
+    return [regionCode, groups] as [string, PricingVariantGroup[]];
+  });
+}
+
 export function pricingRateVariantLabel(
   rate: Pick<OfficialPricingRate, 'rateVariant' | 'schedule'>,
   t: TFunction,

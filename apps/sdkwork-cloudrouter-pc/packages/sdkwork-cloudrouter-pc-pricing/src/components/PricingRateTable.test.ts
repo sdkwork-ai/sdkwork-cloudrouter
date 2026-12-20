@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { OfficialPricingRate } from '../types/pricing';
+import { groupRatesByRegionAndVariant } from '../types/pricingVariant';
 import {
   aggregateModelCardAttributes,
   formatCompactTokens,
   formatDecimal,
   formatPricingFormulaSummary,
   formatPricingTierRange,
-  groupRatesByRegionAndVariant,
   isPricingFormula,
 } from './PricingRateTable';
 
