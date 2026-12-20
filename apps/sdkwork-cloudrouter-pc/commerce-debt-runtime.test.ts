@@ -242,15 +242,17 @@ test('legacy sdkwork-commerce SDK family directories are removed', () => {
   }
 });
 
-test('cloudrouter SDKs compose owner transports only through the ./domains facade', () => {
-  const appDomains = readRepoFile(
-    'sdks/cloudrouter-app-sdk/cloudrouter-app-sdk-typescript/src/domains/index.ts',
-  );
-  assert.match(appDomains, /generated\/commerce-server-openapi/);
-  const backendDomains = readRepoFile(
-    'sdks/cloudrouter-backend-sdk/cloudrouter-backend-sdk-typescript/src/domains/index.ts',
-  );
-  assert.match(backendDomains, /generated\/commerce-server-openapi/);
+test('cloudrouter SDKs no longer carry retired commerce generated transports', () => {
+  for (const relativePath of [
+    'sdks/cloudrouter-app-sdk/cloudrouter-app-sdk-typescript/generated/commerce-server-openapi',
+    'sdks/cloudrouter-backend-sdk/cloudrouter-backend-sdk-typescript/generated/commerce-server-openapi',
+  ]) {
+    assert.equal(
+      existsSync(new URL(`../../${relativePath}`, import.meta.url)),
+      false,
+      `${relativePath} must stay removed; commerce owner SDKs supply domain clients`,
+    );
+  }
 
   const externalClientsSource = readPortalFile('./packages/sdkwork-cloudrouter-pc-core/src/sdk/external-dependency-clients.ts');
   for (const ownerPackage of ['account', 'catalog', 'membership', 'order', 'payment', 'promotion']) {

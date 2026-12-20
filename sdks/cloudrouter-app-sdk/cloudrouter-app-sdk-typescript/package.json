@@ -11,9 +11,7 @@
   "types": "./dist/index.d.ts",
   "files": [
     "dist",
-    "src",
-    "generated/commerce-server-openapi/src",
-    "generated/commerce-server-openapi/package.json"
+    "src"
   ],
   "exports": {
     ".": {

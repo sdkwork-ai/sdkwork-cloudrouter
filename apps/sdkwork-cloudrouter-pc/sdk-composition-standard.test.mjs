@@ -269,22 +269,16 @@ test('cloudrouter backend SDK is owner-only and does not regenerate business cap
     false,
     'CloudRouter backend generated SDK must not contain a Commerce API module',
   );
-  const appDomainsFacade = source(
-    '../../sdks/cloudrouter-app-sdk/cloudrouter-app-sdk-typescript/src/domains/index.ts',
-  );
-  assert.match(
-    appDomainsFacade,
-    /generated\/commerce-server-openapi/,
-    'the app ./domains subpath must stay a composed facade over the generated commerce transport',
-  );
-  const backendDomainsFacade = source(
-    '../../sdks/cloudrouter-backend-sdk/cloudrouter-backend-sdk-typescript/src/domains/index.ts',
-  );
-  assert.match(
-    backendDomainsFacade,
-    /generated\/commerce-server-openapi/,
-    'the backend ./domains subpath must stay a composed facade over the generated commerce transport',
-  );
+  for (const relativePath of [
+    '../../sdks/cloudrouter-app-sdk/cloudrouter-app-sdk-typescript/generated/commerce-server-openapi',
+    '../../sdks/cloudrouter-backend-sdk/cloudrouter-backend-sdk-typescript/generated/commerce-server-openapi',
+  ]) {
+    assert.equal(
+      existsSync(new URL(relativePath, portalRoot)),
+      false,
+      `${relativePath} is retired commerce generated output and must stay removed`,
+    );
+  }
 
   const backendSystemApi = source('../../sdks/cloudrouter-backend-sdk/cloudrouter-backend-sdk-typescript/generated/server-openapi/src/api/system.ts');
   assert.doesNotMatch(
@@ -710,4 +704,3 @@ test('commons package uses public IAM packages without local typecheck shims', (
   assert.equal(commonsPackageJson.dependencies['@sdkwork/iam-sdk-adapter'], undefined);
   assert.equal(existsSync(typecheckShimsUrl), false);
 });
-
