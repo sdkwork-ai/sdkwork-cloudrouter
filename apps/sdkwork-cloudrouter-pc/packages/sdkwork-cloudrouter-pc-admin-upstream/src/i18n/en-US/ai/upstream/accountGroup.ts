@@ -173,7 +173,7 @@ export const upstreamAccountGroupEnUsMessages = {
   // Supported models are the group's only allow-side declaration: the former
   // "supported range" tab was merged into it, so the two no longer exist side by side.
   'admin.upstream.accountGroup.supportedModels.title': 'Supported models',
-  'admin.upstream.accountGroup.supportedModels.hint': 'Adding a vendor from the catalog fills in the models it publishes for the current group type; if the catalog has none yet, that vendor is initialized from sdkwork-models automatically. Models are shown as a list where you can edit or remove rows, or search to add them. An empty supported-models list means unconstrained; when non-empty the group serves only the listed models, and the forbidden (blacklist) entries still win.',
+  'admin.upstream.accountGroup.supportedModels.hint': 'Adding a vendor from the catalog fills in the models it publishes for the current group type; if the catalog has none yet, that vendor is initialized from sdkwork-models automatically. Models are shown as a list where you can edit or remove rows, or search to add them; newly added models appear at the top. An empty supported-models list means unconstrained; when non-empty the group serves only the listed models, and the forbidden (blacklist) entries still win.',
   'admin.upstream.accountGroup.supportedModels.summary': '{{vendors}} vendors · {{models}} models',
   'admin.upstream.accountGroup.supportedModels.empty': 'No vendor added yet; an empty supported-models list means supported models are unconstrained.',
   'admin.upstream.accountGroup.supportedModels.addVendor': 'Add vendor',
@@ -216,6 +216,8 @@ export const upstreamAccountGroupEnUsMessages = {
   'admin.upstream.accountGroup.supportedModels.selectAllRemaining': 'Add remaining {{count}}',
   'admin.upstream.accountGroup.supportedModels.supportAll': 'Support all models',
   'admin.upstream.accountGroup.supportedModels.addModel': 'Add',
+  'admin.upstream.accountGroup.supportedModels.addModelForVendor': 'Add a model for {{vendor}}',
+  'admin.upstream.accountGroup.supportedModels.addModelButtonForVendor': 'Add to the model list for {{vendor}}',
   'admin.upstream.accountGroup.supportedModels.addModelPlaceholder': 'Search catalog models, or type a name and press Enter',
   'admin.upstream.accountGroup.supportedModels.noModelMatch': 'No matching model',
   'admin.upstream.accountGroup.supportedModels.moreModels': '{{count}} more models; keep typing to filter',

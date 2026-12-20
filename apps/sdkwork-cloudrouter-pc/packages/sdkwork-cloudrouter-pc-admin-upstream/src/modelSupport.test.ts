@@ -7,6 +7,7 @@ import {
   modelKey,
   modelsOutsideCatalog,
   normalizeSupportedModelEntries,
+  prependModelNames,
   removeModelName,
   renameModel,
   supportedModelCount,
@@ -24,6 +25,15 @@ describe('supported model items', () => {
   it('dedupes case-insensitively so one model never becomes two items', () => {
     expect(addModelNames(['DeepSeek-Chat'], ['deepseek-chat', 'DEEPSEEK-CHAT', 'deepseek-reasoner'])).toEqual([
       'DeepSeek-Chat',
+      'deepseek-reasoner',
+    ]);
+  });
+
+  it('prepends newly added models with the newest first and skips existing names', () => {
+    expect(prependModelNames(['deepseek-chat', 'deepseek-reasoner'], ['deepseek-v3', 'deepseek-reasoner', 'deepseek-r1'])).toEqual([
+      'deepseek-v3',
+      'deepseek-r1',
+      'deepseek-chat',
       'deepseek-reasoner',
     ]);
   });

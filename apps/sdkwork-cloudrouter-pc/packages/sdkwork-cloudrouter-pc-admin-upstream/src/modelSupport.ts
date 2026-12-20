@@ -26,6 +26,21 @@ export function addModelNames(models: readonly string[], names: readonly string[
   return next;
 }
 
+/** 把新添加的模型放到列表最上方，保留输入顺序并跳过已有或空白项。 */
+export function prependModelNames(models: readonly string[], names: readonly string[]): string[] {
+  const seen = new Set(models.map(modelKey));
+  const added: string[] = [];
+  for (const name of names) {
+    const model = name.trim();
+    if (model === '') continue;
+    const key = modelKey(model);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    added.push(model);
+  }
+  return added.length === 0 ? [...models] : [...added, ...models];
+}
+
 /** 删除一个模型 item（大小写不敏感，连带同一模型的其他写法）。 */
 export function removeModelName(models: readonly string[], model: string): string[] {
   const key = modelKey(model);

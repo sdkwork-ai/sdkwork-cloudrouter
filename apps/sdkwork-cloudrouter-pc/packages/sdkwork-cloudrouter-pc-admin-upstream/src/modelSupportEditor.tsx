@@ -8,12 +8,12 @@ import {
   previewUpstreamAccountGroupInitialization,
 } from './upstreamService';
 import {
-  addModelNames,
   filterCandidateModels,
   missingCandidateModels,
   modelsOutsideCatalog,
   modelKey,
   normalizeSupportedModelEntries,
+  prependModelNames,
   removeModelName,
   renameModel,
 } from './modelSupport';
@@ -348,7 +348,7 @@ export function ModelSupportEditor({
           (entry) => entry.vendorCode.toLowerCase() === code.toLowerCase(),
         );
         if (target !== undefined) {
-          const nextModels = addModelNames(target.models, candidates);
+          const nextModels = prependModelNames(target.models, candidates);
           if (nextModels.length !== target.models.length) {
             commitEntries(currentEntries.map((entry) => (
               entry.vendorCode.toLowerCase() === code.toLowerCase()
@@ -539,6 +539,7 @@ function VendorModelCard({
   const [draft, setDraft] = useState('');
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [highlight, setHighlight] = useState(0);
+  const tableScrollRef = useRef<HTMLDivElement | null>(null);
   const [editingModelKey, setEditingModelKey] = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
   const [editingError, setEditingError] = useState<'empty' | 'duplicate' | null>(null);
@@ -561,8 +562,11 @@ function VendorModelCard({
   const allModelsMode = models.length === 0 && !loading;
 
   const addNames = (names: string[]) => {
-    const next = addModelNames(models, names);
-    if (next.length !== models.length) onChangeModels(next);
+    const next = prependModelNames(models, names);
+    if (next.length !== models.length) {
+      onChangeModels(next);
+      tableScrollRef.current?.scrollTo({ top: 0 });
+    }
   };
 
   const commitDraft = (value: string) => {
@@ -638,14 +642,14 @@ function VendorModelCard({
         </div>
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center gap-2">
+      <div className="mt-2 flex flex-wrap items-center gap-1.5">
         <button
           type="button"
           disabled={initializing}
           aria-busy={initializing}
           aria-label={t(labelOf('initializeVendor'), { vendor: label })}
           title={t(labelOf('initializeHint'))}
-          className="inline-flex h-6 items-center gap-1 rounded-md border border-emerald-300 bg-emerald-50/70 px-2 text-[10px] font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:cursor-wait disabled:opacity-70 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/20"
+          className="inline-flex h-7 items-center gap-1 rounded-md border border-emerald-300 bg-emerald-50/70 px-2 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:cursor-wait disabled:opacity-70 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/20"
           onClick={onInitializeModels}
         >
           {initializing
@@ -653,9 +657,101 @@ function VendorModelCard({
             : <RefreshCw className="h-3 w-3" />}
           {initializing ? t(labelOf('initializing')) : t(labelOf('initialize'))}
         </button>
-        <span className="min-w-0 flex-1 text-[10px] leading-relaxed text-slate-400">
-          {t(labelOf('initializeInlineHint'))}
-        </span>
+        <div
+          className="relative flex min-w-[240px] flex-1 items-center gap-1.5"
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setSuggestOpen(false);
+          }}
+        >
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              role="combobox"
+              aria-label={t(labelOf('addModelForVendor'), { vendor: label })}
+              aria-expanded={suggestOpen}
+              aria-controls={listId}
+              aria-autocomplete="list"
+              value={draft}
+              placeholder={t(labelOf('addModelPlaceholder'))}
+              className="h-7 w-full rounded-md border border-emerald-200 bg-white pl-7 pr-2 text-[11px] text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 dark:border-emerald-500/20 dark:bg-black/20 dark:text-white"
+              onChange={(event) => {
+                setDraft(event.currentTarget.value);
+                setSuggestOpen(true);
+                setHighlight(0);
+              }}
+              onFocus={() => setSuggestOpen(true)}
+              onKeyDown={(event) => {
+                if (event.key === 'ArrowDown') {
+                  event.preventDefault();
+                  setSuggestOpen(true);
+                  setHighlight((current) => Math.min(current + 1, Math.max(0, filtered.matches.length - 1)));
+                  return;
+                }
+                if (event.key === 'ArrowUp') {
+                  event.preventDefault();
+                  setSuggestOpen(true);
+                  setHighlight((current) => Math.max(0, current - 1));
+                  return;
+                }
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  const picked = filtered.matches[highlight];
+                  commitDraft(picked ?? draft);
+                  return;
+                }
+                if (event.key === 'Escape') setSuggestOpen(false);
+              }}
+            />
+            {suggestOpen && catalog !== undefined && (filtered.matches.length > 0 || draft.trim() !== '') ? (
+              <div
+                id={listId}
+                role="listbox"
+                aria-label={t(labelOf('addModel'))}
+                className="absolute left-0 right-0 top-full z-30 mt-1 max-h-56 overflow-y-auto rounded-md border border-slate-200 bg-white p-1 shadow-2xl dark:border-white/10 dark:bg-[#1f1f1f]"
+              >
+                {filtered.matches.length === 0 ? (
+                  <p className="px-2 py-2 text-center text-[11px] text-slate-400">{t(labelOf('noModelMatch'))}</p>
+                ) : (
+                  filtered.matches.map((model, index) => (
+                    <button
+                      key={modelKey(model)}
+                      type="button"
+                      role="option"
+                      aria-selected={index === highlight}
+                      title={model}
+                      className={`flex w-full items-center justify-between gap-2 rounded px-2 py-1 text-left font-mono text-[11px] ${
+                        index === highlight
+                          ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200'
+                          : 'text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-white/5'
+                      }`}
+                      onMouseEnter={() => setHighlight(index)}
+                      onClick={() => commitDraft(model)}
+                    >
+                      <span className="min-w-0 break-all">{model}</span>
+                      <Plus className="h-3 w-3 shrink-0 text-slate-400" />
+                    </button>
+                  ))
+                )}
+                {filtered.total > filtered.matches.length ? (
+                  <p className="border-t border-slate-100 px-2 py-1 text-[10px] text-slate-400 dark:border-white/10">
+                    {t(labelOf('moreModels'), { count: filtered.total - filtered.matches.length })}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+          <button
+            type="button"
+            disabled={draft.trim() === ''}
+            aria-label={t(labelOf('addModelButtonForVendor'), { vendor: label })}
+            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md bg-emerald-600 px-2.5 text-[11px] font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40"
+            onClick={() => commitDraft(draft)}
+          >
+            <Plus className="h-3.5 w-3.5" />
+            {t(labelOf('addModel'))}
+          </button>
+        </div>
       </div>
 
       {initializationState?.status === 'done' ? (
@@ -698,7 +794,7 @@ function VendorModelCard({
 
       {models.length > 0 ? (
         <div className="mt-2 overflow-hidden rounded-lg border border-slate-200/90 bg-white/80 shadow-sm dark:border-white/10 dark:bg-[#181a1d]/80">
-          <div className="max-h-44 overflow-y-auto">
+          <div ref={tableScrollRef} className="max-h-44 overflow-y-auto">
             <table className="w-full table-fixed border-collapse text-left">
               <caption className="sr-only">
                 {t(labelOf('table.caption'), { vendor: label })}
@@ -876,7 +972,7 @@ function VendorModelCard({
               <button
                 type="button"
                 className="rounded px-1.5 py-0.5 font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:text-emerald-300 dark:hover:bg-emerald-500/10"
-                onClick={() => onChangeModels(addModelNames(models, remaining))}
+                onClick={() => addNames(remaining)}
               >
                 {t(labelOf('selectAllRemaining'), { count: remaining.length })}
               </button>
@@ -896,99 +992,6 @@ function VendorModelCard({
         </div>
       ) : null}
 
-      <div
-        className="relative mt-2 flex items-center gap-1.5"
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setSuggestOpen(false);
-        }}
-      >
-        <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            role="combobox"
-            aria-expanded={suggestOpen}
-            aria-controls={listId}
-            aria-autocomplete="list"
-            value={draft}
-            placeholder={t(labelOf('addModelPlaceholder'))}
-            className="h-8 w-full rounded-md border border-emerald-200 bg-white pl-7 pr-2 text-xs text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 dark:border-emerald-500/20 dark:bg-black/20 dark:text-white"
-            onChange={(event) => {
-              setDraft(event.currentTarget.value);
-              setSuggestOpen(true);
-              setHighlight(0);
-            }}
-            onFocus={() => setSuggestOpen(true)}
-            onKeyDown={(event) => {
-              if (event.key === 'ArrowDown') {
-                event.preventDefault();
-                setSuggestOpen(true);
-                setHighlight((current) => Math.min(current + 1, Math.max(0, filtered.matches.length - 1)));
-                return;
-              }
-              if (event.key === 'ArrowUp') {
-                event.preventDefault();
-                setSuggestOpen(true);
-                setHighlight((current) => Math.max(0, current - 1));
-                return;
-              }
-              if (event.key === 'Enter') {
-                event.preventDefault();
-                const picked = filtered.matches[highlight];
-                commitDraft(picked ?? draft);
-                return;
-              }
-              if (event.key === 'Escape') setSuggestOpen(false);
-            }}
-          />
-          {suggestOpen && catalog !== undefined && (filtered.matches.length > 0 || draft.trim() !== '') ? (
-            <div
-              id={listId}
-              role="listbox"
-              aria-label={t(labelOf('addModel'))}
-              className="absolute left-0 right-0 top-full z-20 mt-1 max-h-56 overflow-y-auto rounded-md border border-slate-200 bg-white p-1 shadow-2xl dark:border-white/10 dark:bg-[#1f1f1f]"
-            >
-              {filtered.matches.length === 0 ? (
-                <p className="px-2 py-2 text-center text-[11px] text-slate-400">{t(labelOf('noModelMatch'))}</p>
-              ) : (
-                filtered.matches.map((model, index) => (
-                  <button
-                    key={modelKey(model)}
-                    type="button"
-                    role="option"
-                    aria-selected={index === highlight}
-                    title={model}
-                    className={`flex w-full items-center justify-between gap-2 rounded px-2 py-1 text-left font-mono text-[11px] ${
-                      index === highlight
-                        ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200'
-                        : 'text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-white/5'
-                    }`}
-                    onMouseEnter={() => setHighlight(index)}
-                    onClick={() => commitDraft(model)}
-                  >
-                    <span className="min-w-0 break-all">{model}</span>
-                    <Plus className="h-3 w-3 shrink-0 text-slate-400" />
-                  </button>
-                ))
-              )}
-              {filtered.total > filtered.matches.length ? (
-                <p className="border-t border-slate-100 px-2 py-1 text-[10px] text-slate-400 dark:border-white/10">
-                  {t(labelOf('moreModels'), { count: filtered.total - filtered.matches.length })}
-                </p>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-        <button
-          type="button"
-          disabled={draft.trim() === ''}
-          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-emerald-600 px-2.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40"
-          onClick={() => commitDraft(draft)}
-        >
-          <Plus className="h-3.5 w-3.5" />
-          {t(labelOf('addModel'))}
-        </button>
-      </div>
       {allModelsMode ? (
         <p className="mt-1 text-[10px] leading-relaxed text-amber-700 dark:text-amber-300">
           {t(labelOf('addSwitchesToCustom'))}

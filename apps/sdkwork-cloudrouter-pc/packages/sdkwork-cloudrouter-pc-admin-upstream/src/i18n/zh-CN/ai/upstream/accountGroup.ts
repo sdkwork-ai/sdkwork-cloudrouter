@@ -172,7 +172,7 @@ export const upstreamAccountGroupZhCnMessages = {
   'admin.upstream.accountGroup.access.emptyMeansAll': '模型留空 = 该供应商的全部模型（禁止/允许整厂商），仅保存时生效。',
   // 支持模型是分组唯一的允许侧声明：原「支持范围」已并入本页签，两者不再并存。
   'admin.upstream.accountGroup.supportedModels.title': '支持模型',
-  'admin.upstream.accountGroup.supportedModels.hint': '从目录添加供应商后会自动带出当前分组类型下的模型；目录暂未收录时会自动从 sdkwork-models 初始化并回填。模型以列表展示，可按条编辑、移除或搜索添加；支持模型为空表示不限制，非空时只支持清单内的模型，禁止模型（黑名单）仍然优先。',
+  'admin.upstream.accountGroup.supportedModels.hint': '从目录添加供应商后会自动带出当前分组类型下的模型；目录暂未收录时会自动从 sdkwork-models 初始化并回填。模型以列表展示，可按条编辑、移除或搜索添加，新添加的模型显示在最上方；支持模型为空表示不限制，非空时只支持清单内的模型，禁止模型（黑名单）仍然优先。',
   'admin.upstream.accountGroup.supportedModels.summary': '{{vendors}} 个供应商 · {{models}} 个模型',
   'admin.upstream.accountGroup.supportedModels.empty': '尚未添加供应商；支持模型为空表示不限制支持的模型。',
   'admin.upstream.accountGroup.supportedModels.addVendor': '添加供应商',
@@ -215,6 +215,8 @@ export const upstreamAccountGroupZhCnMessages = {
   'admin.upstream.accountGroup.supportedModels.selectAllRemaining': '全选剩余 {{count}} 个',
   'admin.upstream.accountGroup.supportedModels.supportAll': '支持全部模型',
   'admin.upstream.accountGroup.supportedModels.addModel': '添加',
+  'admin.upstream.accountGroup.supportedModels.addModelForVendor': '为 {{vendor}} 添加模型',
+  'admin.upstream.accountGroup.supportedModels.addModelButtonForVendor': '添加到 {{vendor}} 的模型列表',
   'admin.upstream.accountGroup.supportedModels.addModelPlaceholder': '搜索目录模型，或输入名称后回车',
   'admin.upstream.accountGroup.supportedModels.noModelMatch': '没有匹配的模型',
   'admin.upstream.accountGroup.supportedModels.moreModels': '还有 {{count}} 个模型，继续输入以筛选',
