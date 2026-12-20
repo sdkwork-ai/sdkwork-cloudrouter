@@ -121,7 +121,14 @@ const DEFAULT_MIXED_ACCOUNT_GROUP_CODE: &str = crate::domain::DEFAULT_ACCOUNT_GR
 /// has the resources, the group grant and therefore the account route missing,
 /// so both operations answer 50201 even though the classifier arms, the
 /// taxonomy routes and the open-api contract are present in the binary.
-const DEFAULT_ADMIN_ROUTING_TOPOLOGY_SEED_SOURCE: &str = "default-admin-routing-topology-seed.v15|vendor-default-accounts|default-group|default-mixed-group-vendor-skeleton|default-relay-suppliers|official.openai.full|openai|official|openai_compatible|https://api.openai.com/v1|vendor-modality-groups|i18n-zh-en|price_first|prepay|anthropic-messages-multi-vendor|bytedance-ark-media-split|relay-media-vendor-groups|typesafe-system-one|deepseek-web-tools|mock-vendor-default-accounts";
+///
+/// `v16` adds `antdigital`: Ant Digital's MaaS relay
+/// (`https://maas-api.antdigital.com`) joins the bundled relay suppliers with
+/// the same three LLM surfaces and media grants as the SDKWork/BirdCoder
+/// relays. A database seeded before it has no `antdigital` supplier, account
+/// or group membership, so the relay would stay invisible until the bump
+/// forces the seed to re-import.
+const DEFAULT_ADMIN_ROUTING_TOPOLOGY_SEED_SOURCE: &str = "default-admin-routing-topology-seed.v16|vendor-default-accounts|default-group|default-mixed-group-vendor-skeleton|default-relay-suppliers|official.openai.full|openai|official|openai_compatible|https://api.openai.com/v1|vendor-modality-groups|i18n-zh-en|price_first|prepay|anthropic-messages-multi-vendor|bytedance-ark-media-split|relay-media-vendor-groups|typesafe-system-one|deepseek-web-tools|mock-vendor-default-accounts|antdigital-relay-supplier";
 
 /// Environment values for which the bundled vendor default accounts are seeded
 /// in the *enabled* state. Everywhere else (production and any unrecognised
@@ -447,6 +454,13 @@ const DEFAULT_BIRDCODER_RELAY_GLOBAL_ANTHROPIC_BASE_URL: &str =
     "https://api.birdcoder.com/anthropic";
 const DEFAULT_BIRDCODER_RELAY_CN_OPENAI_BASE_URL: &str = "https://api.birdcoder.cn/v1";
 const DEFAULT_BIRDCODER_RELAY_CN_ANTHROPIC_BASE_URL: &str = "https://api.birdcoder.cn/anthropic";
+/// Ant Digital (MaaS) exposes its OpenAI-compatible and Anthropic-compatible
+/// faces on the same host: Chat Completions and Responses live under `/v1`,
+/// while the Anthropic SDK's own `/v1/messages` path is served from the bare
+/// host. Adding `/anthropic` here would make the Anthropic SDK dial a path
+/// Ant Digital does not publish.
+const DEFAULT_ANTDIGITAL_RELAY_OPENAI_BASE_URL: &str = "https://maas-api.antdigital.com/v1";
+const DEFAULT_ANTDIGITAL_RELAY_ANTHROPIC_BASE_URL: &str = "https://maas-api.antdigital.com";
 
 /// Resource groups a relay account is granted.
 ///
@@ -473,10 +487,11 @@ const RELAY_ACCOUNT_RESOURCE_GROUP_CODES: [&str; 3] = [
 
 /// Bundled default relay suppliers.
 ///
-/// Four suppliers, not two: each brand ships an international and a mainland
-/// edge, and the two edges have different hosts. Folding them into one supplier
-/// would make one region's traffic dial the other region's host.
-const DEFAULT_RELAY_SUPPLIERS: [DefaultRelaySupplierSeed; 4] = [
+/// The SDKWork and BirdCoder relays each ship an international and a mainland
+/// edge on different hosts; folding a brand into one supplier would make one
+/// region's traffic dial the other region's host. Ant Digital's MaaS relay
+/// joins them as a single-host operator (see `v16` above).
+const DEFAULT_RELAY_SUPPLIERS: [DefaultRelaySupplierSeed; 5] = [
     DefaultRelaySupplierSeed {
         supplier_code: "sdkwork-global",
         supplier_name: "SDKWork Relay (Global)",
@@ -580,6 +595,31 @@ const DEFAULT_RELAY_SUPPLIERS: [DefaultRelaySupplierSeed; 4] = [
         resource_group_codes: &RELAY_ACCOUNT_RESOURCE_GROUP_CODES,
         account_code: "birdcoder-cn-default",
         account_name: "BirdCoder Relay (China) Default",
+    },
+    DefaultRelaySupplierSeed {
+        supplier_code: "antdigital",
+        supplier_name: "AntDigital MaaS",
+        supplier_display_name_i18n: "{\"en-US\":\"AntDigital MaaS\",\"zh-CN\":\"蚂蚁数科 MaaS\"}",
+        adapter_code: "openai_compatible",
+        endpoint_code: "relay-antdigital",
+        endpoint_name: "AntDigital MaaS",
+        protocols: &[
+            DefaultRelayProtocolSeed {
+                protocol_code: "openai_chat_completions",
+                base_url: DEFAULT_ANTDIGITAL_RELAY_OPENAI_BASE_URL,
+            },
+            DefaultRelayProtocolSeed {
+                protocol_code: "openai_responses",
+                base_url: DEFAULT_ANTDIGITAL_RELAY_OPENAI_BASE_URL,
+            },
+            DefaultRelayProtocolSeed {
+                protocol_code: "anthropic_messages",
+                base_url: DEFAULT_ANTDIGITAL_RELAY_ANTHROPIC_BASE_URL,
+            },
+        ],
+        resource_group_codes: &RELAY_ACCOUNT_RESOURCE_GROUP_CODES,
+        account_code: "antdigital-default",
+        account_name: "AntDigital MaaS Default",
     },
 ];
 
@@ -7162,8 +7202,9 @@ mod tests {
         );
         assert_eq!(
             DEFAULT_RELAY_SUPPLIERS.len(),
-            4,
-            "the bundled relay set is the four host/brand combinations"
+            5,
+            "the bundled relay set is the four SDKWork/BirdCoder host/brand \
+             combinations plus Ant Digital's MaaS relay"
         );
         let codes: BTreeSet<&str> = DEFAULT_RELAY_SUPPLIERS
             .iter()
@@ -7176,6 +7217,7 @@ mod tests {
                 "sdkwork-cn",
                 "birdcoder-global",
                 "birdcoder-cn",
+                "antdigital",
             ]),
             "the relay supplier codes are the public identity of each relay edge"
         );
@@ -7241,11 +7283,20 @@ mod tests {
                  `/v1/v1/messages`",
                 seed.supplier_code
             );
+            // The Anthropic surface is either a `/anthropic` prefix
+            // (SDKWork/BirdCoder) or, when a relay serves Anthropic-compatible
+            // `/v1/messages` directly from the same host as its OpenAI `/v1`
+            // face (Ant Digital MaaS), the host root. In both cases the
+            // SDK-supplied `/v1/messages` must complete without doubling `/v1`.
+            let anthropic_served_from_host_root = openai_base
+                .strip_suffix("/v1")
+                .is_some_and(|root| anthropic_base == root);
             assert!(
-                anthropic_base.ends_with("/anthropic"),
+                anthropic_base.ends_with("/anthropic") || anthropic_served_from_host_root,
                 "relay `{}` anthropic base `{anthropic_base}` must end at the \
-                 `/anthropic` surface so the SDK-supplied `/v1/messages` \
-                 completes it to `/anthropic/v1/messages`",
+                 `/anthropic` surface (or the host root when Anthropic-compatible \
+                 `/v1/messages` is served there) so the SDK-supplied \
+                 `/v1/messages` completes it correctly",
                 seed.supplier_code
             );
             assert!(
@@ -7283,15 +7334,15 @@ mod tests {
         }
     }
 
-    /// Each relay supplier must have a distinct host, and the two brands must
-    /// not accidentally share one.
+    /// Each relay supplier must have a distinct host, and no two suppliers may
+    /// accidentally share one.
     ///
-    /// The four relays exist precisely because the hosts differ; a copy-paste
+    /// The bundled relays exist precisely because the hosts differ; a copy-paste
     /// slip that gives `sdkwork-cn` the `api.sdkwork.com` host would produce a
     /// supplier labelled "China" that dials the international edge, and nothing
     /// else in the seed would notice.
     #[test]
-    fn relay_suppliers_dial_four_distinct_hosts() {
+    fn relay_suppliers_dial_distinct_hosts() {
         let hosts: BTreeSet<&str> = DEFAULT_RELAY_SUPPLIERS
             .iter()
             .map(|seed| {
@@ -7309,6 +7360,7 @@ mod tests {
                 "api.sdkwork.cn",
                 "api.birdcoder.com",
                 "api.birdcoder.cn",
+                "maas-api.antdigital.com",
             ]),
             "each relay supplier must dial its own host"
         );
@@ -7560,6 +7612,7 @@ mod tests {
             "sdkwork-cn",
             "birdcoder-global",
             "birdcoder-cn",
+            "antdigital",
             "openrouter",
             "opencode-go",
             "siliconflow",
