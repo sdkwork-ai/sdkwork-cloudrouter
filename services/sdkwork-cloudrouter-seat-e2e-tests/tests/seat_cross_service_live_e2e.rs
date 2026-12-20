@@ -2120,3 +2120,183 @@ async fn seat_cross_service_live_e2e() {
         Err(panic) => std::panic::resume_unwind(panic),
     }
 }
+
+/// String-plane IAM organizations (`iamorg-<uuid>`) must survive the gateway
+/// numeric-scope bridge: seat admission and the membership LOGIN-trigger raw
+/// organization lookup both have to match a membership team row whose
+/// organization columns carry the raw IAM subject.
+#[tokio::test]
+async fn string_plane_organization_seat_admission_is_admitted() {
+    let Some(ctx) = TestSchema::create("seat_xsvc_e2e_izraw").await else {
+        eprintln!(
+            "skipping string-plane seat admission e2e: SDKWORK_DATABASE_TEST_POSTGRES_URL is not set"
+        );
+        return;
+    };
+    let outcome = std::panic::AssertUnwindSafe(run_string_plane_seat_admission(&ctx))
+        .catch_unwind()
+        .await;
+    ctx.cleanup().await;
+    match outcome {
+        Ok(Ok(())) => {}
+        Ok(Err(message)) => panic!("string-plane seat admission e2e failed: {message}"),
+        Err(panic) => std::panic::resume_unwind(panic),
+    }
+}
+
+async fn run_string_plane_seat_admission(ctx: &TestSchema) -> Result<(), String> {
+    let now = Utc::now()
+        .format("%Y-%m-%dT%H:%M:%S%.6fZ")
+        .to_string();
+    seed_iam(&ctx.pool, &now).await?;
+
+    let raw_organization = "iamorg-930003-seat-e2e";
+    let numeric_scope = sdkwork_utils_rust::organization_scope_id(Some(raw_organization))
+        .and_then(|value| i64::try_from(value).ok())
+        .ok_or_else(|| "raw organization scope projection failed".to_owned())?;
+
+    sqlx::query(
+        "INSERT INTO iam_organization
+         (id, tenant_id, code, name, organization_kind, tenant_boundary_kind,
+             data_boundary_kind, verification_status, path, status, created_at, updated_at)
+         VALUES ($1, $2, 'seat-e2e-raw-org', 'Seat E2E Raw Org', 'enterprise',
+                 'single_tenant', 'organization', 'verified', '/', 'active', NOW(), NOW())",
+    )
+    .bind(raw_organization)
+    .bind(TENANT_STR)
+    .execute(&ctx.pool)
+    .await
+    .map_err(compact_debug)?;
+
+    sqlx::query(
+        "INSERT INTO iam_organization_membership
+            (id, tenant_id, organization_id, user_id, membership_kind, display_name,
+             is_primary, status, joined_at, created_at, updated_at)
+         VALUES ('m-raw-owner', $1, $2, $3, 'owner', 'Raw Org Owner', 1, 'active',
+                 NOW(), NOW(), NOW())",
+    )
+    .bind(TENANT_STR)
+    .bind(raw_organization)
+    .bind(OWNER_STR)
+    .execute(&ctx.pool)
+    .await
+    .map_err(compact_debug)?;
+
+    // The gateway projection carries only the canonical numeric organization
+    // scope; the membership seat/subscription rows below carry the raw IAM id.
+    sqlx::query(
+        "INSERT INTO iam_gateway_membership
+            (id, uuid, tenant_id, organization_id, data_scope, status, user_id,
+             organization_name_snapshot, is_primary, joined_at)
+         VALUES (9101, 'gateway-membership-raw-org', $1, $2, 2, 1, $3,
+                 'Seat E2E Raw Org', 1, NOW())",
+    )
+    .bind(TENANT)
+    .bind(numeric_scope)
+    .bind(OWNER)
+    .execute(&ctx.pool)
+    .await
+    .map_err(compact_debug)?;
+
+    sqlx::query(
+        "INSERT INTO membership_subscription
+            (id, uuid, tenant_id, organization_id, subscription_no, subject_type,
+             subject_id, owner_user_id, plan_id, status, starts_at, expires_at,
+             seats_purchased, seats_used, organization_binding_status, created_at, updated_at)
+         VALUES ('sub-raw-seat', 'uuid-sub-raw-seat', $1, $2, 'SUB-RAW-SEAT',
+                 'organization', $2, $3, 'plan-team', 'active',
+                 NOW() - INTERVAL '1 day', NOW() + INTERVAL '30 days',
+                 5, 1, 'bound', NOW(), NOW())",
+    )
+    .bind(TENANT_STR)
+    .bind(raw_organization)
+    .bind(OWNER_STR)
+    .execute(&ctx.pool)
+    .await
+    .map_err(compact_debug)?;
+
+    sqlx::query(
+        "INSERT INTO membership_seat_assignment
+            (id, uuid, tenant_id, organization_id, subscription_id, seat_no,
+             user_id, membership_id, state, assigned_by_user_id, assigned_at,
+             created_at, updated_at)
+         VALUES ('seat-raw-1', 'uuid-seat-raw-1', $1, $2, 'sub-raw-seat', 1,
+                 $3, 'm-raw-owner', 'active', $3, NOW(), NOW(), NOW())",
+    )
+    .bind(TENANT_STR)
+    .bind(raw_organization)
+    .bind(OWNER_STR)
+    .execute(&ctx.pool)
+    .await
+    .map_err(compact_debug)?;
+
+    let resolved_raw =
+        sdkwork_membership_repository_sqlx::resolve_team_organization_subject_by_scope(
+            &ctx.pool,
+            TENANT,
+            numeric_scope,
+        )
+        .await
+        .map_err(compact_debug)?;
+    if resolved_raw.as_deref() != Some(raw_organization) {
+        return Err(format!(
+            "numeric organization scope must resolve back to the raw IAM subject, got {resolved_raw:?}"
+        ));
+    }
+
+    use sdkwork_cloudrouter_router_service::infrastructure::sql::postgres::team_seat_admission::PostgresTeamSeatAdmissionResolver;
+    use sdkwork_cloudrouter_router_service::ports::{
+        TeamSeatAdmissionError, TeamSeatAdmissionRequest, TeamSeatAdmissionResolver,
+    };
+
+    let resolver = PostgresTeamSeatAdmissionResolver::new(ctx.pool.clone());
+    let admission = resolver
+        .admit(&TeamSeatAdmissionRequest {
+            tenant_id: TENANT,
+            organization_id: numeric_scope,
+            user_id: OWNER,
+        })
+        .await
+        .map_err(compact_debug)?;
+    if admission.subscription_id != "sub-raw-seat" || admission.seat_assignment_id != "seat-raw-1"
+    {
+        return Err(format!(
+            "string-plane seat admission returned the wrong seat: {admission:?}"
+        ));
+    }
+
+    // Give the same member an active projection in a different numeric
+    // organization scope. Admission must still not reuse the raw-organization
+    // seat for that scope; it must fail as "no active seat here".
+    sqlx::query(
+        "INSERT INTO iam_gateway_membership
+            (id, uuid, tenant_id, organization_id, data_scope, status, user_id,
+             organization_name_snapshot, is_primary, joined_at)
+         VALUES (9102, 'gateway-membership-other-org', $1, $2, 2, 1, $3,
+                 'Seat E2E Other Org', 0, NOW())",
+    )
+    .bind(TENANT)
+    .bind(numeric_scope + 1)
+    .bind(OWNER)
+    .execute(&ctx.pool)
+    .await
+    .map_err(compact_debug)?;
+
+    match resolver
+        .admit(&TeamSeatAdmissionRequest {
+            tenant_id: TENANT,
+            organization_id: numeric_scope + 1,
+            user_id: OWNER,
+        })
+        .await
+    {
+        Err(TeamSeatAdmissionError::SeatNotAssigned) => {}
+        other => {
+            return Err(format!(
+                "another organization scope must not admit the raw-organization seat, got {other:?}"
+            ));
+        }
+    }
+
+    Ok(())
+}

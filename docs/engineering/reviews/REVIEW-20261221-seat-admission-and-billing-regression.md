@@ -78,6 +78,7 @@ from the verified billing subject/API-key context (no request header/body field)
 | `cargo test -p sdkwork-cloudrouter-router-service --test async_usage_team_billing` | 10 passed |
 | `cargo test -p sdkwork-cloudrouter-router-service --test billing_token_bank_flow --test invocation_billing_policy --test invocation_billing_contract --test gateway_billing_contract` | 5 + 13 + 5 + 16 passed |
 | `SDKWORK_DATABASE_TEST_POSTGRES_URL=... cargo test -p sdkwork-cloudrouter-seat-e2e-tests --test seat_cross_service_live_e2e -- --nocapture` | 1 passed (19.64s) |
+| `SDKWORK_DATABASE_TEST_POSTGRES_URL=... cargo test -p sdkwork-cloudrouter-seat-e2e-tests --test seat_cross_service_live_e2e string_plane_organization_seat_admission_is_admitted -- --nocapture` | 1 passed (8.78s; added in this review) |
 | `cargo check -p sdkwork-cloudrouter-router-service` | passed |
 
 The live cross-service e2e covers the full chain: IAM/org/member → team package
@@ -85,3 +86,15 @@ The live cross-service e2e covers the full chain: IAM/org/member → team packag
 Token Bank lots → LOGIN department seat allocation → seat admission → real gateway
 pipeline precharge/usage/debit → refund/top-up/cap → exhausted Credits denied
 before dispatch.
+
+The added `string_plane_organization_seat_admission_is_admitted` live test seeds
+a raw `iamorg-930003-seat-e2e` membership subscription/seat, projects the member
+through `iam_gateway_membership` under the numeric
+`organization_scope_id("iamorg-930003-seat-e2e")`, and asserts:
+
+- `resolve_team_organization_subject_by_scope` maps the numeric scope back to
+  the raw IAM subject;
+- `PostgresTeamSeatAdmissionResolver` admits the seat and returns the real
+  `sub-raw-seat` / `seat-raw-1` evidence;
+- the same member being active in another numeric organization scope does not
+  reuse the raw-organization seat (`SeatNotAssigned`).
