@@ -24,10 +24,6 @@ import {
   type SdkworkTeamSubscriptionOverview,
   type SdkworkTeamSubscriptionPort,
 } from '@sdkwork/membership-pc-subscription/catalog';
-import {
-  filterTokenPlanTeamPackageGroups,
-  filterTokenPlanTeamPackages,
-} from './tokenPlanTeamCatalogFilter.ts';
 
 /**
  * The only module that touches the organization (team) subscription SDK, the
@@ -211,7 +207,7 @@ export const cloudRouterTeamSubscriptionPort: SdkworkTeamSubscriptionPort = {
           break;
         }
       }
-      return filterTokenPlanTeamPackages(packages);
+      return packages;
     } catch (error) {
       throw normalizeSdkworkTeamError(error);
     }
@@ -233,7 +229,7 @@ export const cloudRouterTeamSubscriptionPort: SdkworkTeamSubscriptionPort = {
           break;
         }
       }
-      return filterTokenPlanTeamPackageGroups(groups);
+      return groups;
     } catch (error) {
       throw normalizeSdkworkTeamError(error);
     }
