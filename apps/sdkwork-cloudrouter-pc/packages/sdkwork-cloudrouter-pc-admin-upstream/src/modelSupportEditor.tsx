@@ -75,6 +75,15 @@ export function ModelSupportEditor({
   entriesRef.current = entries;
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
+  /**
+   * Apply a model-list change immediately to the ref as well as the parent
+   * state, so async callbacks (auto initialization in particular) always merge
+   * into the latest list even before React commits the intermediate render.
+   */
+  const commitEntries = useCallback((next: UpstreamAccountGroupModelListEntry[]) => {
+    entriesRef.current = next;
+    onChangeRef.current(next);
+  }, []);
 
   /** 候选目录缓存：key = `${groupType}:${vendorCode}`；null = 目录不可用。 */
   const [candidateCache, setCandidateCache] = useState<Record<string, string[] | null>>({});
@@ -82,6 +91,7 @@ export function ModelSupportEditor({
   const pendingRef = useRef<Set<string>>(new Set());
   const requestVersionRef = useRef<Record<string, number>>({});
   const autoFillRef = useRef<Set<string>>(new Set());
+  const initializeVendorModelsRef = useRef<(vendorCode: string) => void>(() => {});
   const [pendingCache, setPendingCache] = useState<Record<string, true>>({});
   const [initializationStates, setInitializationStates] = useState<Record<string, VendorInitializationState>>({});
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -178,7 +188,7 @@ export function ModelSupportEditor({
                 (entry) => entry.vendorCode.toLowerCase() === vendorCode.toLowerCase(),
               );
               if (target !== undefined && target.models.length === 0) {
-                onChangeRef.current(current.map((entry) => (
+                commitEntries(current.map((entry) => (
                   entry.vendorCode.toLowerCase() === vendorCode.toLowerCase() ? { ...entry, models } : entry
                 )));
               }
@@ -200,7 +210,7 @@ export function ModelSupportEditor({
     };
     return Promise.all(Array.from({ length: Math.min(3, queue.length) }, () => worker()))
       .then(() => undefined);
-  }, [setPendingKey]);
+  }, [commitEntries, setPendingKey]);
 
   // 已保存的条目（编辑/复制）也要拉候选：否则卡片没法展示目录全量，也没法
   // 在下拉里补选。分组类型变化时按新类型重新拉一遍。
@@ -275,27 +285,35 @@ export function ModelSupportEditor({
     const cacheKey = candidateCacheKey(type, code);
     const cached = cacheRef.current[cacheKey];
     clearInitializationState(code);
+    commitEntries([...current, { vendorCode: code, models: cached ?? [] }]);
     if (cached === undefined) {
-      // 候选还没拉过：先落一条空条目，拉到后由 loadCandidates 补齐全集。
+      // 候选还没拉过：先读取目录，目录为空或不可用时自动调用 sdkwork-models 初始化。
       autoFillRef.current.add(cacheKey);
-      onChangeRef.current([...current, { vendorCode: code, models: [] }]);
-      void loadCandidates([code]);
+      void loadCandidates([code]).then(() => {
+        const candidates = cacheRef.current[cacheKey];
+        if (candidates === null || candidates === undefined || candidates.length === 0) {
+          initializeVendorModelsRef.current(code);
+        }
+      });
       return;
     }
-    onChangeRef.current([...current, { vendorCode: code, models: cached ?? [] }]);
-  }, [clearInitializationState, loadCandidates]);
+    // 目录已有且为空（历史缓存或上次拉取失败）时，新增供应商同样自动初始化并回填。
+    if (cached === null || cached.length === 0) {
+      initializeVendorModelsRef.current(code);
+    }
+  }, [clearInitializationState, commitEntries, loadCandidates]);
 
   const removeVendor = useCallback((vendorCode: string) => {
     clearInitializationState(vendorCode);
-    onChangeRef.current(entriesRef.current.filter((entry) => entry.vendorCode !== vendorCode));
-  }, [clearInitializationState]);
+    commitEntries(entriesRef.current.filter((entry) => entry.vendorCode !== vendorCode));
+  }, [clearInitializationState, commitEntries]);
 
   const setVendorModels = useCallback((vendorCode: string, models: string[]) => {
     clearInitializationState(vendorCode);
-    onChangeRef.current(entriesRef.current.map((entry) => (
+    commitEntries(entriesRef.current.map((entry) => (
       entry.vendorCode === vendorCode ? { ...entry, models } : entry
     )));
-  }, [clearInitializationState]);
+  }, [clearInitializationState, commitEntries]);
 
   /**
    * 显式初始化一个 vendor 的模型列表：
@@ -331,7 +349,7 @@ export function ModelSupportEditor({
         if (target !== undefined) {
           const nextModels = addModelNames(target.models, candidates);
           if (nextModels.length !== target.models.length) {
-            onChangeRef.current(currentEntries.map((entry) => (
+            commitEntries(currentEntries.map((entry) => (
               entry.vendorCode.toLowerCase() === code.toLowerCase()
                 ? { ...entry, models: nextModels }
                 : entry
@@ -349,7 +367,10 @@ export function ModelSupportEditor({
         [cacheKey]: { status: 'failed' },
       }));
     }
-  }, [loadCandidates]);
+  }, [commitEntries, loadCandidates]);
+  initializeVendorModelsRef.current = (vendorCode: string) => {
+    void initializeVendorModels(vendorCode);
+  };
 
   const label = (suffix: string) => `${SUPPORTED_MODELS_KEY_PREFIX}.${suffix}`;
 
@@ -642,39 +663,72 @@ function VendorModelCard({
       ) : null}
 
       {models.length > 0 ? (
-        <div className="mt-2 flex flex-wrap gap-1">
-          {models.map((model) => {
-            const unmatched = outsideCatalog.has(modelKey(model));
-            return (
-              <span
-                key={modelKey(model)}
-                title={unmatched ? t(labelOf('notInCatalog')) : model}
-                className={`inline-flex max-w-full items-center gap-1 rounded-md border px-1.5 py-0.5 font-mono text-[11px] ${
-                  unmatched
-                    ? 'border-amber-300 bg-amber-50/80 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200'
-                    : 'border-emerald-200 bg-emerald-50/60 text-slate-700 dark:border-emerald-500/20 dark:bg-emerald-500/5 dark:text-slate-200'
-                }`}
-              >
-                <span className="min-w-0 break-all">{model}</span>
-                <button
-                  type="button"
-                  // 最后一个模型不可直接删：条目清空即翻转为「该厂商全部模型」
-                  // （空列表语义），与运营「删到没有=不允许」的直觉相反且无声
-                  // 生效。要全量放行走卡片上的「允许全部」，要整体去掉走删 vendor。
-                  disabled={models.length === 1}
-                  title={t(labelOf('removeModel'), { model })}
-                  aria-label={t(labelOf('removeModel'), { model })}
-                  className="shrink-0 rounded p-0.5 text-slate-400 transition enabled:hover:bg-white enabled:hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-30 dark:hover:bg-white/10"
-                  onClick={() => {
-                    if (models.length <= 1) return;
-                    onChangeModels(removeModelName(models, model));
-                  }}
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              </span>
-            );
-          })}
+        <div className="mt-2 overflow-hidden rounded-lg border border-slate-200/90 bg-white/80 shadow-sm dark:border-white/10 dark:bg-[#181a1d]/80">
+          <div className="max-h-80 overflow-y-auto">
+            <table className="w-full table-fixed border-collapse text-left">
+              <caption className="sr-only">
+                {t(labelOf('table.caption'), { vendor: label })}
+              </caption>
+              <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur dark:bg-[#202327]/95">
+                <tr className="border-b border-slate-200/80 dark:border-white/10">
+                  <th scope="col" className="px-2.5 py-1.5 text-[10px] font-semibold text-slate-400">
+                    {t(labelOf('table.model'))}
+                  </th>
+                  <th scope="col" className="w-20 px-2 py-1.5 text-[10px] font-semibold text-slate-400">
+                    {t(labelOf('table.source'))}
+                  </th>
+                  <th scope="col" className="w-10 px-1.5 py-1.5">
+                    <span className="sr-only">{t(labelOf('table.actions'))}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {models.map((model, index) => {
+                  const unmatched = outsideCatalog.has(modelKey(model));
+                  return (
+                    <tr
+                      key={modelKey(model)}
+                      className={`${index > 0 ? 'border-t border-slate-100 dark:border-white/5' : ''} transition hover:bg-slate-50/80 dark:hover:bg-white/[0.04]`}
+                    >
+                      <td className="min-w-0 px-2.5 py-1.5">
+                        <span
+                          className="block break-all font-mono text-[11px] leading-5 text-slate-700 dark:text-slate-200"
+                          title={unmatched ? t(labelOf('notInCatalog')) : model}
+                        >
+                          {model}
+                        </span>
+                      </td>
+                      <td className={`whitespace-nowrap px-2 py-1.5 text-[10px] ${
+                        unmatched
+                          ? 'text-amber-700 dark:text-amber-300'
+                          : 'text-slate-500 dark:text-slate-400'
+                      }`}>
+                        {unmatched ? t(labelOf('source.manual')) : t(labelOf('source.catalog'))}
+                      </td>
+                      <td className="px-1.5 py-1 text-right">
+                        <button
+                          type="button"
+                          // 最后一个模型不可直接删：条目清空即翻转为「该厂商全部模型」
+                          // （空列表语义），与运营「删到没有=不允许」的直觉相反且无声
+                          // 生效。要全量放行走卡片上的「允许全部」，要整体去掉走删 vendor。
+                          disabled={models.length === 1}
+                          title={t(labelOf('removeModel'), { model })}
+                          aria-label={t(labelOf('removeModel'), { model })}
+                          className="shrink-0 rounded p-0.5 text-slate-400 transition enabled:hover:bg-slate-100 enabled:hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-30 dark:enabled:hover:bg-white/10"
+                          onClick={() => {
+                            if (models.length <= 1) return;
+                            onChangeModels(removeModelName(models, model));
+                          }}
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       ) : null}
 
@@ -689,13 +743,6 @@ function VendorModelCard({
               <p className="mt-1 text-[10px] text-emerald-700/80 dark:text-emerald-300/80">
                 {t(labelOf('catalogAllSupported'), { count: candidates.length })}
               </p>
-              <div className="mt-1 flex flex-wrap gap-1">
-                {candidates.map((model) => (
-                  <span key={modelKey(model)} className="inline-flex max-w-full items-center rounded border border-emerald-200/60 bg-white/60 px-1.5 py-0.5 font-mono text-[10px] text-slate-500 dark:border-emerald-500/15 dark:bg-white/5 dark:text-slate-400">
-                    <span className="min-w-0 break-all">{model}</span>
-                  </span>
-                ))}
-              </div>
               <button
                 type="button"
                 className="mt-1.5 inline-flex h-6 items-center rounded border border-emerald-300 bg-white/70 px-2 text-[10px] font-semibold text-emerald-700 transition hover:bg-white dark:border-emerald-500/30 dark:bg-white/5 dark:text-emerald-300 dark:hover:bg-emerald-500/10"
