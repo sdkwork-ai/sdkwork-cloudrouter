@@ -70,10 +70,11 @@ impl PipelineAsyncPollTransport {
             .filter(|query| !query.is_empty())
             .map(str::to_owned);
         invocation.routing = routing;
-        invocation.dispatch.mock = mock_enabled_for_dispatch(request.mock_enabled).then(|| MockVendorDispatch {
-            supplier_code: request.supplier_code.clone(),
-            account_id: request.account_id,
-        });
+        invocation.dispatch.mock =
+            mock_enabled_for_dispatch(request.mock_enabled).then(|| MockVendorDispatch {
+                supplier_code: request.supplier_code.clone(),
+                account_id: request.account_id,
+            });
         Ok(invocation)
     }
 }

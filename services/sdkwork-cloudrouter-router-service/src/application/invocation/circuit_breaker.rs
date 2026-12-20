@@ -381,10 +381,7 @@ impl CircuitBreakerInterceptor {
 
     /// Attach the durable health write-back recorder (see field docs).
     #[must_use]
-    pub fn with_health_recorder(
-        mut self,
-        recorder: Arc<dyn UpstreamHealthRecorder>,
-    ) -> Self {
+    pub fn with_health_recorder(mut self, recorder: Arc<dyn UpstreamHealthRecorder>) -> Self {
         self.health_recorder = Some(recorder);
         self
     }

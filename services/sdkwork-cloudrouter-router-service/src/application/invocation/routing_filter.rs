@@ -127,13 +127,15 @@ impl CandidateFilter for ModelAccessFilter {
                 }
                 // 分组支持范围（供应声明）属于同一固定作用域：声明外的模型
                 // 不派发。放在禁止/支持模型之后，禁止语义优先于“不经营”。
-                if let Some(message) = crate::application::upstream_route_selector::account_group_support_rejection(
-                    ctx.catalog,
-                    group_id,
-                    &group_code,
-                    requested_model,
-                    ctx.requested_model_catalog_key,
-                ) {
+                if let Some(message) =
+                    crate::application::upstream_route_selector::account_group_support_rejection(
+                        ctx.catalog,
+                        group_id,
+                        &group_code,
+                        requested_model,
+                        ctx.requested_model_catalog_key,
+                    )
+                {
                     return FilterDecision::Reject(FilterRejection {
                         kind: FilterRejectionKind::ModelForbidden,
                         message,
@@ -657,7 +659,10 @@ mod tests {
             7,
             AccountGroupSupportScope::new(
                 &[],
-                vec![SupportedModelEntry::new("openai", vec!["gpt-4o".to_owned()])],
+                vec![SupportedModelEntry::new(
+                    "openai",
+                    vec!["gpt-4o".to_owned()],
+                )],
             ),
         );
         let chain = RoutingFilterChain::new();

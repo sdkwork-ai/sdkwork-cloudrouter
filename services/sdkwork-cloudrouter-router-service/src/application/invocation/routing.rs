@@ -98,7 +98,9 @@ pub struct InvocationRouteCandidate {
 /// matching the seed-time rule in `ai_routing_seed`.
 pub fn mock_dispatch_allowed_for_environment(environment: Option<&str>) -> bool {
     matches!(
-        environment.map(|value| value.trim().to_ascii_lowercase()).as_deref(),
+        environment
+            .map(|value| value.trim().to_ascii_lowercase())
+            .as_deref(),
         Some("development" | "dev" | "test")
     )
 }

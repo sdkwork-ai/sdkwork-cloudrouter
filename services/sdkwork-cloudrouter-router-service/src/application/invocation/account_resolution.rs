@@ -60,9 +60,7 @@ where
                         .resource
                         .requested_model_catalog_key
                         .as_deref()
-                        .and_then(|key| {
-                            crate::domain::parse_model_catalog_identity(key.trim())
-                        })
+                        .and_then(|key| crate::domain::parse_model_catalog_identity(key.trim()))
                         .map(|identity| identity.model_id())
                         .filter(|model| !model.trim().is_empty())
                 });
@@ -107,10 +105,11 @@ where
                 account_group_code: candidate.account_group_code.clone(),
                 pricing_plan_code: candidate.pricing_plan_code.clone(),
             });
-            invocation.dispatch.mock = mock_enabled_for_dispatch(candidate.mock_enabled).then(|| MockVendorDispatch {
-                supplier_code: candidate.supplier_code.clone(),
-                account_id: candidate.account_id,
-            });
+            invocation.dispatch.mock =
+                mock_enabled_for_dispatch(candidate.mock_enabled).then(|| MockVendorDispatch {
+                    supplier_code: candidate.supplier_code.clone(),
+                    account_id: candidate.account_id,
+                });
             if invocation.resource.surface == InvocationSurface::ProviderNative {
                 if let Some(model) = invocation
                     .resource

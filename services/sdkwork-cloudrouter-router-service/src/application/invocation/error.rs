@@ -86,9 +86,7 @@ impl InvocationErrorKind {
             Self::Authorization
             | Self::ModelForbidden
             | Self::TeamSeatRequired
-            | Self::TeamCreditsRequired => {
-                "permission_error"
-            }
+            | Self::TeamCreditsRequired => "permission_error",
             Self::Idempotency => "conflict_error",
             Self::RateLimit => "rate_limit_error",
             // OpenAI's official vocabulary has a dedicated value for a funding

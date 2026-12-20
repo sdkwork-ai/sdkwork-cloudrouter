@@ -188,7 +188,8 @@ where
     // 成路由时（目录无该键的上游账号/价格），按同一请求的**裸模型 ID** 再
     // 试一次。两段都遵守分组模型黑白名单，且只选唯一候选，不猜 vendor。
     let selection = UpstreamRouteSelector::new(catalog)
-        .select_model_route_plan_with_fallback(SelectUpstreamModelRouteQuery { preferred_group_id: None,
+        .select_model_route_plan_with_fallback(SelectUpstreamModelRouteQuery {
+            preferred_group_id: None,
             context,
             catalog_key: preferred_catalog_key,
             // 免费计费的管理面/免费调用不做定价预门（计费口径与路由口径分离）。
@@ -276,7 +277,8 @@ where
         None
     };
     let selection = UpstreamRouteSelector::new(catalog)
-        .select_account_route(SelectUpstreamAccountRouteQuery { preferred_group_id: None,
+        .select_account_route(SelectUpstreamAccountRouteQuery {
+            preferred_group_id: None,
             context,
             pricing_required: invocation.billing.settlement_required,
             route_key: invocation.resource.route_key.clone(),
@@ -1023,18 +1025,21 @@ where
             }
             // 分组支持范围：声明外模型让 sticky 失效，回退常规规划后由
             // selector 返回明确的“该分组不提供此模型”错误。
-            if let Some(message) = crate::application::upstream_route_selector::account_group_support_rejection(
-                catalog,
-                group_id,
-                &group_id.to_string(),
-                requested_model,
-                catalog_key.as_deref(),
-            ) {
+            if let Some(message) =
+                crate::application::upstream_route_selector::account_group_support_rejection(
+                    catalog,
+                    group_id,
+                    &group_id.to_string(),
+                    requested_model,
+                    catalog_key.as_deref(),
+                )
+            {
                 return Some(message);
             }
             // 供应商/账号级黑白名单同样约束 sticky：命中即失效，回退后由
             // 过滤链挑一个未被禁止的账号。
-            if let Some(access) = catalog.supplier_model_access(account_route.supplier_code.trim()) {
+            if let Some(access) = catalog.supplier_model_access(account_route.supplier_code.trim())
+            {
                 if model_access_forbidden_reason_lists(
                     vendor_code.as_deref(),
                     &spellings,
