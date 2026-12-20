@@ -180,9 +180,11 @@ impl TestSchema {
         // The disposable database is owned by this test. Remove schemas a
         // previous failed run left behind (they also hold the pg_trgm
         // extension installation, which can only live in one schema).
+        let leftover_pattern = format!("{label}_%");
         let leftovers: Vec<String> = sqlx::query_scalar(
-            "SELECT nspname FROM pg_namespace WHERE nspname LIKE 'seat_xsvc_e2e_%'",
+            "SELECT nspname FROM pg_namespace WHERE nspname LIKE $1",
         )
+        .bind(&leftover_pattern)
         .fetch_all(&admin)
         .await
         .expect("list leftover seat e2e schemas");
@@ -2127,7 +2129,7 @@ async fn seat_cross_service_live_e2e() {
 /// organization columns carry the raw IAM subject.
 #[tokio::test]
 async fn string_plane_organization_seat_admission_is_admitted() {
-    let Some(ctx) = TestSchema::create("seat_xsvc_e2e_izraw").await else {
+    let Some(ctx) = TestSchema::create("seat_raworg_e2e").await else {
         eprintln!(
             "skipping string-plane seat admission e2e: SDKWORK_DATABASE_TEST_POSTGRES_URL is not set"
         );

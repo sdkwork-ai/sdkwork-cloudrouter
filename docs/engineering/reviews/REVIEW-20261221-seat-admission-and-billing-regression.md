@@ -77,8 +77,7 @@ from the verified billing subject/API-key context (no request header/body field)
 | `cargo test -p sdkwork-cloudrouter-router-service --lib team_seat_admission` | 14 passed (includes new `membership_organization_scope_matches_raw_iam_subject_and_numeric_scope`) |
 | `cargo test -p sdkwork-cloudrouter-router-service --test async_usage_team_billing` | 10 passed |
 | `cargo test -p sdkwork-cloudrouter-router-service --test billing_token_bank_flow --test invocation_billing_policy --test invocation_billing_contract --test gateway_billing_contract` | 5 + 13 + 5 + 16 passed |
-| `SDKWORK_DATABASE_TEST_POSTGRES_URL=... cargo test -p sdkwork-cloudrouter-seat-e2e-tests --test seat_cross_service_live_e2e -- --nocapture` | 1 passed (19.64s) |
-| `SDKWORK_DATABASE_TEST_POSTGRES_URL=... cargo test -p sdkwork-cloudrouter-seat-e2e-tests --test seat_cross_service_live_e2e string_plane_organization_seat_admission_is_admitted -- --nocapture` | 1 passed (8.78s; added in this review) |
+| `SDKWORK_DATABASE_TEST_POSTGRES_URL=... cargo test -p sdkwork-cloudrouter-seat-e2e-tests --test seat_cross_service_live_e2e -- --nocapture` | 2 passed (27.28s, both tests run together) |
 | `cargo check -p sdkwork-cloudrouter-router-service` | passed |
 
 The live cross-service e2e covers the full chain: IAM/org/member → team package
@@ -98,3 +97,7 @@ through `iam_gateway_membership` under the numeric
   `sub-raw-seat` / `seat-raw-1` evidence;
 - the same member being active in another numeric organization scope does not
   reuse the raw-organization seat (`SeatNotAssigned`).
+
+The e2e `TestSchema` leftover-schema cleanup is now scoped to its own test
+label prefix, so the numeric-scope chain test and the raw-organization test can
+run in parallel without dropping each other's disposable schema.
