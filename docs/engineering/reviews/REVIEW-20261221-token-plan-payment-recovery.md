@@ -147,6 +147,10 @@ so no public-schema data was touched.
   only `fulfillment_status` advances to `fulfilled`. Changing the order status
   to `fulfilled` would affect other lifecycle readers (shipping/cancel paths)
   and is a separate contract decision.
-- The CloudRouter deployment does not currently set
-  `SDKWORK_ORDER_PAYMENT_COMPENSATION_WORKER_ENABLED=1`; the worker remains
-  opt-in as documented. With this change the opt-in default values work.
+- `worker_enabled_from_env()` returns `true` when
+  `SDKWORK_ORDER_PAYMENT_COMPENSATION_WORKER_ENABLED` is absent (the
+  sdkwork-order operations table calls the default "disabled"), and the order
+  API assembly spawns the worker. So the tenant-`0` no-op scan was live in the
+  default deployment; this fix makes that default worker actually converge.
+  The code/documentation disagreement about the default should be reconciled
+  separately.
