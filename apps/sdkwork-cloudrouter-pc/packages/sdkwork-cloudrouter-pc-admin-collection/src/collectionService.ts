@@ -1,6 +1,4 @@
 import type {
-  AiCollectionBulkStatusRequest,
-  AiCollectionCategoryBulkStatusRequest,
   AiCollectionCategoryCreateRequest,
   AiCollectionCategoryUpdateRequest,
   AiCollectionCreateRequest,
@@ -13,7 +11,6 @@ import type {
 import {
   ensureSdkworkApiSuccess,
   isRecord,
-  readApiData,
   readNumber,
   readRequiredApiItem,
   readRequiredApiItems,
@@ -291,37 +288,84 @@ export class CollectionService {
   }
 
   /**
-   * Tenant-wide bulk collection enable/disable in one backend statement.
+   * Tenant-wide bulk collection enable/disable.
    * `enabled` enables every disabled collection, `disabled` disables every
-   * enabled one, optionally narrowed to one collection kind.
+   * enabled one, optionally narrowed to one collection kind. The backend
+   * bulk-status route was removed from the API contract, so the flip fans
+   * out over the per-collection status update: repeatedly read the first
+   * page still carrying the source status and flip each row until none
+   * remain (updated rows leave the source-status page set, so offsets can
+   * never drift past a row).
    */
   static async setCollectionsStatus(
     input: BulkCollectionStatusInput,
   ): Promise<BulkCollectionStatusResult> {
-    const request: AiCollectionBulkStatusRequest = {
-      status: normalizeRecordStatus(input.status),
-    };
-    if (input.collectionKind !== undefined) {
-      request.collectionKind = normalizeCollectionKind(input.collectionKind);
+    const targetStatus = normalizeRecordStatus(input.status);
+    const sourceStatus: CollectionRecordStatus = targetStatus === 'enabled' ? 'disabled' : 'enabled';
+    const kind = input.collectionKind !== undefined
+      ? normalizeCollectionKind(input.collectionKind)
+      : undefined;
+    let updatedCount = 0;
+    const seen = new Set<string>();
+    for (;;) {
+      const page = await CollectionService.listCollections({
+        page: 1,
+        pageSize: 100,
+        status: sourceStatus,
+        ...(kind !== undefined ? { collectionKind: kind } : {}),
+      });
+      if (page.items.length === 0) {
+        break;
+      }
+      for (const item of page.items) {
+        if (seen.has(item.id)) {
+          throw new Error('Collection bulk status update did not progress');
+        }
+        seen.add(item.id);
+        const result = await getCloudRouterBackendSdkClient().ai.collections.update(item.id, {
+          status: targetStatus,
+        });
+        ensureSdkworkApiSuccess(result, 'Collection statuses could not be updated');
+        updatedCount += 1;
+      }
     }
-    const result = await getCloudRouterBackendSdkClient().ai.collections.bulkStatus(request);
-    ensureSdkworkApiSuccess(result, 'Collection statuses could not be updated');
-    return normalizeBulkStatusResult(result);
+    return { updatedCount: String(updatedCount), sourceStatus, targetStatus };
   }
 
   /** Tenant-wide bulk category enable/disable, scoped like the collections flip. */
   static async setCollectionCategoriesStatus(
     input: BulkCollectionStatusInput,
   ): Promise<BulkCollectionStatusResult> {
-    const request: AiCollectionCategoryBulkStatusRequest = {
-      status: normalizeRecordStatus(input.status),
-    };
-    if (input.collectionKind !== undefined) {
-      request.collectionKind = normalizeCollectionKind(input.collectionKind);
+    const targetStatus = normalizeRecordStatus(input.status);
+    const sourceStatus: CollectionRecordStatus = targetStatus === 'enabled' ? 'disabled' : 'enabled';
+    const kind = input.collectionKind !== undefined
+      ? normalizeCollectionKind(input.collectionKind)
+      : undefined;
+    let updatedCount = 0;
+    const seen = new Set<string>();
+    for (;;) {
+      const page = await CollectionService.listCollectionCategories({
+        page: 1,
+        pageSize: 100,
+        status: sourceStatus,
+        ...(kind !== undefined ? { collectionKind: kind } : {}),
+      });
+      if (page.items.length === 0) {
+        break;
+      }
+      for (const item of page.items) {
+        if (seen.has(item.id)) {
+          throw new Error('Collection category bulk status update did not progress');
+        }
+        seen.add(item.id);
+        const result = await getCloudRouterBackendSdkClient().ai.collectionCategories.update(item.id, {
+          status: targetStatus,
+        });
+        ensureSdkworkApiSuccess(result, 'Collection category statuses could not be updated');
+        updatedCount += 1;
+      }
     }
-    const result = await getCloudRouterBackendSdkClient().ai.collectionCategories.bulkStatus(request);
-    ensureSdkworkApiSuccess(result, 'Collection category statuses could not be updated');
-    return normalizeBulkStatusResult(result);
+    return { updatedCount: String(updatedCount), sourceStatus, targetStatus };
   }
 
   static async updateCollectionStatus(
@@ -1027,22 +1071,6 @@ function normalizeRecordStatus(value: string): CollectionRecordStatus {
     return value;
   }
   throw new Error(value ? `Unsupported record status: ${value}` : 'Record status is required');
-}
-
-function normalizeBulkStatusResult(result: unknown): BulkCollectionStatusResult {
-  const data = readApiData(result);
-  if (!isRecord(data)) {
-    throw new Error('Bulk status response is missing data');
-  }
-  return {
-    updatedCount: readRequiredString(data, 'updatedCount', 'Bulk status response is missing updatedCount'),
-    sourceStatus: normalizeRecordStatus(
-      readRequiredString(data, 'sourceStatus', 'Bulk status response is missing sourceStatus'),
-    ),
-    targetStatus: normalizeRecordStatus(
-      readRequiredString(data, 'targetStatus', 'Bulk status response is missing targetStatus'),
-    ),
-  };
 }
 
 function normalizeReleaseStatus(value: string): CollectionReleaseStatus {

@@ -333,7 +333,7 @@
       "format": "vite",
       "profileId": "cloud.demo",
       "runtimeTarget": "browser",
-      "sha256": "85d7ebd726ba5a03b7950075529ef48326ab850cdb75910d9bc96a41bb1e5dea",
+      "sha256": "c206342d30088b1c66329a45cf3f108e441be142aeefba12f0a1ca58e2a55db2",
       "surfaceId": "sdkwork-cloudrouter-pc"
     },
     {
@@ -341,7 +341,7 @@
       "format": "vite",
       "profileId": "cloud.development",
       "runtimeTarget": "browser",
-      "sha256": "3b505cc9d7b21fd83ce657953f066594aff6eac7caa73159d3d05789d3ffa832",
+      "sha256": "127f2dffe08c45dbf8cc55db107f65237c2801b25f30d99f8cdbea0181404ddd",
       "surfaceId": "sdkwork-cloudrouter-pc"
     },
     {
@@ -349,7 +349,7 @@
       "format": "vite",
       "profileId": "cloud.production",
       "runtimeTarget": "browser",
-      "sha256": "372dacb861e95f9d201d0e6328117d9895a738e0dc5bfb1409f86ee042f06f6d",
+      "sha256": "365a5b377459a0ce39e00ae8f76ff9d3229a922eb361bf44109d6188d5b34197",
       "surfaceId": "sdkwork-cloudrouter-pc"
     },
     {
@@ -357,7 +357,7 @@
       "format": "vite",
       "profileId": "cloud.staging",
       "runtimeTarget": "browser",
-      "sha256": "fcd46a36cc433f3aac33597da6d80a7e1e57aee320b49c0533a8db0d9dd253d4",
+      "sha256": "68bac51550022206c0cefa7e5790ddb8e8ca7d5800744112c54f785055bb902d",
       "surfaceId": "sdkwork-cloudrouter-pc"
     },
     {
@@ -365,7 +365,7 @@
       "format": "vite",
       "profileId": "cloud.test",
       "runtimeTarget": "browser",
-      "sha256": "99f6143bcd8397f113e655ca9b2a57f831e067fe48276b60012d60f129764675",
+      "sha256": "8e340f021c9903a409863c6ceabb7d57dd81042ec367e2c61212561f1915d3ba",
       "surfaceId": "sdkwork-cloudrouter-pc"
     },
     {

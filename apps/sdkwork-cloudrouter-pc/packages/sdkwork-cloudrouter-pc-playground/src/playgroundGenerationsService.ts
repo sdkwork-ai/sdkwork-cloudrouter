@@ -339,7 +339,7 @@ function resolveGenerationOperationType(
     return 'speech';
   }
   if (targetType === 'sfx') {
-    return 'sound_effect';
+    return 'sound_effects';
   }
 
   throw new Error(`Unsupported generation target: ${targetType satisfies never}`);
