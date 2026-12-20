@@ -664,7 +664,7 @@ function VendorModelCard({
 
       {models.length > 0 ? (
         <div className="mt-2 overflow-hidden rounded-lg border border-slate-200/90 bg-white/80 shadow-sm dark:border-white/10 dark:bg-[#181a1d]/80">
-          <div className="max-h-80 overflow-y-auto">
+          <div className="max-h-44 overflow-y-auto">
             <table className="w-full table-fixed border-collapse text-left">
               <caption className="sr-only">
                 {t(labelOf('table.caption'), { vendor: label })}
