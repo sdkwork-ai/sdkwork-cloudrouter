@@ -157,6 +157,8 @@ describe('ProductDetailPage preview behavior', { timeout: 20_000 }, () => {
     const appSdk = (globalThis as typeof globalThis & { __SDKWORK_DRIVE_APP_SDK_CLIENT__?: unknown }).__SDKWORK_DRIVE_APP_SDK_CLIENT__;
     const retrieve = vi.fn(async () => ({ downloadUrl: 'https://cdn.example/product-preview-library.txt', expiresAtEpochMs: String(Date.now() + 600_000) }));
     (globalThis as typeof globalThis & { __SDKWORK_DRIVE_APP_SDK_CLIENT__?: unknown }).__SDKWORK_DRIVE_APP_SDK_CLIENT__ = { drive: { nodes: { downloadUrls: { retrieve } } } };
+    const originalShowModal = HTMLDialogElement.prototype.showModal;
+    const originalClose = HTMLDialogElement.prototype.close;
     try {
     const payload = new TextEncoder().encode('uploaded-document-content');
     vi.spyOn(service, 'listMedia').mockResolvedValue(pageOf([{
@@ -164,6 +166,12 @@ describe('ProductDetailPage preview behavior', { timeout: 20_000 }, () => {
       ownerType: 'spu',
       ownerId: 'p-1',
       mediaRole: 'detail_image',
+      mediaResourceId: 'resource-doc',
+      sortOrder: '0',
+      status: 'active',
+      createdAt: '2026-01-01T00:00:00Z',
+      updatedAt: '2026-01-01T00:00:00Z',
+      version: '1',
       resourceSnapshot: {
         id: 'resource-doc', kind: 'document', source: 'drive', uri: 'drive://spaces/space-1/nodes/node-doc',
         metadata: { drive: { spaceId: 'space-1', nodeId: 'node-doc' } }, fileName: 'guide.txt', mimeType: 'text/plain', sizeBytes: String(payload.byteLength),
@@ -173,6 +181,12 @@ describe('ProductDetailPage preview behavior', { timeout: 20_000 }, () => {
       ownerType: 'spu',
       ownerId: 'p-1',
       mediaRole: 'main_image',
+      mediaResourceId: 'resource-image',
+      sortOrder: '1',
+      status: 'active',
+      createdAt: '2026-01-01T00:00:00Z',
+      updatedAt: '2026-01-01T00:00:00Z',
+      version: '1',
       resourceSnapshot: {
         id: 'resource-image',
         kind: 'image',
@@ -191,7 +205,9 @@ describe('ProductDetailPage preview behavior', { timeout: 20_000 }, () => {
 
     await screen.findByRole('heading', { name: 'Media' });
     const open = (await screen.findByText('document')).closest('button');
-    expect(open).not.toBeNull();
+    if (open === null) {
+      throw new Error('Open button not found');
+    }
     const imageElement = document.querySelector('img');
     expect(imageElement?.getAttribute('src')).toBe('https://cdn.example/image.png');
     expect(imageElement?.closest('figure')?.textContent).toContain('Main image');
@@ -216,8 +232,8 @@ describe('ProductDetailPage preview behavior', { timeout: 20_000 }, () => {
     expect(retrieve).toHaveBeenCalledTimes(2);
     } finally {
       (globalThis as typeof globalThis & { __SDKWORK_DRIVE_APP_SDK_CLIENT__?: unknown }).__SDKWORK_DRIVE_APP_SDK_CLIENT__ = appSdk;
-      delete HTMLDialogElement.prototype.showModal;
-      delete HTMLDialogElement.prototype.close;
+      HTMLDialogElement.prototype.showModal = originalShowModal;
+      HTMLDialogElement.prototype.close = originalClose;
     }
   });
 
@@ -226,12 +242,19 @@ describe('ProductDetailPage preview behavior', { timeout: 20_000 }, () => {
     const appSdk = (globalThis as typeof globalThis & { __SDKWORK_DRIVE_APP_SDK_CLIENT__?: unknown }).__SDKWORK_DRIVE_APP_SDK_CLIENT__;
     const retrieve = vi.fn(async () => ({ downloadUrl: 'https://cdn.example/product-preview-library.txt', expiresAtEpochMs: String(Date.now() + 600_000) }));
     (globalThis as typeof globalThis & { __SDKWORK_DRIVE_APP_SDK_CLIENT__?: unknown }).__SDKWORK_DRIVE_APP_SDK_CLIENT__ = { drive: { nodes: { downloadUrls: { retrieve } } } };
+    const originalShowModal = HTMLDialogElement.prototype.showModal;
     try {
     vi.spyOn(service, 'listMedia').mockResolvedValue(pageOf([{
       id: 'media-doc',
       ownerType: 'spu',
       ownerId: 'p-1',
       mediaRole: 'detail_image',
+      mediaResourceId: 'resource-doc',
+      sortOrder: '0',
+      status: 'active',
+      createdAt: '2026-01-01T00:00:00Z',
+      updatedAt: '2026-01-01T00:00:00Z',
+      version: '1',
       resourceSnapshot: { id: 'resource-doc', kind: 'document', source: 'drive', uri: 'drive://spaces/space-1/nodes/node-doc', metadata: { drive: { spaceId: 'space-1', nodeId: 'node-doc' } }, fileName: 'guide.pdf', mimeType: 'application/pdf' },
     }]));
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(null, { status: 403 }));
@@ -239,16 +262,16 @@ describe('ProductDetailPage preview behavior', { timeout: 20_000 }, () => {
     HTMLDialogElement.prototype.showModal = showModal;
 
     render(<I18nextProvider i18n={i18n}><ProductDetailPage productId="p-1" service={service} /></I18nextProvider>);
-    fireEvent.click(await screen.findByRole('button', { name: 'Open file', exact: true }, { timeout: 12000 }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Open file$/ }, { timeout: 12000 }));
 
     expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'File read failed');
-    expect(await screen.findByRole('button', { name: 'Open file', exact: true })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /^Open file$/ })).toBeTruthy();
     expect(document.querySelector('dialog')).toBeNull();
     expect(showModal).not.toHaveBeenCalled();
     expect(fetchMock).toHaveBeenCalledWith('https://cdn.example/product-preview-library.txt', { method: 'HEAD' });
     } finally {
       (globalThis as typeof globalThis & { __SDKWORK_DRIVE_APP_SDK_CLIENT__?: unknown }).__SDKWORK_DRIVE_APP_SDK_CLIENT__ = appSdk;
-      delete HTMLDialogElement.prototype.showModal;
+      HTMLDialogElement.prototype.showModal = originalShowModal;
     }
   });
 });

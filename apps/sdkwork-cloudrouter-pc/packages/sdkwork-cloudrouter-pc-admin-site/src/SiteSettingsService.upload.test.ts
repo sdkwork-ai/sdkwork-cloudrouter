@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
+import type { MediaResource } from '@sdkwork/assets-core';
 import { normalizeOptionalJsonObject } from '@sdkwork/cloudroutes-pc-commons/runtime';
 import { driveUploadImageValueToCloudRouterMediaResource, siteMediaForSave } from '@sdkwork/cloudroutes-pc-commons/file-upload';
 import { toSiteSettingsUpdateRequest } from './SiteSettingsService';
@@ -26,15 +27,16 @@ describe('site asset save boundary', () => {
     expect(metadata.drive.spaceType).toBeUndefined();
   });
   it('publishes only changed media and preserves a reference if publication fails', async () => {
-    const publicLogo = { kind: 'image' as const, source: 'drive' as const, uri: 'drive://spaces/space-1/nodes/node-1', metadata: { drive: { shareToken: 'existing' } } };
+    const publicLogo: MediaResource = { kind: 'image', source: 'drive', uri: 'drive://spaces/space-1/nodes/node-1', metadata: { drive: { shareToken: 'existing' } } };
     let calls = 0;
     const request = async () => ({ token: 'new' });
     expect((await siteMediaForSave(publicLogo, publicLogo, request))?.requiresReaderGrant).toBe(false);
-    const failed = await siteMediaForSave({ ...publicLogo, metadata: {} }, publicLogo, async () => { calls++; throw new Error('unavailable'); });
+    const unpublishedLogo: MediaResource = { ...publicLogo, metadata: {} };
+    const failed = await siteMediaForSave(unpublishedLogo, publicLogo, async () => { calls++; throw new Error('unavailable'); });
     expect(failed?.media.uri).toBe(publicLogo.uri);
     expect(failed?.requiresReaderGrant).toBe(true);
     expect(calls).toBe(1);
-    const published = await siteMediaForSave({ ...publicLogo, metadata: {} }, undefined, request);
+    const published = await siteMediaForSave(unpublishedLogo, undefined, request);
     expect(published?.media.metadata?.drive).toMatchObject({ shareToken: 'new', spaceId: 'space-1', nodeId: 'node-1' });
     // The API payload is cloned, while the retained Drive locator must survive serialization.
     const payload = normalizeOptionalJsonObject(toSiteSettingsUpdateRequest({ ...DEFAULT_SITE_SETTINGS, logo: published!.media }).logo?.metadata, 'logo.metadata');

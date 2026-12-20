@@ -967,7 +967,13 @@ export async function fetchMembershipAdminPlans(
   });
   return {
     items: readRequiredApiItems(result, 'Membership plans could not be loaded').map(normalizeAdminPlan),
-    pageInfo: isRecord(result) && isRecord(result.pageInfo) ? result.pageInfo as unknown as MembershipsAdminPageInfo : undefined,
+    pageInfo: isRecord(result) && isRecord(result.pageInfo)
+      ? result.pageInfo as unknown as MembershipsAdminPageInfo
+      : {
+          mode: 'offset',
+          page: requiredListPage(params.page),
+          pageSize: requiredListPageSize(params.pageSize),
+        },
   };
 }
 

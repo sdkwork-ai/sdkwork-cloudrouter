@@ -1120,9 +1120,10 @@ async function openFilePreview(resource: MediaResource, t: (key: string, fallbac
     host.close();
     host.remove();
   };
-  const reportReadFailed = () => {
-    if (!active) return;
-    close();
+  const reportReadFailed = (): never => {
+    if (active) {
+      close();
+    }
     throw readError();
   };
   host.addEventListener('cancel', close);
