@@ -80,3 +80,69 @@ test('the registry console is a dedicated module built on the service-node regis
   assert.match(source, /previewTargets\.map/, 'preview renders real discovered targets');
   assert.match(read('packages/sdkwork-cloudrouter-pc-admin-service-nodes/src/index.tsx'), /export \{ RegistryAdmin \} from '\.\/registryAdmin'/);
 });
+
+const registryCopy = read('packages/sdkwork-cloudrouter-pc-i18n/src/resources/admin/service-registry.ts');
+const resourcesIndex = read('packages/sdkwork-cloudrouter-pc-i18n/src/resources/index.ts');
+
+/** Parse the flat `en: { ... }` / `zh: { ... }` maps of the registry fragment. */
+function registryLocaleKeys() {
+  const bundles = { en: new Set(), zh: new Set() };
+  let current = null;
+  for (const rawLine of registryCopy.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (/^en:\s*\{$/.test(line)) {
+      current = 'en';
+      continue;
+    }
+    if (/^zh:\s*\{$/.test(line)) {
+      current = 'zh';
+      continue;
+    }
+    if (current && line === '},') {
+      current = null;
+      continue;
+    }
+    if (!current) continue;
+    const match = /^['"]([^'"]+)['"]\s*:/.exec(line);
+    if (match) bundles[current].add(match[1]);
+  }
+  return bundles;
+}
+
+test('the registry console copy is translated in en and zh and registered in the host catalog', () => {
+  assert.match(
+    resourcesIndex,
+    /import \{ adminServiceRegistryMessages \} from '\.\/admin\/service-registry'/,
+  );
+  assert.match(resourcesIndex, /mergeI18nBundles\(\[[\s\S]*adminServiceRegistryMessages/);
+
+  const bundles = registryLocaleKeys();
+  assert.ok(bundles.en.size > 50, `expected the registry fragment to be substantial (got ${bundles.en.size})`);
+  assert.deepEqual([...bundles.zh].sort(), [...bundles.en].sort());
+
+  const page = read('packages/sdkwork-cloudrouter-pc-admin-service-nodes/src/registryAdmin.tsx');
+  const keys = [...page.matchAll(/['"`](admin\.serviceRegistry\.[A-Za-z0-9_.]+)['"`]/g)].map((match) => match[1]);
+  assert.ok(keys.length > 40, `expected registryAdmin.tsx to reference translated keys (got ${keys.length})`);
+  for (const key of new Set(keys)) {
+    assert.ok(bundles.en.has(key), `missing en ${key}`);
+    assert.ok(bundles.zh.has(key), `missing zh ${key}`);
+  }
+
+  // Dynamic key families rendered from wire enum values.
+  const dynamicKeys = [
+    ...['enabled', 'disabled'].map((value) => `admin.serviceRegistry.status.${value}`),
+    ...['online', 'warning', 'offline', 'unknown'].map((value) => `admin.serviceRegistry.health.${value}`),
+    ...['cloud', 'standalone'].map((value) => `admin.serviceRegistry.profile.${value}`),
+    ...['serving', 'degraded', 'not_serving', 'warming', 'unknown']
+      .map((value) => `admin.serviceRegistry.discovery.status.${value}`),
+  ];
+  for (const key of dynamicKeys) {
+    assert.ok(bundles.en.has(key), `missing en ${key}`);
+    assert.ok(bundles.zh.has(key), `missing zh ${key}`);
+  }
+
+  // No raw wire enum or English sentence may stay hardcoded in the page.
+  assert.doesNotMatch(page, />\{node\.(status|healthStatus|deploymentProfile)\}</);
+  assert.doesNotMatch(page, /priority \{target\.priority\} · weight \{target\.weight\}/);
+  assert.match(page, /admin\.serviceRegistry\.discovery\.priorityWeight/);
+});

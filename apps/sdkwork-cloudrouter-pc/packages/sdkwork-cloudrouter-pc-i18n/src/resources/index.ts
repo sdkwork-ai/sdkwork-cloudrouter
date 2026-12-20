@@ -60,6 +60,7 @@ import { adminPaymentsMessages } from './admin/payments';
 import { adminPaymentsHelpMessages } from './admin/payments-help';
 import { adminRateLimitMessages } from './admin/rate-limit';
 import { adminRuntimeRegionMessages } from './admin/runtime-region';
+import { adminServiceRegistryMessages } from './admin/service-registry';
 import { adminServiceNodesMessages } from './admin/service-nodes';
 import { adminSiteSettingsMessages } from './admin/site-settings';
 import { adminStorageMessages } from './admin/storage';
@@ -147,6 +148,7 @@ export const resources = mergeI18nBundles([
   adminPaymentsHelpMessages,
   adminRateLimitMessages,
   adminRuntimeRegionMessages,
+  adminServiceRegistryMessages,
   adminServiceNodesMessages,
   adminSiteSettingsMessages,
   adminStorageMessages,

@@ -89,7 +89,7 @@ function toInput(form: RegisterForm): ServiceNodeInput {
 }
 
 export function RegistryAdmin() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [nodes, setNodes] = useState<ServiceNode[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -330,7 +330,7 @@ export function RegistryAdmin() {
               <input
                 value={form.name}
                 onChange={(event) => setForm({ ...form, name: event.target.value })}
-                placeholder="cloudrouter / generations / agents"
+                placeholder={t('admin.serviceRegistry.field.servicePlaceholder', 'cloudrouter / generations / agents')}
                 className="rounded-lg border border-zinc-200 bg-transparent px-3 py-2 text-sm dark:border-zinc-700"
               />
             </label>
@@ -339,7 +339,7 @@ export function RegistryAdmin() {
               <input
                 value={form.baseUrl}
                 onChange={(event) => setForm({ ...form, baseUrl: event.target.value })}
-                placeholder="https://api.example.com"
+                placeholder={t('admin.serviceRegistry.field.baseUrlPlaceholder', 'https://api.example.com')}
                 className="rounded-lg border border-zinc-200 bg-transparent px-3 py-2 text-sm dark:border-zinc-700"
               />
             </label>
@@ -350,8 +350,8 @@ export function RegistryAdmin() {
                 onChange={(event) => setForm({ ...form, deploymentProfile: event.target.value as ServiceNodeDeploymentProfile })}
                 className="rounded-lg border border-zinc-200 bg-transparent px-3 py-2 text-sm dark:border-zinc-700"
               >
-                <option value="cloud">cloud</option>
-                <option value="standalone">standalone</option>
+                <option value="cloud">{t('admin.serviceRegistry.profile.cloud', 'Cloud gateway')}</option>
+                <option value="standalone">{t('admin.serviceRegistry.profile.standalone', 'Standalone')}</option>
               </select>
             </label>
             <label className="flex flex-col gap-1 text-xs text-zinc-500">
@@ -413,6 +413,7 @@ export function RegistryAdmin() {
                   void load(search, statusFilter);
                 }
               }}
+              aria-label={t('admin.serviceRegistry.searchPlaceholder', 'Search service, endpoint or IP')}
               placeholder={t('admin.serviceRegistry.searchPlaceholder', 'Search service, endpoint or IP')}
               className="w-full rounded-lg border border-zinc-200 bg-transparent py-1.5 pl-8 pr-2 text-sm dark:border-zinc-700"
             />
@@ -424,6 +425,7 @@ export function RegistryAdmin() {
               setStatusFilter(next);
               void load(search, next);
             }}
+            aria-label={t('admin.serviceRegistry.columns.state', 'State')}
             className="rounded-lg border border-zinc-200 bg-transparent px-2 py-1.5 text-sm dark:border-zinc-700"
           >
             <option value="all">{t('admin.serviceRegistry.filter.all', 'All states')}</option>
@@ -463,20 +465,25 @@ export function RegistryAdmin() {
                     <code className="rounded bg-zinc-100 px-1.5 py-0.5 text-xs dark:bg-zinc-800">{node.baseUrl}</code>
                   </td>
                   <td className="px-3 py-2">
-                    <span className={`rounded-full px-2 py-0.5 text-xs ${STATUS_BADGE[node.status]}`}>{node.status}</span>
+                    <span className={`rounded-full px-2 py-0.5 text-xs ${STATUS_BADGE[node.status]}`}>
+                      {t(`admin.serviceRegistry.status.${node.status}`, node.status)}
+                    </span>
                   </td>
                   <td className="px-3 py-2">
                     <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs ${HEALTH_BADGE[node.healthStatus]}`}>
-                      <Activity size={11} /> {node.healthStatus}
+                      <Activity size={11} /> {t(`admin.serviceRegistry.health.${node.healthStatus}`, node.healthStatus)}
                     </span>
                   </td>
-                  <td className="px-3 py-2 text-xs text-zinc-500">{node.deploymentProfile}</td>
-                  <td className="px-3 py-2 text-xs text-zinc-500">{node.updatedAt}</td>
+                  <td className="px-3 py-2 text-xs text-zinc-500">
+                    {t(`admin.serviceRegistry.profile.${node.deploymentProfile}`, node.deploymentProfile)}
+                  </td>
+                  <td className="px-3 py-2 text-xs text-zinc-500">{formatUpdatedAt(node.updatedAt, i18n.language)}</td>
                   <td className="px-3 py-2">
                     <div className="flex items-center justify-end gap-1">
                       <button
                         type="button"
                         title={t('admin.serviceRegistry.action.renew', 'Renew lease')}
+                        aria-label={t('admin.serviceRegistry.action.renew', 'Renew lease')}
                         disabled={busyId === node.id}
                         onClick={() => void renewNode(node)}
                         className="rounded-md border border-zinc-200 p-1.5 hover:bg-zinc-50 disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
@@ -488,6 +495,9 @@ export function RegistryAdmin() {
                         title={node.status === 'enabled'
                           ? t('admin.serviceRegistry.action.disable', 'Disable')
                           : t('admin.serviceRegistry.action.enable', 'Enable')}
+                        aria-label={node.status === 'enabled'
+                          ? t('admin.serviceRegistry.action.disable', 'Disable')
+                          : t('admin.serviceRegistry.action.enable', 'Enable')}
                         disabled={busyId === node.id}
                         onClick={() => void toggleStatus(node)}
                         className="rounded-md border border-zinc-200 p-1.5 hover:bg-zinc-50 disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
@@ -497,6 +507,7 @@ export function RegistryAdmin() {
                       <button
                         type="button"
                         title={t('admin.serviceRegistry.action.edit', 'Edit')}
+                        aria-label={t('admin.serviceRegistry.action.edit', 'Edit')}
                         onClick={() => openEdit(node)}
                         className="rounded-md border border-zinc-200 p-1.5 hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
                       >
@@ -505,6 +516,7 @@ export function RegistryAdmin() {
                       <button
                         type="button"
                         title={t('admin.serviceRegistry.action.deregister', 'De-register')}
+                        aria-label={t('admin.serviceRegistry.action.deregister', 'De-register')}
                         disabled={busyId === node.id}
                         onClick={() => void removeNode(node)}
                         className="rounded-md border border-zinc-200 p-1.5 text-red-600 hover:bg-red-50 disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-red-950/30"
@@ -573,12 +585,28 @@ export function RegistryAdmin() {
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
               <code className="rounded bg-zinc-100 px-1.5 py-0.5 dark:bg-zinc-800">{target.endpoint}</code>
               <span className="text-zinc-500">{target.instanceId}</span>
-              <span className="text-zinc-500">priority {target.priority} · weight {target.weight}</span>
-              <span className="text-zinc-500">{target.status}</span>
+              <span className="text-zinc-500">
+                {t(
+                  'admin.serviceRegistry.discovery.priorityWeight',
+                  'priority {{priority}} · weight {{weight}}',
+                  { priority: target.priority, weight: target.weight },
+                )}
+              </span>
+              <span className="text-zinc-500">
+                {t(`admin.serviceRegistry.discovery.status.${target.status}`, target.status)}
+              </span>
             </li>
           ))}
         </ul>
       </div>
     </div>
   );
+}
+
+function formatUpdatedAt(value: string, locale: string): string {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) {
+    return value;
+  }
+  return date.toLocaleString(locale);
 }

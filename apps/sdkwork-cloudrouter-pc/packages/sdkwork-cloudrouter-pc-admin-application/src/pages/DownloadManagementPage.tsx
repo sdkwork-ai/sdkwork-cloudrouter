@@ -1142,7 +1142,7 @@ function CardPanel({
         <div className="flex items-start gap-2">
           <PlatformIcon platform={item.platform} />
           <div className="min-w-0">
-            <div className="text-sm font-medium text-[var(--sdk-color-text-primary)]">
+            <div className="truncate text-sm font-medium text-[var(--sdk-color-text-primary)]">
               {itemPlatformLabel(copy, card.kind, item.platform)} · {copy.architectures[item.architecture]}
             </div>
             <div className="truncate font-mono text-[11px] text-[var(--sdk-color-text-muted)]">
@@ -1151,14 +1151,15 @@ function CardPanel({
           </div>
         </div>
       ),
+      headerProps: { className: "whitespace-nowrap" },
       header: copy.columns.platformArch,
       id: "target",
-      width: 190,
+      width: 192,
     },
     {
       cell: (item) => (
         <div className="min-w-0">
-          <div className="font-mono text-sm text-[var(--sdk-color-text-primary)]">
+          <div className="whitespace-nowrap font-mono text-sm text-[var(--sdk-color-text-primary)]">
             {item.version || "—"}
           </div>
           {item.releaseTag ? (
@@ -1168,9 +1169,10 @@ function CardPanel({
           ) : null}
         </div>
       ),
+      headerProps: { className: "whitespace-nowrap" },
       header: copy.columns.version,
       id: "version",
-      width: 120,
+      width: 108,
     },
     {
       cell: (item) => (
@@ -1183,31 +1185,35 @@ function CardPanel({
           ) : null}
         </div>
       ),
+      headerProps: { className: "whitespace-nowrap" },
       header: copy.columns.label,
       id: "label",
-      width: 220,
+      width: 210,
     },
     {
       cell: (item) => <SourceCell copy={copy} item={item} />,
+      headerProps: { className: "whitespace-nowrap" },
       header: copy.columns.source,
       id: "source",
-      width: 200,
+      width: 248,
     },
     {
       cell: (item) => (
-        <span className="text-sm tabular-nums text-[var(--sdk-color-text-secondary)]">
+        <span className="whitespace-nowrap text-sm tabular-nums text-[var(--sdk-color-text-secondary)]">
           {formatBytes(item.sizeBytes)}
         </span>
       ),
+      headerProps: { className: "whitespace-nowrap" },
       header: copy.columns.size,
       id: "size",
       width: 100,
     },
     {
       cell: (item) => <UpdateCell copy={copy} item={item} />,
+      headerProps: { className: "whitespace-nowrap" },
       header: copy.columns.update,
       id: "update",
-      width: 180,
+      width: 236,
     },
     {
       cell: (item) => (
@@ -1245,9 +1251,10 @@ function CardPanel({
         </div>
       ),
       align: "right",
+      headerProps: { className: "whitespace-nowrap" },
       header: copy.columns.actions,
       id: "actions",
-      width: 120,
+      width: 160,
     },
   ];
 
@@ -1308,6 +1315,7 @@ function CardPanel({
         emptyTitle={copy.cards.emptyInstallers}
         getRowId={(item) => item.itemKey}
         rows={[...card.items]}
+        slotProps={{ table: { className: "min-w-[1254px] table-fixed" } }}
         stickyHeader
       />
     </section>
@@ -1813,9 +1821,9 @@ function SourceCell({ copy, item }: { copy: DownloadCatalogMessages; item: Downl
   if (Object.keys(drive).length > 0) {
     const nodeId = typeof drive.nodeId === "string" ? drive.nodeId : "";
     return (
-      <span className="flex items-center gap-1.5 text-xs text-[var(--sdk-color-text-secondary)]">
-        <HardDrive className="h-3.5 w-3.5" />
-        <span className="truncate font-mono">{nodeId ? shortId(nodeId) : "—"}</span>
+      <span className="flex min-w-0 max-w-full items-center gap-1.5 text-xs text-[var(--sdk-color-text-secondary)]">
+        <HardDrive className="h-3.5 w-3.5 shrink-0" />
+        <span className="min-w-0 truncate font-mono">{nodeId ? shortId(nodeId) : "—"}</span>
       </span>
     );
   }
@@ -1825,14 +1833,14 @@ function SourceCell({ copy, item }: { copy: DownloadCatalogMessages; item: Downl
   }
   return (
     <a
-      className="flex items-center gap-1.5 text-xs text-[var(--sdk-color-brand-primary)] underline-offset-2 hover:underline"
+      className="flex min-w-0 max-w-full items-center gap-1.5 text-xs text-[var(--sdk-color-brand-primary)] underline-offset-2 hover:underline"
       href={href}
       rel="noreferrer"
       target="_blank"
       title={href}
     >
       <Link2 className="h-3.5 w-3.5 shrink-0" />
-      <span className="truncate">{href.replace(/^https?:\/\//u, "")}</span>
+      <span className="min-w-0 truncate">{href.replace(/^https?:\/\//u, "")}</span>
     </a>
   );
 }
@@ -1842,15 +1850,20 @@ function UpdateCell({ copy, item }: { copy: DownloadCatalogMessages; item: Downl
   if (!update) {
     return <span className="text-xs text-[var(--sdk-color-text-muted)]">—</span>;
   }
+  const summary = `${copy.providers[update.provider]} · ${copy.channels[update.channelKey]} · ${update.rolloutPercentage}%`;
   return (
-    <div className="flex flex-col items-start gap-1">
+    <div className="flex min-w-0 max-w-full flex-col items-start gap-1">
       <StatusBadge
+        className="whitespace-nowrap"
         label={update.enabled ? copy.updates.enabled : copy.updates.disabled}
         status={update.enabled ? "active" : "disabled"}
         variant={update.enabled ? "success" : "secondary"}
       />
-      <span className="text-[11px] text-[var(--sdk-color-text-muted)]">
-        {copy.providers[update.provider]} · {copy.channels[update.channelKey]} · {update.rolloutPercentage}%
+      <span
+        className="block max-w-full truncate text-[11px] text-[var(--sdk-color-text-muted)]"
+        title={summary}
+      >
+        {summary}
       </span>
     </div>
   );
