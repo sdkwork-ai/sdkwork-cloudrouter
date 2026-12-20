@@ -371,8 +371,10 @@ fn catalog_with_tts_accounts(
         DecimalValue::parse("1.200000").unwrap(),
         Money::usd("0.000000").unwrap(),
     ));
-    catalog.add_upstream_account_group(UpstreamAccountGroup::new(
+    catalog.add_upstream_account_group(UpstreamAccountGroup::new_scoped(
         10,
+        10,
+        20,
         "default-group",
         "standard",
         DecimalValue::parse("1.000000").unwrap(),
@@ -790,7 +792,7 @@ async fn music_routing_minimax_music_generation_routes_to_minimax_account() {
         Some("Bearer sk-minimax-music-secret".to_owned()),
         calls[0].authorization
     );
-    assert_eq!("/v1/music_generation", calls[0].path);
+    assert_eq!("/v1/music/generations", calls[0].path);
     assert_eq!("music-3.0", calls[0].body["model"]);
     assert_eq!(44100, calls[0].body["audio_setting"]["sample_rate"]);
     assert_eq!(0, suno.provider.calls());

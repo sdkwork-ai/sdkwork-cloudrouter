@@ -679,8 +679,10 @@ fn catalog_with_all_media_accounts(
         DecimalValue::parse("1.200000").unwrap(),
         Money::usd("0.000000").unwrap(),
     ));
-    catalog.add_upstream_account_group(UpstreamAccountGroup::new(
+    catalog.add_upstream_account_group(UpstreamAccountGroup::new_scoped(
         10,
+        10,
+        20,
         "default-group",
         "standard",
         DecimalValue::parse("1.000000").unwrap(),
@@ -1095,7 +1097,7 @@ async fn media_routing_kling_video_generation_routes_to_kling_account() {
 
     let (status, body) = send_request(
         router,
-        "/kling/v1/videos/text2video",
+        "/kling/v1/videos/generations",
         json!({"prompt": "city skyline", "duration": 8}),
     )
     .await;
@@ -1103,6 +1105,10 @@ async fn media_routing_kling_video_generation_routes_to_kling_account() {
 
     let calls = kling.provider.captured();
     assert_eq!(1, calls.len(), "Kling must hit the Kling account");
+    assert_eq!(
+        "/v1/videos/text2video", calls[0].path,
+        "the OpenAI-shaped Kling alias must reach Kling's native create path"
+    );
     assert_eq!(
         Some("Bearer sk-kling-media-secret".to_owned()),
         calls[0].authorization
@@ -1190,6 +1196,10 @@ async fn media_routing_seedance_video_generation_routes_to_volcengine_account() 
     let calls = volcengine.provider.captured();
     assert_eq!(1, calls.len(), "Seedance must hit the Volcengine account");
     assert_eq!(
+        "/api/v3/contents/generations/tasks", calls[0].path,
+        "Seedance must be sent to Ark's task endpoint"
+    );
+    assert_eq!(
         Some("Bearer sk-volcengine-media-secret".to_owned()),
         calls[0].authorization
     );
@@ -1244,6 +1254,10 @@ async fn media_routing_volcengine_video_strips_qualified_vendor_prefix() {
 
     let calls = volcengine.provider.captured();
     assert_eq!(1, calls.len(), "Seedance must hit the Volcengine account");
+    assert_eq!(
+        "/api/v3/contents/generations/tasks", calls[0].path,
+        "qualified Seedance model aliases must also use Ark's task endpoint"
+    );
     assert_eq!("seedance-1.0", calls[0].body["model"]);
 }
 

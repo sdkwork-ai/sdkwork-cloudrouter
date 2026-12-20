@@ -557,6 +557,83 @@ pub fn canonical_provider_native_catalog_key(
     }
 }
 
+/// Compatibility entry paths accepted by the provider-native classifier are
+/// not always paths the vendor actually serves. The canonical templates live
+/// in `data/ai-routing/resources/vendor-native-resources.json`; this table
+/// captures the media routes whose accepted aliases differ from that authority.
+///
+/// The returned path is the **upstream** path. Keeping the rewrite here means
+/// dispatch and asynchronous billing reconciliation resolve the same endpoint.
+pub(crate) fn canonical_provider_native_request_path(
+    api_code: &str,
+    inbound_path: &str,
+) -> Option<String> {
+    let template = match api_code {
+        "volcengine.video_generation" => "/api/v3/contents/generations/tasks",
+        "volcengine.image_generation" => "/api/v3/images/generations",
+        "volcengine.task_query" => "/api/v3/contents/generations/tasks/{taskId}",
+        "kling.text_to_video" => "/v1/videos/text2video",
+        "kling.task_query" => "/v1/videos/generations/{taskId}",
+        "minimax.music_generation" => "/v1/music/generations",
+        _ => return None,
+    };
+    if !template.contains('{') {
+        return Some(template.to_owned());
+    }
+    let terminal_segment = inbound_path
+        .trim_end_matches('/')
+        .rsplit('/')
+        .next()
+        .map(str::trim)
+        .filter(|segment| !segment.is_empty())?;
+    Some(
+        template
+            .replace("{taskId}", terminal_segment)
+            .replace("{task_id}", terminal_segment)
+            .replace("{id}", terminal_segment),
+    )
+}
+
+/// Upstream task-poll path for every asynchronous media create operation.
+/// Vendors such as Kling and Runway publish a task read that is not the create
+/// path plus the task id; deriving it from the native create path removes the
+/// compatibility-alias ambiguity from completion reconciliation.
+pub(crate) fn canonical_media_task_poll_path(
+    create_api_code: &str,
+    upstream_id: &str,
+) -> Option<String> {
+    let poll_path = match create_api_code {
+        "kling.text_to_video" | "kling.avatar" | "kling.motion_control" => {
+            format!("/v1/videos/generations/{upstream_id}")
+        }
+        "vidu.text_to_video"
+        | "vidu.image_to_video"
+        | "vidu.start_end_to_video"
+        | "vidu.reference_to_video"
+        | "vidu.motion_sync" => format!("/ent/v2/tasks/{upstream_id}/creations"),
+        "runway.text_to_video" | "runway.image_to_video" => {
+            format!("/v1/tasks/{upstream_id}")
+        }
+        "luma_ai.video_generation" => {
+            format!("/dream-machine/v1/generations/{upstream_id}")
+        }
+        "pixverse.video_generation" => {
+            format!("/openapi/v2/video/result/{upstream_id}")
+        }
+        "minimax.video_generation" => "/v1/query/video_generation".to_owned(),
+        "bytedance.video_generation" | "volcengine.video_generation" => {
+            format!("/api/v3/contents/generations/tasks/{upstream_id}")
+        }
+        "suno.music_generation" => format!("/v1/music/generations/{upstream_id}"),
+        "mureka.music_generation" => format!("/v1/song/query/{upstream_id}"),
+        "kling.text_to_audio" | "kling.video_to_audio" => {
+            format!("/v1/audio/text-to-audio/{upstream_id}")
+        }
+        _ => return None,
+    };
+    Some(poll_path)
+}
+
 fn normalize_provider_api_path(
     supplier_code: &str,
     provider_match_key: &str,

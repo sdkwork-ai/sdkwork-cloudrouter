@@ -214,13 +214,11 @@ async fn app_runtime_lists_invocations_events_and_artifacts_for_trusted_subject(
 
     let response = router
         .clone()
-        .oneshot(
-            runtime_json_request(
+        .oneshot(runtime_json_request(
             "GET",
             "/app/v3/api/runtime/invocations?conversation_id=chat-conversation-1&page_size=20",
             Body::empty(),
-        )
-        )
+        ))
         .await
         .unwrap();
     assert_eq!(StatusCode::OK, response.status());
@@ -2939,6 +2937,135 @@ async fn app_runtime_gateway_executor_routes_suno_music_generation_to_provider_m
 }
 
 #[tokio::test]
+async fn app_runtime_gateway_executor_routes_elevenlabs_music_generation_to_music() {
+    let store = Arc::new(TestAppRuntimeStore::with_invocation(
+        AppRuntimeInvocationRecord {
+            item: AppRuntimeInvocationItem {
+                status: "streaming".to_owned(),
+                runtime: "openai_compatible".to_owned(),
+                endpoint: Some("agent.stream".to_owned()),
+                model: Some("elevenlabs/eleven-music".to_owned()),
+                provider: Some("elevenlabs".to_owned()),
+                ..sample_invocation()
+            },
+            request_json: json!({
+                "prompt": "upbeat synthwave launch theme",
+                "selectedModel": "elevenlabs/eleven-music",
+                "targetType": "music",
+                "lyrics": "launch into the night",
+                "forceInstrumental": true,
+                "generationConfig": {
+                    "durationSeconds": 45
+                }
+            }),
+            metadata: json!({"surface": "playground"}),
+        },
+    ));
+    store.list_events_items.lock().unwrap().clear();
+    let gateway_requests = Arc::new(Mutex::new(Vec::new()));
+    let router =
+        sdkwork_cloudrouter_router_service::api::app_runtime_router_with_store_and_gateway_client(
+            store.clone(),
+            Arc::new(SequentialUuidGenerator::new(vec!["runtime-event-uuid-1"])),
+            Arc::new(TestRuntimeCatalog::with_model_format(
+                "elevenlabs/eleven-music",
+                Some("music"),
+            )),
+            Arc::new(RecordingGatewayRuntimeClient::new(Arc::clone(
+                &gateway_requests,
+            ))),
+        );
+
+    let response = runtime_stream_request(router).await;
+
+    assert_eq!(StatusCode::OK, response.status());
+    let body = response_text(response).await;
+    assert!(body.contains(r#""eventType":"generation.asset""#), "{body}");
+    assert!(body.contains("audio/mpeg"), "{body}");
+
+    let gateway_requests = gateway_requests.lock().unwrap();
+    assert_eq!(1, gateway_requests.len());
+    assert_eq!(Method::POST, gateway_requests[0].method);
+    assert_eq!("/elevenlabs/v1/music", gateway_requests[0].path);
+    assert_eq!("eleven-music", gateway_requests[0].body["model_id"]);
+    assert_eq!(
+        "upbeat synthwave launch theme",
+        gateway_requests[0].body["prompt"]
+    );
+    assert_eq!(45000, gateway_requests[0].body["music_length_ms"]);
+    assert_eq!(
+        "launch into the night",
+        gateway_requests[0].body["lyrics_text"]
+    );
+    assert_eq!(true, gateway_requests[0].body["force_instrumental"]);
+    assert_runtime_completed_event_recorded(&store.create_event_commands.lock().unwrap());
+}
+
+#[tokio::test]
+async fn app_runtime_gateway_executor_routes_minimax_music_generation_to_music() {
+    let store = Arc::new(TestAppRuntimeStore::with_invocation(
+        AppRuntimeInvocationRecord {
+            item: AppRuntimeInvocationItem {
+                status: "streaming".to_owned(),
+                runtime: "openai_compatible".to_owned(),
+                endpoint: Some("agent.stream".to_owned()),
+                model: Some("minimax/music-3.0".to_owned()),
+                provider: Some("minimax".to_owned()),
+                ..sample_invocation()
+            },
+            request_json: json!({
+                "prompt": "upbeat synthwave launch theme",
+                "selectedModel": "minimax/music-3.0",
+                "targetType": "music",
+                "lyrics": "[Verse] moonlight",
+                "isInstrumental": false,
+                "audioFormat": "wav"
+            }),
+            metadata: json!({"surface": "playground"}),
+        },
+    ));
+    store.list_events_items.lock().unwrap().clear();
+    let gateway_requests = Arc::new(Mutex::new(Vec::new()));
+    let router =
+        sdkwork_cloudrouter_router_service::api::app_runtime_router_with_store_and_gateway_client(
+            store.clone(),
+            Arc::new(SequentialUuidGenerator::new(vec!["runtime-event-uuid-1"])),
+            Arc::new(TestRuntimeCatalog::with_model_format(
+                "minimax/music-3.0",
+                Some("music"),
+            )),
+            Arc::new(RecordingGatewayRuntimeClient::new(Arc::clone(
+                &gateway_requests,
+            ))),
+        );
+
+    let response = runtime_stream_request(router).await;
+
+    assert_eq!(StatusCode::OK, response.status());
+    let body = response_text(response).await;
+    assert!(body.contains(r#""eventType":"generation.asset""#), "{body}");
+    assert!(
+        body.contains("https://cdn.example.test/generated/minimax-music.mp3"),
+        "{body}"
+    );
+
+    let gateway_requests = gateway_requests.lock().unwrap();
+    assert_eq!(1, gateway_requests.len());
+    assert_eq!(Method::POST, gateway_requests[0].method);
+    assert_eq!("/minimax/v1/music/generations", gateway_requests[0].path);
+    assert_eq!("music-3.0", gateway_requests[0].body["model"]);
+    assert_eq!(
+        "upbeat synthwave launch theme",
+        gateway_requests[0].body["prompt"]
+    );
+    assert_eq!("[Verse] moonlight", gateway_requests[0].body["lyrics"]);
+    assert_eq!(false, gateway_requests[0].body["is_instrumental"]);
+    assert_eq!("wav", gateway_requests[0].body["audio_setting"]["format"]);
+    assert_eq!("url", gateway_requests[0].body["output_format"]);
+    assert_runtime_completed_event_recorded(&store.create_event_commands.lock().unwrap());
+}
+
+#[tokio::test]
 async fn app_runtime_gateway_executor_routes_openai_video_generation_to_gateway_videos_and_emits_assets(
 ) {
     let store = Arc::new(TestAppRuntimeStore::with_invocation(
@@ -3103,8 +3230,10 @@ async fn app_runtime_gateway_executor_routes_kling_video_generation_to_provider_
                 "selectedModel": "kling/kling-v2",
                 "targetType": "video",
                 "generationConfig": {
-                    "durationSeconds": 8
-                }
+                    "durationSeconds": 8,
+                    "aspectRatio": "16:9"
+                },
+                "negativePrompt": "blurry"
             }),
             metadata: json!({"surface": "playground"}),
         },
@@ -3141,6 +3270,8 @@ async fn app_runtime_gateway_executor_routes_kling_video_generation_to_provider_
     assert_eq!("kling-v2", gateway_requests[0].body["model"]);
     assert_eq!("city skyline at night", gateway_requests[0].body["prompt"]);
     assert_eq!(8, gateway_requests[0].body["duration"]);
+    assert_eq!("16:9", gateway_requests[0].body["aspect_ratio"]);
+    assert_eq!("blurry", gateway_requests[0].body["negative_prompt"]);
 
     let event_commands = store.create_event_commands.lock().unwrap();
     let asset_event = single_event_command_of_type(&event_commands, "generation.asset");
@@ -3149,7 +3280,7 @@ async fn app_runtime_gateway_executor_routes_kling_video_generation_to_provider_
 }
 
 #[tokio::test]
-async fn app_runtime_gateway_executor_routes_vidu_video_generation_to_provider_start_end2video() {
+async fn app_runtime_gateway_executor_routes_vidu_video_generation_to_provider_text2video() {
     let store = Arc::new(TestAppRuntimeStore::with_invocation(
         AppRuntimeInvocationRecord {
             item: AppRuntimeInvocationItem {
@@ -3165,7 +3296,9 @@ async fn app_runtime_gateway_executor_routes_vidu_video_generation_to_provider_s
                 "selectedModel": "vidu/vidu-v2",
                 "targetType": "video",
                 "generationConfig": {
-                    "durationSeconds": 8
+                    "durationSeconds": 8,
+                    "aspectRatio": "16:9",
+                    "resolution": "1080p"
                 }
             }),
             metadata: json!({"surface": "playground"}),
@@ -3199,10 +3332,12 @@ async fn app_runtime_gateway_executor_routes_vidu_video_generation_to_provider_s
     let gateway_requests = gateway_requests.lock().unwrap();
     assert_eq!(1, gateway_requests.len());
     assert_eq!(Method::POST, gateway_requests[0].method);
-    assert_eq!("/vidu/ent/v2/start-end2video", gateway_requests[0].path);
+    assert_eq!("/vidu/ent/v2/text2video", gateway_requests[0].path);
     assert_eq!("vidu-v2", gateway_requests[0].body["model"]);
     assert_eq!("sunset over the sea", gateway_requests[0].body["prompt"]);
     assert_eq!(8, gateway_requests[0].body["duration"]);
+    assert_eq!("16:9", gateway_requests[0].body["aspect_ratio"]);
+    assert_eq!("1080p", gateway_requests[0].body["resolution"]);
 
     let event_commands = store.create_event_commands.lock().unwrap();
     let asset_event = single_event_command_of_type(&event_commands, "generation.asset");
@@ -3227,8 +3362,14 @@ async fn app_runtime_gateway_executor_routes_seedance_video_generation_to_provid
                 "selectedModel": "volcengine/seedance-1.0",
                 "targetType": "video",
                 "generationConfig": {
-                    "durationSeconds": 8
-                }
+                    "durationSeconds": 8,
+                    "aspectRatio": "16:9",
+                    "resolution": "720p",
+                    "audio": true
+                },
+                "referenceImages": [{
+                    "url": "https://cdn.example.test/frame.png"
+                }]
             }),
             metadata: json!({"surface": "playground"}),
         },
@@ -3266,8 +3407,21 @@ async fn app_runtime_gateway_executor_routes_seedance_video_generation_to_provid
         gateway_requests[0].path
     );
     assert_eq!("seedance-1.0", gateway_requests[0].body["model"]);
-    assert_eq!("aurora borealis", gateway_requests[0].body["prompt"]);
+    assert_eq!("image_url", gateway_requests[0].body["content"][0]["type"]);
+    assert_eq!(
+        "https://cdn.example.test/frame.png",
+        gateway_requests[0].body["content"][0]["image_url"]["url"]
+    );
+    assert_eq!("text", gateway_requests[0].body["content"][1]["type"]);
+    assert_eq!(
+        "aurora borealis",
+        gateway_requests[0].body["content"][1]["text"]
+    );
+    assert!(gateway_requests[0].body.get("prompt").is_none());
     assert_eq!(8, gateway_requests[0].body["duration"]);
+    assert_eq!("16:9", gateway_requests[0].body["ratio"]);
+    assert_eq!("720p", gateway_requests[0].body["resolution"]);
+    assert_eq!(true, gateway_requests[0].body["generate_audio"]);
 
     let event_commands = store.create_event_commands.lock().unwrap();
     let asset_event = single_event_command_of_type(&event_commands, "generation.asset");
@@ -4824,6 +4978,12 @@ impl AppRuntimeGatewayClient for RecordingGatewayRuntimeClient {
                 Body::from(
                     "{\"created\":1710000000,\"data\":[{\"url\":\"https://cdn.example.test/generated/poster.png\",\"mimeType\":\"image/png\"}],\"usage\":{\"input_tokens\":12,\"output_tokens\":2,\"total_tokens\":14}}",
                 )
+            } else if request.path == "/minimax/v1/music/generations" {
+                Body::from(
+                    "{\"data\":{\"audio\":\"https://cdn.example.test/generated/minimax-music.mp3\",\"extra_info\":{\"music_duration\":30}},\"base_resp\":{\"status_code\":0}}",
+                )
+            } else if request.path == "/elevenlabs/v1/music" {
+                Body::from("elevenlabs-music")
             } else if request.path == "/suno/v1/music/generations" {
                 Body::from(
                     "{\"id\":\"song_1\",\"data\":[{\"audioUrl\":\"https://cdn.example.test/generated/theme.mp3\",\"mimeType\":\"audio/mpeg\",\"durationSeconds\":30}],\"usage\":{\"total_tokens\":9}}",
@@ -4841,6 +5001,7 @@ impl AppRuntimeGatewayClient for RecordingGatewayRuntimeClient {
             } else if request.path == "/v1/videos/generations"
                 || request.path.starts_with("/kling/v1/videos/")
                 || request.path == "/vidu/ent/v2/start-end2video"
+                || request.path == "/vidu/ent/v2/text2video"
                 || request.path == "/volcengine/v1/videos/generations"
                 || request.path.contains(":generateVideos")
             {
@@ -4884,12 +5045,16 @@ impl AppRuntimeGatewayClient for RecordingGatewayRuntimeClient {
                 || request.path == "/v1/videos/generations"
                 || request.path.starts_with("/kling/v1/videos/")
                 || request.path == "/vidu/ent/v2/start-end2video"
+                || request.path == "/vidu/ent/v2/text2video"
                 || request.path == "/volcengine/v1/videos/generations"
                 || request.path.contains(":generateVideos")
                 || request.path == "/suno/v1/music/generations"
+                || request.path == "/minimax/v1/music/generations"
                 || request.path.starts_with("/elevenlabs/v1/sound-generation")
             {
                 Some("application/json".to_owned())
+            } else if request.path == "/elevenlabs/v1/music" {
+                Some("audio/mpeg".to_owned())
             } else if request.path.starts_with("/elevenlabs/v1/text-to-speech/") {
                 if request.path.contains("output_format=wav_44100") {
                     Some("audio/wav".to_owned())

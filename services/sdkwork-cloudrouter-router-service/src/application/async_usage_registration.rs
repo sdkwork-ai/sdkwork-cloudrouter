@@ -10,6 +10,7 @@ use crate::domain::{AsyncUsageTaskKind, DomainError, DomainResult, NewAsyncUsage
 use crate::ports::AsyncUsageTaskStore;
 
 use super::async_usage_billing_context::AsyncUsageBillingContext;
+use super::invocation::{canonical_media_task_poll_path, canonical_provider_native_request_path};
 
 /// Builds and enqueues reconciliation rows for asynchronous upstream tasks.
 ///
@@ -205,8 +206,12 @@ fn async_usage_task_kind(invocation: &Invocation) -> Option<AsyncUsageTaskKind> 
     // Free at creation (the charge happens at completion), so requiring a
     // settlement flag would skip registration and silently leave the call
     // unbilled. The match below is the only allow-list.
-    let path = invocation.request.path.as_str();
     let api_code = invocation.resource.api_code.as_str();
+    let canonical_path =
+        canonical_provider_native_request_path(api_code, invocation.request.path.as_str());
+    let path = canonical_path
+        .as_deref()
+        .unwrap_or(invocation.request.path.as_str());
     let kind = match (api_code, path) {
         ("openai.batches", "/v1/batches") => AsyncUsageTaskKind::OpenAiBatch,
         // `invocation.request.path` is the vendor-namespace-stripped standard
@@ -232,7 +237,7 @@ fn async_usage_task_kind(invocation: &Invocation) -> Option<AsyncUsageTaskKind> 
         // Media generation: the create response carries only a task id; the
         // produced seconds/artifacts are known when the task completes. Kling
         // publishes the poll as `<create path>/{task_id}`.
-        ("kling.text_to_video", "/v1/videos/generations")
+        ("kling.text_to_video", "/v1/videos/text2video")
         | ("kling.avatar", "/v1/videos/avatar")
         | ("kling.motion_control", "/v1/videos/motion-control") => AsyncUsageTaskKind::MediaTask,
         // Vidu answers `{task_id}` and publishes one task poll for every video
@@ -274,6 +279,13 @@ fn async_usage_task_kind(invocation: &Invocation) -> Option<AsyncUsageTaskKind> 
             "bytedance.video_generation" | "volcengine.video_generation",
             "/api/v3/contents/generations/tasks",
         ) => AsyncUsageTaskKind::MediaTask,
+        // Suno answers a task id and reports the produced clip durations only
+        // on the task read. Mureka uses a dedicated query path.
+        ("suno.music_generation", "/v1/music/generations")
+        | ("mureka.music_generation", "/v1/song/generate") => AsyncUsageTaskKind::MediaTask,
+        // Kling's sound-effect faces share one asynchronous audio task read.
+        ("kling.text_to_audio", "/v1/audio/text-to-audio")
+        | ("kling.video_to_audio", "/v1/audio/video-to-audio") => AsyncUsageTaskKind::MediaTask,
         _ => return None,
     };
     Some(kind)
@@ -290,8 +302,12 @@ fn pending_async_task(
     let Some(kind) = async_usage_task_kind(invocation) else {
         return Ok(None);
     };
-    let path = invocation.request.path.as_str();
     let api_code = invocation.resource.api_code.as_str();
+    let canonical_path =
+        canonical_provider_native_request_path(api_code, invocation.request.path.as_str());
+    let path = canonical_path
+        .as_deref()
+        .unwrap_or(invocation.request.path.as_str());
 
     let Some(response) = invocation.dispatch.response.as_ref() else {
         return Ok(None);
@@ -338,7 +354,7 @@ fn pending_async_task(
         }
         // The vendor publishes the poll as the create path plus the task id,
         // except for the vendors whose task read is a separate collection.
-        AsyncUsageTaskKind::MediaTask => media_poll_path(path, &upstream_id),
+        AsyncUsageTaskKind::MediaTask => media_poll_path(api_code, path, &upstream_id),
     };
     Ok(Some(PendingAsyncTask {
         kind,
@@ -412,7 +428,10 @@ fn vendor_default_media_seconds(invocation: &Invocation) -> Option<String> {
 /// every video face (`/ent/v2/tasks/{task_id}/creations`). A vendor missing here
 /// must not be registered at all — polling the wrong path would either 404 the
 /// task or reconcile against another task's body.
-fn media_poll_path(create_path: &str, upstream_id: &str) -> String {
+fn media_poll_path(api_code: &str, create_path: &str, upstream_id: &str) -> String {
+    if let Some(poll_path) = canonical_media_task_poll_path(api_code, upstream_id) {
+        return poll_path;
+    }
     if create_path.starts_with("/ent/v2/") {
         return format!("/ent/v2/tasks/{upstream_id}/creations");
     }
@@ -861,7 +880,8 @@ mod tests {
     }
 
     /// A Kling media create carries its task id under `data` and is polled at
-    /// `<create path>/{task_id}`; both are needed for completion reconciliation.
+    /// the catalog's shared task read, including through the legacy
+    /// OpenAI-shaped create alias.
     #[tokio::test]
     async fn registers_a_kling_media_task_with_a_completion_poll_path() {
         let store = Arc::new(InMemoryAsyncUsageTaskStore::new());
@@ -885,6 +905,145 @@ mod tests {
         assert_eq!("task_1", task.upstream_id);
         assert_eq!(
             Some("/v1/videos/generations/task_1"),
+            task.metadata
+                .as_ref()
+                .and_then(|metadata| metadata.get("pollPath"))
+                .and_then(|value| value.as_str())
+        );
+    }
+
+    #[tokio::test]
+    async fn registers_a_kling_avatar_task_at_the_shared_video_poll() {
+        let store = Arc::new(InMemoryAsyncUsageTaskStore::new());
+        let mut invocation = async_creation(
+            "/v1/videos/avatar",
+            "kling.avatar",
+            serde_json::json!({"model": "kling-v2", "image": "ref"}),
+        );
+        invocation.dispatch = InvocationDispatch::json_response(
+            200,
+            serde_json::json!({"code": 0, "data": {"task_id": "task_avatar"}}),
+        );
+
+        AsyncUsageRegistrationInterceptor::new(store.clone())
+            .after(&mut invocation)
+            .await
+            .expect("register");
+
+        let task = registered_task(&store).await;
+        assert_eq!(
+            Some("/v1/videos/generations/task_avatar"),
+            task.metadata
+                .as_ref()
+                .and_then(|metadata| metadata.get("pollPath"))
+                .and_then(|value| value.as_str())
+        );
+    }
+
+    #[tokio::test]
+    async fn registers_a_volcengine_alias_create_at_the_ark_task_poll() {
+        let store = Arc::new(InMemoryAsyncUsageTaskStore::new());
+        let mut invocation = async_creation(
+            "/v1/videos/generations",
+            "volcengine.video_generation",
+            serde_json::json!({"model": "seedance-1.0", "prompt": "a cat"}),
+        );
+        invocation.dispatch =
+            InvocationDispatch::json_response(200, serde_json::json!({"id": "task_ark"}));
+
+        AsyncUsageRegistrationInterceptor::new(store.clone())
+            .after(&mut invocation)
+            .await
+            .expect("alias create must still register for reconciliation");
+
+        let task = registered_task(&store).await;
+        assert_eq!("task_ark", task.upstream_id);
+        assert_eq!(
+            Some("/api/v3/contents/generations/tasks/task_ark"),
+            task.metadata
+                .as_ref()
+                .and_then(|metadata| metadata.get("pollPath"))
+                .and_then(|value| value.as_str())
+        );
+    }
+
+    #[tokio::test]
+    async fn registers_suno_music_for_completion_duration_settlement() {
+        let store = Arc::new(InMemoryAsyncUsageTaskStore::new());
+        let mut invocation = async_creation(
+            "/v1/music/generations",
+            "suno.music_generation",
+            serde_json::json!({"model": "suno-v5", "prompt": "a calm piano piece"}),
+        );
+        invocation.dispatch = InvocationDispatch::json_response(
+            200,
+            serde_json::json!({"task_id": "song_task_1", "status": "queued"}),
+        );
+
+        AsyncUsageRegistrationInterceptor::new(store.clone())
+            .after(&mut invocation)
+            .await
+            .expect("Suno music task must register");
+
+        let task = registered_task(&store).await;
+        assert_eq!(AsyncUsageTaskKind::MediaTask, task.task_kind);
+        assert_eq!("song_task_1", task.upstream_id);
+        assert_eq!(
+            Some("/v1/music/generations/song_task_1"),
+            task.metadata
+                .as_ref()
+                .and_then(|metadata| metadata.get("pollPath"))
+                .and_then(|value| value.as_str())
+        );
+    }
+
+    #[tokio::test]
+    async fn registers_mureka_music_at_its_dedicated_query_path() {
+        let store = Arc::new(InMemoryAsyncUsageTaskStore::new());
+        let mut invocation = async_creation(
+            "/v1/song/generate",
+            "mureka.music_generation",
+            serde_json::json!({"model": "mureka-v7", "prompt": "a calm piano piece"}),
+        );
+        invocation.dispatch =
+            InvocationDispatch::json_response(200, serde_json::json!({"task_id": "song_task_2"}));
+
+        AsyncUsageRegistrationInterceptor::new(store.clone())
+            .after(&mut invocation)
+            .await
+            .expect("Mureka music task must register");
+
+        let task = registered_task(&store).await;
+        assert_eq!(
+            Some("/v1/song/query/song_task_2"),
+            task.metadata
+                .as_ref()
+                .and_then(|metadata| metadata.get("pollPath"))
+                .and_then(|value| value.as_str())
+        );
+    }
+
+    #[tokio::test]
+    async fn registers_kling_audio_at_its_shared_audio_task_read() {
+        let store = Arc::new(InMemoryAsyncUsageTaskStore::new());
+        let mut invocation = async_creation(
+            "/v1/audio/text-to-audio",
+            "kling.text_to_audio",
+            serde_json::json!({"model_name": "kling-v2", "prompt": "thunder"}),
+        );
+        invocation.dispatch = InvocationDispatch::json_response(
+            200,
+            serde_json::json!({"code": 0, "data": {"task_id": "audio_task_1"}}),
+        );
+
+        AsyncUsageRegistrationInterceptor::new(store.clone())
+            .after(&mut invocation)
+            .await
+            .expect("Kling audio task must register");
+
+        let task = registered_task(&store).await;
+        assert_eq!(
+            Some("/v1/audio/text-to-audio/audio_task_1"),
             task.metadata
                 .as_ref()
                 .and_then(|metadata| metadata.get("pollPath"))
@@ -1371,16 +1530,14 @@ mod tests {
             .await
             .expect_err("organization registration must persist a verified seat");
         assert!(error.message.contains("membership seat evidence"));
-        assert!(
-            store
-                .claim_due(
-                    chrono::Utc::now() + chrono::Duration::seconds(1),
-                    10,
-                    chrono::Duration::seconds(30),
-                )
-                .await
-                .expect("claim")
-                .is_empty()
-        );
+        assert!(store
+            .claim_due(
+                chrono::Utc::now() + chrono::Duration::seconds(1),
+                10,
+                chrono::Duration::seconds(30),
+            )
+            .await
+            .expect("claim")
+            .is_empty());
     }
 }

@@ -57,8 +57,8 @@ pub use billing::{BillingMode, BillingQuantitySource, BillingResultGate, Invocat
 pub use billing_policy::{
     deferred_async_completion_billing, media_completion_billing, BillingPolicyInterceptor,
 };
-pub use billing_transaction::{BillingSettlementInterceptor, BillingTransactionInterceptor};
 pub(crate) use billing_transaction::billing_context;
+pub use billing_transaction::{BillingSettlementInterceptor, BillingTransactionInterceptor};
 pub use body::InvocationBody;
 pub use circuit_breaker::{
     CircuitBreakerConfig, CircuitBreakerInterceptor, CircuitBreakerStateStore, CircuitCallPermit,
@@ -102,6 +102,9 @@ pub use pricing_identity::{
 };
 pub(crate) use pricing_identity::{context_tier_code, single_catalog_tier_code};
 pub use provider_adapter_dispatch::ProviderAdapterDispatchInterceptor;
+pub(crate) use provider_native_classifier::{
+    canonical_media_task_poll_path, canonical_provider_native_request_path,
+};
 pub use provider_native_classifier::{
     canonical_provider_native_catalog_key, normalize_standard_api_path,
     provider_native_api_code_from_normalized_path, ProviderNativeResourceClassifier,

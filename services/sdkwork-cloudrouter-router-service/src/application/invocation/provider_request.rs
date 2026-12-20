@@ -5,6 +5,7 @@ use serde_json::{json, Value};
 
 use super::model_fields::{rewrite_json_model_fields, rewrite_query_model_fields};
 use super::multipart_form::{request_content_type_is_multipart_form, rewrite_multipart_model};
+use super::provider_native_classifier::canonical_provider_native_request_path;
 use super::reasoning_history::normalize_provider_reasoning_history;
 use super::{
     DispatchMode, Invocation, InvocationAccount, InvocationBody, InvocationError,
@@ -96,7 +97,18 @@ impl ProviderRequestBuilder {
             &invocation.resource.api_code,
             body,
         );
-        let path = rewrite_path_model(&invocation.request.path, provider_model);
+        let native_path = if invocation.resource.surface == InvocationSurface::ProviderNative {
+            canonical_provider_native_request_path(
+                &invocation.resource.api_code,
+                &invocation.request.path,
+            )
+        } else {
+            None
+        };
+        let path = rewrite_path_model(
+            native_path.as_deref().unwrap_or(&invocation.request.path),
+            provider_model,
+        );
         let url = provider_url(account.base_url.as_deref(), &path, query.as_deref());
         if let Some(url) = url.as_deref() {
             if upstream_targets_this_gateway(&invocation.request.headers, url) {

@@ -304,8 +304,10 @@ fn catalog_with_avatar_accounts(
         DecimalValue::parse("1.200000").unwrap(),
         Money::usd("0.000000").unwrap(),
     ));
-    catalog.add_upstream_account_group(UpstreamAccountGroup::new(
+    catalog.add_upstream_account_group(UpstreamAccountGroup::new_scoped(
         10,
+        10,
+        20,
         "default-group",
         "standard",
         DecimalValue::parse("1.000000").unwrap(),

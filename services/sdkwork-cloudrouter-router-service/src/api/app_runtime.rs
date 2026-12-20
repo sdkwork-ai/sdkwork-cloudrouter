@@ -42,8 +42,7 @@ use crate::ports::{
     AppRuntimeFuture, AppRuntimeGatewayClient, AppRuntimeGatewayRequest, AppRuntimeGatewayResponse,
     AppRuntimeInvocationCursor, AppRuntimeInvocationExecution, AppRuntimeInvocationItem,
     AppRuntimeInvocationList, AppRuntimeInvocationQuery, AppRuntimeStore, AppRuntimeSubject,
-    ChatCompletionRelayRequest,
-    ChatCompletionStreamRelay, CompleteAppRuntimeInvocationCommand,
+    ChatCompletionRelayRequest, ChatCompletionStreamRelay, CompleteAppRuntimeInvocationCommand,
     CreateAppRuntimeArtifactCommand, CreateAppRuntimeEventCommand,
     CreateAppRuntimeInvocationCommand, UpstreamAccountRouteCatalog,
 };
@@ -618,10 +617,7 @@ async fn list_invocations(
             let next_cursor = match list.next_cursor.as_ref().map(encode_invocation_cursor) {
                 Some(Ok(cursor)) => Some(cursor),
                 Some(Err(error)) => {
-                    return system_error_response(
-                        "app runtime invocations are unavailable",
-                        error,
-                    );
+                    return system_error_response("app runtime invocations are unavailable", error);
                 }
                 None => None,
             };
@@ -1985,20 +1981,22 @@ where
             build_runtime_provider_video_generation_request_body(
                 &provider_model,
                 &execution.request_json,
+                false,
             )?,
         ),
         RuntimeGatewayApi::ViduVideoGeneration => AppRuntimeGatewayRequest::new(
             Method::POST,
-            "/vidu/ent/v2/start-end2video",
+            "/vidu/ent/v2/text2video",
             build_runtime_provider_video_generation_request_body(
                 &provider_model,
                 &execution.request_json,
+                true,
             )?,
         ),
         RuntimeGatewayApi::VolcengineVideoGeneration => AppRuntimeGatewayRequest::new(
             Method::POST,
             "/volcengine/v1/videos/generations",
-            build_runtime_provider_video_generation_request_body(
+            build_runtime_volcengine_video_generation_request_body(
                 &provider_model,
                 &execution.request_json,
             )?,
@@ -2026,6 +2024,16 @@ where
             provider_model.clone(),
             &execution.request_json,
         )?,
+        RuntimeGatewayApi::ElevenLabsMusicGeneration => AppRuntimeGatewayRequest::new(
+            Method::POST,
+            "/elevenlabs/v1/music",
+            build_runtime_elevenlabs_music_request_body(&provider_model, &execution.request_json)?,
+        ),
+        RuntimeGatewayApi::MiniMaxMusicGeneration => AppRuntimeGatewayRequest::new(
+            Method::POST,
+            "/minimax/v1/music/generations",
+            build_runtime_minimax_music_request_body(&provider_model, &execution.request_json)?,
+        ),
         RuntimeGatewayApi::AnthropicMessages => AppRuntimeGatewayRequest::new(
             Method::POST,
             "/anthropic/v1/messages",
@@ -2089,6 +2097,8 @@ enum RuntimeGatewayApi {
     SunoMusicGenerations,
     ElevenLabsSoundGeneration,
     ElevenLabsTextToSpeech,
+    ElevenLabsMusicGeneration,
+    MiniMaxMusicGeneration,
     AnthropicMessages,
     GeminiGenerateContent,
     GeminiVideoGeneration,
@@ -2150,6 +2160,16 @@ fn runtime_gateway_api(
         RuntimeGatewayApi::GeminiGenerateContent
     } else if wants_audio_asset && signal.contains("suno") {
         RuntimeGatewayApi::SunoMusicGenerations
+    } else if wants_audio_asset
+        && target_type.as_deref() == Some("music")
+        && signal.contains("elevenlabs")
+    {
+        RuntimeGatewayApi::ElevenLabsMusicGeneration
+    } else if wants_audio_asset
+        && target_type.as_deref() == Some("music")
+        && signal.contains("minimax")
+    {
+        RuntimeGatewayApi::MiniMaxMusicGeneration
     } else if wants_audio_asset
         && signal.contains("elevenlabs")
         && target_type.as_deref() == Some("sfx")
@@ -2325,6 +2345,7 @@ fn build_runtime_gemini_video_generation_request_body(
 fn build_runtime_provider_video_generation_request_body(
     model: &str,
     request_json: &Value,
+    include_resolution: bool,
 ) -> Result<Value, DomainError> {
     let object = request_json
         .as_object()
@@ -2338,6 +2359,68 @@ fn build_runtime_provider_video_generation_request_body(
         .or_else(|| object.get("generation_config"));
     if let Some(duration) = video_generation_duration(generation_config) {
         body.insert("duration".to_owned(), Value::Number(duration.into()));
+    }
+    if let Some(aspect_ratio) = video_generation_aspect_ratio(generation_config) {
+        body.insert("aspect_ratio".to_owned(), Value::String(aspect_ratio));
+    }
+    if include_resolution {
+        if let Some(resolution) = video_generation_resolution(generation_config) {
+            body.insert("resolution".to_owned(), Value::String(resolution));
+        }
+    }
+    if let Some(negative_prompt) = object_string(object, &["negativePrompt", "negative_prompt"]) {
+        body.insert("negative_prompt".to_owned(), Value::String(negative_prompt));
+    }
+    Ok(Value::Object(body))
+}
+
+fn build_runtime_volcengine_video_generation_request_body(
+    model: &str,
+    request_json: &Value,
+) -> Result<Value, DomainError> {
+    let object = request_json
+        .as_object()
+        .ok_or_else(|| DomainError::new("runtime requestJson must be an object"))?;
+    let prompt = runtime_video_prompt(object)?;
+    let mut content = Vec::new();
+    if let Some(images) = object
+        .get("referenceImages")
+        .or_else(|| object.get("reference_images"))
+        .and_then(Value::as_array)
+    {
+        for image in images {
+            let url = match image {
+                Value::String(value) => non_empty_string(value),
+                Value::Object(record) => object_string(record, &["url", "dataUrl", "data_url"]),
+                _ => None,
+            };
+            if let Some(url) = url {
+                content.push(serde_json::json!({
+                    "type": "image_url",
+                    "image_url": { "url": url }
+                }));
+            }
+        }
+    }
+    content.push(serde_json::json!({"type": "text", "text": prompt}));
+
+    let mut body = Map::new();
+    body.insert("model".to_owned(), Value::String(model.to_owned()));
+    body.insert("content".to_owned(), Value::Array(content));
+    let generation_config = object
+        .get("generationConfig")
+        .or_else(|| object.get("generation_config"));
+    if let Some(duration) = video_generation_duration(generation_config) {
+        body.insert("duration".to_owned(), Value::Number(duration.into()));
+    }
+    if let Some(ratio) = video_generation_aspect_ratio(generation_config) {
+        body.insert("ratio".to_owned(), Value::String(ratio));
+    }
+    if let Some(resolution) = video_generation_resolution(generation_config) {
+        body.insert("resolution".to_owned(), Value::String(resolution));
+    }
+    if let Some(audio) = video_generation_audio(object, generation_config) {
+        body.insert("generate_audio".to_owned(), Value::Bool(audio));
     }
     Ok(Value::Object(body))
 }
@@ -2378,6 +2461,41 @@ fn video_generation_aspect_ratio(generation_config: Option<&Value>) -> Option<St
         .map(str::to_owned)
 }
 
+fn video_generation_resolution(generation_config: Option<&Value>) -> Option<String> {
+    generation_config
+        .and_then(|config| {
+            config
+                .get("resolution")
+                .or_else(|| config.get("resolutionTier"))
+                .or_else(|| config.get("resolution_tier"))
+        })
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_ascii_lowercase)
+}
+
+fn video_generation_audio(
+    object: &Map<String, Value>,
+    generation_config: Option<&Value>,
+) -> Option<bool> {
+    generation_config
+        .and_then(|config| {
+            config
+                .get("audio")
+                .or_else(|| config.get("generateAudio"))
+                .or_else(|| config.get("generate_audio"))
+        })
+        .and_then(Value::as_bool)
+        .or_else(|| {
+            object
+                .get("audio")
+                .or_else(|| object.get("generateAudio"))
+                .or_else(|| object.get("generate_audio"))
+                .and_then(Value::as_bool)
+        })
+}
+
 fn build_runtime_openai_audio_speech_request_body(
     model: &str,
     request_json: &Value,
@@ -2404,6 +2522,81 @@ fn build_runtime_openai_audio_speech_request_body(
             body.insert("speed".to_owned(), Value::Number(number));
         }
     }
+    Ok(Value::Object(body))
+}
+
+fn runtime_music_instrumental_flag(object: &Map<String, Value>) -> Option<bool> {
+    let read = |source: &Map<String, Value>| {
+        source
+            .get("forceInstrumental")
+            .or_else(|| source.get("force_instrumental"))
+            .or_else(|| source.get("isInstrumental"))
+            .or_else(|| source.get("is_instrumental"))
+            .or_else(|| source.get("instrumental"))
+            .and_then(Value::as_bool)
+    };
+    read(object).or_else(|| {
+        generation_config(object)
+            .and_then(Value::as_object)
+            .and_then(read)
+    })
+}
+
+fn build_runtime_elevenlabs_music_request_body(
+    model: &str,
+    request_json: &Value,
+) -> Result<Value, DomainError> {
+    let object = request_json
+        .as_object()
+        .ok_or_else(|| DomainError::new("runtime requestJson must be an object"))?;
+    let prompt = runtime_audio_prompt(object)?;
+    let mut body = Map::new();
+    if let Some(model) = non_empty_string(model) {
+        body.insert("model_id".to_owned(), Value::String(model));
+    }
+    body.insert("prompt".to_owned(), Value::String(prompt));
+    if let Some(duration_seconds) = runtime_audio_duration_seconds(object) {
+        body.insert(
+            "music_length_ms".to_owned(),
+            Value::Number(duration_seconds.saturating_mul(1000).into()),
+        );
+    }
+    if let Some(lyrics) = object_string(object, &["lyrics", "lyricsText", "lyrics_text"]) {
+        body.insert("lyrics_text".to_owned(), Value::String(lyrics));
+    }
+    if let Some(force_instrumental) = runtime_music_instrumental_flag(object) {
+        body.insert(
+            "force_instrumental".to_owned(),
+            Value::Bool(force_instrumental),
+        );
+    }
+    Ok(Value::Object(body))
+}
+
+fn build_runtime_minimax_music_request_body(
+    model: &str,
+    request_json: &Value,
+) -> Result<Value, DomainError> {
+    let object = request_json
+        .as_object()
+        .ok_or_else(|| DomainError::new("runtime requestJson must be an object"))?;
+    let prompt = runtime_audio_prompt(object)?;
+    let mut body = Map::new();
+    body.insert("model".to_owned(), Value::String(model.to_owned()));
+    body.insert("prompt".to_owned(), Value::String(prompt));
+    if let Some(lyrics) = object_string(object, &["lyrics", "lyricsText", "lyrics_text"]) {
+        body.insert("lyrics".to_owned(), Value::String(lyrics));
+    }
+    if let Some(is_instrumental) = runtime_music_instrumental_flag(object) {
+        body.insert("is_instrumental".to_owned(), Value::Bool(is_instrumental));
+    }
+    if let Some(audio_format) = object_string(object, &["audioFormat", "audio_format"]) {
+        body.insert(
+            "audio_setting".to_owned(),
+            serde_json::json!({ "format": audio_format }),
+        );
+    }
+    body.insert("output_format".to_owned(), Value::String("url".to_owned()));
     Ok(Value::Object(body))
 }
 
@@ -3271,6 +3464,8 @@ fn runtime_gateway_model_id(
         RuntimeGatewayApi::SunoMusicGenerations
         | RuntimeGatewayApi::ElevenLabsSoundGeneration
         | RuntimeGatewayApi::ElevenLabsTextToSpeech
+        | RuntimeGatewayApi::ElevenLabsMusicGeneration
+        | RuntimeGatewayApi::MiniMaxMusicGeneration
         | RuntimeGatewayApi::AnthropicMessages
         | RuntimeGatewayApi::GeminiGenerateContent
         | RuntimeGatewayApi::GeminiVideoGeneration
@@ -4131,7 +4326,8 @@ where
     let routing_catalog_key =
         runtime_route_scope_catalog_key(requested_model_key, catalog_model.catalog_key.as_str());
     match UpstreamRouteSelector::new(catalog).select_model_route_plan_with_fallback(
-        SelectUpstreamModelRouteQuery { preferred_group_id: None,
+        SelectUpstreamModelRouteQuery {
+            preferred_group_id: None,
             context,
             catalog_key: routing_catalog_key.clone(),
             requested_model: requested_model_key.to_owned(),
@@ -4823,7 +5019,23 @@ fn generation_asset_from_object(
             "href",
             "uri",
         ],
-    );
+    )
+    .or_else(|| {
+        // MiniMax returns the music locator as `data.audio` and video as
+        // `data.video`, without a `*Url` suffix. Only accept a locator, not
+        // the hex/base64 payload those vendors use for the other delivery
+        // format.
+        ["audio", "music", "video", "image"]
+            .iter()
+            .filter_map(|key| object.get(*key).and_then(Value::as_str))
+            .map(str::trim)
+            .find(|value| {
+                value.starts_with("http://")
+                    || value.starts_with("https://")
+                    || value.starts_with("data:")
+            })
+            .map(str::to_owned)
+    });
     let b64_json = object_string(
         object,
         &[
@@ -5794,9 +6006,7 @@ struct InvocationCursorPayload {
     id: i64,
 }
 
-fn encode_invocation_cursor(
-    cursor: &AppRuntimeInvocationCursor,
-) -> Result<String, DomainError> {
+fn encode_invocation_cursor(cursor: &AppRuntimeInvocationCursor) -> Result<String, DomainError> {
     let payload = InvocationCursorPayload {
         created_at_micros: cursor.created_at_micros,
         id: cursor.id,
@@ -5810,8 +6020,7 @@ fn decode_invocation_cursor(value: &str) -> Result<AppRuntimeInvocationCursor, S
     if value.is_empty() || value.len() > MAX_INVOCATION_CURSOR_LEN || value.trim() != value {
         return Err("cursor is invalid".to_owned());
     }
-    let decoded =
-        base64url_decode(value).ok_or_else(|| "cursor is invalid".to_owned())?;
+    let decoded = base64url_decode(value).ok_or_else(|| "cursor is invalid".to_owned())?;
     let payload = serde_json::from_slice::<InvocationCursorPayload>(&decoded)
         .map_err(|_| "cursor is invalid".to_owned())?;
     if payload.id <= 0
@@ -6084,10 +6293,7 @@ mod tests {
         };
         let encoded = super::encode_invocation_cursor(&cursor).unwrap();
         assert!(!encoded.contains('{'));
-        assert_eq!(
-            cursor,
-            super::decode_invocation_cursor(&encoded).unwrap()
-        );
+        assert_eq!(cursor, super::decode_invocation_cursor(&encoded).unwrap());
     }
 
     #[test]
