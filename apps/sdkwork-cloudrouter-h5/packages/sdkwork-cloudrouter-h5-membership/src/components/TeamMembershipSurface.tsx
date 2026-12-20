@@ -95,6 +95,7 @@ export function TeamMembershipSurface({ onNotify, onSignIn, t }: TeamMembershipS
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [expanding, setExpanding] = useState(false);
+  const [renewing, setRenewing] = useState(false);
   const [draft, setDraft] = useState<TeamBuyDraft | null>(null);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -110,7 +111,7 @@ export function TeamMembershipSurface({ onNotify, onSignIn, t }: TeamMembershipS
     && !unbound;
   const showPlans = overview !== null
     && !unbound
-    && (!overview.hasSubscription || (expanding && canManageSeats));
+    && (!overview.hasSubscription || ((expanding || renewing) && canManageSeats));
 
   useEffect(() => {
     if (!showPlans || catalog || catalogLoading) {
@@ -205,6 +206,7 @@ export function TeamMembershipSurface({ onNotify, onSignIn, t }: TeamMembershipS
       if (outcome.status === 'completed') {
         setDraft(null);
         setExpanding(false);
+        setRenewing(false);
         onNotify(t('team.checkoutSuccess', '团队会员开通成功。'), 'success');
         await refresh();
         return;
@@ -378,14 +380,30 @@ export function TeamMembershipSurface({ onNotify, onSignIn, t }: TeamMembershipS
           ) : null}
 
         {!unbound && overview.hasSubscription && canManageSeats ? (
-          <button
-            className="mt-3 min-h-10 w-full rounded-full bg-white/20 text-[13px] font-semibold active:bg-white/30 disabled:opacity-50"
-            disabled={expanding}
-            onClick={() => setExpanding(true)}
-            type="button"
-          >
-            {t('team.overview.expand', '扩容团队坐席')}
-          </button>
+          <div className="mt-3 flex gap-2">
+            <button
+              className="min-h-10 flex-1 rounded-full bg-white/20 text-[13px] font-semibold active:bg-white/30 disabled:opacity-50"
+              disabled={expanding}
+              onClick={() => {
+                setRenewing(false);
+                setExpanding(true);
+              }}
+              type="button"
+            >
+              {t('team.overview.expand', '扩容团队坐席')}
+            </button>
+            <button
+              className="min-h-10 flex-1 rounded-full bg-white/20 text-[13px] font-semibold active:bg-white/30 disabled:opacity-50"
+              disabled={renewing}
+              onClick={() => {
+                setExpanding(false);
+                setRenewing(true);
+              }}
+              type="button"
+            >
+              {t('team.overview.managePlan', '续费 / 升级')}
+            </button>
+          </div>
         ) : null}
       </section>
 
@@ -474,12 +492,17 @@ export function TeamMembershipSurface({ onNotify, onSignIn, t }: TeamMembershipS
             <h3 className="text-[15px] font-semibold text-ink">
               {expanding
                 ? t('team.plans.expandTitle', '扩容团队坐席')
-                : t('team.plans.title', '团队套餐')}
+                : renewing
+                  ? t('team.plans.changeTitle', '续费或升级团队订阅')
+                  : t('team.plans.title', '团队套餐')}
             </h3>
-            {expanding ? (
+            {expanding || renewing ? (
               <button
                 className="text-[12px] font-medium text-brand"
-                onClick={() => setExpanding(false)}
+                onClick={() => {
+                  setExpanding(false);
+                  setRenewing(false);
+                }}
                 type="button"
               >
                 {t('team.plans.collapse', '收起')}
@@ -489,6 +512,13 @@ export function TeamMembershipSurface({ onNotify, onSignIn, t }: TeamMembershipS
           {expanding ? (
             <p className="mt-1 text-[11px] text-ink-subtle">
               {t('team.plans.expandHint', '扩容只增加坐席数量，不改变订阅到期时间。')}
+            </p>
+          ) : renewing ? (
+            <p className="mt-1 text-[11px] text-ink-subtle">
+              {t(
+                'team.plans.changeHint',
+                '续费沿用当前档位；升级到更高档位，已购坐席数保持不变。',
+              )}
             </p>
           ) : null}
 
@@ -532,7 +562,11 @@ export function TeamMembershipSurface({ onNotify, onSignIn, t }: TeamMembershipS
       ) : null}
 
       {/* Seat management */}
-      {hasOrgScope && overview.hasSubscription && composition?.canManageSeats && !expanding ? (
+      {hasOrgScope
+        && overview.hasSubscription
+        && composition?.canManageSeats
+        && !expanding
+        && !renewing ? (
         <TeamSeatManagement
           busy={submitting}
           directory={directory}

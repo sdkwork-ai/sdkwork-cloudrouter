@@ -149,6 +149,18 @@ export const consoleTokenPlanTeamMessages: I18nMessageBundle = {
     'token_plan.team.recommended': 'Recommended',
     'token_plan.team.buy_seats': 'Subscribe {{seats}} seats',
     'token_plan.team.buy_more_seats': 'Buy more seats',
+    'token_plan.team.manage_plan': 'Renew / upgrade',
+    'token_plan.team.plan_title': 'Renew or upgrade the team subscription',
+    'token_plan.team.renew_seats': 'Renew {{seats}} seats',
+    'token_plan.team.upgrade_plan': 'Upgrade to {{plan}}',
+    'token_plan.team.renew_hint':
+      'Extends the current subscription. The licensed seat count stays unchanged.',
+    'token_plan.team.upgrade_hint':
+      'Switches to the selected plan tier. The licensed seat count stays unchanged.',
+    'token_plan.team.downgrade_hint':
+      'Lower tiers cannot be selected. Choose a higher plan to upgrade, or renew the current plan.',
+    'token_plan.team.upgrade_seats_below_min':
+      "The purchased seat count is below this plan's minimum. Add seats before upgrading.",
     'token_plan.team.add_seats': 'Add {{seats}} seats',
     'token_plan.team.add_seats_hint':
       'Added seats take effect immediately and are billed at the seat price for the current term. The subscription period does not change.',
@@ -241,6 +253,7 @@ export const consoleTokenPlanTeamMessages: I18nMessageBundle = {
     'token_plan.team.checkout_success': 'Team subscription activated. Manage seats for your members now.',
     'token_plan.team.add_seats_success':
       'Seats added to your team subscription. Assign them to your members now.',
+    'token_plan.team.change_success': 'Team subscription renewed or upgraded; benefits are updated.',
     'token_plan.team.checkout_failed': 'Team subscription payment could not be started.',
   },
   zh: {
@@ -375,6 +388,16 @@ export const consoleTokenPlanTeamMessages: I18nMessageBundle = {
     'token_plan.team.recommended': '推荐',
     'token_plan.team.buy_seats': '订阅 {{seats}} 个坐席',
     'token_plan.team.buy_more_seats': '购买更多坐席',
+    'token_plan.team.manage_plan': '续费 / 升级',
+    'token_plan.team.plan_title': '续费或升级团队订阅',
+    'token_plan.team.renew_seats': '续费 {{seats}} 个坐席',
+    'token_plan.team.upgrade_plan': '升级到 {{plan}}',
+    'token_plan.team.renew_hint': '在当前订阅基础上续期，已购坐席数保持不变。',
+    'token_plan.team.upgrade_hint': '升级到所选套餐档位，已购坐席数保持不变。',
+    'token_plan.team.downgrade_hint':
+      '不能降级到更低档位；请选择更高档位升级，或续费当前套餐。',
+    'token_plan.team.upgrade_seats_below_min':
+      '已购席位数低于该套餐的最低起购数，请先增加席位后再升级。',
     'token_plan.team.add_seats': '增加 {{seats}} 个坐席',
     'token_plan.team.add_seats_hint':
       '新增坐席立即生效，按当前订阅周期内的坐席单价计费；订阅周期保持不变。',
@@ -459,6 +482,7 @@ export const consoleTokenPlanTeamMessages: I18nMessageBundle = {
     'token_plan.team.checkout_hint': '支付成功后团队订阅将自动开通，随后可为成员分配坐席。',
     'token_plan.team.checkout_success': '团队订阅已开通，现在可以为成员分配坐席。',
     'token_plan.team.add_seats_success': '坐席已增加到团队订阅，现在可以分配给成员。',
+    'token_plan.team.change_success': '团队订阅已续费或升级，权益已更新。',
     'token_plan.team.checkout_failed': '团队订阅支付未能发起。',
   },
 };

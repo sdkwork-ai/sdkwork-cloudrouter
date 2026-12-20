@@ -19,12 +19,16 @@ import {
   type TeamCycleOption,
   type TeamSeatBounds,
 } from '../team/teamPricing.js';
-import type { TeamPackage, TeamSubscriptionOverview } from '../team/teamContract.js';
+import type {
+  TeamCheckoutAction,
+  TeamPackage,
+  TeamSubscriptionOverview,
+} from '../team/teamContract.js';
 
 export type TeamPlanMode = 'expand' | 'subscribe';
 
 export interface TeamBuyDraft {
-  readonly action: 'add_seats' | 'purchase';
+  readonly action: TeamCheckoutAction;
   readonly originalPriceLabel?: string;
   readonly packageId: string;
   readonly packageName: string;
@@ -41,14 +45,6 @@ export interface TeamPlanCardsProps {
   readonly onBuy: (draft: TeamBuyDraft) => void;
   readonly overview: TeamSubscriptionOverview | null;
   readonly t: MembershipTranslate;
-}
-
-function seatBoundsFor(
-  mode: TeamPlanMode,
-  pkg: TeamPackage,
-): TeamSeatBounds {
-  const bounds = resolveTeamSeatBounds(pkg);
-  return mode === 'expand' ? resolveAdditionalSeatBounds(bounds) : bounds;
 }
 
 function defaultSeatsFor(
@@ -207,9 +203,35 @@ export function TeamPlanCards({
           if (!pkg) {
             return null;
           }
-          const bounds = seatBoundsFor(mode, pkg);
+          const currentPlanRank = Number(overview?.planRank ?? 0);
+          const targetPlanRank = Number(pkg.planRank ?? 0);
+          // An existing subscription is renewed or upgraded at its current
+          // seat count; only `add_seats` changes the licensed pool.
+          const isPlanChange = mode !== 'expand' && overview?.hasSubscription === true;
+          const isDowngrade = isPlanChange
+            && currentPlanRank > 0
+            && targetPlanRank < currentPlanRank;
+          const action: TeamCheckoutAction = mode === 'expand'
+            ? 'add_seats'
+            : isPlanChange
+              ? (currentPlanRank > 0 && targetPlanRank > currentPlanRank ? 'upgrade' : 'renew')
+              : 'purchase';
+          const planBounds = resolveTeamSeatBounds(pkg);
+          // The backend rejects a renewal/upgrade whose quantity differs from
+          // seats_purchased, so never clamp the locked pool to the target
+          // plan's minimum: ticket the card disabled instead.
+          const lockedSeats = isPlanChange && overview
+            ? Math.max(1, Math.trunc(overview.seatsPurchased))
+            : null;
+          const belowPlanSeatMinimum = lockedSeats !== null && lockedSeats < planBounds.min;
+          const bounds: TeamSeatBounds = mode === 'expand'
+            ? resolveAdditionalSeatBounds(planBounds)
+            : lockedSeats !== null
+              ? { max: lockedSeats, min: lockedSeats }
+              : planBounds;
           const draftKey = `${mode}:${activeOption?.key ?? ''}:${group.key}`;
-          const seats = seatDrafts[draftKey] ?? defaultSeatsFor(mode, pkg, overview);
+          const seats = seatDrafts[draftKey]
+            ?? (lockedSeats !== null ? lockedSeats : defaultSeatsFor(mode, pkg, overview));
           const unitPrice = Number(pkg.price);
           const total = computeTeamSeatTotal(unitPrice, seats);
           const originalUnit = Number(pkg.originalPrice);
@@ -287,7 +309,27 @@ export function TeamPlanCards({
                   <p className="text-[11px] text-ink-subtle">
                     {mode === 'expand'
                       ? t('team.plans.addHint', '在现有坐席基础上新增，不改变到期时间')
-                      : t('team.plans.subscribeHint', '开通后按套餐等级与坐席数生效')}
+                      : isDowngrade
+                        ? t(
+                          'team.plans.downgradeHint',
+                          '不能降级到更低档位；请选择更高档位升级，或续费当前套餐。',
+                        )
+                        : belowPlanSeatMinimum
+                          ? t(
+                            'team.plans.upgradeSeatsBelowMin',
+                            '已购坐席数低于该套餐的最低起购数，请先增加坐席后再升级。',
+                          )
+                        : isPlanChange
+                          ? action === 'upgrade'
+                            ? t(
+                              'team.plans.upgradeHint',
+                              '升级到所选套餐档位，已购坐席数保持不变。',
+                            )
+                            : t(
+                              'team.plans.renewHint',
+                              '在当前订阅基础上续期，已购坐席数保持不变。',
+                            )
+                          : t('team.plans.subscribeHint', '开通后按套餐等级与坐席数生效')}
                   </p>
                   <p className="mt-0.5 text-[11px] text-ink-muted">{periodLabel}</p>
                 </div>
@@ -305,9 +347,13 @@ export function TeamPlanCards({
 
               <button
                 className="mt-3 min-h-11 w-full rounded-full bg-brand-fill text-[14px] font-semibold text-on-brand active:bg-brand-fill-strong disabled:opacity-60"
-                disabled={busy || seats < bounds.min || seats > bounds.max}
+                disabled={busy
+                  || isDowngrade
+                  || belowPlanSeatMinimum
+                  || seats < bounds.min
+                  || seats > bounds.max}
                 onClick={() => onBuy({
-                  action: mode === 'expand' ? 'add_seats' : 'purchase',
+                  action,
                   ...(originalTotal !== null
                     ? { originalPriceLabel: formatTeamCnyAmount(originalTotal) }
                     : {}),
@@ -323,8 +369,14 @@ export function TeamPlanCards({
                 {mode === 'expand'
                   ? t('team.plans.addSeatsCta', '扩容 {{seats}} 个坐席')
                     .replace('{{seats}}', String(seats))
-                  : t('team.plans.subscribeCta', '开通 {{seats}} 个坐席')
-                    .replace('{{seats}}', String(seats))}
+                  : action === 'upgrade'
+                    ? t('team.plans.upgradeCta', '升级到 {{plan}}')
+                      .replace('{{plan}}', group.planName)
+                    : action === 'renew'
+                      ? t('team.plans.renewCta', '续费 {{seats}} 个坐席')
+                        .replace('{{seats}}', String(seats))
+                      : t('team.plans.subscribeCta', '开通 {{seats}} 个坐席')
+                        .replace('{{seats}}', String(seats))}
               </button>
             </article>
           );

@@ -153,12 +153,16 @@ export interface TeamSeatDirectoryRow {
   readonly username?: string;
 }
 
-export type TeamCheckoutAction = 'purchase' | 'add_seats';
+export type TeamCheckoutAction = 'purchase' | 'renew' | 'upgrade' | 'add_seats';
 
 export interface TeamCheckoutRequest {
   readonly action: TeamCheckoutAction;
   readonly packageId: string;
-  /** `purchase` sends the total seats; `add_seats` sends the seats to add. */
+  /**
+   * `purchase` sends the total seats; `add_seats` sends the seats to add.
+   * `renew` and `upgrade` keep the licensed seat count, so they send that
+   * same current total.
+   */
   readonly seats: number;
 }
 

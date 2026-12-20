@@ -352,11 +352,17 @@ describe('H5 team membership parity with the PC token-plan team surface', () => 
     assert.match(pcCloudRouterPort, /action: input\.action/u);
     assert.match(pcCloudRouterPort, /paymentProduct: 'mobile_cashier_h5'/u);
     assert.ok(h5Runtime.includes('services.membershipCheckout.createCheckout'));
+    const cards = read(`${MEMBERSHIP_PACKAGE}/src/components/TeamPlanCards.tsx`);
     assert.ok(
-      read(`${MEMBERSHIP_PACKAGE}/src/components/TeamPlanCards.tsx`).includes(
-        "action: mode === 'expand' ? 'add_seats' : 'purchase'",
-      ),
-      'the mobile plan cards map expand → add_seats and subscribe → purchase',
+      cards.includes("? 'add_seats'")
+      && cards.includes("? 'upgrade' : 'renew'")
+      && cards.includes(": 'purchase'"),
+      'the mobile plan cards map expand → add_seats, an active subscription → renew/upgrade, and a first buy → purchase',
+    );
+    const surface = read(`${MEMBERSHIP_PACKAGE}/src/components/TeamMembershipSurface.tsx`);
+    assert.ok(
+      surface.includes('team.overview.managePlan'),
+      'the mobile team surface exposes the renew/upgrade entry next to seat expansion',
     );
   });
 
