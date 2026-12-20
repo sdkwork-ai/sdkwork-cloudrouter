@@ -71,6 +71,7 @@ export type {
   CreateUpstreamAccountRequest,
   CreateUpstreamSupplierRequest,
   ExplainUpstreamAccountGroupRouteRequest,
+  InitializeOfficialUpstreamAccountGroupsRequest,
   LlmProtocolConfig,
   PricingPlanCreateRequest,
   PricingPlanUpdateRequest,

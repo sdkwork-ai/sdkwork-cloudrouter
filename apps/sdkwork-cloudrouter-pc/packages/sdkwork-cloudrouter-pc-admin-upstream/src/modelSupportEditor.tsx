@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ChevronDown, Loader2, Plus, Search, ShieldCheck, X } from 'lucide-react';
+import { ChevronDown, Loader2, Plus, RefreshCw, Search, ShieldCheck, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { UpstreamAccountGroupModelListEntry } from '@sdkwork/cloudrouter-pc-admin-core/sdk';
 import { parseModelNames } from './components';
-import { previewUpstreamAccountGroupInitialization } from './upstreamService';
+import {
+  initializeUpstreamAccountGroupVendorModels,
+  previewUpstreamAccountGroupInitialization,
+} from './upstreamService';
 import {
   addModelNames,
   filterCandidateModels,
@@ -22,6 +25,15 @@ type GroupType = (typeof GROUP_TYPES)[number];
 function asGroupType(value: string): GroupType {
   return (GROUP_TYPES as readonly string[]).includes(value) ? (value as GroupType) : 'mixed';
 }
+
+function candidateCacheKey(groupType: GroupType, vendorCode: string): string {
+  return `${groupType}:${vendorCode.trim().toLowerCase()}`;
+}
+
+type VendorInitializationState =
+  | { status: 'initializing' }
+  | { status: 'done'; modelCount: number }
+  | { status: 'failed' };
 
 const SUPPORTED_MODELS_KEY_PREFIX = 'admin.upstream.accountGroup.supportedModels';
 
@@ -68,8 +80,10 @@ export function ModelSupportEditor({
   const [candidateCache, setCandidateCache] = useState<Record<string, string[] | null>>({});
   const cacheRef = useRef<Record<string, string[] | null>>({});
   const pendingRef = useRef<Set<string>>(new Set());
+  const requestVersionRef = useRef<Record<string, number>>({});
   const autoFillRef = useRef<Set<string>>(new Set());
   const [pendingCache, setPendingCache] = useState<Record<string, true>>({});
+  const [initializationStates, setInitializationStates] = useState<Record<string, VendorInitializationState>>({});
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerQuery, setPickerQuery] = useState('');
   const pickerRef = useRef<HTMLDivElement | null>(null);
@@ -84,7 +98,7 @@ export function ModelSupportEditor({
   const effectiveModelCount = useMemo(
     () => normalizedEntries.reduce((sum, entry) => {
       if (entry.models.length > 0) return sum + entry.models.length;
-      const cacheKey = `${asGroupType(groupType)}:${entry.vendorCode}`;
+      const cacheKey = candidateCacheKey(asGroupType(groupType), entry.vendorCode);
       const candidates = candidateCache[cacheKey];
       return sum + (candidates === null || candidates === undefined ? 1 : candidates.length);
     }, 0),
@@ -112,29 +126,43 @@ export function ModelSupportEditor({
    * Bounded concurrency：一个分组可以引用多个供应商，逐条串行太慢，全部并发
    * 又会把目录端点打成请求风暴。
    */
-  const loadCandidates = useCallback((codes: string[]) => {
+  const loadCandidates = useCallback((codes: string[], options: { force?: boolean } = {}) => {
     const type = asGroupType(groupTypeRef.current);
-    const queue = [...new Set(codes.map((code) => code.trim()).filter(Boolean))].filter((code) => {
-      const cacheKey = `${type}:${code}`;
-      return !(cacheKey in cacheRef.current) && !pendingRef.current.has(cacheKey);
-    });
-    if (queue.length === 0) return;
-    for (const code of queue) {
-      const cacheKey = `${type}:${code}`;
+    const seen = new Set<string>();
+    const queue: { vendorCode: string; cacheKey: string }[] = [];
+    for (const rawCode of codes) {
+      const vendorCode = rawCode.trim();
+      if (vendorCode === '') continue;
+      const cacheKey = candidateCacheKey(type, vendorCode);
+      if (seen.has(cacheKey)) continue;
+      seen.add(cacheKey);
+      if (!options.force && (cacheKey in cacheRef.current || pendingRef.current.has(cacheKey))) continue;
+      queue.push({ vendorCode, cacheKey });
+    }
+    if (queue.length === 0) return Promise.resolve();
+
+    const versions = new Map<string, number>();
+    for (const { cacheKey } of queue) {
+      const version = (requestVersionRef.current[cacheKey] ?? 0) + 1;
+      requestVersionRef.current[cacheKey] = version;
+      versions.set(cacheKey, version);
       pendingRef.current.add(cacheKey);
       setPendingKey(cacheKey, true);
     }
 
     const worker = async (): Promise<void> => {
       for (;;) {
-        const vendorCode = queue.shift();
-        if (vendorCode === undefined) return;
-        const cacheKey = `${type}:${vendorCode}`;
+        const item = queue.shift();
+        if (item === undefined) return;
+        const { vendorCode, cacheKey } = item;
+        const version = versions.get(cacheKey) ?? 0;
         try {
           const preview = await previewUpstreamAccountGroupInitialization({
             vendorCodes: [vendorCode],
             groupType: type,
           });
+          // 初始化/刷新可能在同一 vendor 上发起新请求；晚到的旧响应不能覆盖新结果。
+          if (requestVersionRef.current[cacheKey] !== version) continue;
           const models = preview.models
             .find((entry) => entry.vendorCode.toLowerCase() === vendorCode.toLowerCase())
             ?.models ?? [];
@@ -146,26 +174,32 @@ export function ModelSupportEditor({
             autoFillRef.current.delete(cacheKey);
             if (models.length > 0) {
               const current = entriesRef.current;
-              const target = current.find((entry) => entry.vendorCode === vendorCode);
+              const target = current.find(
+                (entry) => entry.vendorCode.toLowerCase() === vendorCode.toLowerCase(),
+              );
               if (target !== undefined && target.models.length === 0) {
                 onChangeRef.current(current.map((entry) => (
-                  entry.vendorCode === vendorCode ? { ...entry, models } : entry
+                  entry.vendorCode.toLowerCase() === vendorCode.toLowerCase() ? { ...entry, models } : entry
                 )));
               }
             }
           }
         } catch {
+          if (requestVersionRef.current[cacheKey] !== version) continue;
           // 目录不可用时不隐藏供应商，也不把条目删掉：让运营仍可手工输入模型。
           cacheRef.current[cacheKey] = null;
           autoFillRef.current.delete(cacheKey);
           setCandidateCache({ ...cacheRef.current });
         } finally {
-          pendingRef.current.delete(cacheKey);
-          setPendingKey(cacheKey, false);
+          if (requestVersionRef.current[cacheKey] === version) {
+            pendingRef.current.delete(cacheKey);
+            setPendingKey(cacheKey, false);
+          }
         }
       }
     };
-    void Promise.all(Array.from({ length: Math.min(3, queue.length) }, () => worker()));
+    return Promise.all(Array.from({ length: Math.min(3, queue.length) }, () => worker()))
+      .then(() => undefined);
   }, [setPendingKey]);
 
   // 已保存的条目（编辑/复制）也要拉候选：否则卡片没法展示目录全量，也没法
@@ -173,7 +207,7 @@ export function ModelSupportEditor({
   const entryVendorsKey = normalizedEntries.map((entry) => entry.vendorCode).join('\u0000');
   useEffect(() => {
     if (entryVendorsKey === '') return;
-    loadCandidates(entryVendorsKey.split('\u0000'));
+    void loadCandidates(entryVendorsKey.split('\u0000'));
   }, [entryVendorsKey, groupType, loadCandidates]);
 
   // 供应商选择器：Esc / 点击外部关闭。
@@ -222,33 +256,100 @@ export function ModelSupportEditor({
     });
   }, [options, pickerQuery, selectedVendorKeys]);
 
+  const clearInitializationState = useCallback((vendorCode: string) => {
+    const cacheKey = candidateCacheKey(asGroupType(groupTypeRef.current), vendorCode);
+    setInitializationStates((current) => {
+      if (!(cacheKey in current)) return current;
+      const next = { ...current };
+      delete next[cacheKey];
+      return next;
+    });
+  }, []);
+
   const addVendor = useCallback((vendorCode: string) => {
     const code = vendorCode.trim();
     if (code === '') return;
     const current = entriesRef.current;
     if (current.some((entry) => entry.vendorCode.toLowerCase() === code.toLowerCase())) return;
     const type = asGroupType(groupTypeRef.current);
-    const cacheKey = `${type}:${code}`;
+    const cacheKey = candidateCacheKey(type, code);
     const cached = cacheRef.current[cacheKey];
+    clearInitializationState(code);
     if (cached === undefined) {
       // 候选还没拉过：先落一条空条目，拉到后由 loadCandidates 补齐全集。
       autoFillRef.current.add(cacheKey);
       onChangeRef.current([...current, { vendorCode: code, models: [] }]);
-      loadCandidates([code]);
+      void loadCandidates([code]);
       return;
     }
     onChangeRef.current([...current, { vendorCode: code, models: cached ?? [] }]);
-  }, [loadCandidates]);
+  }, [clearInitializationState, loadCandidates]);
 
   const removeVendor = useCallback((vendorCode: string) => {
+    clearInitializationState(vendorCode);
     onChangeRef.current(entriesRef.current.filter((entry) => entry.vendorCode !== vendorCode));
-  }, []);
+  }, [clearInitializationState]);
 
   const setVendorModels = useCallback((vendorCode: string, models: string[]) => {
+    clearInitializationState(vendorCode);
     onChangeRef.current(entriesRef.current.map((entry) => (
       entry.vendorCode === vendorCode ? { ...entry, models } : entry
     )));
-  }, []);
+  }, [clearInitializationState]);
+
+  /**
+   * 显式初始化一个 vendor 的模型列表：
+   * 1. 调用 sdkwork-models 的后端 SDK，仅刷新该 vendor 的目录；
+   * 2. 重新读取当前分组类型的候选模型；
+   * 3. 把候选并入已有配置（不覆盖运营手工添加/保留的模型）。
+   */
+  const initializeVendorModels = useCallback(async (vendorCode: string) => {
+    const code = vendorCode.trim();
+    if (code === '') return;
+    const type = asGroupType(groupTypeRef.current);
+    const cacheKey = candidateCacheKey(type, code);
+    setInitializationStates((current) => ({
+      ...current,
+      [cacheKey]: { status: 'initializing' },
+    }));
+    try {
+      await initializeUpstreamAccountGroupVendorModels(code);
+      await loadCandidates([code], { force: true });
+      const candidates = cacheRef.current[cacheKey];
+      if (candidates === null || candidates === undefined) {
+        setInitializationStates((current) => ({
+          ...current,
+          [cacheKey]: { status: 'failed' },
+        }));
+        return;
+      }
+      if (candidates.length > 0 && type === asGroupType(groupTypeRef.current)) {
+        const currentEntries = entriesRef.current;
+        const target = currentEntries.find(
+          (entry) => entry.vendorCode.toLowerCase() === code.toLowerCase(),
+        );
+        if (target !== undefined) {
+          const nextModels = addModelNames(target.models, candidates);
+          if (nextModels.length !== target.models.length) {
+            onChangeRef.current(currentEntries.map((entry) => (
+              entry.vendorCode.toLowerCase() === code.toLowerCase()
+                ? { ...entry, models: nextModels }
+                : entry
+            )));
+          }
+        }
+      }
+      setInitializationStates((current) => ({
+        ...current,
+        [cacheKey]: { status: 'done', modelCount: candidates.length },
+      }));
+    } catch {
+      setInitializationStates((current) => ({
+        ...current,
+        [cacheKey]: { status: 'failed' },
+      }));
+    }
+  }, [loadCandidates]);
 
   const label = (suffix: string) => `${SUPPORTED_MODELS_KEY_PREFIX}.${suffix}`;
 
@@ -358,7 +459,8 @@ export function ModelSupportEditor({
       ) : (
         <div className="grid gap-2">
           {normalizedEntries.map((entry) => {
-            const cacheKey = `${asGroupType(groupType)}:${entry.vendorCode}`;
+            const cacheKey = candidateCacheKey(asGroupType(groupType), entry.vendorCode);
+            const initializationState = initializationStates[cacheKey];
             return (
               <VendorModelCard
                 key={entry.vendorCode.toLowerCase()}
@@ -369,6 +471,11 @@ export function ModelSupportEditor({
                 loading={cacheKey in pendingCache || candidateCache[cacheKey] === undefined}
                 onChangeModels={(models) => setVendorModels(entry.vendorCode, models)}
                 onRemoveVendor={() => removeVendor(entry.vendorCode)}
+                initializing={initializationState?.status === 'initializing'}
+                initializationState={initializationState}
+                onInitializeModels={() => {
+                  void initializeVendorModels(entry.vendorCode);
+                }}
                 t={t}
               />
             );
@@ -385,8 +492,11 @@ function VendorModelCard({
   models,
   candidates,
   loading,
+  initializing,
+  initializationState,
   onChangeModels,
   onRemoveVendor,
+  onInitializeModels,
   t,
 }: {
   vendorCode: string;
@@ -395,8 +505,11 @@ function VendorModelCard({
   /** undefined = 正在加载；null = 目录不可用；string[] = 目录候选。 */
   candidates: string[] | null | undefined;
   loading: boolean;
+  initializing: boolean;
+  initializationState?: VendorInitializationState;
   onChangeModels: (models: string[]) => void;
   onRemoveVendor: () => void;
+  onInitializeModels: () => void;
   t: Translate;
 }) {
   const keyPrefix = SUPPORTED_MODELS_KEY_PREFIX;
@@ -469,6 +582,45 @@ function VendorModelCard({
           </button>
         </div>
       </div>
+
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          disabled={initializing}
+          aria-busy={initializing}
+          aria-label={t(labelOf('initializeVendor'), { vendor: label })}
+          title={t(labelOf('initializeHint'))}
+          className="inline-flex h-6 items-center gap-1 rounded-md border border-emerald-300 bg-emerald-50/70 px-2 text-[10px] font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:cursor-wait disabled:opacity-70 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/20"
+          onClick={onInitializeModels}
+        >
+          {initializing
+            ? <Loader2 className="h-3 w-3 animate-spin" />
+            : <RefreshCw className="h-3 w-3" />}
+          {initializing ? t(labelOf('initializing')) : t(labelOf('initialize'))}
+        </button>
+        <span className="min-w-0 flex-1 text-[10px] leading-relaxed text-slate-400">
+          {t(labelOf('initializeInlineHint'))}
+        </span>
+      </div>
+
+      {initializationState?.status === 'done' ? (
+        <p
+          role="status"
+          className="mt-1.5 rounded-md border border-emerald-200/70 bg-emerald-50/70 px-2 py-1 text-[10px] leading-relaxed text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300"
+        >
+          {initializationState.modelCount > 0
+            ? t(labelOf('initializeSucceeded'), { count: initializationState.modelCount })
+            : t(labelOf('initializeEmpty'))}
+        </p>
+      ) : null}
+      {initializationState?.status === 'failed' ? (
+        <p
+          role="alert"
+          className="mt-1.5 rounded-md border border-rose-200 bg-rose-50 px-2 py-1 text-[10px] leading-relaxed text-rose-700 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300"
+        >
+          {t(labelOf('initializeFailed'))}
+        </p>
+      ) : null}
 
       {loading && models.length === 0 ? (
         <p className="mt-2 flex items-center gap-1.5 rounded-md border border-dashed border-emerald-300/70 px-2.5 py-2 text-[11px] text-emerald-700 dark:border-emerald-500/25 dark:text-emerald-300">

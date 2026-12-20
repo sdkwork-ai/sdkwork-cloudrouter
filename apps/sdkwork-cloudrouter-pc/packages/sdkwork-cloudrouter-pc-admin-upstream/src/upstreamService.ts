@@ -1,5 +1,8 @@
 import { createIdempotencyParams } from '@sdkwork/cloudroutes-pc-commons/idempotency';
-import { getCloudRouterBackendSdkClient } from '@sdkwork/cloudrouter-pc-admin-core/sdk';
+import {
+  getCloudRouterBackendSdkClient,
+  getModelsBackendSdkClient,
+} from '@sdkwork/cloudrouter-pc-admin-core/sdk';
 import type {
   AiUpstreamAccountGroupsListParams,
   AiUpstreamAccountsCredentialsListParams,
@@ -379,6 +382,23 @@ export async function previewUpstreamAccountGroupInitialization(
   return getCloudRouterBackendSdkClient().ai.upstreamAccountGroups.initializationPreview(input);
 }
 
+/**
+ * Initializes one vendor's models in the sdkwork-models catalog.
+ *
+ * The standalone Cloud Router backend already composes the sdkwork-models
+ * management router, so the generated models SDK reaches the same endpoint
+ * without a Cloud Router-specific proxy contract. Scoping the sync to one
+ * vendor keeps unrelated catalog vendors untouched.
+ */
+export async function initializeUpstreamAccountGroupVendorModels(vendorCode: string) {
+  return getModelsBackendSdkClient().ai.models.sync({
+    source: 'sdkwork_models',
+    mode: 'vendor_refresh',
+    vendorCodes: [vendorCode.trim()],
+    force: true,
+  });
+}
+
 export async function initializeOfficialUpstreamAccountGroups(
   input: InitializeOfficialUpstreamAccountGroupsRequest = {},
 ) {
@@ -435,6 +455,7 @@ export const upstreamService = {
     listPrices: listUpstreamAccountGroupPrices,
     replacePrices: updateUpstreamAccountGroupPrices,
     previewInitialization: previewUpstreamAccountGroupInitialization,
+    initializeVendorModels: initializeUpstreamAccountGroupVendorModels,
     initializeOfficial: initializeOfficialUpstreamAccountGroups,
     explain: explainUpstreamAccountGroupRoute,
   },
