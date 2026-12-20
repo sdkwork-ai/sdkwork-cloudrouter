@@ -119,6 +119,14 @@ Both taxonomies render through the shared
   no historical revision endpoint: it exposes the current revision plus the
   linked application's release history, so the console never invents a
   tenant-local snapshot that another operator could not see.
+- **Release publication** — an authenticated release job uses the selected OEM
+  domain's IAM access token and the Deploy app-api
+  `POST /app/v3/api/download_publications/{catalogKey}` to upsert the catalog,
+  card, installers and update configurations, then publish the snapshot. The
+  catalog data lands in the same Deploy download tables this page reads; the
+  publisher needs the `app_publisher` role with `deploy.downloads.read/write`.
+  Each OEM domain uses its own IAM login and API origin, never another OEM's
+  token.
 - **Payment / IAM backend SDKs** — integration account catalogs and
   environment-scoped bindings.
 
