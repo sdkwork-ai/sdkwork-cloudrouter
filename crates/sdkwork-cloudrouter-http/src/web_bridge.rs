@@ -18,8 +18,14 @@ fn parse_legacy_subject_tenant_i64(value: &str) -> Option<i64> {
     parse_iam_sql_tenant_id(value).ok()
 }
 
-fn parse_legacy_subject_organization_id(value: Option<&str>) -> i64 {
-    parse_iam_sql_organization_id(value.unwrap_or("0")).unwrap_or(0)
+/// Project the verified organization subject, failing closed when a present
+/// value cannot be a valid organization scope. Missing/blank is the tenant-level
+/// sentinel `0`; an invalid non-empty claim must never widen access to `0`.
+fn parse_legacy_subject_organization_id(value: Option<&str>) -> Option<i64> {
+    match value.map(str::trim) {
+        None | Some("") => Some(0),
+        Some(value) => parse_iam_sql_organization_id(value).ok(),
+    }
 }
 
 fn trusted_request_subject_from_ids(
@@ -64,7 +70,7 @@ pub fn trusted_request_subject_from_iam_app_context(
     context: &IamAppContext,
 ) -> Option<TrustedRequestSubject> {
     let tenant_id = parse_legacy_subject_tenant_i64(&context.tenant_id)?;
-    let organization_id = parse_legacy_subject_organization_id(context.organization_id.as_deref());
+    let organization_id = parse_legacy_subject_organization_id(context.organization_id.as_deref())?;
     let user_id = parse_legacy_subject_user_i64(&context.user_id)?;
     Some(trusted_request_subject_from_ids(
         tenant_id,
@@ -80,7 +86,7 @@ pub fn trusted_request_subject_from_web_context(
 ) -> Option<TrustedRequestSubject> {
     let principal = context.principal.as_ref()?;
     let tenant_id = parse_legacy_subject_tenant_i64(principal.tenant_id())?;
-    let organization_id = parse_legacy_subject_organization_id(principal.organization_id());
+    let organization_id = parse_legacy_subject_organization_id(principal.organization_id())?;
     let user_id = parse_legacy_subject_user_i64(principal.user_id())?;
     Some(trusted_request_subject_from_ids(
         tenant_id,
