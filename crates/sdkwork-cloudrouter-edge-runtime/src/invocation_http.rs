@@ -6,12 +6,12 @@ use axum::extract::ConnectInfo;
 use axum::http::{header, HeaderMap, HeaderValue, Request, StatusCode, Uri};
 use axum::response::{IntoResponse, Response};
 use sdkwork_cloudrouter_router_service::application::{
-    model_access_forbidden_reason, BillingMode, DeferredStreamInvocation, DeferredStreamResponse,
+    BillingMode, DeferredStreamInvocation, DeferredStreamResponse,
     DispatchMode, GatewayInvocationPolicyViolation, Invocation, InvocationBody,
     InvocationClassificationRequest, InvocationDispatchResponse, InvocationError,
     InvocationErrorKind, InvocationPipelineExecution, InvocationRequest,
     InvocationResourceClassifier, InvocationSubject, InvocationSurface, OpenAiResourceClassifier,
-    ProviderNativeResourceClassifier, ResourceType,
+    OpenApiModelExposureCache, ProviderNativeResourceClassifier, ResourceType,
 };
 use sdkwork_cloudrouter_router_service::ports::{BillingSubjectError, UpstreamAccountRouteCatalog};
 use sdkwork_cloudrouter_security::{INTERNAL_GATEWAY_AUTH_HEADERS, INTERNAL_GATEWAY_ROUTE_PREFIX};
@@ -465,6 +465,8 @@ where
         return response_from_policy_violation(&violation);
     }
     let account_group_id = auth_context.group_id;
+    let tenant_id = auth_context.tenant_id;
+    let organization_id = auth_context.organization_id;
     // 计费主体解析（团队计费）：key → 用户 → 成员关系投影 → 组织钱包。
     // MembershipRequired（key 绑定组织但非成员）显式 403；其余解析失败
     // 降级个人主体（fail-safe，保持既有行为）。
@@ -560,12 +562,21 @@ where
     > = std::sync::Arc::new(std::sync::Mutex::new(None));
     let pinned_catalog = std::sync::Arc::clone(&state.catalog);
     let pipeline_ref = &state.pipeline;
+    let open_api_model_exposure = state.open_api_model_exposure.clone();
     state
         .catalog
         .with_pinned_snapshot(Box::pin({
             let pipeline_result = std::sync::Arc::clone(&pipeline_result);
             async move {
-                apply_gateway_dispatch_defaults(&mut invocation, pinned_catalog.as_ref(), account_group_id);
+                apply_gateway_dispatch_defaults(
+                    &mut invocation,
+                    pinned_catalog.as_ref(),
+                    account_group_id,
+                    open_api_model_exposure.as_deref(),
+                    tenant_id,
+                    organization_id,
+                )
+                .await;
                 let result = pipeline_ref.execute_for_response(invocation).await;
                 *pipeline_result
                     .lock()
@@ -1108,10 +1119,13 @@ fn invocation_request_from_http(
     request
 }
 
-fn apply_gateway_dispatch_defaults<C>(
+async fn apply_gateway_dispatch_defaults<C>(
     invocation: &mut Invocation,
     catalog: &C,
     account_group_id: i64,
+    open_api_model_exposure: Option<&OpenApiModelExposureCache>,
+    tenant_id: i64,
+    organization_id: i64,
 ) where
     C: UpstreamAccountRouteCatalog,
 {
@@ -1121,95 +1135,62 @@ fn apply_gateway_dispatch_defaults<C>(
         && invocation.request.method == axum::http::Method::GET
         && invocation.request.path == "/v1/models"
     {
-        // Only expose models the authenticated key's account group can
-        // actually route to, mirroring the group-scoped `/v1/vendors` view.
-        // An unscoped list would leak models of other groups/tenants and
-        // advertise models the caller cannot use.
-        let mut models = Vec::new();
-        let callable_accounts = catalog
-            .list_upstream_account_routes()
-            .into_iter()
-            .filter(|route| {
-                sdkwork_cloudrouter_router_service::application::account_route_is_callable_for_group_with_mock(
-                    route,
-                    account_group_id,
-                    catalog.account_mock_enabled(route.account_id),
-                )
-            })
-            .collect::<Vec<_>>();
-        // 分组支持模型/禁止模型：不支持或禁止的模型不进入可见列表（与路由执行一致）
-        let model_access = catalog.account_group_model_access(account_group_id);
-        let scope = catalog
-            .list_upstream_account_groups()
-            .into_iter()
-            .find(|group| group.id == account_group_id)
-            .map(|group| (group.tenant_id, group.organization_id))
-            .unwrap_or((0, 0));
-        let callable_refs = callable_accounts.iter().collect::<Vec<_>>();
-        catalog.visit_models(None, &mut |model| {
-            if !sdkwork_cloudrouter_router_service::application::model_reachable_via_routes(
-                catalog,
-                model,
-                account_group_id,
-                &callable_refs,
-            ) {
-                return true;
+        // The open-api list is catalog-wide: every vendor `sdkwork-models`
+        // publishes, regardless of the caller's account group or reachable
+        // accounts. It defaults to the LLM channel; media channels are
+        // requested explicitly (`?channel=video|image|audio|music|...`). When
+        // the tenant's admin front-end configuration exposes a channel, only
+        // its visible models are returned (cached from PostgreSQL for 15 min).
+        let channel = match sdkwork_cloudrouter_router_service::api::parse_openai_models_channel(
+            invocation.request.query.as_deref(),
+        ) {
+            Ok(channel) => channel,
+            Err(message) => {
+                invocation.dispatch.mode = DispatchMode::SyntheticLocalResponse;
+                invocation.dispatch.response = Some(InvocationDispatchResponse::json(
+                    StatusCode::BAD_REQUEST.as_u16(),
+                    json!({
+                        "error": {
+                            "message": message,
+                            "type": "invalid_request_error",
+                            "param": sdkwork_cloudrouter_router_service::api::OPENAI_MODELS_CHANNEL_QUERY_PARAM,
+                            "code": "invalid_request"
+                        }
+                    }),
+                ));
+                return;
             }
-            if let Some(access) = model_access.as_ref() {
-                if model_access_forbidden_reason(Some(&model.vendor_code), &model.model, access)
-                    .is_some()
+        };
+        let visible_catalog_keys = match open_api_model_exposure {
+            Some(cache) => {
+                match cache
+                    .visible_catalog_keys(tenant_id, organization_id, channel)
+                    .await
                 {
-                    return true;
+                    Ok(visible) => visible,
+                    Err(error) => {
+                        tracing::warn!(
+                            %error,
+                            tenant_id,
+                            organization_id,
+                            channel = channel.as_str(),
+                            "open-api model exposure could not be loaded; falling back to the catalog channel"
+                        );
+                        None
+                    }
                 }
             }
-            let vendor = catalog.find_vendor(&model.vendor_code);
-            let owned_by = vendor
-                .as_ref()
-                .map(|vendor| vendor.vendor.code().to_owned())
-                .unwrap_or_else(|| model.vendor_code.clone());
-            // Same display metadata as the concrete models router
-            // (`openai_models::to_model_response`), so model pickers render the
-            // list without a second catalog lookup.
-            let mut entry = json!({
-                "id": model.model,
-                "object": "model",
-                "created": 0,
-                "owned_by": owned_by,
-                "displayName": model.display_name
-            });
-            if let Some(vendor) = vendor {
-                entry["vendorDisplayName"] = json!(vendor.display_name);
-            }
-            let groups =
-                sdkwork_cloudrouter_router_service::application::model_group_options_for_context(
-                    catalog,
-                    model,
-                    scope.0,
-                    scope.1,
-                    None,
-                    Some(account_group_id),
-                );
-            if !groups.is_empty() {
-                entry["groups"] = json!(groups
-                    .into_iter()
-                    .map(|group| json!({
-                        "id": group.group_id.to_string(),
-                        "code": group.group_code,
-                        "name": group.group_name,
-                        "defaultForModel": group.selected,
-                    }))
-                    .collect::<Vec<_>>());
-            }
-            models.push(entry);
-            true
-        });
+            None => None,
+        };
+        let response = sdkwork_cloudrouter_router_service::api::list_openai_models(
+            catalog,
+            channel,
+            visible_catalog_keys.as_ref(),
+        );
         invocation.dispatch.mode = DispatchMode::SyntheticLocalResponse;
         invocation.dispatch.response = Some(InvocationDispatchResponse::json(
             200,
-            json!({
-                "object": "list",
-                "data": models
-            }),
+            json!(response),
         ));
         return;
     }
@@ -1275,6 +1256,35 @@ fn apply_gateway_dispatch_defaults<C>(
             if not_found { 404 } else { 200 },
             response,
         ));
+        return;
+    }
+
+    // Cloud Router extension: the OpenAI voice-management list path returns the
+    // model catalog's curated voices for every speech vendor, with vendor and
+    // voice metadata. `POST /v1/audio/voices` (voice creation/cloning) stays on
+    // the normal upstream route; the wire shape stays OpenAI-compatible.
+    if invocation.resource.surface == InvocationSurface::OpenAiCompatible
+        && invocation.resource.api_code == "openai.audio.voices"
+        && invocation.request.method == axum::http::Method::GET
+        && invocation.request.path == "/v1/audio/voices"
+    {
+        let (status, response) =
+            match sdkwork_cloudrouter_router_service::application::voice_catalog::voice_catalog_list_response() {
+                Ok(response) => (200, response),
+                Err(error) => (
+                    500,
+                    json!({
+                        "error": {
+                            "message": format!("voice catalog is unavailable: {error}"),
+                            "type": "server_error",
+                            "param": null,
+                            "code": "voice_catalog_unavailable",
+                        }
+                    }),
+                ),
+            };
+        invocation.dispatch.mode = DispatchMode::SyntheticLocalResponse;
+        invocation.dispatch.response = Some(InvocationDispatchResponse::json(status, response));
         return;
     }
 
@@ -1806,10 +1816,10 @@ mod gateway_dispatch_defaults_tests {
         )
     }
 
-    #[test]
-    fn model_groups_endpoint_lists_the_groups_that_serve_the_model() {
+    #[tokio::test]
+    async fn model_groups_endpoint_lists_the_groups_that_serve_the_model() {
         let mut invocation = model_groups_invocation("gpt-4o-mini");
-        apply_gateway_dispatch_defaults(&mut invocation, &catalog(), 10);
+        apply_gateway_dispatch_defaults(&mut invocation, &catalog(), 10, None, 100001, 0).await;
         assert_eq!(
             invocation.dispatch.mode,
             DispatchMode::SyntheticLocalResponse
@@ -1824,11 +1834,11 @@ mod gateway_dispatch_defaults_tests {
         assert_eq!("standard-group", groups[0]["code"]);
     }
 
-    #[test]
-    fn model_groups_endpoint_accepts_vendor_prefixed_and_encoded_model_ids() {
+    #[tokio::test]
+    async fn model_groups_endpoint_accepts_vendor_prefixed_and_encoded_model_ids() {
         for model in ["openai/gpt-4o-mini", "openai%2Fgpt-4o-mini"] {
             let mut invocation = model_groups_invocation(model);
-            apply_gateway_dispatch_defaults(&mut invocation, &catalog(), 10);
+            apply_gateway_dispatch_defaults(&mut invocation, &catalog(), 10, None, 100001, 0).await;
             let response = invocation.dispatch.response.expect("synthetic response");
             assert_eq!(200, response.status_code, "model id {model}");
             let body = response.body.expect("json body");
@@ -1837,20 +1847,20 @@ mod gateway_dispatch_defaults_tests {
         }
     }
 
-    #[test]
-    fn model_groups_endpoint_returns_404_for_an_unknown_model() {
+    #[tokio::test]
+    async fn model_groups_endpoint_returns_404_for_an_unknown_model() {
         let mut invocation = model_groups_invocation("does-not-exist");
-        apply_gateway_dispatch_defaults(&mut invocation, &catalog(), 10);
+        apply_gateway_dispatch_defaults(&mut invocation, &catalog(), 10, None, 100001, 0).await;
         let response = invocation.dispatch.response.expect("synthetic response");
         assert_eq!(404, response.status_code);
         let body = response.body.expect("json body");
         assert_eq!("model_not_found", body["error"]["code"]);
     }
 
-    #[test]
-    fn vendors_request_becomes_synthetic_response_scoped_to_the_account_group() {
+    #[tokio::test]
+    async fn vendors_request_becomes_synthetic_response_scoped_to_the_account_group() {
         let mut invocation = vendors_invocation();
-        apply_gateway_dispatch_defaults(&mut invocation, &catalog(), 10);
+        apply_gateway_dispatch_defaults(&mut invocation, &catalog(), 10, None, 100001, 0).await;
         assert_eq!(
             invocation.dispatch.mode,
             DispatchMode::SyntheticLocalResponse
@@ -1867,10 +1877,10 @@ mod gateway_dispatch_defaults_tests {
         assert_eq!("GPT-4o mini", vendors[0]["models"][0]["displayName"]);
     }
 
-    #[test]
-    fn vendors_response_is_empty_for_groups_without_callable_accounts() {
+    #[tokio::test]
+    async fn vendors_response_is_empty_for_groups_without_callable_accounts() {
         let mut invocation = vendors_invocation();
-        apply_gateway_dispatch_defaults(&mut invocation, &catalog(), 99);
+        apply_gateway_dispatch_defaults(&mut invocation, &catalog(), 99, None, 100001, 0).await;
         assert_eq!(
             invocation.dispatch.mode,
             DispatchMode::SyntheticLocalResponse
@@ -1880,22 +1890,17 @@ mod gateway_dispatch_defaults_tests {
         assert_eq!(0, body["data"].as_array().expect("data array").len());
     }
 
-    #[test]
-    fn models_response_excludes_blacklisted_models() {
-        use sdkwork_cloudrouter_router_service::ports::{
-            AccountGroupModelAccess, VendorModelListEntry,
-        };
+    #[tokio::test]
+    async fn models_response_lists_every_vendor_regardless_of_account_group_scope() {
         let mut catalog = catalog();
-        catalog.set_account_group_model_access(AccountGroupModelAccess {
-            group_id: 10,
-            blacklist: vec![VendorModelListEntry {
-                vendor_code: "openai".to_owned(),
-                models: vec!["gpt-4o-mini".to_owned()],
-            }],
-            whitelist: Vec::new(),
-        });
+        catalog.add_model(AiModel::new(
+            "deepseek-flash",
+            "DeepSeek Flash",
+            "deepseek",
+            vec!["chat"],
+        ));
         let mut invocation = models_invocation();
-        apply_gateway_dispatch_defaults(&mut invocation, &catalog, 10);
+        apply_gateway_dispatch_defaults(&mut invocation, &catalog, 10, None, 100001, 0).await;
         assert_eq!(
             invocation.dispatch.mode,
             DispatchMode::SyntheticLocalResponse
@@ -1907,39 +1912,88 @@ mod gateway_dispatch_defaults_tests {
             .body
             .expect("json body");
         let models = body["data"].as_array().expect("model data array");
-        // 黑名单禁止的模型不出现在可见列表（与路由执行一致）
-        assert!(models.iter().all(|model| model["id"] != "gpt-4o-mini"));
+        let ids = models
+            .iter()
+            .map(|model| model["id"].as_str().unwrap_or_default())
+            .collect::<Vec<_>>();
+        // Catalog-wide: every vendor and even models this account group cannot
+        // currently route to are listed.
+        assert_eq!(vec!["gpt-4o-mini", "gpt-4o", "deepseek-flash"], ids);
+        assert_eq!("GPT-4o mini", models[0]["displayName"]);
+        assert_eq!("OpenAI", models[0]["vendorDisplayName"]);
+        assert!(models.iter().all(|model| model.get("groups").is_none()));
     }
 
-    #[test]
-    fn models_response_keeps_whitelisted_models() {
-        use sdkwork_cloudrouter_router_service::ports::{
-            AccountGroupModelAccess, VendorModelListEntry,
-        };
+    #[tokio::test]
+    async fn models_response_defaults_to_llm_and_media_channels_are_explicit() {
         let mut catalog = catalog();
-        catalog.set_account_group_model_access(AccountGroupModelAccess {
-            group_id: 10,
-            blacklist: Vec::new(),
-            whitelist: vec![VendorModelListEntry {
-                vendor_code: "openai".to_owned(),
-                models: vec!["gpt-4o-mini".to_owned()],
-            }],
-        });
+        catalog.add_model(AiModel::new(
+            "gpt-image-2",
+            "GPT Image 2",
+            "openai",
+            vec!["image"],
+        ));
+        catalog.add_model(AiModel::new(
+            "sora-2",
+            "Sora 2",
+            "openai",
+            vec!["video"],
+        ));
+        catalog.add_model(AiModel::new(
+            "gpt-realtime",
+            "GPT Realtime",
+            "openai",
+            vec!["audio", "text_to_speech"],
+        ));
+        catalog.add_model(AiModel::new(
+            "mureka-o2",
+            "Mureka O2",
+            "mureka",
+            vec!["music"],
+        ));
+
+        let model_ids = |invocation: &Invocation| -> Vec<String> {
+            invocation
+                .dispatch
+                .response
+                .as_ref()
+                .and_then(|response| response.body.as_ref())
+                .and_then(|body| body["data"].as_array())
+                .map(|models| {
+                    models
+                        .iter()
+                        .map(|model| model["id"].as_str().unwrap_or_default().to_owned())
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+
         let mut invocation = models_invocation();
-        apply_gateway_dispatch_defaults(&mut invocation, &catalog, 10);
-        let body = invocation
-            .dispatch
-            .response
-            .expect("synthetic response")
-            .body
-            .expect("json body");
-        let models = body["data"].as_array().expect("model data array");
-        assert_eq!(1, models.len());
-        assert_eq!("gpt-4o-mini", models[0]["id"]);
+        apply_gateway_dispatch_defaults(&mut invocation, &catalog, 10, None, 100001, 0).await;
+        assert_eq!(vec!["gpt-4o-mini", "gpt-4o"], model_ids(&invocation));
+
+        for (channel, expected) in [
+            ("image", "gpt-image-2"),
+            ("video", "sora-2"),
+            ("audio", "gpt-realtime"),
+            ("music", "mureka-o2"),
+        ] {
+            let mut invocation = models_invocation_with_query(&format!("channel={channel}"));
+            apply_gateway_dispatch_defaults(&mut invocation, &catalog, 10, None, 100001, 0).await;
+            assert_eq!(vec![expected], model_ids(&invocation), "channel {channel}");
+        }
+
+        let mut invocation = models_invocation_with_query("channel=not_a_channel");
+        apply_gateway_dispatch_defaults(&mut invocation, &catalog, 10, None, 100001, 0).await;
+        let response = invocation.dispatch.response.expect("synthetic response");
+        assert_eq!(400, response.status_code);
+        let body = response.body.expect("json body");
+        assert_eq!("invalid_request", body["error"]["code"]);
+        assert_eq!("channel", body["error"]["param"]);
     }
 
-    #[test]
-    fn other_free_endpoints_keep_the_noop_free_dispatch() {
+    #[tokio::test]
+    async fn other_free_endpoints_keep_the_noop_free_dispatch() {
         let mut invocation = Invocation::new(
             InvocationRequest::new(Method::GET, "/v1/batches"),
             subject(),
@@ -1950,7 +2004,7 @@ mod gateway_dispatch_defaults_tests {
             ),
             InvocationBilling::free(),
         );
-        apply_gateway_dispatch_defaults(&mut invocation, &catalog(), 10);
+        apply_gateway_dispatch_defaults(&mut invocation, &catalog(), 10, None, 100001, 0).await;
         assert_eq!(invocation.dispatch.mode, DispatchMode::NoopFree);
         assert!(invocation.dispatch.response.is_none());
     }
@@ -1968,15 +2022,24 @@ mod gateway_dispatch_defaults_tests {
         )
     }
 
-    #[test]
-    fn models_request_is_scoped_to_models_reachable_by_the_account_group() {
-        let mut invocation = models_invocation();
-        apply_gateway_dispatch_defaults(&mut invocation, &catalog(), 10);
+    fn models_invocation_with_query(query: &str) -> Invocation {
+        Invocation::new(
+            InvocationRequest::new(Method::GET, format!("/v1/models?{query}")),
+            subject(),
+            InvocationResource::free_endpoint(
+                "openai/management/models",
+                "openai.models",
+                RoutingCapability::Network,
+            ),
+            InvocationBilling::free(),
+        )
+    }
 
-        assert_eq!(
-            invocation.dispatch.mode,
-            DispatchMode::SyntheticLocalResponse
-        );
+    #[tokio::test]
+    async fn models_request_lists_the_catalog_even_without_callable_accounts() {
+        let mut invocation = models_invocation();
+        apply_gateway_dispatch_defaults(&mut invocation, &catalog(), 99, None, 100001, 0).await;
+
         let response = invocation.dispatch.response.expect("synthetic response");
         let body = response.body.expect("json body");
         let models = body["data"].as_array().expect("models array");
@@ -1984,23 +2047,7 @@ mod gateway_dispatch_defaults_tests {
             .iter()
             .map(|model| model["id"].as_str().unwrap_or_default())
             .collect::<Vec<_>>();
-        assert_eq!(
-            vec!["gpt-4o-mini"],
-            ids,
-            "unreachable model must be filtered"
-        );
-        assert_eq!("GPT-4o mini", models[0]["displayName"]);
-        assert_eq!("OpenAI", models[0]["vendorDisplayName"]);
-    }
-
-    #[test]
-    fn models_request_is_empty_for_groups_without_callable_accounts() {
-        let mut invocation = models_invocation();
-        apply_gateway_dispatch_defaults(&mut invocation, &catalog(), 99);
-
-        let response = invocation.dispatch.response.expect("synthetic response");
-        let body = response.body.expect("json body");
-        assert_eq!(0, body["data"].as_array().expect("models array").len());
+        assert_eq!(vec!["gpt-4o-mini", "gpt-4o"], ids);
     }
 }
 

@@ -51,6 +51,7 @@ mod openai_decision_log_plugin;
 mod openai_embeddings;
 mod openai_error;
 mod openai_invocation;
+pub mod openai_model_listing;
 mod openai_models;
 mod openai_relay_execution;
 mod openai_responses;
@@ -171,6 +172,10 @@ pub use openai_invocation::{
     OpenAiInvocationFault, OpenAiInvocationFaultKind, OpenAiInvocationPlugin,
     OpenAiInvocationPluginError, OpenAiInvocationPluginFuture, OpenAiInvocationPluginRef,
     OpenAiInvocationRelayOutcome, OpenAiUpstreamRoute, AUTH_TOKEN_SESSION_NAME_SNAPSHOT,
+};
+pub use openai_model_listing::{
+    list_openai_models, model_matches_channel, openai_model_response,
+    parse_openai_models_channel, OpenAiModelChannel, OPENAI_MODELS_CHANNEL_QUERY_PARAM,
 };
 pub use openai_models::openai_models_router;
 pub use openai_models::openai_models_router_with_auth_extensions;

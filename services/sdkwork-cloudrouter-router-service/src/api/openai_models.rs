@@ -13,14 +13,16 @@ use crate::api::openai_auth_token::{
 };
 use crate::api::openai_contract::{
     OpenAiModelGroupListResponse, OpenAiModelGroupResponse, OpenAiModelListResponse,
-    OpenAiModelResponse,
 };
 use crate::api::openai_error::openai_error;
+use crate::api::openai_model_listing::{
+    list_openai_models, openai_model_response, parse_openai_models_channel,
+};
 use crate::application::{
     ApiKeyAuthenticator, ApiKeySecretHasher, AuthenticateApiKeyQuery, AuthenticatedApiKeyContext,
 };
 use crate::domain::AiModel;
-use crate::ports::{PricingCatalog, UpstreamAccountRouteCatalog};
+use crate::ports::UpstreamAccountRouteCatalog;
 use sdkwork_web_core::{
     default_open_api_bearer_classifier, DynOpenApiBearerCredentialClassifier, OpenApiCredentialKind,
 };
@@ -131,16 +133,21 @@ where
         return *response;
     }
 
-    let mut data = Vec::new();
-    state.catalog.visit_models(None, &mut |model| {
-        data.push(to_model_response(state.catalog.as_ref(), model.clone()));
-        true
-    });
-    Json(OpenAiModelListResponse {
-        object: "list".to_owned(),
-        data,
-    })
-    .into_response()
+    // The open-api list is catalog-wide (every vendor `sdkwork-models`
+    // publishes), defaulting to the LLM channel; media channels are requested
+    // explicitly with `?channel=video|image|audio|music|...`.
+    let channel = match parse_openai_models_channel(uri.query()) {
+        Ok(channel) => channel,
+        Err(message) => {
+            return openai_error(
+                StatusCode::BAD_REQUEST,
+                "invalid_request",
+                "invalid_request_error",
+                message,
+            );
+        }
+    };
+    Json(list_openai_models(state.catalog.as_ref(), channel, None)).into_response()
 }
 
 async fn retrieve_model_inner<C>(
@@ -176,7 +183,7 @@ where
         );
     };
 
-    Json(to_model_response(state.catalog.as_ref(), model)).into_response()
+    Json(openai_model_response(state.catalog.as_ref(), &model)).into_response()
 }
 
 async fn list_model_groups_inner<C>(
@@ -333,35 +340,3 @@ where
     }
 }
 
-fn to_model_response<C>(catalog: &C, model: AiModel) -> OpenAiModelResponse
-where
-    C: PricingCatalog,
-{
-    let vendor = catalog.find_vendor(&model.vendor_code);
-    let owned_by = vendor
-        .as_ref()
-        .map(|vendor| vendor.vendor.code().to_owned())
-        .unwrap_or_else(|| model.vendor_code.clone());
-    // OpenAI Model 对象的扩展字段：目录声明的展示名与 vendor 展示名，供
-    // 模型选择器等消费方（如 Birdcoder 导入）直接展示，无需再拼装。
-    // `OpenAiModel` 契约把它们声明为可选属性，`additionalProperties` 仍允许
-    // 其他厂商扩展字段。
-    let mut extra = serde_json::Map::new();
-    extra.insert(
-        "displayName".to_owned(),
-        serde_json::Value::String(model.display_name.clone()),
-    );
-    if let Some(vendor) = vendor {
-        extra.insert(
-            "vendorDisplayName".to_owned(),
-            serde_json::Value::String(vendor.display_name.clone()),
-        );
-    }
-    OpenAiModelResponse {
-        id: model.model,
-        object: "model".to_owned(),
-        created: 0,
-        owned_by,
-        extra,
-    }
-}

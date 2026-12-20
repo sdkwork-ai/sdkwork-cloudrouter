@@ -20,6 +20,7 @@ mod generations_pricing_estimate;
 mod iam_runtime_context;
 mod invocation;
 mod model_group_catalog;
+mod open_api_model_exposure;
 mod password_hash;
 mod payment_adapter;
 mod payment_intent_runtime;
@@ -54,6 +55,7 @@ mod upstream_route_selector;
 mod usage_retention;
 mod usage_settlement_config;
 mod usage_settlement_worker;
+pub mod voice_catalog;
 mod wechat_pay_adapter;
 
 pub use crate::ports::ModelRankingRefreshRunStatus;
@@ -62,6 +64,9 @@ pub use admin_read_model_cache::{
     CachedAdminAnalyticsReadStore, CachedAdminDashboardReadStore, ADMIN_READ_CACHE_HOT_ENV,
     ADMIN_READ_CACHE_HOT_MAX_REFRESHES_ENV, ADMIN_READ_CACHE_MAX_ENTRIES_ENV,
     ADMIN_READ_CACHE_REFRESH_ENV, ADMIN_READ_CACHE_STALE_ENV, ADMIN_READ_CACHE_TTL_ENV,
+};
+pub use open_api_model_exposure::{
+    OpenApiModelExposureCache, OPEN_API_MODEL_EXPOSURE_CACHE_TTL,
 };
 pub use ai_route_taxonomy::{
     builtin_ai_route_taxonomy, find_builtin_ai_route, AiRouteTaxonomyEntry, AiRoutingIndex,

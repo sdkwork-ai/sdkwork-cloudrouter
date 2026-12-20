@@ -18,7 +18,7 @@ use sdkwork_cloudrouter_router_service::application::{
     BillingSettlementInterceptor, BillingTransactionInterceptor, CircuitBreakerConfig,
     CircuitBreakerInterceptor, DispatchExecutor, GatewayInvocationPolicyGuard,
     GatewayInvocationRateLimiter, IdempotencyInterceptor, InvocationPipeline, MetricsInterceptor,
-    PayloadExtractionInterceptor, PricingFinalizationInterceptor, PricingPreflightInterceptor,
+    OpenApiModelExposureCache, PayloadExtractionInterceptor, PricingFinalizationInterceptor, PricingPreflightInterceptor,
     PricingSettlementInterceptor, ProviderAdapterDispatchInterceptor,
     ResponseNormalizationInterceptor, RoutePlanningInterceptor, RoutingDecisionLogInterceptor,
     StickyCommitInterceptor, StickyResolutionInterceptor, TenantInflightConfig,
@@ -58,6 +58,10 @@ where
     pub(crate) auth_token_authenticator:
         Option<Arc<dyn OpenAiAuthTokenAuthenticator + Send + Sync>>,
     pub(crate) billing_subject_resolver: Option<Arc<dyn BillingSubjectResolver>>,
+    /// Tenant-scoped admin model exposure for the open-api `GET /v1/models`
+    /// list (DB-backed, 15-minute TTL). `None` falls back to the catalog-wide
+    /// channel classification.
+    pub(crate) open_api_model_exposure: Option<Arc<OpenApiModelExposureCache>>,
 }
 
 impl<C> Clone for InvocationRouterState<C>
@@ -78,6 +82,7 @@ where
             internal_gateway_verifier: self.internal_gateway_verifier.clone(),
             auth_token_authenticator: self.auth_token_authenticator.clone(),
             billing_subject_resolver: self.billing_subject_resolver.clone(),
+            open_api_model_exposure: self.open_api_model_exposure.clone(),
         }
     }
 }
@@ -150,6 +155,9 @@ pub struct InvocationRouterOptions<'a> {
     /// legacy openai router channel so the invocation pipeline accepts the
     /// agents turn executor's auth-token credential.
     pub auth_token_authenticator: Option<Arc<dyn OpenAiAuthTokenAuthenticator + Send + Sync>>,
+    /// Tenant-scoped admin model exposure for the open-api `GET /v1/models`
+    /// list. `None` keeps the catalog-wide channel classification.
+    pub open_api_model_exposure: Option<Arc<OpenApiModelExposureCache>>,
 }
 
 impl Default for InvocationRouterOptions<'_> {
@@ -175,6 +183,7 @@ impl Default for InvocationRouterOptions<'_> {
             call_chain: None,
             billing_store: None,
             billing_subject_resolver: None,
+            open_api_model_exposure: None,
         }
     }
 }
@@ -209,6 +218,7 @@ where
         billing_store,
         auth_token_authenticator,
         billing_subject_resolver,
+        open_api_model_exposure,
     } = options;
     let adapter_resolver = provider_adapter_config
         .and_then(InvocationProviderAdapterResolver::from_config)
@@ -242,6 +252,7 @@ where
         internal_gateway_verifier,
         auth_token_authenticator,
         billing_subject_resolver,
+        open_api_model_exposure,
     })
 }
 

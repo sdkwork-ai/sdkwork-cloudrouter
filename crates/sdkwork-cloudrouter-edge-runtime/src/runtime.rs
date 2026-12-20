@@ -30,6 +30,7 @@ use sdkwork_cloudrouter_router_service::application::{
     resolve_payment_reconciliation_worker_config, resolve_upstream_credential_rotation_config,
     resolve_usage_retention_config, resolve_usage_settlement_worker_config, ApiKeySecretHasher,
     GatewayAccountingRetryHealth, GatewayAccountingRetryWorker, GatewayAccountingRetryWorkerConfig,
+    OpenApiModelExposureCache,
     PaymentReconciliationRuntimeStore, PaymentReconciliationWorker,
     PaymentReconciliationWorkerConfig, RetryingGatewayUsageRecorder, RuntimeCacheManager,
     RuntimeInvocationReaper, RuntimeInvocationReaperConfig, RuntimeStreamBus, TenantInflightConfig,
@@ -62,7 +63,7 @@ use sdkwork_cloudrouter_router_service::infrastructure::sql::catalog::{
     RefreshableSqlPricingCatalog, SqlPricingCatalogSnapshotSummary,
 };
 use sdkwork_cloudrouter_router_service::infrastructure::sql::installer::{
-    DatabaseInstallError, DatabaseInstaller,
+    CatalogRefreshOptions, DatabaseInstallError, DatabaseInstaller,
 };
 use sdkwork_cloudrouter_router_service::infrastructure::sql::postgres::{
     PostgresAsyncUsageTaskStore, PostgresCatalogLoadError, PostgresGatewayUsageRecorder,
@@ -91,7 +92,9 @@ use sdkwork_cloudrouter_security::{
     redact_error_message, InMemoryInternalGatewayReplayStore, InternalGatewayReplayStore,
     InternalGatewayRequestVerifier,
 };
-use sdkwork_models_catalog_repository_sqlx::PostgresModelCatalogAdminStore;
+use sdkwork_models_catalog_repository_sqlx::{
+    PostgresFrontendConfigStore, PostgresModelCatalogAdminStore,
+};
 use sqlx::PgPool;
 use tokio::sync::Notify;
 use tokio::time::{sleep, Duration};
