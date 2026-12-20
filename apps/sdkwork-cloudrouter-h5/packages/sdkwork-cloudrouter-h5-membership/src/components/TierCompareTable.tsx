@@ -100,17 +100,19 @@ export function TierCompareTable({
                 <td className="border-t border-line px-1.5 py-2" key={`cta-${column.packageId}`}>
                   <button
                     className={`min-h-9 w-full rounded-full text-[11px] font-semibold ${
-                      column.isCurrentPlan
+                      column.isDowngrade || column.packageId <= 0
                         ? 'cursor-not-allowed bg-surface-elevated text-ink-subtle'
                         : 'bg-brand-fill text-on-brand active:bg-brand-fill-strong'
                     }`}
-                    disabled={column.isCurrentPlan || column.packageId <= 0}
+                    disabled={column.isDowngrade || column.packageId <= 0}
                     onClick={() => onSelect(column.packageId)}
                     type="button"
                   >
-                    {column.isCurrentPlan
-                      ? t('cta.currentPlan', '当前计划')
-                      : t('cta.subscribe', '立即开通')}
+                    {column.isDowngrade
+                      ? t('cta.downgradeUnavailable', '暂不支持降级')
+                      : column.isCurrentPlan
+                        ? t('cta.renew', '续费')
+                        : t('cta.subscribe', '立即开通')}
                   </button>
                 </td>
               ))}

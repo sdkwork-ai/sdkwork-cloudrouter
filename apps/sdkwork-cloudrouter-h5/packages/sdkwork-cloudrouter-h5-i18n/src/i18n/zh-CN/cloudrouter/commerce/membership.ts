@@ -35,6 +35,8 @@ export const membershipMessages: Record<string, string> = {
   'cloudrouter.console.membership.plans.current': "当前计划",
 
   'cloudrouter.console.membership.cta.currentPlan': "当前计划",
+  'cloudrouter.console.membership.cta.renew': "续费",
+  'cloudrouter.console.membership.cta.downgradeUnavailable': "暂不支持降级",
   'cloudrouter.console.membership.cta.unavailable': "暂时无法购买",
   'cloudrouter.console.membership.cta.subscribe': "立即开通",
   'cloudrouter.console.membership.cta.select': "选择",

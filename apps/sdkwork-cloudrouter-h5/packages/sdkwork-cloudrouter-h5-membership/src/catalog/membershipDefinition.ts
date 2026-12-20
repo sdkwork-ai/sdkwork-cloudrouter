@@ -85,6 +85,8 @@ export interface MembershipPlanCard {
   readonly features: readonly MembershipPlanFeature[];
   readonly id: string;
   readonly isCurrentPlan: boolean;
+  /** Lower rank than the member's current plan; downgrade is not sold. */
+  readonly isDowngrade: boolean;
   readonly membershipTierKey: string;
   readonly name: string;
   readonly originalPriceLabel: string;
@@ -102,6 +104,8 @@ export interface MembershipPlanCard {
 export interface MembershipTierColumn {
   readonly buttonLabel: string;
   readonly isCurrentPlan: boolean;
+  /** Lower rank than the member's current plan; downgrade is not sold. */
+  readonly isDowngrade: boolean;
   readonly membershipTierKey: string;
   readonly name: string;
   readonly originalPriceLabel?: string;
@@ -584,6 +588,11 @@ export function mapPackagesToPlanCards(
       display.membershipTierKey,
       memberSummary,
     );
+    const currentRank = memberSummary?.planRank ?? null;
+    const isDowngrade = currentRank !== null
+      && currentRank > 0
+      && rank > 0
+      && rank < currentRank;
     const priceLabel = formatMembershipPriceLabel(priceCny);
     const originalPriceLabel = originalPriceCny
       ? formatMembershipOriginalPriceLabel(originalPriceCny)
@@ -596,6 +605,7 @@ export function mapPackagesToPlanCards(
       features: resolveFeatureTemplates(rank, t),
       id: String(packageNumericId),
       isCurrentPlan,
+      isDowngrade,
       membershipTierKey: display.membershipTierKey,
       name: t(display.nameKey, pkg.name ?? 'Membership'),
       originalPriceLabel,
@@ -638,14 +648,24 @@ export function mapPackagesToTierColumns(
       display.membershipTierKey,
       memberSummary,
     );
+    const currentRank = memberSummary?.planRank ?? null;
+    const isDowngrade = currentRank !== null
+      && currentRank > 0
+      && rank > 0
+      && rank < currentRank;
     const priceLabel = formatMembershipPriceLabel(priceCny);
     const originalPriceLabel = originalPriceCny
       ? formatMembershipOriginalPriceLabel(originalPriceCny)
       : undefined;
 
     return {
-      buttonLabel: isCurrentPlan ? t('cta.currentPlan', '当前计划') : t('cta.select', '选择'),
+      buttonLabel: isDowngrade
+        ? t('cta.downgradeUnavailable', '暂不支持降级')
+        : isCurrentPlan
+          ? t('cta.renew', '续费')
+          : t('cta.select', '选择'),
       isCurrentPlan,
+      isDowngrade,
       membershipTierKey: display.membershipTierKey,
       name: t(display.tierColumnNameKey, pkg.name ?? 'Membership'),
       ...(originalPriceLabel ? { originalPriceLabel } : {}),

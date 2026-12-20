@@ -33,6 +33,8 @@ export const membershipMessages: Record<string, string> = {
   'cloudrouter.console.membership.plans.current': "Current plan",
 
   'cloudrouter.console.membership.cta.currentPlan': "Current plan",
+  'cloudrouter.console.membership.cta.renew': "Renew",
+  'cloudrouter.console.membership.cta.downgradeUnavailable': "Not available",
   'cloudrouter.console.membership.cta.unavailable': "Unavailable",
   'cloudrouter.console.membership.cta.subscribe': "Subscribe",
   'cloudrouter.console.membership.cta.select': "Select",

@@ -72,6 +72,12 @@ export function useTokenPlanMemberSummary() {
     const membershipTierKey = tierOverride ?? resolveMembershipTierKeyFromSummary(state.dashboard.summary);
     return {
       membershipTierKey,
+      // The concrete rank distinguishes plans that share a display tier key
+      // (ranks 2 and 3 are both "peak") so the plan cards can offer renew for
+      // the current rank, upgrade for a higher rank, and block a downgrade.
+      planRank: state.dashboard.summary.isMember
+        ? state.dashboard.summary.currentLevelValue
+        : null,
       // The subscription host retains this compatibility field name, but Cloud Router supplies Token Bank balance.
       pointBalance: walletState.overview.account.tokenBankAvailable,
     };

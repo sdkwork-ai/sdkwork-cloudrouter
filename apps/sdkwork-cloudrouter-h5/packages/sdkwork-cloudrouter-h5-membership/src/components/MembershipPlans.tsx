@@ -176,19 +176,21 @@ export function PlanCardList({ onSelect, plans, t }: PlanCardListProps) {
 
           <button
             className={`mt-4 min-h-11 w-full rounded-full text-[14px] font-semibold transition-colors ${
-              plan.isCurrentPlan
+              plan.isDowngrade || plan.packageId <= 0
                 ? 'cursor-not-allowed bg-surface-elevated text-ink-subtle'
                 : 'bg-brand-fill text-on-brand active:bg-brand-fill-strong'
             }`}
-            disabled={plan.isCurrentPlan || plan.packageId <= 0}
+            disabled={plan.isDowngrade || plan.packageId <= 0}
             onClick={() => onSelect(plan.packageId)}
             type="button"
           >
-            {plan.isCurrentPlan
-              ? t('cta.currentPlan', '当前计划')
+            {plan.isDowngrade
+              ? t('cta.downgradeUnavailable', '暂不支持降级')
               : plan.packageId <= 0
                 ? t('cta.unavailable', '暂时无法购买')
-                : t('cta.subscribe', '立即开通')}
+                : plan.isCurrentPlan
+                  ? t('cta.renew', '续费')
+                  : t('cta.subscribe', '立即开通')}
           </button>
         </article>
       ))}

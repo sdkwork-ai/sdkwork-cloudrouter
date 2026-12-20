@@ -178,7 +178,10 @@ export function MembershipScreen({ onSignIn, t }: MembershipScreenProps) {
   const billingCycles = useMemo(() => mapPackageGroupsToBillingCycles(groups), [groups]);
   const activeGroup = groups[cycleIndex];
   const memberSummary = useMemo(
-    () => resolveMemberSummaryFromPlanRank(profile?.planRank ?? null),
+    // Only an active (including grace-period) membership owns a "current
+    // plan". An expired one falls back to a fresh purchase instead of trying a
+    // renew the backend rejects.
+    () => resolveMemberSummaryFromPlanRank(profile?.active ? profile.planRank ?? null : null),
     [profile],
   );
   const planCards = useMemo(
