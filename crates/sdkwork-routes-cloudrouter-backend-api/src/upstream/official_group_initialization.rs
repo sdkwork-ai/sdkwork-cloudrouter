@@ -18,11 +18,12 @@ use sdkwork_cloudrouter_router_service::ports::{
     SaveAdminUpstreamAccountGroupCommand,
 };
 use sdkwork_models_contract_service::{
-    AdminAiModelItem, AdminModelSubject, ListAdminAiModelsQuery, ListAdminModelVendorsQuery,
+    AdminAiModelItem, AdminModelSubject, ListAdminModelVendorsQuery,
 };
 use sdkwork_utils_rust::SdkWorkResultCode;
 use serde::{Deserialize, Serialize};
 
+use super::model_catalog::{load_active_models, normalized_model_kind};
 use super::shared::{
     decode_json, domain_error, item_response, problem, requested_at, subject, UpstreamState,
 };
@@ -101,20 +102,6 @@ struct PlannedOfficialGroup {
 
 fn normalized_vendor_code(value: &str) -> String {
     value.trim().to_ascii_lowercase()
-}
-
-fn normalized_model_kind(value: &str) -> &'static str {
-    let normalized = value.trim().to_ascii_lowercase().replace(['-', '_'], "");
-    match normalized.as_str() {
-        "chat" | "moderation" => "chat",
-        "image" => "image",
-        "audio" => "audio",
-        "music" => "music",
-        "soundeffect" | "sfx" => "sound-effect",
-        "embedding" | "rerank" => "embedding",
-        "video" => "video",
-        _ => "other",
-    }
 }
 
 fn uses_chinese_locale(locale: &str) -> bool {
@@ -386,43 +373,16 @@ pub(super) async fn initialize_official_account_groups(
             .into_response();
         }
     };
-    let mut models = Vec::new();
-    let mut offset = 0_i64;
-    loop {
-        let page = match model_store
-            .list_models(ListAdminAiModelsQuery {
-                subject: model_subject.clone(),
-                vendor_id: None,
-                vendor_codes: Vec::new(),
-                q: None,
-                model_types: None,
-                type_label: None,
-                status: None,
-                release_stages: Vec::new(),
-                shelf_state: None,
-                routing_state: None,
-                modalities: Vec::new(),
-                page_size: Some(200),
-                offset: Some(offset),
-            })
-            .await
-        {
-            Ok(page) => page,
-            Err(_) => {
-                return problem(
-                    SdkWorkResultCode::InternalError,
-                    "failed to load the model catalog for group initialization",
-                )
-                .into_response();
-            }
-        };
-        let fetched = page.items.len() as i64;
-        models.extend(page.items);
-        offset += fetched;
-        if fetched == 0 || offset >= page.total_count {
-            break;
+    let models = match load_active_models(&model_store, model_subject, &[]).await {
+        Ok(models) => models,
+        Err(_) => {
+            return problem(
+                SdkWorkResultCode::InternalError,
+                "failed to load the model catalog for group initialization",
+            )
+            .into_response();
         }
-    }
+    };
     let existing_groups = match list_existing_groups(&state, &upstream_subject).await {
         Ok(groups) => groups,
         Err(response) => return response,

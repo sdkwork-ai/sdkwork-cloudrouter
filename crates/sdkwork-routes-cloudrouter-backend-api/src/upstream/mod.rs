@@ -1,6 +1,7 @@
 mod account;
 mod account_group;
 mod account_group_billing_schedule;
+mod model_catalog;
 mod official_group_initialization;
 mod recharge;
 mod resource_catalog;

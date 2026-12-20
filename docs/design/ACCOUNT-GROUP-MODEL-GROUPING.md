@@ -187,10 +187,12 @@ trait 方法：`supported_group_ids_for_model()` / `account_group_support_scope(
 支持模型编辑器的行为：
 
 - **选择供应商 → 自动填入该供应商在当前分组类型下的全部模型**。候选来自
-  `initialization_preview`（`groupType` 参数），前端不重复实现模态词表；
-- **模型候选按分组类型过滤**：`llm` 只列 `text`/`llm`/`chat`/`embedding`/`rerank`，
-  `image`/`video`/`audio`/`music` 各列本模态，`mixed` 列全部，`other` 不收窄；
-  目录缺 `modalityCode` 且无 `capabilities` 的模型**保留**（无法判定不隐藏）；
+  `initialization_preview`（`groupType` 参数）；后端从 `sdkwork-models` 的
+  `ModelCatalogAdminStore` 读取活跃模型目录，不读取 `ai_resource` 的投影
+  `resource_type`，前端也不重复实现模型类型词表；
+- **模型候选按分组类型过滤**：`llm` 列 `chat`/`embedding`，`image`/`video`/`music`
+  各列本类型，`audio` 列 `audio`/`sound-effect`，`mixed` 列全部，`other` 不收窄；
+  无法归类的模型类型**保留**（无法判定不隐藏）；
 - **分组类型默认 `llm`**：新建分组未选择类型时后端也按 `llm` 创建（`DEFAULT_GROUP_TYPE`）；
 - 切换分组类型会作废候选缓存并重新拉取，已选模型不会自动删除（只影响候选列表）；
 - 输入框带 `datalist` 补全，另有「全选」按钮把该供应商的候选一次填满。
