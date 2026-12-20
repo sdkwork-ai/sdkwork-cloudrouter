@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ChevronDown, Loader2, Plus, RefreshCw, Search, ShieldCheck, X } from 'lucide-react';
+import { Check, ChevronDown, Loader2, Pencil, Plus, RefreshCw, Search, ShieldCheck, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { UpstreamAccountGroupModelListEntry } from '@sdkwork/cloudrouter-pc-admin-core/sdk';
 import { parseModelNames } from './components';
@@ -15,6 +15,7 @@ import {
   modelKey,
   normalizeSupportedModelEntries,
   removeModelName,
+  renameModel,
 } from './modelSupport';
 
 type Translate = ReturnType<typeof useTranslation>['t'];
@@ -538,6 +539,9 @@ function VendorModelCard({
   const [draft, setDraft] = useState('');
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [highlight, setHighlight] = useState(0);
+  const [editingModelKey, setEditingModelKey] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState('');
+  const [editingError, setEditingError] = useState<'empty' | 'duplicate' | null>(null);
 
   const catalog = candidates ?? undefined;
   const remaining = useMemo(
@@ -566,6 +570,36 @@ function VendorModelCard({
     if (names.length > 0) addNames(names);
     setDraft('');
     setHighlight(0);
+  };
+
+  const beginEditModel = (model: string) => {
+    setEditingModelKey(modelKey(model));
+    setEditingName(model);
+    setEditingError(null);
+    setDraft('');
+    setSuggestOpen(false);
+  };
+
+  const cancelEditModel = () => {
+    setEditingModelKey(null);
+    setEditingName('');
+    setEditingError(null);
+  };
+
+  const saveEditModel = () => {
+    if (editingModelKey === null) return;
+    const current = models.find((model) => modelKey(model) === editingModelKey);
+    if (current === undefined) {
+      cancelEditModel();
+      return;
+    }
+    const result = renameModel(models, current, editingName);
+    if (!result.ok) {
+      setEditingError(result.reason);
+      return;
+    }
+    onChangeModels(result.models);
+    cancelEditModel();
   };
 
   const labelOf = (suffix: string) => `${keyPrefix}.${suffix}`;
@@ -677,26 +711,67 @@ function VendorModelCard({
                   <th scope="col" className="w-20 px-2 py-1.5 text-[10px] font-semibold text-slate-400">
                     {t(labelOf('table.source'))}
                   </th>
-                  <th scope="col" className="w-10 px-1.5 py-1.5">
+                  <th scope="col" className="w-16 px-1.5 py-1.5">
                     <span className="sr-only">{t(labelOf('table.actions'))}</span>
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {models.map((model, index) => {
-                  const unmatched = outsideCatalog.has(modelKey(model));
+                  const currentKey = modelKey(model);
+                  const isEditing = editingModelKey === currentKey;
+                  const unmatched = outsideCatalog.has(currentKey);
                   return (
                     <tr
-                      key={modelKey(model)}
-                      className={`${index > 0 ? 'border-t border-slate-100 dark:border-white/5' : ''} transition hover:bg-slate-50/80 dark:hover:bg-white/[0.04]`}
+                      key={currentKey}
+                      className={`${index > 0 ? 'border-t border-slate-100 dark:border-white/5' : ''} transition ${
+                        isEditing
+                          ? 'bg-emerald-50/50 dark:bg-emerald-500/[0.06]'
+                          : 'hover:bg-slate-50/80 dark:hover:bg-white/[0.04]'
+                      }`}
                     >
                       <td className="min-w-0 px-2.5 py-1.5">
-                        <span
-                          className="block break-all font-mono text-[11px] leading-5 text-slate-700 dark:text-slate-200"
-                          title={unmatched ? t(labelOf('notInCatalog')) : model}
-                        >
-                          {model}
-                        </span>
+                        {isEditing ? (
+                          <>
+                            <input
+                              autoFocus
+                              type="text"
+                              value={editingName}
+                              aria-label={t(labelOf('editModelInput'))}
+                              aria-invalid={editingError !== null}
+                              className={`h-6 w-full rounded-md border bg-white px-1.5 font-mono text-[11px] leading-5 text-slate-800 outline-none transition focus:ring-2 dark:bg-black/25 dark:text-white ${
+                                editingError !== null
+                                  ? 'border-rose-300 focus:border-rose-400 focus:ring-rose-500/15 dark:border-rose-500/40'
+                                  : 'border-emerald-300 focus:border-emerald-500 focus:ring-emerald-500/15 dark:border-emerald-500/40'
+                              }`}
+                              onChange={(event) => {
+                                setEditingName(event.currentTarget.value);
+                                setEditingError(null);
+                              }}
+                              onKeyDown={(event) => {
+                                if (event.key === 'Enter') {
+                                  event.preventDefault();
+                                  saveEditModel();
+                                } else if (event.key === 'Escape') {
+                                  event.preventDefault();
+                                  cancelEditModel();
+                                }
+                              }}
+                            />
+                            {editingError !== null ? (
+                              <p role="alert" className="mt-1 text-[10px] leading-4 text-rose-600 dark:text-rose-300">
+                                {t(labelOf(editingError === 'empty' ? 'renameEmpty' : 'renameDuplicate'))}
+                              </p>
+                            ) : null}
+                          </>
+                        ) : (
+                          <span
+                            className="block break-all font-mono text-[11px] leading-5 text-slate-700 dark:text-slate-200"
+                            title={unmatched ? t(labelOf('notInCatalog')) : model}
+                          >
+                            {model}
+                          </span>
+                        )}
                       </td>
                       <td className={`whitespace-nowrap px-2 py-1.5 text-[10px] ${
                         unmatched
@@ -706,22 +781,56 @@ function VendorModelCard({
                         {unmatched ? t(labelOf('source.manual')) : t(labelOf('source.catalog'))}
                       </td>
                       <td className="px-1.5 py-1 text-right">
-                        <button
-                          type="button"
-                          // 最后一个模型不可直接删：条目清空即翻转为「该厂商全部模型」
-                          // （空列表语义），与运营「删到没有=不允许」的直觉相反且无声
-                          // 生效。要全量放行走卡片上的「允许全部」，要整体去掉走删 vendor。
-                          disabled={models.length === 1}
-                          title={t(labelOf('removeModel'), { model })}
-                          aria-label={t(labelOf('removeModel'), { model })}
-                          className="shrink-0 rounded p-0.5 text-slate-400 transition enabled:hover:bg-slate-100 enabled:hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-30 dark:enabled:hover:bg-white/10"
-                          onClick={() => {
-                            if (models.length <= 1) return;
-                            onChangeModels(removeModelName(models, model));
-                          }}
-                        >
-                          <X className="h-3 w-3" />
-                        </button>
+                        {isEditing ? (
+                          <div className="flex items-center justify-end gap-0.5">
+                            <button
+                              type="button"
+                              title={t(labelOf('saveModel'))}
+                              aria-label={t(labelOf('saveModel'))}
+                              className="shrink-0 rounded p-0.5 text-emerald-600 transition hover:bg-emerald-100 dark:text-emerald-300 dark:hover:bg-emerald-500/15"
+                              onClick={saveEditModel}
+                            >
+                              <Check className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              title={t(labelOf('cancelEditModel'))}
+                              aria-label={t(labelOf('cancelEditModel'))}
+                              className="shrink-0 rounded p-0.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-white/10 dark:hover:text-slate-200"
+                              onClick={cancelEditModel}
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="flex items-center justify-end gap-0.5">
+                            <button
+                              type="button"
+                              title={t(labelOf('editModel'), { model })}
+                              aria-label={t(labelOf('editModel'), { model })}
+                              className="shrink-0 rounded p-0.5 text-slate-400 transition hover:bg-emerald-50 hover:text-emerald-600 dark:hover:bg-emerald-500/10 dark:hover:text-emerald-300"
+                              onClick={() => beginEditModel(model)}
+                            >
+                              <Pencil className="h-3 w-3" />
+                            </button>
+                            <button
+                              type="button"
+                              // 最后一个模型不可直接删：条目清空即翻转为「该厂商全部模型」
+                              // （空列表语义），与运营「删到没有=不允许」的直觉相反且无声
+                              // 生效。要全量放行走卡片上的「允许全部」，要整体去掉走删 vendor。
+                              disabled={models.length === 1}
+                              title={t(labelOf('removeModel'), { model })}
+                              aria-label={t(labelOf('removeModel'), { model })}
+                              className="shrink-0 rounded p-0.5 text-slate-400 transition enabled:hover:bg-slate-100 enabled:hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-30 dark:enabled:hover:bg-white/10"
+                              onClick={() => {
+                                if (models.length <= 1) return;
+                                onChangeModels(removeModelName(models, model));
+                              }}
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   );

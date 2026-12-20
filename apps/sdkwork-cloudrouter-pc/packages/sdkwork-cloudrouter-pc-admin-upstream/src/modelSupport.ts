@@ -32,6 +32,34 @@ export function removeModelName(models: readonly string[], model: string): strin
   return models.filter((item) => modelKey(item) !== key);
 }
 
+export type RenameModelResult =
+  | { ok: true; models: string[] }
+  | { ok: false; reason: 'empty' | 'duplicate' };
+
+/**
+ * 原地修改一个模型名，保留它在列表中的位置。
+ *
+ * 改名后不允许与同 vendor 的其他模型大小写不敏感地重名，也不允许空名；
+ * 是否仍属于目录模型由调用方的候选目录重新判定（不在目录中的改名按手动模型展示）。
+ */
+export function renameModel(
+  models: readonly string[],
+  current: string,
+  next: string,
+): RenameModelResult {
+  const currentKey = modelKey(current);
+  const nextName = next.trim();
+  if (nextName === '') return { ok: false, reason: 'empty' };
+  const nextKey = modelKey(nextName);
+  if (models.some((model) => modelKey(model) !== currentKey && modelKey(model) === nextKey)) {
+    return { ok: false, reason: 'duplicate' };
+  }
+  return {
+    ok: true,
+    models: models.map((model) => (modelKey(model) === currentKey ? nextName : model)),
+  };
+}
+
 /** 目录里尚未加入支持模型的模型，保持目录顺序。 */
 export function missingCandidateModels(
   selected: readonly string[],

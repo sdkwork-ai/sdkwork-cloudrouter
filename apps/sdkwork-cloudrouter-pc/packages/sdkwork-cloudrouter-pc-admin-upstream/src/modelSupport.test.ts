@@ -8,6 +8,7 @@ import {
   modelsOutsideCatalog,
   normalizeSupportedModelEntries,
   removeModelName,
+  renameModel,
   supportedModelCount,
 } from './modelSupport';
 
@@ -31,6 +32,24 @@ describe('supported model items', () => {
     expect(removeModelName(['DeepSeek-Chat', 'deepseek-chat', 'deepseek-reasoner'], 'DEEPSEEK-CHAT')).toEqual([
       'deepseek-reasoner',
     ]);
+  });
+
+  it('renames a model in place', () => {
+    expect(renameModel(['deepseek-chat', 'deepseek-reasoner'], 'deepseek-chat', ' deepseek-v3 ')).toEqual({
+      ok: true,
+      models: ['deepseek-v3', 'deepseek-reasoner'],
+    });
+  });
+
+  it('rejects empty and duplicate model names when renaming', () => {
+    expect(renameModel(['deepseek-chat', 'deepseek-reasoner'], 'deepseek-chat', '   ')).toEqual({
+      ok: false,
+      reason: 'empty',
+    });
+    expect(renameModel(['deepseek-chat', 'deepseek-reasoner'], 'deepseek-chat', 'DeepSeek-Reasoner')).toEqual({
+      ok: false,
+      reason: 'duplicate',
+    });
   });
 
   it('reports catalog models that are not selected yet, preserving catalog order', () => {
