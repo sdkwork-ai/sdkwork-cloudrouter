@@ -283,7 +283,7 @@ struct MemberResponse {
 /// One tag dictionary entry. `labelI18n` is a JSON object of locale → label,
 /// the same shape account groups use for `groupNameI18n`.
 #[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[serde(deny_unknown_fields)]
 struct AccountGroupTagListQuery {
     /// `true` also returns disabled dictionary entries.
     #[serde(default)]
@@ -782,8 +782,8 @@ async fn delete_group(
 
 /// Lists the tenant's tag dictionary.
 ///
-/// `includeDisabled` (default `false`) additionally returns retired entries so a
-/// group still referencing one can render its label instead of a raw code.
+/// `include_disabled` (default `false`) additionally returns retired entries so
+/// a group still referencing one can render its label instead of a raw code.
 ///
 /// The flag is its own query parameter rather than a magic `q=all`: `q` is the
 /// shared free-text filter, so overloading it meant a caller could not express
@@ -2621,5 +2621,39 @@ mod support_preview_tests {
         // model list would be worse than a slightly wider one.
         assert!(group_type_modalities("other").is_none());
         assert!(model_matches_group_type(Some("image"), &[], "other"));
+    }
+}
+
+#[cfg(test)]
+mod account_group_tag_query_tests {
+    use super::AccountGroupTagListQuery;
+    use axum::extract::Query;
+    use axum::http::Uri;
+
+    fn parse(uri: &'static str) -> Result<AccountGroupTagListQuery, String> {
+        Query::<AccountGroupTagListQuery>::try_from_uri(&Uri::from_static(uri))
+            .map(|Query(query)| query)
+            .map_err(|error| error.to_string())
+    }
+
+    #[test]
+    fn tag_list_query_accepts_the_authored_snake_case_parameter() {
+        let query = parse("/backend/v3/api/ai/upstream_account_group_tags?include_disabled=true")
+            .expect("the OpenAPI/SDK wire name include_disabled must deserialize");
+        assert!(query.include_disabled);
+    }
+
+    #[test]
+    fn tag_list_query_defaults_to_false_and_rejects_unknown_aliases() {
+        let query = parse("/backend/v3/api/ai/upstream_account_group_tags")
+            .expect("the parameter is optional");
+        assert!(!query.include_disabled);
+
+        let camel_case =
+            parse("/backend/v3/api/ai/upstream_account_group_tags?includeDisabled=true");
+        assert!(
+            camel_case.is_err(),
+            "query parameters are lower_snake_case; camelCase must not be silently accepted"
+        );
     }
 }
