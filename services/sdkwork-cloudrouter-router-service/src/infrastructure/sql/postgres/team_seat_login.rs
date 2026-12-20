@@ -12,8 +12,8 @@ use sdkwork_account_repository_sqlx::PostgresBillingPolicyStore;
 use sdkwork_contract_service::{CommerceServiceError, CommerceServiceErrorKind};
 use sdkwork_membership_repository_sqlx::shared::current_timestamp_string;
 use sdkwork_membership_repository_sqlx::{
-    AccountEnterpriseServiceAvailability, PostgresCommerceMembershipStore,
-    SystemTeamSeatLoginCommand,
+    resolve_team_organization_subject_by_scope, AccountEnterpriseServiceAvailability,
+    PostgresCommerceMembershipStore, SystemTeamSeatLoginCommand,
 };
 use sqlx::PgPool;
 
@@ -25,6 +25,7 @@ use crate::ports::{
 /// PostgreSQL adapter that invokes the membership-owned system/self LOGIN
 /// trigger using the resolved tenant, organization and authenticated user.
 pub struct PostgresTeamSeatLoginTrigger {
+    pool: PgPool,
     store: PostgresCommerceMembershipStore,
 }
 
@@ -38,9 +39,11 @@ impl PostgresTeamSeatLoginTrigger {
         let availability = AccountEnterpriseServiceAvailability::new(Arc::new(
             PostgresBillingPolicyStore::new(pool.clone()),
         ));
+        let store = PostgresCommerceMembershipStore::new(pool.clone())
+            .with_enterprise_service_availability(Arc::new(availability));
         Self {
-            store: PostgresCommerceMembershipStore::new(pool)
-                .with_enterprise_service_availability(Arc::new(availability)),
+            pool,
+            store,
         }
     }
 }
@@ -59,9 +62,34 @@ impl TeamSeatLoginTrigger for PostgresTeamSeatLoginTrigger {
                 reason_code: "invalid_verified_context",
             });
         }
+        // The gateway billing subject carries only the numeric organization
+        // scope, while membership's team rows key on the raw verified IAM
+        // subject (`iamorg-<uuid>`). Resolve that raw subject through the
+        // membership-owned read before invoking the trusted login trigger;
+        // otherwise every string-plane organization would miss its seat pool.
+        let organization_id = match resolve_team_organization_subject_by_scope(
+            &self.pool,
+            request.tenant_id,
+            request.organization_id,
+        )
+        .await
+        {
+            Ok(Some(value)) => value,
+            Ok(None) => {
+                return Ok(TeamSeatLoginTriggerOutcome::NoAllocation {
+                    reason_code: "team_organization_not_found",
+                });
+            }
+            Err(error) => {
+                return Err(TeamSeatLoginTriggerError::Infrastructure(format!(
+                    "membership team seat login organization resolution failed ({})",
+                    error.code()
+                )));
+            }
+        };
         let command = SystemTeamSeatLoginCommand {
             tenant_id: request.tenant_id.to_string(),
-            organization_id: request.organization_id.to_string(),
+            organization_id,
             user_id: request.user_id.to_string(),
             requested_at: current_timestamp_string(),
         };

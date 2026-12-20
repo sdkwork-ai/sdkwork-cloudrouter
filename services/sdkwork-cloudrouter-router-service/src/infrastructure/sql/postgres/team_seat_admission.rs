@@ -15,6 +15,7 @@
 //! and sole authority for commercial team seats.
 
 use sqlx::{PgPool, Row};
+use sdkwork_utils_rust::organization_scope_id;
 
 use crate::infrastructure::sql::store_error::redacted_store_error;
 use crate::ports::{
@@ -38,20 +39,26 @@ SELECT EXISTS (
 /// Active seat rows with the membership subscription facts needed to classify
 /// the denial. Subscription effectiveness mirrors membership's canonical
 /// `LOAD_TEAM_SUBSCRIPTION_ROW` query (including the seven-day grace window).
+///
+/// Membership team rows key `organization_id`/`subject_id` on the raw verified
+/// IAM organization subject (`iamorg-<uuid>`) while the gateway billing subject
+/// carries only the canonical numeric scope. SQL therefore cannot equate the
+/// two: this query loads the tenant/user's active seat candidates and the
+/// adapter projects each raw subject through `organization_scope_id` in Rust.
+/// Filtering by tenant/user/state in SQL keeps that scan small and still
+/// excludes every row from another tenant or user.
 const ACTIVE_SEAT_ROWS_SQL: &str = r#"
 SELECT
     sa.id AS seat_assignment_id,
     sa.subscription_id,
     CAST(sa.seat_no AS BIGINT) AS seat_no,
+    sa.organization_id AS seat_organization_id,
     (ms.id IS NOT NULL) AS subscription_found,
     COALESCE(ms.status, '') AS subscription_status,
-    (
-        ms.id IS NOT NULL
-        AND ms.subject_type = 'organization'
-        AND ms.subject_id = CAST($2 AS TEXT)
-        AND ms.organization_id = CAST($2 AS TEXT)
-        AND ms.organization_binding_status = 'bound'
-    ) AS subscription_scope_matches,
+    COALESCE(ms.subject_type, '') AS subscription_subject_type,
+    COALESCE(ms.subject_id, '') AS subscription_subject_id,
+    COALESCE(ms.organization_id, '') AS subscription_organization_id,
+    COALESCE(ms.organization_binding_status, '') AS subscription_binding_status,
     (
         ms.id IS NOT NULL
         AND ms.status IN ('pending_activation', 'active', 'grace_period')
@@ -66,12 +73,9 @@ LEFT JOIN membership_subscription ms
     ON ms.id = sa.subscription_id
    AND ms.tenant_id = sa.tenant_id
 WHERE sa.tenant_id = CAST($1 AS TEXT)
-  AND sa.organization_id = CAST($2 AS TEXT)
-  AND sa.user_id = CAST($3 AS TEXT)
+  AND sa.user_id = CAST($2 AS TEXT)
   AND sa.state = 'active'
-ORDER BY subscription_effective DESC, subscription_scope_matches DESC,
-         sa.assigned_at DESC, sa.id DESC
-LIMIT 16
+ORDER BY sa.assigned_at DESC, sa.id DESC
 "#;
 
 #[derive(Debug, Clone)]
@@ -90,21 +94,61 @@ struct ActiveSeatRow {
 }
 
 impl ActiveSeatRow {
-    fn from_row(row: &sqlx::postgres::PgRow) -> Result<Self, sqlx::Error> {
-        Ok(Self {
-            seat_assignment_id: row.try_get("seat_assignment_id")?,
-            subscription_id: row.try_get("subscription_id")?,
-            seat_no: row.try_get("seat_no")?,
-            subscription_found: row.try_get("subscription_found")?,
-            subscription_status: row.try_get("subscription_status")?,
-            subscription_scope_matches: row.try_get("subscription_scope_matches")?,
-            subscription_effective: row.try_get("subscription_effective")?,
-        })
-    }
-
     fn is_admissible(&self) -> bool {
         self.subscription_found && self.subscription_scope_matches && self.subscription_effective
     }
+}
+
+/// Compares a raw or numeric membership organization id with the numeric
+/// gateway scope through the canonical one-way projection.
+fn organization_scope_matches(requested_organization_id: i64, candidate: &str) -> bool {
+    requested_organization_id > 0
+        && organization_scope_id(Some(candidate.trim()))
+            == u64::try_from(requested_organization_id).ok()
+}
+
+/// Projects the loaded active seat candidates into the admission view.
+///
+/// Rows whose seat organization does not project to the requested scope are
+/// discarded. A subscription matches only when it is an organization-bound
+/// subscription whose `subject_id` or `organization_id` projects to the same
+/// scope, mirroring membership's own raw/numeric dual read.
+fn active_seat_rows_for_organization(
+    requested_organization_id: i64,
+    rows: &[sqlx::postgres::PgRow],
+) -> Result<Vec<ActiveSeatRow>, sqlx::Error> {
+    let mut active = Vec::new();
+    for row in rows {
+        let seat_organization_id: String = row.try_get("seat_organization_id")?;
+        if !organization_scope_matches(requested_organization_id, &seat_organization_id) {
+            continue;
+        }
+        let subscription_found: bool = row.try_get("subscription_found")?;
+        let subscription_subject_type: String = row.try_get("subscription_subject_type")?;
+        let subscription_subject_id: String = row.try_get("subscription_subject_id")?;
+        let subscription_organization_id: String =
+            row.try_get("subscription_organization_id")?;
+        let subscription_binding_status: String =
+            row.try_get("subscription_binding_status")?;
+        let subscription_scope_matches = subscription_found
+            && subscription_subject_type == "organization"
+            && subscription_binding_status == "bound"
+            && (organization_scope_matches(requested_organization_id, &subscription_subject_id)
+                || organization_scope_matches(
+                    requested_organization_id,
+                    &subscription_organization_id,
+                ));
+        active.push(ActiveSeatRow {
+            seat_assignment_id: row.try_get("seat_assignment_id")?,
+            subscription_id: row.try_get("subscription_id")?,
+            seat_no: row.try_get("seat_no")?,
+            subscription_found,
+            subscription_status: row.try_get("subscription_status")?,
+            subscription_scope_matches,
+            subscription_effective: row.try_get("subscription_effective")?,
+        });
+    }
+    Ok(active)
 }
 
 impl PostgresTeamSeatAdmissionResolver {
@@ -147,7 +191,6 @@ impl TeamSeatAdmissionResolver for PostgresTeamSeatAdmissionResolver {
 
         let rows = sqlx::query(ACTIVE_SEAT_ROWS_SQL)
             .bind(request.tenant_id)
-            .bind(request.organization_id)
             .bind(request.user_id)
             .fetch_all(&self.pool)
             .await
@@ -157,10 +200,7 @@ impl TeamSeatAdmissionResolver for PostgresTeamSeatAdmissionResolver {
                         .to_string(),
                 )
             })?;
-        let rows = rows
-            .iter()
-            .map(ActiveSeatRow::from_row)
-            .collect::<Result<Vec<_>, _>>()
+        let rows = active_seat_rows_for_organization(request.organization_id, &rows)
             .map_err(|error| {
                 TeamSeatAdmissionError::Infrastructure(
                     redacted_store_error("failed to decode membership team seat admission", error)
@@ -221,7 +261,8 @@ fn decide_team_seat_admission(
 #[cfg(test)]
 mod tests {
     use super::{
-        decide_team_seat_admission, ActiveSeatRow, ACTIVE_SEAT_ROWS_SQL, MEMBER_ACTIVE_SQL,
+        decide_team_seat_admission, organization_scope_matches, ActiveSeatRow,
+        ACTIVE_SEAT_ROWS_SQL, MEMBER_ACTIVE_SQL,
     };
     use crate::ports::TeamSeatAdmissionError;
 
@@ -319,12 +360,12 @@ mod tests {
         for expected in [
             "sa.state = 'active'",
             "sa.tenant_id = CAST($1 AS TEXT)",
-            "sa.organization_id = CAST($2 AS TEXT)",
-            "sa.user_id = CAST($3 AS TEXT)",
-            "ms.subject_type = 'organization'",
-            "ms.subject_id = CAST($2 AS TEXT)",
-            "ms.organization_id = CAST($2 AS TEXT)",
-            "ms.organization_binding_status = 'bound'",
+            "sa.user_id = CAST($2 AS TEXT)",
+            "sa.organization_id AS seat_organization_id",
+            "ms.subject_type",
+            "ms.subject_id",
+            "ms.organization_id",
+            "ms.organization_binding_status",
             "ms.status IN ('pending_activation', 'active', 'grace_period')",
             "ms.expires_at > NOW()",
             "ms.grace_until IS NOT NULL AND ms.grace_until > NOW()",
@@ -334,6 +375,16 @@ mod tests {
             assert!(
                 ACTIVE_SEAT_ROWS_SQL.contains(expected),
                 "seat admission SQL must contain: {expected}"
+            );
+        }
+        for forbidden in [
+            "sa.organization_id = CAST(",
+            "ms.subject_id = CAST(",
+            "ms.organization_id = CAST(",
+        ] {
+            assert!(
+                !ACTIVE_SEAT_ROWS_SQL.contains(forbidden),
+                "seat admission SQL must not equate raw membership ids with the numeric gateway scope: {forbidden}"
             );
         }
         for expected in [
@@ -349,5 +400,18 @@ mod tests {
                 "member activity SQL must contain: {expected}"
             );
         }
+    }
+
+    #[test]
+    fn membership_organization_scope_matches_raw_iam_subject_and_numeric_scope() {
+        let raw = "iamorg-930003-team-grant";
+        let scope = sdkwork_utils_rust::organization_scope_id(Some(raw))
+            .and_then(|value| i64::try_from(value).ok())
+            .expect("canonical scope");
+        assert!(organization_scope_matches(scope, raw));
+        assert!(organization_scope_matches(scope, &scope.to_string()));
+        assert!(!organization_scope_matches(scope + 1, raw));
+        assert!(!organization_scope_matches(0, raw));
+        assert!(!organization_scope_matches(scope, "0"));
     }
 }
