@@ -6149,6 +6149,7 @@ dependencies = [
  "sdkwork-community-service",
  "sdkwork-database-sqlx",
  "sdkwork-membership-repository-sqlx",
+ "sdkwork-utils-rust",
 ]
 
 [[package]]
