@@ -146,3 +146,21 @@ terminal-failure set in both paths. Tests:
 `maps_paypal_refund_terminal_failures` (repository), plus assertions in
 `status_mapping_decodes_the_sandbox_and_paypal_refund_vocabularies`.
 Provider tests: **137 passed**; repository tests: **127 passed**.
+
+## Fourth real defect: Alipay `refund_status` aliases were not handled in parity
+
+The Alipay refund-status vocabulary was split between the two paths:
+
+- `webhook_status.rs` accepted `refund_failed` but the provider path
+  `operations.rs::provider_refund_submission_state` (Alipay arm) only accepted
+  `failed` / `failure` / `trade_closed` → `refund_failed` / `refund_fail`
+  stayed **Processing** and the refund remained reserved forever;
+- the webhook mapping had no arm for `refund_fail` / `refund_processing`
+  (→ `None`, no transition).
+
+Fix: accept `refund_failed` / `refund_fail` as terminal failures and
+`refund_processing` as processing on both sides (`operations.rs` and
+`webhook_status.rs`); tests extended in
+`refund_submission_status_is_provider_specific_and_fails_safe`,
+`maps_alipay_refund_statuses` and the ingestion mapping test.
+Provider tests: **137 passed**; repository tests: **127 passed**.
