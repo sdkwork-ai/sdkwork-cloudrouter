@@ -1373,6 +1373,12 @@ mod tests {
                 "suno_task_1",
             ),
             (
+                "mureka",
+                "/v1/song/query/mureka_task_1",
+                "mureka.music_generation_task_query",
+                "mureka_task_1",
+            ),
+            (
                 "google",
                 "/v1beta/models/veo-3.0-generate-preview/operations/op_1",
                 "gemini.video_task_query",

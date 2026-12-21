@@ -1102,11 +1102,12 @@ const BUILTIN_AI_ROUTE_TAXONOMY: &[AiRouteTaxonomyEntry] = &[
         RoutingCapability::Chat,
         BillingMeter::LlmInputToken,
     ),
-    model(
+    sticky_model(
         "mureka.music_generation",
         "mureka.music_generation",
         RoutingCapability::Music,
         BillingMeter::MusicOutputSecond,
+        "music_task",
     ),
     model(
         "pixverse.video_generation",
@@ -1264,7 +1265,7 @@ const BUILTIN_AI_ROUTE_TAXONOMY: &[AiRouteTaxonomyEntry] = &[
         RoutingCapability::Network,
         BillingMeter::ApiRequest,
     ),
-    account(
+    task_poll(
         "mureka.music_generation_task_query",
         "mureka.music_generation_task_query",
         RoutingCapability::Network,
