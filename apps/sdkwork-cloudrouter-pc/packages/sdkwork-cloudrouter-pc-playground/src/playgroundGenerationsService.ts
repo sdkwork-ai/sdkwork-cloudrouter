@@ -9,6 +9,7 @@ import {
   mapSdkworkGenerationArtifactsToHistoryMedia,
   mapSdkworkGenerationHistoryTypeToModality,
   mapSdkworkGenerationModalityToHistoryType,
+  readSdkworkGenerationResultExpiresAt,
 } from '@sdkwork/generations-pc-workspace/generation-history';
 import type {
   SdkworkGenerationAssetModality,
@@ -131,7 +132,11 @@ function attachRestoredResults(
     images: media.images,
     videos: media.videos,
     durationSeconds: media.durationSeconds ?? item.durationSeconds,
-    results: results.map((result) => ({ resultId: result.id, assetId: result.assetId })),
+    results: results.map((result) => ({
+      resultId: result.id,
+      assetId: result.assetId,
+      expiresAt: readSdkworkGenerationResultExpiresAt(result),
+    })),
   };
 }
 
@@ -500,7 +505,11 @@ function mapGenerationCommandToHistoryItem({
     modelInfo: input.selectedModel,
     outputText: artifacts.length === 0 ? 'Generation accepted.' : undefined,
     prompt,
-    results: results.map((result) => ({ resultId: result.id, assetId: result.assetId })),
+    results: results.map((result) => ({
+      resultId: result.id,
+      assetId: result.assetId,
+      expiresAt: readSdkworkGenerationResultExpiresAt(result),
+    })),
     status,
     type: mapSdkworkGenerationModalityToHistoryType(targetType),
     updatedAt: timestamp,
