@@ -565,7 +565,7 @@ const BUILTIN_AI_ROUTE_TAXONOMY: &[AiRouteTaxonomyEntry] = &[
         BillingMeter::VideoResult,
         "video_task",
     ),
-    account(
+    task_poll(
         "bytedance.task_query",
         "bytedance.task_query",
         RoutingCapability::Network,

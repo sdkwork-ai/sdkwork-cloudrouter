@@ -868,6 +868,13 @@ async fn media_task_commit_reads_task_ids_from_wrapped_and_operation_responses()
             "video_task",
             "4242",
         ),
+        (
+            "bytedance",
+            "/api/v3/contents/generations/tasks",
+            json!({"id": "bd_task_9"}),
+            "video_task",
+            "bd_task_9",
+        ),
     ] {
         let store = Arc::new(MemoryStickyRouteStore::default());
         let mut invocation =

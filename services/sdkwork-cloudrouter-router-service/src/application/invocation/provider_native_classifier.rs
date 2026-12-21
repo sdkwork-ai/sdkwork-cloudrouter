@@ -1501,6 +1501,12 @@ mod tests {
                 "minimax.video_generation_task_query",
                 "mm_task_1",
             ),
+            (
+                "bytedance",
+                "/api/v3/contents/generations/tasks/bd_task_1",
+                "bytedance.task_query",
+                "bd_task_1",
+            ),
         ] {
             let request =
                 InvocationClassificationRequest::new(Method::GET, path).with_supplier_code(vendor);
