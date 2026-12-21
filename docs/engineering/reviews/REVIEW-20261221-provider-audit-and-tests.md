@@ -91,3 +91,21 @@ was called. Both lookups now use `normalize_provider_code`; new test
   provider-code normalization + WeChat never guesses routing fields.
 
 Provider tests: **134 passed** (113 baseline → +21 new tests overall).
+
+## Second real defect: WeChat `trade_state = REFUND` mapped to Pending in payment query
+
+`operations.rs` `provider_payment_query_state` mapped WeChat `SUCCESS` to
+Succeeded but let `REFUND` fall through to the default **Pending**. A WeChat
+`trade_state = REFUND` means the capture succeeded and a (full or partial)
+refund exists; the webhook mapping already keeps `refund` from changing the
+attempt (it stays succeeded, refunds are tracked on `commerce_refund` rows).
+
+`query_provider_payment_intent` is the provider probe used by the reconciliation
+executor (`ProviderPaymentReconciliationProbe`), so a refunded WeChat payment
+was reported as "provider pending" against the local succeeded attempt — a
+false mismatch.
+
+Fix: `"success" | "refund" => Succeeded`. New test
+`wechat_refunded_trade_state_is_still_a_successful_payment_query` (REFUND →
+Succeeded with amount/currency facts; CLOSED → Canceled; USERPAYING → Pending).
+Provider tests: **135 passed**.
