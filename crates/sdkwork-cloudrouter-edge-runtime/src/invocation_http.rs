@@ -13,7 +13,9 @@ use sdkwork_cloudrouter_router_service::application::{
     OpenAiResourceClassifier, OpenApiModelExposureCache, ProviderNativeResourceClassifier,
     ResourceType,
 };
-use sdkwork_cloudrouter_router_service::ports::{BillingSubjectError, UpstreamAccountRouteCatalog};
+use sdkwork_cloudrouter_router_service::ports::{
+    BillingSubjectError, StickyObjectRouteLookup, StickyRouteStore, UpstreamAccountRouteCatalog,
+};
 use sdkwork_cloudrouter_security::{INTERNAL_GATEWAY_AUTH_HEADERS, INTERNAL_GATEWAY_ROUTE_PREFIX};
 use serde_json::{json, Value};
 
@@ -397,6 +399,10 @@ where
         requested_model_hint.as_deref(),
         state.catalog.as_ref(),
     );
+    let official_path = match official_path {
+        Some(path) => Some(path),
+        None => official_sticky_poll_path(&state, &identity, parts.uri.path()).await,
+    };
     // Classify before resolving the session's account group: an auth-token
     // session resolves to the subject's default group **for the request
     // modality**, so the modality must be known first. Authentication has
@@ -1147,7 +1153,12 @@ fn official_colliding_path_for_vendors(path: &str, route_vendors: &[&str]) -> Op
         if has_vendor("volcengine") && !has_vendor("bytedance") {
             return Some(format!("/volcengine{path}"));
         }
-        return Some(format!("/bytedance{path}"));
+        if has_vendor("bytedance") {
+            return Some(format!("/bytedance{path}"));
+        }
+        // Task polls carry no model; the caller's sticky binding resolves the
+        // creating supplier before this fallback runs.
+        return None;
     }
     if path.starts_with("/v1/tasks/") {
         for vendor in ["runway", "jimeng"] {
@@ -1159,6 +1170,98 @@ fn official_colliding_path_for_vendors(path: &str, route_vendors: &[&str]) -> Op
     }
     if path == "/responses" {
         return Some("/v1/responses".to_owned());
+    }
+    None
+}
+
+fn invocation_identity_scope(
+    identity: &crate::gateway_api_key_auth::GatewayIdentity,
+) -> Option<(i64, i64)> {
+    use crate::gateway_api_key_auth::GatewayIdentity;
+    match identity {
+        GatewayIdentity::ApiKey(context) => Some((context.tenant_id, context.organization_id)),
+        GatewayIdentity::Session(session) => Some((session.tenant_id, session.organization_id)),
+    }
+}
+
+fn first_path_segment(rest: &str) -> Option<String> {
+    rest.trim_matches('/')
+        .split('/')
+        .next()
+        .filter(|segment| !segment.is_empty())
+        .map(str::to_owned)
+}
+
+/// Sticky object types that can own a task/result poll reached through an
+/// official root path shared by several vendors.
+fn official_sticky_object_candidates(path: &str) -> Vec<(&'static str, String)> {
+    let mut candidates = Vec::new();
+    if let Some(rest) = path.strip_prefix("/v1/tasks/") {
+        if let Some(id) = first_path_segment(rest) {
+            candidates.push(("task", id));
+        }
+    }
+    if let Some(rest) = path.strip_prefix("/api/v3/contents/generations/tasks/") {
+        if let Some(id) = first_path_segment(rest) {
+            candidates.push(("task", id));
+        }
+    }
+    if let Some(rest) = path.strip_prefix("/v1/music/generations/") {
+        if let Some(id) = first_path_segment(rest) {
+            candidates.push(("task", id));
+        }
+    }
+    if let Some(rest) = path.strip_prefix("/v1/videos/") {
+        if let Some(id) = first_path_segment(rest) {
+            if !matches!(
+                id.as_str(),
+                "generations" | "edits" | "extensions" | "characters" | "remix"
+            ) {
+                candidates.push(("video_task", id.clone()));
+                candidates.push(("video", id));
+            }
+        }
+    }
+    if let Some(rest) = path.strip_prefix("/v1/images/") {
+        if let Some(id) = first_path_segment(rest) {
+            if !matches!(id.as_str(), "generations" | "edits" | "variations") {
+                candidates.push(("image_task", id));
+            }
+        }
+    }
+    candidates
+}
+
+/// Recover the creating supplier for a model-less poll from the shared sticky
+/// route store. The binding is tenant/organization scoped, exactly like the
+/// routing decision that wrote it.
+async fn official_sticky_poll_path<C>(
+    state: &InvocationRouterState<C>,
+    identity: &crate::gateway_api_key_auth::GatewayIdentity,
+    path: &str,
+) -> Option<String>
+where
+    C: UpstreamAccountRouteCatalog + Send + Sync + 'static,
+{
+    let store: &dyn StickyRouteStore = state.sticky_store.as_deref()?;
+    let (tenant_id, organization_id) = invocation_identity_scope(identity)?;
+    for (object_type, object_id) in official_sticky_object_candidates(path) {
+        let lookup = StickyObjectRouteLookup {
+            tenant_id,
+            organization_id,
+            object_type: object_type.to_owned(),
+            object_id,
+        };
+        let Ok(Some(binding)) = store.find_binding(lookup).await else {
+            continue;
+        };
+        let supplier = binding.supplier_code.trim();
+        if supplier.is_empty() || matches!(supplier, "openai" | "openai_compatible") {
+            // OpenAI's own video/image/status routes stay on the OpenAI
+            // classifier path.
+            continue;
+        }
+        return Some(format!("/{supplier}{path}"));
     }
     None
 }
@@ -2495,7 +2598,9 @@ mod protocol_error_mapping_tests {
 
 #[cfg(test)]
 mod official_root_path_tests {
-    use super::{classify_request, official_colliding_path_for_vendors};
+    use super::{
+        classify_request, official_colliding_path_for_vendors, official_sticky_object_candidates,
+    };
     use axum::http::{Method, Uri};
 
     fn classify(method: Method, original: &str, canonical: Option<&str>) -> (String, String) {
@@ -2588,6 +2693,10 @@ mod official_root_path_tests {
             Some("/volcengine/api/v3/images/generations")
         );
         assert_eq!(
+            official_colliding_path_for_vendors("/api/v3/images/generations", &[]),
+            None
+        );
+        assert_eq!(
             official_colliding_path_for_vendors("/v1/music", &["suno"]).as_deref(),
             Some("/suno/v1/music")
         );
@@ -2599,5 +2708,31 @@ mod official_root_path_tests {
             official_colliding_path_for_vendors("/v1/music/generations/task-1", &[]).as_deref(),
             Some("/suno/v1/music/generations/task-1")
         );
+    }
+
+    #[test]
+    fn ambiguous_poll_paths_are_resolved_through_sticky_object_candidates() {
+        assert_eq!(
+            official_sticky_object_candidates("/v1/tasks/task-1"),
+            vec![("task", "task-1".to_owned())]
+        );
+        assert_eq!(
+            official_sticky_object_candidates("/api/v3/contents/generations/tasks/task-1"),
+            vec![("task", "task-1".to_owned())]
+        );
+        assert_eq!(
+            official_sticky_object_candidates("/v1/videos/video-1"),
+            vec![
+                ("video_task", "video-1".to_owned()),
+                ("video", "video-1".to_owned()),
+            ]
+        );
+        assert_eq!(
+            official_sticky_object_candidates("/v1/images/image-1"),
+            vec![("image_task", "image-1".to_owned())]
+        );
+        assert!(official_sticky_object_candidates("/v1/images/generations").is_empty());
+        assert!(official_sticky_object_candidates("/v1/videos/generations").is_empty());
+        assert!(official_sticky_object_candidates("/v1/chat/completions").is_empty());
     }
 }

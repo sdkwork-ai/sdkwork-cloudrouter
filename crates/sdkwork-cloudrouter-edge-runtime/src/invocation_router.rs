@@ -18,11 +18,11 @@ use sdkwork_cloudrouter_router_service::application::{
     BillingSettlementInterceptor, BillingTransactionInterceptor, CircuitBreakerConfig,
     CircuitBreakerInterceptor, DispatchExecutor, GatewayInvocationPolicyGuard,
     GatewayInvocationRateLimiter, IdempotencyInterceptor, InvocationPipeline, MetricsInterceptor,
-    OpenApiModelExposureCache, PayloadExtractionInterceptor, PricingFinalizationInterceptor, PricingPreflightInterceptor,
-    PricingSettlementInterceptor, ProviderAdapterDispatchInterceptor,
+    OpenApiModelExposureCache, PayloadExtractionInterceptor, PricingFinalizationInterceptor,
+    PricingPreflightInterceptor, PricingSettlementInterceptor, ProviderAdapterDispatchInterceptor,
     ResponseNormalizationInterceptor, RoutePlanningInterceptor, RoutingDecisionLogInterceptor,
-    StickyCommitInterceptor, StickyResolutionInterceptor, TenantInflightConfig,
-    TeamServiceCreditInterceptor, TenantInflightInterceptor, TraceTelemetryInterceptor,
+    StickyCommitInterceptor, StickyResolutionInterceptor, TeamServiceCreditInterceptor,
+    TenantInflightConfig, TenantInflightInterceptor, TraceTelemetryInterceptor,
     UsageExtractionInterceptor, UsageRecordingInterceptor,
 };
 use sdkwork_cloudrouter_router_service::ports::{
@@ -46,6 +46,11 @@ where
     pub(crate) catalog: Arc<C>,
     pub(crate) api_key_hasher: Arc<dyn ApiKeySecretHasher + Send + Sync>,
     pub(crate) pipeline: InvocationPipeline,
+    /// Shared object bindings for async polls whose official root path is
+    /// shared by several vendors and carries no model (for example
+    /// `/v1/tasks/{id}`). Used before classification to recover the vendor
+    /// that created the task.
+    pub(crate) sticky_store: Option<Arc<dyn StickyRouteStore>>,
     pub(crate) invocation_policy_guard: Arc<GatewayInvocationPolicyGuard>,
     pub(crate) trust_forwarded_headers: bool,
     pub(crate) body_limit_bytes: usize,
@@ -73,6 +78,7 @@ where
             catalog: Arc::clone(&self.catalog),
             api_key_hasher: Arc::clone(&self.api_key_hasher),
             pipeline: self.pipeline.clone(),
+            sticky_store: self.sticky_store.clone(),
             invocation_policy_guard: Arc::clone(&self.invocation_policy_guard),
             trust_forwarded_headers: self.trust_forwarded_headers,
             body_limit_bytes: self.body_limit_bytes,
@@ -227,7 +233,7 @@ where
         catalog: Arc::clone(&catalog),
         dispatcher,
         secret_resolver,
-        sticky_store,
+        sticky_store: sticky_store.clone(),
         usage_recorder,
         health_recorder,
         async_usage_store,
@@ -242,6 +248,7 @@ where
         catalog,
         api_key_hasher,
         pipeline,
+        sticky_store,
         invocation_policy_guard: invocation_policy_guard
             .unwrap_or_else(default_invocation_policy_guard),
         trust_forwarded_headers,
@@ -548,9 +555,11 @@ where
     // stage is the one that persists the server-resolved billing context the
     // completion settler revalidates.
     let async_usage_registration_active = async_usage_store.is_some()
-        && sdkwork_cloudrouter_router_service::application::async_usage_worker_config_from_env(None)
-            .map(|config| config.enabled)
-            .unwrap_or(false);
+        && sdkwork_cloudrouter_router_service::application::async_usage_worker_config_from_env(
+            None,
+        )
+        .map(|config| config.enabled)
+        .unwrap_or(false);
 
     let mut pipeline = InvocationPipeline::new()
         .with_interceptor(MetricsInterceptor::new())

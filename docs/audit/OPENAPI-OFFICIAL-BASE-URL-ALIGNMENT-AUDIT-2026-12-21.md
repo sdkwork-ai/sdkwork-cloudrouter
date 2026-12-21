@@ -65,7 +65,9 @@ alias 21）；`check-cloudrouter-ai-routing-consistency` 仍通过。
   尚未成为 SDK/API Reference 的默认路径。
 - 19 条已发布但 `declared-unrouted` 的资源操作仍 fail-closed；Google 上传
   `/upload/v1beta/files` 只是映射到既有门面，上游规范路径仍待修正。
-- 无 model 的 GET 任务查询 `/v1/tasks/{id}` 仍依赖显式 vendor 兼容前缀或 sticky 方案。
+- 无 model 的 GET 任务查询（`/v1/tasks/{id}`、`/v1/videos/{id}`、`/v1/images/{id}`、
+  `/api/v3/contents/generations/tasks/{id}`）已通过 sticky 对象绑定反查创建 vendor；
+  没有 sticky 绑定的历史任务仍需显式 vendor 兼容前缀。
 - §4.2 的 9 条官方/种子路径代际差异仍需逐项裁定。
 
 ---
