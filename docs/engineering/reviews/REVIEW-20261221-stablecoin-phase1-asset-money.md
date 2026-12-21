@@ -57,3 +57,15 @@
   `asset_id` to the catalogue asset (case-insensitive, whitespace tolerated).
 - New test `payment_method_keys_map_to_catalogue_assets` round-trips every
   catalogue asset through all three key forms; provider suite **153 passed**.
+
+## Follow-up: chain+symbol lookup and asset-aware amount parsing (`5043912`)
+
+- `stablecoin_asset_for_chain_symbol(chain, symbol)` — e.g.
+  `("tron", "usdt") → usdt_trc20`, `("ethereum", "usdc") → usdc_erc20`
+  (case-insensitive; unknown chain/symbol → `None`).
+- `parse_stablecoin_asset_amount(asset_id, decimal_amount)` — parses a decimal
+  amount with the catalogue asset's own decimals (`usdt_bep20` 18 → 18-digit
+  base units; `usdt_trc20` 6 → 6-digit); unknown asset or excess precision is
+  an error so decimals are never guessed.
+- Test `chain_symbol_lookup_and_asset_amount_parsing_use_the_asset_decimals`;
+  provider suite **154 passed**.
