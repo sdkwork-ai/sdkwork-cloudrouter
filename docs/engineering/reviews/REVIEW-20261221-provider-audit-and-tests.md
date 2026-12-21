@@ -109,3 +109,20 @@ Fix: `"success" | "refund" => Succeeded`. New test
 `wechat_refunded_trade_state_is_still_a_successful_payment_query` (REFUND →
 Succeeded with amount/currency facts; CLOSED → Canceled; USERPAYING → Pending).
 Provider tests: **135 passed**.
+
+## Additional coverage: credential bundle notify URLs and dev-credential gate
+
+- Reviewed `dev_credentials::generate_development_credentials` and its caller
+  `ensure_development_provider_credentials_postgres`: the host only fills
+  development test credentials when the runtime environment is Dev/Test
+  (production-like environments skip the fill fail-closed); verification
+  material (Alipay public key, WeChat platform key/public key id, PayPal
+  webhook id) is never fabricated. No defect found.
+- Added test `bundle_notify_urls_follow_the_per_channel_refund_contract`:
+  `provider_notify_urls`/`provider_notify_url` build canonical URLs from the
+  webhook base (trailing slash trimmed); `provider_refund_notify_url` returns a
+  URL only for dedicated-URL channels (wechat_pay/sandbox) and `None` for
+  stripe/paypal/alipay; no base ⇒ `None`; `database:` secret refs never resolve
+  from the environment.
+
+Provider tests: **136 passed**.
