@@ -138,6 +138,8 @@ export type {
   CashierTokenSetting,
   CheckAttemptStatusCommand,
   CheckAttemptStatusResult,
+  CheckoutScenePolicyItem,
+  CheckoutScenePolicyUpsertRequest,
   CreatePaymentChannelCommand,
   CreatePaymentMethodCommand,
   CreateReconciliationRunCommand,

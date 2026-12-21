@@ -10,6 +10,7 @@ import type {
   CashierTokenSetting,
   CheckAttemptStatusCommand,
   CheckAttemptStatusResult,
+  CheckoutScenePolicyUpsertRequest,
   CreatePaymentChannelCommand,
   CreatePaymentMethodCommand,
   CreateReconciliationRunCommand,
@@ -205,6 +206,27 @@ export async function backendPaymentRouteRulesUpdate(routeRuleId: string, body: 
 
 export async function backendPaymentRouteRulesDelete(routeRuleId: string) {
   return getSdkworkPaymentBackendSdkClient().payments.routeRules.delete(routeRuleId);
+}
+
+/** Checkout scene policies (which provider product serves a platform/OS). */
+export async function backendPaymentsCheckoutScenePoliciesList(params?: { page?: number; pageSize?: number }) {
+  return getSdkworkPaymentBackendSdkClient().payments.checkoutScenePolicies.list(params);
+}
+
+/**
+ * Create or replace one checkout scene rule. The policy id is chosen by the
+ * operator (the API is an idempotent PUT upsert); the backend validates the
+ * values and audits the change.
+ */
+export async function backendPaymentCheckoutScenePolicyUpsert(
+  policyId: string,
+  body: CheckoutScenePolicyUpsertRequest,
+) {
+  return getSdkworkPaymentBackendSdkClient().payments.checkoutScenePolicies.update(
+    policyId,
+    body,
+    createIdempotencyParams('payment-checkout-scene-policy-upsert'),
+  );
 }
 
 export async function backendPaymentsIntentsList(params?: Parameters<BackendPaymentsService['intents']['list']>[0]) {

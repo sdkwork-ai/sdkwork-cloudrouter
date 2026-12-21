@@ -27,6 +27,7 @@ import {
 } from '@sdkwork/appbase-pc-react';
 import { getCloudRouterPaymentBackendService } from '@sdkwork/cloudrouter-pc-admin-core/sdk';
 import {
+  backendPaymentCheckoutScenePolicyUpsert,
   backendPaymentChannelsCreate,
   backendPaymentChannelsDelete,
   backendPaymentChannelsUpdate,
@@ -44,6 +45,7 @@ import {
   backendPaymentWebhookEventsReplay,
   backendPaymentsAttemptsList,
   backendPaymentsAttemptsListFiltered,
+  backendPaymentsCheckoutScenePoliciesList,
   backendPaymentsChannelsList,
   backendPaymentsIntentsList,
   backendPaymentsMethodsList,
@@ -92,6 +94,7 @@ import {
 import {
   buildChannelCreateCommand,
   buildChannelUpdateCommand,
+  buildCheckoutScenePolicyUpsertCommand,
   buildMethodCreateCommand,
   buildMethodUpdateCommand,
   buildProviderUpdateCommand,
@@ -102,6 +105,7 @@ import {
   methodFormValuesFromRecord,
   providerFormValuesFromRecord,
   routeRuleFormValuesFromRecord,
+  scenePolicyFormValuesFromRecord,
   PROVIDER_CODES,
   SCENE_OPTIONS,
   STATUS_OPTIONS,
@@ -112,11 +116,13 @@ import {
   ProviderStatusDialog,
   ReconciliationRunFormDialog,
   RouteRuleFormDialog,
+  ScenePolicyFormDialog,
   type PaymentChannelFormValues,
   type PaymentMethodFormValues,
   type PaymentProviderFormValues,
   type ReconciliationRunFormValues,
   type RouteRuleFormValues,
+  type ScenePolicyFormValues,
 } from './forms/PaymentMaintenanceDialogs';
 import {
   buildRefundCreateCommand,
@@ -142,6 +148,7 @@ type PaymentsAdminTab =
   | 'methods'
   | 'channels'
   | 'routeRules'
+  | 'scenePolicies'
   | 'intents'
   | 'attempts'
   | 'webhookEvents'
@@ -170,6 +177,7 @@ function resolvePaymentsSectionId(sectionId?: string): PaymentsAdminTab {
     || sectionId === 'methods'
     || sectionId === 'channels'
     || sectionId === 'routeRules'
+    || sectionId === 'scenePolicies'
     || sectionId === 'intents'
     || sectionId === 'attempts'
     || sectionId === 'webhookEvents'
@@ -248,6 +256,8 @@ type PaymentDialogState =
   | { kind: 'routeRule-create' }
   | { kind: 'routeRule-edit'; record: AdminResourceRecord }
   | { kind: 'routeRule-delete'; record: AdminResourceRecord }
+  | { kind: 'scenePolicy-create' }
+  | { kind: 'scenePolicy-edit'; record: AdminResourceRecord }
   | { kind: 'reconciliation-create' }
   | { kind: 'webhook-replay'; record: AdminResourceRecord }
   | { kind: 'sandbox-trigger-intent'; record: AdminResourceRecord }
@@ -561,6 +571,42 @@ function PaymentResourceAdmin({ activeSectionId }: { activeSectionId: PaymentRes
       
       searchFields: ['ruleNo', 'purchaseType', 'countryCode', 'currencyCode', 'clientPlatform', 'channelId', 'channelName', 'channelNo', 'providerCode', 'status'],
       help: sectionHelp(t, 'routeRules', 6, 3),
+    }),
+    createPaymentListSection({
+      id: 'scenePolicies',
+      title: t('admin.commerce.payments.scenePolicies.title', 'Checkout Scene Policies'),
+      description: t(
+        'admin.commerce.payments.scenePolicies.desc',
+        'Which provider product serves a buyer context (scene + app architecture + OS + payment method), for example membership + app + ios + wechat -> wechat_app. The most specific match wins; priority breaks ties.',
+      ),
+      icon: <QrCode className="h-4 w-4" />,
+      group: t('admin.commerce.payments.group.providerSetup', 'Provider Setup'),
+      load: (params) => backendPaymentsCheckoutScenePoliciesList({
+        page: params?.page,
+        pageSize: params?.pageSize,
+      }),
+      action: capabilities.canUpdateCheckoutScenePolicy ? {
+        label: t('admin.commerce.payments.scenePolicies.create.title', 'New checkout scene policy'),
+        icon: <Plus className="h-4 w-4" />,
+        onClick: () => setDialog({ kind: 'scenePolicy-create' }),
+      } : undefined,
+      rowActions: [{
+        label: t('admin.commerce.payments.scenePolicies.edit.action', 'Edit'),
+        icon: <Pencil className="h-3.5 w-3.5" />,
+        isVisible: () => capabilities.canUpdateCheckoutScenePolicy,
+        onClick: (record) => setDialog({ kind: 'scenePolicy-edit', record }),
+      }],
+      columns: [
+        { key: 'id', label: t('admin.commerce.payments.scenePolicies.form.policyId', 'Policy id') },
+        { key: 'scene', label: t('admin.commerce.payments.scenePolicies.form.scene', 'Scene') },
+        { key: 'appArchitecture', label: t('admin.commerce.payments.scenePolicies.form.appArchitecture', 'App architecture') },
+        { key: 'osFamily', label: t('admin.commerce.payments.scenePolicies.form.osFamily', 'OS family') },
+        { key: 'paymentMethod', label: t('admin.commerce.payments.scenePolicies.form.paymentMethod', 'Payment method') },
+        { key: 'productCode', label: t('admin.commerce.payments.scenePolicies.form.productCode', 'Product code') },
+        { key: 'status', label: t('admin.col.status', 'Status'), format: formatStatus },
+        { key: 'priority', label: t('admin.commerce.payments.scenePolicies.form.priority', 'Priority'), align: 'right' },
+      ],
+      searchFields: ['id', 'scene', 'appArchitecture', 'osFamily', 'paymentMethod', 'productCode', 'status'],
     }),
     createPaymentListSection({
       id: 'intents',
@@ -983,6 +1029,15 @@ function PaymentResourceAdmin({ activeSectionId }: { activeSectionId: PaymentRes
     }
   }
 
+  async function submitScenePolicyForm(values: ScenePolicyFormValues, state: Extract<PaymentDialogState, { kind: 'scenePolicy-create' } | { kind: 'scenePolicy-edit' }>) {
+    // The policy id is the PUT path key. On edit it is the stored row id and
+    // cannot be changed; on create the operator types it.
+    const policyId = state.kind === 'scenePolicy-edit'
+      ? String(state.record.id ?? values.policyId)
+      : values.policyId.trim();
+    await backendPaymentCheckoutScenePolicyUpsert(policyId, buildCheckoutScenePolicyUpsertCommand(values));
+  }
+
   async function submitReconciliationForm(values: ReconciliationRunFormValues) {
     await backendPaymentReconciliationRunsCreate(buildReconciliationRunCreateCommand(values));
   }
@@ -1274,6 +1329,31 @@ function PaymentResourceAdmin({ activeSectionId }: { activeSectionId: PaymentRes
           saving={saving}
         />
       ) : null}
+      {dialog?.kind === 'scenePolicy-create' ? (
+        <ScenePolicyFormDialog
+          mode="create"
+          onClose={() => setDialog(null)}
+          onSubmit={(values) => void runDialogAction(
+            () => submitScenePolicyForm(values, dialog),
+            t('admin.commerce.payments.saveSuccess', 'Payment configuration saved successfully.'),
+            t('admin.commerce.payments.saveError', 'Payment configuration could not be saved.'),
+          )}
+          saving={saving}
+        />
+      ) : null}
+      {dialog?.kind === 'scenePolicy-edit' ? (
+        <ScenePolicyFormDialog
+          mode="edit"
+          initial={scenePolicyFormValuesFromRecord(dialog.record)}
+          onClose={() => setDialog(null)}
+          onSubmit={(values) => void runDialogAction(
+            () => submitScenePolicyForm(values, dialog),
+            t('admin.commerce.payments.saveSuccess', 'Payment configuration saved successfully.'),
+            t('admin.commerce.payments.saveError', 'Payment configuration could not be saved.'),
+          )}
+          saving={saving}
+        />
+      ) : null}
       {dialog?.kind === 'reconciliation-create' ? (
         <ReconciliationRunFormDialog
           onClose={() => setDialog(null)}
@@ -1387,6 +1467,8 @@ type PaymentMaintenanceCapabilities = {
   canCreateRouteRule: boolean;
   canUpdateRouteRule: boolean;
   canDeleteRouteRule: boolean;
+  /** `commerce.payments.checkout_scene_policy.write` — scene policy upsert. */
+  canUpdateCheckoutScenePolicy: boolean;
     canCreateRefund: boolean;
     canRetryRefund: boolean;
     canCreateReconciliationRun: boolean;
@@ -1479,6 +1561,10 @@ function usePaymentProviderAdminCapabilities(): PaymentProviderAdminCapabilities
       'commerce.payments.route_rules.delete',
       permissionScope,
     ),
+    canUpdateCheckoutScenePolicy: hasPortalPermission(
+      'commerce.payments.checkout_scene_policy.write',
+      permissionScope,
+    ),
     canCreateRefund: hasPortalPermission(
       'commerce.payments.refunds.create',
       permissionScope,
@@ -1529,6 +1615,7 @@ function usePaymentMaintenanceCapabilities(): PaymentMaintenanceCapabilities {
     canCreateRouteRule: hasPortalPermission('commerce.payments.route_rules.create', permissionScope),
     canUpdateRouteRule: hasPortalPermission('commerce.payments.route_rules.update', permissionScope),
     canDeleteRouteRule: hasPortalPermission('commerce.payments.route_rules.delete', permissionScope),
+    canUpdateCheckoutScenePolicy: hasPortalPermission('commerce.payments.checkout_scene_policy.write', permissionScope),
     canCreateRefund: hasPortalPermission('commerce.payments.refunds.create', permissionScope),
     canRetryRefund: hasPortalPermission('commerce.payments.refunds.retry', permissionScope),
     canCreateReconciliationRun: hasPortalPermission('commerce.payments.reconciliation_runs.create', permissionScope),

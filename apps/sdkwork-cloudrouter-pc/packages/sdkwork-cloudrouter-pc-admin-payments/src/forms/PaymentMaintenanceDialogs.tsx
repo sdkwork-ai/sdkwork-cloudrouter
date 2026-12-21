@@ -21,6 +21,7 @@ import {
 import { getCloudRouterPaymentBackendService } from '@sdkwork/cloudrouter-pc-admin-core/sdk';
 import type { UpdatePaymentProviderRequest } from '@sdkwork/cloudrouter-pc-admin-core/sdk';
 import type {
+  CheckoutScenePolicyUpsertRequest,
   CreatePaymentChannelCommand,
   CreatePaymentMethodCommand,
   CreateReconciliationRunCommand,
@@ -1095,6 +1096,171 @@ export function ReconciliationRunFormDialog({ saving, onClose, onSubmit }: Recon
           onValueChange={(value) => set('currencyCode', value)}
         />
       </DialogFieldLabel>
+      {error ? <FormError message={error} /> : null}
+    </PaymentDialog>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Checkout scene policy (platform matrix) form
+// ---------------------------------------------------------------------------
+
+export interface ScenePolicyFormValues {
+  policyId: string;
+  scene: string;
+  appArchitecture: string;
+  osFamily: string;
+  paymentMethod: string;
+  productCode: string;
+  status: string;
+  priority: string;
+}
+
+export function emptyScenePolicyFormValues(): ScenePolicyFormValues {
+  return {
+    policyId: '',
+    scene: 'checkout',
+    appArchitecture: 'any',
+    osFamily: 'any',
+    paymentMethod: '',
+    productCode: '',
+    status: 'active',
+    priority: '100',
+  };
+}
+
+export function scenePolicyFormValuesFromRecord(record: AdminResourceRecord): ScenePolicyFormValues {
+  return {
+    policyId: readText(record.id),
+    scene: readText(record.scene) || 'checkout',
+    appArchitecture: readText(record.appArchitecture) || 'any',
+    osFamily: readText(record.osFamily) || 'any',
+    paymentMethod: readText(record.paymentMethod),
+    productCode: readText(record.productCode),
+    status: readText(record.status) || 'active',
+    priority: record.priority === undefined || record.priority === null ? '100' : String(record.priority),
+  };
+}
+
+export function buildCheckoutScenePolicyUpsertCommand(
+  values: ScenePolicyFormValues,
+): CheckoutScenePolicyUpsertRequest {
+  const priority = optionalNumber(values.priority);
+  return {
+    scene: optionalText(values.scene) ?? 'checkout',
+    appArchitecture: optionalText(values.appArchitecture) ?? 'any',
+    osFamily: optionalText(values.osFamily) ?? 'any',
+    paymentMethod: values.paymentMethod.trim(),
+    productCode: values.productCode.trim(),
+    status: values.status === 'inactive' ? 'inactive' : 'active',
+    ...(priority !== undefined ? { priority } : {}),
+  };
+}
+
+export interface ScenePolicyFormDialogProps {
+  mode: 'create' | 'edit';
+  initial?: ScenePolicyFormValues;
+  saving: boolean;
+  onClose(): void;
+  onSubmit(values: ScenePolicyFormValues): void;
+}
+
+/**
+ * Checkout scene rule editor. The rule answers "which provider product serves
+ * this scene on this platform" (for example membership + app + ios + wechat ->
+ * wechat_app). The policy id is the upsert key and cannot be changed on edit.
+ */
+export function ScenePolicyFormDialog({ mode, initial, saving, onClose, onSubmit }: ScenePolicyFormDialogProps) {
+  const { t } = useTranslation();
+  const [values, setValues] = useState<ScenePolicyFormValues>(() => initial ?? emptyScenePolicyFormValues());
+  const [error, setError] = useState<string | null>(null);
+  const set = <K extends keyof ScenePolicyFormValues>(key: K, value: ScenePolicyFormValues[K]) =>
+    setValues((prev) => ({ ...prev, [key]: value }));
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(null);
+    if (!values.policyId.trim()) {
+      setError(t('admin.commerce.payments.scenePolicies.form.policyIdRequired', 'Policy id is required.'));
+      return;
+    }
+    if (!values.paymentMethod.trim()) {
+      setError(t('admin.commerce.payments.scenePolicies.form.paymentMethodRequired', 'Payment method is required.'));
+      return;
+    }
+    if (!values.productCode.trim()) {
+      setError(t('admin.commerce.payments.scenePolicies.form.productCodeRequired', 'Product code is required.'));
+      return;
+    }
+    const priority = values.priority.trim();
+    if (priority && !/^\\d+$/u.test(priority)) {
+      setError(t('admin.commerce.payments.scenePolicies.form.priorityInvalid', 'Priority must be a non-negative integer.'));
+      return;
+    }
+    onSubmit(values);
+  }
+
+  return (
+    <PaymentDialog
+      onClose={onClose}
+      onSubmit={handleSubmit}
+      saving={saving}
+      title={
+        mode === 'create'
+          ? t('admin.commerce.payments.scenePolicies.create.title', 'New checkout scene policy')
+          : t('admin.commerce.payments.scenePolicies.edit.title', 'Edit checkout scene policy')
+      }
+    >
+      <TextField
+        disabled={mode === 'edit'}
+        label={t('admin.commerce.payments.scenePolicies.form.policyId', 'Policy id')}
+        required
+        value={values.policyId}
+        onChange={(value) => set('policyId', value)}
+      />
+      <TextField
+        label={t('admin.commerce.payments.scenePolicies.form.scene', 'Scene')}
+        required
+        value={values.scene}
+        onChange={(value) => set('scene', value)}
+      />
+      <TextField
+        label={t('admin.commerce.payments.scenePolicies.form.appArchitecture', 'App architecture')}
+        required
+        value={values.appArchitecture}
+        onChange={(value) => set('appArchitecture', value)}
+      />
+      <TextField
+        label={t('admin.commerce.payments.scenePolicies.form.osFamily', 'OS family')}
+        required
+        value={values.osFamily}
+        onChange={(value) => set('osFamily', value)}
+      />
+      <TextField
+        label={t('admin.commerce.payments.scenePolicies.form.paymentMethod', 'Payment method')}
+        required
+        value={values.paymentMethod}
+        onChange={(value) => set('paymentMethod', value)}
+      />
+      <TextField
+        label={t('admin.commerce.payments.scenePolicies.form.productCode', 'Product code')}
+        required
+        value={values.productCode}
+        onChange={(value) => set('productCode', value)}
+      />
+      <SelectField
+        label={t('admin.commerce.payments.scenePolicies.form.status', 'Status')}
+        value={values.status}
+        onChange={(value) => set('status', value)}
+        options={[{ label: 'active', value: 'active' }, { label: 'inactive', value: 'inactive' }]}
+        translateOptionPrefix="admin.commerce.payments.value.status"
+      />
+      <TextField
+        label={t('admin.commerce.payments.scenePolicies.form.priority', 'Priority')}
+        type="number"
+        value={values.priority}
+        onChange={(value) => set('priority', value)}
+      />
       {error ? <FormError message={error} /> : null}
     </PaymentDialog>
   );
