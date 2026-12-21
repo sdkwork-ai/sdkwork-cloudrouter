@@ -185,9 +185,11 @@ GET/DELETE/子资源方法（`familyMatched = 13`），当前剩余 **3** 条 co
 - 官方协议 Base URL：`47 / 47`（direct 26 + alias 21）
 - 已发布 vendor-native 操作：`99 / 99`（exact 84 + family 15，mismatched 0）
 - `unroutedPublishedOperations = 0`
-- `missingDoors = 6`（审计已识别 28 个 vendor 官方文档的通用协议面与参数化路径；
-  `gemini.nano_banana.image_generation` 已对齐官方 `:predict` 路径）。
-  剩余 6 个是：
+- `missingDoors = 0`：审计已识别 28 个 vendor 官方文档的通用协议面与参数化路径
+  （`gemini.nano_banana.image_generation` 已对齐官方 `:predict` 路径）；其余
+  6 个为无公开稳定官方 REST 定义的兼容/抽象面，已在
+  `data/ai-routing/declared-non-official-doors.json` 显式声明
+  （`declaredNonOfficialDoors = 6`, `stale = 0`）：
   - `anthropic POST /v1/claude-code/sessions`
   - `gemini POST /v1beta/live/sessions`
   - `jimeng POST /v1/images/generations`
@@ -195,13 +197,13 @@ GET/DELETE/子资源方法（`familyMatched = 13`），当前剩余 **3** 条 co
   - `suno POST /v1/music`
   - `xiaomi POST /v1/videos/generations`
 
-  其中多数已有运行期分类臂或兼容面，但仍未形成独立公开契约门面；运行期分类已
-  通过全量 226 操作测试，契约主路径与生成 SDK 尚未全部迁到官方根路径。
+  它们继续保留运行期实现，但不作为缺失 official-door 计入；运行期分类已通过
+  全量 226 操作测试，契约主路径与生成 SDK 尚未全部迁到官方根路径。
 
 **本轮回归**：
 
 - `cargo test -p sdkwork-cloudrouter-http --lib`：92 passed，1 ignored
-- `cargo test -p sdkwork-cloudrouter-router-service --lib`：1080 passed
+- `cargo test -p sdkwork-cloudrouter-router-service --lib`：1081 passed
 - `cargo test -p sdkwork-cloudrouter-router-service --test openapi_billing_matrix`：
   15 passed（Kling image2video 加入后刷新 golden，226 操作 / Free 139 /
   metered 77 / ApiRequest 10）
@@ -211,13 +213,16 @@ GET/DELETE/子资源方法（`familyMatched = 13`），当前剩余 **3** 条 co
   Kling image2video 加入后的最新重跑被 sibling `sdkwork-generations-provider-adapter`
   与生成 Rust SDK 的返回类型不匹配（`Result<Vec<u8>>` vs typed response）阻塞，
   非本轮契约/路由代码编译错误。
-- `node --test scripts/dev/openapi-official-root-paths.test.mjs`：3 passed
+- `node --test scripts/dev/openapi-official-root-paths.test.mjs`：4 passed
 - `node --test scripts/dev/openapi-official-vendor-documents.test.mjs`：4 passed
 - `python -B -m tools.cloudrouter_official_vendor_openapi --root . --check`：current
 - `python -B -m tools.cloudrouter_gateway_openapi_generator --check`：current
 - `python -B -m unittest tests.test_cloudrouter_gateway_openapi_generator`：98 passed
 - `python -B -m tools.cloudrouter_sdk_guardian`：CloudRouter generated SDKs passed
 - `node tools/generate-mock-vendor-catalog.mjs --check`：226 operations up to date
+- `node tools/audit-openapi-official-alignment.mjs --root . --check`：passed
+  （47/47 base URLs，99/99 matched，missingDoors 0，declared non-official 6，
+  stale 0，unrouted 0）
 - `node tools/check-cloudrouter-ai-routing-consistency.mjs --root .`：passed
   （102 arms / 113 declared / 100 classified / 13 compat-face）
 

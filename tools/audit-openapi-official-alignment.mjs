@@ -54,6 +54,10 @@ const REGISTRY = path.join(
   "data/ai-routing/resources/vendor-native-resources.json",
 );
 const UNROUTED = path.join(root, "data/ai-routing/declared-unrouted.json");
+const NON_OFFICIAL_DOORS = path.join(
+  root,
+  "data/ai-routing/declared-non-official-doors.json",
+);
 const OFFICIAL_VENDOR_DIR = path.join(root, "generated/openapi/official");
 
 const METHODS = ["get", "post", "put", "patch", "delete"];
@@ -211,6 +215,17 @@ function main() {
   const catalog = loadCatalog();
   const officialVendorPaths = loadOfficialVendorPaths();
   const unrouted = existsSync(UNROUTED) ? readJson(UNROUTED).items ?? [] : [];
+  const nonOfficialDoors = existsSync(NON_OFFICIAL_DOORS)
+    ? readJson(NON_OFFICIAL_DOORS).items ?? []
+    : [];
+  const nonOfficialByKey = new Map(
+    nonOfficialDoors.map((item) => [
+      `${item.apiCode} ${String(item.method).toUpperCase()} ${normalize(item.path)}`,
+      item,
+    ]),
+  );
+  const matchedNonOfficialKeys = new Set();
+  const declaredNonOfficialDoors = [];
 
   const publishedVendorOps = [];
   for (const [operationKey, pathKey] of operations) {
@@ -285,6 +300,17 @@ function main() {
       ) {
         continue;
       }
+      const ledgerKey = `${item.apiCode} ${item.method.toUpperCase()} ${normalizedItemPath}`;
+      if (nonOfficialByKey.has(ledgerKey)) {
+        matchedNonOfficialKeys.add(ledgerKey);
+        declaredNonOfficialDoors.push({
+          vendor: item.vendorCode,
+          apiCode: item.apiCode,
+          method: item.method,
+          path: item.pathTemplate,
+        });
+        continue;
+      }
       missingDoors.push({
         vendor: item.vendorCode,
         apiCode: item.apiCode,
@@ -295,6 +321,12 @@ function main() {
   }
   missingDoors.sort((a, b) =>
     `${a.vendor} ${a.method} ${a.path}`.localeCompare(`${b.vendor} ${b.method} ${b.path}`),
+  );
+  declaredNonOfficialDoors.sort((a, b) =>
+    `${a.vendor} ${a.method} ${a.path}`.localeCompare(`${b.vendor} ${b.method} ${b.path}`),
+  );
+  const staleNonOfficialKeys = [...nonOfficialByKey.keys()].filter(
+    (key) => !matchedNonOfficialKeys.has(key),
   );
 
   const baseUrlRows = [];
@@ -355,6 +387,10 @@ function main() {
       mismatches: pathMismatches,
       missingDoors: missingDoors.length,
       missingDoorList: missingDoors,
+      declaredNonOfficialDoors: declaredNonOfficialDoors.length,
+      declaredNonOfficialDoorList: declaredNonOfficialDoors,
+      staleDeclaredNonOfficialDoors: staleNonOfficialKeys.length,
+      staleDeclaredNonOfficialDoorList: staleNonOfficialKeys,
     },
     unroutedPublishedOperations: unrouted.map((item) => item.operation).sort(),
   };
@@ -395,6 +431,13 @@ function main() {
       console.log(`   MISSING    ${door.vendor} ${door.method} ${door.path}  (${door.apiCode})`);
     }
     console.log(
+      `\n3b. Declared non-official compatibility surfaces (not missing official doors)` +
+        `\n   declared ${declaredNonOfficialDoors.length}, stale ${staleNonOfficialKeys.length}`,
+    );
+    for (const door of declaredNonOfficialDoors) {
+      console.log(`   DECLARED   ${door.vendor} ${door.method} ${door.path}  (${door.apiCode})`);
+    }
+    console.log(
       `\n4. Published operations declared unrouted (fail closed)` +
         `\n   unrouted ${result.unroutedPublishedOperations.length}`,
     );
@@ -408,6 +451,7 @@ function main() {
       result.baseUrlAlignment.notServed > 0 ||
       result.vendorPathAlignment.mismatched > 0 ||
       result.vendorPathAlignment.missingDoors > 0 ||
+      result.vendorPathAlignment.staleDeclaredNonOfficialDoors > 0 ||
       result.unroutedPublishedOperations.length > 0;
     process.exitCode = gap ? 1 : 0;
   }

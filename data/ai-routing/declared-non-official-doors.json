@@ -1,0 +1,48 @@
+{
+  "schemaVersion": "1.0.0",
+  "description": "Registered runtime compatibility surfaces that do not correspond to a public, stable vendor REST OpenAPI operation. They stay implemented for backwards compatibility but are not counted as missing official vendor contract doors. Every entry requires a reason; an entry that becomes publishable as an official door must be removed from this ledger.",
+  "items": [
+    {
+      "apiCode": "anthropic.claude_code",
+      "vendor": "anthropic",
+      "method": "POST",
+      "path": "/v1/claude-code/sessions",
+      "reason": "Gateway client-session compatibility face for Claude Code; Anthropic's public quantitative REST contract for this surface is not published as a vendor OpenAPI operation."
+    },
+    {
+      "apiCode": "gemini.live",
+      "vendor": "gemini",
+      "method": "POST",
+      "path": "/v1beta/live/sessions",
+      "reason": "Gateway realtime audio session abstraction over Gemini Live; the official Gemini Live transport is a streaming/WebSocket protocol rather than this stable REST path."
+    },
+    {
+      "apiCode": "jimeng.image_generation",
+      "vendor": "jimeng",
+      "method": "POST",
+      "path": "/v1/images/generations",
+      "reason": "Jimeng/Volcengine private application face; the public Ark resource protocol differs and no public vendor REST OpenAPI definition is available for this path."
+    },
+    {
+      "apiCode": "sfx.sound",
+      "vendor": "openai_compatible",
+      "method": "POST",
+      "path": "/v1/sound/generate",
+      "reason": "Provider-agnostic sound-effect compatibility abstraction; there is no single official vendor HTTP operation with this shared path."
+    },
+    {
+      "apiCode": "suno.music",
+      "vendor": "suno",
+      "method": "POST",
+      "path": "/v1/music",
+      "reason": "Suno publishes no public HTTP API (official interface is Discord bot commands); this is the gateway's Suno-protocol compatibility abstraction."
+    },
+    {
+      "apiCode": "xiaomi.video_generation",
+      "vendor": "xiaomi",
+      "method": "POST",
+      "path": "/v1/videos/generations",
+      "reason": "Registered Xiaomi video compatibility endpoint; the public MiMo API compatibility documents cover chat/responses/messages rather than a documented public video-generation REST operation."
+    }
+  ]
+}

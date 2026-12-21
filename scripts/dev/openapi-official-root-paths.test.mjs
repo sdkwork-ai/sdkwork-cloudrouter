@@ -62,12 +62,21 @@ test('the audit matches every published vendor operation through exact, family, 
   );
   assert.equal(
     result.vendorPathAlignment.missingDoors,
-    6,
-    'only the six endpoints without any contract door may remain missing',
+    0,
+    'no registered official endpoint may remain without a contract or official-view door',
   );
+  assert.equal(result.vendorPathAlignment.declaredNonOfficialDoors, 6);
+  assert.equal(result.vendorPathAlignment.staleDeclaredNonOfficialDoors, 0);
   assert.deepEqual(
     result.unroutedPublishedOperations,
     [],
     'every published vendor-native operation must now be routed',
   );
+});
+
+test('the alignment check passes once non-official compatibility surfaces are explicitly declared', () => {
+  execFileSync(process.execPath, [auditScript, '--root', repoRoot, '--check'], {
+    encoding: 'utf8',
+    maxBuffer: 16 * 1024 * 1024,
+  });
 });
