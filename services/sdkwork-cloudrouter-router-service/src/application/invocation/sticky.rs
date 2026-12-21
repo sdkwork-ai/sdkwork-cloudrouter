@@ -374,30 +374,31 @@ fn sticky_response_object_id(object_type: &str, response_body: &Value) -> Option
     // media task id is the object every later poll addresses, so all of these
     // shapes must be recognised or the binding is never recorded.
     let read = |value: Option<&Value>| value.and_then(sticky_id_value);
+    let nested = |container: Option<&Value>, key: &str| {
+        container
+            .and_then(|value| value.get(key))
+            .and_then(sticky_id_value)
+    };
+    // Priority: an explicit task id first (top-level, then provider envelopes
+    // such as Kling's `{ data: { task_id }, request_id }` and Alibaba's
+    // `{ output: { task_id } }`), then generic object ids, then the voice id,
+    // then video ids, and only last the request id (xAI answers a bare
+    // `{ request_id }`). Kling's image/audio envelopes carry BOTH a top-level
+    // `request_id` (a request trace id) and `data.task_id`; reading
+    // `request_id` earlier bound the wrong upstream id, so the poll looked up
+    // a task that never existed and fell back to regular account routing.
     let id = read(response_body.get("task_id"))
+        .or_else(|| nested(response_body.get("data"), "task_id"))
+        .or_else(|| nested(response_body.get("output"), "task_id"))
         .or_else(|| read(response_body.get("id")))
+        .or_else(|| nested(response_body.get("data"), "id"))
+        .or_else(|| nested(response_body.get("output"), "id"))
         .or_else(|| read(response_body.get("voice_id")))
-        .or_else(|| read(response_body.get("request_id")))
+        .or_else(|| nested(response_body.get("data"), "voice_id"))
+        .or_else(|| nested(response_body.get("output"), "voice_id"))
         .or_else(|| read(response_body.get("video_id")))
-        .or_else(|| {
-            response_body.get("data").and_then(|data| {
-                read(data.get("task_id"))
-                    .or_else(|| read(data.get("id")))
-                    .or_else(|| read(data.get("voice_id")))
-            })
-        })
-        .or_else(|| {
-            response_body.get("output").and_then(|output| {
-                read(output.get("task_id"))
-                    .or_else(|| read(output.get("id")))
-                    .or_else(|| read(output.get("voice_id")))
-            })
-        })
-        .or_else(|| {
-            response_body
-                .get("resp")
-                .and_then(|resp| read(resp.get("video_id")))
-        })
+        .or_else(|| nested(response_body.get("resp"), "video_id"))
+        .or_else(|| read(response_body.get("request_id")))
         .or_else(|| {
             object_type
                 .ends_with("_task")

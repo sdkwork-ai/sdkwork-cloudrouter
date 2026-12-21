@@ -798,6 +798,7 @@ async fn media_task_commit_records_the_typed_binding_and_the_shared_task_alias()
         json!({
             "code": 0,
             "message": "ok",
+            "request_id": "kling_request_trace_1",
             "data": { "task_id": "kling_task_1", "task_status": "submitted" }
         }),
     );
@@ -874,6 +875,71 @@ async fn media_task_commit_reads_task_ids_from_wrapped_and_operation_responses()
             json!({"id": "bd_task_9"}),
             "video_task",
             "bd_task_9",
+        ),
+        (
+            "suno",
+            "/v1/music/generations",
+            // Suno answers both `id` and `task_id`; the task id is the poll key.
+            json!({"id": "suno_echo", "task_id": "suno_task_9", "status": "queued"}),
+            "music_task",
+            "suno_task_9",
+        ),
+        (
+            "kling",
+            "/v1/audio/text-to-audio",
+            // Kling's audio envelope keeps the task id inside `data`.
+            json!({"code": 0, "data": {"task_id": "kling_audio_9"}, "message": "SUCCEED", "request_id": "req-1"}),
+            "audio_task",
+            "kling_audio_9",
+        ),
+        (
+            "luma_ai",
+            "/dream-machine/v1/generations",
+            json!({"id": "luma_task_9", "state": "queued"}),
+            "video_task",
+            "luma_task_9",
+        ),
+        (
+            "zhipu",
+            "/api/paas/v4/videos/generations",
+            json!({"id": "zhipu_task_9", "task_status": "PROCESSING"}),
+            "video_task",
+            "zhipu_task_9",
+        ),
+        (
+            "runway",
+            "/v1/text_to_video",
+            json!({"id": "runway_task_9"}),
+            "video_task",
+            "runway_task_9",
+        ),
+        (
+            "black_forest_labs",
+            "/v1/flux-2-pro",
+            json!({"id": "bfl_image_9", "status": "Pending"}),
+            "image_task",
+            "bfl_image_9",
+        ),
+        (
+            "black_forest_labs",
+            "/v1/flux-3-video",
+            json!({"id": "bfl_video_9", "status": "Pending"}),
+            "video_task",
+            "bfl_video_9",
+        ),
+        (
+            "volcengine",
+            "/api/v3/contents/generations/tasks",
+            json!({"id": "volc_task_9"}),
+            "video_task",
+            "volc_task_9",
+        ),
+        (
+            "jimeng",
+            "/v1/videos/generations",
+            json!({"task_id": "jimeng_task_9", "state": "created"}),
+            "video_task",
+            "jimeng_task_9",
         ),
     ] {
         let store = Arc::new(MemoryStickyRouteStore::default());
