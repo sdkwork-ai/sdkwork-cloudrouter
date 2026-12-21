@@ -781,7 +781,12 @@ impl EdgeServerConfig {
         if path == sdkwork_cloudrouter_http::CLOUD_SERVICES_OPENAPI_PATH {
             return Some(&self.gateway_base_url);
         }
-        if path == "/v1" || path.starts_with("/v1/") {
+        if path == "/v1"
+            || path.starts_with("/v1/")
+            || sdkwork_cloudrouter_http::official_open_api_paths::is_official_root_open_api_path(
+                path,
+            )
+        {
             return Some(&self.gateway_base_url);
         }
         if path == "/backend/v3/api" || path.starts_with("/backend/v3/api/") {
@@ -805,6 +810,7 @@ fn surface_for_path(path: &str) -> Option<EdgeApiSurface> {
         || path == sdkwork_cloudrouter_http::CLOUD_SERVICES_OPENAPI_PATH
         || path == "/v1"
         || path.starts_with("/v1/")
+        || sdkwork_cloudrouter_http::official_open_api_paths::is_official_root_open_api_path(path)
     {
         return Some(EdgeApiSurface::Gateway);
     }

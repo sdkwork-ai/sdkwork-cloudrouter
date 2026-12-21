@@ -23,8 +23,50 @@
 **从不验证发布 URL 是否等于厂商官方 URL**。闭环全绿，但“替换域名即可用”仍然失败。
 
 > 本轮交付：审计结论 + 可复跑审计脚本
-> [`tools/audit-openapi-official-alignment.mjs`](../../tools/audit-openapi-official-alignment.mjs)。
-> 未修改运行路径、契约或 SDK；修复按第 7 节分阶段落地。
+> [`tools/audit-openapi-official-alignment.mjs`](../../tools/audit-openapi-official-alignment.mjs)
+> + 官方根路径运行时兼容层（见 §0.1）。
+
+## 0.1 第二轮实施：官方根路径兼容层（2026-12-21）
+
+在保留既有 `/<vendor>` 兼容前缀（包括 DeepSeek 等 Anthropic-compatible 厂商使用的
+`/anthropic` 前缀）的前提下，新增官方根路径兼容层：
+
+- 新增 `crates/sdkwork-cloudrouter-http/src/official_open_api_paths.rs`：
+  - 无歧义官方路径 → 既有 canonical vendor 路径（如 `/v1/messages` →
+    `/anthropic/v1/messages`，`/v1beta/...` → `/google/v1beta/...`，`/ent/v2/...` →
+    `/vidu/ent/v2/...`，`/v1/t2a_v2` → `/minimax/v1/t2a_v2`）；
+  - 保留 `/anthropic`、`/google`、`/kling` 等旧兼容前缀原样可用；
+  - 为共享官方路径提供 capability 代表路径（如 `/v1/videos/generations` →
+    `/xai/v1/videos/generations`）。
+- `open_api_capability.rs` 的 capability / external-protocol 查询按官方根路径别名解析；
+  `open_api_capability_router` 因而接受官方根路径请求。
+- `sdkwork-api-cloudrouter-assembly` 的 open-api dispatcher 接受官方根路径（云端 gateway
+  不再仅凭 manifest 精确匹配拒绝它们）。
+- `invocation_http.rs` 在读取 body 后解析 `model`：
+  - 无歧义路径按官方别名 canonicalize；
+  - 共享路径按 model → catalog vendor 选择 vendor 命名空间
+    （`/v1/images/generations`、`/v1/videos/generations`、`/v1/music`、
+    `/v1/music/generations`、`/api/v3/...`、`/v1/tasks/...`）；
+  - 未知 model 的 `/v1/images/generations` 仍走 OpenAI 兼容面，不强行改道；
+  - 保留 `/anthropic/v1/messages` 等全部旧路径。
+- 入口前缀白名单（standalone gateway `OPEN_API_PREFIXES`、assembly bootstrap 镜像测试、
+  metrics、edge_server surface/target 判定）同步加入官方根前缀；
+  平台 gateway 的 `specs/component.spec.json` 同步声明这些 dependency surface 前缀。
+- 为官方根路径可用的 `suno.music`、`xiaomi.video_generation` 增加分类器臂；
+  移除对应的 compat-face 豁免。
+
+**验证**：`node tools/audit-openapi-official-alignment.mjs --root .` 的
+`protocolBaseUrls` 换域名判定从 `26/47` 提升为 **47/47**（direct 26 + official-root
+alias 21）；`check-cloudrouter-ai-routing-consistency` 仍通过。
+
+**仍未完成（第二轮后）**：
+
+- OpenAPI 契约与生成的 SDK 仍以 `/<vendor>/...` 为主路径；官方根路径目前是运行时兼容层，
+  尚未成为 SDK/API Reference 的默认路径。
+- 19 条已发布但 `declared-unrouted` 的资源操作仍 fail-closed；Google 上传
+  `/upload/v1beta/files` 只是映射到既有门面，上游规范路径仍待修正。
+- 无 model 的 GET 任务查询 `/v1/tasks/{id}` 仍依赖显式 vendor 兼容前缀或 sticky 方案。
+- §4.2 的 9 条官方/种子路径代际差异仍需逐项裁定。
 
 ---
 

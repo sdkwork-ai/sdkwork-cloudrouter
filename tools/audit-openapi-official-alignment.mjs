@@ -77,6 +77,37 @@ const normalize = (value) =>
 
 const readJson = (file) => JSON.parse(readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
 
+/**
+ * Mirror of the unambiguous part of
+ * `crates/sdkwork-cloudrouter-http/src/official_open_api_paths.rs`. The runtime
+ * accepts these official root paths through the compatibility resolver even
+ * though the generated OpenAPI document still lists the namespaced path.
+ */
+function canonicalOfficialPath(path) {
+  const prefixMappings = [
+    ["/apps/anthropic", "/anthropic"],
+    ["/api/anthropic", "/anthropic"],
+    ["/step_plan", "/anthropic"],
+    ["/api/compatible", "/anthropic"],
+    ["/compatible-mode/v1", "/v1"],
+    ["/openai/v1", "/v1"],
+    ["/v1beta/openai", "/v1"],
+    ["/api/paas/v4/chat/completions", "/v1/chat/completions"],
+    ["/api/paas/v4/embeddings", "/v1/embeddings"],
+    ["/api/v3/chat/completions", "/v1/chat/completions"],
+    ["/api/v3/responses", "/v1/responses"],
+    ["/v2/chat/completions", "/v1/chat/completions"],
+    ["/v1/messages", "/anthropic/v1/messages"],
+    ["/v1/claude-code", "/anthropic/v1/claude-code"],
+    ["/responses", "/v1/responses"],
+  ];
+  for (const [from, to] of prefixMappings) {
+    if (path === from) return to;
+    if (path.startsWith(`${from}/`)) return `${to}${path.slice(from.length)}`;
+  }
+  return path;
+}
+
 function loadContract() {
   const document = readJson(CONTRACT);
   const operations = new Map(); // normalized "METHOD path" -> published path
@@ -176,13 +207,18 @@ function main() {
       if (!suffix) continue;
       const basePath = (base?.pathPrefix ?? "").replace(/\/+$/, "");
       const officialPath = `${basePath}${suffix}` || suffix;
+      const canonicalPath = canonicalOfficialPath(officialPath);
       baseUrlRows.push({
         vendor: entry.vendor,
         region: entry.region,
         protocol,
         officialBase: `https://${base?.host ?? ""}${basePath}`,
         officialPath,
-        served: exactPaths.has(officialPath),
+        servedDirect: exactPaths.has(officialPath),
+        servedViaAlias: canonicalPath !== officialPath && exactPaths.has(canonicalPath),
+        canonicalPath,
+        served: exactPaths.has(officialPath) ||
+          (canonicalPath !== officialPath && exactPaths.has(canonicalPath)),
       });
     }
   }
@@ -205,6 +241,8 @@ function main() {
     baseUrlAlignment: {
       total: baseUrlRows.length,
       served: baseUrlRows.length - baseUrlFailures.length,
+      servedDirect: baseUrlRows.filter((row) => row.servedDirect).length,
+      servedViaAlias: baseUrlRows.filter((row) => row.servedViaAlias).length,
       notServed: baseUrlFailures.length,
       byVendor,
       failures: baseUrlFailures,
@@ -230,6 +268,8 @@ function main() {
     console.log(
       `\n1. Official base URL drop-in (catalog protocolBaseUrls + protocol suffix -> published path)` +
         `\n   served ${result.baseUrlAlignment.served}/${result.baseUrlAlignment.total}, ` +
+        `direct ${result.baseUrlAlignment.servedDirect}, ` +
+        `via official-root alias ${result.baseUrlAlignment.servedViaAlias}, ` +
         `NOT served ${result.baseUrlAlignment.notServed}`,
     );
     for (const row of baseUrlFailures) {

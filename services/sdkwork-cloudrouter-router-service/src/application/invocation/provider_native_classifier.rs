@@ -561,6 +561,8 @@ pub fn provider_native_api_code_from_normalized_path(
         "minimax" if path == "/v1/files/retrieve" => "minimax.video_file_retrieve",
         "suno" if path == "/v1/music/generations" => "suno.music_generation",
         "suno" if task_poll_path_matches(path, "v1/music/generations") => "suno.music_task_query",
+        "suno" if path == "/v1/music" => "suno.music",
+        "xiaomi" if path == "/v1/videos/generations" => "xiaomi.video_generation",
         "vidu" if path == "/ent/v2/reference2image" => "vidu.reference_to_image",
         "alibaba" if path == "/api/v1/services/aigc/text2image/image-synthesis" => {
             "alibaba.image_generation"

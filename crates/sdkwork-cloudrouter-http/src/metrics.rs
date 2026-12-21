@@ -135,7 +135,7 @@ fn api_surface_for_path(path: &str) -> &'static str {
         "app-api"
     } else if path.starts_with("/backend/") {
         "backend-api"
-    } else if path.starts_with("/v1/")
+    } else if crate::official_open_api_paths::is_official_root_open_api_path(path)
         || path.starts_with("/anthropic/")
         || path.starts_with("/google/")
     {

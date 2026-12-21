@@ -8,6 +8,7 @@ pub mod headers;
 pub mod health;
 pub mod locale;
 pub mod metrics;
+pub mod official_open_api_paths;
 pub mod open_api_capability;
 pub mod outbound_dns;
 pub mod query_string;

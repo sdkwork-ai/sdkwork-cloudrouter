@@ -296,13 +296,13 @@ When error monitoring is added:
 
 ### Why use it during development
 
-The Rust edge exposes three vendor-compatible gateway surfaces on a single origin, so one local Cloud Router instance can serve all three CLI agents:
+The Rust edge is a drop-in host replacement for the official vendor base URLs: keep the official paths and change only the host. The legacy vendor-prefixed compatibility surfaces (`/anthropic`, `/google`) remain valid for existing configurations, including the `/anthropic` compatibility path used by DeepSeek and other Anthropic-compatible vendors.
 
-| CLI agent | Gateway surface | Base URL (dev) | Wire protocol |
+| CLI agent | Official base URL | Gateway Base URL (dev) | Wire protocol |
 | --- | --- | --- | --- |
-| Claude Code | `/anthropic/v1/*` | `http://127.0.0.1:3900/anthropic` | Anthropic Messages |
-| Codex | `/v1/*` | `http://127.0.0.1:3900/v1` | OpenAI Chat / Responses |
-| Gemini CLI | `/google/v1beta/*` | `http://127.0.0.1:3900/google` | Google Generative Language |
+| Claude Code | `https://api.anthropic.com` | `http://127.0.0.1:3900` | Anthropic Messages |
+| Codex | `https://api.openai.com/v1` | `http://127.0.0.1:3900/v1` | OpenAI Chat / Responses |
+| Gemini CLI | `https://generativelanguage.googleapis.com` | `http://127.0.0.1:3900` | Google Generative Language |
 
 ### Prerequisites
 
@@ -317,9 +317,15 @@ In cc-switch, add a new provider under the tab for each CLI agent you want to te
 
 | cc-switch agent tab | Base URL | API Key |
 | --- | --- | --- |
-| Claude Code | `http://127.0.0.1:3900/anthropic` | Cloud Router gateway API key |
+| Claude Code | `http://127.0.0.1:3900` | Cloud Router gateway API key |
 | Codex | `http://127.0.0.1:3900/v1` | Cloud Router gateway API key |
-| Gemini CLI | `http://127.0.0.1:3900/google` | Cloud Router gateway API key |
+| Gemini CLI | `http://127.0.0.1:3900` | Cloud Router gateway API key |
+
+Compatibility aliases also keep working for callers that already configured them:
+Claude Code may use `http://127.0.0.1:3900/anthropic`; Gemini CLI may use
+`http://127.0.0.1:3900/google`. DeepSeek (and other vendors whose official
+Anthropic-compatible base URL already carries `/anthropic`) must continue to use
+that path, for example `https://<deployed-domain>/anthropic/v1/messages`.
 
 Switch the active provider to the Cloud Router entry, then launch (or restart) the CLI agent from cc-switch so it picks up the new base URL and token.
 

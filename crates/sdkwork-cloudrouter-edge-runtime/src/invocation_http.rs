@@ -6,12 +6,12 @@ use axum::extract::ConnectInfo;
 use axum::http::{header, HeaderMap, HeaderValue, Request, StatusCode, Uri};
 use axum::response::{IntoResponse, Response};
 use sdkwork_cloudrouter_router_service::application::{
-    BillingMode, DeferredStreamInvocation, DeferredStreamResponse,
-    DispatchMode, GatewayInvocationPolicyViolation, Invocation, InvocationBody,
-    InvocationClassificationRequest, InvocationDispatchResponse, InvocationError,
-    InvocationErrorKind, InvocationPipelineExecution, InvocationRequest,
-    InvocationResourceClassifier, InvocationSubject, InvocationSurface, OpenAiResourceClassifier,
-    OpenApiModelExposureCache, ProviderNativeResourceClassifier, ResourceType,
+    BillingMode, DeferredStreamInvocation, DeferredStreamResponse, DispatchMode,
+    GatewayInvocationPolicyViolation, Invocation, InvocationBody, InvocationClassificationRequest,
+    InvocationDispatchResponse, InvocationError, InvocationErrorKind, InvocationPipelineExecution,
+    InvocationRequest, InvocationResourceClassifier, InvocationSubject, InvocationSurface,
+    OpenAiResourceClassifier, OpenApiModelExposureCache, ProviderNativeResourceClassifier,
+    ResourceType,
 };
 use sdkwork_cloudrouter_router_service::ports::{BillingSubjectError, UpstreamAccountRouteCatalog};
 use sdkwork_cloudrouter_security::{INTERNAL_GATEWAY_AUTH_HEADERS, INTERNAL_GATEWAY_ROUTE_PREFIX};
@@ -350,20 +350,6 @@ where
     // The router state carries the resolved flag; ignoring it here made the
     // setting silently inert for every deployment.
     let client_ip = extract_client_ip(&parts, state.trust_forwarded_headers);
-    // Classify before resolving the session's account group: an auth-token
-    // session resolves to the subject's default group **for the request
-    // modality**, so the modality must be known first. Authentication has
-    // already run, so no classification work reaches unauthenticated callers.
-    let classified = match classify_request(&parts.method, &parts.uri) {
-        Ok(classified) => classified,
-        // Unknown `/v1` paths keep answering 404 (pre-modality behaviour)
-        // instead of surfacing a classification 400.
-        Err(_) if is_openai_prefixed_path(parts.uri.path()) => return not_found_response(),
-        Err(error) => return response_from_invocation_error(&error),
-    };
-    let (classification, invocation_path) = classified;
-    let (resource, billing, routing) = classification.into_parts();
-    let capability = resource.capability;
     // Read the body before resolving the account group: the auth-token channel
     // resolves the caller's model → group rules, which requires the requested
     // model. Authentication already ran before this function, so buffering the
@@ -397,6 +383,36 @@ where
             return response_from_invocation_error(&error);
         }
     };
+    // Official vendor base URLs are host-replaced only: the request arrives at
+    // the vendor's own root path (`/v1/messages`, `/v1beta/models/...`,
+    // `/ent/v2/...`). Resolve the unambiguous aliases up front; paths shared by
+    // several vendors (for example `/v1/videos/generations`) use the body's
+    // model to pick the same vendor namespace the router already understands.
+    // The namespaced compatibility paths (`/anthropic`, `/google`, ...) are
+    // left untouched.
+    let requested_model_hint =
+        requested_model_from_http(&parts.method, &parts.uri, &parts.headers, &body);
+    let official_path = official_root_path_for_request(
+        parts.uri.path(),
+        requested_model_hint.as_deref(),
+        state.catalog.as_ref(),
+    );
+    // Classify before resolving the session's account group: an auth-token
+    // session resolves to the subject's default group **for the request
+    // modality**, so the modality must be known first. Authentication has
+    // already run, so no classification work reaches unauthenticated callers.
+    let classified = match classify_request(&parts.method, &parts.uri, official_path.as_deref()) {
+        Ok(classified) => classified,
+        // Unknown `/v1` paths keep answering 404 (pre-modality behaviour)
+        // instead of surfacing a classification 400.
+        Err(_) if is_openai_prefixed_path(parts.uri.path()) || official_path.is_some() => {
+            return not_found_response()
+        }
+        Err(error) => return response_from_invocation_error(&error),
+    };
+    let (classification, invocation_path) = classified;
+    let (resource, billing, routing) = classification.into_parts();
+    let capability = resource.capability;
     let request = invocation_request_from_http(
         parts.method,
         invocation_path,
@@ -555,7 +571,12 @@ where
     // result travels back through a shared cell.
     let pipeline_result: std::sync::Arc<
         std::sync::Mutex<
-            Option<Result<InvocationPipelineExecution, sdkwork_cloudrouter_router_service::application::InvocationPipelineFailure>>,
+            Option<
+                Result<
+                    InvocationPipelineExecution,
+                    sdkwork_cloudrouter_router_service::application::InvocationPipelineFailure,
+                >,
+            >,
         >,
     > = std::sync::Arc::new(std::sync::Mutex::new(None));
     let pinned_catalog = std::sync::Arc::clone(&state.catalog);
@@ -981,12 +1002,19 @@ fn is_vendor_upload_path(path: &str) -> bool {
     let path = path.trim_end_matches('/');
     matches!(
         path,
-        "/v1/files" | "/v1/uploads" | "/anthropic/v1/files" | "/google/v1beta/files"
+        "/v1/files"
+            | "/v1/uploads"
+            | "/anthropic/v1/files"
+            | "/google/v1beta/files"
+            | "/v1beta/files"
+            | "/upload/v1beta/files"
     ) || path.starts_with("/v1/files/")
         || path.starts_with("/v1/uploads/")
         || path.starts_with("/v1/containers/")
         || path.starts_with("/anthropic/v1/files/")
         || path.starts_with("/google/v1beta/files/")
+        || path.starts_with("/v1beta/files/")
+        || path.starts_with("/upload/v1beta/files/")
 }
 
 fn request_body_should_parse_json(headers: &HeaderMap, bytes: &[u8]) -> bool {
@@ -1003,9 +1031,142 @@ fn request_body_should_parse_json(headers: &HeaderMap, bytes: &[u8]) -> bool {
         })
 }
 
+fn requested_model_from_http(
+    method: &axum::http::Method,
+    uri: &Uri,
+    headers: &HeaderMap,
+    body: &InvocationBody,
+) -> Option<String> {
+    let mut request =
+        InvocationRequest::new(method.clone(), uri.path().to_owned()).with_body(body.clone());
+    request.headers = headers.clone();
+    if let Some(query) = uri.query() {
+        request = request.with_query(query);
+    }
+    sdkwork_cloudrouter_router_service::application::peek_requested_model(&request)
+}
+
+fn route_vendor_for_catalog_vendor(vendor: &str) -> Option<&'static str> {
+    match vendor.trim() {
+        "kuaishou" | "kling" => Some("kling"),
+        "gemini" | "google" | "nano_banana" => Some("google"),
+        "xai" => Some("xai"),
+        "xiaomi" => Some("xiaomi"),
+        "jimeng" => Some("jimeng"),
+        "elevenlabs" => Some("elevenlabs"),
+        "suno" => Some("suno"),
+        "minimax" => Some("minimax"),
+        "runway" | "runwayml" => Some("runway"),
+        "volcengine" => Some("volcengine"),
+        "bytedance" => Some("bytedance"),
+        "openai" => Some("openai"),
+        _ => None,
+    }
+}
+
+/// Resolve an official vendor root path to the canonical namespaced path the
+/// router already classifies.
+///
+/// Unambiguous official paths are resolved by
+/// [`sdkwork_cloudrouter_http::official_open_api_paths::canonical_official_open_api_path`].
+/// For paths that several vendors publish (for example
+/// `/v1/images/generations`, `/v1/videos/generations`, `/api/v3/...`) the
+/// request's `model` selects the vendor surface through the catalog. When the
+/// model is unknown the OpenAI-compatible surface keeps handling
+/// `/v1/chat/completions` and `/v1/images/generations`; ambiguous GET task polls
+/// without a model stay on their explicit namespaced compatibility path.
+fn official_root_path_for_request<C>(
+    path: &str,
+    requested_model: Option<&str>,
+    catalog: &C,
+) -> Option<String>
+where
+    C: UpstreamAccountRouteCatalog + ?Sized,
+{
+    if let Some(canonical) =
+        sdkwork_cloudrouter_http::official_open_api_paths::canonical_official_open_api_path(path)
+    {
+        return Some(canonical);
+    }
+    let route_vendors = requested_model
+        .map(|model| {
+            catalog
+                .model_vendor_codes_by_name(model)
+                .into_iter()
+                .filter_map(|vendor| route_vendor_for_catalog_vendor(vendor.as_str()))
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
+    official_colliding_path_for_vendors(path, &route_vendors)
+}
+
+fn official_colliding_path_for_vendors(path: &str, route_vendors: &[&str]) -> Option<String> {
+    let has_vendor = |vendor: &str| route_vendors.iter().any(|value| value == vendor);
+
+    if path == "/v1/images/generations" {
+        for vendor in ["kling", "xai", "jimeng"] {
+            if has_vendor(vendor) {
+                return Some(format!("/{vendor}{path}"));
+            }
+        }
+        return None;
+    }
+    if path.starts_with("/v1/videos/generations") {
+        for vendor in ["xai", "xiaomi", "jimeng"] {
+            if has_vendor(vendor) {
+                return Some(format!("/{vendor}{path}"));
+            }
+        }
+        return None;
+    }
+    if path == "/v1/music" {
+        for vendor in ["elevenlabs", "suno"] {
+            if has_vendor(vendor) {
+                return Some(format!("/{vendor}{path}"));
+            }
+        }
+        return None;
+    }
+    if path.starts_with("/v1/music/generations") {
+        for vendor in ["minimax", "suno"] {
+            if has_vendor(vendor) {
+                return Some(format!("/{vendor}{path}"));
+            }
+        }
+        if path != "/v1/music/generations" {
+            // Suno task polling has no model in the request.
+            return Some(format!("/suno{path}"));
+        }
+        return None;
+    }
+    if path.starts_with("/api/v3/") {
+        // Ark's `/api/v3/...` is shared by the Volcengine and ByteDance
+        // surfaces. The catalog publishes the models under `bytedance`; a
+        // caller explicitly carrying a volcengine account still selects that
+        // surface when it is the only matching vendor.
+        if has_vendor("volcengine") && !has_vendor("bytedance") {
+            return Some(format!("/volcengine{path}"));
+        }
+        return Some(format!("/bytedance{path}"));
+    }
+    if path.starts_with("/v1/tasks/") {
+        for vendor in ["runway", "jimeng"] {
+            if has_vendor(vendor) {
+                return Some(format!("/{vendor}{path}"));
+            }
+        }
+        return None;
+    }
+    if path == "/responses" {
+        return Some("/v1/responses".to_owned());
+    }
+    None
+}
+
 fn classify_request(
     method: &axum::http::Method,
     uri: &Uri,
+    official_path: Option<&str>,
 ) -> Result<
     (
         sdkwork_cloudrouter_router_service::application::InvocationClassification,
@@ -1013,7 +1174,10 @@ fn classify_request(
     ),
     InvocationError,
 > {
-    let path = uri.path();
+    let path: &str = match official_path {
+        Some(path) => path,
+        None => uri.path(),
+    };
     let mut request = InvocationClassificationRequest::new(method.clone(), path);
     if let Some(query) = uri.query() {
         request.query = Some(query.to_owned());
@@ -1175,10 +1339,7 @@ async fn apply_gateway_dispatch_defaults<C>(
             enabled_catalog_keys.as_ref(),
         );
         invocation.dispatch.mode = DispatchMode::SyntheticLocalResponse;
-        invocation.dispatch.response = Some(InvocationDispatchResponse::json(
-            200,
-            json!(response),
-        ));
+        invocation.dispatch.response = Some(InvocationDispatchResponse::json(200, json!(response)));
         return;
     }
 
@@ -1920,12 +2081,7 @@ mod gateway_dispatch_defaults_tests {
             "openai",
             vec!["image"],
         ));
-        catalog.add_model(AiModel::new(
-            "sora-2",
-            "Sora 2",
-            "openai",
-            vec!["video"],
-        ));
+        catalog.add_model(AiModel::new("sora-2", "Sora 2", "openai", vec!["video"]));
         catalog.add_model(AiModel::new(
             "gpt-realtime",
             "GPT Realtime",
@@ -2334,5 +2490,114 @@ mod protocol_error_mapping_tests {
         assert_eq!("error", body["type"]);
         assert_eq!("invalid_request_error", body["error"]["type"]);
         assert_eq!("invalid input", body["error"]["message"]);
+    }
+}
+
+#[cfg(test)]
+mod official_root_path_tests {
+    use super::{classify_request, official_colliding_path_for_vendors};
+    use axum::http::{Method, Uri};
+
+    fn classify(method: Method, original: &str, canonical: Option<&str>) -> (String, String) {
+        let uri: Uri = original.parse().expect("valid uri");
+        let (classification, invocation_path) =
+            classify_request(&method, &uri, canonical).expect("request classifies");
+        (classification.resource.route_key, invocation_path)
+    }
+
+    #[test]
+    fn official_anthropic_root_classifies_and_keeps_deepseek_compat_path() {
+        let (route_key, invocation_path) =
+            classify(Method::POST, "/v1/messages", Some("/anthropic/v1/messages"));
+        assert_eq!("anthropic.messages", route_key);
+        assert_eq!("/v1/messages", invocation_path);
+
+        let (route_key, invocation_path) = classify(Method::POST, "/anthropic/v1/messages", None);
+        assert_eq!("anthropic.messages", route_key);
+        assert_eq!("/v1/messages", invocation_path);
+    }
+
+    #[test]
+    fn official_google_and_openai_compatible_roots_classify() {
+        let (route_key, invocation_path) = classify(
+            Method::POST,
+            "/v1beta/models/gemini-2.5-pro:generateContent",
+            Some("/google/v1beta/models/gemini-2.5-pro:generateContent"),
+        );
+        assert_eq!("gemini.generate_content", route_key);
+        assert_eq!(
+            "/v1beta/models/gemini-2.5-pro:generateContent",
+            invocation_path
+        );
+
+        let (route_key, invocation_path) = classify(
+            Method::POST,
+            "/v1beta/openai/chat/completions",
+            Some("/v1/chat/completions"),
+        );
+        assert_eq!("openai.chat_completions", route_key);
+        assert_eq!("/v1/chat/completions", invocation_path);
+    }
+
+    #[test]
+    fn official_media_roots_classify_after_canonicalization() {
+        let (route_key, _) = classify(
+            Method::POST,
+            "/ent/v2/text2video",
+            Some("/vidu/ent/v2/text2video"),
+        );
+        assert_eq!("vidu.text_to_video", route_key);
+
+        let (route_key, _) = classify(Method::POST, "/v1/t2a_v2", Some("/minimax/v1/t2a_v2"));
+        assert_eq!("minimax.text_to_speech", route_key);
+
+        let (route_key, _) = classify(
+            Method::POST,
+            "/v1/flux-2-pro",
+            Some("/black_forest_labs/v1/flux-2-pro"),
+        );
+        assert_eq!("black_forest_labs.image_generation", route_key);
+    }
+
+    #[test]
+    fn colliding_official_paths_select_the_model_vendor_or_keep_openai_surface() {
+        assert_eq!(
+            official_colliding_path_for_vendors("/v1/images/generations", &["kling"]).as_deref(),
+            Some("/kling/v1/images/generations")
+        );
+        assert_eq!(
+            official_colliding_path_for_vendors("/v1/images/generations", &["xai"]).as_deref(),
+            Some("/xai/v1/images/generations")
+        );
+        assert_eq!(
+            official_colliding_path_for_vendors("/v1/images/generations", &["openai"]),
+            None
+        );
+        assert_eq!(
+            official_colliding_path_for_vendors("/v1/videos/generations", &["xiaomi"]).as_deref(),
+            Some("/xiaomi/v1/videos/generations")
+        );
+        assert_eq!(
+            official_colliding_path_for_vendors("/api/v3/images/generations", &["bytedance"])
+                .as_deref(),
+            Some("/bytedance/api/v3/images/generations")
+        );
+        assert_eq!(
+            official_colliding_path_for_vendors("/api/v3/images/generations", &["volcengine"])
+                .as_deref(),
+            Some("/volcengine/api/v3/images/generations")
+        );
+        assert_eq!(
+            official_colliding_path_for_vendors("/v1/music", &["suno"]).as_deref(),
+            Some("/suno/v1/music")
+        );
+        assert_eq!(
+            official_colliding_path_for_vendors("/v1/music/generations", &["minimax"]).as_deref(),
+            Some("/minimax/v1/music/generations")
+        );
+        assert_eq!(
+            official_colliding_path_for_vendors("/v1/music/generations/task-1", &[]).as_deref(),
+            Some("/suno/v1/music/generations/task-1")
+        );
     }
 }

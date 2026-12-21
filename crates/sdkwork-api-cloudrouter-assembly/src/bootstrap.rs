@@ -716,6 +716,9 @@ async fn dispatch_application_request(
             .open_manifest
             .match_route(method.as_str(), path.as_str())
             .is_some()
+        || sdkwork_cloudrouter_http::official_open_api_paths::is_official_root_open_api_path(
+            path.as_str(),
+        )
     {
         open_api_capability_for_request(&method, path.as_str())
             .map(|capability| routers.open.for_capability(capability))
@@ -1574,22 +1577,42 @@ mod tests {
     fn registration_path_matches_only_the_exact_create_route() {
         use axum::http::Method;
 
-        let is_registration = |method: &Method, path: &str| {
-            *method == Method::POST && path == REGISTRATION_APP_PATH
-        };
+        let is_registration =
+            |method: &Method, path: &str| *method == Method::POST && path == REGISTRATION_APP_PATH;
 
-        assert!(is_registration(&Method::POST, "/app/v3/api/auth/registrations"));
-        assert!(!is_registration(&Method::GET, "/app/v3/api/auth/registrations"));
-        assert!(!is_registration(&Method::PUT, "/app/v3/api/auth/registrations"));
-        assert!(!is_registration(&Method::DELETE, "/app/v3/api/auth/registrations"));
+        assert!(is_registration(
+            &Method::POST,
+            "/app/v3/api/auth/registrations"
+        ));
+        assert!(!is_registration(
+            &Method::GET,
+            "/app/v3/api/auth/registrations"
+        ));
+        assert!(!is_registration(
+            &Method::PUT,
+            "/app/v3/api/auth/registrations"
+        ));
+        assert!(!is_registration(
+            &Method::DELETE,
+            "/app/v3/api/auth/registrations"
+        ));
         // A trailing segment or sibling auth route is a different operation and
         // must never be provisioned as a registration.
-        assert!(!is_registration(&Method::POST, "/app/v3/api/auth/registrations/extra"));
+        assert!(!is_registration(
+            &Method::POST,
+            "/app/v3/api/auth/registrations/extra"
+        ));
         assert!(!is_registration(&Method::POST, "/app/v3/api/auth/sessions"));
-        assert!(!is_registration(&Method::POST, "/app/v3/api/auth/password_resets"));
+        assert!(!is_registration(
+            &Method::POST,
+            "/app/v3/api/auth/password_resets"
+        ));
         // The backend surface exposes the same segment for admins; it is not the
         // credential-entry registration path.
-        assert!(!is_registration(&Method::POST, "/backend/v3/api/auth/registrations"));
+        assert!(!is_registration(
+            &Method::POST,
+            "/backend/v3/api/auth/registrations"
+        ));
     }
 
     /// A failed registration answers with a `ProblemDetail` and no `data.user`.
@@ -1649,13 +1672,22 @@ mod tests {
             .as_object()
             .expect("properties object");
         let schedule = &properties["billingSchedule"];
-        assert!(schedule.get("nullable").is_none(), "nullable must be consumed");
+        assert!(
+            schedule.get("nullable").is_none(),
+            "nullable must be consumed"
+        );
         let variants = schedule["anyOf"].as_array().expect("anyOf variants");
         assert_eq!(variants.len(), 2);
-        assert_eq!(variants[0]["allOf"][0]["$ref"], "#/components/schemas/Schedule");
+        assert_eq!(
+            variants[0]["allOf"][0]["$ref"],
+            "#/components/schemas/Schedule"
+        );
         assert_eq!(variants[1]["type"], "null");
         assert_eq!(schedule["description"], "Null when unset.");
-        assert_eq!(properties["label"]["type"], serde_json::json!(["string", "null"]));
+        assert_eq!(
+            properties["label"]["type"],
+            serde_json::json!(["string", "null"])
+        );
     }
 
     #[test]
@@ -1686,6 +1718,23 @@ mod tests {
         // framework startup validation.
         let open_api_prefixes = [
             "/v1",
+            "/v1beta",
+            "/upload/v1beta",
+            "/ent/v2",
+            "/dream-machine/v1",
+            "/openapi/v2",
+            "/v2beta",
+            "/api/v3",
+            "/api/v1",
+            "/api/paas/v4",
+            "/api/anthropic",
+            "/api/compatible",
+            "/apps/anthropic",
+            "/step_plan",
+            "/compatible-mode/v1",
+            "/openai/v1",
+            "/v2/chat",
+            "/responses",
             "/alibaba/api/v1",
             "/anthropic/v1",
             "/black_forest_labs/v1",

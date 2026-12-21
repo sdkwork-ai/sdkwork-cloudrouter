@@ -10,6 +10,10 @@ use axum::{
 use serde_json::Value;
 use tower::ServiceExt;
 
+use crate::official_open_api_paths::{
+    canonical_official_open_api_path, representative_official_open_api_path,
+};
+
 const CLOUDROUTER_OPEN_API: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../apis/open-api/cloudrouter/cloudrouter-open-api.openapi.json"
@@ -63,15 +67,17 @@ static OWNED_OPERATIONS: LazyLock<Vec<OwnedOperation>> = LazyLock::new(|| {
 });
 
 pub fn open_api_capability_for_request(method: &Method, path: &str) -> Option<OpenApiCapability> {
-    schema_capability(path).or_else(|| {
+    let lookup_path = official_lookup_path(path);
+    let lookup_path = lookup_path.as_str();
+    schema_capability(lookup_path).or_else(|| {
         OWNED_OPERATIONS
             .iter()
             .find(|operation| {
                 operation.method == *method
-                    && path_carries_static_segments(path, &operation.static_segments)
+                    && path_carries_static_segments(lookup_path, &operation.static_segments)
                     && sdkwork_cloudrouter_contract::matches_path_pattern(
                         operation.path_pattern.as_str(),
-                        path,
+                        lookup_path,
                     )
             })
             .map(|operation| operation.capability)
@@ -81,18 +87,31 @@ pub fn open_api_capability_for_request(method: &Method, path: &str) -> Option<Op
 /// Returns the operation-scoped external wire protocol id declared by the
 /// Cloud Router OpenAPI contract for a matching method and path.
 pub fn external_protocol_id_for_request(method: &Method, path: &str) -> Option<String> {
+    let lookup_path = official_lookup_path(path);
+    let lookup_path = lookup_path.as_str();
     OWNED_OPERATIONS
         .iter()
         .find(|operation| {
             operation.method == *method
-                && path_carries_static_segments(path, &operation.static_segments)
+                && path_carries_static_segments(lookup_path, &operation.static_segments)
                 && sdkwork_cloudrouter_contract::matches_path_pattern(
                     operation.path_pattern.as_str(),
-                    path,
+                    lookup_path,
                 )
         })
         .and_then(|operation| operation.external_protocol_id.as_deref())
         .map(str::to_owned)
+}
+
+/// The published canonical path used to answer capability/protocol questions
+/// for an official-root request. The request URI itself is never rewritten
+/// here: colliding official paths must reach the model-aware classifier with
+/// their original path.
+fn official_lookup_path(path: &str) -> String {
+    if let Some(canonical) = canonical_official_open_api_path(path) {
+        return representative_official_open_api_path(&canonical).unwrap_or(canonical);
+    }
+    representative_official_open_api_path(path).unwrap_or_else(|| path.to_owned())
 }
 
 pub fn open_api_capability_router(upstream: Router, capability: OpenApiCapability) -> Router {
@@ -120,6 +139,85 @@ fn schema_capability(path: &str) -> Option<OpenApiCapability> {
         "/paas/v3/openapi.json" => Some(OpenApiCapability::Paas),
         "/cloud/v3/openapi.json" => Some(OpenApiCapability::Iaas),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod official_root_alias_tests {
+    use super::{open_api_capability_for_request, OpenApiCapability};
+    use axum::http::Method;
+
+    #[test]
+    fn official_root_aliases_resolve_to_the_published_capability() {
+        let cases = [
+            (Method::POST, "/v1/messages", OpenApiCapability::Llm),
+            (
+                Method::POST,
+                "/v1beta/models/gemini-2.5-pro:generateContent",
+                OpenApiCapability::Llm,
+            ),
+            (
+                Method::POST,
+                "/v1beta/openai/chat/completions",
+                OpenApiCapability::Llm,
+            ),
+            (
+                Method::POST,
+                "/compatible-mode/v1/chat/completions",
+                OpenApiCapability::Llm,
+            ),
+            (
+                Method::POST,
+                "/api/paas/v4/images/generations",
+                OpenApiCapability::Image,
+            ),
+            (Method::POST, "/ent/v2/text2video", OpenApiCapability::Video),
+            (
+                Method::POST,
+                "/v1/videos/generations",
+                OpenApiCapability::Video,
+            ),
+            (
+                Method::GET,
+                "/api/v3/contents/generations/tasks/task-1",
+                OpenApiCapability::Video,
+            ),
+            (
+                Method::POST,
+                "/v1/music/generations",
+                OpenApiCapability::Audio,
+            ),
+            (
+                Method::POST,
+                "/v1/videos/text2video",
+                OpenApiCapability::Video,
+            ),
+            (
+                Method::POST,
+                "/v1/videos/image2video",
+                OpenApiCapability::Video,
+            ),
+            (Method::GET, "/v1/files/retrieve", OpenApiCapability::Video),
+        ];
+        for (method, path, expected) in cases {
+            assert_eq!(
+                Some(expected),
+                open_api_capability_for_request(&method, path),
+                "{method} {path}"
+            );
+        }
+    }
+
+    #[test]
+    fn unknown_official_root_paths_still_fail_closed() {
+        assert_eq!(
+            None,
+            open_api_capability_for_request(&Method::POST, "/api/v3/not-a-real-operation")
+        );
+        assert_eq!(
+            None,
+            open_api_capability_for_request(&Method::POST, "/ent/v2/not-a-real-operation")
+        );
     }
 }
 

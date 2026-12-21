@@ -894,14 +894,9 @@ const COMPAT_FACE_ENDPOINTS = new Set([
   "xai.chat_completions",
   "xiaomi.chat_completions",
   "xiaomi.image_generation",
-  "xiaomi.video_generation",
   "xiaomi.speech",
   "zhipu.chat_completions",
   "zhipu.embeddings",
-  // The OpenAI-compatible music surface: every music model binds to a
-  // vendor-native endpoint of its own, and this is the aliased generic face the
-  // classifier never needs to name.
-  "suno.music",
 ]);
 
 if (parsedArmsByCopy.size > 0) {

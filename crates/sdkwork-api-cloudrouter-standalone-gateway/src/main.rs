@@ -27,6 +27,26 @@ use sdkwork_web_core::{WebEnvironment, WebRequestContextProfile};
 // `sdkwork-api-cloudrouter-assembly/src/bootstrap.rs` enforces it.
 const OPEN_API_PREFIXES: &[&str] = &[
     "/v1",
+    // Official vendor base paths (replace only the host of the vendor's
+    // documented base URL). The `/anthropic`, `/google`, ... compatibility
+    // namespaces below stay valid unchanged.
+    "/v1beta",
+    "/upload/v1beta",
+    "/ent/v2",
+    "/dream-machine/v1",
+    "/openapi/v2",
+    "/v2beta",
+    "/api/v3",
+    "/api/v1",
+    "/api/paas/v4",
+    "/api/anthropic",
+    "/api/compatible",
+    "/apps/anthropic",
+    "/step_plan",
+    "/compatible-mode/v1",
+    "/openai/v1",
+    "/v2/chat",
+    "/responses",
     "/alibaba/api/v1",
     "/anthropic/v1",
     "/black_forest_labs/v1",
