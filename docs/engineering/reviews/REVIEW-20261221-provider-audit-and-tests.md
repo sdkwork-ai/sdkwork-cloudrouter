@@ -127,3 +127,22 @@ Provider tests: **135 passed**.
   from the environment.
 
 Provider tests: **136 passed**.
+
+## Third real defect: PayPal refund `DENIED` / `EXPIRED` stayed Processing
+
+PayPal refund objects can end in `DENIED` or `EXPIRED` (terminal failures) in
+addition to `FAILED` / `CANCELLED`. Neither refund-status path handled them:
+
+- `operations.rs` `provider_refund_submission_state` (PayPal arm) only matched
+  failed/declined/canceled/cancelled/voided → `Failed`; `DENIED`/`EXPIRED` fell
+  through to `Processing`, so the compensation loop kept the refund reserved
+  forever;
+- `webhook_status.rs` `map_provider_refund_status` (PayPal arm) had no arm for
+  them (→ `None`, no transition) and was also missing `voided`.
+
+Fix: add `denied`/`expired` (and `voided` in the webhook mapping) to the
+terminal-failure set in both paths. Tests:
+`paypal_denied_or_expired_refunds_are_terminal_failures` (provider),
+`maps_paypal_refund_terminal_failures` (repository), plus assertions in
+`status_mapping_decodes_the_sandbox_and_paypal_refund_vocabularies`.
+Provider tests: **137 passed**; repository tests: **127 passed**.
