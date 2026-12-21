@@ -107,14 +107,16 @@ alias 21）；`check-cloudrouter-ai-routing-consistency` 仍通过。
 **回归测试**：
 
 - `cargo test -p sdkwork-cloudrouter-http --lib`：90 passed（含 10 条官方路径/别名单元测试）。
-- `cargo test -p sdkwork-cloudrouter-router-service --lib`：新增 classifier 变体与
-  utility 路由测试通过。
-- `cargo test -p sdkwork-cloudrouter-edge-runtime --lib official_root_path_tests`：
-  官方根路径分类/sticky 候选测试（见本轮提交）。
+- `cargo test -p sdkwork-cloudrouter-router-service --lib`：1078 passed
+  （含新增 classifier 变体、utility 路由与免费管理面计费测试）。
+- `cargo test -p sdkwork-cloudrouter-edge-runtime --lib`：145 passed
+  （含官方根路径分类/sticky 候选 4 条测试）。
 - `node --test scripts/dev/openapi-official-root-paths.test.mjs`：3 passed。
 - `node tools/check-cloudrouter-ai-routing-consistency.mjs --root .`：passed
   （113 declared / 100 arms / 13 compat-face；97 vendor-native operations routed，
   0 unrouted）。
+- `node tools/audit-openapi-official-alignment.mjs --root .`：Base URL 47/47，
+  published vendor ops 97（matched 81，contract alias 16），unrouted 0。
 
 ---
 
