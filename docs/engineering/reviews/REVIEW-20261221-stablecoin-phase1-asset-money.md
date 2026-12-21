@@ -69,3 +69,11 @@
   an error so decimals are never guessed.
 - Test `chain_symbol_lookup_and_asset_amount_parsing_use_the_asset_decimals`;
   provider suite **154 passed**.
+
+## Follow-up: chain families (`7dd3cd2`)
+
+- `StablecoinChainFamily { Evm, Tron, Solana }` and
+  `StablecoinAsset::chain_family()`: TRON → `Tron`, Solana → `Solana`, all
+  other catalogue chains → `Evm`. Prepares address validation/derivation
+  (EIP-55 checksum, Base58Check, ed25519 base58 / associated token accounts).
+- Test `chain_families_follow_the_chain`; provider suite **155 passed**.
