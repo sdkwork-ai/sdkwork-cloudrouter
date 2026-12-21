@@ -182,3 +182,31 @@ order metadata contract (for cards & wallets), (b) a decision on how
 method/channel rows and inventory provider code `adyen`, plus credentials
 config. These are contract/database changes that should be reviewed before
 implementation.
+
+### Additional contract gaps found while designing the Adyen adapter
+
+- **Refund currency**: `PaymentCreateRefundRequest` has `amount_minor`,
+  `reason`, `notify_url`, `metadata` but **no currency**. Adyen's
+  `POST /payments/{pspReference}/refunds` requires
+  `amount: { currency, value }`. `create_provider_refund(...)` also does not
+  receive the refund/attempt currency (Stripe does not need it, Alipay/WeChat
+  are CNY-only, PayPal derives it from the capture). Supporting Adyen refunds
+  needs the currency threaded through `create_provider_refund` and the refund
+  request (or a metadata field set by the caller).
+- **Capability gating for webhook-only providers**: `query_provider_payment_intent`
+  (operations.rs) and `query_provider_refund_facts` call
+  `adapter.query_payment_intent` / `query_refund` unconditionally; they do not
+  check `capabilities().operations`. Adyen (and similar webhook-driven
+  providers) cannot implement these queries; calling them returns
+  `ProviderError::UnsupportedCapability` → provider_unavailable, which the
+  compensation/reconciliation paths would treat as a provider outage.
+  They need explicit capability gating (skip/unsupported → not an outage, or
+  reconciliation must rely on webhook-fed state).
+
+**Recommended next actions before writing Adyen code**: approve the three
+contract extensions (client payment-method payload, refund currency, query
+capability semantics), then implement the Adyen adapter module + HMAC webhook
+verification + registry/credentials/declared capabilities + seed
+method/channel/inventory rows + unit tests. A real Adyen test API key and
+merchant account are needed for live validation (unit tests can cover payload
+building, HMAC verification, result/event mapping offline).
