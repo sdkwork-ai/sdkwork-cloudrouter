@@ -637,7 +637,7 @@ const BUILTIN_AI_ROUTE_TAXONOMY: &[AiRouteTaxonomyEntry] = &[
     // The second half of MiniMax's asynchronous video flow: the query answers a
     // `file_id`, and only this endpoint turns it into a download URL. Without it
     // a caller can submit and poll a task but can never fetch the video.
-    account(
+    task_poll(
         "minimax.video_file_retrieve",
         "minimax.video_file_retrieve",
         RoutingCapability::Network,
@@ -789,11 +789,12 @@ const BUILTIN_AI_ROUTE_TAXONOMY: &[AiRouteTaxonomyEntry] = &[
         RoutingCapability::Network,
         BillingMeter::ApiRequest,
     ),
-    account(
+    sticky_lookup(
         "elevenlabs.text_to_speech",
         "elevenlabs.text_to_speech",
         RoutingCapability::Audio,
         BillingMeter::TtsInputCharacter,
+        "voice",
     ),
     account(
         "elevenlabs.sound_generation",
@@ -806,11 +807,17 @@ const BUILTIN_AI_ROUTE_TAXONOMY: &[AiRouteTaxonomyEntry] = &[
     // rather than per call, so this is a management surface priced at zero and
     // released through `provider_native_management_is_free`; the revenue meter
     // stays on `elevenlabs.text_to_speech`.
-    account(
+    // A cloned voice (`voice_id`) lives on the account that created it, so the
+    // clone records a `voice` binding and later synthesis with that voice id
+    // resolves the owning account. Built-in voices have no binding and fall
+    // back to regular account routing.
+    sticky_optional(
         "elevenlabs.voices_add",
         "elevenlabs.voices_add",
         RoutingCapability::Audio,
         BillingMeter::ApiRequest,
+        AiRouteModelRequirement::Ignored,
+        "voice",
     ),
     // Eleven Music (`POST /v1/music`) renders a track from a prompt or a
     // composition plan, so it bills per output second like the other music
@@ -1397,6 +1404,30 @@ const fn task_poll(
         route_strategy: AiRouteStrategy::LookupSticky,
         failure_strategy: AiRouteFailureStrategy::FailClosed,
         sticky_object_type: Some("task"),
+        sticky_scope: Some("object"),
+    }
+}
+
+/// Account-owned lookup for a resource created on one account, addressed by an
+/// id in the request path (for example an ElevenLabs cloned `voice_id` used by
+/// text-to-speech). A missing binding falls back to regular account routing so
+/// vendor built-in resources still work.
+const fn sticky_lookup(
+    route_key: &'static str,
+    api_code: &'static str,
+    capability: RoutingCapability,
+    billing_meter: BillingMeter,
+    sticky_object_type: &'static str,
+) -> AiRouteTaxonomyEntry {
+    AiRouteTaxonomyEntry {
+        route_key,
+        api_code,
+        capability,
+        billing_meter,
+        model_requirement: AiRouteModelRequirement::Ignored,
+        route_strategy: AiRouteStrategy::LookupSticky,
+        failure_strategy: AiRouteFailureStrategy::FailClosed,
+        sticky_object_type: Some(sticky_object_type),
         sticky_scope: Some("object"),
     }
 }

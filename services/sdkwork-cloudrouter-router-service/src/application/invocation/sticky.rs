@@ -17,6 +17,9 @@ use crate::ports::{
 /// (`video_task`, `image_task`, `audio_task`, `music_task`) is also stored
 /// under this alias so a poll can find the task without knowing its asset type.
 pub(crate) const STICKY_TASK_ALIAS_TYPE: &str = "task";
+/// A vendor-managed voice created on one account (ElevenLabs instant voice
+/// cloning) and referenced later by `voice_id` in text-to-speech.
+pub(crate) const STICKY_VOICE_OBJECT_TYPE: &str = "voice";
 
 #[derive(Clone)]
 pub struct StickyResolutionInterceptor {
@@ -130,7 +133,10 @@ impl InvocationInterceptor for StickyResolutionInterceptor {
                 // binding yet; fall back to regular account routing instead of
                 // failing the poll, which is exactly the pre-binding behaviour.
                 None if sticky.mode == StickyMode::LookupSticky
-                    && sticky.object_type == STICKY_TASK_ALIAS_TYPE =>
+                    && matches!(
+                        sticky.object_type.as_str(),
+                        STICKY_TASK_ALIAS_TYPE | STICKY_VOICE_OBJECT_TYPE
+                    ) =>
                 {
                     invocation.routing.sticky = None;
                     Ok(())
@@ -164,10 +170,19 @@ impl InvocationInterceptor for StickyCommitInterceptor {
             let Some(sticky) = invocation.routing.sticky.as_ref() else {
                 return Ok(());
             };
+            // MiniMax video is a two-step result read: the task poll answers a
+            // `file_id`, and the next request (`/v1/files/retrieve?file_id=`)
+            // must reach the same account that produced it. Record a `task`
+            // alias for the file id from a successful task-query response so
+            // the file retrieve resolves the creating account too.
+            let records_task_file_alias = sticky.mode == StickyMode::LookupSticky
+                && sticky.object_type == STICKY_TASK_ALIAS_TYPE
+                && invocation.resource.api_code == "minimax.video_generation_task_query";
             if !matches!(
                 sticky.mode,
                 StickyMode::CreateThenSticky | StickyMode::ParentSticky | StickyMode::SessionSticky
-            ) {
+            ) && !records_task_file_alias
+            {
                 return Ok(());
             }
 
@@ -193,6 +208,12 @@ impl InvocationInterceptor for StickyCommitInterceptor {
                     .clone()
                     .map(|id| id.trim().to_owned())
                     .filter(|id| !id.is_empty()),
+                StickyMode::LookupSticky if records_task_file_alias => {
+                    let Some(response_body) = effective_response_body(invocation, response) else {
+                        return Ok(());
+                    };
+                    task_derived_sticky_object_id(&response_body)
+                }
                 _ => {
                     let Some(response_body) = effective_response_body(invocation, response) else {
                         return Ok(());
@@ -355,17 +376,22 @@ fn sticky_response_object_id(object_type: &str, response_body: &Value) -> Option
     let read = |value: Option<&Value>| value.and_then(sticky_id_value);
     let id = read(response_body.get("task_id"))
         .or_else(|| read(response_body.get("id")))
+        .or_else(|| read(response_body.get("voice_id")))
         .or_else(|| read(response_body.get("request_id")))
         .or_else(|| read(response_body.get("video_id")))
         .or_else(|| {
-            response_body
-                .get("data")
-                .and_then(|data| read(data.get("task_id")).or_else(|| read(data.get("id"))))
+            response_body.get("data").and_then(|data| {
+                read(data.get("task_id"))
+                    .or_else(|| read(data.get("id")))
+                    .or_else(|| read(data.get("voice_id")))
+            })
         })
         .or_else(|| {
-            response_body
-                .get("output")
-                .and_then(|output| read(output.get("task_id")).or_else(|| read(output.get("id"))))
+            response_body.get("output").and_then(|output| {
+                read(output.get("task_id"))
+                    .or_else(|| read(output.get("id")))
+                    .or_else(|| read(output.get("voice_id")))
+            })
         })
         .or_else(|| {
             response_body
@@ -392,6 +418,23 @@ fn sticky_response_object_id(object_type: &str, response_body: &Value) -> Option
         }
     }
     Some(id)
+}
+
+/// Reads the follow-up object id a successful task poll derives (MiniMax's
+/// `file_id`), which becomes a `task` alias binding for the next read.
+fn task_derived_sticky_object_id(response_body: &Value) -> Option<String> {
+    let read = |value: Option<&Value>| value.and_then(sticky_id_value);
+    read(response_body.get("file_id"))
+        .or_else(|| {
+            response_body
+                .get("data")
+                .and_then(|data| read(data.get("file_id")))
+        })
+        .or_else(|| {
+            response_body
+                .get("output")
+                .and_then(|output| read(output.get("file_id")))
+        })
 }
 
 /// A sticky object id may arrive as a string or a JSON integer (PixVerse

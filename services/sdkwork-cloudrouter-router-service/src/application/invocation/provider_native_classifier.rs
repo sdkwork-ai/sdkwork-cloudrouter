@@ -122,7 +122,12 @@ fn classify_provider_native_spec(
                 model_requirement: route.model_requirement,
                 strategy: route.route_strategy,
                 failure_strategy: route.failure_strategy,
-                sticky: builtin_route_sticky(route, &normalized_path, request.query.as_deref()),
+                sticky: builtin_route_sticky(
+                    route,
+                    &normalized_path,
+                    &request.path,
+                    request.query.as_deref(),
+                ),
                 requested_model: provider_native_model.clone(),
                 requested_model_catalog_key: provider_native_model
                     .as_ref()
@@ -186,12 +191,13 @@ fn classify_provider_native_spec(
 fn builtin_route_sticky(
     route: &crate::application::ai_route_taxonomy::AiRouteTaxonomyEntry,
     normalized_path: &str,
+    raw_path: &str,
     query: Option<&str>,
 ) -> Option<StickyRouting> {
     let object_type = route.sticky_object_type?;
     match route.route_strategy {
         AiRouteStrategy::LookupSticky => {
-            task_poll_object_id(route.api_code, normalized_path, query)
+            task_poll_object_id(route.api_code, normalized_path, raw_path, query)
                 .map(|object_id| StickyRouting::lookup(object_type, object_id))
         }
         _ => Some(StickyRouting::create(object_type)),
@@ -208,9 +214,21 @@ fn builtin_route_sticky(
 fn task_poll_object_id(
     api_code: &str,
     normalized_path: &str,
+    raw_path: &str,
     query: Option<&str>,
 ) -> Option<String> {
     let path = normalized_path.trim();
+    if api_code == "elevenlabs.text_to_speech" {
+        // Voice ids are case-sensitive; read the id from the raw un-normalized
+        // path (`/v1/text-to-speech/{voice_id}`).
+        let raw = raw_path.trim();
+        let lower = raw.to_ascii_lowercase();
+        let marker = "/text-to-speech/";
+        let index = lower.find(marker)?;
+        let rest = &raw[index + marker.len()..];
+        let voice_id = rest.split(['/', '?']).next().unwrap_or_default().trim();
+        return (!voice_id.is_empty()).then(|| voice_id.to_owned());
+    }
     if api_code == "gemini.video_task_query" {
         return path
             .strip_prefix("/v1beta/")
@@ -226,6 +244,11 @@ fn task_poll_object_id(
     }
     if api_code == "minimax.video_generation_task_query" {
         return query_parameter(query, "task_id");
+    }
+    // MiniMax's two-step result read: the task query answers a `file_id`, and
+    // `/v1/files/retrieve?file_id=` must reach the account that owns that file.
+    if api_code == "minimax.video_file_retrieve" {
+        return query_parameter(query, "file_id");
     }
     let mut segments = path
         .trim_matches('/')
@@ -1063,6 +1086,32 @@ mod tests {
         assert_eq!("elevenlabs.voices_add", classification.resource.api_code);
         assert_eq!(Some(BillingMeter::ApiRequest), classification.billing.meter);
         assert_eq!(RoutingCapability::Audio, classification.resource.capability);
+        assert_eq!(
+            AiRouteStrategy::CreateThenSticky,
+            classification.routing.strategy
+        );
+        let sticky = classification.routing.sticky.expect("voice clone binding");
+        assert_eq!(
+            crate::application::StickyMode::CreateThenSticky,
+            sticky.mode
+        );
+        assert_eq!("voice", sticky.object_type);
+
+        // Synthesis with a cloned voice id resolves the voice binding so the
+        // call reaches the account that owns the cloned voice.
+        let request =
+            InvocationClassificationRequest::new(Method::GET, "/v1/text-to-speech/voice_clone_1")
+                .with_supplier_code("elevenlabs");
+        let tts = ProviderNativeResourceClassifier
+            .classify(&request)
+            .expect("elevenlabs tts classification");
+        assert_eq!("elevenlabs.text_to_speech", tts.resource.route_key);
+        assert_eq!(Some(BillingMeter::TtsInputCharacter), tts.billing.meter);
+        assert_eq!(AiRouteStrategy::LookupSticky, tts.routing.strategy);
+        let sticky = tts.routing.sticky.expect("cloned voice lookup");
+        assert_eq!(crate::application::StickyMode::LookupSticky, sticky.mode);
+        assert_eq!("voice", sticky.object_type);
+        assert_eq!(Some("voice_clone_1"), sticky.object_id.as_deref());
     }
 
     /// Runway's video surface is two unified endpoints behind one `/v1/tasks`
@@ -1507,6 +1556,12 @@ mod tests {
                 "bytedance.task_query",
                 "bd_task_1",
             ),
+            (
+                "minimax",
+                "/v1/files/retrieve?file_id=mm_file_1",
+                "minimax.video_file_retrieve",
+                "mm_file_1",
+            ),
         ] {
             let request =
                 InvocationClassificationRequest::new(Method::GET, path).with_supplier_code(vendor);
@@ -1540,6 +1595,7 @@ mod tests {
             task_poll_object_id(
                 "minimax.video_generation_task_query",
                 "/v1/query/video_generation",
+                "/v1/query/video_generation",
                 Some("task_id=mm%5Ftask%5F1")
             )
             .as_deref(),
@@ -1549,10 +1605,22 @@ mod tests {
             task_poll_object_id(
                 "black_forest_labs.task_query",
                 "/v1/get_result",
+                "/v1/get_result",
                 Some("id=bfl%2Ftask%201")
             )
             .as_deref(),
             Some("bfl/task 1")
+        );
+        assert_eq!(
+            task_poll_object_id(
+                "elevenlabs.text_to_speech",
+                "/v1/text-to-speech/21m00tcm4tlvdq8ikwam",
+                "/v1/text-to-speech/21m00Tcm4TlvDq8ikWAM",
+                None
+            )
+            .as_deref(),
+            Some("21m00Tcm4TlvDq8ikWAM"),
+            "voice ids keep their original case"
         );
     }
 }

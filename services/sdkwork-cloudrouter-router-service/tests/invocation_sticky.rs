@@ -898,3 +898,126 @@ async fn media_task_commit_reads_task_ids_from_wrapped_and_operation_responses()
         assert_eq!(expected_id, upserts[1].object_id, "{path}");
     }
 }
+
+#[tokio::test]
+async fn minimax_task_poll_records_file_id_alias_for_the_file_retrieve() {
+    let store = Arc::new(MemoryStickyRouteStore::default());
+    let mut invocation = provider_native_invocation(
+        Method::GET,
+        "minimax",
+        "/v1/query/video_generation?task_id=mm_task_1",
+        InvocationBody::Empty,
+    );
+    let mut account = routed_account();
+    account.supplier_code = "minimax".to_owned();
+    account.account_id = 901;
+    invocation.account = Some(account);
+    invocation.dispatch = InvocationDispatch::json_response(
+        200,
+        json!({"task_id": "mm_task_1", "status": "Success", "file_id": "mm_file_1"}),
+    );
+    assert_eq!(
+        invocation
+            .routing
+            .sticky
+            .as_ref()
+            .map(|sticky| sticky.mode.clone()),
+        Some(StickyMode::LookupSticky),
+        "the task query itself is a sticky lookup"
+    );
+
+    StickyCommitInterceptor::new(store.clone())
+        .after(&mut invocation)
+        .await
+        .expect("sticky commit");
+
+    let upserts = store.upserts.lock().expect("upserts").clone();
+    assert_eq!(1, upserts.len(), "only the derived file alias is recorded");
+    assert_eq!("task", upserts[0].object_type);
+    assert_eq!("mm_file_1", upserts[0].object_id);
+    assert_eq!("minimax", upserts[0].supplier_code);
+    assert_eq!(901, upserts[0].account_id);
+}
+
+fn voice_binding(voice_id: &str) -> StickyObjectRouteBinding {
+    let mut binding = sticky_binding("voice", voice_id);
+    binding.supplier_code = "elevenlabs".to_owned();
+    binding.account_id = 901;
+    binding.vendor_code = Some("elevenlabs".to_owned());
+    binding.api_code = Some("elevenlabs.voices_add".to_owned());
+    binding.catalog_key = None;
+    binding.provider_model = None;
+    binding
+}
+
+#[tokio::test]
+async fn elevenlabs_voice_clone_records_the_voice_binding() {
+    let store = Arc::new(MemoryStickyRouteStore::default());
+    let mut invocation = provider_native_invocation(
+        Method::POST,
+        "elevenlabs",
+        "/v1/voices/add",
+        InvocationBody::Empty,
+    );
+    let mut account = routed_account();
+    account.supplier_code = "elevenlabs".to_owned();
+    account.account_id = 901;
+    invocation.account = Some(account);
+    invocation.dispatch = InvocationDispatch::json_response(
+        200,
+        json!({"status": "ok", "voice_id": "voice_clone_9"}),
+    );
+
+    StickyCommitInterceptor::new(store.clone())
+        .after(&mut invocation)
+        .await
+        .expect("voice clone commit");
+
+    let upserts = store.upserts.lock().expect("upserts").clone();
+    assert_eq!(1, upserts.len());
+    assert_eq!("voice", upserts[0].object_type);
+    assert_eq!("voice_clone_9", upserts[0].object_id);
+    assert_eq!("elevenlabs", upserts[0].supplier_code);
+    assert_eq!(901, upserts[0].account_id);
+}
+
+#[tokio::test]
+async fn elevenlabs_tts_with_a_cloned_voice_pins_to_the_voice_account() {
+    let store = Arc::new(MemoryStickyRouteStore::with_binding(voice_binding(
+        "voice_clone_1",
+    )));
+    let mut invocation = provider_native_invocation(
+        Method::GET,
+        "elevenlabs",
+        "/v1/text-to-speech/voice_clone_1",
+        InvocationBody::Empty,
+    );
+
+    StickyResolutionInterceptor::new(store)
+        .before(&mut invocation)
+        .await
+        .expect("cloned voice lookup");
+
+    let sticky_route = invocation.routing.sticky_route.expect("voice route");
+    assert_eq!("elevenlabs", sticky_route.supplier_code);
+    assert_eq!(901, sticky_route.account_id);
+}
+
+#[tokio::test]
+async fn elevenlabs_builtin_voice_without_binding_uses_regular_routing() {
+    let store = Arc::new(MemoryStickyRouteStore::default());
+    let mut invocation = provider_native_invocation(
+        Method::GET,
+        "elevenlabs",
+        "/v1/text-to-speech/builtin_voice",
+        InvocationBody::Empty,
+    );
+
+    StickyResolutionInterceptor::new(store)
+        .before(&mut invocation)
+        .await
+        .expect("built-in voice falls back to regular routing");
+
+    assert!(invocation.routing.sticky.is_none());
+    assert!(invocation.routing.sticky_route.is_none());
+}
