@@ -459,6 +459,41 @@ async fn session_sticky_without_session_id_is_skipped() {
 }
 
 #[tokio::test]
+async fn openai_video_creates_commit_the_shared_video_binding() {
+    // Both OpenAI video creation doors answer a `{ id, object: "video" }`
+    // object that is read back through `GET /v1/videos/{id}`; each must write
+    // the shared `video` binding so the follow-up read pins the same account.
+    for path in ["/v1/videos", "/v1/videos/generations"] {
+        let store = Arc::new(MemoryStickyRouteStore::default());
+        let mut invocation = classified_invocation(
+            Method::POST,
+            path,
+            InvocationBody::json(json!({"model": "sora-2", "prompt": "a paper plane"})),
+        );
+        let mut account = routed_account();
+        account.supplier_code = "openai".to_owned();
+        account.account_id = 901;
+        invocation.account = Some(account);
+        invocation.dispatch = InvocationDispatch::json_response(
+            200,
+            json!({"id": "video_123", "object": "video", "status": "queued"}),
+        );
+
+        StickyCommitInterceptor::new(store.clone())
+            .after(&mut invocation)
+            .await
+            .expect("video sticky commit");
+
+        let upserts = store.upserts.lock().expect("upserts").clone();
+        assert_eq!(1, upserts.len(), "{path}");
+        assert_eq!("video", upserts[0].object_type, "{path}");
+        assert_eq!("video_123", upserts[0].object_id, "{path}");
+        assert_eq!("openai", upserts[0].supplier_code, "{path}");
+        assert_eq!(901, upserts[0].account_id, "{path}");
+    }
+}
+
+#[tokio::test]
 async fn session_commit_keys_binding_by_session_id() {
     let store = Arc::new(MemoryStickyRouteStore::default());
     let mut invocation = session_sticky_invocation();
@@ -891,6 +926,15 @@ async fn media_task_commit_reads_task_ids_from_wrapped_and_operation_responses()
             json!({"code": 0, "data": {"task_id": "kling_audio_9"}, "message": "SUCCEED", "request_id": "req-1"}),
             "audio_task",
             "kling_audio_9",
+        ),
+        (
+            "kling",
+            "/v1/images/generations",
+            // The Kling image envelope also carries a top-level request_id that
+            // must not be mistaken for the task id.
+            json!({"code": 0, "data": {"task_id": "kling_image_9", "task_status": "submitted"}, "message": "SUCCEED", "request_id": "req-img-1"}),
+            "image_task",
+            "kling_image_9",
         ),
         (
             "luma_ai",
