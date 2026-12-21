@@ -8,8 +8,9 @@ use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 
 use crate::ports::{
-    AccountGroupModelAccess, AccountModelAccess, PricingCatalog, PricingDefaultRegionProvider,
-    SupplierModelAccess, UpstreamAccountRouteCatalog, UpstreamRouteGateDiagnosis,
+    AccountBaseUrlConfig, AccountGroupModelAccess, AccountModelAccess, AdminLlmProtocolConfig,
+    LlmProtocolCode, PricingCatalog, PricingDefaultRegionProvider, SupplierModelAccess,
+    UpstreamAccountRouteCatalog, UpstreamRouteGateDiagnosis,
 };
 
 #[derive(Debug, Default, Clone)]
@@ -43,6 +44,9 @@ pub struct InMemoryPricingCatalog {
     account_model_access: HashMap<i64, AccountModelAccess>,
     supplier_default_base_urls: HashMap<String, String>,
     supplier_type_by_code: HashMap<String, String>,
+    /// Supplier per-protocol Base URLs, mirroring `ai_upstream_supplier.protocols`.
+    /// Tests drive the same per-protocol precedence the SQL snapshot serves.
+    supplier_protocol_base_urls: HashMap<String, Vec<AdminLlmProtocolConfig>>,
     default_regions_by_key: HashMap<(i64, i64, String), String>,
     upstream_route_gate_diagnosis: Option<UpstreamRouteGateDiagnosis>,
     /// Accounts that answer with the vendor-aligned mock profile. Kept beside
@@ -176,6 +180,31 @@ impl InMemoryPricingCatalog {
             supplier_code.trim().to_ascii_lowercase(),
             supplier_type.trim().to_ascii_lowercase(),
         );
+    }
+
+    /// Declares one supplier-level protocol Base URL
+    /// (`ai_upstream_supplier.protocols[].baseUrl`). The account-level
+    /// precedence chain (`account.protocols` → account default → supplier
+    /// protocol → supplier default → endpoint) then resolves in-memory exactly
+    /// like the SQL snapshot.
+    pub fn set_supplier_protocol_base_url(
+        &mut self,
+        supplier_code: &str,
+        protocol_code: &str,
+        base_url: &str,
+    ) {
+        let Some(protocol_code) = LlmProtocolCode::parse(protocol_code) else {
+            return;
+        };
+        let protocols = self
+            .supplier_protocol_base_urls
+            .entry(supplier_code.to_owned())
+            .or_default();
+        protocols.retain(|config| config.protocol_code != protocol_code);
+        protocols.push(AdminLlmProtocolConfig {
+            protocol_code,
+            base_url: base_url.to_owned(),
+        });
     }
 
     /// Records the default billing region for a model within a
@@ -530,6 +559,26 @@ impl UpstreamAccountRouteCatalog for InMemoryPricingCatalog {
         self.supplier_type_by_code
             .get(&supplier_code.trim().to_ascii_lowercase())
             .cloned()
+    }
+
+    fn account_base_url_config(&self, account_id: i64) -> Option<AccountBaseUrlConfig> {
+        let supplier_code = self
+            .upstream_account_routes
+            .iter()
+            .find(|route| route.account_id == account_id)
+            .map(|route| route.supplier_code.as_str())?;
+        let supplier_protocol_base_urls = self
+            .supplier_protocol_base_urls
+            .get(supplier_code)
+            .cloned()
+            .unwrap_or_default();
+        if supplier_protocol_base_urls.is_empty() {
+            return None;
+        }
+        Some(AccountBaseUrlConfig {
+            supplier_protocol_base_urls,
+            ..Default::default()
+        })
     }
 }
 

@@ -128,7 +128,14 @@ const DEFAULT_MIXED_ACCOUNT_GROUP_CODE: &str = crate::domain::DEFAULT_ACCOUNT_GR
 /// relays. A database seeded before it has no `antdigital` supplier, account
 /// or group membership, so the relay would stay invisible until the bump
 /// forces the seed to re-import.
-const DEFAULT_ADMIN_ROUTING_TOPOLOGY_SEED_SOURCE: &str = "default-admin-routing-topology-seed.v16|vendor-default-accounts|default-group|default-mixed-group-vendor-skeleton|default-relay-suppliers|official.openai.full|openai|official|openai_compatible|https://api.openai.com/v1|vendor-modality-groups|i18n-zh-en|price_first|prepay|anthropic-messages-multi-vendor|bytedance-ark-media-split|relay-media-vendor-groups|typesafe-system-one|deepseek-web-tools|mock-vendor-default-accounts|antdigital-relay-supplier";
+///
+/// `v17` grants every bundled relay its protocol-surface resource groups
+/// (`api.openai_compatible.all` and `api.claude.code`). Before it a relay's
+/// supplier scope carried only the media groups, so the account-group/supplier
+/// intersection dropped every LLM resource and `/v1/chat/completions`,
+/// `/v1/responses` and `/anthropic/v1/messages` could not route to a bundled
+/// relay without an operator manually binding the groups.
+const DEFAULT_ADMIN_ROUTING_TOPOLOGY_SEED_SOURCE: &str = "default-admin-routing-topology-seed.v17|vendor-default-accounts|default-group|default-mixed-group-vendor-skeleton|default-relay-suppliers|official.openai.full|openai|official|openai_compatible|https://api.openai.com/v1|vendor-modality-groups|i18n-zh-en|price_first|prepay|anthropic-messages-multi-vendor|bytedance-ark-media-split|relay-media-vendor-groups|typesafe-system-one|deepseek-web-tools|mock-vendor-default-accounts|antdigital-relay-supplier|relay-protocol-groups";
 
 /// Environment values for which the bundled vendor default accounts are seeded
 /// in the *enabled* state. Everywhere else (production and any unrecognised
@@ -471,6 +478,13 @@ const DEFAULT_ANTDIGITAL_RELAY_ANTHROPIC_BASE_URL: &str = "https://maas-api.antd
 /// LLM group is created. `llmProtocols.ts` maps each protocol a relay declares
 /// to the matching group, and the grant is driven from that declaration.
 ///
+/// The supplier-level bindings ARE load-bearing: the routing snapshot
+/// intersects the account group's resources with this supplier scope, so a
+/// relay that only bound the media groups could never reach an LLM resource
+/// even though its account sits in the default mixed group. Binding
+/// `api.openai_compatible.all` covers the OpenAI Chat/Responses/embeddings/
+/// images/audio surfaces at once; `api.claude.code` covers Anthropic Messages.
+///
 /// Only the media faces need groups of their own, because image/video APIs are
 /// *not* standardised — each vendor has its own host and path, so a relay that
 /// fronts them cannot be covered by one OpenAI-compatible group. The two media
@@ -479,7 +493,9 @@ const DEFAULT_ANTDIGITAL_RELAY_ANTHROPIC_BASE_URL: &str = "https://maas-api.antd
 /// (Gemini / FLUX / Runway / Luma / PixVerse / Stability), plus ByteDance's Ark
 /// media set, which is its own host and whose seedance/seedream models are the
 /// reason the group exists.
-const RELAY_ACCOUNT_RESOURCE_GROUP_CODES: [&str; 3] = [
+const RELAY_ACCOUNT_RESOURCE_GROUP_CODES: [&str; 5] = [
+    "api.openai_compatible.all",
+    "api.claude.code",
     "relay.bytedance.media",
     "relay.cn.visual_generation",
     "relay.global.visual_generation",
@@ -7470,9 +7486,7 @@ mod tests {
     /// would give one brand a narrower surface than the other with no other
     /// signal. The media groups are what carry image and video, so a relay that
     /// lost one would silently stop supporting the capabilities its brand is
-    /// required to provide. The LLM/coding surface is *not* in this list on
-    /// purpose: it reuses the protocol-surface groups, which are granted from
-    /// the protocols the relay declares (see `llmProtocols.ts`).
+    /// required to provide.
     #[test]
     fn every_relay_supplier_is_granted_the_media_groups() {
         for seed in DEFAULT_RELAY_SUPPLIERS.iter() {
@@ -7490,6 +7504,161 @@ mod tests {
                     seed.supplier_code
                 );
             }
+        }
+    }
+
+    /// The supplier-level grant of a bundled relay must actually reach the
+    /// open-api LLM surfaces its protocols declare.
+    ///
+    /// The routing snapshot intersects the account group's granted resources
+    /// with the supplier's resource bindings. A relay that binds only the media
+    /// groups is a member of the default mixed group whose LLM resources are
+    /// all intersected away, so `/v1/chat/completions`, `/v1/responses`,
+    /// `/anthropic/v1/messages`, embeddings, images and audio all fail closed
+    /// with "no upstream account routes are configured" even though the
+    /// supplier, account and credential rows are present.
+    #[test]
+    fn every_relay_supplier_grant_reaches_the_open_api_llm_surfaces() {
+        let catalog = test_catalog();
+        let resources_by_group: BTreeMap<&str, BTreeSet<&str>> = catalog
+            .resource_groups
+            .iter()
+            .map(|group| {
+                (
+                    group.group_code.as_str(),
+                    group
+                        .items
+                        .iter()
+                        .filter(|item| item.item_type == "resource")
+                        .filter_map(|item| item.resource_code.as_deref())
+                        .collect(),
+                )
+            })
+            .collect();
+        let default_group = default_admin_upstream_account_groups(&catalog)
+            .expect("default account groups must derive")
+            .into_iter()
+            .find(|group| group.is_default)
+            .expect("the default account group must exist");
+        let default_resources: BTreeSet<&str> = default_group
+            .resource_group_codes()
+            .into_iter()
+            .flat_map(|code| {
+                resources_by_group
+                    .get(code)
+                    .into_iter()
+                    .flatten()
+                    .copied()
+            })
+            .collect();
+        let required = [
+            "api.openai.chat_completions",
+            "api.openai.responses",
+            "api.openai.embeddings",
+            "api.openai.images.generations",
+            "api.openai.audio.speech",
+            "api.openai.audio.transcriptions",
+            "api.anthropic.messages",
+        ];
+        for seed in DEFAULT_RELAY_SUPPLIERS.iter() {
+            let granted: BTreeSet<&str> = seed
+                .resource_group_codes
+                .iter()
+                .flat_map(|code| {
+                    resources_by_group
+                        .get(code)
+                        .into_iter()
+                        .flatten()
+                        .copied()
+                })
+                .collect();
+            for resource_code in required {
+                assert!(
+                    granted.contains(resource_code),
+                    "relay `{}` supplier grant does not include `{resource_code}`; \
+                     the default account group's grant is intersected with it, so \
+                     the open-api surface would fail closed with 50201",
+                    seed.supplier_code
+                );
+                assert!(
+                    default_resources.contains(resource_code),
+                    "the default account group does not grant `{resource_code}`; \
+                     the relay intersection would be empty for that surface"
+                );
+            }
+        }
+    }
+
+    /// Pin Ant Digital's relay settings to the endpoints its MaaS docs publish.
+    ///
+    /// * OpenAI Chat Completions and Responses share `https://maas-api.antdigital.com/v1`.
+    /// * Anthropic-compatible `/v1/messages` is served from the bare host; the
+    ///   Anthropic SDK supplies the `/v1` segment itself, so a `/v1` or
+    ///   `/anthropic` suffix here would produce a 404.
+    #[test]
+    fn antdigital_relay_matches_the_documented_protocol_surfaces() {
+        let seed = DEFAULT_RELAY_SUPPLIERS
+            .iter()
+            .find(|seed| seed.supplier_code == "antdigital")
+            .expect("antdigital must be a bundled relay supplier");
+        assert_eq!(seed.adapter_code, "openai_compatible");
+        assert_eq!(seed.endpoint_code, "relay-antdigital");
+        assert_eq!(seed.account_code, "antdigital-default");
+        assert_eq!(seed.account_name, "AntDigital MaaS Default");
+        assert!(
+            seed.resource_group_codes
+                .contains(&"api.openai_compatible.all"),
+            "antdigital must be granted the OpenAI-compatible protocol group"
+        );
+        assert!(
+            seed.resource_group_codes.contains(&"api.claude.code"),
+            "antdigital must be granted the Anthropic Messages protocol group"
+        );
+
+        let base_url = |protocol_code: &str| {
+            seed.protocols
+                .iter()
+                .find(|protocol| protocol.protocol_code == protocol_code)
+                .map(|protocol| protocol.base_url)
+                .unwrap_or_else(|| panic!("antdigital must declare {protocol_code}"))
+        };
+        assert_eq!(
+            "https://maas-api.antdigital.com/v1",
+            base_url("openai_chat_completions")
+        );
+        assert_eq!(
+            "https://maas-api.antdigital.com/v1",
+            base_url("openai_responses")
+        );
+        assert_eq!(
+            "https://maas-api.antdigital.com",
+            base_url("anthropic_messages")
+        );
+
+        for (protocol_code, inbound_path, base_path, expected_path) in [
+            (
+                "openai_chat_completions",
+                "/v1/chat/completions",
+                "/v1",
+                "/chat/completions",
+            ),
+            ("openai_responses", "/v1/responses", "/v1", "/responses"),
+            ("anthropic_messages", "/v1/messages", "", "/v1/messages"),
+        ] {
+            assert_eq!(
+                base_path,
+                base_url(protocol_code)
+                    .strip_prefix("https://maas-api.antdigital.com")
+                    .unwrap_or_default()
+            );
+            let composed_path = sdkwork_cloudrouter_http::upstream_path_without_version_duplication(
+                base_path,
+                inbound_path,
+            );
+            assert_eq!(
+                expected_path, composed_path,
+                "antdigital {protocol_code} path must not duplicate the /v1 segment"
+            );
         }
     }
 

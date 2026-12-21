@@ -117,9 +117,32 @@ where
                     .as_deref()
                     .filter(|value| !is_blank(Some(value)))
                 {
-                    invocation.resource.requested_model_catalog_key = Some(
-                        canonical_provider_catalog_key(&candidate.supplier_code, model),
-                    );
+                    // A relay is not a catalog vendor: prefixing its supplier
+                    // code would turn a real catalog key into a synthetic
+                    // `relay/vendor/model` identity that has no price or model
+                    // row (for example an Anthropic Messages request routed to
+                    // the Ant Digital relay became
+                    // `antdigital/anthropic/claude-opus-4-5`). Model-routed
+                    // candidates already carry the authoritative catalog key;
+                    // keep it for a relay, and keep the official
+                    // `vendor/model` projection for an official vendor.
+                    let relay_catalog_key = candidate
+                        .supplier_type
+                        .as_deref()
+                        .is_some_and(|kind| kind.trim().eq_ignore_ascii_case("relay"))
+                        .then(|| match candidate.kind {
+                            InvocationRouteCandidateKind::Model
+                            | InvocationRouteCandidateKind::Sticky => candidate.catalog_key.clone(),
+                            InvocationRouteCandidateKind::UpstreamAccount => None,
+                        })
+                        .flatten();
+                    invocation.resource.requested_model_catalog_key =
+                        relay_catalog_key.or_else(|| {
+                            Some(canonical_provider_catalog_key(
+                                &candidate.supplier_code,
+                                model,
+                            ))
+                        });
                 } else if let Some(catalog_key) = candidate.catalog_key.as_ref() {
                     invocation.resource.requested_model_catalog_key = Some(catalog_key.clone());
                 }
