@@ -228,6 +228,19 @@ node tools/audit-openapi-official-alignment.mjs --root . --check    # 有缺口�
 > 列为 `WIRE_EQUIVALENT`（理由“ai.google.dev only”），这与 2026-11-11 的 Discovery 审计结论相矛盾；
 > 应以官方文档/Discovery 重新裁定，不能把该豁免当作已对齐证据。
 
+**第二轮运行期补充**：在 `official_open_api_paths.rs` 与
+`provider_native_classifier.rs` 已为以下官方变体补运行期别名（上游仍按官方路径透传，
+既有 vendor 前缀保持不变）：
+`/v1beta/models/{model}:predict` → `gemini.image_generation`、
+`:predictLongRunning` → `gemini.video_generation`、
+`/motion-control/kling-2.6` → `kling.motion_control`、
+`/text-to-video/kling-3.0` → `kling.text_to_video`、
+`/v1/videos/avatar/image2video` → `kling.avatar`、
+`/v1/images/generations`（MiniMax 模型）→ `minimax.image_generation`、
+`/dream-machine/v1/generations/video` → `luma_ai.video_generation`、
+`/api/v1/services/aigc/multimodal-generation/generation` → `alibaba.speech`。
+生成的 OpenAPI / SDK 仍发布旧路径，这些变体目前是**运行期兼容**，尚未成为契约主路径。
+
 ---
 
 ## 5. 资源与多模态能力覆盖缺口

@@ -490,6 +490,12 @@ pub fn provider_native_api_code_from_normalized_path(
         "google" | "gemini" if gemini_model_action_matches(path, "embedcontent") => {
             "gemini.embed_content"
         }
+        "google" | "gemini" if gemini_model_action_matches(path, "predict") => {
+            "gemini.image_generation"
+        }
+        "google" | "gemini" if gemini_model_action_matches(path, "predictlongrunning") => {
+            "gemini.video_generation"
+        }
         "google" | "gemini" if gemini_model_action_matches(path, "generateimages") => {
             if path.contains("/nano-banana:") {
                 "gemini.nano_banana.image_generation"
@@ -504,7 +510,10 @@ pub fn provider_native_api_code_from_normalized_path(
         "kling" if path == "/v1/videos/text2video" => "kling.text_to_video",
         "kling" if path == "/v1/videos/generations" => "kling.text_to_video",
         "kling" if path == "/v1/videos/avatar" => "kling.avatar",
+        "kling" if path == "/v1/videos/avatar/image2video" => "kling.avatar",
         "kling" if path == "/v1/videos/motion-control" => "kling.motion_control",
+        "kling" if path.starts_with("/motion-control/") => "kling.motion_control",
+        "kling" if path.starts_with("/text-to-video/") => "kling.text_to_video",
         "kling" if path == "/v1/videos/image2video" => "kling.image_to_video",
         "kling" if path == "/v1/images/generations" => "kling.image_generation",
         "kling" if task_poll_path_matches(path, "v1/tasks") => "kling.task_query",
@@ -556,6 +565,7 @@ pub fn provider_native_api_code_from_normalized_path(
         "minimax" if path == "/v1/music/generations" => "minimax.music_generation",
         "minimax" if path == "/v1/music/generation" => "minimax.music_generation",
         "minimax" if path == "/v1/image_generation" => "minimax.image_generation",
+        "minimax" if path == "/v1/images/generations" => "minimax.image_generation",
         "minimax" if path == "/v1/video_generation" => "minimax.video_generation",
         "minimax" if path == "/v1/query/video_generation" => "minimax.video_generation_task_query",
         "minimax" if path == "/v1/files/retrieve" => "minimax.video_file_retrieve",
@@ -568,6 +578,9 @@ pub fn provider_native_api_code_from_normalized_path(
             "alibaba.image_generation"
         }
         "alibaba" if path == "/api/v1/services/audio/tts/speechsynthesizer" => "alibaba.speech",
+        "alibaba" if path == "/api/v1/services/aigc/multimodal-generation/generation" => {
+            "alibaba.speech"
+        }
         "alibaba" if path == "/api/v1/services/aigc/video-generation/video-synthesis" => {
             "alibaba.video_generation"
         }
@@ -575,6 +588,7 @@ pub fn provider_native_api_code_from_normalized_path(
             "alibaba.video_generation_task_query"
         }
         "luma_ai" if path == "/dream-machine/v1/generations" => "luma_ai.video_generation",
+        "luma_ai" if path == "/dream-machine/v1/generations/video" => "luma_ai.video_generation",
         "luma_ai" if task_poll_path_matches(path, "dream-machine/v1/generations") => {
             "luma_ai.video_generation_task_query"
         }
@@ -850,6 +864,50 @@ mod tests {
         ProviderNativeResourceClassifier
             .classify(&request)
             .expect("provider-native classification")
+    }
+
+    #[test]
+    fn official_vendor_path_variants_classify_to_their_existing_routes() {
+        for (supplier_code, path, expected) in [
+            (
+                "google",
+                "/google/v1beta/models/gemini-3-pro-image:predict",
+                "gemini.image_generation",
+            ),
+            (
+                "google",
+                "/google/v1beta/models/veo-3.1-generate-preview:predictLongRunning",
+                "gemini.video_generation",
+            ),
+            ("kling", "/kling/motion-control/kling-2.6", "kling.motion_control"),
+            ("kling", "/kling/text-to-video/kling-3.0", "kling.text_to_video"),
+            (
+                "kling",
+                "/kling/v1/videos/avatar/image2video",
+                "kling.avatar",
+            ),
+            (
+                "minimax",
+                "/minimax/v1/images/generations",
+                "minimax.image_generation",
+            ),
+            (
+                "luma_ai",
+                "/luma_ai/dream-machine/v1/generations/video",
+                "luma_ai.video_generation",
+            ),
+            (
+                "alibaba",
+                "/alibaba/api/v1/services/aigc/multimodal-generation/generation",
+                "alibaba.speech",
+            ),
+        ] {
+            let classification = classify_post(path, supplier_code);
+            assert_eq!(
+                expected, classification.resource.route_key,
+                "{supplier_code} {path}"
+            );
+        }
     }
 
     #[test]

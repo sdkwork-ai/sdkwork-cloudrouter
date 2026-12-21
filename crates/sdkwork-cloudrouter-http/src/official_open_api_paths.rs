@@ -146,6 +146,8 @@ pub fn canonical_official_open_api_path(path: &str) -> Option<String> {
         ),
         ("/v1/audio/text-to-audio", "/kling/v1/audio/text-to-audio"),
         ("/v1/audio/video-to-audio", "/kling/v1/audio/video-to-audio"),
+        ("/motion-control", "/kling/motion-control"),
+        ("/text-to-video", "/kling/text-to-video"),
         ("/v1/text-to-speech", "/elevenlabs/v1/text-to-speech"),
         ("/v1/voices/add", "/elevenlabs/v1/voices/add"),
         ("/v1/sound-generation", "/elevenlabs/v1/sound-generation"),
@@ -193,6 +195,31 @@ pub fn representative_official_open_api_path(path: &str) -> Option<String> {
     if path == "/anthropic/v1/claude-code" || path.starts_with("/anthropic/v1/claude-code/") {
         return Some("/anthropic/v1/messages".to_owned());
     }
+    if let Some(prefix) = path.strip_suffix(":predictLongRunning") {
+        return Some(format!("{prefix}:generateVideos"));
+    }
+    if let Some(prefix) = path.strip_suffix(":predictlongrunning") {
+        return Some(format!("{prefix}:generateVideos"));
+    }
+    if let Some(prefix) = path.strip_suffix(":predict") {
+        return Some(format!("{prefix}:generateImages"));
+    }
+    for (prefix, replacement) in [
+        (
+            "/alibaba/api/v1/services/aigc/multimodal-generation",
+            "/alibaba/api/v1/services/audio/tts/SpeechSynthesizer",
+        ),
+        (
+            "/luma_ai/dream-machine/v1/generations/video",
+            "/luma_ai/dream-machine/v1/generations",
+        ),
+        ("/kling/motion-control", "/kling/v1/videos/motion-control"),
+        ("/kling/text-to-video", "/kling/v1/videos/generations"),
+    ] {
+        if prefix_match(path, prefix).is_some() {
+            return Some(replacement.to_owned());
+        }
+    }
     if let Some(rest) = prefix_match(path, "/v1/music/generations") {
         if rest.is_empty() {
             return Some("/minimax/v1/music_generation".to_owned());
@@ -225,11 +252,107 @@ pub fn representative_official_open_api_path(path: &str) -> Option<String> {
             "/minimax/v1/music/generations",
             "/minimax/v1/music_generation",
         ),
+        (
+            "/minimax/v1/images/generations",
+            "/minimax/v1/image_generation",
+        ),
         ("/responses", "/v1/responses"),
     ] {
         if let Some(rewritten) = prefixed(path, prefix, replacement) {
             return Some(rewritten);
         }
+    }
+    None
+}
+
+/// Maps a catalog vendor code to the router's surface vendor code for the
+/// shared official paths. Catalog names companies (`kuaishou`, `google`),
+/// while the router names the media surface (`kling`, `google`).
+pub fn official_route_vendor_for_catalog_vendor(vendor: &str) -> Option<&'static str> {
+    match vendor.trim() {
+        "kuaishou" | "kling" => Some("kling"),
+        "gemini" | "google" | "nano_banana" => Some("google"),
+        "xai" => Some("xai"),
+        "xiaomi" => Some("xiaomi"),
+        "jimeng" => Some("jimeng"),
+        "elevenlabs" => Some("elevenlabs"),
+        "suno" => Some("suno"),
+        "minimax" => Some("minimax"),
+        "runway" | "runwayml" => Some("runway"),
+        "volcengine" => Some("volcengine"),
+        "bytedance" => Some("bytedance"),
+        "openai" => Some("openai"),
+        _ => None,
+    }
+}
+
+/// Resolves a shared official path using the catalog vendors resolved for the
+/// request model. The request itself keeps its original path; only the
+/// classification path is namespaced.
+pub fn official_colliding_open_api_path(path: &str, route_vendors: &[&str]) -> Option<String> {
+    let has_vendor = |vendor: &str| route_vendors.iter().any(|value| *value == vendor);
+
+    if path == "/v1/images/generations" {
+        for vendor in ["kling", "xai", "jimeng", "minimax"] {
+            if has_vendor(vendor) {
+                return Some(format!("/{vendor}{path}"));
+            }
+        }
+        return None;
+    }
+    if path.starts_with("/v1/videos/generations") {
+        for vendor in ["xai", "xiaomi", "jimeng"] {
+            if has_vendor(vendor) {
+                return Some(format!("/{vendor}{path}"));
+            }
+        }
+        return None;
+    }
+    if path == "/v1/music" {
+        for vendor in ["elevenlabs", "suno"] {
+            if has_vendor(vendor) {
+                return Some(format!("/{vendor}{path}"));
+            }
+        }
+        return None;
+    }
+    if path.starts_with("/v1/music/generations") {
+        for vendor in ["minimax", "suno"] {
+            if has_vendor(vendor) {
+                return Some(format!("/{vendor}{path}"));
+            }
+        }
+        if path != "/v1/music/generations" {
+            // Suno task polling has no model in the request.
+            return Some(format!("/suno{path}"));
+        }
+        return None;
+    }
+    if path.starts_with("/api/v3/") {
+        // Ark's `/api/v3/...` is shared by the Volcengine and ByteDance
+        // surfaces. The catalog publishes the models under `bytedance`; a
+        // caller explicitly carrying a volcengine account still selects that
+        // surface when it is the only matching vendor.
+        if has_vendor("volcengine") && !has_vendor("bytedance") {
+            return Some(format!("/volcengine{path}"));
+        }
+        if has_vendor("bytedance") {
+            return Some(format!("/bytedance{path}"));
+        }
+        // Task polls carry no model; the caller's sticky binding resolves the
+        // creating supplier before this fallback runs.
+        return None;
+    }
+    if path.starts_with("/v1/tasks/") {
+        for vendor in ["runway", "jimeng"] {
+            if has_vendor(vendor) {
+                return Some(format!("/{vendor}{path}"));
+            }
+        }
+        return None;
+    }
+    if path == "/responses" {
+        return Some("/v1/responses".to_owned());
     }
     None
 }
@@ -334,6 +457,21 @@ mod tests {
             canonical_official_open_api_path("/v1/systemone").as_deref(),
             Some("/typesafe/v1/systemone")
         );
+        assert_eq!(
+            canonical_official_open_api_path("/motion-control/kling-2.6").as_deref(),
+            Some("/kling/motion-control/kling-2.6")
+        );
+        assert_eq!(
+            canonical_official_open_api_path("/text-to-video/kling-3.0").as_deref(),
+            Some("/kling/text-to-video/kling-3.0")
+        );
+        assert_eq!(
+            canonical_official_open_api_path(
+                "/api/v1/services/aigc/multimodal-generation/generation"
+            )
+            .as_deref(),
+            Some("/alibaba/api/v1/services/aigc/multimodal-generation/generation")
+        );
     }
 
     #[test]
@@ -358,6 +496,56 @@ mod tests {
             representative_official_open_api_path("/kling/v1/videos/text2video").as_deref(),
             Some("/kling/v1/videos/generations")
         );
+        assert_eq!(
+            representative_official_open_api_path("/anthropic/v1/claude-code/sessions").as_deref(),
+            Some("/anthropic/v1/messages")
+        );
+        assert_eq!(
+            representative_official_open_api_path("/v1/music/generations/task-1").as_deref(),
+            Some("/suno/v1/music/generations/task-1")
+        );
+        assert_eq!(
+            representative_official_open_api_path(
+                "/google/v1beta/models/gemini-3-pro-image:predict",
+            )
+            .as_deref(),
+            Some("/google/v1beta/models/gemini-3-pro-image:generateImages")
+        );
+        assert_eq!(
+            representative_official_open_api_path(
+                "/google/v1beta/models/veo-3.1-generate-preview:predictLongRunning",
+            )
+            .as_deref(),
+            Some("/google/v1beta/models/veo-3.1-generate-preview:generateVideos")
+        );
+        assert_eq!(
+            representative_official_open_api_path(
+                "/alibaba/api/v1/services/aigc/multimodal-generation/generation",
+            )
+            .as_deref(),
+            Some("/alibaba/api/v1/services/audio/tts/SpeechSynthesizer")
+        );
+    }
+
+    #[test]
+    fn official_root_detection_does_not_claim_the_legacy_namespaces() {
+        for path in [
+            "/v1/messages",
+            "/v1beta/models/gemini-2.5-pro:generateContent",
+            "/ent/v2/text2video",
+            "/api/paas/v4/chat/completions",
+            "/compatible-mode/v1/chat/completions",
+            "/step_plan/v1/messages",
+        ] {
+            assert!(is_official_root_open_api_path(path), "{path}");
+        }
+        for path in [
+            "/anthropic/v1/messages",
+            "/google/v1beta/models/gemini-2.5-pro:generateContent",
+            "/kling/v1/videos/generations",
+        ] {
+            assert!(!is_official_root_open_api_path(path), "{path}");
+        }
     }
 
     #[test]
@@ -371,5 +559,76 @@ mod tests {
         ] {
             assert_eq!(canonical_official_open_api_path(path), None, "{path}");
         }
+    }
+
+    #[test]
+    fn colliding_official_paths_select_the_model_vendor_or_keep_openai_surface() {
+        assert_eq!(
+            official_colliding_open_api_path("/v1/images/generations", &["kling"]).as_deref(),
+            Some("/kling/v1/images/generations")
+        );
+        assert_eq!(
+            official_colliding_open_api_path("/v1/images/generations", &["xai"]).as_deref(),
+            Some("/xai/v1/images/generations")
+        );
+        assert_eq!(
+            official_colliding_open_api_path("/v1/images/generations", &["minimax"]).as_deref(),
+            Some("/minimax/v1/images/generations")
+        );
+        assert_eq!(
+            official_colliding_open_api_path("/v1/images/generations", &["openai"]),
+            None
+        );
+        assert_eq!(
+            official_colliding_open_api_path("/v1/videos/generations", &["xiaomi"]).as_deref(),
+            Some("/xiaomi/v1/videos/generations")
+        );
+        assert_eq!(
+            official_colliding_open_api_path("/api/v3/images/generations", &["bytedance"])
+                .as_deref(),
+            Some("/bytedance/api/v3/images/generations")
+        );
+        assert_eq!(
+            official_colliding_open_api_path("/api/v3/images/generations", &["volcengine"])
+                .as_deref(),
+            Some("/volcengine/api/v3/images/generations")
+        );
+        assert_eq!(
+            official_colliding_open_api_path("/api/v3/images/generations", &[]),
+            None
+        );
+        assert_eq!(
+            official_colliding_open_api_path("/v1/music", &["suno"]).as_deref(),
+            Some("/suno/v1/music")
+        );
+        assert_eq!(
+            official_colliding_open_api_path("/v1/music/generations", &["minimax"]).as_deref(),
+            Some("/minimax/v1/music/generations")
+        );
+        assert_eq!(
+            official_colliding_open_api_path("/v1/music/generations/task-1", &[]).as_deref(),
+            Some("/suno/v1/music/generations/task-1")
+        );
+    }
+
+    #[test]
+    fn catalog_vendor_codes_map_to_the_router_surface() {
+        assert_eq!(
+            official_route_vendor_for_catalog_vendor("kuaishou"),
+            Some("kling")
+        );
+        assert_eq!(
+            official_route_vendor_for_catalog_vendor("gemini"),
+            Some("google")
+        );
+        assert_eq!(
+            official_route_vendor_for_catalog_vendor("nano_banana"),
+            Some("google")
+        );
+        assert_eq!(
+            official_route_vendor_for_catalog_vendor("bytedance"),
+            Some("bytedance")
+        );
+        assert_eq!(official_route_vendor_for_catalog_vendor("unknown"), None);
     }
 }

@@ -1052,24 +1052,6 @@ fn requested_model_from_http(
     sdkwork_cloudrouter_router_service::application::peek_requested_model(&request)
 }
 
-fn route_vendor_for_catalog_vendor(vendor: &str) -> Option<&'static str> {
-    match vendor.trim() {
-        "kuaishou" | "kling" => Some("kling"),
-        "gemini" | "google" | "nano_banana" => Some("google"),
-        "xai" => Some("xai"),
-        "xiaomi" => Some("xiaomi"),
-        "jimeng" => Some("jimeng"),
-        "elevenlabs" => Some("elevenlabs"),
-        "suno" => Some("suno"),
-        "minimax" => Some("minimax"),
-        "runway" | "runwayml" => Some("runway"),
-        "volcengine" => Some("volcengine"),
-        "bytedance" => Some("bytedance"),
-        "openai" => Some("openai"),
-        _ => None,
-    }
-}
-
 /// Resolve an official vendor root path to the canonical namespaced path the
 /// router already classifies.
 ///
@@ -1099,79 +1081,17 @@ where
             catalog
                 .model_vendor_codes_by_name(model)
                 .into_iter()
-                .filter_map(|vendor| route_vendor_for_catalog_vendor(vendor.as_str()))
+                .filter_map(|vendor| {
+                    sdkwork_cloudrouter_http::official_open_api_paths::
+                        official_route_vendor_for_catalog_vendor(vendor.as_str())
+                })
                 .collect::<Vec<_>>()
         })
         .unwrap_or_default();
-    official_colliding_path_for_vendors(path, &route_vendors)
-}
-
-fn official_colliding_path_for_vendors(path: &str, route_vendors: &[&str]) -> Option<String> {
-    let has_vendor = |vendor: &str| route_vendors.iter().any(|value| value == vendor);
-
-    if path == "/v1/images/generations" {
-        for vendor in ["kling", "xai", "jimeng"] {
-            if has_vendor(vendor) {
-                return Some(format!("/{vendor}{path}"));
-            }
-        }
-        return None;
-    }
-    if path.starts_with("/v1/videos/generations") {
-        for vendor in ["xai", "xiaomi", "jimeng"] {
-            if has_vendor(vendor) {
-                return Some(format!("/{vendor}{path}"));
-            }
-        }
-        return None;
-    }
-    if path == "/v1/music" {
-        for vendor in ["elevenlabs", "suno"] {
-            if has_vendor(vendor) {
-                return Some(format!("/{vendor}{path}"));
-            }
-        }
-        return None;
-    }
-    if path.starts_with("/v1/music/generations") {
-        for vendor in ["minimax", "suno"] {
-            if has_vendor(vendor) {
-                return Some(format!("/{vendor}{path}"));
-            }
-        }
-        if path != "/v1/music/generations" {
-            // Suno task polling has no model in the request.
-            return Some(format!("/suno{path}"));
-        }
-        return None;
-    }
-    if path.starts_with("/api/v3/") {
-        // Ark's `/api/v3/...` is shared by the Volcengine and ByteDance
-        // surfaces. The catalog publishes the models under `bytedance`; a
-        // caller explicitly carrying a volcengine account still selects that
-        // surface when it is the only matching vendor.
-        if has_vendor("volcengine") && !has_vendor("bytedance") {
-            return Some(format!("/volcengine{path}"));
-        }
-        if has_vendor("bytedance") {
-            return Some(format!("/bytedance{path}"));
-        }
-        // Task polls carry no model; the caller's sticky binding resolves the
-        // creating supplier before this fallback runs.
-        return None;
-    }
-    if path.starts_with("/v1/tasks/") {
-        for vendor in ["runway", "jimeng"] {
-            if has_vendor(vendor) {
-                return Some(format!("/{vendor}{path}"));
-            }
-        }
-        return None;
-    }
-    if path == "/responses" {
-        return Some("/v1/responses".to_owned());
-    }
-    None
+    sdkwork_cloudrouter_http::official_open_api_paths::official_colliding_open_api_path(
+        path,
+        &route_vendors,
+    )
 }
 
 fn invocation_identity_scope(
@@ -2598,9 +2518,7 @@ mod protocol_error_mapping_tests {
 
 #[cfg(test)]
 mod official_root_path_tests {
-    use super::{
-        classify_request, official_colliding_path_for_vendors, official_sticky_object_candidates,
-    };
+    use super::{classify_request, official_sticky_object_candidates};
     use axum::http::{Method, Uri};
 
     fn classify(method: Method, original: &str, canonical: Option<&str>) -> (String, String) {
@@ -2662,52 +2580,6 @@ mod official_root_path_tests {
             Some("/black_forest_labs/v1/flux-2-pro"),
         );
         assert_eq!("black_forest_labs.image_generation", route_key);
-    }
-
-    #[test]
-    fn colliding_official_paths_select_the_model_vendor_or_keep_openai_surface() {
-        assert_eq!(
-            official_colliding_path_for_vendors("/v1/images/generations", &["kling"]).as_deref(),
-            Some("/kling/v1/images/generations")
-        );
-        assert_eq!(
-            official_colliding_path_for_vendors("/v1/images/generations", &["xai"]).as_deref(),
-            Some("/xai/v1/images/generations")
-        );
-        assert_eq!(
-            official_colliding_path_for_vendors("/v1/images/generations", &["openai"]),
-            None
-        );
-        assert_eq!(
-            official_colliding_path_for_vendors("/v1/videos/generations", &["xiaomi"]).as_deref(),
-            Some("/xiaomi/v1/videos/generations")
-        );
-        assert_eq!(
-            official_colliding_path_for_vendors("/api/v3/images/generations", &["bytedance"])
-                .as_deref(),
-            Some("/bytedance/api/v3/images/generations")
-        );
-        assert_eq!(
-            official_colliding_path_for_vendors("/api/v3/images/generations", &["volcengine"])
-                .as_deref(),
-            Some("/volcengine/api/v3/images/generations")
-        );
-        assert_eq!(
-            official_colliding_path_for_vendors("/api/v3/images/generations", &[]),
-            None
-        );
-        assert_eq!(
-            official_colliding_path_for_vendors("/v1/music", &["suno"]).as_deref(),
-            Some("/suno/v1/music")
-        );
-        assert_eq!(
-            official_colliding_path_for_vendors("/v1/music/generations", &["minimax"]).as_deref(),
-            Some("/minimax/v1/music/generations")
-        );
-        assert_eq!(
-            official_colliding_path_for_vendors("/v1/music/generations/task-1", &[]).as_deref(),
-            Some("/suno/v1/music/generations/task-1")
-        );
     }
 
     #[test]
