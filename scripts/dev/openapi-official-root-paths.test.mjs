@@ -62,8 +62,8 @@ test('the audit matches every published vendor operation through exact, family, 
   );
   assert.equal(
     result.vendorPathAlignment.missingDoors,
-    7,
-    'only the seven endpoints without any contract door may remain missing',
+    6,
+    'only the six endpoints without any contract door may remain missing',
   );
   assert.deepEqual(
     result.unroutedPublishedOperations,

@@ -192,7 +192,7 @@
       "modalityCode": "image",
       "apiCode": "gemini.nano_banana.image_generation",
       "method": "POST",
-      "pathTemplate": "/v1beta/models/nano-banana:generateImages",
+      "pathTemplate": "/v1beta/models/nano-banana:predict",
       "capability": "image",
       "capabilities": [
         "image"

@@ -185,11 +185,11 @@ GET/DELETE/子资源方法（`familyMatched = 13`），当前剩余 **3** 条 co
 - 官方协议 Base URL：`47 / 47`（direct 26 + alias 21）
 - 已发布 vendor-native 操作：`99 / 99`（exact 84 + family 15，mismatched 0）
 - `unroutedPublishedOperations = 0`
-- `missingDoors = 7`（审计已识别 28 个 vendor 官方文档的通用协议面与参数化路径；
-  不再把它们误报为缺失）。剩余 7 个是：
+- `missingDoors = 6`（审计已识别 28 个 vendor 官方文档的通用协议面与参数化路径；
+  `gemini.nano_banana.image_generation` 已对齐官方 `:predict` 路径）。
+  剩余 6 个是：
   - `anthropic POST /v1/claude-code/sessions`
   - `gemini POST /v1beta/live/sessions`
-  - `gemini POST /v1beta/models/nano-banana:generateImages`
   - `jimeng POST /v1/images/generations`
   - `openai_compatible POST /v1/sound/generate`
   - `suno POST /v1/music`

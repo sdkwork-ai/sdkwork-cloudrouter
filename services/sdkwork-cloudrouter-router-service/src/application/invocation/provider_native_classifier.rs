@@ -506,7 +506,11 @@ pub fn provider_native_api_code_from_normalized_path(
             "gemini.embed_content"
         }
         "google" | "gemini" if gemini_model_action_matches(path, "predict") => {
-            "gemini.image_generation"
+            if path.contains("/nano-banana:") {
+                "gemini.nano_banana.image_generation"
+            } else {
+                "gemini.image_generation"
+            }
         }
         "google" | "gemini" if gemini_model_action_matches(path, "predictlongrunning") => {
             "gemini.video_generation"
@@ -1047,6 +1051,20 @@ mod tests {
             let classification = classify_post(path, "kling");
             assert_eq!(
                 "kling.task_query", classification.resource.route_key,
+                "{path}"
+            );
+        }
+    }
+
+    #[test]
+    fn nano_banana_predict_and_legacy_generate_images_classify_to_the_nano_route() {
+        for path in [
+            "/google/v1beta/models/nano-banana:predict",
+            "/google/v1beta/models/nano-banana:generateImages",
+        ] {
+            let classification = classify_post(path, "google");
+            assert_eq!(
+                "gemini.nano_banana.image_generation", classification.resource.route_key,
                 "{path}"
             );
         }
