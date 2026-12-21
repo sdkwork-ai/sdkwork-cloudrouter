@@ -48,6 +48,9 @@
     （`/v1/images/generations`、`/v1/videos/generations`、`/v1/music`、
     `/v1/music/generations`、`/api/v3/...`、`/v1/tasks/...`）；
   - 未知 model 的 `/v1/images/generations` 仍走 OpenAI 兼容面，不强行改道；
+  - 无 model 的任务查询（`/v1/tasks/{id}`、`/v1/videos/{id}`、`/v1/images/{id}`、
+    `/api/v3/contents/generations/tasks/{id}`）在分类前通过 tenant/organization
+    作用域的 sticky 对象绑定反查创建 supplier，再 canonicalize；
   - 保留 `/anthropic/v1/messages` 等全部旧路径。
 - 入口前缀白名单（standalone gateway `OPEN_API_PREFIXES`、assembly bootstrap 镜像测试、
   metrics、edge_server surface/target 判定）同步加入官方根前缀；
