@@ -54,6 +54,7 @@ const REGISTRY = path.join(
   "data/ai-routing/resources/vendor-native-resources.json",
 );
 const UNROUTED = path.join(root, "data/ai-routing/declared-unrouted.json");
+const OFFICIAL_VENDOR_DIR = path.join(root, "generated/openapi/official");
 
 const METHODS = ["get", "post", "put", "patch", "delete"];
 
@@ -167,10 +168,48 @@ function loadCatalog() {
   return rows;
 }
 
+function loadOfficialVendorPaths() {
+  const pathsByVendor = new Map();
+  const manifestFile = path.join(OFFICIAL_VENDOR_DIR, "manifest.json");
+  if (!existsSync(manifestFile)) return pathsByVendor;
+  const manifest = readJson(manifestFile);
+  for (const [vendor, entry] of Object.entries(manifest.vendors ?? {})) {
+    const file = path.join(OFFICIAL_VENDOR_DIR, entry.file);
+    if (!existsSync(file)) continue;
+    pathsByVendor.set(vendor, Object.keys(readJson(file).paths ?? {}));
+  }
+  return pathsByVendor;
+}
+
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * Matches a published OpenAPI path pattern against a concrete or templated
+ * registry path. `{model}` and embedded placeholders such as
+ * `{model}:generateImages` must match the corresponding concrete segment.
+ */
+function pathPatternMatches(pattern, actual) {
+  const patternSegments = pattern.split("/").filter(Boolean).map((segment) => segment.toLowerCase());
+  const actualSegments = actual.split("/").filter(Boolean).map((segment) => segment.toLowerCase());
+  if (patternSegments.length !== actualSegments.length) return false;
+  return patternSegments.every((patternSegment, index) => {
+    let expression = "";
+    let cursor = 0;
+    for (const match of patternSegment.matchAll(/\{[^}]+\}/g)) {
+      expression += escapeRegex(patternSegment.slice(cursor, match.index));
+      expression += "[^/]+";
+      cursor = match.index + match[0].length;
+    }
+    expression += escapeRegex(patternSegment.slice(cursor));
+    return new RegExp(`^${expression}$`).test(actualSegments[index]);
+  });
+}
+
 function main() {
   const { document, operations, exactPaths } = loadContract();
   const { items: registryItems, byVendorMethodPath } = loadRegistry();
   const catalog = loadCatalog();
+  const officialVendorPaths = loadOfficialVendorPaths();
   const unrouted = existsSync(UNROUTED) ? readJson(UNROUTED).items ?? [] : [];
 
   const publishedVendorOps = [];
@@ -235,6 +274,17 @@ function main() {
     const namespace = REGISTRY_TO_NAMESPACE[item.vendorCode] ?? item.vendorCode;
     const key = `${namespace} ${item.method.toUpperCase()} ${normalize(item.pathTemplate)}`;
     if (!publishedRegistryKeys.has(key)) {
+      const officialPaths = officialVendorPaths.get(namespace) ?? [];
+      const normalizedItemPath = normalize(item.pathTemplate);
+      if (
+        officialPaths.some(
+          (officialPath) =>
+            pathPatternMatches(officialPath, item.pathTemplate) ||
+            normalize(officialPath).endsWith(normalizedItemPath),
+        )
+      ) {
+        continue;
+      }
       missingDoors.push({
         vendor: item.vendorCode,
         apiCode: item.apiCode,

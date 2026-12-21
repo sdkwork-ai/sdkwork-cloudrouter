@@ -185,11 +185,18 @@ GET/DELETE/子资源方法（`familyMatched = 13`），当前剩余 **3** 条 co
 - 官方协议 Base URL：`47 / 47`（direct 26 + alias 21）
 - 已发布 vendor-native 操作：`99 / 99`（exact 84 + family 15，mismatched 0）
 - `unroutedPublishedOperations = 0`
-- `missingDoors = 29`：这些是已注册但未以独立 vendor namespace contract door 发布
-  的端点（多数由通用 `/v1`、`/anthropic` 协议面或运行期别名承载，含
-  Claude Code / Gemini live / Suno music / SFX 等尚未发布的
-  contract door）；运行期分类已通过全量 226 操作测试，但契约主路径与生成 SDK
-  尚未全部迁到官方根路径。
+- `missingDoors = 7`（审计已识别 28 个 vendor 官方文档的通用协议面与参数化路径；
+  不再把它们误报为缺失）。剩余 7 个是：
+  - `anthropic POST /v1/claude-code/sessions`
+  - `gemini POST /v1beta/live/sessions`
+  - `gemini POST /v1beta/models/nano-banana:generateImages`
+  - `jimeng POST /v1/images/generations`
+  - `openai_compatible POST /v1/sound/generate`
+  - `suno POST /v1/music`
+  - `xiaomi POST /v1/videos/generations`
+
+  其中多数已有运行期分类臂或兼容面，但仍未形成独立公开契约门面；运行期分类已
+  通过全量 226 操作测试，契约主路径与生成 SDK 尚未全部迁到官方根路径。
 
 **本轮回归**：
 
