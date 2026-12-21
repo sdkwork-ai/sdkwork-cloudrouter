@@ -215,6 +215,7 @@ GET/DELETE/子资源方法（`familyMatched = 13`），当前剩余 **3** 条 co
 - `node --test scripts/dev/openapi-official-vendor-documents.test.mjs`：4 passed
 - `python -B -m tools.cloudrouter_official_vendor_openapi --root . --check`：current
 - `python -B -m tools.cloudrouter_gateway_openapi_generator --check`：current
+- `python -B -m unittest tests.test_cloudrouter_gateway_openapi_generator`：98 passed
 - `python -B -m tools.cloudrouter_sdk_guardian`：CloudRouter generated SDKs passed
 - `node tools/generate-mock-vendor-catalog.mjs --check`：226 operations up to date
 - `node tools/check-cloudrouter-ai-routing-consistency.mjs --root .`：passed
