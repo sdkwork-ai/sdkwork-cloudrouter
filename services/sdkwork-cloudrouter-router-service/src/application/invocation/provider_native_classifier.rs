@@ -951,6 +951,11 @@ mod tests {
                 "kling.avatar",
             ),
             (
+                "kling",
+                "/kling/v1/videos/image2video",
+                "kling.image_to_video",
+            ),
+            (
                 "minimax",
                 "/minimax/v1/images/generations",
                 "minimax.image_generation",
