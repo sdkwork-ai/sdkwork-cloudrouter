@@ -77,3 +77,17 @@
   other catalogue chains → `Evm`. Prepares address validation/derivation
   (EIP-55 checksum, Base58Check, ed25519 base58 / associated token accounts).
 - Test `chain_families_follow_the_chain`; provider suite **155 passed**.
+
+## Follow-up: contract lookup for deposit matching (`7bb375f`)
+
+- `stablecoin_asset_for_contract(chain, contract)`: resolves the catalogue
+  asset for an on-chain token contract (EVM/TRON) or mint address (Solana)
+  observed on `chain`; comparison is case-insensitive but the chain must match
+  (the same EVM address on another chain never resolves). Empty/unknown
+  contracts return `None`.
+- This is the lookup the future chain watcher uses to turn a token-transfer
+  log into a known asset before matching `commerce_payment_asset` and the
+  deposit address.
+- Test `contract_lookup_matches_chain_and_token_contract` (USDC-ERC20,
+  USDT-TRC20, USDC-Solana, wrong-chain rejection, every catalogue asset);
+  provider suite **156 passed**.
