@@ -276,6 +276,47 @@ test("cashier order mapping validates the id and exposes payable versus settled 
   assert.equal(mapped.statusName, "pending_payment");
 });
 
+test("cashier order mapping keeps the buyer's recorded payment method", () => {
+  const mapped = toCloudRouterCashierOrder({
+    orderId: "ORDER-10",
+    totalAmount: "2500",
+    status: "pending_payment",
+    subject: "membership",
+    paymentMethod: "alipay",
+  });
+  assert.equal(mapped.paymentMethod, "alipay");
+
+  const noMethod = toCloudRouterCashierOrder({
+    orderId: "ORDER-11",
+    status: "pending_payment",
+    subject: "membership",
+  });
+  assert.equal(noMethod.paymentMethod, undefined);
+});
+
+test("cashier payment continues with the order's chosen method instead of hard-coding wechat", async () => {
+  const { calls, client } = createFakeOrderClient();
+  const order = sampleOrder({ paymentMethod: "alipay" });
+  const driver = createCloudRouterCashierCheckoutDriver(order, { client });
+
+  await driver.createPayment();
+
+  assert.deepEqual(calls.paymentCreates[0]?.body, { paymentMethod: "alipay" });
+  assert.match(
+    calls.paymentCreates[0]?.idempotencyKey ?? "",
+    /^cloudrouter-cashier-payment:ORDER-1:alipay-/u,
+  );
+
+  // An explicit caller choice still wins over the order's recorded method.
+  const { calls: explicitCalls, client: explicitClient } = createFakeOrderClient();
+  const explicitDriver = createCloudRouterCashierCheckoutDriver(order, {
+    client: explicitClient,
+    paymentMethod: "wechat_pay",
+  });
+  await explicitDriver.createPayment();
+  assert.deepEqual(explicitCalls.paymentCreates[0]?.body, { paymentMethod: "wechat_pay" });
+});
+
 test("loadCloudRouterCashierOrder reads through the generated SDK boundary", async () => {
   const { calls, client } = createFakeOrderClient();
   const loaded = await loadCloudRouterCashierOrder("ORDER-1", client);

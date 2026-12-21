@@ -32,6 +32,12 @@ export interface CloudRouterCashierOrder {
   readonly totalAmount: string;
   readonly currencyCode: string;
   readonly expireTime?: string;
+  /**
+   * Payment method the order was created for (`wechat_pay`, `alipay`, ...).
+   * A cashier session must continue with the buyer's chosen method instead of
+   * silently switching the provider trade to a hard-coded one.
+   */
+  readonly paymentMethod?: string;
 }
 
 const PAYABLE_STATUSES: ReadonlySet<string> = new Set(['pending_payment']);
@@ -58,6 +64,7 @@ export function toCloudRouterCashierOrder(value: unknown): CloudRouterCashierOrd
   if (!id) {
     throw new Error('Order response is missing orderId.');
   }
+  const paymentMethod = readString(record.paymentMethod) ?? readString(record.payment_method);
   return {
     id,
     orderSn: readString(record.orderSn) ?? id,
@@ -67,6 +74,7 @@ export function toCloudRouterCashierOrder(value: unknown): CloudRouterCashierOrd
     totalAmount: readString(record.totalAmount) ?? readString(record.payableAmount) ?? '0',
     currencyCode: readString(record.currencyCode) ?? 'CNY',
     expireTime: readString(record.expireTime),
+    ...(paymentMethod ? { paymentMethod } : {}),
   };
 }
 
@@ -140,7 +148,12 @@ export function createCloudRouterCashierCheckoutDriver(
   options: CreateCloudRouterCashierDriverOptions = {},
 ): SdkworkOrderCheckoutDriver {
   const client = options.client ?? getSdkworkOrderAppSdkClient();
-  const paymentMethod = options.paymentMethod ?? 'wechat_pay';
+  // The order records the method the buyer chose when it was created. The
+  // cashier must pay that order with the same method; defaulting to
+  // `wechat_pay` sent an Alipay order down the WeChat channel (or failed
+  // outright when no WeChat channel was enabled). Only an order without a
+  // recorded method keeps the historical WeChat default.
+  const paymentMethod = options.paymentMethod ?? order.paymentMethod ?? 'wechat_pay';
   // One cashier session is one logical payment attempt. Minting a fresh
   // Idempotency-Key per call meant a lost response plus a retry (or the dialog's
   // retry button) created a *second* provider trade for the same order. Retries
