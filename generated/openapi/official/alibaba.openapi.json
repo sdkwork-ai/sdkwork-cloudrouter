@@ -1,0 +1,2076 @@
+{
+  "openapi": "3.1.2",
+  "info": {
+    "description": "Official-root projection of Cloud Router's alibaba vendor-native open-api operations. Replace only the host of the official vendor base URL with this document's server URL; legacy /<vendor> paths remain available on the gateway for existing SDKs.",
+    "title": "Cloud Router Open API — Alibaba DashScope (official root paths)",
+    "version": "1.0.0",
+    "x-sdkwork-wire-protocol": "external",
+    "x-sdkwork-external-protocol-id": "cloudrouter-vendor-gateway"
+  },
+  "servers": [
+    {
+      "description": "Production edge gateway",
+      "url": "https://api.sdkwork.com"
+    },
+    {
+      "description": "Local unified edge gateway",
+      "url": "http://127.0.0.1:3900"
+    }
+  ],
+  "paths": {
+    "/api/v1/services/aigc/text2image/image-synthesis": {
+      "post": {
+        "description": "Creates a DashScope Wanx text-to-image task using the configured Alibaba provider account.",
+        "operationId": "alibabaCreateImageGeneration",
+        "parameters": [
+          {
+            "description": "DashScope accepts only asynchronous HTTP calls on this endpoint; the vendor rejects the request without `enable`.",
+            "in": "header",
+            "name": "X-DashScope-Async",
+            "required": true,
+            "schema": {
+              "default": "enable",
+              "enum": [
+                "enable"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlibabaImageGenerationRequest"
+              }
+            }
+          },
+          "description": "Typed request payload for the alibaba create image generation operation.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlibabaImageGenerationResponse"
+                }
+              }
+            },
+            "description": "Successful response from Cloud Router or the selected upstream provider."
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request."
+          },
+          "401": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Authentication failed."
+          },
+          "402": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the request because the caller has insufficient balance."
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the caller or the provider denied the request."
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Resource or route target not found."
+          },
+          "408": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request or upstream response timed out."
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request conflicted with a prior operation or provider state."
+          },
+          "413": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request body exceeds a configured size limit."
+          },
+          "422": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The gateway or provider could not process the request content."
+          },
+          "429": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The caller or provider exceeded a rate limit."
+          },
+          "501": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Route is declared but no upstream provider account is configured."
+          },
+          "502": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Upstream provider relay failed."
+          },
+          "503": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "No callable upstream route is currently available."
+          },
+          "504": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The upstream provider did not respond before its deadline."
+          },
+          "default": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unlisted upstream provider error status and response body."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Alibaba Wanx image generation",
+        "tags": [
+          "Images/alibaba"
+        ],
+        "x-sdkwork-external-protocol-id": "alibaba-dashscope-v1",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
+        "x-sdkwork-auth-mode": "api-key-or-dual-token",
+        "x-sdkwork-required-surface": "organizationMember",
+        "x-sdkwork-wire-protocol": "external",
+        "x-sdkwork-legacy-contract-path": "/alibaba/api/v1/services/aigc/text2image/image-synthesis",
+        "x-sdkwork-official-path": "/api/v1/services/aigc/text2image/image-synthesis"
+      }
+    },
+    "/api/v1/services/aigc/video-generation/video-synthesis": {
+      "post": {
+        "description": "Creates a DashScope Wan text-to-video, image-to-video, or reference-to-video task, or a HappyWan text/image/reference-to-video, video-edit, or video-extension task, using the configured Alibaba provider account.",
+        "operationId": "alibabaCreateVideoGeneration",
+        "parameters": [
+          {
+            "description": "DashScope accepts only asynchronous HTTP calls on this endpoint; the vendor rejects the request without `enable`.",
+            "in": "header",
+            "name": "X-DashScope-Async",
+            "required": true,
+            "schema": {
+              "default": "enable",
+              "enum": [
+                "enable"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlibabaVideoGenerationRequest"
+              }
+            }
+          },
+          "description": "Typed request payload for the alibaba create video generation operation.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlibabaVideoGenerationResponse"
+                }
+              }
+            },
+            "description": "Successful response from Cloud Router or the selected upstream provider."
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request."
+          },
+          "401": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Authentication failed."
+          },
+          "402": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the request because the caller has insufficient balance."
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the caller or the provider denied the request."
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Resource or route target not found."
+          },
+          "408": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request or upstream response timed out."
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request conflicted with a prior operation or provider state."
+          },
+          "413": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request body exceeds a configured size limit."
+          },
+          "422": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The gateway or provider could not process the request content."
+          },
+          "429": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The caller or provider exceeded a rate limit."
+          },
+          "501": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Route is declared but no upstream provider account is configured."
+          },
+          "502": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Upstream provider relay failed."
+          },
+          "503": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "No callable upstream route is currently available."
+          },
+          "504": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The upstream provider did not respond before its deadline."
+          },
+          "default": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unlisted upstream provider error status and response body."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Alibaba Wan and HappyWan video generation",
+        "tags": [
+          "Videos/alibaba"
+        ],
+        "x-sdkwork-external-protocol-id": "alibaba-dashscope-v1",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
+        "x-sdkwork-auth-mode": "api-key-or-dual-token",
+        "x-sdkwork-required-surface": "organizationMember",
+        "x-sdkwork-wire-protocol": "external",
+        "x-sdkwork-legacy-contract-path": "/alibaba/api/v1/services/aigc/video-generation/video-synthesis",
+        "x-sdkwork-official-path": "/api/v1/services/aigc/video-generation/video-synthesis"
+      }
+    },
+    "/api/v1/services/aigc/multimodal-generation/generation": {
+      "post": {
+        "description": "Synthesizes speech from text through the DashScope Qwen-Audio-TTS / CosyVoice surface using the configured Alibaba provider account.",
+        "operationId": "alibabaCreateSpeech",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlibabaSpeechRequest"
+              }
+            }
+          },
+          "description": "Typed request payload for the alibaba create speech operation.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlibabaSpeechResponse"
+                }
+              }
+            },
+            "description": "Successful response from Cloud Router or the selected upstream provider."
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request."
+          },
+          "401": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Authentication failed."
+          },
+          "402": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the request because the caller has insufficient balance."
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the caller or the provider denied the request."
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Resource or route target not found."
+          },
+          "408": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request or upstream response timed out."
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request conflicted with a prior operation or provider state."
+          },
+          "413": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request body exceeds a configured size limit."
+          },
+          "422": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The gateway or provider could not process the request content."
+          },
+          "429": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The caller or provider exceeded a rate limit."
+          },
+          "501": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Route is declared but no upstream provider account is configured."
+          },
+          "502": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Upstream provider relay failed."
+          },
+          "503": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "No callable upstream route is currently available."
+          },
+          "504": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The upstream provider did not respond before its deadline."
+          },
+          "default": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unlisted upstream provider error status and response body."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Alibaba Qwen TTS speech synthesis",
+        "tags": [
+          "Audio/alibaba"
+        ],
+        "x-sdkwork-external-protocol-id": "alibaba-dashscope-v1",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
+        "x-sdkwork-auth-mode": "api-key-or-dual-token",
+        "x-sdkwork-required-surface": "organizationMember",
+        "x-sdkwork-wire-protocol": "external",
+        "x-sdkwork-legacy-contract-path": "/alibaba/api/v1/services/audio/tts/SpeechSynthesizer",
+        "x-sdkwork-official-path": "/api/v1/services/aigc/multimodal-generation/generation"
+      }
+    },
+    "/api/v1/tasks/{task_id}": {
+      "get": {
+        "description": "Retrieves a DashScope Wan video generation task and its status using the configured Alibaba provider account.",
+        "operationId": "alibabaRetrieveVideoGenerationTask",
+        "parameters": [
+          {
+            "description": "DashScope asynchronous task identifier.",
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlibabaVideoGenerationTask"
+                }
+              }
+            },
+            "description": "Successful response from Cloud Router or the selected upstream provider."
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request."
+          },
+          "401": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Authentication failed."
+          },
+          "402": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the request because the caller has insufficient balance."
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the caller or the provider denied the request."
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Resource or route target not found."
+          },
+          "408": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request or upstream response timed out."
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request conflicted with a prior operation or provider state."
+          },
+          "413": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request body exceeds a configured size limit."
+          },
+          "422": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The gateway or provider could not process the request content."
+          },
+          "429": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The caller or provider exceeded a rate limit."
+          },
+          "501": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Route is declared but no upstream provider account is configured."
+          },
+          "502": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Upstream provider relay failed."
+          },
+          "503": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "No callable upstream route is currently available."
+          },
+          "504": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The upstream provider did not respond before its deadline."
+          },
+          "default": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unlisted upstream provider error status and response body."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Alibaba Wan retrieve video generation task",
+        "tags": [
+          "Videos/alibaba"
+        ],
+        "x-sdkwork-external-protocol-id": "alibaba-dashscope-v1",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
+        "x-sdkwork-auth-mode": "api-key-or-dual-token",
+        "x-sdkwork-required-surface": "organizationMember",
+        "x-sdkwork-wire-protocol": "external",
+        "x-sdkwork-legacy-contract-path": "/alibaba/api/v1/tasks/{task_id}",
+        "x-sdkwork-official-path": "/api/v1/tasks/{task_id}"
+      }
+    }
+  },
+  "tags": [
+    {
+      "description": "Alibaba DashScope Qwen-Audio-TTS and CosyVoice speech synthesis APIs exposed through Cloud Router vendor routing.",
+      "name": "Audio/alibaba"
+    },
+    {
+      "description": "Alibaba DashScope Wanx image generation APIs exposed through Cloud Router vendor routing.",
+      "name": "Images/alibaba"
+    },
+    {
+      "description": "Alibaba DashScope Wan video generation APIs exposed through Cloud Router vendor routing.",
+      "name": "Videos/alibaba"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "components": {
+    "schemas": {
+      "AlibabaImageGenerationRequest": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional alibaba image generation request values using the provider json value module."
+        },
+        "description": "Alibaba DashScope Wanx image generation request (`POST /api/v1/services/aigc/text2image/image-synthesis`).",
+        "properties": {
+          "input": {
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ProviderJsonValue"
+                }
+              ],
+              "description": "Additional input values using the provider json value module."
+            },
+            "description": "DashScope input envelope.",
+            "properties": {
+              "negative_prompt": {
+                "description": "Negative prompt describing content that must not appear; at most 500 characters.",
+                "type": "string"
+              },
+              "prompt": {
+                "description": "Positive prompt describing the expected image content, style, and composition.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "prompt"
+            ],
+            "type": "object"
+          },
+          "model": {
+            "description": "Wanx image model id, for example wan2.5-t2i-preview or wan2.2-t2i-flash.",
+            "type": "string"
+          },
+          "parameters": {
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ProviderJsonValue"
+                }
+              ],
+              "description": "Additional parameters values using the provider json value module."
+            },
+            "description": "DashScope image processing parameters.",
+            "properties": {
+              "n": {
+                "default": 4,
+                "description": "Number of images in [1, 4]; the request is billed per generated image.",
+                "maximum": 4,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "prompt_extend": {
+                "default": true,
+                "description": "When true the vendor rewrites the prompt with a large model before generation.",
+                "type": "boolean"
+              },
+              "seed": {
+                "description": "Random seed in [0, 2147483647]; omit to let the vendor pick one.",
+                "maximum": 2147483647,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "size": {
+                "description": "Output resolution written as `<width>*<height>`, for example `1280*1280`. Bounds depend on the model version.",
+                "type": "string"
+              },
+              "watermark": {
+                "default": false,
+                "description": "When true the vendor adds its AI-generated watermark.",
+                "type": "boolean"
+              }
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "model",
+          "input"
+        ],
+        "type": "object"
+      },
+      "ProviderJsonValue": {
+        "description": "A JSON value forwarded to or returned by a provider extension point.",
+        "oneOf": [
+          {
+            "description": "String variant accepted by the union field.",
+            "type": "string"
+          },
+          {
+            "description": "Number variant accepted by the union field.",
+            "type": "number"
+          },
+          {
+            "description": "Integer variant accepted by the union field.",
+            "type": "integer"
+          },
+          {
+            "description": "Boolean variant accepted by the union field.",
+            "type": "boolean"
+          },
+          {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProviderJsonNull"
+              }
+            ],
+            "description": "Union variant using the provider json null module."
+          },
+          {
+            "description": "Array variant containing provider json value module items accepted by the union field.",
+            "items": {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            },
+            "type": "array"
+          },
+          {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProviderJsonObject"
+              }
+            ],
+            "description": "Union variant using the provider json object module."
+          }
+        ]
+      },
+      "ProviderJsonNull": {
+        "description": "Reusable OpenAPI 3.0 nullable JSON null value module.",
+        "enum": [
+          null
+        ],
+        "nullable": true,
+        "type": "string"
+      },
+      "ProviderJsonObject": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional provider json object values using the provider json value module."
+        },
+        "description": "A named JSON object module for provider-defined key-value payloads.",
+        "type": "object"
+      },
+      "AlibabaImageGenerationResponse": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional alibaba image generation response values using the provider json value module."
+        },
+        "description": "Alibaba DashScope Wanx image task submission acknowledgement.",
+        "properties": {
+          "code": {
+            "description": "DashScope business error code when the submission failed.",
+            "type": "string"
+          },
+          "message": {
+            "description": "DashScope business error message when the submission failed.",
+            "type": "string"
+          },
+          "output": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlibabaAsyncTask"
+              }
+            ],
+            "description": "Submitted asynchronous task record."
+          },
+          "request_id": {
+            "description": "DashScope request identifier.",
+            "type": "string"
+          },
+          "usage": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlibabaTaskUsage"
+              }
+            ],
+            "description": "DashScope usage block carrying the generated image count."
+          }
+        },
+        "type": "object"
+      },
+      "AlibabaAsyncTask": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional alibaba async task values using the provider json value module."
+        },
+        "description": "DashScope asynchronous task record shared by task submission and task polling.",
+        "properties": {
+          "code": {
+            "description": "DashScope task error code.",
+            "type": "string"
+          },
+          "end_time": {
+            "description": "Completion time formatted as `YYYY-MM-DD HH:mm:ss.SSS`.",
+            "type": "string"
+          },
+          "message": {
+            "description": "DashScope task error message.",
+            "type": "string"
+          },
+          "orig_prompt": {
+            "description": "Prompt actually used for generation after prompt extension.",
+            "type": "string"
+          },
+          "results": {
+            "description": "Generated image records returned by image tasks.",
+            "items": {
+              "$ref": "#/components/schemas/ProviderGeneratedMedia"
+            },
+            "type": "array"
+          },
+          "scheduled_time": {
+            "description": "Execution start time formatted as `YYYY-MM-DD HH:mm:ss.SSS`.",
+            "type": "string"
+          },
+          "submit_time": {
+            "description": "Submission time formatted as `YYYY-MM-DD HH:mm:ss.SSS`.",
+            "type": "string"
+          },
+          "task_id": {
+            "description": "DashScope asynchronous task identifier, valid for 24 hours.",
+            "type": "string"
+          },
+          "task_status": {
+            "description": "Task status.",
+            "enum": [
+              "PENDING",
+              "RUNNING",
+              "SUCCEEDED",
+              "FAILED",
+              "CANCELED",
+              "UNKNOWN"
+            ],
+            "type": "string"
+          },
+          "video_url": {
+            "description": "Generated video URL; returned only when the task succeeded and valid for 24 hours.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ProviderGeneratedMedia": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional provider generated media values using the provider json value module."
+        },
+        "description": "Reusable provider provider generated media schema shared by Cloud Router vendor modules.",
+        "properties": {
+          "duration": {
+            "description": "Asset duration in seconds for audio or video.",
+            "type": "number"
+          },
+          "height": {
+            "description": "Asset height in pixels.",
+            "type": "integer"
+          },
+          "id": {
+            "description": "Generated asset identifier.",
+            "type": "string"
+          },
+          "metadata": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProviderGeneratedMediaMetadata"
+              }
+            ],
+            "description": "Metadata field on the provider generated media, using the provider generated media metadata module."
+          },
+          "mime_type": {
+            "description": "Asset MIME type.",
+            "type": "string"
+          },
+          "uri": {
+            "description": "Provider asset URI.",
+            "type": "string"
+          },
+          "url": {
+            "description": "Generated asset URL.",
+            "type": "string"
+          },
+          "width": {
+            "description": "Asset width in pixels.",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ProviderGeneratedMediaMetadata": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional provider generated media metadata values using the provider json value module."
+        },
+        "description": "Provider-specific metadata for a generated media asset.",
+        "type": "object"
+      },
+      "AlibabaTaskUsage": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional alibaba task usage values using the provider json value module."
+        },
+        "description": "DashScope task usage counters.",
+        "properties": {
+          "SR": {
+            "description": "Output resolution tier, for example 720.",
+            "type": "integer"
+          },
+          "duration": {
+            "description": "Total billed video seconds.",
+            "type": "number"
+          },
+          "image_count": {
+            "description": "Number of successfully generated images.",
+            "type": "integer"
+          },
+          "input_video_duration": {
+            "description": "Input video seconds; fixed to 0 for text-to-video and image-to-video.",
+            "type": "integer"
+          },
+          "output_video_duration": {
+            "description": "Generated video seconds.",
+            "type": "integer"
+          },
+          "ratio": {
+            "description": "Output aspect ratio.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AlibabaSpeechRequest": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional alibaba speech request values using the provider json value module."
+        },
+        "description": "Alibaba DashScope Qwen-Audio-TTS / CosyVoice speech synthesis request.",
+        "properties": {
+          "input": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlibabaSpeechInput"
+              }
+            ],
+            "description": "Input field on the alibaba speech request, using the alibaba speech input module."
+          },
+          "model": {
+            "description": "TTS model id, for example qwen3-tts-flash or cosyvoice-v2.",
+            "type": "string"
+          },
+          "parameters": {
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ProviderJsonValue"
+                }
+              ],
+              "description": "Additional parameters values using the provider json value module."
+            },
+            "description": "DashScope synthesis parameters such as rate, pitch, volume, format, and sample_rate.",
+            "type": "object"
+          }
+        },
+        "required": [
+          "model",
+          "input"
+        ],
+        "type": "object"
+      },
+      "AlibabaSpeechInput": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional alibaba speech input values using the provider json value module."
+        },
+        "description": "DashScope TTS input envelope.",
+        "properties": {
+          "instructions": {
+            "description": "Instruction-control prompt for Qwen3-TTS-Instruct models; up to 1600 tokens.",
+            "type": "string"
+          },
+          "language_type": {
+            "description": "Language of the input text; defaults to Auto.",
+            "enum": [
+              "Auto",
+              "Chinese",
+              "English",
+              "German",
+              "Italian",
+              "Portuguese",
+              "Spanish",
+              "Japanese",
+              "Korean",
+              "French",
+              "Russian"
+            ],
+            "type": "string"
+          },
+          "optimize_instructions": {
+            "default": false,
+            "description": "Rewrite `instructions` for more natural speech; requires `instructions`.",
+            "type": "boolean"
+          },
+          "text": {
+            "description": "Text to synthesize; Qwen-TTS accepts up to 600 characters for non-Qwen3 models.",
+            "type": "string"
+          },
+          "voice": {
+            "description": "System voice name, for example Cherry.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "voice"
+        ],
+        "type": "object"
+      },
+      "AlibabaSpeechResponse": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional alibaba speech response values using the provider json value module."
+        },
+        "description": "Alibaba DashScope speech synthesis response carrying the generated audio URL.",
+        "properties": {
+          "code": {
+            "description": "DashScope business error code when the synthesis failed.",
+            "type": "string"
+          },
+          "message": {
+            "description": "DashScope business error message when the synthesis failed.",
+            "type": "string"
+          },
+          "output": {
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ProviderJsonValue"
+                }
+              ],
+              "description": "Additional output values using the provider json value module."
+            },
+            "description": "Output envelope carrying audio.url (valid for 24 hours) and finish_reason.",
+            "type": "object"
+          },
+          "request_id": {
+            "description": "DashScope request identifier.",
+            "type": "string"
+          },
+          "usage": {
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ProviderJsonValue"
+                }
+              ],
+              "description": "Additional usage values using the provider json value module."
+            },
+            "description": "DashScope usage block carrying the billed character count.",
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "AlibabaVideoGenerationRequest": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional alibaba video generation request values using the provider json value module."
+        },
+        "description": "Alibaba DashScope Wan and HappyWan video generation request (`POST /api/v1/services/aigc/video-generation/video-synthesis`).",
+        "properties": {
+          "input": {
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ProviderJsonValue"
+                }
+              ],
+              "description": "Additional input values using the provider json value module."
+            },
+            "description": "DashScope input envelope. Wan uses `prompt` with `img_url` for image-to-video or reference URLs for reference-to-video; HappyWan accepts `prompt` and/or `media` and addresses media as `图1`, `视频1`, `音频1` in array order.",
+            "properties": {
+              "audio_url": {
+                "description": "Optional audio URL used as the soundtrack; wav or mp3, 2 to 30 seconds, at most 15 MB.",
+                "type": "string"
+              },
+              "img_url": {
+                "description": "First-frame image URL, OSS temporary URL, or `data:<mime>;base64,<data>` payload; required for Wan image-to-video.",
+                "type": "string"
+              },
+              "media": {
+                "description": "HappyWan media inputs. At most one `first_frame`, one `last_frame`, 50 `reference_image`, 10 `reference_video` (45 seconds combined), and 10 `reference_audio` (45 seconds combined). Frame media cannot be combined with reference media in the same request.",
+                "items": {
+                  "$ref": "#/components/schemas/AlibabaVideoMedia"
+                },
+                "type": "array"
+              },
+              "negative_prompt": {
+                "description": "Negative prompt; at most 500 characters.",
+                "type": "string"
+              },
+              "prompt": {
+                "description": "Text prompt. Wan: required for text-to-video, optional for image-to-video. HappyWan: optional but at least one of `prompt` and `media` is required; at most 25000 characters and references media as `图1`, `视频1`, `音频1`.",
+                "type": "string"
+              },
+              "template": {
+                "description": "Optional video-effect template name; when set, `prompt` is ignored.",
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "model": {
+            "description": "Alibaba video model id: Wan models such as wan2.7-t2v-2026-06-12, wan2.6-i2v, or wan2.6-r2v; HappyWan models `happywan` (standard), `happywan-prime` (faster, same capability), or `happywan-prime-us`.",
+            "type": "string"
+          },
+          "parameters": {
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ProviderJsonValue"
+                }
+              ],
+              "description": "Additional parameters values using the provider json value module."
+            },
+            "description": "DashScope video processing parameters.",
+            "properties": {
+              "audio": {
+                "default": true,
+                "description": "HappyWan only: when true the generated video contains audio; disabling the audio track does not change the price.",
+                "type": "boolean"
+              },
+              "duration": {
+                "default": -1,
+                "description": "Output duration in seconds. HappyWan accepts `-1` (intelligent duration inferred from `prompt` and media) or an integer in [2, 45]; edit tasks require `-1`. Wan models allow [2, 15] seconds.",
+                "maximum": 45,
+                "minimum": -1,
+                "type": "integer"
+              },
+              "output_format": {
+                "default": "mp4",
+                "description": "HappyWan output container format.",
+                "enum": [
+                  "mp4",
+                  "mov"
+                ],
+                "type": "string"
+              },
+              "prompt_extend": {
+                "default": true,
+                "description": "When true the vendor rewrites the prompt with a large model before generation.",
+                "type": "boolean"
+              },
+              "ratio": {
+                "description": "Output aspect ratio. HappyWan defaults to `adaptive` and requires `adaptive` for edit and extend tasks; Wan text-to-video uses fixed ratios and image-to-video keeps the input image ratio.",
+                "enum": [
+                  "adaptive",
+                  "21:9",
+                  "16:9",
+                  "4:3",
+                  "1:1",
+                  "3:4",
+                  "9:16"
+                ],
+                "type": "string"
+              },
+              "reference_task_type": {
+                "default": "auto",
+                "description": "HappyWan task type: `auto` infers from the media (required for text-to-video and image-to-video), `reference` composes reference media, `edit` edits the input video and requires `ratio=adaptive` with `duration=-1`, and `extend` extends the input video and requires `ratio=adaptive` with only `reference_video` media.",
+                "enum": [
+                  "auto",
+                  "reference",
+                  "edit",
+                  "extend"
+                ],
+                "type": "string"
+              },
+              "resolution": {
+                "description": "Resolution tier; HappyWan defaults to `1080P` and the allowed tiers depend on the model version.",
+                "enum": [
+                  "480P",
+                  "720P",
+                  "1080P"
+                ],
+                "type": "string"
+              },
+              "return_last_frame": {
+                "default": false,
+                "description": "HappyWan only: when true the vendor also returns a watermark-free JPEG of the generated video's last frame.",
+                "type": "boolean"
+              },
+              "seed": {
+                "description": "Random seed in [0, 2147483647]; omit to let the vendor pick one.",
+                "maximum": 2147483647,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "watermark": {
+                "default": false,
+                "description": "When true the vendor adds its AI-generated watermark.",
+                "type": "boolean"
+              }
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "model",
+          "input"
+        ],
+        "type": "object"
+      },
+      "AlibabaVideoMedia": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional alibaba video media values using the provider json value module."
+        },
+        "description": "HappyWan media entry. Reference media are counted per type in array order, so the first `reference_image` is `图1`, the first `reference_video` is `视频1`, and the first `reference_audio` is `音频1`.",
+        "properties": {
+          "type": {
+            "description": "Media kind: `first_frame`/`last_frame` (one image each), `reference_image` (up to 50), `reference_video` (up to 10, 45 seconds combined), or `reference_audio` (up to 10, 45 seconds combined).",
+            "enum": [
+              "first_frame",
+              "last_frame",
+              "reference_image",
+              "reference_video",
+              "reference_audio"
+            ],
+            "type": "string"
+          },
+          "url": {
+            "description": "Public HTTP(S) URL, OSS temporary URL, or `data:<mime>;base64,<data>` payload. Images are at most 30 MB, videos at most 200 MB (mp4/mov, 2 to 45 seconds each), and audio at most 15 MB (wav/mp3, 2 to 45 seconds each).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "url"
+        ],
+        "type": "object"
+      },
+      "AlibabaVideoGenerationResponse": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional alibaba video generation response values using the provider json value module."
+        },
+        "description": "Alibaba DashScope asynchronous video task submission acknowledgement.",
+        "properties": {
+          "code": {
+            "description": "DashScope business error code when the submission failed.",
+            "type": "string"
+          },
+          "message": {
+            "description": "DashScope business error message when the submission failed.",
+            "type": "string"
+          },
+          "output": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlibabaAsyncTask"
+              }
+            ],
+            "description": "Submitted asynchronous task record."
+          },
+          "request_id": {
+            "description": "DashScope request identifier.",
+            "type": "string"
+          },
+          "usage": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlibabaTaskUsage"
+              }
+            ],
+            "description": "DashScope usage block for the submitted task."
+          }
+        },
+        "type": "object"
+      },
+      "AlibabaVideoGenerationTask": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional alibaba video generation task values using the provider json value module."
+        },
+        "description": "Alibaba DashScope asynchronous task status and its generated video.",
+        "properties": {
+          "output": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlibabaAsyncTask"
+              }
+            ],
+            "description": "Current asynchronous task record."
+          },
+          "request_id": {
+            "description": "DashScope request identifier.",
+            "type": "string"
+          },
+          "usage": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlibabaTaskUsage"
+              }
+            ],
+            "description": "Usage counters returned once the task succeeds."
+          }
+        },
+        "type": "object"
+      },
+      "ExternalProviderErrorEnvelope": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional external provider error envelope values using the provider json value module."
+        },
+        "description": "Provider-defined JSON error body preserved by the Cloud Router gateway.",
+        "type": "object"
+      }
+    }
+  },
+  "x-sdkwork-official-vendor": "alibaba",
+  "x-sdkwork-contract-source": "apis/open-api/cloudrouter/cloudrouter-open-api.openapi.json",
+  "x-sdkwork-legacy-contract-paths": {
+    "/api/v1/services/aigc/text2image/image-synthesis": "/alibaba/api/v1/services/aigc/text2image/image-synthesis",
+    "/api/v1/services/aigc/video-generation/video-synthesis": "/alibaba/api/v1/services/aigc/video-generation/video-synthesis",
+    "/api/v1/services/aigc/multimodal-generation/generation": "/alibaba/api/v1/services/audio/tts/SpeechSynthesizer",
+    "/api/v1/tasks/{task_id}": "/alibaba/api/v1/tasks/{task_id}"
+  }
+}

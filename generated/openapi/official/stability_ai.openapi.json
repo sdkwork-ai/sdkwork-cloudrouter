@@ -1,0 +1,933 @@
+{
+  "openapi": "3.1.2",
+  "info": {
+    "description": "Official-root projection of Cloud Router's stability_ai vendor-native open-api operations. Replace only the host of the official vendor base URL with this document's server URL; legacy /<vendor> paths remain available on the gateway for existing SDKs.",
+    "title": "Cloud Router Open API — Stability AI (official root paths)",
+    "version": "1.0.0",
+    "x-sdkwork-wire-protocol": "external",
+    "x-sdkwork-external-protocol-id": "cloudrouter-vendor-gateway"
+  },
+  "servers": [
+    {
+      "description": "Production edge gateway",
+      "url": "https://api.sdkwork.com"
+    },
+    {
+      "description": "Local unified edge gateway",
+      "url": "http://127.0.0.1:3900"
+    }
+  ],
+  "paths": {
+    "/v2beta/audio/stable-audio-2/text-to-audio": {
+      "post": {
+        "description": "Generates music or a sound effect through Stability AI's Stable Audio endpoint. The vendor accepts a multipart/form-data body; the `model` field selects the variant (stable-audio-2 or stable-audio-2.5) and the response is audio bytes.",
+        "operationId": "stabilityAiCreateAudio",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/StabilityAudioRequest"
+              }
+            }
+          },
+          "description": "Typed request payload for the stability ai create audio operation.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "audio/mpeg": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful response from Cloud Router or the selected upstream provider."
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request."
+          },
+          "401": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Authentication failed."
+          },
+          "402": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the request because the caller has insufficient balance."
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the caller or the provider denied the request."
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Resource or route target not found."
+          },
+          "408": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request or upstream response timed out."
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request conflicted with a prior operation or provider state."
+          },
+          "413": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request body exceeds a configured size limit."
+          },
+          "422": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The gateway or provider could not process the request content."
+          },
+          "429": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The caller or provider exceeded a rate limit."
+          },
+          "501": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Route is declared but no upstream provider account is configured."
+          },
+          "502": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Upstream provider relay failed."
+          },
+          "503": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "No callable upstream route is currently available."
+          },
+          "504": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The upstream provider did not respond before its deadline."
+          },
+          "default": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unlisted upstream provider error status and response body."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Stability AI text-to-audio (music and sound effects)",
+        "tags": [
+          "Audio/stability_ai"
+        ],
+        "x-sdkwork-external-protocol-id": "stability-ai-v2beta",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
+        "x-sdkwork-auth-mode": "api-key-or-dual-token",
+        "x-sdkwork-required-surface": "organizationMember",
+        "x-sdkwork-wire-protocol": "external",
+        "x-sdkwork-legacy-contract-path": "/stability_ai/v2beta/audio/stable-audio-2/text-to-audio",
+        "x-sdkwork-official-path": "/v2beta/audio/stable-audio-2/text-to-audio"
+      }
+    },
+    "/v2beta/stable-image/generate/{mode}": {
+      "post": {
+        "description": "Creates a Stable Image generation through the Stability AI Stable Image API using the configured Stability AI provider account. The vendor accepts a multipart/form-data body and returns JSON when `Accept: application/json` is sent.",
+        "operationId": "stabilityAiCreateImage",
+        "parameters": [
+          {
+            "description": "Stable Image mode: core, sd3, or ultra.",
+            "in": "path",
+            "name": "mode",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Stability AI returns image bytes by default; this gateway publishes the JSON form of the response, so the call must request it.",
+            "in": "header",
+            "name": "Accept",
+            "required": true,
+            "schema": {
+              "default": "application/json",
+              "enum": [
+                "application/json"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/StabilityImageGenerationRequest"
+              }
+            }
+          },
+          "description": "Typed request payload for the stability ai create image operation.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StabilityImageGenerationResponse"
+                }
+              }
+            },
+            "description": "Successful response from Cloud Router or the selected upstream provider."
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request."
+          },
+          "401": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Authentication failed."
+          },
+          "402": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the request because the caller has insufficient balance."
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the caller or the provider denied the request."
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Resource or route target not found."
+          },
+          "408": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request or upstream response timed out."
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request conflicted with a prior operation or provider state."
+          },
+          "413": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request body exceeds a configured size limit."
+          },
+          "422": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The gateway or provider could not process the request content."
+          },
+          "429": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The caller or provider exceeded a rate limit."
+          },
+          "501": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Route is declared but no upstream provider account is configured."
+          },
+          "502": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Upstream provider relay failed."
+          },
+          "503": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "No callable upstream route is currently available."
+          },
+          "504": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The upstream provider did not respond before its deadline."
+          },
+          "default": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unlisted upstream provider error status and response body."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Stability AI image generation",
+        "tags": [
+          "Images/stability_ai"
+        ],
+        "x-sdkwork-external-protocol-id": "stability-ai-v2beta",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
+        "x-sdkwork-auth-mode": "api-key-or-dual-token",
+        "x-sdkwork-required-surface": "organizationMember",
+        "x-sdkwork-wire-protocol": "external",
+        "x-sdkwork-legacy-contract-path": "/stability_ai/v2beta/stable-image/generate/{mode}",
+        "x-sdkwork-official-path": "/v2beta/stable-image/generate/{mode}"
+      }
+    }
+  },
+  "tags": [
+    {
+      "description": "Stability AI Stable Audio text-to-audio APIs (music and sound effects) exposed through Cloud Router vendor routing.",
+      "name": "Audio/stability_ai"
+    },
+    {
+      "description": "Stability AI Stable Image APIs exposed through Cloud Router vendor routing.",
+      "name": "Images/stability_ai"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "components": {
+    "schemas": {
+      "ExternalProviderErrorEnvelope": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional external provider error envelope values using the provider json value module."
+        },
+        "description": "Provider-defined JSON error body preserved by the Cloud Router gateway.",
+        "type": "object"
+      },
+      "ProviderJsonValue": {
+        "description": "A JSON value forwarded to or returned by a provider extension point.",
+        "oneOf": [
+          {
+            "description": "String variant accepted by the union field.",
+            "type": "string"
+          },
+          {
+            "description": "Number variant accepted by the union field.",
+            "type": "number"
+          },
+          {
+            "description": "Integer variant accepted by the union field.",
+            "type": "integer"
+          },
+          {
+            "description": "Boolean variant accepted by the union field.",
+            "type": "boolean"
+          },
+          {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProviderJsonNull"
+              }
+            ],
+            "description": "Union variant using the provider json null module."
+          },
+          {
+            "description": "Array variant containing provider json value module items accepted by the union field.",
+            "items": {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            },
+            "type": "array"
+          },
+          {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProviderJsonObject"
+              }
+            ],
+            "description": "Union variant using the provider json object module."
+          }
+        ]
+      },
+      "ProviderJsonNull": {
+        "description": "Reusable OpenAPI 3.0 nullable JSON null value module.",
+        "enum": [
+          null
+        ],
+        "nullable": true,
+        "type": "string"
+      },
+      "ProviderJsonObject": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional provider json object values using the provider json value module."
+        },
+        "description": "A named JSON object module for provider-defined key-value payloads.",
+        "type": "object"
+      },
+      "StabilityAudioRequest": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional stability audio request values using the provider json value module."
+        },
+        "description": "Stability AI Stable Audio text-to-audio request, sent as multipart/form-data.",
+        "properties": {
+          "cfg_scale": {
+            "description": "Classifier-free guidance scale.",
+            "type": "number"
+          },
+          "duration": {
+            "default": 190,
+            "description": "Output duration in seconds, 1 to 190.",
+            "maximum": 190,
+            "minimum": 1,
+            "type": "number"
+          },
+          "model": {
+            "default": "stable-audio-2",
+            "description": "Audio model variant; selects music versus sound-effect quality tiers.",
+            "enum": [
+              "stable-audio-2",
+              "stable-audio-2.5"
+            ],
+            "type": "string"
+          },
+          "output_format": {
+            "default": "mp3",
+            "description": "Requested output audio format.",
+            "enum": [
+              "mp3",
+              "wav"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "What the output audio should be: instruments, mood, style, and genre.",
+            "type": "string"
+          },
+          "seed": {
+            "description": "Seed for reproducible output; omit or 0 for a random seed.",
+            "type": "integer"
+          },
+          "steps": {
+            "description": "Diffusion steps; higher favors quality over speed.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "StabilityImageGenerationRequest": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional stability image generation request values using the provider json value module."
+        },
+        "description": "Stability AI Stable Image generation request (union of the `core`, `ultra`, and `sd3` multipart variants).",
+        "properties": {
+          "aspect_ratio": {
+            "default": "1:1",
+            "description": "Requested aspect ratio.",
+            "enum": [
+              "21:9",
+              "16:9",
+              "3:2",
+              "5:4",
+              "1:1",
+              "4:5",
+              "2:3",
+              "9:16",
+              "9:21"
+            ],
+            "type": "string"
+          },
+          "cfg_scale": {
+            "description": "Classifier-free guidance scale for SD3.",
+            "type": "number"
+          },
+          "image": {
+            "description": "Optional source image for image-to-image modes.",
+            "type": "string"
+          },
+          "mode": {
+            "default": "text-to-image",
+            "description": "SD3 generation mode.",
+            "enum": [
+              "text-to-image",
+              "image-to-image"
+            ],
+            "type": "string"
+          },
+          "model": {
+            "default": "sd3.5-large",
+            "description": "SD3.5 model variant; the path mode selects the endpoint.",
+            "enum": [
+              "sd3.5-large",
+              "sd3.5-large-turbo",
+              "sd3.5-medium"
+            ],
+            "type": "string"
+          },
+          "negative_prompt": {
+            "description": "Content the model should avoid.",
+            "type": "string"
+          },
+          "output_format": {
+            "default": "png",
+            "description": "Requested output format.",
+            "enum": [
+              "png",
+              "jpeg",
+              "webp"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Text prompt describing the requested image.",
+            "type": "string"
+          },
+          "seed": {
+            "description": "Optional deterministic seed; 0 randomizes.",
+            "type": "integer"
+          },
+          "strength": {
+            "description": "Image-to-image transformation strength between 0 and 1.",
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "style_preset": {
+            "description": "Named style preset applied to the generation.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "StabilityImageGenerationResponse": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional stability image generation response values using the provider json value module."
+        },
+        "description": "Stability AI image generation response.",
+        "properties": {
+          "finish_reason": {
+            "description": "Why generation stopped, for example SUCCESS or CONTENT_FILTERED.",
+            "type": "string"
+          },
+          "image": {
+            "description": "Base64-encoded generated image bytes.",
+            "type": "string"
+          },
+          "seed": {
+            "description": "Seed the provider actually used.",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      }
+    }
+  },
+  "x-sdkwork-official-vendor": "stability_ai",
+  "x-sdkwork-contract-source": "apis/open-api/cloudrouter/cloudrouter-open-api.openapi.json",
+  "x-sdkwork-legacy-contract-paths": {
+    "/v2beta/audio/stable-audio-2/text-to-audio": "/stability_ai/v2beta/audio/stable-audio-2/text-to-audio",
+    "/v2beta/stable-image/generate/{mode}": "/stability_ai/v2beta/stable-image/generate/{mode}"
+  }
+}

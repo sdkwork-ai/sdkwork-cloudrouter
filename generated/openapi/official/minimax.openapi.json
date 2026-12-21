@@ -1,0 +1,2821 @@
+{
+  "openapi": "3.1.2",
+  "info": {
+    "description": "Official-root projection of Cloud Router's minimax vendor-native open-api operations. Replace only the host of the official vendor base URL with this document's server URL; legacy /<vendor> paths remain available on the gateway for existing SDKs.",
+    "title": "Cloud Router Open API — MiniMax (official root paths)",
+    "version": "1.0.0",
+    "x-sdkwork-wire-protocol": "external",
+    "x-sdkwork-external-protocol-id": "cloudrouter-vendor-gateway"
+  },
+  "servers": [
+    {
+      "description": "Production edge gateway",
+      "url": "https://api.sdkwork.com"
+    },
+    {
+      "description": "Local unified edge gateway",
+      "url": "http://127.0.0.1:3900"
+    }
+  ],
+  "paths": {
+    "/v1/files/retrieve": {
+      "get": {
+        "description": "Resolves the download URL for a generated MiniMax video file from its file id using the configured MiniMax provider account.",
+        "operationId": "minimaxRetrieveVideoFile",
+        "parameters": [
+          {
+            "description": "MiniMax file identifier returned by the task query.",
+            "in": "query",
+            "name": "file_id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MinimaxFileRetrieveResponse"
+                }
+              }
+            },
+            "description": "Successful response from Cloud Router or the selected upstream provider."
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request."
+          },
+          "401": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Authentication failed."
+          },
+          "402": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the request because the caller has insufficient balance."
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the caller or the provider denied the request."
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Resource or route target not found."
+          },
+          "408": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request or upstream response timed out."
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request conflicted with a prior operation or provider state."
+          },
+          "413": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request body exceeds a configured size limit."
+          },
+          "422": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The gateway or provider could not process the request content."
+          },
+          "429": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The caller or provider exceeded a rate limit."
+          },
+          "501": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Route is declared but no upstream provider account is configured."
+          },
+          "502": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Upstream provider relay failed."
+          },
+          "503": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "No callable upstream route is currently available."
+          },
+          "504": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The upstream provider did not respond before its deadline."
+          },
+          "default": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unlisted upstream provider error status and response body."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "MiniMax retrieve video file",
+        "tags": [
+          "Videos/minimax"
+        ],
+        "x-sdkwork-external-protocol-id": "minimax-v1",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
+        "x-sdkwork-auth-mode": "api-key-or-dual-token",
+        "x-sdkwork-required-surface": "organizationMember",
+        "x-sdkwork-wire-protocol": "external",
+        "x-sdkwork-legacy-contract-path": "/minimax/v1/files/retrieve",
+        "x-sdkwork-official-path": "/v1/files/retrieve"
+      }
+    },
+    "/v1/images/generations": {
+      "post": {
+        "description": "Creates a MiniMax image generation using the configured MiniMax provider account.",
+        "operationId": "minimaxCreateImageGeneration",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MinimaxImageGenerationRequest"
+              }
+            }
+          },
+          "description": "Typed request payload for the minimax create image generation operation.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MinimaxImageGenerationResponse"
+                }
+              }
+            },
+            "description": "Successful response from Cloud Router or the selected upstream provider."
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request."
+          },
+          "401": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Authentication failed."
+          },
+          "402": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the request because the caller has insufficient balance."
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the caller or the provider denied the request."
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Resource or route target not found."
+          },
+          "408": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request or upstream response timed out."
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request conflicted with a prior operation or provider state."
+          },
+          "413": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request body exceeds a configured size limit."
+          },
+          "422": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The gateway or provider could not process the request content."
+          },
+          "429": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The caller or provider exceeded a rate limit."
+          },
+          "501": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Route is declared but no upstream provider account is configured."
+          },
+          "502": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Upstream provider relay failed."
+          },
+          "503": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "No callable upstream route is currently available."
+          },
+          "504": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The upstream provider did not respond before its deadline."
+          },
+          "default": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unlisted upstream provider error status and response body."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "MiniMax image generation",
+        "tags": [
+          "Images/minimax"
+        ],
+        "x-sdkwork-external-protocol-id": "minimax-v1",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
+        "x-sdkwork-auth-mode": "api-key-or-dual-token",
+        "x-sdkwork-required-surface": "organizationMember",
+        "x-sdkwork-wire-protocol": "external",
+        "x-sdkwork-legacy-contract-path": "/minimax/v1/image_generation",
+        "x-sdkwork-official-path": "/v1/images/generations"
+      }
+    },
+    "/v1/music_generation": {
+      "post": {
+        "description": "Generates music through the MiniMax-compatible music generation surface using the configured MiniMax provider account.",
+        "operationId": "minimaxCreateMusicGeneration",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MiniMaxMusicGenerationRequest"
+              }
+            }
+          },
+          "description": "Typed request payload for the minimax create music generation operation.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MiniMaxMusicGenerationResponse"
+                }
+              }
+            },
+            "description": "Successful response from Cloud Router or the selected upstream provider."
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request."
+          },
+          "401": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Authentication failed."
+          },
+          "402": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the request because the caller has insufficient balance."
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the caller or the provider denied the request."
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Resource or route target not found."
+          },
+          "408": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request or upstream response timed out."
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request conflicted with a prior operation or provider state."
+          },
+          "413": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request body exceeds a configured size limit."
+          },
+          "422": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The gateway or provider could not process the request content."
+          },
+          "429": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The caller or provider exceeded a rate limit."
+          },
+          "501": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Route is declared but no upstream provider account is configured."
+          },
+          "502": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Upstream provider relay failed."
+          },
+          "503": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "No callable upstream route is currently available."
+          },
+          "504": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The upstream provider did not respond before its deadline."
+          },
+          "default": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unlisted upstream provider error status and response body."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Minimax create music generation",
+        "tags": [
+          "Music/minimax"
+        ],
+        "x-sdkwork-external-protocol-id": "minimax-v1",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
+        "x-sdkwork-auth-mode": "api-key-or-dual-token",
+        "x-sdkwork-required-surface": "organizationMember",
+        "x-sdkwork-wire-protocol": "external",
+        "x-sdkwork-legacy-contract-path": "/minimax/v1/music_generation",
+        "x-sdkwork-official-path": "/v1/music_generation"
+      }
+    },
+    "/v1/query/video_generation": {
+      "get": {
+        "description": "Retrieves a MiniMax video generation task by task id using the configured MiniMax provider account.",
+        "operationId": "minimaxRetrieveVideoGeneration",
+        "parameters": [
+          {
+            "description": "MiniMax video generation task identifier returned by the submit call.",
+            "in": "query",
+            "name": "task_id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MinimaxVideoGenerationTask"
+                }
+              }
+            },
+            "description": "Successful response from Cloud Router or the selected upstream provider."
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request."
+          },
+          "401": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Authentication failed."
+          },
+          "402": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the request because the caller has insufficient balance."
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the caller or the provider denied the request."
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Resource or route target not found."
+          },
+          "408": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request or upstream response timed out."
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request conflicted with a prior operation or provider state."
+          },
+          "413": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request body exceeds a configured size limit."
+          },
+          "422": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The gateway or provider could not process the request content."
+          },
+          "429": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The caller or provider exceeded a rate limit."
+          },
+          "501": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Route is declared but no upstream provider account is configured."
+          },
+          "502": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Upstream provider relay failed."
+          },
+          "503": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "No callable upstream route is currently available."
+          },
+          "504": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The upstream provider did not respond before its deadline."
+          },
+          "default": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unlisted upstream provider error status and response body."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "MiniMax retrieve video generation task",
+        "tags": [
+          "Videos/minimax"
+        ],
+        "x-sdkwork-external-protocol-id": "minimax-v1",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
+        "x-sdkwork-auth-mode": "api-key-or-dual-token",
+        "x-sdkwork-required-surface": "organizationMember",
+        "x-sdkwork-wire-protocol": "external",
+        "x-sdkwork-legacy-contract-path": "/minimax/v1/query/video_generation",
+        "x-sdkwork-official-path": "/v1/query/video_generation"
+      }
+    },
+    "/v1/t2a_v2": {
+      "post": {
+        "description": "Synthesizes speech through the MiniMax T2A v2 surface using the configured MiniMax provider account. The vendor returns hex-encoded audio in data.audio; callers that need an account group id append ?GroupId=.",
+        "operationId": "minimaxCreateSpeech",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MinimaxTextToSpeechRequest"
+              }
+            }
+          },
+          "description": "Typed request payload for the minimax create speech operation.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MinimaxTextToSpeechResponse"
+                }
+              }
+            },
+            "description": "Successful response from Cloud Router or the selected upstream provider."
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request."
+          },
+          "401": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Authentication failed."
+          },
+          "402": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the request because the caller has insufficient balance."
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the caller or the provider denied the request."
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Resource or route target not found."
+          },
+          "408": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request or upstream response timed out."
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request conflicted with a prior operation or provider state."
+          },
+          "413": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request body exceeds a configured size limit."
+          },
+          "422": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The gateway or provider could not process the request content."
+          },
+          "429": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The caller or provider exceeded a rate limit."
+          },
+          "501": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Route is declared but no upstream provider account is configured."
+          },
+          "502": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Upstream provider relay failed."
+          },
+          "503": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "No callable upstream route is currently available."
+          },
+          "504": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The upstream provider did not respond before its deadline."
+          },
+          "default": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unlisted upstream provider error status and response body."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "MiniMax speech synthesis",
+        "tags": [
+          "Audio/minimax"
+        ],
+        "x-sdkwork-external-protocol-id": "minimax-v1",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
+        "x-sdkwork-auth-mode": "api-key-or-dual-token",
+        "x-sdkwork-required-surface": "organizationMember",
+        "x-sdkwork-wire-protocol": "external",
+        "x-sdkwork-legacy-contract-path": "/minimax/v1/t2a_v2",
+        "x-sdkwork-official-path": "/v1/t2a_v2"
+      }
+    },
+    "/v1/video_generation": {
+      "post": {
+        "description": "Creates a MiniMax video generation task using the configured MiniMax provider account.",
+        "operationId": "minimaxCreateVideoGeneration",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MinimaxVideoGenerationRequest"
+              }
+            }
+          },
+          "description": "Typed request payload for the minimax create video generation operation.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MinimaxVideoGenerationTask"
+                }
+              }
+            },
+            "description": "Successful response from Cloud Router or the selected upstream provider."
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request."
+          },
+          "401": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Authentication failed."
+          },
+          "402": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the request because the caller has insufficient balance."
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the caller or the provider denied the request."
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Resource or route target not found."
+          },
+          "408": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request or upstream response timed out."
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request conflicted with a prior operation or provider state."
+          },
+          "413": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request body exceeds a configured size limit."
+          },
+          "422": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The gateway or provider could not process the request content."
+          },
+          "429": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The caller or provider exceeded a rate limit."
+          },
+          "501": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Route is declared but no upstream provider account is configured."
+          },
+          "502": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Upstream provider relay failed."
+          },
+          "503": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "No callable upstream route is currently available."
+          },
+          "504": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The upstream provider did not respond before its deadline."
+          },
+          "default": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unlisted upstream provider error status and response body."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "MiniMax video generation",
+        "tags": [
+          "Videos/minimax"
+        ],
+        "x-sdkwork-external-protocol-id": "minimax-v1",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
+        "x-sdkwork-auth-mode": "api-key-or-dual-token",
+        "x-sdkwork-required-surface": "organizationMember",
+        "x-sdkwork-wire-protocol": "external",
+        "x-sdkwork-legacy-contract-path": "/minimax/v1/video_generation",
+        "x-sdkwork-official-path": "/v1/video_generation"
+      }
+    }
+  },
+  "tags": [
+    {
+      "description": "MiniMax music generation APIs exposed through Cloud Router vendor routing.",
+      "name": "Music/minimax"
+    },
+    {
+      "description": "MiniMax T2A speech synthesis APIs exposed through Cloud Router vendor routing.",
+      "name": "Audio/minimax"
+    },
+    {
+      "description": "MiniMax image generation APIs exposed through Cloud Router vendor routing.",
+      "name": "Images/minimax"
+    },
+    {
+      "description": "MiniMax Hailuo video generation APIs exposed through Cloud Router vendor routing.",
+      "name": "Videos/minimax"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "components": {
+    "schemas": {
+      "ExternalProviderErrorEnvelope": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional external provider error envelope values using the provider json value module."
+        },
+        "description": "Provider-defined JSON error body preserved by the Cloud Router gateway.",
+        "type": "object"
+      },
+      "ProviderJsonValue": {
+        "description": "A JSON value forwarded to or returned by a provider extension point.",
+        "oneOf": [
+          {
+            "description": "String variant accepted by the union field.",
+            "type": "string"
+          },
+          {
+            "description": "Number variant accepted by the union field.",
+            "type": "number"
+          },
+          {
+            "description": "Integer variant accepted by the union field.",
+            "type": "integer"
+          },
+          {
+            "description": "Boolean variant accepted by the union field.",
+            "type": "boolean"
+          },
+          {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProviderJsonNull"
+              }
+            ],
+            "description": "Union variant using the provider json null module."
+          },
+          {
+            "description": "Array variant containing provider json value module items accepted by the union field.",
+            "items": {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            },
+            "type": "array"
+          },
+          {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProviderJsonObject"
+              }
+            ],
+            "description": "Union variant using the provider json object module."
+          }
+        ]
+      },
+      "ProviderJsonNull": {
+        "description": "Reusable OpenAPI 3.0 nullable JSON null value module.",
+        "enum": [
+          null
+        ],
+        "nullable": true,
+        "type": "string"
+      },
+      "ProviderJsonObject": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional provider json object values using the provider json value module."
+        },
+        "description": "A named JSON object module for provider-defined key-value payloads.",
+        "type": "object"
+      },
+      "MiniMaxMusicGenerationRequest": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional mini max music generation request values using the provider json value module."
+        },
+        "description": "MiniMax music generation request (`POST /v1/music_generation`).",
+        "properties": {
+          "audio_base64": {
+            "description": "Base64 reference audio for `music-cover` models; exactly one of `audio_url` or `audio_base64`.",
+            "type": "string"
+          },
+          "audio_setting": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MiniMaxMusicAudioSetting"
+              }
+            ],
+            "description": "Audio output configuration."
+          },
+          "audio_url": {
+            "description": "Reference audio URL for `music-cover` models; exactly one of `audio_url` or `audio_base64`.",
+            "type": "string"
+          },
+          "cover_feature_id": {
+            "description": "Feature id from the Music Cover Preprocess API; mutually exclusive with the reference audio fields.",
+            "type": "string"
+          },
+          "is_instrumental": {
+            "default": false,
+            "description": "Generate instrumental music without vocals.",
+            "type": "boolean"
+          },
+          "lyrics": {
+            "description": "Lyrics with structure tags such as [Verse] and [Chorus].",
+            "maxLength": 3500,
+            "minLength": 1,
+            "type": "string"
+          },
+          "lyrics_optimizer": {
+            "default": false,
+            "description": "Let the model generate lyrics from the prompt when lyrics are empty.",
+            "type": "boolean"
+          },
+          "model": {
+            "description": "Music model name.",
+            "enum": [
+              "music-3.0",
+              "music-2.6",
+              "music-cover",
+              "music-3.0-free",
+              "music-2.6-free",
+              "music-cover-free"
+            ],
+            "type": "string"
+          },
+          "output_format": {
+            "default": "hex",
+            "description": "Audio delivery format; streaming supports only `hex`.",
+            "enum": [
+              "url",
+              "hex"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Style, mood, or scene description for the generated music.",
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "stream": {
+            "default": false,
+            "description": "Stream the generated audio back instead of returning one payload.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "model"
+        ],
+        "type": "object"
+      },
+      "MiniMaxMusicAudioSetting": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional mini max music audio setting values using the provider json value module."
+        },
+        "description": "MiniMax music audio output configuration.",
+        "properties": {
+          "bitrate": {
+            "description": "Output bitrate.",
+            "enum": [
+              32000,
+              64000,
+              128000,
+              256000
+            ],
+            "type": "integer"
+          },
+          "format": {
+            "description": "Output container format.",
+            "enum": [
+              "mp3",
+              "wav",
+              "pcm"
+            ],
+            "type": "string"
+          },
+          "sample_rate": {
+            "description": "Output sample rate.",
+            "enum": [
+              16000,
+              24000,
+              32000,
+              44100
+            ],
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "MiniMaxMusicGenerationResponse": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional mini max music generation response values using the provider json value module."
+        },
+        "description": "Mini max music generation response schema exposed by Cloud Router.",
+        "properties": {
+          "base_resp": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MiniMaxMusicBaseResp"
+              }
+            ],
+            "description": "Base resp field on the mini max music generation response, using the mini max music base resp module."
+          },
+          "data": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MiniMaxMusicData"
+              }
+            ],
+            "description": "Data field on the mini max music generation response, using the mini max music data module."
+          },
+          "trace_id": {
+            "description": "MiniMax trace identifier.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MiniMaxMusicBaseResp": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional mini max music base resp values using the provider json value module."
+        },
+        "description": "Mini max music base resp schema exposed by Cloud Router.",
+        "properties": {
+          "status_code": {
+            "description": "MiniMax status code; 0 means success.",
+            "type": "integer"
+          },
+          "status_msg": {
+            "description": "MiniMax status message.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MiniMaxMusicData": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional mini max music data values using the provider json value module."
+        },
+        "description": "Mini max music data schema exposed by Cloud Router.",
+        "properties": {
+          "audio": {
+            "description": "Generated audio URL when output_format is url, otherwise hex-encoded audio.",
+            "type": "string"
+          },
+          "extra_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MiniMaxMusicExtraInfo"
+              }
+            ],
+            "description": "Extra info field on the mini max music data, using the mini max music extra info module."
+          },
+          "status": {
+            "description": "MiniMax task status: 1 means in progress, 2 means finished.",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "MiniMaxMusicExtraInfo": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional mini max music extra info values using the provider json value module."
+        },
+        "description": "Mini max music extra info schema exposed by Cloud Router.",
+        "properties": {
+          "bitrate": {
+            "description": "Generated audio bitrate.",
+            "type": "integer"
+          },
+          "music_channel": {
+            "description": "Generated audio channel count.",
+            "type": "integer"
+          },
+          "music_duration": {
+            "description": "Generated music duration in seconds.",
+            "type": "number"
+          },
+          "music_sample_rate": {
+            "description": "Generated audio sample rate.",
+            "type": "integer"
+          },
+          "music_size": {
+            "description": "Generated audio size in bytes.",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "MinimaxFileRetrieveResponse": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional minimax file retrieve response values using the provider json value module."
+        },
+        "description": "MiniMax file metadata and its download URL.",
+        "properties": {
+          "base_resp": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MinimaxBaseResp"
+              }
+            ],
+            "description": "Base resp field on the minimax file retrieve response, using the minimax base resp module."
+          },
+          "file": {
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ProviderJsonValue"
+                }
+              ],
+              "description": "Additional file values using the provider json value module."
+            },
+            "description": "File envelope carrying download_url, file_id, bytes, filename, and created_at.",
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "MinimaxBaseResp": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional minimax base resp values using the provider json value module."
+        },
+        "description": "MiniMax business status envelope returned by every media endpoint.",
+        "properties": {
+          "status_code": {
+            "description": "MiniMax business status code; 0 means success.",
+            "type": "integer"
+          },
+          "status_msg": {
+            "description": "MiniMax business status message.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MinimaxImageGenerationRequest": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional minimax image generation request values using the provider json value module."
+        },
+        "description": "MiniMax image generation request (union of the legacy text-to-image and image-to-image `/v1/image_generation` variants).",
+        "properties": {
+          "aspect_ratio": {
+            "description": "Requested aspect ratio.",
+            "enum": [
+              "1:1",
+              "16:9",
+              "4:3",
+              "3:2",
+              "2:3",
+              "3:4",
+              "9:16",
+              "21:9"
+            ],
+            "type": "string"
+          },
+          "height": {
+            "description": "Output height in pixels when aspect_ratio is omitted.",
+            "type": "integer"
+          },
+          "model": {
+            "description": "MiniMax image model id.",
+            "enum": [
+              "image-01",
+              "image-01-live"
+            ],
+            "type": "string"
+          },
+          "n": {
+            "default": 1,
+            "description": "Number of images to generate.",
+            "type": "integer"
+          },
+          "prompt": {
+            "description": "Text prompt describing the requested image.",
+            "type": "string"
+          },
+          "prompt_optimizer": {
+            "default": false,
+            "description": "Whether the provider rewrites the prompt for more detail.",
+            "type": "boolean"
+          },
+          "response_format": {
+            "default": "url",
+            "description": "Response format: url or base64.",
+            "enum": [
+              "url",
+              "base64"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "description": "Optional deterministic seed.",
+            "type": "integer"
+          },
+          "subject_reference": {
+            "description": "Subject reference images for image-to-image (image-01-live).",
+            "items": {
+              "additionalProperties": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ProviderJsonValue"
+                  }
+                ],
+                "description": "Additional map values using the provider json value module."
+              },
+              "description": "Object variant used as subject reference items.",
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "width": {
+            "description": "Output width in pixels when aspect_ratio is omitted.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "model",
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "MinimaxImageGenerationResponse": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional minimax image generation response values using the provider json value module."
+        },
+        "description": "MiniMax image generation response.",
+        "properties": {
+          "base_resp": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MinimaxBaseResp"
+              }
+            ],
+            "description": "Base resp field on the minimax image generation response, using the minimax base resp module."
+          },
+          "data": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MinimaxImageData"
+              }
+            ],
+            "description": "Data field on the minimax image generation response, using the minimax image data module."
+          },
+          "id": {
+            "description": "MiniMax request identifier.",
+            "type": "string"
+          },
+          "metadata": {
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ProviderJsonValue"
+                }
+              ],
+              "description": "Additional metadata values using the provider json value module."
+            },
+            "description": "Generation counters such as succeeded_count and failed_count.",
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "MinimaxImageData": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional minimax image data values using the provider json value module."
+        },
+        "description": "MiniMax generated-image envelope.",
+        "properties": {
+          "image_base64": {
+            "description": "Base64 images when `response_format` is base64.",
+            "items": {
+              "description": "String variant used as image base 64 items.",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "image_urls": {
+            "description": "Image links when `response_format` is url.",
+            "items": {
+              "description": "String variant used as image urls items.",
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "MinimaxTextToSpeechRequest": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional minimax text to speech request values using the provider json value module."
+        },
+        "description": "MiniMax T2A v2 speech synthesis request (`POST /v1/t2a_v2`).",
+        "properties": {
+          "audio_setting": {
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ProviderJsonValue"
+                }
+              ],
+              "description": "Additional audio setting values using the provider json value module."
+            },
+            "description": "Audio envelope: sample_rate, bitrate, format, and channel.",
+            "type": "object"
+          },
+          "language_boost": {
+            "description": "Language hint that improves pronunciation; `auto` lets the model detect it.",
+            "type": "string"
+          },
+          "model": {
+            "description": "Speech synthesis model.",
+            "enum": [
+              "speech-2.8-hd",
+              "speech-2.8-turbo",
+              "speech-2.6-hd",
+              "speech-2.6-turbo",
+              "speech-02-hd",
+              "speech-02-turbo",
+              "speech-01-hd",
+              "speech-01-turbo"
+            ],
+            "type": "string"
+          },
+          "output_format": {
+            "default": "hex",
+            "description": "Audio delivery format; streaming supports only `hex`.",
+            "enum": [
+              "url",
+              "hex"
+            ],
+            "type": "string"
+          },
+          "pronunciation_dict": {
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ProviderJsonValue"
+                }
+              ],
+              "description": "Additional pronunciation dict values using the provider json value module."
+            },
+            "description": "Optional pronunciation overrides for specific words.",
+            "type": "object"
+          },
+          "stream": {
+            "default": false,
+            "description": "When true the vendor streams audio frames instead of one JSON body.",
+            "type": "boolean"
+          },
+          "stream_options": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MinimaxStreamOptions"
+              }
+            ],
+            "description": "Streaming output options."
+          },
+          "subtitle_enable": {
+            "default": false,
+            "description": "Whether the vendor also returns subtitle timings.",
+            "type": "boolean"
+          },
+          "subtitle_type": {
+            "default": "sentence",
+            "description": "Subtitle granularity.",
+            "enum": [
+              "sentence",
+              "word",
+              "word_streaming"
+            ],
+            "type": "string"
+          },
+          "text": {
+            "description": "Text to synthesize; at most 10,000 characters, `\\n` for paragraph breaks, `<#x#>` pause markers.",
+            "maxLength": 10000,
+            "type": "string"
+          },
+          "text_normalization_mode": {
+            "description": "Text normalization mode; overrides `voice_setting.text_normalization`.",
+            "enum": [
+              "basic",
+              "quality"
+            ],
+            "type": "string"
+          },
+          "timbre_weights": {
+            "description": "Mixed-voice weights; `voice_setting.voice_id` is left empty when used.",
+            "items": {
+              "$ref": "#/components/schemas/MinimaxTimbreWeight"
+            },
+            "type": "array"
+          },
+          "voice_modify": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MinimaxVoiceModify"
+              }
+            ],
+            "description": "Voice effect configuration."
+          },
+          "voice_setting": {
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ProviderJsonValue"
+                }
+              ],
+              "description": "Additional voice setting values using the provider json value module."
+            },
+            "description": "Voice envelope: voice_id, speed, vol, pitch, and emotion.",
+            "type": "object"
+          }
+        },
+        "required": [
+          "model",
+          "text"
+        ],
+        "type": "object"
+      },
+      "MinimaxStreamOptions": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional minimax stream options values using the provider json value module."
+        },
+        "description": "MiniMax TTS streaming options.",
+        "properties": {
+          "exclude_aggregated_audio": {
+            "default": false,
+            "description": "Omit the aggregated audio from the final chunk.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "MinimaxTimbreWeight": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional minimax timbre weight values using the provider json value module."
+        },
+        "description": "One voice in a mixed-voice TTS request.",
+        "properties": {
+          "voice_id": {
+            "description": "Voice id.",
+            "type": "string"
+          },
+          "weight": {
+            "description": "Relative weight of this voice.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "voice_id",
+          "weight"
+        ],
+        "type": "object"
+      },
+      "MinimaxVoiceModify": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional minimax voice modify values using the provider json value module."
+        },
+        "description": "MiniMax TTS voice effects.",
+        "properties": {
+          "intensity": {
+            "description": "Stronger/softer adjustment.",
+            "maximum": 100,
+            "minimum": -100,
+            "type": "integer"
+          },
+          "pitch": {
+            "description": "Deepen/brighten adjustment.",
+            "maximum": 100,
+            "minimum": -100,
+            "type": "integer"
+          },
+          "sound_effects": {
+            "description": "One optional sound effect.",
+            "enum": [
+              "spacious_echo",
+              "auditorium_echo",
+              "lofi_telephone",
+              "robotic"
+            ],
+            "type": "string"
+          },
+          "timbre": {
+            "description": "Nasal/crisp adjustment.",
+            "maximum": 100,
+            "minimum": -100,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "MinimaxTextToSpeechResponse": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional minimax text to speech response values using the provider json value module."
+        },
+        "description": "MiniMax T2A v2 response. data.audio is hex-encoded audio; usage_characters is the billed count.",
+        "properties": {
+          "base_resp": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MinimaxBaseResp"
+              }
+            ],
+            "description": "Base resp field on the minimax text to speech response, using the minimax base resp module."
+          },
+          "data": {
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ProviderJsonValue"
+                }
+              ],
+              "description": "Additional data values using the provider json value module."
+            },
+            "description": "Audio envelope carrying the hex-encoded audio payload.",
+            "type": "object"
+          },
+          "extra_info": {
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ProviderJsonValue"
+                }
+              ],
+              "description": "Additional extra info values using the provider json value module."
+            },
+            "description": "Synthesis metrics: audio_length, audio_size, word_count, and usage_characters.",
+            "type": "object"
+          },
+          "trace_id": {
+            "description": "MiniMax trace id for support.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MinimaxVideoGenerationRequest": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional minimax video generation request values using the provider json value module."
+        },
+        "description": "MiniMax Hailuo video generation task request.",
+        "properties": {
+          "callback_url": {
+            "description": "Optional callback URL for task completion.",
+            "type": "string"
+          },
+          "duration": {
+            "description": "Requested duration in seconds.",
+            "type": "integer"
+          },
+          "fast_pretreatment": {
+            "description": "Whether the provider shortens prompt preprocessing time.",
+            "type": "boolean"
+          },
+          "first_frame_image": {
+            "description": "Optional first-frame image URL or base64 payload for image-to-video.",
+            "type": "string"
+          },
+          "last_frame_image": {
+            "description": "Optional last-frame image URL or base64 payload.",
+            "type": "string"
+          },
+          "model": {
+            "description": "MiniMax video model id.",
+            "enum": [
+              "MiniMax-Hailuo-2.3",
+              "MiniMax-Hailuo-02",
+              "T2V-01-Director",
+              "T2V-01"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Text prompt describing the requested video.",
+            "type": "string"
+          },
+          "prompt_optimizer": {
+            "description": "Whether the provider rewrites the prompt for more detail.",
+            "type": "boolean"
+          },
+          "resolution": {
+            "description": "Requested resolution.",
+            "enum": [
+              "720P",
+              "768P",
+              "1080P"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "model",
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "MinimaxVideoGenerationTask": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional minimax video generation task values using the provider json value module."
+        },
+        "description": "MiniMax asynchronous video generation task, its status, and the produced file id.",
+        "properties": {
+          "base_resp": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MinimaxBaseResp"
+              }
+            ],
+            "description": "Base resp field on the minimax video generation task, using the minimax base resp module."
+          },
+          "file_id": {
+            "description": "Generated file identifier; resolve it to a URL through the file retrieve endpoint.",
+            "type": "string"
+          },
+          "status": {
+            "description": "Task status.",
+            "enum": [
+              "Preparing",
+              "Queueing",
+              "Processing",
+              "Success",
+              "Fail"
+            ],
+            "type": "string"
+          },
+          "task_id": {
+            "description": "MiniMax video generation task identifier.",
+            "type": "string"
+          },
+          "video_height": {
+            "description": "Generated video height in pixels.",
+            "type": "integer"
+          },
+          "video_width": {
+            "description": "Generated video width in pixels.",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      }
+    }
+  },
+  "x-sdkwork-official-vendor": "minimax",
+  "x-sdkwork-contract-source": "apis/open-api/cloudrouter/cloudrouter-open-api.openapi.json",
+  "x-sdkwork-legacy-contract-paths": {
+    "/v1/files/retrieve": "/minimax/v1/files/retrieve",
+    "/v1/images/generations": "/minimax/v1/image_generation",
+    "/v1/music_generation": "/minimax/v1/music_generation",
+    "/v1/query/video_generation": "/minimax/v1/query/video_generation",
+    "/v1/t2a_v2": "/minimax/v1/t2a_v2",
+    "/v1/video_generation": "/minimax/v1/video_generation"
+  }
+}

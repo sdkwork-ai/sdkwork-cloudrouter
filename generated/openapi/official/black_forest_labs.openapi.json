@@ -1,0 +1,1557 @@
+{
+  "openapi": "3.1.2",
+  "info": {
+    "description": "Official-root projection of Cloud Router's black_forest_labs vendor-native open-api operations. Replace only the host of the official vendor base URL with this document's server URL; legacy /<vendor> paths remain available on the gateway for existing SDKs.",
+    "title": "Cloud Router Open API — Black Forest Labs (official root paths)",
+    "version": "1.0.0",
+    "x-sdkwork-wire-protocol": "external",
+    "x-sdkwork-external-protocol-id": "cloudrouter-vendor-gateway"
+  },
+  "servers": [
+    {
+      "description": "Production edge gateway",
+      "url": "https://api.sdkwork.com"
+    },
+    {
+      "description": "Local unified edge gateway",
+      "url": "http://127.0.0.1:3900"
+    }
+  ],
+  "paths": {
+    "/v1/flux-3-video": {
+      "post": {
+        "description": "Creates a FLUX 3 video generation through the Black Forest Labs API using the configured Black Forest Labs provider account. The vendor answers an asynchronous record with a polling_url; poll it through GET /black_forest_labs/v1/get_result.",
+        "operationId": "blackForestLabsCreateVideo",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlackForestLabsVideoGenerationRequest"
+              }
+            }
+          },
+          "description": "Typed request payload for the black forest labs create video operation.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlackForestLabsVideoGenerationTask"
+                }
+              }
+            },
+            "description": "Successful response from Cloud Router or the selected upstream provider."
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request."
+          },
+          "401": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Authentication failed."
+          },
+          "402": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the request because the caller has insufficient balance."
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the caller or the provider denied the request."
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Resource or route target not found."
+          },
+          "408": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request or upstream response timed out."
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request conflicted with a prior operation or provider state."
+          },
+          "413": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request body exceeds a configured size limit."
+          },
+          "422": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The gateway or provider could not process the request content."
+          },
+          "429": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The caller or provider exceeded a rate limit."
+          },
+          "501": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Route is declared but no upstream provider account is configured."
+          },
+          "502": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Upstream provider relay failed."
+          },
+          "503": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "No callable upstream route is currently available."
+          },
+          "504": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The upstream provider did not respond before its deadline."
+          },
+          "default": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unlisted upstream provider error status and response body."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Black Forest Labs FLUX 3 video generation",
+        "tags": [
+          "Videos/black_forest_labs"
+        ],
+        "x-sdkwork-external-protocol-id": "black-forest-labs-v1",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
+        "x-sdkwork-auth-mode": "api-key-or-dual-token",
+        "x-sdkwork-required-surface": "organizationMember",
+        "x-sdkwork-wire-protocol": "external",
+        "x-sdkwork-legacy-contract-path": "/black_forest_labs/v1/flux-3-video",
+        "x-sdkwork-official-path": "/v1/flux-3-video"
+      }
+    },
+    "/v1/flux-{model}": {
+      "post": {
+        "description": "Creates a FLUX image through the Black Forest Labs FLUX API using the configured Black Forest Labs provider account.",
+        "operationId": "blackForestLabsCreateImage",
+        "parameters": [
+          {
+            "description": "FLUX model suffix, exactly as it appears after flux- in the vendor's path: pro-1.1, 2-pro, 2-flex, 3-image, or 3-image-klein. The request path becomes /v1/flux-{model}, matching the vendor's per-model endpoint.",
+            "in": "path",
+            "name": "model",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlackForestLabsImageGenerationRequest"
+              }
+            }
+          },
+          "description": "Typed request payload for the black forest labs create image operation.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlackForestLabsImageGenerationTask"
+                }
+              }
+            },
+            "description": "Successful response from Cloud Router or the selected upstream provider."
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request."
+          },
+          "401": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Authentication failed."
+          },
+          "402": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the request because the caller has insufficient balance."
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the caller or the provider denied the request."
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Resource or route target not found."
+          },
+          "408": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request or upstream response timed out."
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request conflicted with a prior operation or provider state."
+          },
+          "413": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request body exceeds a configured size limit."
+          },
+          "422": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The gateway or provider could not process the request content."
+          },
+          "429": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The caller or provider exceeded a rate limit."
+          },
+          "501": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Route is declared but no upstream provider account is configured."
+          },
+          "502": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Upstream provider relay failed."
+          },
+          "503": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "No callable upstream route is currently available."
+          },
+          "504": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The upstream provider did not respond before its deadline."
+          },
+          "default": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unlisted upstream provider error status and response body."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Black Forest Labs FLUX image generation",
+        "tags": [
+          "Images/black_forest_labs"
+        ],
+        "x-sdkwork-external-protocol-id": "black-forest-labs-v1",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
+        "x-sdkwork-auth-mode": "api-key-or-dual-token",
+        "x-sdkwork-required-surface": "organizationMember",
+        "x-sdkwork-wire-protocol": "external",
+        "x-sdkwork-legacy-contract-path": "/black_forest_labs/v1/flux-{model}",
+        "x-sdkwork-official-path": "/v1/flux-{model}"
+      }
+    },
+    "/v1/get_result": {
+      "get": {
+        "description": "Retrieves a FLUX image or video generation result by polling id using the configured Black Forest Labs provider account.",
+        "operationId": "blackForestLabsRetrieveImageTask",
+        "parameters": [
+          {
+            "description": "Generation id returned by the FLUX submit call.",
+            "in": "query",
+            "name": "id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlackForestLabsImageGenerationTask"
+                }
+              }
+            },
+            "description": "Successful response from Cloud Router or the selected upstream provider."
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request."
+          },
+          "401": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Authentication failed."
+          },
+          "402": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the request because the caller has insufficient balance."
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the caller or the provider denied the request."
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Resource or route target not found."
+          },
+          "408": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request or upstream response timed out."
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request conflicted with a prior operation or provider state."
+          },
+          "413": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request body exceeds a configured size limit."
+          },
+          "422": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The gateway or provider could not process the request content."
+          },
+          "429": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The caller or provider exceeded a rate limit."
+          },
+          "501": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Route is declared but no upstream provider account is configured."
+          },
+          "502": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Upstream provider relay failed."
+          },
+          "503": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "No callable upstream route is currently available."
+          },
+          "504": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The upstream provider did not respond before its deadline."
+          },
+          "default": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unlisted upstream provider error status and response body."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Black Forest Labs retrieve generation result",
+        "tags": [
+          "Images/black_forest_labs"
+        ],
+        "x-sdkwork-external-protocol-id": "black-forest-labs-v1",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
+        "x-sdkwork-auth-mode": "api-key-or-dual-token",
+        "x-sdkwork-required-surface": "organizationMember",
+        "x-sdkwork-wire-protocol": "external",
+        "x-sdkwork-legacy-contract-path": "/black_forest_labs/v1/get_result",
+        "x-sdkwork-official-path": "/v1/get_result"
+      }
+    }
+  },
+  "tags": [
+    {
+      "description": "Black Forest Labs FLUX image generation APIs exposed through Cloud Router vendor routing.",
+      "name": "Images/black_forest_labs"
+    },
+    {
+      "description": "Black Forest Labs FLUX video generation APIs exposed through Cloud Router vendor routing.",
+      "name": "Videos/black_forest_labs"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "components": {
+    "schemas": {
+      "BlackForestLabsImageGenerationRequest": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional black forest labs image generation request values using the provider json value module."
+        },
+        "description": "Black Forest Labs FLUX image generation request (union of the vendor's per-model `/v1/flux-*` request variants).",
+        "properties": {
+          "aspect_ratio": {
+            "default": "16:9",
+            "description": "Requested aspect ratio such as 16:9; it takes precedence over width and height.",
+            "type": "string"
+          },
+          "auto_crop": {
+            "default": false,
+            "description": "Auto-crop the result to the requested aspect ratio.",
+            "type": "boolean"
+          },
+          "bottom": {
+            "default": 0,
+            "description": "Pixels to expand below the image.",
+            "maximum": 2048,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "dilate_pixels": {
+            "default": 10,
+            "description": "Mask dilation in pixels for erase operations.",
+            "maximum": 25,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "disable_pup": {
+            "default": false,
+            "description": "Disable prompt upsampling for this request.",
+            "type": "boolean"
+          },
+          "finetune_id": {
+            "description": "Finetune id applied to the generation.",
+            "type": "string"
+          },
+          "finetune_strength": {
+            "default": 1.2,
+            "description": "Strength of the finetune.",
+            "maximum": 2,
+            "minimum": 0,
+            "type": "number"
+          },
+          "garment": {
+            "description": "Garment image for virtual try-on.",
+            "type": "string"
+          },
+          "grounding": {
+            "default": true,
+            "description": "Ground the generation in the input image.",
+            "type": "boolean"
+          },
+          "guidance": {
+            "default": 3,
+            "description": "Classifier-free guidance scale.",
+            "maximum": 5,
+            "minimum": 1.5,
+            "type": "number"
+          },
+          "height": {
+            "default": 768,
+            "description": "Output height in pixels.",
+            "maximum": 1440,
+            "minimum": 256,
+            "type": "integer"
+          },
+          "image": {
+            "description": "Base64-encoded image to modify; may contain an alpha mask.",
+            "type": "string"
+          },
+          "image_prompt": {
+            "description": "Base64-encoded image used with FLUX Redux.",
+            "type": "string"
+          },
+          "image_prompt_strength": {
+            "default": 0.1,
+            "description": "Strength of the image prompt.",
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "images": {
+            "description": "Reference image URL(s) or base64 payload(s); one to ten total.",
+            "oneOf": [
+              {
+                "description": "String variant accepted by the images field.",
+                "type": "string"
+              },
+              {
+                "description": "Array variant containing string items accepted by the images field.",
+                "items": {
+                  "description": "String variant used as array items.",
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "type": "array"
+              }
+            ]
+          },
+          "input_image": {
+            "description": "Path to the input image.",
+            "type": "string"
+          },
+          "input_image_2": {
+            "description": "Second input image.",
+            "type": "string"
+          },
+          "input_image_3": {
+            "description": "Third input image.",
+            "type": "string"
+          },
+          "input_image_4": {
+            "description": "Fourth input image.",
+            "type": "string"
+          },
+          "input_image_5": {
+            "description": "Fifth input image.",
+            "type": "string"
+          },
+          "input_image_6": {
+            "description": "Sixth input image.",
+            "type": "string"
+          },
+          "input_image_7": {
+            "description": "Seventh input image.",
+            "type": "string"
+          },
+          "input_image_8": {
+            "description": "Eighth input image.",
+            "type": "string"
+          },
+          "input_image_blob_path": {
+            "description": "Blob path of an uploaded input image.",
+            "type": "string"
+          },
+          "left": {
+            "default": 0,
+            "description": "Pixels to expand on the left.",
+            "maximum": 2048,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "mask": {
+            "description": "Base64-encoded mask for inpainting or erasing.",
+            "type": "string"
+          },
+          "mode": {
+            "default": "high",
+            "description": "Generation mode for models that trade quality for speed.",
+            "enum": [
+              "high",
+              "fast"
+            ],
+            "type": "string"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "description": "Requested output format.",
+            "enum": [
+              "jpeg",
+              "png",
+              "webp"
+            ],
+            "type": "string"
+          },
+          "person": {
+            "description": "Person image for virtual try-on.",
+            "type": "string"
+          },
+          "prompt": {
+            "default": "",
+            "description": "Text prompt describing the requested image.",
+            "type": "string"
+          },
+          "prompt_upsampling": {
+            "default": false,
+            "description": "Whether the provider rewrites the prompt for more detail.",
+            "type": "boolean"
+          },
+          "raw": {
+            "default": false,
+            "description": "Return raw output without post-processing.",
+            "type": "boolean"
+          },
+          "reference_offset_x": {
+            "description": "Left offset of the reference image on the output canvas; negative values allowed.",
+            "type": "integer"
+          },
+          "reference_offset_y": {
+            "description": "Top offset of the reference image on the output canvas; negative values allowed.",
+            "type": "integer"
+          },
+          "resolution": {
+            "default": "1k",
+            "description": "Output resolution tier for the FLUX 2 / 3 models.",
+            "enum": [
+              "768sq",
+              "1k",
+              "1.5k",
+              "2k",
+              "4k",
+              "match_input"
+            ],
+            "type": "string"
+          },
+          "right": {
+            "default": 0,
+            "description": "Pixels to expand on the right.",
+            "maximum": 2048,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "safety_tolerance": {
+            "default": 2,
+            "description": "Moderation strictness from 0 (strictest) to 6.",
+            "maximum": 6,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "seed": {
+            "description": "Optional deterministic seed.",
+            "type": "integer"
+          },
+          "steps": {
+            "default": 28,
+            "description": "Number of diffusion steps.",
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "top": {
+            "default": 0,
+            "description": "Pixels to expand above the image.",
+            "maximum": 2048,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "user": {
+            "description": "Opaque end-user identifier.",
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "version": {
+            "default": "latest",
+            "description": "Endpoint version: `latest` or a dated release.",
+            "type": "string"
+          },
+          "webhook_secret": {
+            "description": "Optional secret for webhook signature verification.",
+            "type": "string"
+          },
+          "webhook_url": {
+            "description": "URL that receives webhook notifications.",
+            "format": "uri",
+            "maxLength": 2083,
+            "minLength": 1,
+            "type": "string"
+          },
+          "width": {
+            "default": 1024,
+            "description": "Output width in pixels.",
+            "maximum": 1440,
+            "minimum": 256,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "ProviderJsonValue": {
+        "description": "A JSON value forwarded to or returned by a provider extension point.",
+        "oneOf": [
+          {
+            "description": "String variant accepted by the union field.",
+            "type": "string"
+          },
+          {
+            "description": "Number variant accepted by the union field.",
+            "type": "number"
+          },
+          {
+            "description": "Integer variant accepted by the union field.",
+            "type": "integer"
+          },
+          {
+            "description": "Boolean variant accepted by the union field.",
+            "type": "boolean"
+          },
+          {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProviderJsonNull"
+              }
+            ],
+            "description": "Union variant using the provider json null module."
+          },
+          {
+            "description": "Array variant containing provider json value module items accepted by the union field.",
+            "items": {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            },
+            "type": "array"
+          },
+          {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProviderJsonObject"
+              }
+            ],
+            "description": "Union variant using the provider json object module."
+          }
+        ]
+      },
+      "ProviderJsonNull": {
+        "description": "Reusable OpenAPI 3.0 nullable JSON null value module.",
+        "enum": [
+          null
+        ],
+        "nullable": true,
+        "type": "string"
+      },
+      "ProviderJsonObject": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional provider json object values using the provider json value module."
+        },
+        "description": "A named JSON object module for provider-defined key-value payloads.",
+        "type": "object"
+      },
+      "BlackForestLabsImageGenerationTask": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional black forest labs image generation task values using the provider json value module."
+        },
+        "description": "Black Forest Labs asynchronous FLUX generation record.",
+        "properties": {
+          "details": {
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ProviderJsonValue"
+                }
+              ],
+              "description": "Additional details values using the provider json value module."
+            },
+            "description": "Provider diagnostics, including moderation reasons or error text.",
+            "type": "object"
+          },
+          "id": {
+            "description": "Generation identifier used for polling.",
+            "type": "string"
+          },
+          "polling_url": {
+            "description": "Provider polling URL for the generation.",
+            "type": "string"
+          },
+          "progress": {
+            "description": "Completion ratio between 0 and 1.",
+            "type": "number"
+          },
+          "result": {
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ProviderJsonValue"
+                }
+              ],
+              "description": "Additional result values using the provider json value module."
+            },
+            "description": "Generation output envelope carrying the generated sample.",
+            "type": "object"
+          },
+          "status": {
+            "description": "Task status, for example Pending, Ready, or Error.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BlackForestLabsVideoGenerationRequest": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional black forest labs video generation request values using the provider json value module."
+        },
+        "description": "Black Forest Labs FLUX 3 video generation request (`POST /v1/flux-3-video`). The vendor body is a discriminated union on `mode`: `t2v` requires `prompt`, `i2v` requires `prompt` and `keyframes`, `v2v` requires `prompt` and `start_video`, and `draft_enhance` requires `draft_cache`.",
+        "properties": {
+          "aspect_ratio": {
+            "description": "Output aspect ratio, or `auto` to let the harness choose from the prompt.",
+            "enum": [
+              "21:9",
+              "2:1",
+              "16:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16",
+              "9:21",
+              "auto"
+            ],
+            "type": "string"
+          },
+          "draft": {
+            "default": false,
+            "description": "Generate a fast preview and return a `draft_cache` bundle.",
+            "type": "boolean"
+          },
+          "draft_cache": {
+            "description": "Encrypted draft-cache bundle from a prior `draft` generation (`draft_enhance`).",
+            "type": "string"
+          },
+          "duration": {
+            "default": "auto",
+            "description": "Video duration in whole seconds (5-20), or `auto` to fit the content.",
+            "maximum": 20,
+            "minimum": 5,
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Generate synchronized audio alongside the video.",
+            "type": "boolean"
+          },
+          "keyframes": {
+            "description": "Images used as video frames for `i2v`; a single URL/base64 image, an array, or `[timestamp, image]` keyframe pairs.",
+            "oneOf": [
+              {
+                "description": "String variant accepted by the keyframes field.",
+                "type": "string"
+              },
+              {
+                "description": "Array variant containing string items accepted by the keyframes field.",
+                "items": {
+                  "description": "String variant used as array items.",
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "type": "array"
+              }
+            ]
+          },
+          "mode": {
+            "description": "Generation mode; selects which other fields are required.",
+            "enum": [
+              "t2v",
+              "i2v",
+              "v2v",
+              "draft_enhance"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Free-form prompt describing the video.",
+            "type": "string"
+          },
+          "resolution": {
+            "default": "fhd",
+            "description": "Video resolution class.",
+            "enum": [
+              "hd",
+              "fhd",
+              "qhd",
+              "uhd"
+            ],
+            "type": "string"
+          },
+          "safety_tolerance": {
+            "default": 2,
+            "description": "Harm-moderation tolerance from 0 (strictest) to 7.",
+            "maximum": 7,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "start_video": {
+            "description": "Video to continue for `v2v`; an http(s) URL or base64 mp4.",
+            "type": "string"
+          },
+          "user": {
+            "description": "Opaque end-user identifier supplied by the calling platform.",
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "version": {
+            "default": "latest",
+            "description": "Endpoint version; `latest` (default) or a dated release.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "type": "object"
+      },
+      "BlackForestLabsVideoGenerationTask": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional black forest labs video generation task values using the provider json value module."
+        },
+        "description": "Black Forest Labs asynchronous FLUX video generation record; poll GET /black_forest_labs/v1/get_result until status is Ready.",
+        "properties": {
+          "details": {
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ProviderJsonValue"
+                }
+              ],
+              "description": "Additional details values using the provider json value module."
+            },
+            "description": "Provider diagnostics, including moderation reasons or error text.",
+            "type": "object"
+          },
+          "id": {
+            "description": "Generation identifier used for polling.",
+            "type": "string"
+          },
+          "polling_url": {
+            "description": "Provider polling URL for the generation.",
+            "type": "string"
+          },
+          "progress": {
+            "description": "Completion ratio between 0 and 1.",
+            "type": "number"
+          },
+          "result": {
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ProviderJsonValue"
+                }
+              ],
+              "description": "Additional result values using the provider json value module."
+            },
+            "description": "Generation output envelope carrying the generated video sample.",
+            "type": "object"
+          },
+          "status": {
+            "description": "Task status, for example Pending, Ready, or Error.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ExternalProviderErrorEnvelope": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional external provider error envelope values using the provider json value module."
+        },
+        "description": "Provider-defined JSON error body preserved by the Cloud Router gateway.",
+        "type": "object"
+      }
+    }
+  },
+  "x-sdkwork-official-vendor": "black_forest_labs",
+  "x-sdkwork-contract-source": "apis/open-api/cloudrouter/cloudrouter-open-api.openapi.json",
+  "x-sdkwork-legacy-contract-paths": {
+    "/v1/flux-3-video": "/black_forest_labs/v1/flux-3-video",
+    "/v1/flux-{model}": "/black_forest_labs/v1/flux-{model}",
+    "/v1/get_result": "/black_forest_labs/v1/get_result"
+  }
+}

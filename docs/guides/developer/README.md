@@ -327,6 +327,25 @@ Claude Code may use `http://127.0.0.1:3900/anthropic`; Gemini CLI may use
 Anthropic-compatible base URL already carries `/anthropic`) must continue to use
 that path, for example `https://<deployed-domain>/anthropic/v1/messages`.
 
+### Official-path OpenAPI projection
+
+The aggregate
+[`cloudrouter-open-api.openapi.json`](../../../apis/open-api/cloudrouter/cloudrouter-open-api.openapi.json)
+keeps the historical `/<vendor>/...` rows for the existing generated SDKs and
+compatibility clients. For drop-in official tools, each vendor also has an
+additive official-root OpenAPI view under
+[`generated/openapi/official/`](../../../generated/openapi/official/):
+the paths are the vendor's official root paths (for example
+`/v1/videos/text2video` for Kling, `/v1/music_generation` for MiniMax), while
+each operation records its legacy contract path in
+`x-sdkwork-legacy-contract-path`. Regenerate and check the views with:
+
+```powershell
+python -B -m tools.cloudrouter_official_vendor_openapi --root .
+python -B -m tools.cloudrouter_official_vendor_openapi --root . --check
+node --test scripts/dev/openapi-official-vendor-documents.test.mjs
+```
+
 Switch the active provider to the Cloud Router entry, then launch (or restart) the CLI agent from cc-switch so it picks up the new base URL and token.
 
 ### Verify the request hits Cloud Router

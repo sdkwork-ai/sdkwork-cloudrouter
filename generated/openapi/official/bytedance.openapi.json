@@ -1,0 +1,2493 @@
+{
+  "openapi": "3.1.2",
+  "info": {
+    "description": "Official-root projection of Cloud Router's bytedance vendor-native open-api operations. Replace only the host of the official vendor base URL with this document's server URL; legacy /<vendor> paths remain available on the gateway for existing SDKs.",
+    "title": "Cloud Router Open API — ByteDance Ark (official root paths)",
+    "version": "1.0.0",
+    "x-sdkwork-wire-protocol": "external",
+    "x-sdkwork-external-protocol-id": "cloudrouter-vendor-gateway"
+  },
+  "servers": [
+    {
+      "description": "Production edge gateway",
+      "url": "https://api.sdkwork.com"
+    },
+    {
+      "description": "Local unified edge gateway",
+      "url": "http://127.0.0.1:3900"
+    }
+  ],
+  "paths": {
+    "/api/v3/contents/generations/tasks": {
+      "post": {
+        "description": "Creates a ByteDance Ark Seedance video generation task through the official `/api/v3/contents/generations/tasks` contract using the configured ByteDance provider account.",
+        "operationId": "bytedanceCreateVideoGeneration",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BytedanceVideoGenerationRequest"
+              }
+            }
+          },
+          "description": "Typed request payload for the bytedance create video generation operation.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BytedanceVideoGenerationTask"
+                }
+              }
+            },
+            "description": "Successful response from Cloud Router or the selected upstream provider."
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request."
+          },
+          "401": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Authentication failed."
+          },
+          "402": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the request because the caller has insufficient balance."
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the caller or the provider denied the request."
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Resource or route target not found."
+          },
+          "408": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request or upstream response timed out."
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request conflicted with a prior operation or provider state."
+          },
+          "413": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request body exceeds a configured size limit."
+          },
+          "422": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "The gateway or provider could not process the request content."
+          },
+          "429": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "The caller or provider exceeded a rate limit."
+          },
+          "501": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Route is declared but no upstream provider account is configured."
+          },
+          "502": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Upstream provider relay failed."
+          },
+          "503": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "No callable upstream route is currently available."
+          },
+          "504": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "The upstream provider did not respond before its deadline."
+          },
+          "default": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unlisted upstream provider error status and response body."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "ByteDance Seedance video generation",
+        "tags": [
+          "Videos/bytedance"
+        ],
+        "x-sdkwork-external-protocol-id": "bytedance-ark-v3",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
+        "x-sdkwork-auth-mode": "api-key-or-dual-token",
+        "x-sdkwork-required-surface": "organizationMember",
+        "x-sdkwork-wire-protocol": "external",
+        "x-sdkwork-legacy-contract-path": "/bytedance/api/v3/contents/generations/tasks",
+        "x-sdkwork-official-path": "/api/v3/contents/generations/tasks"
+      }
+    },
+    "/api/v3/contents/generations/tasks/{task_id}": {
+      "get": {
+        "description": "Retrieves a ByteDance Ark Seedance video generation task through the official `/api/v3/contents/generations/tasks/{task_id}` contract using the configured ByteDance provider account.",
+        "operationId": "bytedanceRetrieveVideoGeneration",
+        "parameters": [
+          {
+            "description": "ByteDance content generation task identifier.",
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BytedanceVideoGenerationTask"
+                }
+              }
+            },
+            "description": "Successful response from Cloud Router or the selected upstream provider."
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request."
+          },
+          "401": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Authentication failed."
+          },
+          "402": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the request because the caller has insufficient balance."
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the caller or the provider denied the request."
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Resource or route target not found."
+          },
+          "408": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request or upstream response timed out."
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request conflicted with a prior operation or provider state."
+          },
+          "413": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request body exceeds a configured size limit."
+          },
+          "422": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "The gateway or provider could not process the request content."
+          },
+          "429": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "The caller or provider exceeded a rate limit."
+          },
+          "501": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Route is declared but no upstream provider account is configured."
+          },
+          "502": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Upstream provider relay failed."
+          },
+          "503": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "No callable upstream route is currently available."
+          },
+          "504": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "The upstream provider did not respond before its deadline."
+          },
+          "default": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unlisted upstream provider error status and response body."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "ByteDance retrieve video generation task",
+        "tags": [
+          "Videos/bytedance"
+        ],
+        "x-sdkwork-external-protocol-id": "bytedance-ark-v3",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
+        "x-sdkwork-auth-mode": "api-key-or-dual-token",
+        "x-sdkwork-required-surface": "organizationMember",
+        "x-sdkwork-wire-protocol": "external",
+        "x-sdkwork-legacy-contract-path": "/bytedance/api/v3/contents/generations/tasks/{task_id}",
+        "x-sdkwork-official-path": "/api/v3/contents/generations/tasks/{task_id}"
+      }
+    },
+    "/api/v3/images/generations": {
+      "post": {
+        "description": "Creates a ByteDance Ark Seedream image generation through the official `/api/v3/images/generations` contract using the configured ByteDance provider account.",
+        "operationId": "bytedanceCreateImageGeneration",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BytedanceImageGenerationRequest"
+              }
+            }
+          },
+          "description": "Typed request payload for the bytedance create image generation operation.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BytedanceImageGenerationResponse"
+                }
+              }
+            },
+            "description": "Successful response from Cloud Router or the selected upstream provider."
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request."
+          },
+          "401": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Authentication failed."
+          },
+          "402": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the request because the caller has insufficient balance."
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the caller or the provider denied the request."
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Resource or route target not found."
+          },
+          "408": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request or upstream response timed out."
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request conflicted with a prior operation or provider state."
+          },
+          "413": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request body exceeds a configured size limit."
+          },
+          "422": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "The gateway or provider could not process the request content."
+          },
+          "429": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "The caller or provider exceeded a rate limit."
+          },
+          "501": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Route is declared but no upstream provider account is configured."
+          },
+          "502": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Upstream provider relay failed."
+          },
+          "503": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "No callable upstream route is currently available."
+          },
+          "504": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "The upstream provider did not respond before its deadline."
+          },
+          "default": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unlisted upstream provider error status and response body."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "ByteDance Seedream image generation",
+        "tags": [
+          "Images/bytedance"
+        ],
+        "x-sdkwork-external-protocol-id": "bytedance-ark-v3",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
+        "x-sdkwork-auth-mode": "api-key-or-dual-token",
+        "x-sdkwork-required-surface": "organizationMember",
+        "x-sdkwork-wire-protocol": "external",
+        "x-sdkwork-legacy-contract-path": "/bytedance/api/v3/images/generations",
+        "x-sdkwork-official-path": "/api/v3/images/generations"
+      }
+    },
+    "/api/v3/tts/unidirectional": {
+      "post": {
+        "description": "Synthesizes speech through ByteDance Seed TTS 2.0 on the openspeech surface. The vendor requires the `X-Api-Resource-Id` and `X-Api-Request-Id` headers and streams audio frames.",
+        "operationId": "bytedanceCreateSpeech",
+        "parameters": [
+          {
+            "description": "Seed TTS resource id; the vendor rejects the call without it.",
+            "in": "header",
+            "name": "X-Api-Resource-Id",
+            "required": true,
+            "schema": {
+              "default": "seed-tts-2.0",
+              "enum": [
+                "seed-tts-2.0"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Vendor-required UUID identifying the request.",
+            "in": "header",
+            "name": "X-Api-Request-Id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BytedanceSpeechRequest"
+              }
+            }
+          },
+          "description": "Typed request payload for the bytedance create speech operation.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BytedanceSpeechChunk"
+                }
+              }
+            },
+            "description": "Successful response from Cloud Router or the selected upstream provider."
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ByteDanceTtsErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request."
+          },
+          "401": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ByteDanceTtsErrorEnvelope"
+                }
+              }
+            },
+            "description": "Authentication failed."
+          },
+          "402": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ByteDanceTtsErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the request because the caller has insufficient balance."
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ByteDanceTtsErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the caller or the provider denied the request."
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ByteDanceTtsErrorEnvelope"
+                }
+              }
+            },
+            "description": "Resource or route target not found."
+          },
+          "408": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ByteDanceTtsErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request or upstream response timed out."
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ByteDanceTtsErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request conflicted with a prior operation or provider state."
+          },
+          "413": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ByteDanceTtsErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request body exceeds a configured size limit."
+          },
+          "422": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ByteDanceTtsErrorEnvelope"
+                }
+              }
+            },
+            "description": "The gateway or provider could not process the request content."
+          },
+          "429": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ByteDanceTtsErrorEnvelope"
+                }
+              }
+            },
+            "description": "The caller or provider exceeded a rate limit."
+          },
+          "501": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ByteDanceTtsErrorEnvelope"
+                }
+              }
+            },
+            "description": "Route is declared but no upstream provider account is configured."
+          },
+          "502": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ByteDanceTtsErrorEnvelope"
+                }
+              }
+            },
+            "description": "Upstream provider relay failed."
+          },
+          "503": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ByteDanceTtsErrorEnvelope"
+                }
+              }
+            },
+            "description": "No callable upstream route is currently available."
+          },
+          "504": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ByteDanceTtsErrorEnvelope"
+                }
+              }
+            },
+            "description": "The upstream provider did not respond before its deadline."
+          },
+          "default": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ByteDanceTtsErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unlisted upstream provider error status and response body."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "ByteDance Seed TTS speech synthesis",
+        "tags": [
+          "Audio/bytedance"
+        ],
+        "x-sdkwork-external-protocol-id": "bytedance-tts-v1",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
+        "x-sdkwork-auth-mode": "api-key-or-dual-token",
+        "x-sdkwork-required-surface": "organizationMember",
+        "x-sdkwork-wire-protocol": "external",
+        "x-sdkwork-legacy-contract-path": "/bytedance/api/v3/tts/unidirectional",
+        "x-sdkwork-official-path": "/api/v3/tts/unidirectional"
+      }
+    }
+  },
+  "tags": [
+    {
+      "description": "ByteDance Seed TTS speech synthesis APIs exposed through Cloud Router vendor routing.",
+      "name": "Audio/bytedance"
+    },
+    {
+      "description": "ByteDance Ark Seedream image generation APIs exposed through Cloud Router vendor routing.",
+      "name": "Images/bytedance"
+    },
+    {
+      "description": "ByteDance Ark Seedance video generation APIs exposed through Cloud Router vendor routing.",
+      "name": "Videos/bytedance"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "components": {
+    "schemas": {
+      "ArkErrorEnvelope": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional ark error envelope values using the provider json value module."
+        },
+        "description": "Error envelope defined by the Volcengine Ark Runtime API.",
+        "properties": {
+          "error": {
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ProviderJsonValue"
+                }
+              ],
+              "description": "Additional error values using the provider json value module."
+            },
+            "description": "Error field on the ark error envelope schema.",
+            "properties": {
+              "code": {
+                "description": "Ark error code.",
+                "type": "string"
+              },
+              "message": {
+                "description": "Human-readable Ark error message.",
+                "type": "string"
+              },
+              "param": {
+                "description": "Request parameter related to the error when available.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "request_id": {
+                "description": "Ark provider request identifier.",
+                "type": "string"
+              },
+              "type": {
+                "description": "Ark error type.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "message",
+              "type",
+              "request_id"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      },
+      "ProviderJsonValue": {
+        "description": "A JSON value forwarded to or returned by a provider extension point.",
+        "oneOf": [
+          {
+            "description": "String variant accepted by the union field.",
+            "type": "string"
+          },
+          {
+            "description": "Number variant accepted by the union field.",
+            "type": "number"
+          },
+          {
+            "description": "Integer variant accepted by the union field.",
+            "type": "integer"
+          },
+          {
+            "description": "Boolean variant accepted by the union field.",
+            "type": "boolean"
+          },
+          {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProviderJsonNull"
+              }
+            ],
+            "description": "Union variant using the provider json null module."
+          },
+          {
+            "description": "Array variant containing provider json value module items accepted by the union field.",
+            "items": {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            },
+            "type": "array"
+          },
+          {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProviderJsonObject"
+              }
+            ],
+            "description": "Union variant using the provider json object module."
+          }
+        ]
+      },
+      "ProviderJsonNull": {
+        "description": "Reusable OpenAPI 3.0 nullable JSON null value module.",
+        "enum": [
+          null
+        ],
+        "nullable": true,
+        "type": "string"
+      },
+      "ProviderJsonObject": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional provider json object values using the provider json value module."
+        },
+        "description": "A named JSON object module for provider-defined key-value payloads.",
+        "type": "object"
+      },
+      "ByteDanceTtsErrorEnvelope": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional byte dance tts error envelope values using the provider json value module."
+        },
+        "description": "Error body defined by the ByteDance OpenSpeech TTS API.",
+        "properties": {
+          "code": {
+            "description": "ByteDance OpenSpeech business error code.",
+            "type": "integer"
+          },
+          "message": {
+            "description": "ByteDance OpenSpeech error message.",
+            "type": "string"
+          },
+          "reqid": {
+            "description": "ByteDance OpenSpeech request identifier.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BytedanceImageGenerationRequest": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional bytedance image generation request values using the provider json value module."
+        },
+        "description": "ByteDance Ark Seedream image generation request; the vendor serves the official `/api/v3/images/generations` contract.",
+        "properties": {
+          "background": {
+            "default": "opaque",
+            "description": "Transparent-background mode. Requires a single transparent input image and forces PNG output.",
+            "enum": [
+              "transparent",
+              "opaque"
+            ],
+            "type": "string"
+          },
+          "image": {
+            "description": "Optional reference image or images. Layer decomposition accepts exactly one image.",
+            "oneOf": [
+              {
+                "description": "A single reference image as a public URL or a data URL.",
+                "type": "string"
+              },
+              {
+                "description": "Reference images as public URLs or data URLs.",
+                "items": {
+                  "description": "String variant used as array items.",
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ]
+          },
+          "layer_decomposition": {
+            "default": false,
+            "description": "When true the model splits the input image into one base image plus up to 16 transparent PNG layers.",
+            "type": "boolean"
+          },
+          "model": {
+            "description": "ByteDance Ark Seedream image model id or endpoint id, for example doubao-seedream-5-0-pro-260628.",
+            "type": "string"
+          },
+          "optimize_prompt_options": {
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ProviderJsonValue"
+                }
+              ],
+              "description": "Additional optimize prompt options values using the provider json value module."
+            },
+            "description": "Prompt optimization configuration.",
+            "properties": {
+              "mode": {
+                "default": "standard",
+                "description": "Prompt optimization mode; `fast` is only supported by Seedream 5.0 pro.",
+                "enum": [
+                  "standard",
+                  "fast"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "description": "Output image format. Layer decomposition only applies this to the base image; layers are always PNG.",
+            "enum": [
+              "png",
+              "jpeg"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Image prompt. Required for image generation; optional for layer decomposition, where omitting it lets the model pick every major element.",
+            "type": "string"
+          },
+          "response_format": {
+            "default": "url",
+            "description": "Return a download URL or inline Base64 image data.",
+            "enum": [
+              "url",
+              "b64_json"
+            ],
+            "type": "string"
+          },
+          "sequential_image_generation": {
+            "default": "disabled",
+            "description": "Grouped-image generation: `auto` lets the model decide whether and how many images to return.",
+            "enum": [
+              "auto",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "sequential_image_generation_options": {
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ProviderJsonValue"
+                }
+              ],
+              "description": "Additional sequential image generation options values using the provider json value module."
+            },
+            "description": "Grouped-image configuration; only effective when `sequential_image_generation` is `auto`.",
+            "properties": {
+              "max_images": {
+                "default": 15,
+                "description": "Maximum number of images in the group in [1, 15]; reference images plus outputs may not exceed 15.",
+                "maximum": 15,
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "size": {
+            "description": "Output size: a resolution tier such as `1K`, `1.5K`, `2K`, or `4K`, or explicit `<width>x<height>` pixels. Do not mix both forms.",
+            "type": "string"
+          },
+          "stream": {
+            "default": false,
+            "description": "When true the response streams one event per generated image instead of one final body.",
+            "type": "boolean"
+          },
+          "tools": {
+            "description": "Tools the model may call while generating the image.",
+            "items": {
+              "$ref": "#/components/schemas/ArkWebSearchTool"
+            },
+            "type": "array"
+          },
+          "watermark": {
+            "default": true,
+            "description": "When true the vendor adds its AI-generated watermark to the image.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "model"
+        ],
+        "type": "object"
+      },
+      "ArkWebSearchTool": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional ark web search tool values using the provider json value module."
+        },
+        "description": "Ark tool configuration.",
+        "properties": {
+          "type": {
+            "description": "Tool type; `web_search` lets the model decide whether to search the web.",
+            "enum": [
+              "web_search"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "BytedanceImageGenerationResponse": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional bytedance image generation response values using the provider json value module."
+        },
+        "description": "ByteDance Ark image generation response.",
+        "properties": {
+          "created": {
+            "description": "Request creation time as a Unix timestamp in seconds.",
+            "type": "integer"
+          },
+          "data": {
+            "description": "Generated image records.",
+            "items": {
+              "$ref": "#/components/schemas/ArkImageGenerationData"
+            },
+            "type": "array"
+          },
+          "error": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProviderTaskError"
+              }
+            ],
+            "description": "Top-level error returned when the request produced no image at all."
+          },
+          "model": {
+            "description": "Model id that served the request.",
+            "type": "string"
+          },
+          "tools": {
+            "description": "Tools the model actually called.",
+            "items": {
+              "$ref": "#/components/schemas/ArkWebSearchTool"
+            },
+            "type": "array"
+          },
+          "usage": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ArkImageUsage"
+              }
+            ],
+            "description": "Generated image usage."
+          }
+        },
+        "type": "object"
+      },
+      "ArkImageGenerationData": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional ark image generation data values using the provider json value module."
+        },
+        "description": "One generated image record returned by Ark.",
+        "properties": {
+          "b64_json": {
+            "description": "Base64 image data, returned when `response_format` is `b64_json`.",
+            "type": "string"
+          },
+          "bounding_box": {
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ProviderJsonValue"
+                }
+              ],
+              "description": "Additional bounding box values using the provider json value module."
+            },
+            "description": "Layer bounding box in layer-decomposition mode.",
+            "properties": {
+              "absolute": {
+                "description": "Absolute pixel coordinates `[left, top, right, bottom]` in the base image.",
+                "items": {
+                  "description": "Integer variant used as absolute items.",
+                  "type": "integer"
+                },
+                "maxItems": 4,
+                "minItems": 4,
+                "type": "array"
+              },
+              "normalized": {
+                "description": "Normalized coordinates `[left, top, right, bottom]` on the [0, 1000] integer scale.",
+                "items": {
+                  "description": "Integer variant used as normalized items.",
+                  "type": "integer"
+                },
+                "maxItems": 4,
+                "minItems": 4,
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
+          "description": {
+            "description": "Layer description in layer-decomposition mode.",
+            "type": "string"
+          },
+          "error": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProviderTaskError"
+              }
+            ],
+            "description": "Per-image failure details in grouped-image mode; other images are unaffected."
+          },
+          "name": {
+            "description": "Layer name in layer-decomposition mode.",
+            "type": "string"
+          },
+          "output_format": {
+            "description": "Actual output image format.",
+            "enum": [
+              "png",
+              "jpeg"
+            ],
+            "type": "string"
+          },
+          "size": {
+            "description": "Image size as `<width>x<height>` in pixels.",
+            "type": "string"
+          },
+          "url": {
+            "description": "Download URL, returned when `response_format` is `url`.",
+            "type": "string"
+          },
+          "z_index": {
+            "description": "Layer stacking index in layer-decomposition mode; the base image is 0.",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ProviderTaskError": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional provider task error values using the provider json value module."
+        },
+        "description": "Reusable provider provider task error schema shared by Cloud Router vendor modules.",
+        "properties": {
+          "code": {
+            "description": "Provider error code.",
+            "type": "string"
+          },
+          "message": {
+            "description": "Provider error message.",
+            "type": "string"
+          },
+          "type": {
+            "description": "Provider error type.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ArkImageUsage": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional ark image usage values using the provider json value module."
+        },
+        "description": "Ark image generation usage.",
+        "properties": {
+          "generated_images": {
+            "description": "Number of successfully generated images; failed images are not billed.",
+            "type": "integer"
+          },
+          "input_images": {
+            "description": "Number of input images sent to the model.",
+            "type": "integer"
+          },
+          "output_tokens": {
+            "description": "Output tokens billed, computed as sum(width x height) / 256.",
+            "type": "integer"
+          },
+          "tool_usage": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ArkVideoToolUsage"
+              }
+            ],
+            "description": "Tool usage for the request."
+          },
+          "total_tokens": {
+            "description": "Total tokens for the request; input tokens are not counted, so it equals `output_tokens`.",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ArkVideoToolUsage": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional ark video tool usage values using the provider json value module."
+        },
+        "description": "Ark tool usage counters.",
+        "properties": {
+          "web_search": {
+            "description": "Number of web search calls made; 0 means the tool was not used.",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "BytedanceSpeechChunk": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional bytedance speech chunk values using the provider json value module."
+        },
+        "description": "One streamed Seed TTS frame. The vendor answers NDJSON frames carrying base64 `data`; the final frame has `code` 20000000.",
+        "properties": {
+          "code": {
+            "description": "Frame status code; 20000000 marks the final frame.",
+            "type": "integer"
+          },
+          "data": {
+            "description": "Base64 audio payload of this frame.",
+            "type": "string"
+          },
+          "message": {
+            "description": "Frame status message.",
+            "type": "string"
+          },
+          "sequence": {
+            "description": "Frame sequence number.",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "BytedanceSpeechRequest": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional bytedance speech request values using the provider json value module."
+        },
+        "description": "ByteDance Seed TTS 2.0 request (`POST /api/v3/tts/unidirectional`). The vendor nests every synthesis field under `req_params`.",
+        "properties": {
+          "req_params": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BytedanceTtsRequestParams"
+              }
+            ],
+            "description": "Req params field on the bytedance speech request, using the bytedance tts request params module."
+          }
+        },
+        "required": [
+          "req_params"
+        ],
+        "type": "object"
+      },
+      "BytedanceTtsRequestParams": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional bytedance tts request params values using the provider json value module."
+        },
+        "description": "ByteDance Seed TTS synthesis parameters.",
+        "properties": {
+          "additions": {
+            "description": "JSON-encoded optional settings such as `pronunciation_dict`, `tone`, or `explicit_language`.",
+            "type": "string"
+          },
+          "audio_params": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BytedanceTtsAudioParams"
+              }
+            ],
+            "description": "Audio params field on the bytedance tts request params, using the bytedance tts audio params module."
+          },
+          "model": {
+            "description": "Model version, default `seed-tts-2.0-standard`; required when `speaker` is a cloned voice.",
+            "type": "string"
+          },
+          "pronunciation_dict": {
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ProviderJsonValue"
+                }
+              ],
+              "description": "Additional pronunciation dict values using the provider json value module."
+            },
+            "description": "Pronunciation dictionary that corrects how specific words are read.",
+            "type": "object"
+          },
+          "speaker": {
+            "description": "Seed TTS voice id from the console voice library.",
+            "type": "string"
+          },
+          "ssml": {
+            "description": "SSML markup; only Chinese and English voices support it.",
+            "type": "string"
+          },
+          "text": {
+            "description": "Text to synthesize.",
+            "type": "string"
+          },
+          "tone": {
+            "description": "Pronunciation rules, for example `北京/(bei3)(jing1)`.",
+            "items": {
+              "description": "String variant used as tone items.",
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "text",
+          "speaker",
+          "audio_params"
+        ],
+        "type": "object"
+      },
+      "BytedanceTtsAudioParams": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional bytedance tts audio params values using the provider json value module."
+        },
+        "description": "ByteDance TTS output audio parameters.",
+        "properties": {
+          "format": {
+            "default": "mp3",
+            "description": "Output audio format.",
+            "enum": [
+              "mp3",
+              "pcm",
+              "ogg_opus",
+              "wav"
+            ],
+            "type": "string"
+          },
+          "loudness_rate": {
+            "description": "Volume relative to the default.",
+            "type": "integer"
+          },
+          "sample_rate": {
+            "description": "Output sample rate in Hz, for example 24000.",
+            "type": "integer"
+          },
+          "speech_rate": {
+            "description": "Speech rate relative to the default.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "format",
+          "sample_rate"
+        ],
+        "type": "object"
+      },
+      "BytedanceVideoGenerationRequest": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional bytedance video generation request values using the provider json value module."
+        },
+        "description": "ByteDance Ark Seedance video generation task request; the vendor serves the official `/api/v3/contents/generations/tasks` contract.",
+        "properties": {
+          "callback_url": {
+            "description": "Callback URL that receives a POST request with the same body as the task query response whenever the task state changes.",
+            "format": "uri",
+            "type": "string"
+          },
+          "camera_fixed": {
+            "default": false,
+            "description": "When true the vendor appends a fixed-camera instruction to the prompt. Not supported for reference-image tasks.",
+            "type": "boolean"
+          },
+          "content": {
+            "description": "Ordered input content parts: a text prompt plus optional images, videos, audio, or a draft task id.",
+            "items": {
+              "$ref": "#/components/schemas/ArkContentPart"
+            },
+            "type": "array"
+          },
+          "draft": {
+            "default": false,
+            "description": "When true the task runs in draft mode and only produces a 480p preview video for review.",
+            "type": "boolean"
+          },
+          "duration": {
+            "description": "Output duration in whole seconds. `-1` lets the model choose within the model range. Model ranges: Seedance 2.5 [4, 30], Seedance 2.0 [4, 15], Seedance 1.0 pro [2, 12]. Mutually exclusive with `frames`; `frames` wins when both are sent.",
+            "minimum": -1,
+            "type": "integer"
+          },
+          "execution_expires_after": {
+            "default": 172800,
+            "description": "Task timeout in seconds in [3600, 259200], counted from `created_at`; an unfinished task is marked `expired`.",
+            "maximum": 259200,
+            "minimum": 3600,
+            "type": "integer"
+          },
+          "frames": {
+            "description": "Output frame count, which allows fractional-second durations (frames = seconds x 24). Every integer in [29, 289] that satisfies 25 + 4n is accepted. Only Seedance 1.0 pro and 1.0 pro fast support this field; `frames` wins over `duration`.",
+            "maximum": 289,
+            "minimum": 29,
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "When true the generated video carries audio synchronized with the picture.",
+            "type": "boolean"
+          },
+          "model": {
+            "description": "ByteDance Ark Seedance video model id or endpoint id, for example doubao-seedance-2-5-260628.",
+            "type": "string"
+          },
+          "omni_reference_task_type": {
+            "default": "auto",
+            "description": "Omni-reference task type guidance. `auto` lets the model decide; `reference` generates from reference media; `edit` requires at least one reference video, ratio `adaptive`, and duration `-1`; `extend` requires at least one reference video and ratio `adaptive`.",
+            "enum": [
+              "auto",
+              "reference",
+              "edit",
+              "extend"
+            ],
+            "type": "string"
+          },
+          "output_format": {
+            "default": "mp4",
+            "description": "Container format of the generated video; `mov` keeps a higher color precision for post-production.",
+            "enum": [
+              "mp4",
+              "mov"
+            ],
+            "type": "string"
+          },
+          "priority": {
+            "default": 0,
+            "description": "Queue priority in [0, 9]; a higher value jumps ahead of lower-priority tasks on the same endpoint. Not supported with `service_tier=flex`.",
+            "maximum": 9,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "ratio": {
+            "description": "Output aspect ratio; `adaptive` follows the task type and the input media.",
+            "enum": [
+              "16:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16",
+              "21:9",
+              "adaptive"
+            ],
+            "type": "string"
+          },
+          "resolution": {
+            "description": "Output resolution tier. The allowed tiers depend on the selected model.",
+            "enum": [
+              "480p",
+              "720p",
+              "1080p",
+              "4k"
+            ],
+            "type": "string"
+          },
+          "return_last_frame": {
+            "default": false,
+            "description": "When true the poll response also carries the last frame image URL (`content.last_frame_url`).",
+            "type": "boolean"
+          },
+          "safety_identifier": {
+            "description": "Stable unique identifier for the end user, at most 64 characters, used by the vendor for usage-policy detection.",
+            "maxLength": 64,
+            "type": "string"
+          },
+          "seed": {
+            "default": -1,
+            "description": "Random seed in [-1, 2147483647]; `-1` uses a random seed.",
+            "maximum": 2147483647,
+            "minimum": -1,
+            "type": "integer"
+          },
+          "service_tier": {
+            "default": "default",
+            "description": "Service tier: `default` online inference or `flex` offline inference at a lower price. Seedance 2.5 and 2.0 do not support `flex`.",
+            "enum": [
+              "default",
+              "flex"
+            ],
+            "type": "string"
+          },
+          "tools": {
+            "description": "Tools the model may call while generating the video.",
+            "items": {
+              "$ref": "#/components/schemas/ArkWebSearchTool"
+            },
+            "type": "array"
+          },
+          "watermark": {
+            "default": false,
+            "description": "When true the vendor adds its AI-generated watermark to the video.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "model",
+          "content"
+        ],
+        "type": "object"
+      },
+      "ArkContentPart": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional ark content part values using the provider json value module."
+        },
+        "description": "One Ark content part. `type` selects the required member: `text` requires `text`; `image_url`, `video_url`, and `audio_url` require the matching source object; `draft_task` requires `draft_task`.",
+        "properties": {
+          "audio_url": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ArkAudioSource"
+              }
+            ],
+            "description": "Audio source; required when `type` is `audio_url`."
+          },
+          "draft_task": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ArkDraftTask"
+              }
+            ],
+            "description": "Draft task reference; required when `type` is `draft_task`."
+          },
+          "image_url": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ArkImageSource"
+              }
+            ],
+            "description": "Image source; required when `type` is `image_url`."
+          },
+          "role": {
+            "description": "Media position or purpose. Images: `first_frame` (optionally omitted for a single first frame), `last_frame` (required for first/last-frame tasks), or `reference_image`. Videos must use `reference_video`; audio must use `reference_audio`.",
+            "enum": [
+              "first_frame",
+              "last_frame",
+              "reference_image",
+              "reference_video",
+              "reference_audio"
+            ],
+            "type": "string"
+          },
+          "text": {
+            "description": "Text prompt; required when `type` is `text`.",
+            "type": "string"
+          },
+          "type": {
+            "description": "Content part type.",
+            "enum": [
+              "text",
+              "image_url",
+              "video_url",
+              "audio_url",
+              "draft_task"
+            ],
+            "type": "string"
+          },
+          "video_url": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ArkVideoSource"
+              }
+            ],
+            "description": "Video source; required when `type` is `video_url`."
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "ArkAudioSource": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional ark audio source values using the provider json value module."
+        },
+        "description": "Ark audio content source.",
+        "properties": {
+          "url": {
+            "description": "Audio URL, `data:audio/<format>;base64,<data>` payload, or `asset://<id>` asset reference.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "type": "object"
+      },
+      "ArkDraftTask": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional ark draft task values using the provider json value module."
+        },
+        "description": "Ark draft video task reference used to promote a preview video into a final video.",
+        "properties": {
+          "id": {
+            "description": "Draft video task id returned by an earlier create call with `draft: true`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "ArkImageSource": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional ark image source values using the provider json value module."
+        },
+        "description": "Ark image content source.",
+        "properties": {
+          "url": {
+            "description": "Image URL, `data:image/<format>;base64,<data>` payload, or `asset://<id>` asset reference.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "type": "object"
+      },
+      "ArkVideoSource": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional ark video source values using the provider json value module."
+        },
+        "description": "Ark video content source.",
+        "properties": {
+          "url": {
+            "description": "Video URL or `asset://<id>` asset reference.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "type": "object"
+      },
+      "BytedanceVideoGenerationTask": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional bytedance video generation task values using the provider json value module."
+        },
+        "description": "ByteDance Ark content generation task and its generated video.",
+        "properties": {
+          "content": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ArkVideoTaskContent"
+              }
+            ],
+            "description": "Output content produced by the task. Only present once the task succeeds."
+          },
+          "created_at": {
+            "description": "Task creation time as a Unix timestamp in seconds.",
+            "type": "integer"
+          },
+          "draft": {
+            "description": "Whether the output is a draft (preview) video.",
+            "type": "boolean"
+          },
+          "duration": {
+            "description": "Output duration in whole seconds; returned instead of `frames` when the request did not set `frames`.",
+            "type": "integer"
+          },
+          "error": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProviderTaskError"
+              }
+            ],
+            "description": "Failure details. Null on success; populated with `code` and `message` on failure."
+          },
+          "execution_expires_after": {
+            "description": "Task timeout threshold in seconds.",
+            "type": "integer"
+          },
+          "frames": {
+            "description": "Output frame count; returned instead of `duration` when the request set `frames`.",
+            "type": "integer"
+          },
+          "framespersecond": {
+            "description": "Output frame rate.",
+            "type": "integer"
+          },
+          "generate_audio": {
+            "description": "Whether the output video carries synchronized audio.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "ByteDance Ark Seedance task id.",
+            "type": "string"
+          },
+          "model": {
+            "description": "Model name and version that served the task.",
+            "type": "string"
+          },
+          "output_format": {
+            "description": "Actual container format of the generated video (`mp4` or `mov`).",
+            "type": "string"
+          },
+          "priority": {
+            "description": "Priority the task was submitted with.",
+            "type": "integer"
+          },
+          "ratio": {
+            "description": "Output aspect ratio.",
+            "type": "string"
+          },
+          "resolution": {
+            "description": "Output resolution tier.",
+            "type": "string"
+          },
+          "safety_identifier": {
+            "description": "End-user identifier echoed from the create request.",
+            "type": "string"
+          },
+          "seed": {
+            "description": "Seed value used by the request.",
+            "type": "integer"
+          },
+          "service_tier": {
+            "description": "Service tier that processed the task.",
+            "type": "string"
+          },
+          "status": {
+            "description": "Task status.",
+            "enum": [
+              "queued",
+              "running",
+              "cancelled",
+              "succeeded",
+              "failed",
+              "expired"
+            ],
+            "type": "string"
+          },
+          "tools": {
+            "description": "Tools the model actually used; omitted when no tool was used.",
+            "items": {
+              "$ref": "#/components/schemas/ArkWebSearchTool"
+            },
+            "type": "array"
+          },
+          "updated_at": {
+            "description": "Last task status change as a Unix timestamp in seconds.",
+            "type": "integer"
+          },
+          "usage": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ArkVideoUsage"
+              }
+            ],
+            "description": "Token usage of the request."
+          }
+        },
+        "type": "object"
+      },
+      "ArkVideoTaskContent": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional ark video task content values using the provider json value module."
+        },
+        "description": "Video output content of an Ark content generation task.",
+        "properties": {
+          "last_frame_url": {
+            "description": "Last frame image URL; returned only when `return_last_frame` was true.",
+            "type": "string"
+          },
+          "video_url": {
+            "description": "Generated video URL; valid for 24 hours.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ArkVideoUsage": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional ark video usage values using the provider json value module."
+        },
+        "description": "Ark video generation token usage.",
+        "properties": {
+          "completion_tokens": {
+            "description": "Output tokens billed for the generated video.",
+            "type": "integer"
+          },
+          "tool_usage": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ArkVideoToolUsage"
+              }
+            ],
+            "description": "Tool usage for the request."
+          },
+          "total_tokens": {
+            "description": "Total tokens; input tokens are not counted, so it equals `completion_tokens`.",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      }
+    }
+  },
+  "x-sdkwork-official-vendor": "bytedance",
+  "x-sdkwork-contract-source": "apis/open-api/cloudrouter/cloudrouter-open-api.openapi.json",
+  "x-sdkwork-legacy-contract-paths": {
+    "/api/v3/contents/generations/tasks": "/bytedance/api/v3/contents/generations/tasks",
+    "/api/v3/contents/generations/tasks/{task_id}": "/bytedance/api/v3/contents/generations/tasks/{task_id}",
+    "/api/v3/images/generations": "/bytedance/api/v3/images/generations",
+    "/api/v3/tts/unidirectional": "/bytedance/api/v3/tts/unidirectional"
+  }
+}

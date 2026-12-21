@@ -1,0 +1,2015 @@
+{
+  "openapi": "3.1.2",
+  "info": {
+    "description": "Official-root projection of Cloud Router's elevenlabs vendor-native open-api operations. Replace only the host of the official vendor base URL with this document's server URL; legacy /<vendor> paths remain available on the gateway for existing SDKs.",
+    "title": "Cloud Router Open API — ElevenLabs (official root paths)",
+    "version": "1.0.0",
+    "x-sdkwork-wire-protocol": "external",
+    "x-sdkwork-external-protocol-id": "cloudrouter-vendor-gateway"
+  },
+  "servers": [
+    {
+      "description": "Production edge gateway",
+      "url": "https://api.sdkwork.com"
+    },
+    {
+      "description": "Local unified edge gateway",
+      "url": "http://127.0.0.1:3900"
+    }
+  ],
+  "paths": {
+    "/v1/music": {
+      "post": {
+        "description": "Generates a music track from a prompt or a composition plan through the ElevenLabs music surface using the configured ElevenLabs provider account.",
+        "operationId": "elevenlabsCreateMusicGeneration",
+        "parameters": [
+          {
+            "description": "Requested output audio format, for example mp3_44100_128.",
+            "in": "query",
+            "name": "output_format",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ElevenLabsMusicGenerationRequest"
+              }
+            }
+          },
+          "description": "Typed request payload for the elevenlabs create music generation operation.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "audio/mpeg": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful response from Cloud Router or the selected upstream provider."
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request."
+          },
+          "401": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Authentication failed."
+          },
+          "402": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the request because the caller has insufficient balance."
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the caller or the provider denied the request."
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Resource or route target not found."
+          },
+          "408": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request or upstream response timed out."
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request conflicted with a prior operation or provider state."
+          },
+          "413": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request body exceeds a configured size limit."
+          },
+          "422": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The gateway or provider could not process the request content."
+          },
+          "429": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The caller or provider exceeded a rate limit."
+          },
+          "501": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Route is declared but no upstream provider account is configured."
+          },
+          "502": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Upstream provider relay failed."
+          },
+          "503": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "No callable upstream route is currently available."
+          },
+          "504": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The upstream provider did not respond before its deadline."
+          },
+          "default": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unlisted upstream provider error status and response body."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "ElevenLabs music generation",
+        "tags": [
+          "Music/elevenlabs"
+        ],
+        "x-sdkwork-external-protocol-id": "elevenlabs-v1",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
+        "x-sdkwork-auth-mode": "api-key-or-dual-token",
+        "x-sdkwork-required-surface": "organizationMember",
+        "x-sdkwork-wire-protocol": "external",
+        "x-sdkwork-legacy-contract-path": "/elevenlabs/v1/music",
+        "x-sdkwork-official-path": "/v1/music"
+      }
+    },
+    "/v1/sound-generation": {
+      "post": {
+        "description": "Generates a sound effect from a text description through the ElevenLabs-compatible sound generation surface.",
+        "operationId": "elevenlabsCreateSoundGeneration",
+        "parameters": [
+          {
+            "description": "Requested output audio format, for example mp3_44100_128.",
+            "in": "query",
+            "name": "output_format",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ElevenLabsSoundGenerationRequest"
+              }
+            }
+          },
+          "description": "Typed request payload for the elevenlabs create sound generation operation.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ElevenLabsSoundGenerationResponse"
+                }
+              }
+            },
+            "description": "Successful response from Cloud Router or the selected upstream provider."
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request."
+          },
+          "401": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Authentication failed."
+          },
+          "402": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the request because the caller has insufficient balance."
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the caller or the provider denied the request."
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Resource or route target not found."
+          },
+          "408": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request or upstream response timed out."
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request conflicted with a prior operation or provider state."
+          },
+          "413": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request body exceeds a configured size limit."
+          },
+          "422": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The gateway or provider could not process the request content."
+          },
+          "429": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The caller or provider exceeded a rate limit."
+          },
+          "501": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Route is declared but no upstream provider account is configured."
+          },
+          "502": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Upstream provider relay failed."
+          },
+          "503": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "No callable upstream route is currently available."
+          },
+          "504": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The upstream provider did not respond before its deadline."
+          },
+          "default": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unlisted upstream provider error status and response body."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Generate sound effect",
+        "tags": [
+          "Audio/elevenlabs"
+        ],
+        "x-sdkwork-external-protocol-id": "elevenlabs-v1",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
+        "x-sdkwork-auth-mode": "api-key-or-dual-token",
+        "x-sdkwork-required-surface": "organizationMember",
+        "x-sdkwork-wire-protocol": "external",
+        "x-sdkwork-legacy-contract-path": "/elevenlabs/v1/sound-generation",
+        "x-sdkwork-official-path": "/v1/sound-generation"
+      }
+    },
+    "/v1/text-to-speech/{voice_id}": {
+      "post": {
+        "description": "Synthesizes speech for the given voice through the ElevenLabs-compatible text-to-speech surface.",
+        "operationId": "elevenlabsCreateTextToSpeech",
+        "parameters": [
+          {
+            "description": "ElevenLabs voice identifier.",
+            "in": "path",
+            "name": "voice_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Requested output audio format, for example mp3_44100_128.",
+            "in": "query",
+            "name": "output_format",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ElevenLabsTextToSpeechRequest"
+              }
+            }
+          },
+          "description": "Typed request payload for the elevenlabs create text to speech operation.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ElevenLabsTextToSpeechResponse"
+                }
+              }
+            },
+            "description": "Successful response from Cloud Router or the selected upstream provider."
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request."
+          },
+          "401": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Authentication failed."
+          },
+          "402": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the request because the caller has insufficient balance."
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the caller or the provider denied the request."
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Resource or route target not found."
+          },
+          "408": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request or upstream response timed out."
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request conflicted with a prior operation or provider state."
+          },
+          "413": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request body exceeds a configured size limit."
+          },
+          "422": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The gateway or provider could not process the request content."
+          },
+          "429": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The caller or provider exceeded a rate limit."
+          },
+          "501": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Route is declared but no upstream provider account is configured."
+          },
+          "502": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Upstream provider relay failed."
+          },
+          "503": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "No callable upstream route is currently available."
+          },
+          "504": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The upstream provider did not respond before its deadline."
+          },
+          "default": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unlisted upstream provider error status and response body."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Synthesize speech",
+        "tags": [
+          "Audio/elevenlabs"
+        ],
+        "x-sdkwork-external-protocol-id": "elevenlabs-v1",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
+        "x-sdkwork-auth-mode": "api-key-or-dual-token",
+        "x-sdkwork-required-surface": "organizationMember",
+        "x-sdkwork-wire-protocol": "external",
+        "x-sdkwork-legacy-contract-path": "/elevenlabs/v1/text-to-speech/{voice_id}",
+        "x-sdkwork-official-path": "/v1/text-to-speech/{voice_id}"
+      }
+    },
+    "/v1/voices/add": {
+      "post": {
+        "description": "Clones a voice from uploaded audio samples through the ElevenLabs instant voice cloning surface (`POST /v1/voices/add`). The vendor accepts a multipart/form-data body carrying the display name and the sample files, and answers with the new voice id.",
+        "operationId": "elevenlabsCreateVoiceClone",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ElevenLabsVoiceAddRequest"
+              }
+            }
+          },
+          "description": "Typed request payload for the elevenlabs create voice clone operation.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ElevenLabsVoiceAddResponse"
+                }
+              }
+            },
+            "description": "Successful response from Cloud Router or the selected upstream provider."
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request."
+          },
+          "401": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Authentication failed."
+          },
+          "402": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the request because the caller has insufficient balance."
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the caller or the provider denied the request."
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Resource or route target not found."
+          },
+          "408": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request or upstream response timed out."
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request conflicted with a prior operation or provider state."
+          },
+          "413": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request body exceeds a configured size limit."
+          },
+          "422": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The gateway or provider could not process the request content."
+          },
+          "429": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The caller or provider exceeded a rate limit."
+          },
+          "501": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Route is declared but no upstream provider account is configured."
+          },
+          "502": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Upstream provider relay failed."
+          },
+          "503": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "No callable upstream route is currently available."
+          },
+          "504": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The upstream provider did not respond before its deadline."
+          },
+          "default": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unlisted upstream provider error status and response body."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Create an instant voice clone",
+        "tags": [
+          "Audio/elevenlabs"
+        ],
+        "x-sdkwork-external-protocol-id": "elevenlabs-v1",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
+        "x-sdkwork-auth-mode": "api-key-or-dual-token",
+        "x-sdkwork-required-surface": "organizationMember",
+        "x-sdkwork-wire-protocol": "external",
+        "x-sdkwork-legacy-contract-path": "/elevenlabs/v1/voices/add",
+        "x-sdkwork-official-path": "/v1/voices/add"
+      }
+    }
+  },
+  "tags": [
+    {
+      "description": "ElevenLabs music generation APIs exposed through Cloud Router vendor routing.",
+      "name": "Music/elevenlabs"
+    },
+    {
+      "description": "ElevenLabs-compatible audio APIs exposed through Cloud Router vendor routing.",
+      "name": "Audio/elevenlabs"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "components": {
+    "schemas": {
+      "ElevenLabsMusicGenerationRequest": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional eleven labs music generation request values using the provider json value module."
+        },
+        "description": "ElevenLabs music generation request (`POST /v1/music`). Supply `prompt`, or `composition_plan`, but not both.",
+        "properties": {
+          "composition_plan": {
+            "description": "Detailed composition plan; mutually exclusive with `prompt`.",
+            "oneOf": [
+              {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ElevenLabsMusicPrompt"
+                  }
+                ],
+                "description": "Composition plan variant using the eleven labs music prompt module."
+              },
+              {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ElevenLabsCompositionPlan"
+                  }
+                ],
+                "description": "Composition plan variant using the eleven labs composition plan module."
+              }
+            ]
+          },
+          "finetune_id": {
+            "description": "Finetune id to apply.",
+            "maxLength": 100,
+            "type": "string"
+          },
+          "finetune_strength": {
+            "default": 1,
+            "description": "How strongly the finetune influences the generation.",
+            "maximum": 2,
+            "type": "number"
+          },
+          "force_instrumental": {
+            "default": false,
+            "description": "Guarantee an instrumental result.",
+            "type": "boolean"
+          },
+          "generation_mode": {
+            "description": "Generation mode hint; only usable with `prompt`.",
+            "enum": [
+              "track",
+              "loop",
+              "ambience",
+              "video_to_music"
+            ],
+            "type": "string"
+          },
+          "lyrics_text": {
+            "description": "Lyrics to use for the generation.",
+            "maxLength": 4000,
+            "type": "string"
+          },
+          "model_id": {
+            "default": "music_v1",
+            "description": "Music model id.",
+            "enum": [
+              "music_v1",
+              "music_v2",
+              "music_v2_5"
+            ],
+            "type": "string"
+          },
+          "music_length_ms": {
+            "description": "Song length in milliseconds; only used with `prompt`.",
+            "maximum": 600000,
+            "minimum": 3000,
+            "type": "integer"
+          },
+          "music_prompt": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ElevenLabsMusicPrompt"
+              }
+            ],
+            "description": "Music prompt field on the eleven labs music generation request, using the eleven labs music prompt module."
+          },
+          "prompt": {
+            "description": "Text prompt to generate a song from; mutually exclusive with `composition_plan`.",
+            "maxLength": 4100,
+            "type": "string"
+          },
+          "respect_sections_durations": {
+            "default": true,
+            "description": "How strictly composition-plan section durations are enforced.",
+            "type": "boolean"
+          },
+          "seed": {
+            "description": "Random seed; cannot be used with `prompt`.",
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "sign_with_c2pa": {
+            "default": false,
+            "description": "Sign the generated song with C2PA; mp3 only.",
+            "type": "boolean"
+          },
+          "store_for_inpainting": {
+            "default": false,
+            "description": "Store the generated song for inpainting.",
+            "type": "boolean"
+          },
+          "use_phonetic_names": {
+            "default": false,
+            "description": "Spell proper names phonetically in the lyrics.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "ElevenLabsCompositionPlan": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional eleven labs composition plan values using the provider json value module."
+        },
+        "description": "Composition plan for the music_v2 and music_v2_5 models.",
+        "properties": {
+          "chunks": {
+            "description": "Chunks that make up the generation.",
+            "items": {
+              "additionalProperties": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ProviderJsonValue"
+                  }
+                ],
+                "description": "Additional map values using the provider json value module."
+              },
+              "description": "Object variant used as chunks items.",
+              "type": "object"
+            },
+            "maxItems": 30,
+            "type": "array"
+          }
+        },
+        "required": [
+          "chunks"
+        ],
+        "type": "object"
+      },
+      "ProviderJsonValue": {
+        "description": "A JSON value forwarded to or returned by a provider extension point.",
+        "oneOf": [
+          {
+            "description": "String variant accepted by the union field.",
+            "type": "string"
+          },
+          {
+            "description": "Number variant accepted by the union field.",
+            "type": "number"
+          },
+          {
+            "description": "Integer variant accepted by the union field.",
+            "type": "integer"
+          },
+          {
+            "description": "Boolean variant accepted by the union field.",
+            "type": "boolean"
+          },
+          {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProviderJsonNull"
+              }
+            ],
+            "description": "Union variant using the provider json null module."
+          },
+          {
+            "description": "Array variant containing provider json value module items accepted by the union field.",
+            "items": {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            },
+            "type": "array"
+          },
+          {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProviderJsonObject"
+              }
+            ],
+            "description": "Union variant using the provider json object module."
+          }
+        ]
+      },
+      "ProviderJsonNull": {
+        "description": "Reusable OpenAPI 3.0 nullable JSON null value module.",
+        "enum": [
+          null
+        ],
+        "nullable": true,
+        "type": "string"
+      },
+      "ProviderJsonObject": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional provider json object values using the provider json value module."
+        },
+        "description": "A named JSON object module for provider-defined key-value payloads.",
+        "type": "object"
+      },
+      "ElevenLabsMusicPrompt": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional eleven labs music prompt values using the provider json value module."
+        },
+        "description": "Structured music prompt (deprecated in favor of `composition_plan`).",
+        "properties": {
+          "negative_global_styles": {
+            "description": "Styles that should not be present.",
+            "items": {
+              "description": "String variant used as negative global styles items.",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "type": "array"
+          },
+          "positive_global_styles": {
+            "description": "Styles that should be present across the whole song.",
+            "items": {
+              "description": "String variant used as positive global styles items.",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "type": "array"
+          },
+          "sections": {
+            "description": "Song sections.",
+            "items": {
+              "additionalProperties": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ProviderJsonValue"
+                  }
+                ],
+                "description": "Additional map values using the provider json value module."
+              },
+              "description": "Object variant used as sections items.",
+              "type": "object"
+            },
+            "maxItems": 30,
+            "type": "array"
+          }
+        },
+        "required": [
+          "positive_global_styles",
+          "negative_global_styles",
+          "sections"
+        ],
+        "type": "object"
+      },
+      "ElevenLabsSoundGenerationRequest": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional eleven labs sound generation request values using the provider json value module."
+        },
+        "description": "ElevenLabs sound-effect generation request (`POST /v1/sound-generation`).",
+        "properties": {
+          "duration_seconds": {
+            "description": "Requested duration in seconds; the model guesses when omitted.",
+            "maximum": 30,
+            "minimum": 0.5,
+            "type": "number"
+          },
+          "loop": {
+            "default": false,
+            "description": "Whether the sound effect should loop seamlessly.",
+            "type": "boolean"
+          },
+          "model_id": {
+            "default": "eleven_text_to_sound_v2",
+            "description": "Sound-effect model id.",
+            "enum": [
+              "eleven_text_to_sound_v2",
+              "eleven_text_to_sound_v3"
+            ],
+            "type": "string"
+          },
+          "prompt_influence": {
+            "description": "How strongly the prompt influences the generated sound.",
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "text": {
+            "description": "Text description of the sound effect to generate.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
+      "ElevenLabsSoundGenerationResponse": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional eleven labs sound generation response values using the provider json value module."
+        },
+        "description": "Eleven labs sound generation response schema exposed by Cloud Router.",
+        "properties": {
+          "audio": {
+            "description": "Nested audio descriptor when the provider returns one.",
+            "properties": {
+              "id": {
+                "description": "Audio descriptor identifier.",
+                "type": "string"
+              },
+              "url": {
+                "description": "Audio descriptor URL.",
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "audio_url": {
+            "description": "URL of the generated sound effect audio.",
+            "type": "string"
+          },
+          "id": {
+            "description": "ElevenLabs task identifier.",
+            "type": "string"
+          },
+          "status": {
+            "description": "Task status.",
+            "type": "string"
+          },
+          "url": {
+            "description": "Alias for the generated audio URL.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ElevenLabsTextToSpeechRequest": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional eleven labs text to speech request values using the provider json value module."
+        },
+        "description": "ElevenLabs text-to-speech request (`POST /v1/text-to-speech/{voice_id}`).",
+        "properties": {
+          "apply_language_text_normalization": {
+            "default": false,
+            "description": "Enable language text normalization; currently Japanese only and may add latency.",
+            "type": "boolean"
+          },
+          "apply_text_normalization": {
+            "default": "auto",
+            "description": "Text normalization mode.",
+            "enum": [
+              "auto",
+              "on",
+              "off"
+            ],
+            "type": "string"
+          },
+          "audio_effects": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ElevenLabsAudioEffects"
+              }
+            ],
+            "description": "Audio effects applied to the generated speech."
+          },
+          "language_code": {
+            "description": "ISO 639-1 language code used to enforce a language for the model and text normalization; ignored when the model does not support it.",
+            "type": "string"
+          },
+          "model_id": {
+            "default": "eleven_multilingual_v2",
+            "description": "Text-to-speech model id; the vendor default is `eleven_multilingual_v2`.",
+            "type": "string"
+          },
+          "next_request_ids": {
+            "description": "Request ids generated after this one, at most 3; takes precedence over `next_text`.",
+            "items": {
+              "description": "String variant used as next request ids items.",
+              "type": "string"
+            },
+            "maxItems": 3,
+            "type": "array"
+          },
+          "next_text": {
+            "description": "Text that follows this request, used to keep concatenated generations continuous.",
+            "type": "string"
+          },
+          "previous_request_ids": {
+            "description": "Request ids generated before this one, at most 3; takes precedence over `previous_text`.",
+            "items": {
+              "description": "String variant used as previous request ids items.",
+              "type": "string"
+            },
+            "maxItems": 3,
+            "type": "array"
+          },
+          "previous_text": {
+            "description": "Text that preceded this request, used to keep concatenated generations continuous.",
+            "type": "string"
+          },
+          "pronunciation_dictionary_locators": {
+            "description": "Pronunciation dictionaries applied to the text in order; at most 3.",
+            "items": {
+              "$ref": "#/components/schemas/ElevenLabsPronunciationDictionaryLocator"
+            },
+            "maxItems": 3,
+            "type": "array"
+          },
+          "seed": {
+            "description": "Best-effort deterministic sampling seed in [0, 4294967295].",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "text": {
+            "description": "Text to synthesize into speech.",
+            "type": "string"
+          },
+          "use_pvc_as_ivc": {
+            "description": "Use the IVC version of a professional voice to improve expressiveness and reduce latency.",
+            "type": "boolean"
+          },
+          "voice_settings": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ElevenLabsVoiceSettings"
+              }
+            ],
+            "description": "Voice settings that override the stored settings for this request only."
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
+      "ElevenLabsAudioEffects": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional eleven labs audio effects values using the provider json value module."
+        },
+        "description": "ElevenLabs audio effects applied to generated speech.",
+        "properties": {
+          "background_noise_id": {
+            "description": "Background noise bed id such as `cafe` or `keyboard`.",
+            "type": "string"
+          },
+          "distance": {
+            "default": 0,
+            "description": "Perceived speaker distance in [0, 1].",
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "environment_id": {
+            "description": "Reverb environment id such as `small_room` or `hall`; forces stereo output.",
+            "type": "string"
+          },
+          "filter_preset_id": {
+            "description": "Filter preset id such as `phone` or `old_radio`.",
+            "type": "string"
+          },
+          "pan": {
+            "default": 0,
+            "description": "Voice stereo position from -1 (hard left) to 1 (hard right).",
+            "maximum": 1,
+            "minimum": -1,
+            "type": "number"
+          },
+          "send_level": {
+            "default": 1,
+            "description": "How much of the voice feeds the reverb in [0, 1]; only applies when `environment_id` is set.",
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "ElevenLabsPronunciationDictionaryLocator": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional eleven labs pronunciation dictionary locator values using the provider json value module."
+        },
+        "description": "ElevenLabs pronunciation dictionary version locator.",
+        "properties": {
+          "pronunciation_dictionary_id": {
+            "description": "Pronunciation dictionary id.",
+            "type": "string"
+          },
+          "version_id": {
+            "description": "Dictionary version id; omit to use the latest version.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pronunciation_dictionary_id"
+        ],
+        "type": "object"
+      },
+      "ElevenLabsVoiceSettings": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional eleven labs voice settings values using the provider json value module."
+        },
+        "description": "ElevenLabs per-request voice settings.",
+        "properties": {
+          "clone_strength": {
+            "description": "How closely the output matches professional voice clone samples in [0, 1]; applies only to v4 fine-tuned clones.",
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "similarity_boost": {
+            "default": 0.75,
+            "description": "How closely the output adheres to the original voice in [0, 1].",
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "speed": {
+            "default": 1,
+            "description": "Speech speed, where 1.0 is the stored voice speed.",
+            "type": "number"
+          },
+          "stability": {
+            "default": 0.5,
+            "description": "Voice stability in [0, 1]; lower values widen the emotional range.",
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "style": {
+            "default": 0,
+            "description": "Style exaggeration; non-zero values cost more compute and add latency.",
+            "type": "number"
+          },
+          "use_speaker_boost": {
+            "default": true,
+            "description": "Boost similarity to the original speaker at a slightly higher latency.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "ElevenLabsTextToSpeechResponse": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional eleven labs text to speech response values using the provider json value module."
+        },
+        "description": "Eleven labs text to speech response schema exposed by Cloud Router.",
+        "properties": {
+          "audio_url": {
+            "description": "URL of the synthesized speech audio.",
+            "type": "string"
+          },
+          "id": {
+            "description": "ElevenLabs task identifier.",
+            "type": "string"
+          },
+          "status": {
+            "description": "Task status.",
+            "type": "string"
+          },
+          "url": {
+            "description": "Alias for the synthesized audio URL.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ElevenLabsVoiceAddRequest": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional eleven labs voice add request values using the provider json value module."
+        },
+        "description": "ElevenLabs instant voice cloning request (`POST /v1/voices/add`); the vendor accepts a multipart/form-data body.",
+        "properties": {
+          "description": {
+            "description": "Optional description stored with the cloned voice.",
+            "type": "string"
+          },
+          "files": {
+            "description": "Audio samples used to clone the voice; clean speech without music or second speakers.",
+            "items": {
+              "description": "String variant used as files items.",
+              "format": "binary",
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "labels": {
+            "additionalProperties": {
+              "description": "Additional labels values as a string variant.",
+              "type": "string"
+            },
+            "description": "Optional vendor labels attached to the cloned voice.",
+            "type": "object"
+          },
+          "name": {
+            "description": "Display name stored with the cloned voice.",
+            "type": "string"
+          },
+          "remove_background_noise": {
+            "default": false,
+            "description": "Ask the vendor to denoise the samples before cloning.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "files"
+        ],
+        "type": "object"
+      },
+      "ElevenLabsVoiceAddResponse": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional eleven labs voice add response values using the provider json value module."
+        },
+        "description": "ElevenLabs instant voice cloning response.",
+        "properties": {
+          "requires_verification": {
+            "description": "Whether the vendor still requires verification before the voice can be used.",
+            "type": "boolean"
+          },
+          "voice_id": {
+            "description": "Identifier of the cloned voice; use it as the `voice_id` path parameter on text-to-speech.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "voice_id"
+        ],
+        "type": "object"
+      },
+      "ExternalProviderErrorEnvelope": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProviderJsonValue"
+            }
+          ],
+          "description": "Additional external provider error envelope values using the provider json value module."
+        },
+        "description": "Provider-defined JSON error body preserved by the Cloud Router gateway.",
+        "type": "object"
+      }
+    }
+  },
+  "x-sdkwork-official-vendor": "elevenlabs",
+  "x-sdkwork-contract-source": "apis/open-api/cloudrouter/cloudrouter-open-api.openapi.json",
+  "x-sdkwork-legacy-contract-paths": {
+    "/v1/music": "/elevenlabs/v1/music",
+    "/v1/sound-generation": "/elevenlabs/v1/sound-generation",
+    "/v1/text-to-speech/{voice_id}": "/elevenlabs/v1/text-to-speech/{voice_id}",
+    "/v1/voices/add": "/elevenlabs/v1/voices/add"
+  }
+}
