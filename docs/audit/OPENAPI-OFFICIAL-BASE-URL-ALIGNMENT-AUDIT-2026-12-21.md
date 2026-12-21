@@ -195,12 +195,21 @@ GET/DELETE/子资源方法（`familyMatched = 13`），当前剩余 **3** 条 co
 
 - `cargo test -p sdkwork-cloudrouter-http --lib`：92 passed，1 ignored
 - `cargo test -p sdkwork-cloudrouter-router-service --lib`：1080 passed
-- `cargo test -p sdkwork-cloudrouter-edge-runtime --lib`：147 passed（含
-  `every_published_operation_keeps_namespaced_and_official_root_classification`
-  与 `every_catalog_protocol_base_prefix_classifies_common_protocol_operations`）
+- `cargo test -p sdkwork-cloudrouter-router-service --test openapi_billing_matrix`：
+  15 passed（Kling image2video 加入后刷新 golden，226 操作 / Free 139 /
+  metered 77 / ApiRequest 10）
+- `cargo test -p sdkwork-cloudrouter-edge-runtime --lib`：在 224 操作契约阶段
+  147 passed（含 `every_published_operation_keeps_namespaced_and_official_root_classification`
+  与 `every_catalog_protocol_base_prefix_classifies_common_protocol_operations`）；
+  Kling image2video 加入后的最新重跑被 sibling `sdkwork-generations-provider-adapter`
+  与生成 Rust SDK 的返回类型不匹配（`Result<Vec<u8>>` vs typed response）阻塞，
+  非本轮契约/路由代码编译错误。
 - `node --test scripts/dev/openapi-official-root-paths.test.mjs`：3 passed
 - `node --test scripts/dev/openapi-official-vendor-documents.test.mjs`：4 passed
 - `python -B -m tools.cloudrouter_official_vendor_openapi --root . --check`：current
+- `python -B -m tools.cloudrouter_gateway_openapi_generator --check`：current
+- `python -B -m tools.cloudrouter_sdk_guardian`：CloudRouter generated SDKs passed
+- `node tools/generate-mock-vendor-catalog.mjs --check`：226 operations up to date
 - `node tools/check-cloudrouter-ai-routing-consistency.mjs --root .`：passed
   （102 arms / 113 declared / 100 classified / 13 compat-face）
 
