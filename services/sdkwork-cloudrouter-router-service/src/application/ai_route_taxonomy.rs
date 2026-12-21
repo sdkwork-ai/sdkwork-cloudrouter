@@ -243,11 +243,17 @@ const BUILTIN_AI_ROUTE_TAXONOMY: &[AiRouteTaxonomyEntry] = &[
         BillingMeter::VideoResult,
         "video",
     ),
-    model(
+    // The OpenAI-compatible video-generation face returns a video object that
+    // is read back through `GET /v1/videos/{id}` (a `video` sticky lookup).
+    // Creating here must record the same `video` binding as `POST /v1/videos`,
+    // otherwise the follow-up read falls back to a pooled account and can
+    // address another account's video (串号).
+    media_task(
         "openai.videos.generations",
         "openai.videos.generations",
         RoutingCapability::Video,
         BillingMeter::VideoResult,
+        "video",
     ),
     sticky_optional(
         "openai.files",

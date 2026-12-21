@@ -485,4 +485,21 @@ fn every_async_media_route_is_pinned_to_its_creating_account() {
     assert_eq!(AiRouteStrategy::LookupSticky, tts.route_strategy);
     assert_eq!(Some("voice"), tts.sticky_object_type.as_deref());
     assert_eq!(Some("object"), tts.sticky_scope.as_deref());
+
+    // Both OpenAI video creation doors produce a `video` object read back via
+    // `GET /v1/videos/{id}`; each must record the same `video` sticky binding.
+    for video_create in ["openai.video", "openai.videos.generations"] {
+        let create = find_builtin_ai_route(video_create)
+            .unwrap_or_else(|| panic!("missing taxonomy route {video_create}"));
+        assert_eq!(
+            AiRouteStrategy::CreateThenSticky,
+            create.route_strategy,
+            "{video_create} must pin the created video to its account"
+        );
+        assert_eq!(
+            Some("video"),
+            create.sticky_object_type.as_deref(),
+            "{video_create}"
+        );
+    }
 }
