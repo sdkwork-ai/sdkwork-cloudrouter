@@ -821,18 +821,29 @@ async fn media_task_commit_records_the_typed_binding_and_the_shared_task_alias()
 /// record a binding under the same id the vendor's poll path addresses.
 #[tokio::test]
 async fn media_task_commit_reads_task_ids_from_wrapped_and_operation_responses() {
-    for (vendor, path, response, expected_id) in [
+    for (vendor, path, response, expected_object_type, expected_id) in [
         (
             "vidu",
             "/ent/v2/text2video",
             json!({"task_id": "vidu_task_9", "state": "created"}),
+            "video_task",
             "vidu_task_9",
         ),
         (
             "google",
             "/v1beta/models/veo-3.0-generate-preview:generateVideos",
             json!({"name": "models/veo-3.0-generate-preview/operations/op_9"}),
+            "video_task",
             "models/veo-3.0-generate-preview/operations/op_9",
+        ),
+        (
+            "mureka",
+            "/v1/song/generate",
+            // Mureka echoes both `id` and `task_id`; the poll path carries the
+            // task id, so that is the sticky key.
+            json!({"id": "echoed_id", "task_id": "mureka_task_9", "status": "preparing"}),
+            "music_task",
+            "mureka_task_9",
         ),
     ] {
         let store = Arc::new(MemoryStickyRouteStore::default());
@@ -851,7 +862,7 @@ async fn media_task_commit_reads_task_ids_from_wrapped_and_operation_responses()
 
         let upserts = store.upserts.lock().expect("upserts").clone();
         assert_eq!(2, upserts.len(), "{path}");
-        assert_eq!("video_task", upserts[0].object_type, "{path}");
+        assert_eq!(expected_object_type, upserts[0].object_type, "{path}");
         assert_eq!(expected_id, upserts[0].object_id, "{path}");
         assert_eq!("task", upserts[1].object_type, "{path}");
         assert_eq!(expected_id, upserts[1].object_id, "{path}");
