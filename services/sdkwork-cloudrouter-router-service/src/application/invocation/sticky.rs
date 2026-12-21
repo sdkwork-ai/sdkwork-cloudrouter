@@ -13,6 +13,11 @@ use crate::ports::{
     StickyObjectRouteBinding, StickyObjectRouteLookup, StickyObjectRouteUpsert, StickyRouteStore,
 };
 
+/// Shared sticky object type for async media tasks: a typed create binding
+/// (`video_task`, `image_task`, `audio_task`, `music_task`) is also stored
+/// under this alias so a poll can find the task without knowing its asset type.
+pub(crate) const STICKY_TASK_ALIAS_TYPE: &str = "task";
+
 #[derive(Clone)]
 pub struct StickyResolutionInterceptor {
     store: Arc<dyn StickyRouteStore>,
@@ -115,6 +120,17 @@ impl InvocationInterceptor for StickyResolutionInterceptor {
                     sticky.mode,
                     StickyMode::ParentSticky | StickyMode::SessionSticky
                 ) =>
+                {
+                    invocation.routing.sticky = None;
+                    Ok(())
+                }
+                // Provider-native task polls look a task up through the shared
+                // `task` alias binding. A task created before bindings were
+                // recorded (or through a surface that does not pin) has no
+                // binding yet; fall back to regular account routing instead of
+                // failing the poll, which is exactly the pre-binding behaviour.
+                None if sticky.mode == StickyMode::LookupSticky
+                    && sticky.object_type == STICKY_TASK_ALIAS_TYPE =>
                 {
                     invocation.routing.sticky = None;
                     Ok(())
@@ -227,9 +243,34 @@ impl InvocationInterceptor for StickyCommitInterceptor {
                     .map(|meter| meter.code().to_owned()),
             };
 
+            // A media task create is typed (`video_task`, `image_task`,
+            // `audio_task`, `music_task`) but the vendor's poll endpoint is
+            // shared across those types (`kling.task_query` serves image and
+            // video, `vidu.video_task_query` serves every Vidu asset). Store a
+            // second binding under the shared `task` alias so a poll can look
+            // the task up without knowing which asset type produced it.
+            let task_alias =
+                sticky
+                    .object_type
+                    .ends_with("_task")
+                    .then(|| StickyObjectRouteUpsert {
+                        object_type: STICKY_TASK_ALIAS_TYPE.to_string(),
+                        ..command.clone()
+                    });
             self.store.upsert_binding(command).await.map_err(|error| {
                 sticky_error(format!("failed to commit sticky route binding: {error}"))
-            })
+            })?;
+            if let Some(task_alias) = task_alias {
+                self.store
+                    .upsert_binding(task_alias)
+                    .await
+                    .map_err(|error| {
+                        sticky_error(format!(
+                            "failed to commit task sticky route binding: {error}"
+                        ))
+                    })?;
+            }
+            Ok(())
         })
     }
 }
@@ -303,9 +344,28 @@ fn effective_response_body(
 }
 
 fn sticky_response_object_id(object_type: &str, response_body: &Value) -> Option<String> {
+    // OpenAI objects identify themselves as `id`; provider-native media tasks
+    // answer `task_id` at the top level (Vidu, Suno, Mureka, flat Kling tasks),
+    // a wrapped envelope `{ data: { task_id } }` (Kling image/audio), or a
+    // long-running operation `name` (Veo: `models/{model}/operations/{id}`).
+    // The generated media task id is the object every later poll addresses, so
+    // all of these shapes must be recognised or the binding is never recorded.
     let id = response_body
-        .get("id")
+        .get("task_id")
         .and_then(Value::as_str)
+        .or_else(|| response_body.get("id").and_then(Value::as_str))
+        .or_else(|| {
+            response_body
+                .get("data")
+                .and_then(|data| data.get("task_id").or_else(|| data.get("id")))
+                .and_then(Value::as_str)
+        })
+        .or_else(|| {
+            object_type
+                .ends_with("_task")
+                .then(|| response_body.get("name").and_then(Value::as_str))
+                .flatten()
+        })
         .map(str::trim)
         .filter(|value| !value.is_empty())?;
     // When the response includes an "object" field, verify it matches the

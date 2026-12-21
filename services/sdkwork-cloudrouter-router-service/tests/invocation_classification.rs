@@ -494,3 +494,50 @@ fn classifies_provider_native_unknown_paths_with_normalized_fallback_route_key()
     assert_eq!(AiRouteStrategy::StatelessFailClosed, routing.strategy);
     assert!(routing.sticky.is_none());
 }
+
+/// Every OpenAI video create is async: the video object lives on the account
+/// that created it, and the read/query/content/delete arms must find it on
+/// that same account. A poll routed to the primary account asks a different
+/// account for the video and reports "not found" while the render is running.
+#[test]
+fn openai_video_creates_pin_the_video_and_lookups_follow_the_same_account() {
+    for (method, path) in [
+        (Method::POST, "/v1/videos"),
+        (Method::POST, "/v1/videos/edits"),
+        (Method::POST, "/v1/videos/extensions"),
+        (Method::POST, "/v1/videos/video_123/remix"),
+    ] {
+        let (_resource, _billing, routing) = classify_openai(method, path);
+        assert_eq!(
+            AiRouteStrategy::CreateThenSticky,
+            routing.strategy,
+            "{path} creates a video and must pin the video object"
+        );
+        let sticky = routing.sticky.expect("video create sticky");
+        assert_eq!(StickyMode::CreateThenSticky, sticky.mode, "{path}");
+        assert_eq!(StickyScope::Object, sticky.scope, "{path}");
+        assert_eq!("video", sticky.object_type, "{path}");
+    }
+
+    for path in ["/v1/videos/video_123", "/v1/videos/video_123/content"] {
+        let (resource, _billing, routing) = classify_openai(Method::GET, path);
+        assert_eq!("openai.video", resource.api_code, "{path}");
+        assert_eq!(ResourceType::Video, resource.resource_type, "{path}");
+        assert_eq!(
+            AiRouteStrategy::LookupSticky,
+            routing.strategy,
+            "{path} must look the video up on the account that created it"
+        );
+        let sticky = routing.sticky.expect("video lookup sticky");
+        assert_eq!(StickyMode::LookupSticky, sticky.mode, "{path}");
+        assert_eq!("video", sticky.object_type, "{path}");
+        assert_eq!(Some("video_123"), sticky.object_id.as_deref(), "{path}");
+    }
+
+    // A Sora character is a reusable asset, not a rendered video; it must not
+    // inherit the video object's stickiness.
+    let (_resource, _billing, routing) =
+        classify_openai(Method::GET, "/v1/videos/characters/char_123");
+    assert_eq!(AiRouteStrategy::PrimaryAccount, routing.strategy);
+    assert!(routing.sticky.is_none());
+}

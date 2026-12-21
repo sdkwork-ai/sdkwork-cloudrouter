@@ -639,38 +639,61 @@ fn classify_openai_spec(method: &Method, path: &str) -> Result<OpenAiRouteSpec, 
     // 形状，复合析取它无法建模，会直接判红（"extend the gate instead of
     // leaving them unchecked"）。分开写既让门禁可评估，也让每个端点各自有臂。
     if method == Method::POST && path == "/v1/videos/edits" {
-        return Ok(api_with_meter(
+        return Ok(create_api_with_meter(
             "openai/management/videos",
             "openai.video",
             ResourceType::Video,
             RoutingCapability::Video,
+            "video",
             BillingMeter::VideoOutputSecond,
         ));
     }
     if method == Method::POST && path == "/v1/videos/extensions" {
-        return Ok(api_with_meter(
+        return Ok(create_api_with_meter(
             "openai/management/videos",
             "openai.video",
             ResourceType::Video,
             RoutingCapability::Video,
+            "video",
             BillingMeter::VideoOutputSecond,
         ));
     }
     if method == Method::POST && path.starts_with("/v1/videos/") && path.ends_with("/remix") {
-        return Ok(api_with_meter(
+        return Ok(create_api_with_meter(
             "openai/management/videos",
             "openai.video",
             ResourceType::Video,
             RoutingCapability::Video,
+            "video",
             BillingMeter::VideoOutputSecond,
         ));
     }
-    if path.starts_with("/v1/videos/") {
+    // A Sora character is a reusable asset, not a rendered video: creating,
+    // reading or deleting one never pins a video task, so it stays on the
+    // primary account. (It is checked before the video lookup arm below so
+    // `/v1/videos/characters/{id}` is not mistaken for a video id.)
+    if path.starts_with("/v1/videos/characters") {
         return Ok(api(
             "openai/management/videos",
             "openai.video",
             ResourceType::Video,
             RoutingCapability::Video,
+        ));
+    }
+    if path.starts_with("/v1/videos/") {
+        // Video create/edits/extensions/remix above are `CreateThenSticky` on
+        // the `video` object: the video lives on the account that created it.
+        // The read/query/content/delete arms must look the object up on that
+        // same account — `PrimaryAccount` polling would ask the default account
+        // for another account's video and every poll would 404 while the task
+        // was still running. This mirrors the lookup stickiness used by the
+        // other async OpenAI resources (`response`, `batch`, `file`, ...).
+        return Ok(lookup_api(
+            "openai/management/videos",
+            "openai.video",
+            ResourceType::Video,
+            RoutingCapability::Video,
+            "video",
         ));
     }
     if method == Method::POST && path == "/v1/realtime/client_secrets" {
@@ -845,28 +868,6 @@ fn create_api(
         strategy: AiRouteStrategy::CreateThenSticky,
         sticky_object_type: Some(sticky_object_type),
         sticky_scope: ClassifiedStickyScope::ObjectCreate,
-        ..api(route_key, api_code, resource_type, capability)
-    }
-}
-
-/// Management/create operation with **no model requirement** that is still
-/// billed by a measurable media unit.
-///
-/// `api()` hard-codes `ApiRequest`, which is right for management surfaces (list,
-/// retrieve, cancel) but wrong for the operations that actually produce a
-/// billable artifact: a video render is priced per second, a TTS call per
-/// character. Those declarations only reach settlement because
-/// `billing_policy_for` honours a declared media meter instead of collapsing it
-/// back to the per-request fallback.
-fn api_with_meter(
-    route_key: &'static str,
-    api_code: &'static str,
-    resource_type: ResourceType,
-    capability: RoutingCapability,
-    meter: BillingMeter,
-) -> OpenAiRouteSpec {
-    OpenAiRouteSpec {
-        meter: Some(meter),
         ..api(route_key, api_code, resource_type, capability)
     }
 }

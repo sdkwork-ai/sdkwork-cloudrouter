@@ -519,7 +519,7 @@ const BUILTIN_AI_ROUTE_TAXONOMY: &[AiRouteTaxonomyEntry] = &[
         BillingMeter::ImageResult,
         "image_task",
     ),
-    account(
+    task_poll(
         "kling.task_query",
         "kling.task_query",
         RoutingCapability::Network,
@@ -539,7 +539,7 @@ const BUILTIN_AI_ROUTE_TAXONOMY: &[AiRouteTaxonomyEntry] = &[
         BillingMeter::VideoResult,
         "video_task",
     ),
-    account(
+    task_poll(
         "jimeng.task_query",
         "jimeng.task_query",
         RoutingCapability::Network,
@@ -585,7 +585,7 @@ const BUILTIN_AI_ROUTE_TAXONOMY: &[AiRouteTaxonomyEntry] = &[
         BillingMeter::VideoResult,
         "video_task",
     ),
-    account(
+    task_poll(
         "volcengine.task_query",
         "volcengine.task_query",
         RoutingCapability::Network,
@@ -770,7 +770,7 @@ const BUILTIN_AI_ROUTE_TAXONOMY: &[AiRouteTaxonomyEntry] = &[
     // The task-poll face for the three surfaces above:
     // `GET /vidu/ent/v2/tasks/{task_id}/creations`. It is a read-only query
     // face, so it bills as an account request like every other `*.task_query`.
-    account(
+    task_poll(
         "vidu.video_task_query",
         "vidu.video_task_query",
         RoutingCapability::Network,
@@ -783,7 +783,7 @@ const BUILTIN_AI_ROUTE_TAXONOMY: &[AiRouteTaxonomyEntry] = &[
     // "no upstream account routes are configured" even though the create
     // dispatch succeeded. Read-only query face, billed as an account request
     // like every other `*.task_query`.
-    account(
+    task_poll(
         "gemini.video_task_query",
         "gemini.video_task_query",
         RoutingCapability::Network,
@@ -893,7 +893,7 @@ const BUILTIN_AI_ROUTE_TAXONOMY: &[AiRouteTaxonomyEntry] = &[
         BillingMeter::SfxResult,
         "audio_task",
     ),
-    account(
+    task_poll(
         "kling.audio_task_query",
         "kling.audio_task_query",
         RoutingCapability::Network,
@@ -945,7 +945,7 @@ const BUILTIN_AI_ROUTE_TAXONOMY: &[AiRouteTaxonomyEntry] = &[
         BillingMeter::VideoResult,
         "video_task",
     ),
-    account(
+    task_poll(
         "suno.music_task_query",
         "suno.music_task_query",
         RoutingCapability::Network,
@@ -1361,6 +1361,33 @@ const fn sticky_optional(
         route_strategy: AiRouteStrategy::CreateThenSticky,
         failure_strategy: AiRouteFailureStrategy::FailClosed,
         sticky_object_type: Some(sticky_object_type),
+        sticky_scope: Some("object"),
+    }
+}
+
+/// Async media task poll (`GET .../{task_id}`).
+///
+/// Metering is the same as `account(...)`: the poll performs no generation and
+/// bills as a plain API request. Routing is not: the task lives on the account
+/// that created it, so the poll resolves the shared `task` sticky binding that
+/// every media task create writes (alongside its typed `*_task` binding). A
+/// missing binding falls back to regular account routing, which keeps tasks
+/// created before bindings existed pollable.
+const fn task_poll(
+    route_key: &'static str,
+    api_code: &'static str,
+    capability: RoutingCapability,
+    billing_meter: BillingMeter,
+) -> AiRouteTaxonomyEntry {
+    AiRouteTaxonomyEntry {
+        route_key,
+        api_code,
+        capability,
+        billing_meter,
+        model_requirement: AiRouteModelRequirement::Ignored,
+        route_strategy: AiRouteStrategy::LookupSticky,
+        failure_strategy: AiRouteFailureStrategy::FailClosed,
+        sticky_object_type: Some("task"),
         sticky_scope: Some("object"),
     }
 }

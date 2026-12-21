@@ -3,8 +3,8 @@ use sdkwork_cloudrouter_router_service::application::{
     AccountBillingMode, AuthenticatedApiKeyContext, DispatchMode, Invocation, InvocationAccount,
     InvocationBody, InvocationClassificationRequest, InvocationDispatch, InvocationErrorKind,
     InvocationInterceptor, InvocationRequest, InvocationResourceClassifier,
-    OpenAiResourceClassifier, StickyCommitInterceptor, StickyMode, StickyResolutionInterceptor,
-    StickyRouting,
+    OpenAiResourceClassifier, ProviderNativeResourceClassifier, StickyCommitInterceptor,
+    StickyMode, StickyResolutionInterceptor, StickyRouting,
 };
 use sdkwork_cloudrouter_router_service::domain::{BillingMeter, ProviderAuthProfile};
 use sdkwork_cloudrouter_router_service::ports::{
@@ -620,4 +620,240 @@ async fn object_sticky_store_failure_still_fails_closed() {
     assert!(error
         .message
         .contains("failed to resolve sticky route binding"));
+}
+
+fn provider_native_invocation(
+    method: Method,
+    vendor: &str,
+    path: &str,
+    body: InvocationBody,
+) -> Invocation {
+    let classification = ProviderNativeResourceClassifier
+        .classify(
+            &InvocationClassificationRequest::new(method.clone(), path).with_supplier_code(vendor),
+        )
+        .expect("provider native classification");
+    let (resource, billing, routing) = classification.into_parts();
+    let mut invocation = Invocation::new(
+        InvocationRequest::new(method, path)
+            .with_request_id("req-sticky-task")
+            .with_body(body),
+        test_subject(),
+        resource,
+        billing,
+    );
+    invocation.routing = routing;
+    invocation
+}
+
+fn task_binding(object_type: &str, object_id: &str, api_code: &str) -> StickyObjectRouteBinding {
+    let mut binding = sticky_binding(object_type, object_id);
+    binding.supplier_code = "kling".to_owned();
+    binding.account_id = 901;
+    binding.api_code = Some(api_code.to_owned());
+    binding.catalog_key = None;
+    binding.provider_model = None;
+    binding
+}
+
+/// A vendor-native task poll must reach the account that created the task.
+/// The poll path carries only the task id, while the create stored its binding
+/// under the typed object type; the poll resolves the shared `task` alias.
+#[tokio::test]
+async fn provider_native_task_poll_looks_up_the_shared_task_binding() {
+    let store = Arc::new(MemoryStickyRouteStore::with_binding(task_binding(
+        "task",
+        "kling_task_1",
+        "kling.task_query",
+    )));
+    let mut invocation = provider_native_invocation(
+        Method::GET,
+        "kling",
+        "/v1/tasks/kling_task_1",
+        InvocationBody::Empty,
+    );
+
+    StickyResolutionInterceptor::new(store.clone())
+        .before(&mut invocation)
+        .await
+        .expect("sticky resolution");
+
+    let lookup = store
+        .lookups
+        .lock()
+        .expect("lookups")
+        .first()
+        .cloned()
+        .expect("lookup");
+    assert_eq!("task", lookup.object_type);
+    assert_eq!("kling_task_1", lookup.object_id);
+    assert_eq!(
+        Some(901),
+        invocation
+            .routing
+            .sticky_route
+            .as_ref()
+            .map(|route| route.account_id)
+    );
+}
+
+/// Vidu's shared creation read carries the task id before `/creations`, and a
+/// Gemini operation poll carries the full relative operation name.
+#[tokio::test]
+async fn provider_native_task_poll_extracts_vendor_specific_task_ids() {
+    for (vendor, path, object_id, api_code) in [
+        (
+            "vidu",
+            "/ent/v2/tasks/vidu_task_7/creations",
+            "vidu_task_7",
+            "vidu.video_task_query",
+        ),
+        (
+            "google",
+            "/v1beta/models/veo-3.0-generate-preview/operations/op_1",
+            "models/veo-3.0-generate-preview/operations/op_1",
+            "gemini.video_task_query",
+        ),
+    ] {
+        let store = Arc::new(MemoryStickyRouteStore::with_binding(task_binding(
+            "task", object_id, api_code,
+        )));
+        let mut invocation =
+            provider_native_invocation(Method::GET, vendor, path, InvocationBody::Empty);
+
+        StickyResolutionInterceptor::new(store.clone())
+            .before(&mut invocation)
+            .await
+            .expect("sticky resolution");
+
+        let lookup = store
+            .lookups
+            .lock()
+            .expect("lookups")
+            .first()
+            .cloned()
+            .expect("lookup");
+        assert_eq!("task", lookup.object_type, "{path}");
+        assert_eq!(object_id, lookup.object_id, "{path}");
+        assert_eq!(
+            Some(901),
+            invocation
+                .routing
+                .sticky_route
+                .as_ref()
+                .map(|route| route.account_id),
+            "{path}"
+        );
+    }
+}
+
+/// Tasks created before bindings existed (or by a surface that does not pin)
+/// must stay pollable: a missing `task` binding degrades to regular account
+/// routing instead of failing the poll.
+#[tokio::test]
+async fn task_poll_without_a_binding_falls_back_to_regular_account_routing() {
+    let store = Arc::new(MemoryStickyRouteStore::default());
+    let mut invocation = provider_native_invocation(
+        Method::GET,
+        "kling",
+        "/v1/tasks/kling_legacy_task",
+        InvocationBody::Empty,
+    );
+
+    StickyResolutionInterceptor::new(store.clone())
+        .before(&mut invocation)
+        .await
+        .expect("a missing task binding must not fail the poll");
+
+    assert!(invocation.routing.sticky.is_none());
+    assert!(invocation.routing.sticky_route.is_none());
+    let lookup = store
+        .lookups
+        .lock()
+        .expect("lookups")
+        .first()
+        .cloned()
+        .expect("the poll still asks for the binding first");
+    assert_eq!("task", lookup.object_type);
+    assert_eq!("kling_legacy_task", lookup.object_id);
+}
+
+/// A media task create stores both its typed binding (for object-type aware
+/// consumers) and the shared `task` alias the poll routes resolve.
+#[tokio::test]
+async fn media_task_commit_records_the_typed_binding_and_the_shared_task_alias() {
+    let store = Arc::new(MemoryStickyRouteStore::default());
+    let mut invocation = provider_native_invocation(
+        Method::POST,
+        "kling",
+        "/v1/videos/text2video",
+        InvocationBody::json(json!({"model": "kling-v3"})),
+    );
+    let mut account = routed_account();
+    account.supplier_code = "kling".to_owned();
+    account.account_id = 901;
+    invocation.account = Some(account);
+    invocation.dispatch = InvocationDispatch::json_response(
+        200,
+        json!({
+            "code": 0,
+            "message": "ok",
+            "data": { "task_id": "kling_task_1", "task_status": "submitted" }
+        }),
+    );
+
+    StickyCommitInterceptor::new(store.clone())
+        .after(&mut invocation)
+        .await
+        .expect("sticky commit");
+
+    let upserts = store.upserts.lock().expect("upserts").clone();
+    assert_eq!(2, upserts.len(), "typed binding plus shared task alias");
+    assert_eq!("video_task", upserts[0].object_type);
+    assert_eq!("kling_task_1", upserts[0].object_id);
+    assert_eq!("task", upserts[1].object_type);
+    assert_eq!("kling_task_1", upserts[1].object_id);
+    assert_eq!(901, upserts[1].account_id);
+    assert_eq!("kling.text_to_video", upserts[1].api_code);
+}
+
+/// Each async vendor returns its task id in a different shape; every shape must
+/// record a binding under the same id the vendor's poll path addresses.
+#[tokio::test]
+async fn media_task_commit_reads_task_ids_from_wrapped_and_operation_responses() {
+    for (vendor, path, response, expected_id) in [
+        (
+            "vidu",
+            "/ent/v2/text2video",
+            json!({"task_id": "vidu_task_9", "state": "created"}),
+            "vidu_task_9",
+        ),
+        (
+            "google",
+            "/v1beta/models/veo-3.0-generate-preview:generateVideos",
+            json!({"name": "models/veo-3.0-generate-preview/operations/op_9"}),
+            "models/veo-3.0-generate-preview/operations/op_9",
+        ),
+    ] {
+        let store = Arc::new(MemoryStickyRouteStore::default());
+        let mut invocation =
+            provider_native_invocation(Method::POST, vendor, path, InvocationBody::Empty);
+        let mut account = routed_account();
+        account.supplier_code = vendor.to_owned();
+        account.account_id = 901;
+        invocation.account = Some(account);
+        invocation.dispatch = InvocationDispatch::json_response(200, response);
+
+        StickyCommitInterceptor::new(store.clone())
+            .after(&mut invocation)
+            .await
+            .expect("sticky commit");
+
+        let upserts = store.upserts.lock().expect("upserts").clone();
+        assert_eq!(2, upserts.len(), "{path}");
+        assert_eq!("video_task", upserts[0].object_type, "{path}");
+        assert_eq!(expected_id, upserts[0].object_id, "{path}");
+        assert_eq!("task", upserts[1].object_type, "{path}");
+        assert_eq!(expected_id, upserts[1].object_id, "{path}");
+    }
 }

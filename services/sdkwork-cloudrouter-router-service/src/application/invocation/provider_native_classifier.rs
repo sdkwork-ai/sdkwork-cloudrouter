@@ -122,7 +122,7 @@ fn classify_provider_native_spec(
                 model_requirement: route.model_requirement,
                 strategy: route.route_strategy,
                 failure_strategy: route.failure_strategy,
-                sticky: route.sticky_object_type.map(StickyRouting::create),
+                sticky: builtin_route_sticky(route, &normalized_path),
                 requested_model: provider_native_model.clone(),
                 requested_model_catalog_key: provider_native_model
                     .as_ref()
@@ -164,13 +164,64 @@ fn classify_provider_native_spec(
         failure_strategy: builtin
             .map(|route| route.failure_strategy)
             .unwrap_or(AiRouteFailureStrategy::FailClosed),
-        sticky: builtin.and_then(|route| route.sticky_object_type.map(StickyRouting::create)),
+        sticky: builtin.and_then(|route| {
+            route
+                .sticky_object_type
+                .map(|object_type| StickyRouting::create(object_type))
+        }),
         requested_model: None,
         requested_model_catalog_key: None,
         provider_native_model: None,
         // 未知回退路径 fail-closed：保持 API 资源类直通，不参与模型路由。
         route_kind: Some(RouteKind::Api),
     }
+}
+
+/// Sticky routing declared by a builtin taxonomy entry.
+///
+/// Create routes (`media_task`) pin the object they just produced. Poll routes
+/// (`task_poll`) look up the shared `task` alias binding by the task id carried
+/// in the request path; if the path carries no id the poll simply routes like
+/// any other account request.
+fn builtin_route_sticky(
+    route: &crate::application::ai_route_taxonomy::AiRouteTaxonomyEntry,
+    normalized_path: &str,
+) -> Option<StickyRouting> {
+    let object_type = route.sticky_object_type?;
+    match route.route_strategy {
+        AiRouteStrategy::LookupSticky => task_poll_object_id(route.api_code, normalized_path)
+            .map(|object_id| StickyRouting::lookup(object_type, object_id)),
+        _ => Some(StickyRouting::create(object_type)),
+    }
+}
+
+/// Extracts the task id a poll path addresses.
+///
+/// Most vendor poll paths end in the task id (`/v1/tasks/{task_id}`); Vidu's
+/// shared creation read carries it before `/creations`; and a Gemini long-
+/// running-operation poll carries the full relative operation name
+/// (`models/{model}/operations/{id}`) after the `/v1beta/` prefix, which is
+/// exactly the `name` the create response returns and the sticky key stored.
+fn task_poll_object_id(api_code: &str, normalized_path: &str) -> Option<String> {
+    let path = normalized_path.trim();
+    if api_code == "gemini.video_task_query" {
+        return path
+            .strip_prefix("/v1beta/")
+            .map(|value| value.trim_matches('/'))
+            .filter(|value| !value.is_empty())
+            .map(str::to_owned);
+    }
+    let mut segments = path
+        .trim_matches('/')
+        .split('/')
+        .filter(|segment| !segment.is_empty());
+    let last = segments.next_back()?;
+    let object_id = if last.eq_ignore_ascii_case("creations") {
+        segments.next_back()?
+    } else {
+        last
+    };
+    (!object_id.is_empty()).then(|| object_id.to_owned())
 }
 
 fn external_usage_line_billing(meter: Option<BillingMeter>) -> InvocationBilling {
@@ -1269,6 +1320,86 @@ mod tests {
             assert_eq!(
                 Some(BillingMeter::ApiRequest),
                 classification.billing.meter,
+                "for {path}"
+            );
+        }
+    }
+
+    #[test]
+    fn vendor_native_async_polls_look_up_the_creating_accounts_task_binding() {
+        use crate::application::{StickyMode, StickyScope};
+
+        for (vendor, path, route_key, expected_task) in [
+            (
+                "kling",
+                "/v1/tasks/task_abc123",
+                "kling.task_query",
+                "task_abc123",
+            ),
+            (
+                "kling",
+                "/v1/videos/generations/task_video_1",
+                "kling.task_query",
+                "task_video_1",
+            ),
+            (
+                "kling",
+                "/v1/audio/text-to-audio/audio_task_1",
+                "kling.audio_task_query",
+                "audio_task_1",
+            ),
+            (
+                "vidu",
+                "/ent/v2/tasks/vidu_task_1/creations",
+                "vidu.video_task_query",
+                "vidu_task_1",
+            ),
+            (
+                "volcengine",
+                "/api/v3/contents/generations/tasks/volc_task_1",
+                "volcengine.task_query",
+                "volc_task_1",
+            ),
+            (
+                "jimeng",
+                "/v1/tasks/jimeng_task_1",
+                "jimeng.task_query",
+                "jimeng_task_1",
+            ),
+            (
+                "suno",
+                "/v1/music/generations/suno_task_1",
+                "suno.music_task_query",
+                "suno_task_1",
+            ),
+            (
+                "google",
+                "/v1beta/models/veo-3.0-generate-preview/operations/op_1",
+                "gemini.video_task_query",
+                "models/veo-3.0-generate-preview/operations/op_1",
+            ),
+        ] {
+            let request =
+                InvocationClassificationRequest::new(Method::GET, path).with_supplier_code(vendor);
+            let classification = ProviderNativeResourceClassifier
+                .classify(&request)
+                .expect("vendor-native task polling classification");
+            assert_eq!(route_key, classification.resource.route_key, "for {path}");
+            assert_eq!(
+                AiRouteStrategy::LookupSticky,
+                classification.routing.strategy,
+                "for {path}"
+            );
+            let sticky = classification
+                .routing
+                .sticky
+                .expect("a task poll resolves the creating account's binding");
+            assert_eq!(StickyMode::LookupSticky, sticky.mode, "for {path}");
+            assert_eq!(StickyScope::Object, sticky.scope, "for {path}");
+            assert_eq!("task", sticky.object_type, "for {path}");
+            assert_eq!(
+                Some(expected_task),
+                sticky.object_id.as_deref(),
                 "for {path}"
             );
         }
