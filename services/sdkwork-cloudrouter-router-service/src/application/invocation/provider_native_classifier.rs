@@ -469,6 +469,11 @@ pub fn provider_native_api_code_from_normalized_path(
     let api_code = match provider {
         "anthropic" if path == "/v1/claude-code/sessions" => "anthropic.claude_code",
         "anthropic" if path == "/v1/messages" => "anthropic.messages",
+        "anthropic" if path == "/v1/files" => "anthropic.files",
+        "anthropic" if path.starts_with("/v1/files/") => "anthropic.files",
+        "anthropic" if path == "/v1/messages/batches" => "anthropic.message_batches",
+        "anthropic" if path.starts_with("/v1/messages/batches/") => "anthropic.message_batches",
+        "anthropic" if path == "/v1/messages/count_tokens" => "anthropic.count_tokens",
         "alibaba" if path == "/v1/messages" => "alibaba.anthropic_messages",
         "deepseek" if path == "/v1/messages" => "deepseek.anthropic_messages",
         "meituan" if path == "/v1/messages" => "meituan.anthropic_messages",
@@ -478,6 +483,16 @@ pub fn provider_native_api_code_from_normalized_path(
         "xiaomi" if path == "/v1/messages" => "xiaomi.anthropic_messages",
         "zhipu" if path == "/v1/messages" => "zhipu.anthropic_messages",
         "google" | "gemini" if path == "/v1beta/live/sessions" => "gemini.live",
+        "google" | "gemini" if path == "/v1beta/files" => "gemini.files",
+        "google" | "gemini" if path.starts_with("/v1beta/files/") => "gemini.files",
+        "google" | "gemini" if path == "/upload/v1beta/files" => "gemini.files",
+        "google" | "gemini" if path == "/v1beta/cachedcontents" => "gemini.cached_contents",
+        "google" | "gemini" if path.starts_with("/v1beta/cachedcontents/") => {
+            "gemini.cached_contents"
+        }
+        "google" | "gemini" if gemini_model_action_matches(path, "counttokens") => {
+            "gemini.count_tokens"
+        }
         "google" | "gemini" if gemini_model_action_matches(path, "generatecontent") => {
             "gemini.generate_content"
         }
@@ -879,8 +894,16 @@ mod tests {
                 "/google/v1beta/models/veo-3.1-generate-preview:predictLongRunning",
                 "gemini.video_generation",
             ),
-            ("kling", "/kling/motion-control/kling-2.6", "kling.motion_control"),
-            ("kling", "/kling/text-to-video/kling-3.0", "kling.text_to_video"),
+            (
+                "kling",
+                "/kling/motion-control/kling-2.6",
+                "kling.motion_control",
+            ),
+            (
+                "kling",
+                "/kling/text-to-video/kling-3.0",
+                "kling.text_to_video",
+            ),
             (
                 "kling",
                 "/kling/v1/videos/avatar/image2video",
@@ -900,6 +923,57 @@ mod tests {
                 "alibaba",
                 "/alibaba/api/v1/services/aigc/multimodal-generation/generation",
                 "alibaba.speech",
+            ),
+        ] {
+            let classification = classify_post(path, supplier_code);
+            assert_eq!(
+                expected, classification.resource.route_key,
+                "{supplier_code} {path}"
+            );
+        }
+    }
+
+    #[test]
+    fn vendor_utility_official_paths_classify_to_their_new_routes() {
+        for (supplier_code, path, expected) in [
+            ("anthropic", "/anthropic/v1/files", "anthropic.files"),
+            (
+                "anthropic",
+                "/anthropic/v1/files/file_1/content",
+                "anthropic.files",
+            ),
+            (
+                "anthropic",
+                "/anthropic/v1/messages/batches",
+                "anthropic.message_batches",
+            ),
+            (
+                "anthropic",
+                "/anthropic/v1/messages/batches/batch_1/cancel",
+                "anthropic.message_batches",
+            ),
+            (
+                "anthropic",
+                "/anthropic/v1/messages/count_tokens",
+                "anthropic.count_tokens",
+            ),
+            ("google", "/google/v1beta/files", "gemini.files"),
+            ("google", "/google/v1beta/files/file_1", "gemini.files"),
+            ("google", "/google/upload/v1beta/files", "gemini.files"),
+            (
+                "google",
+                "/google/v1beta/cachedContents",
+                "gemini.cached_contents",
+            ),
+            (
+                "google",
+                "/google/v1beta/cachedContents/cache_1",
+                "gemini.cached_contents",
+            ),
+            (
+                "google",
+                "/google/v1beta/models/gemini-2.5-pro:countTokens",
+                "gemini.count_tokens",
             ),
         ] {
             let classification = classify_post(path, supplier_code);

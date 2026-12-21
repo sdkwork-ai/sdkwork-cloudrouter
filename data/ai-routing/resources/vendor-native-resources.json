@@ -36,6 +36,57 @@
       "sortOrder": 405
     },
     {
+      "resourceCode": "api.anthropic.files",
+      "resourceType": "api_endpoint",
+      "displayName": "Anthropic Files",
+      "vendorCode": "anthropic",
+      "modalityCode": "llm",
+      "apiCode": "anthropic.files",
+      "method": "POST",
+      "pathTemplate": "/v1/files",
+      "capability": "network",
+      "capabilities": [
+        "network",
+        "http",
+        "file"
+      ],
+      "sortOrder": 406
+    },
+    {
+      "resourceCode": "api.anthropic.message_batches",
+      "resourceType": "api_endpoint",
+      "displayName": "Anthropic Message Batches",
+      "vendorCode": "anthropic",
+      "modalityCode": "llm",
+      "apiCode": "anthropic.message_batches",
+      "method": "POST",
+      "pathTemplate": "/v1/messages/batches",
+      "capability": "network",
+      "capabilities": [
+        "network",
+        "http",
+        "batch"
+      ],
+      "sortOrder": 407
+    },
+    {
+      "resourceCode": "api.anthropic.count_tokens",
+      "resourceType": "api_endpoint",
+      "displayName": "Anthropic Count Tokens",
+      "vendorCode": "anthropic",
+      "modalityCode": "llm",
+      "apiCode": "anthropic.count_tokens",
+      "method": "POST",
+      "pathTemplate": "/v1/messages/count_tokens",
+      "capability": "network",
+      "capabilities": [
+        "network",
+        "http",
+        "chat"
+      ],
+      "sortOrder": 408
+    },
+    {
       "resourceCode": "api.gemini.generate_content",
       "resourceType": "api_endpoint",
       "displayName": "Gemini Generate Content",
@@ -178,6 +229,57 @@
         "http"
       ],
       "sortOrder": 470
+    },
+    {
+      "resourceCode": "api.gemini.files",
+      "resourceType": "api_endpoint",
+      "displayName": "Gemini Files",
+      "vendorCode": "gemini",
+      "modalityCode": "llm",
+      "apiCode": "gemini.files",
+      "method": "POST",
+      "pathTemplate": "/v1beta/files",
+      "capability": "network",
+      "capabilities": [
+        "network",
+        "http",
+        "file"
+      ],
+      "sortOrder": 472
+    },
+    {
+      "resourceCode": "api.gemini.cached_contents",
+      "resourceType": "api_endpoint",
+      "displayName": "Gemini Cached Contents",
+      "vendorCode": "gemini",
+      "modalityCode": "llm",
+      "apiCode": "gemini.cached_contents",
+      "method": "POST",
+      "pathTemplate": "/v1beta/cachedcontents",
+      "capability": "network",
+      "capabilities": [
+        "network",
+        "http",
+        "cache"
+      ],
+      "sortOrder": 473
+    },
+    {
+      "resourceCode": "api.gemini.count_tokens",
+      "resourceType": "api_endpoint",
+      "displayName": "Gemini Count Tokens",
+      "vendorCode": "gemini",
+      "modalityCode": "llm",
+      "apiCode": "gemini.count_tokens",
+      "method": "POST",
+      "pathTemplate": "/v1beta/models/{model}:countTokens",
+      "capability": "network",
+      "capabilities": [
+        "network",
+        "http",
+        "chat"
+      ],
+      "sortOrder": 474
     },
     {
       "resourceCode": "api.kling.text_to_video",

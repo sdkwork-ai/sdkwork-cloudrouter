@@ -73,6 +73,49 @@ alias 21）；`check-cloudrouter-ai-routing-consistency` 仍通过。
   没有 sticky 绑定的历史任务仍需显式 vendor 兼容前缀。
 - §4.2 的 9 条官方/种子路径代际差异仍需逐项裁定。
 
+## 0.2 第三轮实施：资源补齐与路径变体（2026-12-21）
+
+第三轮把上一轮遗留的 19 条 fail-closed 资源操作全部接入现有路由/计费体系：
+
+- 新增 6 个 taxonomy route 与 6 个 `api_endpoint` 资源（`vendor-native-resources.json`
+  从 107 增至 113）：
+  - Anthropic：`anthropic.files`、`anthropic.message_batches`、`anthropic.count_tokens`；
+  - Google：`gemini.files`、`gemini.cached_contents`、`gemini.count_tokens`。
+- `provider_native_classifier.rs` 增加对应分类臂（含 `/upload/v1beta/files`、
+  `:predict` / `:predictLongRunning`、`/motion-control/...`、`/text-to-video/...`、
+  `/v1/videos/avatar/image2video`、MiniMax `/v1/images/generations`、
+  Luma `/dream-machine/v1/generations/video`、Alibaba
+  `/api/v1/services/aigc/multimodal-generation/generation`）。
+- 资源授权加入 `official.anthropic.claude_code`、`official.gemini.full` 及对应
+  admin groups；`model_catalog_import.rs` 的 modality 映射与两处 closure guard
+  （本仓库 + sibling `sdkwork-models`）同步为 113 条。
+- 既有 `provider_native_management_is_free` 计费策略已覆盖 files / cachedContents /
+  countTokens / batches；批次创建仅在异步对账开启时免费，与既有策略一致。
+- 删除 `declared-unrouted.json` 的 19 条豁免；审计脚本当前输出
+  **`unroutedPublishedOperations = 0`**。
+- 修正 Google 上传上游路径：`/upload/v1beta/files` →
+  `/google/upload/v1beta/files`（兼容前缀 `/google/v1beta/files` 仍保留）。
+- Anthropic Files 与 OpenAI Files 共用 `/v1/files`：当请求带 `anthropic-version`
+  头时，官方根路径按 Anthropic 命名空间分类；无该头仍走 OpenAI 面。
+
+**当前审计状态**：Base URL 对齐 `47/47`（direct 26 + alias 21），
+`unroutedPublishedOperations = 0`，剩余 **16** 条 contract/seed 路径不一致
+（含新增 files/cachedContents/countTokens 的契约路径仍为旧 `/<vendor>` 别名，
+以及 10 条既有代际差异）。这些剩余项是 **OpenAPI/SDK 契约主路径**问题；
+运行期官方根路径已可用，但契约与生成 SDK 尚未切换，不能宣称契约层已完全对齐。
+
+**回归测试**：
+
+- `cargo test -p sdkwork-cloudrouter-http --lib`：90 passed（含 10 条官方路径/别名单元测试）。
+- `cargo test -p sdkwork-cloudrouter-router-service --lib`：新增 classifier 变体与
+  utility 路由测试通过。
+- `cargo test -p sdkwork-cloudrouter-edge-runtime --lib official_root_path_tests`：
+  官方根路径分类/sticky 候选测试（见本轮提交）。
+- `node --test scripts/dev/openapi-official-root-paths.test.mjs`：3 passed。
+- `node tools/check-cloudrouter-ai-routing-consistency.mjs --root .`：passed
+  （113 declared / 100 arms / 13 compat-face；97 vendor-native operations routed，
+  0 unrouted）。
+
 ---
 
 ## 1. 判定标准与数据来源

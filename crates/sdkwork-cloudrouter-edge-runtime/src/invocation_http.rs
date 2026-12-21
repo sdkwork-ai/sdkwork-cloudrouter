@@ -401,6 +401,15 @@ where
     );
     let official_path = match official_path {
         Some(path) => Some(path),
+        None if (parts.uri.path() == "/v1/files" || parts.uri.path().starts_with("/v1/files/"))
+            && parts.headers.contains_key("anthropic-version") =>
+        {
+            // The Anthropic Files API shares `/v1/files` with OpenAI. The
+            // Anthropic SDK always sends `anthropic-version`; use that as a
+            // tie-breaker so the same official URL reaches the right vendor
+            // namespace without changing the OpenAI surface.
+            Some(format!("/anthropic{}", parts.uri.path()))
+        }
         None => official_sticky_poll_path(&state, &identity, parts.uri.path()).await,
     };
     // Classify before resolving the session's account group: an auth-token
@@ -2558,7 +2567,7 @@ mod official_root_path_tests {
             "/v1beta/openai/chat/completions",
             Some("/v1/chat/completions"),
         );
-        assert_eq!("openai.chat_completions", route_key);
+        assert_eq!("openai/model/chat_completions", route_key);
         assert_eq!("/v1/chat/completions", invocation_path);
     }
 

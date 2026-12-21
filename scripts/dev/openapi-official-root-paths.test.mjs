@@ -49,13 +49,14 @@ test('the audit keeps the OpenAI-compatible and Anthropic-compatible surfaces co
   assert.ok(result.contract.vendorNamespaces.includes('kling'));
 });
 
-test('the audit reports the remaining contract-level gaps explicitly instead of hiding them', () => {
+test('the audit reports no unrouted operations and keeps contract aliases visible', () => {
   const result = runAudit();
   const anchored = [...result.vendorPathAlignment.mismatches].join('\n');
   assert.match(anchored, /\/anthropic\/v1\/files/u);
   assert.match(anchored, /\/google\/v1beta\/cachedContents/u);
-  assert.ok(
-    result.unroutedPublishedOperations.length > 0,
-    'contract operations still declared unrouted must stay visible in the audit',
+  assert.deepEqual(
+    result.unroutedPublishedOperations,
+    [],
+    'every published vendor-native operation must now be routed',
   );
 });

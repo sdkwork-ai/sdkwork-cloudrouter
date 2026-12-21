@@ -116,7 +116,7 @@ pub fn canonical_official_open_api_path(path: &str) -> Option<String> {
     if let Some(rewritten) = prefixed(path, "/v1beta", "/google/v1beta") {
         return Some(rewritten);
     }
-    if let Some(rewritten) = prefixed(path, "/upload/v1beta", "/google/v1beta") {
+    if let Some(rewritten) = prefixed(path, "/upload/v1beta", "/google/upload/v1beta") {
         return Some(rewritten);
     }
 
@@ -227,6 +227,7 @@ pub fn representative_official_open_api_path(path: &str) -> Option<String> {
         return Some(format!("/suno/v1/music/generations{rest}"));
     }
     for (prefix, replacement) in [
+        ("/google/upload/v1beta", "/google/v1beta"),
         ("/v1/videos/generations", "/xai/v1/videos/generations"),
         ("/v1/music", "/elevenlabs/v1/music"),
         ("/v1/tasks", "/runway/v1/tasks"),
@@ -471,6 +472,14 @@ mod tests {
             )
             .as_deref(),
             Some("/alibaba/api/v1/services/aigc/multimodal-generation/generation")
+        );
+        assert_eq!(
+            canonical_official_open_api_path("/upload/v1beta/files").as_deref(),
+            Some("/google/upload/v1beta/files")
+        );
+        assert_eq!(
+            representative_official_open_api_path("/google/upload/v1beta/files").as_deref(),
+            Some("/google/v1beta/files")
         );
     }
 

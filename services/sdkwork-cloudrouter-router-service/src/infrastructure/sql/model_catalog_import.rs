@@ -2099,6 +2099,12 @@ fn endpoint_modality_code(endpoint_code: &str) -> Option<String> {
         // polls above map to `video`, the image polls to `image`); the Kling
         // audio poll is the audio flow's read face and belongs there too.
         "kling.audio_task_query" => Some("audio"),
+        "anthropic.files"
+        | "anthropic.message_batches"
+        | "anthropic.count_tokens"
+        | "gemini.files"
+        | "gemini.cached_contents"
+        | "gemini.count_tokens" => Some("network"),
         // Gemini's live/translate session surface is audio-in/audio-out.
         "gemini.live" => Some("audio"),
         "gemini.generate_content"
@@ -3672,6 +3678,9 @@ mod tests {
         const DECLARED_VENDOR_NATIVE_ENDPOINTS: &[(&str, &str)] = &[
             ("alibaba.anthropic_messages", "/v1/messages"),
             ("anthropic.claude_code", "/v1/claude-code/sessions"),
+            ("anthropic.count_tokens", "/v1/messages/count_tokens"),
+            ("anthropic.files", "/v1/files"),
+            ("anthropic.message_batches", "/v1/messages/batches"),
             ("anthropic.messages", "/v1/messages"),
             ("black_forest_labs.image_generation", "/v1/flux-{model}"),
             ("black_forest_labs.task_query", "/v1/get_result"),
@@ -3702,6 +3711,9 @@ mod tests {
                 "gemini.batch_embed_contents",
                 "/v1beta/models/{model}:batchEmbedContents",
             ),
+            ("gemini.cached_contents", "/v1beta/cachedcontents"),
+            ("gemini.count_tokens", "/v1beta/models/{model}:countTokens"),
+            ("gemini.files", "/v1beta/files"),
             (
                 "gemini.generate_content",
                 "/v1beta/models/{model}:generateContent",
@@ -4106,6 +4118,15 @@ mod tests {
             // Utility surfaces: no model binds to them.
             "anthropic.claude_code",
             "anthropic.messages",
+            // Vendor utility surfaces: reached by file/batch/cache ids or a
+            // model-specific count action, never selected by a model's
+            // primaryCapability descriptor.
+            "anthropic.files",
+            "anthropic.message_batches",
+            "anthropic.count_tokens",
+            "gemini.files",
+            "gemini.cached_contents",
+            "gemini.count_tokens",
             // Anthropic Messages as served by vendors other than Anthropic.
             // A caller selects the protocol by pointing its client at the
             // gateway's `/anthropic/` namespace, not by any model's

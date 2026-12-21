@@ -123,6 +123,18 @@
         },
         {
           "itemType": "resource",
+          "resourceCode": "api.anthropic.files"
+        },
+        {
+          "itemType": "resource",
+          "resourceCode": "api.anthropic.message_batches"
+        },
+        {
+          "itemType": "resource",
+          "resourceCode": "api.anthropic.count_tokens"
+        },
+        {
+          "itemType": "resource",
           "resourceCode": "api.gemini.generate_content"
         },
         {
@@ -152,6 +164,18 @@
         {
           "itemType": "resource",
           "resourceCode": "api.gemini.video_generation"
+        },
+        {
+          "itemType": "resource",
+          "resourceCode": "api.gemini.files"
+        },
+        {
+          "itemType": "resource",
+          "resourceCode": "api.gemini.cached_contents"
+        },
+        {
+          "itemType": "resource",
+          "resourceCode": "api.gemini.count_tokens"
         },
         {
           "itemType": "resource",
@@ -494,6 +518,18 @@
         {
           "itemType": "resource",
           "resourceCode": "api.anthropic.messages"
+        },
+        {
+          "itemType": "resource",
+          "resourceCode": "api.anthropic.files"
+        },
+        {
+          "itemType": "resource",
+          "resourceCode": "api.anthropic.message_batches"
+        },
+        {
+          "itemType": "resource",
+          "resourceCode": "api.anthropic.count_tokens"
         }
       ]
     },
@@ -562,6 +598,10 @@
         {
           "itemType": "resource",
           "resourceCode": "api.gemini.stream_generate_content"
+        },
+        {
+          "itemType": "resource",
+          "resourceCode": "api.gemini.count_tokens"
         }
       ]
     },
@@ -604,6 +644,18 @@
         {
           "itemType": "resource",
           "resourceCode": "api.gemini.video_generation"
+        },
+        {
+          "itemType": "resource",
+          "resourceCode": "api.gemini.files"
+        },
+        {
+          "itemType": "resource",
+          "resourceCode": "api.gemini.cached_contents"
+        },
+        {
+          "itemType": "resource",
+          "resourceCode": "api.gemini.count_tokens"
         }
       ]
     },

@@ -365,6 +365,7 @@ fn provider_native_management_is_free(invocation: &Invocation) -> bool {
     let method = invocation.request.method.as_str();
     if path.starts_with("/v1/files")
         || path.starts_with("/v1beta/files")
+        || path.starts_with("/upload/v1beta/files")
         || path.starts_with("/v1beta/cachedContents")
     {
         return true;
@@ -827,5 +828,31 @@ mod voice_clone_billing_tests {
         invocation.request.path = "/v1/voices/21m00Tcm4TlvDq8ikWAM".to_owned();
         let billing = billing_policy_for(&invocation);
         assert_eq!(BillingMode::ApiRequest, billing.mode);
+    }
+
+    #[test]
+    fn vendor_utility_official_paths_are_released_as_free_management_surfaces() {
+        for path in [
+            "/v1/files",
+            "/v1/files/file_1",
+            "/v1/messages/batches",
+            "/v1/messages/batches/batch_1",
+            "/v1/messages/count_tokens",
+            "/v1beta/files",
+            "/v1beta/files/file_1",
+            "/upload/v1beta/files",
+            "/v1beta/cachedContents",
+            "/v1beta/cachedContents/cache_1",
+            "/v1beta/models/gemini-2.5-pro:countTokens",
+        ] {
+            let mut invocation = voice_clone_invocation();
+            invocation.request.method = Method::GET;
+            invocation.request.path = path.to_owned();
+            assert_eq!(
+                BillingMode::Free,
+                billing_policy_for(&invocation).mode,
+                "{path} must be a free management surface"
+            );
+        }
     }
 }

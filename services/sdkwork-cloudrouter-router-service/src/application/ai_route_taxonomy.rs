@@ -394,6 +394,24 @@ const BUILTIN_AI_ROUTE_TAXONOMY: &[AiRouteTaxonomyEntry] = &[
         RoutingCapability::Chat,
         BillingMeter::LlmInputToken,
     ),
+    account(
+        "anthropic.files",
+        "anthropic.files",
+        RoutingCapability::Network,
+        BillingMeter::ApiRequest,
+    ),
+    account(
+        "anthropic.message_batches",
+        "anthropic.message_batches",
+        RoutingCapability::Network,
+        BillingMeter::ApiRequest,
+    ),
+    account(
+        "anthropic.count_tokens",
+        "anthropic.count_tokens",
+        RoutingCapability::Network,
+        BillingMeter::ApiRequest,
+    ),
     // Anthropic Messages served by vendors other than Anthropic itself.
     //
     // These vendors publish an Anthropic-compatible endpoint at their own base
@@ -459,6 +477,24 @@ const BUILTIN_AI_ROUTE_TAXONOMY: &[AiRouteTaxonomyEntry] = &[
         "gemini.generate_content",
         RoutingCapability::Chat,
         BillingMeter::LlmInputToken,
+    ),
+    account(
+        "gemini.files",
+        "gemini.files",
+        RoutingCapability::Network,
+        BillingMeter::ApiRequest,
+    ),
+    account(
+        "gemini.cached_contents",
+        "gemini.cached_contents",
+        RoutingCapability::Network,
+        BillingMeter::ApiRequest,
+    ),
+    account(
+        "gemini.count_tokens",
+        "gemini.count_tokens",
+        RoutingCapability::Network,
+        BillingMeter::ApiRequest,
     ),
     model(
         "gemini.stream_generate_content",
