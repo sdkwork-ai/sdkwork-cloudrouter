@@ -55,6 +55,7 @@ settle the payment attempt.
 | `cargo test -p sdkwork-payment-providers --lib` | **128 passed** (113 before + 15 new) |
 | `cargo test -p sdkwork-payment-repository-sqlx --lib` | **126 passed** (incl. updated WeChat `ABNORMAL` mapping tests) |
 | `cargo test -p sdkwork-payment-service --lib` | **12 passed** |
+| `cargo test -p sdkwork-payment-service --test payment_standard` | **10 passed** (payment/refund wire state-machine transitions) |
 | `cargo test -p sdkwork-routes-payment-backend-api --lib` | **50 passed** |
 | `cargo test -p sdkwork-routes-payment-app-api --lib` | **25 passed** |
 
