@@ -1,0 +1,68 @@
+# REVIEW-20261221 (continued): per-provider audit, WeChat refund `ABNORMAL` fix, provider unit-test expansion
+
+- Status: one real defect fixed; provider unit tests expanded 113 → 128.
+- Scope: `sdkwork-payment-providers` (WeChat Pay, Alipay, Stripe, PayPal, sandbox) and
+  the payment repository's refund-status mapping.
+
+## Defect fixed: WeChat refund `ABNORMAL` was mapped to `failed` on the webhook path
+
+The provider query path (`sdkwork-payment-providers/src/operations.rs`,
+`provider_refund_submission_state`) keeps WeChat refund `ABNORMAL` as **Processing**
+with an explicit rationale: the money did not land, WeChat rejects a retry under the
+same `out_refund_no`, and marking it failed hides the limbo state from operators and
+invites a retry that cannot succeed.
+
+The webhook path contradicted that:
+
+- `sdkwork-payment-repository-sqlx/src/webhook_status.rs` mapped
+  `"abnormal"` together with `"closed" | "failed" | "fail"` to `failed`;
+- `postgres_refund_webhook_ingestion.rs` `map_provider_refund_status_raw` mapped the
+  event-type suffix `REFUND.ABNORMAL` to `failed` as well.
+
+`failed` refunds are retryable (`RefundTransition` allows failed → processing), so a
+genuine WeChat `REFUND.ABNORMAL` notification could flip a refund to failed and make
+the operator/compensation retry it with the same `out_refund_no`.
+
+Fix:
+
+- `webhook_status.rs`: `"processing" | "process" | "abnormal"` → `processing`;
+  `"closed" | "failed" | "fail"` → `failed`. Test renamed to
+  `maps_wechat_refund_closed_to_failed_and_abnormal_to_processing`.
+- `postgres_refund_webhook_ingestion.rs`: `"REFUND.CLOSED" | "REFUND_FAILED"` →
+  `failed`; `"REFUND.PROCESSING" | "REFUND.ABNORMAL"` → `processing`. Tests updated
+  (`ABNORMAL` and `REFUND.ABNORMAL` now assert `processing`).
+
+## Per-provider audit (logic checked, no other defect found)
+
+| Provider | Checked | Tests |
+| --- | --- | --- |
+| WeChat Pay | amounts in fen + CNY-only; method key → V3 API path (`wechat_pay`/`wechat_native` → native, `jsapi`, `h5`, `app`, unknown fails closed); JSAPI/App invoke-params signatures; webhook RSA verify (timestamp freshness, serial binding, public-key vs platform-certificate modes); AES-GCM resource decryption; refund total/currency validation; empty-body 204 cancel handled (`Value::Null`); response id extraction for every response shape | 16 existing (all pass) |
+| Alipay | amounts formatted as CNY yuan decimal; method → API mapping incl. `alipay` legacy alias → `precreate`; page/wap form extraction + `redirect_url`, app `orderStr`, qr `qr_code`; RSA2 notify verify with `app_id` binding and sign/empty-field canonicalization; refund total/currency validation; timeout_express bounds; HTML entity decoding | 17 existing + 1 new (`alipay_form_body_is_percent_decoded_and_canonicalized`) |
+| Stripe | two-decimal currency guard (JPY/KWD rejected before request); HMAC webhook signature (`t.<body>`, 300 s tolerance, multiple `v1` during secret roll); refund lookup by `metadata.refund_no` with `has_more` fail-closed; method → `payment_method_types`; metadata flattening skips `idempotency_key`/`stripe_*`; refund/cancel reason mapping; resource-id path-injection guard | 4 existing + **7 new** |
+| PayPal | amounts at currency scale (JPY/KWD); resource-id guard; order/capture/refund outcome ids; approve link; capture resolution from purchase_units; event-type → payment status (refund events → `None`); webhook verification requires `webhook_id` + transmission headers (remote verify API); currency normalization; trade-no safety | 9 existing + **5 new** (webhook normalization direct/nested `custom_id` + refund event, missing transmission headers → unverified, missing webhook_id → invalid request, refund outcome id, capture resource required) |
+| Sandbox | anonymous webhook always fails verification; normalize defaults missing status to `succeeded` for dev payloads, invalid JSON rejected; capabilities declare only webhook ops, `sandbox_test`, refund unsupported | 1 existing + **2 new** |
+| Shared | `major_decimal_to_minor` exact-once conversion, exponent table, minor formatting, currency support | 5 existing |
+
+Also confirmed the order gateway routes refund events away from the payment
+settlement path by event type (`is_refund_event_type`: event type contains
+"refund"), so a Stripe `refund.updated` event's `object.status: succeeded` cannot
+settle the payment attempt.
+
+## Verification
+
+| Command | Result |
+| --- | --- |
+| `cargo test -p sdkwork-payment-providers --lib` | **128 passed** (113 before + 15 new) |
+| `cargo test -p sdkwork-payment-repository-sqlx --lib` | **126 passed** (incl. updated WeChat `ABNORMAL` mapping tests) |
+| `cargo test -p sdkwork-payment-service --lib` | **12 passed** |
+| `cargo test -p sdkwork-routes-payment-backend-api --lib` | **50 passed** |
+| `cargo test -p sdkwork-routes-payment-app-api --lib` | **25 passed** |
+
+## Notes / not changed
+
+- Stripe `map_provider_payment_status` accepts `payment_failed`, but a Stripe
+  PaymentIntent that fails a card attempt reports `requires_payment_method`
+  (retryable → pending) and the event type is `payment_intent.payment_failed`.
+  The current behaviour keeps the intent retryable until it expires; left as-is.
+- The PayPal refund query without a stored refund id falls back to the capture
+  state, conservatively reporting `COMPLETED`/`PARTIALLY_REFUNDED` as processing.
