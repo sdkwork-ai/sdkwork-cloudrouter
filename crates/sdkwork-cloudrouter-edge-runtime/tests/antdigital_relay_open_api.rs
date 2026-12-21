@@ -25,7 +25,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use axum::body::Body;
-use axum::http::{HeaderMap, Method, Request, StatusCode};
+use axum::http::{header, HeaderMap, Method, Request, StatusCode};
+use axum::response::IntoResponse;
 use axum::routing::any;
 use axum::{Json, Router};
 use serde_json::{json, Value};
@@ -125,6 +126,7 @@ async fn start_mock_upstream() -> MockUpstreamHandle {
                     .await
                     .unwrap();
                 let parsed = serde_json::from_slice::<Value>(&body_bytes).unwrap_or(Value::Null);
+                let streaming = parsed.get("stream").and_then(Value::as_bool) == Some(true);
                 provider.calls.fetch_add(1, Ordering::SeqCst);
                 provider.captured.lock().unwrap().push(CapturedUpstreamRequest {
                     path: path.clone(),
@@ -134,6 +136,46 @@ async fn start_mock_upstream() -> MockUpstreamHandle {
                         .map(str::to_owned),
                     body: parsed,
                 });
+
+                // The same upstream host serves streaming and non-streaming
+                // requests. Emit the minimal SSE frames the gateway's usage
+                // extractors expect for each protocol: chat's terminal
+                // `usage` chunk, Responses' `response.completed`, and
+                // Anthropic's split `message_start` (input) / `message_delta`
+                // (output) usage frames.
+                if streaming {
+                    let sse = if path == "/v1/messages" {
+                        concat!(
+                            "event: message_start\n",
+                            "data: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_antdigital\",\"type\":\"message\",\"role\":\"assistant\",\"model\":\"upstream-provider-model\",\"marker\":\"antdigital-relay\",\"content\":[],\"usage\":{\"input_tokens\":3,\"output_tokens\":1}}}\n\n",
+                            "event: content_block_delta\n",
+                            "data: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"pong\"}}\n\n",
+                            "event: message_delta\n",
+                            "data: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\"},\"usage\":{\"output_tokens\":5}}\n\n",
+                            "event: message_stop\n",
+                            "data: {\"type\":\"message_stop\"}\n\n",
+                        )
+                    } else if path == "/v1/responses" {
+                        concat!(
+                            "event: response.output_text.delta\n",
+                            "data: {\"type\":\"response.output_text.delta\",\"delta\":\"pong\"}\n\n",
+                            "event: response.completed\n",
+                            "data: {\"type\":\"response.completed\",\"response\":{\"id\":\"resp_antdigital\",\"marker\":\"antdigital-relay\",\"usage\":{\"input_tokens\":3,\"output_tokens\":5,\"total_tokens\":8}}}\n\n",
+                        )
+                    } else {
+                        concat!(
+                            "data: {\"id\":\"chatcmpl-antdigital\",\"object\":\"chat.completion.chunk\",\"model\":\"upstream-provider-model\",\"marker\":\"antdigital-relay\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"pong\"}}]}\n\n",
+                            "data: {\"id\":\"chatcmpl-antdigital\",\"object\":\"chat.completion.chunk\",\"model\":\"upstream-provider-model\",\"choices\":[],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":5,\"total_tokens\":8}}\n\n",
+                            "data: [DONE]\n\n",
+                        )
+                    };
+                    return (
+                        StatusCode::OK,
+                        [(header::CONTENT_TYPE, "text/event-stream")],
+                        sse,
+                    )
+                        .into_response();
+                }
 
                 // Endpoint-shaped usage so the gateway's settlement step can
                 // price the call: TTS settles characters, transcription
@@ -166,7 +208,7 @@ async fn start_mock_upstream() -> MockUpstreamHandle {
                         "usage": usage
                     })
                 };
-                (StatusCode::OK, Json(payload))
+                (StatusCode::OK, Json(payload)).into_response()
             }
         }));
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -349,6 +391,36 @@ fn catalog_with_antdigital_relay(key_hash: &str, mock_base_url: &str) -> InMemor
             BillingMeter::AudioInputToken,
         ],
     );
+    add_relay_model(
+        &mut catalog,
+        "openai/gpt-image-edit-2",
+        "gpt-image-edit-2",
+        "openai",
+        "image",
+        "openai.images.edits",
+        &[BillingMeter::ImageResult],
+    );
+    add_relay_model(
+        &mut catalog,
+        "openai/gpt-image-variation-2",
+        "gpt-image-variation-2",
+        "openai",
+        "image",
+        "openai.images.variations",
+        &[BillingMeter::ImageResult],
+    );
+    add_relay_model(
+        &mut catalog,
+        "openai/whisper-translate-1",
+        "whisper-translate-1",
+        "openai",
+        "audio",
+        "openai.audio.translations",
+        &[
+            BillingMeter::AudioInputSecond,
+            BillingMeter::AudioInputToken,
+        ],
+    );
 
     catalog.add_plan(PricingPlan::new(
         "standard",
@@ -383,8 +455,11 @@ fn catalog_with_antdigital_relay(key_hash: &str, mock_base_url: &str) -> InMemor
                 "openai.completions",
                 "openai.embeddings",
                 "openai.images.generations",
+                "openai.images.edits",
+                "openai.images.variations",
                 "openai.audio.speech",
                 "openai.audio.transcriptions",
+                "openai.audio.translations",
                 "anthropic.messages",
             ],
             ["llm", "chat", "text", "embedding", "image", "audio"],
@@ -564,6 +639,18 @@ async fn antdigital_relay_routes_every_openai_compatible_surface_through_its_bas
             "openai/gpt-image-2",
         ),
         (
+            "/v1/images/edits",
+            json!({"model": "openai/gpt-image-edit-2", "image": "base64...", "prompt": "edit"}),
+            "/v1/images/edits",
+            "openai/gpt-image-edit-2",
+        ),
+        (
+            "/v1/images/variations",
+            json!({"model": "openai/gpt-image-variation-2", "image": "base64..."}),
+            "/v1/images/variations",
+            "openai/gpt-image-variation-2",
+        ),
+        (
             "/v1/audio/speech",
             json!({"model": "openai/gpt-4o-mini-tts", "input": "hello", "voice": "alloy"}),
             "/v1/audio/speech",
@@ -574,6 +661,12 @@ async fn antdigital_relay_routes_every_openai_compatible_surface_through_its_bas
             json!({"model": "openai/whisper-1", "file": "base64audio...", "language": "en"}),
             "/v1/audio/transcriptions",
             "openai/whisper-1",
+        ),
+        (
+            "/v1/audio/translations",
+            json!({"model": "openai/whisper-translate-1", "file": "base64audio...", "language": "en"}),
+            "/v1/audio/translations",
+            "openai/whisper-translate-1",
         ),
     ];
 
@@ -611,8 +704,11 @@ async fn antdigital_relay_routes_every_openai_compatible_surface_through_its_bas
             "/v1/completions",
             "/v1/embeddings",
             "/v1/images/generations",
+            "/v1/images/edits",
+            "/v1/images/variations",
             "/v1/audio/speech",
-            "/v1/audio/transcriptions"
+            "/v1/audio/transcriptions",
+            "/v1/audio/translations",
         ],
         captured_paths,
         "every OpenAI-compatible surface must land on its documented operation path"
@@ -621,4 +717,81 @@ async fn antdigital_relay_routes_every_openai_compatible_surface_through_its_bas
         captured_paths.iter().all(|path| !path.contains("/v1/v1/")),
         "the supplier protocol base URL must not duplicate the /v1 prefix: {captured_paths:?}"
     );
+}
+
+/// Streaming (SSE) is a separate delivery path in the invocation pipeline:
+/// the upstream body is streamed through, and usage is only settled from the
+/// protocol's terminal frames. Pin the three antdigital protocol surfaces in
+/// streaming mode too.
+#[tokio::test]
+async fn antdigital_relay_streams_openai_chat_completions_from_the_antdigital_endpoint() {
+    let (router, upstream) = build_router().await;
+    let (status, body) = send_request(
+        router,
+        "/v1/chat/completions",
+        json!({
+            "model": "openai/gpt-4o-mini",
+            "stream": true,
+            "messages": [{"role": "user", "content": "ping"}]
+        }),
+    )
+    .await;
+    assert_eq!(StatusCode::OK, status, "unexpected body: {body}");
+    assert!(
+        body.contains("data: [DONE]"),
+        "chat SSE must terminate with [DONE]: {body}"
+    );
+    assert!(
+        body.contains("antdigital-relay"),
+        "chat SSE must carry the upstream payload: {body}"
+    );
+    let call = assert_antdigital_call(&upstream, "/v1/chat/completions", "openai/gpt-4o-mini");
+    assert_eq!(true, call.body["stream"]);
+}
+
+#[tokio::test]
+async fn antdigital_relay_streams_openai_responses_from_the_antdigital_endpoint() {
+    let (router, upstream) = build_router().await;
+    let (status, body) = send_request(
+        router,
+        "/v1/responses",
+        json!({"model": "openai/gpt-4.1-mini", "input": "ping", "stream": true}),
+    )
+    .await;
+    assert_eq!(StatusCode::OK, status, "unexpected body: {body}");
+    assert!(
+        body.contains("response.completed"),
+        "responses SSE must carry the terminal event: {body}"
+    );
+    assert!(
+        body.contains("antdigital-relay"),
+        "responses SSE must carry the upstream payload: {body}"
+    );
+    assert_antdigital_call(&upstream, "/v1/responses", "openai/gpt-4.1-mini");
+}
+
+#[tokio::test]
+async fn antdigital_relay_streams_anthropic_messages_from_the_antdigital_endpoint() {
+    let (router, upstream) = build_router().await;
+    let (status, body) = send_request(
+        router,
+        "/anthropic/v1/messages",
+        json!({
+            "model": "anthropic/claude-opus-4-5",
+            "max_tokens": 32,
+            "stream": true,
+            "messages": [{"role": "user", "content": "ping"}]
+        }),
+    )
+    .await;
+    assert_eq!(StatusCode::OK, status, "unexpected body: {body}");
+    assert!(
+        body.contains("message_start") && body.contains("message_delta"),
+        "anthropic SSE must carry the split usage frames: {body}"
+    );
+    assert!(
+        body.contains("antdigital-relay"),
+        "anthropic SSE must carry the upstream payload: {body}"
+    );
+    assert_antdigital_call(&upstream, "/v1/messages", "anthropic/claude-opus-4-5");
 }
