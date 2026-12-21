@@ -147,6 +147,18 @@ terminal-failure set in both paths. Tests:
 `status_mapping_decodes_the_sandbox_and_paypal_refund_vocabularies`.
 Provider tests: **137 passed**; repository tests: **127 passed**.
 
+## Known observation (not changed): Alipay `TRADE_CLOSED` is ambiguous
+
+Alipay's `trade_status = TRADE_CLOSED` can mean "unpaid trade timed out /
+closed" **or** "fully refunded after a successful payment". Both
+`provider_payment_query_state` and `map_provider_payment_status` map it to
+canceled. The webhook path cannot downgrade a succeeded attempt (terminal
+state), so it is safe there; the reconciliation probe could report a fully
+refunded Alipay payment as provider "canceled" against the local succeeded
+attempt. Distinguishing the two would require provider-specific evidence
+(e.g. `send_pay_date` present in the query payload); left unchanged pending
+Alipay API confirmation.
+
 ## Fourth real defect: Alipay `refund_status` aliases were not handled in parity
 
 The Alipay refund-status vocabulary was split between the two paths:
