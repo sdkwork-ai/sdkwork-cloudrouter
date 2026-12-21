@@ -62,7 +62,7 @@ function McpAdminClientsProvider({ children }: { children: ReactNode }) {
  * TypeError when a deployment does not serve the shelves API.
  */
 async function listMcpShelves(clients: MCPClients) {
-  if (!clients?.backend?.mcp?.mcpAdmin?.listFeaturedShelves) {
+  if (!clients?.backend?.mcp?.featuredShelves?.list) {
     throw new Error('MCP featured shelves are unavailable in this deployment');
   }
   return listAdminFeaturedShelves(clients, { pageSize: 200 });
