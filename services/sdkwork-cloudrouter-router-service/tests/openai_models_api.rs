@@ -80,7 +80,59 @@ async fn openai_models_route_authenticates_bearer_key_and_returns_openai_list() 
     assert_eq!("model", payload["data"][0]["object"]);
     assert_eq!(0, payload["data"][0]["created"]);
     assert_eq!("openai", payload["data"][0]["owned_by"]);
-    assert_eq!("text-embedding-3-small", payload["data"][1]["id"]);
+    // Default channel is LLM: every vendor's chat models are listed and the
+    // embedding model is omitted until its channel is requested explicitly.
+    assert_eq!("deepseek-flash", payload["data"][1]["id"]);
+    assert_eq!(2, payload["data"].as_array().expect("data array").len());
+}
+
+#[tokio::test]
+async fn openai_models_route_selects_embedding_channel_and_rejects_unknown_channel() {
+    let hasher =
+        Arc::new(HmacSha256ApiKeySecretHasher::new("0123456789abcdef0123456789abcdef").unwrap());
+    let key_hash = hasher.hash_secret("sk-live-secret").unwrap();
+    let router = sdkwork_cloudrouter_router_service::api::openai_models_router(
+        Arc::new(catalog_with_hashed_api_key(key_hash)),
+        hasher,
+    );
+
+    let response = router
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("GET")
+                .uri("/v1/models?channel=embedding")
+                .header("authorization", "Bearer sk-live-secret")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(StatusCode::OK, response.status());
+    let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
+    let payload: serde_json::Value = serde_json::from_slice(&body).unwrap();
+    assert_eq!("text-embedding-3-small", payload["data"][0]["id"]);
+    assert_eq!(1, payload["data"].as_array().expect("data array").len());
+
+    let response = router
+        .oneshot(
+            Request::builder()
+                .method("GET")
+                .uri("/v1/models?channel=not_a_channel")
+                .header("authorization", "Bearer sk-live-secret")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(StatusCode::BAD_REQUEST, response.status());
+    let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
+    let payload: serde_json::Value = serde_json::from_slice(&body).unwrap();
+    assert_eq!("invalid_request", payload["error"]["code"]);
 }
 
 #[tokio::test]

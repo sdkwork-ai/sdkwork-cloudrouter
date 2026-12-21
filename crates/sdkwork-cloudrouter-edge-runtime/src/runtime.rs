@@ -241,6 +241,8 @@ struct InvocationRuntimeRoutesInput<'a, C> {
     >,
     billing_subject_resolver:
         Option<Arc<dyn sdkwork_cloudrouter_router_service::ports::BillingSubjectResolver>>,
+    /// Tenant-scoped admin model exposure for the open-api `/v1/models` list.
+    open_api_model_exposure: Option<Arc<OpenApiModelExposureCache>>,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -314,6 +316,7 @@ where
         call_chain,
         billing_store,
         billing_subject_resolver,
+        open_api_model_exposure,
     } = input;
     let secret_resolver = provider_secret_resolver.map(|resolver| {
         let resolver: Arc<dyn ProviderSecretResolver + Send + Sync> = resolver;
@@ -391,6 +394,7 @@ where
                 call_chain,
                 billing_store,
                 billing_subject_resolver,
+                open_api_model_exposure,
                 ..crate::invocation_router::InvocationRouterOptions::default()
             },
         ),
@@ -505,6 +509,8 @@ struct DatabaseRuntimeRoutesInput<'a, C> {
     auth_token_authenticator: Option<Arc<dyn OpenAiAuthTokenAuthenticator + Send + Sync>>,
     billing_subject_resolver:
         Option<Arc<dyn sdkwork_cloudrouter_router_service::ports::BillingSubjectResolver>>,
+    /// Tenant-scoped admin model exposure for the open-api `/v1/models` list.
+    open_api_model_exposure: Option<Arc<OpenApiModelExposureCache>>,
 }
 
 fn router_with_database_runtime_routes<C>(
@@ -534,6 +540,7 @@ where
         billing_store,
         auth_token_authenticator,
         billing_subject_resolver,
+        open_api_model_exposure,
     } = input;
     let internal_gateway_verifier = build_internal_gateway_request_verifier(runtime_toml)?;
     let dispatcher_response_max_bytes =
@@ -573,6 +580,7 @@ where
             call_chain: call_chain.clone(),
             billing_store: Some(billing_store.clone()),
             billing_subject_resolver: billing_subject_resolver.clone(),
+            open_api_model_exposure: open_api_model_exposure.clone(),
         })?
     } else {
         // Unreachable from the database bootstrap below: a database-backed
@@ -641,6 +649,7 @@ where
             call_chain,
             billing_store: Some(billing_store),
             billing_subject_resolver,
+            open_api_model_exposure,
         })?
     };
     // The balance endpoint must stay reachable on every surface that serves
@@ -859,6 +868,12 @@ impl GatewayUsageRecorder for NotifyingGatewayUsageRecorder {
 /// benefit while multiplying read traffic. `SDKWORK_CLOUDROUTER_PROVIDER_CATALOG_REFRESH_INTERVAL_MILLIS`
 /// still overrides this default at runtime.
 const DEFAULT_OPENAI_RUNTIME_CATALOG_REFRESH_INTERVAL_MILLIS: u64 = 15_000;
+/// Default interval for the background sdkwork-models catalog sync. The
+/// source catalog changes on the order of days; every 15 minutes keeps the
+/// database and the open-api exposure cache fresh without re-importing the
+/// whole catalog on every request. `SDKWORK_CLOUDROUTER_PROVIDER_MODEL_CATALOG_SYNC_INTERVAL_MILLIS`
+/// overrides it at runtime.
+const DEFAULT_MODEL_CATALOG_SYNC_INTERVAL_MILLIS: u64 = 15 * 60 * 1_000;
 const CATALOG_REFRESH_FALLBACK_TICKS: u64 = 12;
 
 use sdkwork_database_sqlx::DatabasePool;
@@ -945,6 +960,9 @@ struct AllInOneRuntimeContext {
     /// Payment service host owning the federated commerce pool. Reused by the
     /// all-in-one assembly so the commerce database lifecycle bootstraps once.
     payment_host: std::sync::Arc<sdkwork_payment_service_host::PaymentServiceHost>,
+    /// Tenant-scoped admin model exposure for the open-api `/v1/models` list
+    /// (DB-backed, 15-minute TTL, invalidated by the catalog sync worker).
+    open_api_model_exposure: Arc<OpenApiModelExposureCache>,
 }
 
 #[derive(Default)]
@@ -1711,13 +1729,14 @@ async fn router_with_database_bootstrap(
         let pool = database_pool.as_postgres().cloned().ok_or_else(|| {
             GatewayRouterError::Config("expected PostgreSQL database pool".to_owned())
         })?;
-        if startup_install_mode.should_ensure() {
+        let database_installer = Arc::new(
             DatabaseInstaller::for_postgres(pool.clone())
                 .with_admin_model_store(Arc::new(PostgresModelCatalogAdminStore::new(pool.clone())))
                 .with_credential_secret_codec(credential_secret_codec.clone())
-                .with_env_options()?
-                .ensure_bootstrap_data()
-                .await?;
+                .with_env_options()?,
+        );
+        if startup_install_mode.should_ensure() {
+            database_installer.ensure_bootstrap_data().await?;
         }
         let snapshot = PostgresPricingCatalogLoader::with_credential_secret_codec(
             pool.clone(),
@@ -1734,6 +1753,12 @@ async fn router_with_database_bootstrap(
             snapshot.managed_provider_secrets(),
         );
         let catalog = Arc::new(RefreshableSqlPricingCatalog::new(snapshot));
+        // Tenant-scoped admin model exposure for the open-api `/v1/models`
+        // list: DB-backed with a 15-minute TTL, invalidated by the background
+        // sdkwork-models catalog sync below.
+        let open_api_model_exposure = Arc::new(OpenApiModelExposureCache::new(Arc::new(
+            PostgresFrontendConfigStore::new(pool.clone()),
+        )));
         let usage_settlement_wakeup =
             maybe_spawn_postgres_usage_settlement_worker(&pool, usage_settlement_worker_config)
                 .await?;
@@ -1771,6 +1796,16 @@ async fn router_with_database_bootstrap(
             provider_secret_resolver.clone(),
             credential_secret_codec.clone(),
             provider_runtime.catalog_refresh_interval,
+            provider_runtime.circuit_breaker_recovery_window_seconds,
+        );
+        spawn_model_catalog_sync_worker(
+            pool.clone(),
+            Arc::clone(&database_installer),
+            Arc::clone(&catalog),
+            provider_secret_resolver.clone(),
+            credential_secret_codec.clone(),
+            Some(Arc::clone(&open_api_model_exposure)),
+            provider_runtime.model_catalog_sync_interval,
             provider_runtime.circuit_breaker_recovery_window_seconds,
         );
         let invocation_sticky: Option<Arc<dyn StickyRouteStore>> = Some(Arc::new(
@@ -1854,6 +1889,7 @@ async fn router_with_database_bootstrap(
                     .with_cache(resolve_auth_token_cache(runtime_toml).await),
             )),
             billing_subject_resolver: Some(billing_subject_resolver),
+            open_api_model_exposure: Some(Arc::clone(&open_api_model_exposure)),
         })
     }
 }
@@ -2544,6 +2580,9 @@ async fn all_in_one_runtime_context_from_env() -> anyhow::Result<AllInOneRuntime
             snapshot.managed_provider_secrets(),
         );
         let catalog = Arc::new(RefreshableSqlPricingCatalog::new(snapshot));
+        let open_api_model_exposure = Arc::new(OpenApiModelExposureCache::new(Arc::new(
+            PostgresFrontendConfigStore::new(pool.clone()),
+        )));
         // The ai-metering module (`ai_metering_usage`/`ai_metering_request_trace`)
         // is co-located with the account `acct_*` ledger in the federated
         // commerce pool, so the settlement worker must run on the commerce
@@ -2598,8 +2637,18 @@ async fn all_in_one_runtime_context_from_env() -> anyhow::Result<AllInOneRuntime
             &pool,
             Arc::clone(&catalog),
             provider_secret_resolver.clone(),
-            credential_secret_codec,
+            credential_secret_codec.clone(),
             shared_catalog_refresh_interval,
+            provider_runtime.circuit_breaker_recovery_window_seconds,
+        );
+        spawn_model_catalog_sync_worker(
+            pool.clone(),
+            Arc::clone(&database_installer),
+            Arc::clone(&catalog),
+            provider_secret_resolver.clone(),
+            credential_secret_codec,
+            Some(Arc::clone(&open_api_model_exposure)),
+            provider_runtime.model_catalog_sync_interval,
             provider_runtime.circuit_breaker_recovery_window_seconds,
         );
         Ok(AllInOneRuntimeContext {
@@ -2627,6 +2676,7 @@ async fn all_in_one_runtime_context_from_env() -> anyhow::Result<AllInOneRuntime
             usage_settlement_wakeup,
             commerce_pool,
             payment_host,
+            open_api_model_exposure,
         })
     }
 }
@@ -2750,6 +2800,7 @@ async fn build_gateway_router_from_all_in_one_context(
         gateway_balance_store: Some(Arc::clone(&gateway_balance_store)),
         billing_store,
         billing_subject_resolver: Some(billing_subject_resolver),
+        open_api_model_exposure: Some(Arc::clone(&context.open_api_model_exposure)),
         // Resolves non-API-key bearer credentials (SDKWork login auth tokens)
         // into the session identity so open-api model routes accept the agents
         // turn executor's auth-token channel (vendor compatibility surface,
@@ -3308,6 +3359,147 @@ fn spawn_postgres_catalog_refresh_worker(
                 .observe(refresh_started_at.elapsed().as_secs_f64());
         }
         tracing::info!("postgres catalog refresh worker stopped");
+    })
+}
+
+/// Advisory-lock key serializing the background sdkwork-models catalog
+/// reconciliation across replicas (`CRMSYNC\x01`).
+const MODEL_CATALOG_SYNC_ADVISORY_LOCK_KEY: i64 = 0x4352_4D53_594E_4301;
+
+/// Periodically reconciles the database with the sdkwork-models Rust SDK:
+/// official prices, newly added models, deprecated models and models removed
+/// from the catalog are applied through [`DatabaseInstaller::refresh_catalog`].
+///
+/// After a successful reconcile the in-memory pricing catalog snapshot is
+/// reloaded and the open-api admin exposure cache is invalidated, so routing
+/// and `/v1/models` observe the new state immediately instead of waiting for
+/// their poll/TTL intervals. A session advisory lock on a dedicated pooled
+/// connection keeps replicas from importing the catalog concurrently; the lock
+/// is always released before the connection returns to the pool.
+fn spawn_model_catalog_sync_worker(
+    pool: PgPool,
+    installer: Arc<DatabaseInstaller>,
+    catalog: Arc<RefreshableSqlPricingCatalog>,
+    provider_secret_resolver: Option<Arc<RefreshableProviderSecretMapResolver>>,
+    credential_secret_codec: Arc<dyn UpstreamCredentialSecretCodec + Send + Sync>,
+    open_api_model_exposure: Option<Arc<OpenApiModelExposureCache>>,
+    interval: Duration,
+    circuit_breaker_recovery_window_seconds: u64,
+) -> tokio::task::JoinHandle<()> {
+    let mut shutdown_rx = sdkwork_cloudrouter_http::subscribe_shutdown_signal();
+    tokio::spawn(async move {
+        loop {
+            tokio::select! {
+                _ = shutdown_rx.recv() => break,
+                _ = sleep(interval) => {}
+            }
+            let mut lock_conn = match pool.acquire().await {
+                Ok(conn) => conn,
+                Err(error) => {
+                    tracing::warn!(
+                        %error,
+                        "sdkwork-models catalog sync skipped: could not acquire a database connection"
+                    );
+                    continue;
+                }
+            };
+            let lock_acquired = sqlx::query_scalar::<_, bool>("SELECT pg_try_advisory_lock($1)")
+                .bind(MODEL_CATALOG_SYNC_ADVISORY_LOCK_KEY)
+                .fetch_one(&mut *lock_conn)
+                .await;
+            match lock_acquired {
+                Ok(true) => {}
+                Ok(false) => {
+                    tracing::debug!(
+                        "sdkwork-models catalog sync skipped: another replica holds the advisory lock"
+                    );
+                    continue;
+                }
+                Err(error) => {
+                    tracing::warn!(
+                        %error,
+                        "sdkwork-models catalog sync skipped: could not acquire the advisory lock"
+                    );
+                    continue;
+                }
+            }
+            let started_at = std::time::Instant::now();
+            match installer
+                .refresh_catalog(CatalogRefreshOptions::default())
+                .await
+            {
+                Ok(report) => {
+                    tracing::info!(
+                        synced = report.synced,
+                        catalog_version = %report.catalog_version,
+                        vendor_count = report.vendor_count,
+                        model_count = report.model_count,
+                        price_count = report.price_count,
+                        deprecated_price_setting_count = report.deprecated_price_setting_count,
+                        removed_price_setting_count = report.removed_price_setting_count,
+                        restored_price_setting_count = report.restored_price_setting_count,
+                        pricing_changed = report.pricing_changed,
+                        elapsed_ms = started_at.elapsed().as_millis() as u64,
+                        "sdkwork-models catalog sync completed"
+                    );
+                    // Actively refresh the in-memory catalog snapshot and drop
+                    // the admin exposure cache so `/v1/models` and routing see
+                    // the reconciled database immediately.
+                    let loader = PostgresPricingCatalogLoader::with_credential_secret_codec(
+                        pool.clone(),
+                        credential_secret_codec.clone(),
+                    )
+                    .with_circuit_breaker_recovery_window_seconds(
+                        circuit_breaker_recovery_window_seconds,
+                    );
+                    match loader.load_snapshot().await {
+                        Ok(snapshot) => {
+                            let summary = snapshot.summary();
+                            if let Some(resolver) = provider_secret_resolver.as_ref() {
+                                resolver.replace_managed_secrets(
+                                    snapshot.managed_provider_secrets(),
+                                );
+                            }
+                            catalog.replace_snapshot(snapshot);
+                            log_gateway_runtime_catalog_snapshot_summary(
+                                "postgres",
+                                "refresh",
+                                summary,
+                            );
+                        }
+                        Err(error) => {
+                            tracing::warn!(
+                                %error,
+                                "catalog snapshot reload after sdkwork-models sync failed; keeping the previous snapshot"
+                            );
+                        }
+                    }
+                    if let Some(cache) = open_api_model_exposure.as_ref() {
+                        cache.invalidate_all();
+                    }
+                }
+                Err(error) => {
+                    catalog_refresh_failures_total()
+                        .with_label_values(&["sdkwork_models_sync"])
+                        .inc();
+                    tracing::warn!(
+                        %error,
+                        "sdkwork-models catalog sync failed; keeping the previous database state and caches"
+                    );
+                }
+            }
+            if let Err(error) = sqlx::query_scalar::<_, bool>("SELECT pg_advisory_unlock($1)")
+                .bind(MODEL_CATALOG_SYNC_ADVISORY_LOCK_KEY)
+                .fetch_one(&mut *lock_conn)
+                .await
+            {
+                tracing::warn!(
+                    %error,
+                    "failed to release the sdkwork-models catalog sync advisory lock"
+                );
+            }
+        }
+        tracing::info!("sdkwork-models catalog sync worker stopped");
     })
 }
 
@@ -3944,6 +4136,7 @@ struct ProviderRelayRuntimeConfig {
     http_pool_config: ProviderRelayHttpPoolConfig,
     default_retry_policy: ProviderRetryPolicy,
     catalog_refresh_interval: Duration,
+    model_catalog_sync_interval: Duration,
     circuit_breaker_recovery_window_seconds: u64,
     failure_strategy: OpenAiRuntimeFailureStrategy,
     tenant_inflight_config: TenantInflightConfig,
@@ -3967,6 +4160,8 @@ fn provider_relay_runtime_config_from_env_or_toml(
     const RETRY_BACKOFF: &str = "SDKWORK_CLOUDROUTER_PROVIDER_RETRY_BACKOFF_MILLIS";
     const CATALOG_REFRESH_INTERVAL: &str =
         "SDKWORK_CLOUDROUTER_PROVIDER_CATALOG_REFRESH_INTERVAL_MILLIS";
+    const MODEL_CATALOG_SYNC_INTERVAL: &str =
+        "SDKWORK_CLOUDROUTER_PROVIDER_MODEL_CATALOG_SYNC_INTERVAL_MILLIS";
     const CIRCUIT_BREAKER_RECOVERY_WINDOW: &str =
         "SDKWORK_CLOUDROUTER_PROVIDER_CIRCUIT_BREAKER_RECOVERY_WINDOW_MILLIS";
     const FAILURE_STRATEGY: &str = "SDKWORK_CLOUDROUTER_PROVIDER_FAILURE_STRATEGY";
@@ -4058,6 +4253,16 @@ fn provider_relay_runtime_config_from_env_or_toml(
                 .catalog_refresh_interval_millis
         }),
         DEFAULT_OPENAI_RUNTIME_CATALOG_REFRESH_INTERVAL_MILLIS,
+    )?;
+    let model_catalog_sync_interval_millis = parse_positive_u64_config(
+        MODEL_CATALOG_SYNC_INTERVAL,
+        runtime_toml.and_then(|config| {
+            config
+                .provider_relay
+                .runtime
+                .model_catalog_sync_interval_millis
+        }),
+        DEFAULT_MODEL_CATALOG_SYNC_INTERVAL_MILLIS,
     )?;
     let circuit_breaker_recovery_window_millis = parse_positive_u64_config(
         CIRCUIT_BREAKER_RECOVERY_WINDOW,
@@ -4166,6 +4371,7 @@ fn provider_relay_runtime_config_from_env_or_toml(
         http_pool_config,
         default_retry_policy,
         catalog_refresh_interval: Duration::from_millis(catalog_refresh_interval_millis),
+        model_catalog_sync_interval: Duration::from_millis(model_catalog_sync_interval_millis),
         circuit_breaker_recovery_window_seconds: seconds_ceil_from_millis(
             circuit_breaker_recovery_window_millis,
         ),

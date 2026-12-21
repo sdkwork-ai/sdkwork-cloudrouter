@@ -276,6 +276,10 @@ pub struct ProviderRelayRuntimeSectionConfig {
     pub stream_response_timeout_millis: Option<u64>,
     pub health_probe_timeout_millis: Option<u64>,
     pub catalog_refresh_interval_millis: Option<u64>,
+    /// Background sdkwork-models catalog reconciliation interval (source
+    /// database sync, official prices, added/deprecated/removed models).
+    /// Defaults to 15 minutes.
+    pub model_catalog_sync_interval_millis: Option<u64>,
     pub circuit_breaker_recovery_window_millis: Option<u64>,
     pub failure_strategy: Option<String>,
     /// Maximum bytes accepted from a non-streaming provider response body.

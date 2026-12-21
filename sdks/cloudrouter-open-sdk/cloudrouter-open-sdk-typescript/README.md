@@ -26,7 +26,7 @@ const client = new SdkworkAiClient({
 client.setApiKey('your-api-key');
 
 // Use the SDK
-const result = await client.models.list();
+const result = await client.recharge.balance.list();
 ```
 
 ## Authentication Modes (Mutually Exclusive)
@@ -1037,7 +1037,10 @@ const result = await client.images.edits.create(body);
 
 ```typescript
 // List models
-const result = await client.models.list();
+const params = {
+  channel: 'llm',
+};
+const result = await client.models.list(params);
 ```
 
 ### moderation
@@ -1412,7 +1415,7 @@ const result = await client.imagesZhipu.api.paas.v4.images.generations.create(bo
 import { SdkworkAiClient, NetworkError, TimeoutError, AuthenticationError } from '@sdkwork/cloudrouter-open-sdk';
 
 try {
-  const result = await client.models.list();
+  const result = await client.recharge.balance.list();
 } catch (error) {
   if (error instanceof AuthenticationError) {
     console.error('Authentication failed:', error.message);

@@ -1970,7 +1970,10 @@ mod gateway_dispatch_defaults_tests {
 
         let mut invocation = models_invocation();
         apply_gateway_dispatch_defaults(&mut invocation, &catalog, 10, None, 100001, 0).await;
-        assert_eq!(vec!["gpt-4o-mini", "gpt-4o"], model_ids(&invocation));
+        assert_eq!(
+            vec!["gpt-4o-mini".to_owned(), "gpt-4o".to_owned()],
+            model_ids(&invocation)
+        );
 
         for (channel, expected) in [
             ("image", "gpt-image-2"),
@@ -1980,7 +1983,11 @@ mod gateway_dispatch_defaults_tests {
         ] {
             let mut invocation = models_invocation_with_query(&format!("channel={channel}"));
             apply_gateway_dispatch_defaults(&mut invocation, &catalog, 10, None, 100001, 0).await;
-            assert_eq!(vec![expected], model_ids(&invocation), "channel {channel}");
+            assert_eq!(
+                vec![expected.to_owned()],
+                model_ids(&invocation),
+                "channel {channel}"
+            );
         }
 
         let mut invocation = models_invocation_with_query("channel=not_a_channel");

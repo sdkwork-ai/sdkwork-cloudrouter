@@ -3838,20 +3838,46 @@ class CloudRouterGatewayOpenApiGenerator:
             ),
             required=False,
         )
+        models_channel_query = self._query_param(
+            "channel",
+            (
+                "Model channel to list. Defaults to `llm`. Video, image, audio, music, "
+                "sound-effect and embedding models are returned only when their channel is "
+                "requested explicitly. When the tenant's admin front-end model configuration "
+                "enables the channel, only the models it exposes are returned."
+            ),
+            {
+                "type": "string",
+                "enum": [
+                    "llm",
+                    "image",
+                    "video",
+                    "audio",
+                    "music",
+                    "sound_effect",
+                    "embedding",
+                ],
+                "default": "llm",
+            },
+        )
         paths["/v1/models"] = {
             "get": self._operation(
                 "Models",
                 "listModels",
                 "List models",
                 (
-                    "Lists Cloud Router models available to the caller. The bearer credential "
-                    "may be a Cloud Router API key (`sk-`/`sp-` prefix) or an SDKWork IAM login "
+                    "Lists the Cloud Router model catalog: every vendor published by "
+                    "`sdkwork-models`, regardless of the caller's account group. The list "
+                    "defaults to the `llm` channel; media and embedding models are returned "
+                    "only when `channel` selects their channel. Models the tenant's admin "
+                    "front-end configuration disables are omitted. The bearer credential may "
+                    "be a Cloud Router API key (`sk-`/`sp-` prefix) or an SDKWork IAM login "
                     "auth token; an auth-token caller may also send the paired dual-token "
                     "session access token in the optional `Access-Token` header."
                 ),
                 None,
                 "OpenAiModelList",
-                parameters=[access_token_header],
+                parameters=[models_channel_query, access_token_header],
             )
         }
         paths["/v1/models/{model}"] = {

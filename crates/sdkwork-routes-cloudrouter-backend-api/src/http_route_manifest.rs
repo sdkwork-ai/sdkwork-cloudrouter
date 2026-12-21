@@ -918,6 +918,42 @@ const HTTP_ROUTES: &[HttpRoute] = &[
     ),
     HttpRoute::dual_token(
         HttpMethod::Get,
+        "/backend/v3/api/system/service_registry/instances",
+        "system",
+        "serviceRegistry.list",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Post,
+        "/backend/v3/api/system/service_registry/instances",
+        "system",
+        "serviceRegistry.instances.create",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Delete,
+        "/backend/v3/api/system/service_registry/instances/{serviceName}/{instanceId}",
+        "system",
+        "serviceRegistry.instances.delete",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Put,
+        "/backend/v3/api/system/service_registry/instances/{serviceName}/{instanceId}/renew",
+        "system",
+        "serviceRegistry.instances.renew.update",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Get,
+        "/backend/v3/api/system/service_registry/services",
+        "system",
+        "serviceRegistry.services.retrieve",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Get,
+        "/backend/v3/api/system/service_registry/services/{serviceName}/discover",
+        "system",
+        "serviceRegistry.discover.retrieve",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Get,
         "/backend/v3/api/system/site/settings",
         "system",
         "site.settings.retrieve",

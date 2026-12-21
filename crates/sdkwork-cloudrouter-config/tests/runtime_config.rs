@@ -181,6 +181,7 @@ bearer_token_file = "/etc/sdkwork/router/openai-relay.secret"
 response_timeout_millis = 120000
 health_probe_timeout_millis = 10000
 catalog_refresh_interval_millis = 5000
+model_catalog_sync_interval_millis = 900000
 circuit_breaker_recovery_window_millis = 60000
 failure_strategy = "fail_closed"
 
@@ -442,6 +443,13 @@ password_file = "/etc/sdkwork/router/bootstrap-admin.secret"
             .provider_relay
             .runtime
             .catalog_refresh_interval_millis
+    );
+    assert_eq!(
+        Some(900000),
+        config
+            .provider_relay
+            .runtime
+            .model_catalog_sync_interval_millis
     );
     assert_eq!(
         Some(60000),

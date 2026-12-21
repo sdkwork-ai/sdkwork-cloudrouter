@@ -104,8 +104,16 @@ allow-list alike), with a regression test. The locale retirement rule
   OpenRouter/colon aliases. Ambiguous bare names are rejected instead of
   guessing a vendor; a vendor-qualified name is unambiguous even when several
   vendors publish the same bare model.
-- `GET /v1/models` and `GET /v1/vendors` — every model entry now carries an
-  optional `groups` array with the same shape.
+- `GET /v1/models` lists the catalog-wide model set (every vendor published by
+  `sdkwork-models`, regardless of the caller's account group) and accepts
+  `channel=llm|image|video|audio|music|sound_effect|embedding` (default `llm`;
+  media and embedding models require their channel explicitly). When the
+  tenant's admin front-end model configuration exposes a channel, only its
+  visible models are returned; that configuration is read from the database
+  and cached for 15 minutes, invalidated by the background catalog sync. The
+  list entries no longer carry the group-scoped `groups` array.
+- `GET /v1/vendors` — every model entry still carries an optional `groups`
+  array with the same shape.
 - `GET /v1/vendors` continues to list only the models reachable for the
   authenticated key's group.
 - Listing groups never requires the caller's current group to serve the model:

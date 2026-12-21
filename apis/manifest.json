@@ -11,7 +11,7 @@
       "source": "sdks/cloudrouter-open-sdk/openapi/cloudrouter-open-sdk.openapi.json",
       "apiAuthority": "sdkwork-cloudrouter-open-api",
       "sdkFamily": "cloudrouter-open-sdk",
-      "sha256": "9dc3dc8672b182fc55c8f34be872ee1642e8a1a9d82482a0457eaf3c3f369df9"
+      "sha256": "1d79ddcb19f3ef52f2e9a8c48b6b03499a16a03a1587b009f5cdb4f09b3db90b"
     },
     {
       "surface": "app-api",
@@ -20,7 +20,7 @@
       "source": "generated/openapi/cloudrouter-app-openapi.json",
       "apiAuthority": "sdkwork-cloudrouter-app-api",
       "sdkFamily": "cloudrouter-app-sdk",
-      "sha256": "cf0188be8200b2ea0791f49a1b76d4f685a358aeaf76fcd114cc9fb53218e20f"
+      "sha256": "59ba58273413470a0b3e0911ad45ec744373ae59edc88eaecf11e7ce2d5cd716"
     },
     {
       "surface": "backend-api",
@@ -29,7 +29,7 @@
       "source": "generated/openapi/cloudrouter-backend-openapi.json",
       "apiAuthority": "sdkwork-cloudrouter-backend-api",
       "sdkFamily": "cloudrouter-backend-sdk",
-      "sha256": "61e91af2f8dd45b727c9ed2ca4caa7c256ce9ad22456531cc3ed707e2fb17d46"
+      "sha256": "e4b0c11533a08eba71bc8519293b6dcbfde6873b12d80774c89829ea5912d2d4"
     }
   ],
   "materializeScript": "scripts/materialize-apis-contracts.mjs",
