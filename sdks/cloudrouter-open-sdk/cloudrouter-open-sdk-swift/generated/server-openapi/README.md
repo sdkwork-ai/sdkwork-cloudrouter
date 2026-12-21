@@ -980,7 +980,7 @@ let body = OpenAiResponsesRequest(
     prompt: [:],
     promptCacheKey: "prompt-cache-key",
     reasoning: [:],
-    serviceTier: "service-tier",
+    serviceTier: "auto",
     store: false,
     stream: true,
     temperature: 18.0,

@@ -1038,7 +1038,7 @@ let body = OpenAiResponsesRequest {
     prompt: Some(serde_json::json!({"id":"1","variables":"variables","version":"version"})),
     prompt_cache_key: Some("prompt-cache-key".to_string()),
     reasoning: Some(serde_json::json!({"effort":"effort","summary":"summary"})),
-    service_tier: Some("service-tier".to_string()),
+    service_tier: Some("auto".to_string()),
     store: Some(false),
     stream: Some(true),
     temperature: Some(18.0_f64),

@@ -1118,10 +1118,10 @@ body = {
     },
     'prompt_cache_key': 'prompt_cache_key',
     'reasoning': {
-        'effort': 'effort',
+        'effort': 'none',
         'summary': 'auto',
     },
-    'service_tier': 'service_tier',
+    'service_tier': 'auto',
     'store': True,
     'stream': True,
     'temperature': 1,

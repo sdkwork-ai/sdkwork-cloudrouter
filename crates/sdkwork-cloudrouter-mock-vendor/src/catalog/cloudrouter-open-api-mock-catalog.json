@@ -1,7 +1,7 @@
 {
 "schemaVersion": 1,
 "contract": "apis/open-api/cloudrouter/cloudrouter-open-api.openapi.json",
-"contractSha256": "9e23b4ac5ca6310694ad521a1f33e0ddfe87db9b06fa1c863ffb4837d7984c68",
+"contractSha256": "2deaa91bf49d7de2785852efb594f63179e98c60f379fba5ff360547152dc211",
 "generatedBy": "tools/generate-mock-vendor-catalog.mjs",
 "operationCount": 226,
 "vendorCounts": {"alibaba":4,"anthropic":11,"black_forest_labs":3,"bytedance":4,"elevenlabs":4,"google":16,"jimeng":2,"kling":11,"luma_ai":2,"minimax":6,"mureka":2,"pixverse":2,"runway":4,"stability_ai":2,"suno":2,"typesafe":1,"openai":127,"vidu":9,"volcengine":4,"xai":7,"zhipu":3},

@@ -7175,6 +7175,13 @@
           },
           "service_tier": {
             "description": "Requested upstream service tier when supported; vendor-specific tiers are forwarded verbatim.",
+            "enum": [
+              "auto",
+              "default",
+              "flex",
+              "priority",
+              "scale"
+            ],
             "type": "string"
           },
           "stop": {
@@ -9246,6 +9253,13 @@
           },
           "service_tier": {
             "description": "Requested upstream service tier when supported; vendor-specific tiers are forwarded verbatim.",
+            "enum": [
+              "auto",
+              "default",
+              "flex",
+              "priority",
+              "scale"
+            ],
             "type": "string"
           },
           "store": {
@@ -9380,6 +9394,14 @@
         "properties": {
           "effort": {
             "description": "Reasoning effort hint; vendor-specific levels such as xhigh are forwarded verbatim.",
+            "enum": [
+              "none",
+              "minimal",
+              "low",
+              "medium",
+              "high",
+              "xhigh"
+            ],
             "type": "string"
           },
           "summary": {

@@ -7155,6 +7155,13 @@
           },
           "service_tier": {
             "description": "Requested upstream service tier when supported; vendor-specific tiers are forwarded verbatim.",
+            "enum": [
+              "auto",
+              "default",
+              "flex",
+              "priority",
+              "scale"
+            ],
             "type": "string"
           },
           "stop": {

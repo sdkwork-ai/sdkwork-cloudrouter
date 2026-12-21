@@ -324,7 +324,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "0b6abe85e9506dbcf168a09866062177d4e633d575b41803ac11bb1fdb1f42cb"
+      "sha256": "539aea9d3b9ddd134f75bdd9e7d39d8a4b7c460d8bc450e78107c75e1049aa87"
     },
     {
       "path": "sdk.go",

@@ -952,7 +952,7 @@ body.setPreviousResponseId("1");
 body.setPrompt(new LinkedHashMap<>());
 body.setPromptCacheKey("prompt-cache-key");
 body.setReasoning(new LinkedHashMap<>());
-body.setServiceTier("service-tier");
+body.setServiceTier("auto");
 body.setStore(false);
 body.setStream(true);
 body.setTemperature(18);

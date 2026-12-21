@@ -249,12 +249,10 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
                             f"{status} {method.upper()} {path} must preserve non-JSON upstream errors",
                         )
 
-        # 220 vendor-mirror operations: the 219 this gate counted before, plus
-        # `POST /alibaba/api/v1/services/audio/tts/SpeechSynthesizer`. The
-        # Alibaba provider prefix publishes four operations, not three; the
-        # published-surface count is pinned here so a silently dropped
-        # operation fails this test instead of shrinking the vendor surface.
-        self.assertEqual(220, external_operation_count)
+        # 222 vendor-mirror operations: the previous published surface plus the
+        # official Kling image2video create/poll pair. The published-surface
+        # count is pinned here so a silently dropped operation fails this test.
+        self.assertEqual(222, external_operation_count)
 
     def test_public_openai_surface_excludes_provider_control_plane_operations(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -3034,8 +3032,9 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
             # 124 -> 125 by the Vidu scene-template response schema, then
             # protocol-specific error schemas add Anthropic, Gemini, Luma, and
             # the provider-defined fallback roots. 130 -> 132 by the ElevenLabs
-            # instant voice cloning request/response pair.
-            self.assertEqual(132, len(audit.root_schema_names))
+            # instant voice cloning request/response pair; 133 by the official
+            # Kling image-to-video request schema.
+            self.assertEqual(133, len(audit.root_schema_names))
             self.assertIn("ProviderJsonNull", audit.reachable_schema_names)
             self.assertEqual([], audit.unresolved_refs)
             self.assertEqual([], audit.non_component_payload_schemas)

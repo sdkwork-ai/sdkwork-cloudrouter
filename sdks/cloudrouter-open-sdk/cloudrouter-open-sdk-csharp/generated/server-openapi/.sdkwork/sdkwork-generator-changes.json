@@ -9,7 +9,7 @@
     "protocol": "http",
     "packageName": "Sdkwork.CloudRouter.Open.Sdk"
   },
-  "changeFingerprint": "d90834e928ed69448b6c66526a103380e281c6c06abf221ae735e2fc4f5e8afa",
+  "changeFingerprint": "b7f1b2014501e12c461a57a39eb11c8b8155e78ac01cd4a2ca5e4c9a4c0a0adb",
   "changes": {
     "createdGeneratedFiles": [
       "Api/Api.cs",

@@ -1834,10 +1834,10 @@ body := sdktypes.OpenAiResponsesRequest{
 },
     PromptCacheKey: "prompt_cache_key",
     Reasoning: map[string]sdktypes.ProviderJsonValue{
-    "effort": "effort",
+    "effort": "none",
     "summary": "auto",
 },
-    ServiceTier: "service_tier",
+    ServiceTier: "auto",
     Store: false,
     Stream: true,
     Temperature: 18,

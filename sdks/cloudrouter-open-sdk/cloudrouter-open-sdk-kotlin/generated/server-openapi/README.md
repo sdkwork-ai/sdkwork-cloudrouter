@@ -1249,10 +1249,10 @@ val body = OpenAiResponsesRequest(
 ),
     promptCacheKey = "prompt-cache-key",
     reasoning = linkedMapOf<String, Any>(
-    "effort" to "effort",
+    "effort" to "none",
     "summary" to "auto"
 ),
-    serviceTier = "service-tier",
+    serviceTier = "auto",
     store = false,
     stream = true,
     temperature = 18,

@@ -50,7 +50,7 @@ export interface OpenAiChatCompletionRequest {
   /** Best-effort deterministic sampling seed. */
   seed?: string;
   /** Requested upstream service tier when supported; vendor-specific tiers are forwarded verbatim. */
-  service_tier?: string;
+  service_tier?: 'auto' | 'default' | 'flex' | 'priority' | 'scale';
   /** Stop sequence or list of stop sequences. */
   stop?: string | string[];
   /** Whether the upstream should store the chat completion when supported. */

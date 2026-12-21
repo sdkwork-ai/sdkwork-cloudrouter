@@ -38,7 +38,7 @@ export interface OpenAiResponsesRequest {
   /** Reasoning field on the open ai responses request, using the open ai reasoning config module. */
   reasoning?: OpenAiReasoningConfig;
   /** Requested upstream service tier when supported; vendor-specific tiers are forwarded verbatim. */
-  service_tier?: string;
+  service_tier?: 'auto' | 'default' | 'flex' | 'priority' | 'scale';
   /** Whether the upstream should store the response. */
   store?: boolean;
   /** Whether to stream response events. */

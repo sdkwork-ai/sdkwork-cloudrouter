@@ -44,7 +44,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "a5482520086c7e648fc399a50438fc0e338002a3424da0da359a9c40cade4dc6"
+      "sha256": "1d2a92ab639adb52308fed4f103a5dc8d237fed15cd58d212275a994b3d5e3d3"
     },
     {
       "path": "sdkwork-sdk.json",
@@ -1140,7 +1140,7 @@
     },
     {
       "path": "src/types/open-ai-chat-completion-request.ts",
-      "sha256": "3d16cb5fc82cbf14bb74cb021fafa489306c0a67b1fa6c24283428a57098eb12"
+      "sha256": "3f63a7dddc674b93b8b76f32872fbf2be19e70d2f34c054ea34d28d1caecdb16"
     },
     {
       "path": "src/types/open-ai-chat-completion-update-request.ts",
@@ -1488,7 +1488,7 @@
     },
     {
       "path": "src/types/open-ai-reasoning-config.ts",
-      "sha256": "6c172622a2ea56cb3ced3e70ad2aa31b8a1daf9d1fc93f33e963c735fcb99b79"
+      "sha256": "f6e8b9bcf8e59d6d582e5f1c4290abff7757b4a56c13bb6d4c818a9380fdf9ee"
     },
     {
       "path": "src/types/open-ai-recharge-balance.ts",
@@ -1568,7 +1568,7 @@
     },
     {
       "path": "src/types/open-ai-responses-request.ts",
-      "sha256": "02c46c82b090d2adfda9b7962856117713148b0ce5b2a21d8ce940042c2847c6"
+      "sha256": "e08ea66f081b51e7e6f3ab8ac8c7cb8fe4e9fd2ab957498af8d6da213998bf2c"
     },
     {
       "path": "src/types/open-ai-run-create-request.ts",
