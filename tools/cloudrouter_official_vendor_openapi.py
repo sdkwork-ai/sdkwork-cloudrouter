@@ -24,6 +24,7 @@ from typing import Any
 SOURCE = Path("apis/open-api/cloudrouter/cloudrouter-open-api.openapi.json")
 OUTPUT_DIR = Path("generated/openapi/official")
 MANIFEST = OUTPUT_DIR / "manifest.json"
+CATALOG_MODELS = Path("../sdkwork-models/models")
 
 METHODS = ("get", "post", "put", "patch", "delete", "options", "head")
 
@@ -84,6 +85,9 @@ VENDOR_TITLES = {
     "zhipu": "Zhipu",
 }
 
+CATALOG_TO_NAMESPACE = {"kuaishou": "kling", "gemini": "google"}
+NAMESPACE_TO_CATALOG = {namespace: vendor for vendor, namespace in CATALOG_TO_NAMESPACE.items()}
+
 
 def namespace_of(path: str) -> str | None:
     segments = [segment for segment in path.split("/") if segment]
@@ -111,6 +115,117 @@ def official_contract_path(contract_path: str) -> str:
         return contract_path
     stripped = contract_path[len(f"/{namespace}") :]
     return stripped or "/"
+
+
+def catalog_protocols(root: Path) -> dict[str, dict[str, Any]]:
+    """Read official protocol base-path prefixes and capabilities from the model catalog."""
+    result: dict[str, dict[str, Any]] = {}
+    catalog_root = (root / CATALOG_MODELS).resolve()
+    if not catalog_root.is_dir():
+        return result
+    for vendor_dir in sorted(catalog_root.iterdir()):
+        if not vendor_dir.is_dir():
+            continue
+        for region_dir in sorted(vendor_dir.iterdir()):
+            vendor_file = region_dir / "vendor.json"
+            if not vendor_file.is_file():
+                continue
+            record = json.loads(vendor_file.read_text(encoding="utf-8-sig"))
+            catalog_vendor = str(record.get("vendorCode") or vendor_dir.name)
+            namespace = CATALOG_TO_NAMESPACE.get(catalog_vendor, catalog_vendor)
+            entry = result.setdefault(
+                namespace, {"protocols": {}, "capabilities": set()}
+            )
+            entry["capabilities"].update(record.get("capabilities") or [])
+            for protocol, base in (record.get("protocolBaseUrls") or {}).items():
+                if not isinstance(base, dict):
+                    continue
+                prefix = str(base.get("pathPrefix") or "").strip()
+                entry["protocols"].setdefault(protocol, set()).add(prefix)
+    return result
+
+
+def protocol_contract_paths(
+    vendor: str,
+    protocol: str,
+    capabilities: set[str],
+    contract_paths: dict[str, Any],
+) -> list[str]:
+    """Contract operations that belong to a vendor's declared standard protocol."""
+    def wanted(path: str) -> bool:
+        return path in contract_paths
+
+    if protocol == "openai_compatible":
+        if vendor == "openai":
+            return sorted(path for path in contract_paths if path.startswith("/v1/"))
+        selected: set[str] = set()
+        for path in ("/v1/models", "/v1/models/{model}"):
+            if wanted(path):
+                selected.add(path)
+        if "chat" in capabilities:
+            selected.update(path for path in ("/v1/chat/completions", "/v1/completions") if wanted(path))
+        if "embedding" in capabilities and wanted("/v1/embeddings"):
+            selected.add("/v1/embeddings")
+        if "audio" in capabilities:
+            selected.update(
+                path
+                for path in (
+                    "/v1/audio/speech",
+                    "/v1/audio/transcriptions",
+                    "/v1/audio/translations",
+                )
+                if wanted(path)
+            )
+        if "image" in capabilities:
+            selected.update(
+                path
+                for path in (
+                    "/v1/images/generations",
+                    "/v1/images/edits",
+                    "/v1/images/variations",
+                )
+                if wanted(path)
+            )
+        return sorted(selected)
+    if protocol == "openai_responses":
+        if "chat" not in capabilities and vendor != "openai":
+            return []
+        return sorted(path for path in contract_paths if path.startswith("/v1/responses"))
+    if protocol == "anthropic_messages":
+        selected = [
+            path
+            for path in contract_paths
+            if path.startswith("/anthropic/v1/messages")
+        ]
+        if vendor == "anthropic":
+            selected = [
+                path for path in contract_paths if path.startswith("/anthropic/")
+            ]
+        return sorted(selected)
+    return []
+
+
+def append_protocol_official_path(prefix: str, suffix: str) -> str:
+    prefix = prefix.rstrip("/")
+    if not suffix:
+        return prefix or "/"
+    if not prefix:
+        return suffix
+    return f"{prefix}{suffix if suffix.startswith('/') else '/' + suffix}"
+
+
+def protocol_official_path(
+    contract_path: str, protocol: str, prefix: str
+) -> str | None:
+    if protocol == "anthropic_messages":
+        if contract_path == "/anthropic" or contract_path.startswith("/anthropic/"):
+            return append_protocol_official_path(
+                prefix, contract_path[len("/anthropic") :]
+            )
+        return None
+    if contract_path == "/v1" or contract_path.startswith("/v1/"):
+        return append_protocol_official_path(prefix, contract_path[len("/v1") :])
+    return None
 
 
 def collect_refs(node: Any, found: set[tuple[str, str]]) -> None:
@@ -178,6 +293,47 @@ def generate_documents(root: Path) -> dict[str, dict[str, Any]]:
         if "parameters" in item:
             target_item["parameters"] = copy.deepcopy(item["parameters"])
 
+    # Project the shared OpenAI/Anthropic protocol faces onto each vendor's
+    # declared official base-path prefix. Vendor-native operations are added
+    # first and win on collision (e.g. xAI's native `/v1/images/generations`
+    # must not be replaced by OpenAI's generic operation).
+    for vendor, protocol_info in sorted(catalog_protocols(root).items()):
+        vendor_paths = by_vendor.setdefault(vendor, {})
+        for protocol, prefixes in sorted(protocol_info["protocols"].items()):
+            candidates = protocol_contract_paths(
+                vendor, protocol, protocol_info["capabilities"], paths
+            )
+            for prefix in sorted(prefixes):
+                for contract_path in candidates:
+                    official_path = protocol_official_path(
+                        contract_path, protocol, prefix
+                    )
+                    if official_path is None:
+                        continue
+                    source_item = paths[contract_path]
+                    target_item = vendor_paths.setdefault(official_path, {})
+                    for method in METHODS:
+                        if method not in source_item or method in target_item:
+                            continue
+                        target_item[method] = copy.deepcopy(source_item[method])
+                        target_item[method][
+                            "x-sdkwork-legacy-contract-path"
+                        ] = contract_path
+                        target_item[method]["x-sdkwork-official-path"] = official_path
+                        target_item[method][
+                            "x-sdkwork-path-projection"
+                        ] = f"protocol:{protocol}"
+                    if (
+                        "parameters" in source_item
+                        and "parameters" not in target_item
+                    ):
+                        target_item["parameters"] = copy.deepcopy(
+                            source_item["parameters"]
+                        )
+                    legacy_paths.setdefault(vendor, {}).setdefault(
+                        official_path, contract_path
+                    )
+
     documents: dict[str, dict[str, Any]] = {}
     for vendor in sorted(by_vendor):
         vendor_paths = by_vendor[vendor]
@@ -202,10 +358,10 @@ def generate_documents(root: Path) -> dict[str, dict[str, Any]]:
                 **(source.get("info") or {}),
                 "title": f"Cloud Router Open API — {VENDOR_TITLES.get(vendor, vendor)} (official root paths)",
                 "description": (
-                    f"Official-root projection of Cloud Router's {vendor} vendor-native "
-                    "open-api operations. Replace only the host of the official vendor base "
-                    "URL with this document's server URL; legacy /<vendor> paths remain "
-                    "available on the gateway for existing SDKs."
+                    f"Official-root projection of Cloud Router's {vendor} vendor-native and "
+                    "declared standard-protocol open-api operations. Replace only the host "
+                    "of the official vendor base URL with this document's server URL; "
+                    "legacy /<vendor> paths remain available on the gateway for existing SDKs."
                 ),
                 "version": (source.get("info") or {}).get("version", "1.0.0"),
             },

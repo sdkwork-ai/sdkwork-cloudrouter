@@ -338,7 +338,10 @@ additive official-root OpenAPI view under
 the paths are the vendor's official root paths (for example
 `/v1/videos/text2video` for Kling, `/v1/music_generation` for MiniMax), while
 each operation records its legacy contract path in
-`x-sdkwork-legacy-contract-path`. Regenerate and check the views with:
+`x-sdkwork-legacy-contract-path`. Protocol-compatible vendors (OpenAI-compatible,
+OpenAI Responses, Anthropic Messages) also get the shared protocol operations
+projected onto their declared `protocolBaseUrls.pathPrefix`; these carry
+`x-sdkwork-path-projection: protocol:<name>`. Regenerate and check the views with:
 
 ```powershell
 python -B -m tools.cloudrouter_official_vendor_openapi --root .

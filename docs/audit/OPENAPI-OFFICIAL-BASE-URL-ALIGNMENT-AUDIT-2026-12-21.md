@@ -157,12 +157,19 @@ GET/DELETE/子资源方法（`familyMatched = 13`），当前剩余 **3** 条 co
   - 异步用量登记 allow-list 同步接受 Kling 官方 create 路径。
 - 新增按 vendor 的官方根路径 OpenAPI 投影：
   - 生成器 `tools/cloudrouter_official_vendor_openapi.py` 从主契约派生
-    `generated/openapi/official/<vendor>.openapi.json`（20 个 vendor）；
+    `generated/openapi/official/<vendor>.openapi.json`（28 个 vendor，含仅声明
+    协议兼容面的 vendor：deepseek / baidu / moonshot / tencent / openai 等）；
   - 每个 vendor 文档的 paths 使用官方根路径（Kling 示例：
     `/v1/videos/text2video`、`/v1/images/generations/{task_id}`、
     `/v1/videos/avatar/image2video`）；
   - 每个 operation 以 `x-sdkwork-legacy-contract-path` 保留旧契约路径，
-    以 `x-sdkwork-official-path` 标记官方路径；
+    以 `x-sdkwork-official-path` 标记官方路径；协议兼容面操作额外带
+    `x-sdkwork-path-projection: protocol:<name>`；
+  - 协议兼容面（OpenAI-compatible / OpenAI Responses / Anthropic Messages）
+    按 catalog `protocolBaseUrls.pathPrefix` 投影，例如 Alibaba
+    `/compatible-mode/v1/chat/completions`、`/apps/anthropic/v1/messages`，
+    DeepSeek `/v1/chat/completions`、`/anthropic/v1/messages`、`/responses`，
+    Google `/v1beta/openai/chat/completions`；
   - 仅收集被引用的 `components`，并生成带源摘要的 `manifest.json`；
   - 主聚合契约与既有 SDK 路径不删除，旧兼容实现完整保留。
 
@@ -181,10 +188,11 @@ GET/DELETE/子资源方法（`familyMatched = 13`），当前剩余 **3** 条 co
 
 - `cargo test -p sdkwork-cloudrouter-http --lib`：92 passed，1 ignored
 - `cargo test -p sdkwork-cloudrouter-router-service --lib`：1080 passed
-- `cargo test -p sdkwork-cloudrouter-edge-runtime --lib`：146 passed（含
-  `every_published_operation_keeps_namespaced_and_official_root_classification`）
+- `cargo test -p sdkwork-cloudrouter-edge-runtime --lib`：147 passed（含
+  `every_published_operation_keeps_namespaced_and_official_root_classification`
+  与 `every_catalog_protocol_base_prefix_classifies_common_protocol_operations`）
 - `node --test scripts/dev/openapi-official-root-paths.test.mjs`：3 passed
-- `node --test scripts/dev/openapi-official-vendor-documents.test.mjs`：3 passed
+- `node --test scripts/dev/openapi-official-vendor-documents.test.mjs`：4 passed
 - `python -B -m tools.cloudrouter_official_vendor_openapi --root . --check`：current
 - `node tools/check-cloudrouter-ai-routing-consistency.mjs --root .`：passed
   （102 arms / 113 declared / 100 classified / 13 compat-face）

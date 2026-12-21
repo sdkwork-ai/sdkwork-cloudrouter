@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.2",
   "info": {
-    "description": "Official-root projection of Cloud Router's runway vendor-native open-api operations. Replace only the host of the official vendor base URL with this document's server URL; legacy /<vendor> paths remain available on the gateway for existing SDKs.",
+    "description": "Official-root projection of Cloud Router's runway vendor-native and declared standard-protocol open-api operations. Replace only the host of the official vendor base URL with this document's server URL; legacy /<vendor> paths remain available on the gateway for existing SDKs.",
     "title": "Cloud Router Open API — Runway (official root paths)",
     "version": "1.0.0",
     "x-sdkwork-wire-protocol": "external",

@@ -39,7 +39,7 @@ test('every contract vendor namespace has an official-root OpenAPI view', () => 
 });
 
 test('official vendor documents use official root paths and keep legacy paths as metadata', () => {
-  let publishedVendorOperations = 0;
+  const nativeLegacyOperations = new Set();
   for (const { vendor, entry, document } of officialDocuments()) {
     const paths = document.paths ?? {};
     assert.ok(Object.keys(paths).length > 0, `${vendor} has no paths`);
@@ -53,7 +53,6 @@ test('official vendor documents use official root paths and keep legacy paths as
       for (const method of METHODS) {
         const operation = item[method];
         if (!operation) continue;
-        publishedVendorOperations += 1;
         assert.ok(operation.operationId, `${vendor} ${method} ${pathKey}: operationId`);
         assert.equal(operation['x-sdkwork-official-path'], pathKey);
         assert.ok(
@@ -69,6 +68,14 @@ test('official vendor documents use official root paths and keep legacy paths as
           Object.hasOwn(aggregate.paths[legacy], method),
           `${vendor}: legacy operation ${method} ${legacy} must remain in the aggregate contract`,
         );
+        if (legacy.startsWith(`/${vendor}/`)) {
+          nativeLegacyOperations.add(`${vendor} ${method} ${legacy}`);
+        } else {
+          assert.ok(
+            legacy.startsWith('/v1/') || legacy.startsWith('/anthropic/'),
+            `${vendor} ${method} ${legacy}: protocol projection must come from a root protocol path`,
+          );
+        }
       }
     }
 
@@ -82,20 +89,20 @@ test('official vendor documents use official root paths and keep legacy paths as
     }
   }
 
-  const aggregateVendorOperations = Object.entries(aggregate.paths)
-    .filter(([pathKey]) => {
-      const first = pathKey.split('/').filter(Boolean)[0];
-      return first && first !== 'v1' && first !== 'v1beta' && first !== 'responses';
-    })
-    .reduce(
-      (total, [, item]) =>
-        total + METHODS.filter((method) => Object.hasOwn(item, method)).length,
-      0,
-    );
-  assert.equal(
-    publishedVendorOperations,
-    aggregateVendorOperations,
-    'every published vendor operation must appear exactly once in the official views',
+  const aggregateNativeOperations = new Set();
+  for (const [pathKey, item] of Object.entries(aggregate.paths)) {
+    const first = pathKey.split('/').filter(Boolean)[0];
+    if (!first || first === 'v1' || first === 'v1beta' || first === 'responses') continue;
+    for (const method of METHODS) {
+      if (Object.hasOwn(item, method)) {
+        aggregateNativeOperations.add(`${first} ${method} ${pathKey}`);
+      }
+    }
+  }
+  assert.deepEqual(
+    [...nativeLegacyOperations].sort(),
+    [...aggregateNativeOperations].sort(),
+    'every published vendor operation must appear exactly once in its official view',
   );
 });
 
@@ -107,4 +114,21 @@ test('official views preserve the vendor-native schema refs rather than dropping
   assert.ok(Object.hasOwn(kling.paths, '/v1/videos/text2video'));
   assert.ok(Object.hasOwn(kling.paths, '/v1/images/generations/{task_id}'));
   assert.ok(Object.hasOwn(kling.paths, '/v1/videos/avatar/image2video'));
+});
+
+test('declared standard-protocol operations are projected onto each vendor official base prefix', () => {
+  const byVendor = new Map(officialDocuments().map(({ vendor, document }) => [vendor, document]));
+  const alibaba = byVendor.get('alibaba');
+  assert.ok(Object.hasOwn(alibaba.paths, '/compatible-mode/v1/chat/completions'));
+  assert.ok(Object.hasOwn(alibaba.paths, '/compatible-mode/v1/embeddings'));
+  assert.ok(Object.hasOwn(alibaba.paths, '/apps/anthropic/v1/messages'));
+  const deepseek = byVendor.get('deepseek');
+  assert.ok(Object.hasOwn(deepseek.paths, '/v1/chat/completions'));
+  assert.ok(Object.hasOwn(deepseek.paths, '/anthropic/v1/messages'));
+  assert.ok(Object.hasOwn(deepseek.paths, '/responses'));
+  const google = byVendor.get('google');
+  assert.ok(Object.hasOwn(google.paths, '/v1beta/openai/chat/completions'));
+  const openai = byVendor.get('openai');
+  assert.ok(Object.hasOwn(openai.paths, '/v1/chat/completions'));
+  assert.ok(Object.hasOwn(openai.paths, '/v1/responses'));
 });

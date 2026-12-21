@@ -2800,4 +2800,88 @@ mod official_contract_root_tests {
             "expected to cover the full published open-api contract, checked {checked}"
         );
     }
+
+    #[test]
+    fn every_catalog_protocol_base_prefix_classifies_common_protocol_operations() {
+        let catalog_root =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../sdkwork-models/models");
+        if !catalog_root.is_dir() {
+            return;
+        }
+        let candidates: &[(&str, Method, &str)] = &[
+            ("openai_compatible", Method::POST, "/v1/chat/completions"),
+            ("openai_compatible", Method::POST, "/v1/completions"),
+            ("openai_compatible", Method::GET, "/v1/models"),
+            ("openai_compatible", Method::POST, "/v1/embeddings"),
+            ("openai_compatible", Method::POST, "/v1/responses"),
+            ("openai_compatible", Method::POST, "/v1/audio/speech"),
+            ("openai_compatible", Method::POST, "/v1/images/generations"),
+            ("openai_responses", Method::POST, "/v1/responses"),
+            ("anthropic_messages", Method::POST, "/anthropic/v1/messages"),
+            (
+                "anthropic_messages",
+                Method::POST,
+                "/anthropic/v1/messages/count_tokens",
+            ),
+        ];
+        let mut failures = Vec::new();
+        for vendor_entry in std::fs::read_dir(&catalog_root).expect("catalog root") {
+            let vendor_dir = vendor_entry.expect("vendor dir").path();
+            if !vendor_dir.is_dir() {
+                continue;
+            }
+            for region_entry in std::fs::read_dir(&vendor_dir).expect("vendor region root") {
+                let region_dir = region_entry.expect("region dir").path();
+                let vendor_file = region_dir.join("vendor.json");
+                if !vendor_file.is_file() {
+                    continue;
+                }
+                let record: Value = serde_json::from_str(
+                    &std::fs::read_to_string(&vendor_file).expect("vendor.json"),
+                )
+                .expect("vendor.json JSON");
+                let vendor_code = record
+                    .get("vendorCode")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default();
+                let Some(protocols) = record.get("protocolBaseUrls").and_then(Value::as_object)
+                else {
+                    continue;
+                };
+                for (protocol, base) in protocols {
+                    let Some(prefix) = base.get("pathPrefix").and_then(Value::as_str) else {
+                        continue;
+                    };
+                    for (candidate_protocol, method, contract_path) in candidates {
+                        if protocol.as_str() != *candidate_protocol {
+                            continue;
+                        }
+                        let suffix = if *candidate_protocol == "anthropic_messages" {
+                            contract_path.strip_prefix("/anthropic")
+                        } else {
+                            contract_path.strip_prefix("/v1")
+                        };
+                        let Some(suffix) = suffix else {
+                            continue;
+                        };
+                        let official_path =
+                            concrete_path(&format!("{}{}", prefix.trim_end_matches('/'), suffix));
+                        let canonical = canonical_official_open_api_path(&official_path);
+                        let uri: Uri = official_path.parse().expect("valid protocol URI");
+                        if let Err(error) = classify_request(method, &uri, canonical.as_deref()) {
+                            failures.push(format!(
+                                "{vendor_code} {} {protocol} {official_path}: {}",
+                                method, error.message
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+        assert!(
+            failures.is_empty(),
+            "catalog protocol base prefixes must classify common official operations:\n{}",
+            failures.join("\n")
+        );
+    }
 }
