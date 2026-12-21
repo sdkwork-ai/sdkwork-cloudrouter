@@ -1,0 +1,48 @@
+# REVIEW-20261221: Stablecoin Phase 1 — asset catalogue and base-unit money boundary
+
+- Status: implemented foundation module (offline, no DB/API yet).
+- Scope: `sdkwork-payment-providers/src/stablecoin.rs`, exported from the
+  providers crate.
+
+## What was added
+
+- `StablecoinAsset` + `stablecoin_asset_catalog()` launch catalogue (8 assets):
+  - USDT: `usdt_trc20` (TRON, 6 decimals, 19 confirmations),
+    `usdt_erc20` (Ethereum, 6), `usdt_bep20` (BNB Chain, **18**);
+  - USDC: `usdc_erc20` (Ethereum, 6), `usdc_polygon` (Polygon, 6),
+    `usdc_base` (Base, 6), `usdc_arbitrum` (Arbitrum, 6), `usdc_solana`
+    (Solana SPL, 6).
+  Each carries `asset_id`, `symbol`, `chain`, `network`, token `contract`/mint,
+  `decimals`, default `confirmations`, and adapter `product_key`
+  (`onchain_<asset_id>`). The runtime asset registry
+  (`commerce_payment_asset`, Phase 1 next step) is the authority for enabled
+  assets and configured confirmations; this catalogue seeds it and drives tests.
+- `stablecoin_asset(asset_id)` (case-insensitive lookup) and
+  `stablecoin_assets_for_chain(chain)`.
+- `parse_stablecoin_base_units(decimal_amount, decimals) -> Result<String, String>`
+  and `format_stablecoin_base_units(base_units, decimals) -> Result<String, String>`:
+  string-only conversion between a decimal token amount and a base-unit decimal
+  string. No float, no i64: 18-decimal tokens exceed `i64` (1000 tokens on a
+  18-decimal token = `1000000000000000000000` base units). Excess precision,
+  signs, exponents, separators, multiple dots, empty parts and malformed
+  strings are rejected — never silently rounded.
+- `lib.rs` re-exports the module's public items.
+
+## Tests (5 new; provider suite 147 → 152 passed)
+
+- catalogue uniqueness / sane decimals / lookup by asset id and chain;
+- 6-decimal parse/format round trips (`12.5` ↔ `12500000`, `0.000001` ↔ `1`,
+  leading zeros, zero);
+- 18-decimal amounts beyond `i64::MAX` stay exact decimal strings;
+- excess precision and malformed amount rejection (both directions);
+- round trip for every catalogue asset at `1234.567890`.
+
+## Next (Phase 1 remaining)
+
+- `commerce_payment_asset` table + forward migration/baseline and admin
+  configuration (enable/confirmations per chain/token).
+- Stablecoin amount fields on the adapter/API boundary (`amount_base_units`
+  string + asset id) and capability/adapter vocabulary.
+- Chain intent / deposit address / observation / refund tables and the on-chain
+  watcher; PSP adapters (hosted stablecoin checkout) and on/off-ramp flows.
+- Seed provider/method/channel/scene-policy rows for the launch assets.
