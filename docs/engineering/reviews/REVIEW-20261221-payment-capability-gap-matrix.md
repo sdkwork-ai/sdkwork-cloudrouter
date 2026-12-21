@@ -136,3 +136,49 @@ not yet meet the requested "all well-known providers + merchant/service-provider
 onboarding + full commercial capability" target. The next concrete step is to
 pick the first provider/wallet batch and obtain its API contract and sandbox
 credentials; Adyen is the largest gap and the recommended first adapter.
+
+## Phase 1 design notes (Adyen) — verified against Adyen docs 2026-12-21
+
+The user confirmed "proceed with the whole roadmap". Before writing the Adyen
+adapter these contract constraints were confirmed from the official docs
+([Advanced flow](https://docs.adyen.com/online-payments/build-your-integration/advanced-flow.md),
+[Verify HMAC signatures](https://docs.adyen.com/development-resources/webhooks/secure-webhooks/verify-hmac-signatures.md)):
+
+- `POST {checkout-base}/v71/payments` with `x-API-Key`, body
+  `{amount:{currency,value}, reference, merchantAccount, paymentMethod, returnUrl}`.
+  `paymentMethod` for cards / Apple Pay / Google Pay is the **client-side
+  payload produced by Adyen Web Drop-in / Components** (encrypted card data or
+  wallet token), not something the server can synthesize. The current
+  `PaymentCreateIntentRequest` / `PayOwnerOrderCommand` metadata carries only
+  `appArchitecture`, `osFamily`, `client_ip`, `openid` — there is no generic
+  client payment-method payload field. Adding Adyen card/wallet support needs a
+  contract extension (e.g. `clientPaymentMethodPayload` through the payment
+  App API metadata) before the adapter can be correct.
+- Response: `resultCode` (`Authorised`, `Pending`, `Refused`, `Error`,
+  `Cancelled`, `RedirectShopper`, `Received`…), `pspReference`, `action`
+  (redirect: `action.type/url/method/data`), `refusalReason`,
+  `additionalData`.
+- Adyen **has no API to query a payment's status by `pspReference`** (support
+  docs: rely on webhooks / reports); `/payments/details` only completes a
+  redirect/3DS flow with the client `details` payload. So the generic
+  `QueryPaymentIntent` operation cannot be implemented as a poll for Adyen —
+  it needs to rely on webhook-driven state (or be declared unsupported for
+  Adyen and excluded from reconciliation probes).
+- Modifications: `POST /v71/payments/{paymentPspReference}/refunds` (amount,
+  `merchantAccount`, `reference`), `/cancels` (amount, `merchantAccount`),
+  `/captures`; responses return `pspReference` + `status: received`; final
+  states arrive via `REFUND` / `CANCELLATION` / `CAPTURE` webhooks.
+- Webhook HMAC: Standard webhooks carry `notificationItems[].NotificationRequestItem.additionalData.hmacSignature`
+  (Base64 HMAC-SHA256). The signed string is the colon-joined
+  `pspReference:originalReference:merchantAccountCode:merchantReference:amount.value:amount.currency:eventCode:success`
+  (empty fields as empty string); the HMAC key is hex-decoded. Event types
+  include `AUTHORISATION` (`success: "true" | "false"`), `CAPTURE`, `REFUND`,
+  `CANCELLATION`, `CAPTURE_FAILED`, `REFUND_FAILED`, `CANCELLATION_FAILED`.
+
+So Phase 1 (Adyen) is not only a new provider module: it needs
+(a) a generic client payment-method payload field in the payment App API /
+order metadata contract (for cards & wallets), (b) a decision on how
+`QueryPaymentIntent` maps to Adyen's webhook-only model, (c) new seed
+method/channel rows and inventory provider code `adyen`, plus credentials
+config. These are contract/database changes that should be reviewed before
+implementation.
