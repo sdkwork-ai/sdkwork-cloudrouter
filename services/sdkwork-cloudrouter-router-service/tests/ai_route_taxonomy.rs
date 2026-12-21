@@ -321,3 +321,168 @@ fn deepseek_web_tools_resolve_to_the_deepseek_account_by_api_scope() {
         assert_eq!(vec![4001], account_ids(&candidates), "{api_code}");
     }
 }
+
+/// Account-affinity invariant for the whole relay surface.
+///
+/// Every async media create that writes a typed `*_task` binding must be
+/// CreateThenSticky, and every query that reads a task back must be a `task`
+/// LookupSticky. A route that silently falls back to `account(...)` would let a
+/// pooled relay send the follow-up read to a different account (串号 / wrong
+/// upstream task). This test walks the whole built-in taxonomy so a newly
+/// added vendor cannot skip the pairing.
+#[test]
+fn every_async_media_route_is_pinned_to_its_creating_account() {
+    let routes = builtin_ai_route_taxonomy();
+    let mut task_creates = 0usize;
+    let mut task_polls = 0usize;
+    for route in routes {
+        let key = route.route_key;
+        if route
+            .sticky_object_type
+            .as_deref()
+            .is_some_and(|object_type| object_type.ends_with("_task"))
+        {
+            assert_eq!(
+                AiRouteStrategy::CreateThenSticky,
+                route.route_strategy,
+                "{key} must pin the task it created"
+            );
+            assert_eq!(Some("object"), route.sticky_scope.as_deref(), "{key}");
+            task_creates += 1;
+        }
+        if key.ends_with(".task_query")
+            || key.ends_with("_task_query")
+            || key == "minimax.video_file_retrieve"
+        {
+            assert_eq!(
+                AiRouteStrategy::LookupSticky,
+                route.route_strategy,
+                "{key} must look up the creating account's binding"
+            );
+            assert_eq!(Some("task"), route.sticky_object_type.as_deref(), "{key}");
+            assert_eq!(Some("object"), route.sticky_scope.as_deref(), "{key}");
+            task_polls += 1;
+        }
+    }
+    assert!(
+        task_creates >= 40,
+        "expected every media task create to be pinned, saw {task_creates}"
+    );
+    assert!(
+        task_polls >= 19,
+        "expected every task query to resolve the shared alias, saw {task_polls}"
+    );
+
+    // Every async vendor's create must be sticky and its poll must resolve the
+    // shared `task` alias.
+    for (create_route, poll_route) in [
+        ("kling.image_generation", "kling.task_query"),
+        ("kling.text_to_video", "kling.task_query"),
+        ("kling.avatar", "kling.task_query"),
+        ("kling.motion_control", "kling.task_query"),
+        ("kling.text_to_audio", "kling.audio_task_query"),
+        ("jimeng.image_generation", "jimeng.task_query"),
+        ("jimeng.video_generation", "jimeng.task_query"),
+        ("bytedance.video_generation", "bytedance.task_query"),
+        ("volcengine.image_generation", "volcengine.task_query"),
+        ("volcengine.video_generation", "volcengine.task_query"),
+        (
+            "minimax.video_generation",
+            "minimax.video_generation_task_query",
+        ),
+        ("vidu.reference_to_image", "vidu.video_task_query"),
+        ("vidu.text_to_video", "vidu.video_task_query"),
+        ("vidu.image_to_video", "vidu.video_task_query"),
+        ("vidu.reference_to_video", "vidu.video_task_query"),
+        ("vidu.start_end_to_video", "vidu.video_task_query"),
+        ("vidu.motion_sync", "vidu.video_task_query"),
+        ("vidu.text_to_audio", "vidu.video_task_query"),
+        ("vidu.timing_to_audio", "vidu.video_task_query"),
+        ("runway.image_generation", "runway.task_query"),
+        ("runway.text_to_video", "runway.task_query"),
+        ("runway.image_to_video", "runway.task_query"),
+        (
+            "black_forest_labs.image_generation",
+            "black_forest_labs.task_query",
+        ),
+        (
+            "black_forest_labs.video_generation",
+            "black_forest_labs.task_query",
+        ),
+        ("gemini.video_generation", "gemini.video_task_query"),
+        ("suno.music_generation", "suno.music_task_query"),
+        ("suno.music", "suno.music_task_query"),
+        (
+            "mureka.music_generation",
+            "mureka.music_generation_task_query",
+        ),
+        (
+            "alibaba.image_generation",
+            "alibaba.video_generation_task_query",
+        ),
+        (
+            "alibaba.video_generation",
+            "alibaba.video_generation_task_query",
+        ),
+        (
+            "luma_ai.video_generation",
+            "luma_ai.video_generation_task_query",
+        ),
+        (
+            "pixverse.video_generation",
+            "pixverse.video_generation_task_query",
+        ),
+        ("xai.image_generation", "xai.image_generation_task_query"),
+        ("xai.video_generation", "xai.video_generation_task_query"),
+        ("xai.video_extension", "xai.video_generation_task_query"),
+        (
+            "zhipu.video_generation",
+            "zhipu.video_generation_task_query",
+        ),
+    ] {
+        let create = find_builtin_ai_route(create_route)
+            .unwrap_or_else(|| panic!("missing taxonomy route {create_route}"));
+        assert_eq!(
+            AiRouteStrategy::CreateThenSticky,
+            create.route_strategy,
+            "{create_route} must record its task binding"
+        );
+        assert!(
+            create.sticky_object_type.is_some(),
+            "{create_route} must declare its task object type"
+        );
+        let poll = find_builtin_ai_route(poll_route)
+            .unwrap_or_else(|| panic!("missing taxonomy route {poll_route}"));
+        assert_eq!(
+            AiRouteStrategy::LookupSticky,
+            poll.route_strategy,
+            "{poll_route} must resolve the creating account"
+        );
+        assert_eq!(
+            Some("task"),
+            poll.sticky_object_type.as_deref(),
+            "{poll_route}"
+        );
+    }
+
+    // MiniMax's two-step result read (task query -> file_id retrieve).
+    let file_retrieve =
+        find_builtin_ai_route("minimax.video_file_retrieve").expect("minimax file retrieve route");
+    assert_eq!(AiRouteStrategy::LookupSticky, file_retrieve.route_strategy);
+    assert_eq!(Some("task"), file_retrieve.sticky_object_type.as_deref());
+
+    // ElevenLabs cloned voices: voice creation records a `voice` binding and
+    // synthesis with that voice id resolves it; built-in voices fall back.
+    let voice_clone =
+        find_builtin_ai_route("elevenlabs.voices_add").expect("elevenlabs voice clone route");
+    assert_eq!(
+        AiRouteStrategy::CreateThenSticky,
+        voice_clone.route_strategy
+    );
+    assert_eq!(Some("voice"), voice_clone.sticky_object_type.as_deref());
+    let tts = find_builtin_ai_route("elevenlabs.text_to_speech")
+        .expect("elevenlabs text-to-speech route");
+    assert_eq!(AiRouteStrategy::LookupSticky, tts.route_strategy);
+    assert_eq!(Some("voice"), tts.sticky_object_type.as_deref());
+    assert_eq!(Some("object"), tts.sticky_scope.as_deref());
+}
