@@ -2617,3 +2617,187 @@ mod official_root_path_tests {
         assert!(official_sticky_object_candidates("/v1/chat/completions").is_empty());
     }
 }
+
+#[cfg(test)]
+mod official_contract_root_tests {
+    use super::classify_request;
+    use axum::http::{Method, Uri};
+    use sdkwork_cloudrouter_http::official_open_api_paths::{
+        canonical_official_open_api_path, official_colliding_open_api_path,
+        OFFICIAL_OPEN_API_ROOT_PREFIXES,
+    };
+    use serde_json::Value;
+
+    const CONTRACT: &str =
+        include_str!("../../../apis/open-api/cloudrouter/cloudrouter-open-api.openapi.json");
+
+    fn concrete_path(path: &str) -> String {
+        let mut output = String::new();
+        let mut characters = path.chars();
+        while let Some(character) = characters.next() {
+            if character == '{' {
+                for inner in characters.by_ref() {
+                    if inner == '}' {
+                        break;
+                    }
+                }
+                output.push_str("sample");
+            } else {
+                output.push(character);
+            }
+        }
+        output
+    }
+
+    fn is_root_path(path: &str) -> bool {
+        if path == "/v1" || path.starts_with("/v1/") {
+            return true;
+        }
+        OFFICIAL_OPEN_API_ROOT_PREFIXES
+            .iter()
+            .any(|prefix| path == *prefix || path.starts_with(&format!("{prefix}/")))
+    }
+
+    /// Maps a published contract alias to the vendor's official root path.
+    ///
+    /// The contract keeps the legacy `/<vendor>/...` rows so the existing SDKs
+    /// keep working; this table is the independent official-path expectation
+    /// the runtime must satisfy for a drop-in client.
+    fn official_path_for_contract(path: &str) -> String {
+        match path {
+            "/kling/v1/tasks/{task_id}" => "/v1/images/generations/{task_id}".to_owned(),
+            "/kling/v1/videos/generations" => "/v1/videos/text2video".to_owned(),
+            "/kling/v1/videos/generations/{task_id}" => {
+                "/v1/videos/text2video/{task_id}".to_owned()
+            }
+            "/kling/v1/videos/avatar" => "/v1/videos/avatar/image2video".to_owned(),
+            "/kling/v1/videos/motion-control" => "/motion-control/kling-2.6".to_owned(),
+            "/luma_ai/dream-machine/v1/generations" => {
+                "/dream-machine/v1/generations/video".to_owned()
+            }
+            "/alibaba/api/v1/services/audio/tts/SpeechSynthesizer" => {
+                "/api/v1/services/aigc/multimodal-generation/generation".to_owned()
+            }
+            "/minimax/v1/image_generation" => "/v1/images/generations".to_owned(),
+            _ if path.starts_with("/google/v1beta/models/") => {
+                let relative = path.strip_prefix("/google").unwrap_or(path);
+                if let Some(prefix) = relative.strip_suffix(":generateImages") {
+                    format!("{prefix}:predict")
+                } else if let Some(prefix) = relative.strip_suffix(":generateVideos") {
+                    format!("{prefix}:predictLongRunning")
+                } else {
+                    relative.to_owned()
+                }
+            }
+            _ => {
+                let mut segments = path.split('/');
+                let _leading_empty = segments.next();
+                let namespace = segments.next().unwrap_or_default();
+                let rest: Vec<&str> = segments.collect();
+                if namespace.is_empty() || rest.is_empty() {
+                    path.to_owned()
+                } else {
+                    format!("/{}", rest.join("/"))
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn every_published_operation_keeps_namespaced_and_official_root_classification() {
+        let document: Value =
+            serde_json::from_str(CONTRACT).expect("open-api contract must be valid JSON");
+        let paths = document
+            .get("paths")
+            .and_then(Value::as_object)
+            .expect("open-api contract must have paths");
+        let mut checked = 0usize;
+        let mut failures = Vec::new();
+
+        for (path, item) in paths {
+            let Some(item) = item.as_object() else {
+                continue;
+            };
+            for method_name in ["get", "post", "put", "patch", "delete"] {
+                let Some(_operation) = item.get(method_name) else {
+                    continue;
+                };
+                let method = Method::from_bytes(method_name.to_ascii_uppercase().as_bytes())
+                    .expect("valid HTTP method");
+                let legacy_path = concrete_path(path);
+                let legacy_uri: Uri = legacy_path.parse().expect("valid legacy contract URI");
+                if let Err(error) = classify_request(&method, &legacy_uri, None) {
+                    failures.push(format!(
+                        "legacy {method} {path} failed to classify: {}",
+                        error.message
+                    ));
+                }
+
+                if is_root_path(path) {
+                    let uri: Uri = legacy_path.parse().expect("valid root URI");
+                    if let Err(error) = classify_request(&method, &uri, None) {
+                        failures.push(format!(
+                            "root {method} {path} failed to classify: {}",
+                            error.message
+                        ));
+                    }
+                    checked += 1;
+                    continue;
+                }
+
+                let segments: Vec<&str> = path
+                    .split('/')
+                    .filter(|segment| !segment.is_empty())
+                    .collect();
+                let Some(namespace) = segments.first().copied() else {
+                    continue;
+                };
+                let official_path = official_path_for_contract(path);
+                if official_path.is_empty() {
+                    continue;
+                }
+                let official_concrete = concrete_path(&official_path);
+                let canonical = canonical_official_open_api_path(&official_concrete)
+                    .or_else(|| official_colliding_open_api_path(&official_concrete, &[namespace]));
+                // Anthropic's Files API shares `/v1/files` with OpenAI. The
+                // gateway uses the `anthropic-version` request header as the
+                // tie-breaker; simulate that signed-client header here.
+                let canonical = if canonical.is_none()
+                    && namespace == "anthropic"
+                    && (official_concrete == "/v1/files"
+                        || official_concrete.starts_with("/v1/files/"))
+                {
+                    Some(format!("/anthropic{official_concrete}"))
+                } else {
+                    canonical
+                };
+                let Some(canonical) = canonical else {
+                    failures.push(format!(
+                        "official root for {method} {path} ({official_path}) has no runtime alias mapping"
+                    ));
+                    continue;
+                };
+                let official_uri: Uri = official_concrete.parse().expect("valid official URI");
+                if let Err(error) =
+                    classify_request(&method, &official_uri, Some(canonical.as_str()))
+                {
+                    failures.push(format!(
+                        "official root {method} {official_path} (contract {path}) failed: {}",
+                        error.message
+                    ));
+                }
+                checked += 1;
+            }
+        }
+
+        assert!(
+            failures.is_empty(),
+            "published open-api operations must remain reachable through both namespaced and official-root paths:\n{}",
+            failures.join("\n")
+        );
+        assert!(
+            checked >= 200,
+            "expected to cover the full published open-api contract, checked {checked}"
+        );
+    }
+}

@@ -125,6 +125,58 @@ GET/DELETE/子资源方法（`familyMatched = 13`），当前剩余 **3** 条 co
 - `node tools/audit-openapi-official-alignment.mjs --root .`：Base URL 47/47，
   published vendor ops 97（matched 94：exact 81 + family 13；contract alias 3），unrouted 0。
 
+## 0.3 第四轮：全量官方根路径回归（2026-12-21）
+
+本轮新增 `official_contract_root_tests`（在 `invocation_http.rs`），直接读取
+`cloudrouter-open-api.openapi.json` 的 **全部 97 个路径 / 224 个操作**：
+
+- 每个操作同时验证：
+  1. 已发布的 `/<vendor>/...` 旧路径仍能分类（旧实现保留）；
+  2. 去掉 vendor 命名空间后的官方根路径也能分类，且必须命中显式 runtime alias
+     mapping（不再用“回退到旧路径”掩盖缺口）。
+- 测试过程中发现并修复：
+  - xAI 官方编辑/轮询路径 `/v1/images/edits`、`/v1/images/{request_id}`、
+    `/v1/videos/edits`、`/v1/videos/extensions`、`/v1/videos/{request_id}`
+    先前会落入 OpenAI 面；现按模型 vendor / sticky 绑定消歧到 `xai.*`，同时
+    OpenAI 路径保持不变；
+  - Anthropic `/v1/files*` 通过 `anthropic-version` 头与 OpenAI Files 消歧，
+    由测试显式模拟该官方 SDK 请求头；
+  - Google `:predict` / `:predictLongRunning` 的官方根路径映射与分类；
+  - Kling 官方任务查询路径已覆盖所有 family（text2video / image2video /
+    avatar / motion-control / images）并保留官方上游路径。
+- MiniMax 音乐路径校正为官方 `POST /v1/music_generation`：
+  `vendor-native-resources.json`、两端 closure guard、endpoint descriptor 与
+  `canonical_provider_native_request_path` 同步；旧 `/v1/music/generations`
+  仍作为兼容别名接受并在上游规范化为官方路径。
+- Kling 官方路径校正：
+  - registry / closure guard：`kling.avatar` → `/v1/videos/avatar/image2video`，
+    `kling.task_query` → `/v1/videos/text2video/{taskId}`；
+  - `canonical_provider_native_request_path` / `canonical_media_task_poll_path`
+    不再把所有 Kling 查询写成 `/v1/videos/generations/{id}`，而是保留
+    text2video/image2video/avatar/images 官方 family poll 路径；
+  - 异步用量登记 allow-list 同步接受 Kling 官方 create 路径。
+
+**最终审计状态（本轮结束时）**：
+
+- 官方协议 Base URL：`47 / 47`（direct 26 + alias 21）
+- 已发布 vendor-native 操作：`97 / 97`（exact 83 + family 14，mismatched 0）
+- `unroutedPublishedOperations = 0`
+- `missingDoors = 30`：这些是已注册但未以独立 vendor namespace contract door 发布
+  的端点（多数由通用 `/v1`、`/anthropic` 协议面或运行期别名承载，含
+  Claude Code / Gemini live / Kling image2video / Suno music / SFX 等尚未发布的
+  contract door）；运行期分类已通过全量 224 操作测试，但契约主路径与生成 SDK
+  尚未全部迁到官方根路径。
+
+**本轮回归**：
+
+- `cargo test -p sdkwork-cloudrouter-http --lib`：92 passed，1 ignored
+- `cargo test -p sdkwork-cloudrouter-router-service --lib`：1080 passed
+- `cargo test -p sdkwork-cloudrouter-edge-runtime --lib`：146 passed（含
+  `every_published_operation_keeps_namespaced_and_official_root_classification`）
+- `node --test scripts/dev/openapi-official-root-paths.test.mjs`：3 passed
+- `node tools/check-cloudrouter-ai-routing-consistency.mjs --root .`：passed
+  （102 arms / 113 declared / 100 classified / 13 compat-face）
+
 ---
 
 ## 1. 判定标准与数据来源

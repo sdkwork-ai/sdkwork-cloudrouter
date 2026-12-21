@@ -75,6 +75,18 @@ const normalize = (value) =>
     .replace(/\/+$/, "")
     .toLowerCase();
 
+/**
+ * Legacy contract rows whose runtime canonicalizer rewrites them to the
+ * vendor's official path before dispatch. Keeping the mapping explicit makes
+ * the audit compare the real upstream path instead of the old alias.
+ */
+const CONTRACT_ALIAS_OFFICIAL_RELATIVE_PATHS = {
+  "/kling/v1/tasks/{task_id}": "/v1/images/generations/{task_id}",
+  "/kling/v1/videos/generations": "/v1/videos/text2video",
+  "/kling/v1/videos/generations/{task_id}": "/v1/videos/text2video/{task_id}",
+  "/kling/v1/videos/avatar": "/v1/videos/avatar/image2video",
+};
+
 const readJson = (file) => JSON.parse(readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
 
 /**
@@ -168,13 +180,18 @@ function main() {
     if (segments.length === 0 || segments[0] === "v1") continue;
     const namespace = segments[0];
     const relativePath = `/${segments.slice(1).join("/")}`;
+    // Rows retained for generated-SDK compatibility that the runtime rewrites
+    // to the vendor's official path before dispatch. The audit compares the
+    // official path, not the legacy contract alias.
+    const officialRelativePath =
+      CONTRACT_ALIAS_OFFICIAL_RELATIVE_PATHS[pathKey] ?? relativePath;
     publishedVendorOps.push({
       method,
       namespace,
       path: pathKey,
       relativePath,
-      normalizedRelativePath: normalize(relativePath),
-      registryKey: `${namespace} ${method} ${normalize(relativePath)}`,
+      normalizedRelativePath: normalize(officialRelativePath),
+      registryKey: `${namespace} ${method} ${normalize(officialRelativePath)}`,
     });
   }
 

@@ -741,13 +741,45 @@ pub(crate) fn canonical_provider_native_request_path(
     api_code: &str,
     inbound_path: &str,
 ) -> Option<String> {
+    let inbound = inbound_path.trim_end_matches('/');
+    if api_code == "kling.task_query" {
+        let terminal_segment = inbound
+            .rsplit('/')
+            .next()
+            .map(str::trim)
+            .filter(|segment| !segment.is_empty())?;
+        if let Some(_rest) = inbound.strip_prefix("/v1/tasks/") {
+            return Some(format!("/v1/images/generations/{terminal_segment}"));
+        }
+        if let Some(_rest) = inbound.strip_prefix("/v1/videos/generations/") {
+            return Some(format!("/v1/videos/text2video/{terminal_segment}"));
+        }
+        // Family-specific official poll paths already carry the right vendor
+        // path; keep them verbatim instead of collapsing them back onto the
+        // retired `/v1/videos/generations/{id}` alias.
+        for family in [
+            "/v1/videos/text2video/",
+            "/v1/videos/image2video/",
+            "/v1/videos/avatar/",
+            "/v1/videos/motion-control/",
+            "/v1/images/generations/",
+        ] {
+            if inbound.starts_with(family) {
+                return Some(inbound.to_owned());
+            }
+        }
+        return None;
+    }
+    if api_code == "kling.text_to_video" && inbound.starts_with("/text-to-video/") {
+        return Some(inbound.to_owned());
+    }
     let template = match api_code {
         "volcengine.video_generation" => "/api/v3/contents/generations/tasks",
         "volcengine.image_generation" => "/api/v3/images/generations",
         "volcengine.task_query" => "/api/v3/contents/generations/tasks/{taskId}",
         "kling.text_to_video" => "/v1/videos/text2video",
-        "kling.task_query" => "/v1/videos/generations/{taskId}",
-        "minimax.music_generation" => "/v1/music/generations",
+        "kling.avatar" => "/v1/videos/avatar/image2video",
+        "minimax.music_generation" => "/v1/music_generation",
         _ => return None,
     };
     if !template.contains('{') {
@@ -776,9 +808,9 @@ pub(crate) fn canonical_media_task_poll_path(
     upstream_id: &str,
 ) -> Option<String> {
     let poll_path = match create_api_code {
-        "kling.text_to_video" | "kling.avatar" | "kling.motion_control" => {
-            format!("/v1/videos/generations/{upstream_id}")
-        }
+        "kling.text_to_video" => format!("/v1/videos/text2video/{upstream_id}"),
+        "kling.image_to_video" => format!("/v1/videos/image2video/{upstream_id}"),
+        "kling.avatar" => format!("/v1/videos/avatar/image2video/{upstream_id}"),
         "vidu.text_to_video"
         | "vidu.image_to_video"
         | "vidu.start_end_to_video"
@@ -936,6 +968,68 @@ mod tests {
                 "{supplier_code} {path}"
             );
         }
+    }
+
+    #[test]
+    fn official_kling_and_minimax_upstream_paths_are_canonicalized_without_losing_new_paths() {
+        for path in [
+            "/v1/images/generations/task_1",
+            "/v1/videos/text2video/task_1",
+            "/v1/videos/image2video/task_1",
+            "/v1/videos/avatar/image2video/task_1",
+            "/v1/videos/motion-control/task_1",
+        ] {
+            assert_eq!(
+                canonical_provider_native_request_path("kling.task_query", path).as_deref(),
+                Some(path),
+                "official Kling poll path must stay verbatim: {path}"
+            );
+        }
+        assert_eq!(
+            canonical_provider_native_request_path("kling.task_query", "/v1/tasks/task_1")
+                .as_deref(),
+            Some("/v1/images/generations/task_1")
+        );
+        assert_eq!(
+            canonical_provider_native_request_path(
+                "kling.task_query",
+                "/v1/videos/generations/task_1"
+            )
+            .as_deref(),
+            Some("/v1/videos/text2video/task_1")
+        );
+        assert_eq!(
+            canonical_provider_native_request_path("kling.avatar", "/v1/videos/avatar").as_deref(),
+            Some("/v1/videos/avatar/image2video")
+        );
+        assert_eq!(
+            canonical_provider_native_request_path(
+                "kling.text_to_video",
+                "/text-to-video/kling-3.0"
+            )
+            .as_deref(),
+            Some("/text-to-video/kling-3.0")
+        );
+        assert_eq!(
+            canonical_provider_native_request_path(
+                "minimax.music_generation",
+                "/v1/music/generations"
+            )
+            .as_deref(),
+            Some("/v1/music_generation")
+        );
+        assert_eq!(
+            canonical_media_task_poll_path("kling.text_to_video", "task_1").as_deref(),
+            Some("/v1/videos/text2video/task_1")
+        );
+        assert_eq!(
+            canonical_media_task_poll_path("kling.image_to_video", "task_1").as_deref(),
+            Some("/v1/videos/image2video/task_1")
+        );
+        assert_eq!(
+            canonical_media_task_poll_path("kling.avatar", "task_1").as_deref(),
+            Some("/v1/videos/avatar/image2video/task_1")
+        );
     }
 
     #[test]

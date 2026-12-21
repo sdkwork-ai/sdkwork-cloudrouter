@@ -237,9 +237,22 @@ fn async_usage_task_kind(invocation: &Invocation) -> Option<AsyncUsageTaskKind> 
         // Media generation: the create response carries only a task id; the
         // produced seconds/artifacts are known when the task completes. Kling
         // publishes the poll as `<create path>/{task_id}`.
-        ("kling.text_to_video", "/v1/videos/text2video")
-        | ("kling.avatar", "/v1/videos/avatar")
-        | ("kling.motion_control", "/v1/videos/motion-control") => AsyncUsageTaskKind::MediaTask,
+        ("kling.text_to_video", path)
+            if path == "/v1/videos/text2video" || path.starts_with("/text-to-video/") =>
+        {
+            AsyncUsageTaskKind::MediaTask
+        }
+        ("kling.image_to_video", "/v1/videos/image2video") => AsyncUsageTaskKind::MediaTask,
+        ("kling.avatar", path)
+            if path == "/v1/videos/avatar/image2video" || path == "/v1/videos/avatar" =>
+        {
+            AsyncUsageTaskKind::MediaTask
+        }
+        ("kling.motion_control", path)
+            if path == "/v1/videos/motion-control" || path.starts_with("/motion-control/") =>
+        {
+            AsyncUsageTaskKind::MediaTask
+        }
         // Vidu answers `{task_id}` and publishes one task poll for every video
         // face (`/ent/v2/tasks/{id}/creations`), which carries the produced
         // `creations[].duration`.
@@ -904,7 +917,7 @@ mod tests {
         assert_eq!(AsyncUsageTaskKind::MediaTask, task.task_kind);
         assert_eq!("task_1", task.upstream_id);
         assert_eq!(
-            Some("/v1/videos/generations/task_1"),
+            Some("/v1/videos/text2video/task_1"),
             task.metadata
                 .as_ref()
                 .and_then(|metadata| metadata.get("pollPath"))
@@ -932,7 +945,7 @@ mod tests {
 
         let task = registered_task(&store).await;
         assert_eq!(
-            Some("/v1/videos/generations/task_avatar"),
+            Some("/v1/videos/avatar/image2video/task_avatar"),
             task.metadata
                 .as_ref()
                 .and_then(|metadata| metadata.get("pollPath"))
@@ -1326,7 +1339,7 @@ mod tests {
                 "kling.text_to_video",
                 "kling",
                 serde_json::json!({"model": "kling-v2", "prompt": "a cat"}),
-                "/v1/videos/generations/",
+                "/v1/videos/text2video/",
             ),
             (
                 "/ent/v2/text2video",

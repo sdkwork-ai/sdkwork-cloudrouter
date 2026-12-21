@@ -335,7 +335,7 @@
       "modalityCode": "video",
       "apiCode": "kling.avatar",
       "method": "POST",
-      "pathTemplate": "/v1/videos/avatar",
+      "pathTemplate": "/v1/videos/avatar/image2video",
       "capability": "video",
       "capabilities": [
         "video",
@@ -366,7 +366,7 @@
       "modalityCode": "network",
       "apiCode": "kling.task_query",
       "method": "GET",
-      "pathTemplate": "/v1/videos/generations/{taskId}",
+      "pathTemplate": "/v1/videos/text2video/{taskId}",
       "capability": "network",
       "capabilities": [
         "network",
@@ -535,7 +535,7 @@
       "modalityCode": "music",
       "apiCode": "minimax.music_generation",
       "method": "POST",
-      "pathTemplate": "/v1/music/generations",
+      "pathTemplate": "/v1/music_generation",
       "capability": "music",
       "capabilities": [
         "audio",

@@ -215,6 +215,15 @@ pub fn representative_official_open_api_path(path: &str) -> Option<String> {
             return Some("/kling/v1/tasks/{task_id}".to_owned());
         }
     }
+    if path.starts_with("/v1/images/")
+        && !path.starts_with("/v1/images/generations")
+        && !path.starts_with("/v1/images/edits")
+        && !path.starts_with("/v1/images/variations")
+    {
+        // xAI's image request poll is `/v1/images/{request_id}`; OpenAI has
+        // no published GET operation with that shape.
+        return Some(format!("/xai{path}"));
+    }
     for (prefix, replacement) in [
         (
             "/alibaba/api/v1/services/aigc/multimodal-generation",
@@ -317,6 +326,21 @@ pub fn official_colliding_open_api_path(path: &str, route_vendors: &[&str]) -> O
             if has_vendor(vendor) {
                 return Some(format!("/{vendor}{path}"));
             }
+        }
+        return None;
+    }
+    if path.starts_with("/v1/images/") {
+        if has_vendor("xai") {
+            return Some(format!("/xai{path}"));
+        }
+        return None;
+    }
+    if path.starts_with("/v1/videos/") {
+        // xAI's image/video edit and poll routes overlap OpenAI's video
+        // surface. The request model/sticky binding selects xAI; OpenAI keeps
+        // its own classifier path when xAI is absent.
+        if has_vendor("xai") {
+            return Some(format!("/xai{path}"));
         }
         return None;
     }
@@ -682,5 +706,42 @@ mod tests {
             Some("bytedance")
         );
         assert_eq!(official_route_vendor_for_catalog_vendor("unknown"), None);
+    }
+
+    #[test]
+    fn xai_official_edit_and_poll_paths_are_resolved_without_stealing_openai_paths() {
+        for path in [
+            "/v1/images/edits",
+            "/v1/videos/edits",
+            "/v1/videos/extensions",
+            "/v1/videos/request-1",
+            "/v1/images/request-1",
+        ] {
+            assert_eq!(
+                official_colliding_open_api_path(path, &["xai"]).as_deref(),
+                Some(format!("/xai{path}").as_str()),
+                "{path}"
+            );
+        }
+        assert_eq!(
+            official_colliding_open_api_path("/v1/videos/edits", &["openai"]),
+            None
+        );
+        assert_eq!(
+            official_colliding_open_api_path("/v1/images/edits", &["openai"]),
+            None
+        );
+        assert_eq!(
+            representative_official_open_api_path("/v1/images/request-1").as_deref(),
+            Some("/xai/v1/images/request-1")
+        );
+        assert_eq!(
+            representative_official_open_api_path("/v1/images/edits"),
+            None
+        );
+        assert_eq!(
+            representative_official_open_api_path("/v1/videos/request-1"),
+            None
+        );
     }
 }

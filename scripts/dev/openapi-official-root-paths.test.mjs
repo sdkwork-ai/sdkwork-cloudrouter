@@ -49,17 +49,17 @@ test('the audit keeps the OpenAI-compatible and Anthropic-compatible surfaces co
   assert.ok(result.contract.vendorNamespaces.includes('kling'));
 });
 
-test('the audit treats resource-family methods as matched and keeps the three legacy aliases visible', () => {
+test('the audit matches every published vendor operation through exact, family, or rewritten official paths', () => {
   const result = runAudit();
   assert.ok(
     result.vendorPathAlignment.familyMatched > 0,
     'GET/DELETE operations in a POST-seeded resource family must not be reported as aliases',
   );
-  assert.deepEqual(result.vendorPathAlignment.mismatches, [
-    'GET /kling/v1/tasks/{task_id}',
-    'POST /kling/v1/videos/generations',
-    'POST /minimax/v1/music_generation',
-  ]);
+  assert.deepEqual(result.vendorPathAlignment.mismatches, []);
+  assert.equal(
+    result.vendorPathAlignment.matchedRegistry,
+    result.vendorPathAlignment.publishedVendorOperations,
+  );
   assert.deepEqual(
     result.unroutedPublishedOperations,
     [],
