@@ -39,7 +39,7 @@ import {
 // Built-in option constants. They act as the initial and fallback option set
 // when the base-data dictionary service is unreachable, so the admin surface
 // never blocks on a dependency (degraded but functional).
-export const PROVIDER_CODES = ['stripe', 'alipay', 'wechat_pay', 'sandbox'] as const;
+export const PROVIDER_CODES = ['stripe', 'alipay', 'wechat_pay', 'paypal', 'adyen', 'sandbox'] as const;
 export const STATUS_OPTIONS = ['active', 'inactive', 'deprecated'] as const;
 export const SCENE_OPTIONS = ['app', 'web', 'mini_program', 'api'] as const;
 const SCOPE_OPTIONS = ['global', 'tenant', 'organization'] as const;
