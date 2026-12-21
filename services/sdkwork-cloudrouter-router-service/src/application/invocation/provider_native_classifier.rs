@@ -122,7 +122,7 @@ fn classify_provider_native_spec(
                 model_requirement: route.model_requirement,
                 strategy: route.route_strategy,
                 failure_strategy: route.failure_strategy,
-                sticky: builtin_route_sticky(route, &normalized_path),
+                sticky: builtin_route_sticky(route, &normalized_path, request.query.as_deref()),
                 requested_model: provider_native_model.clone(),
                 requested_model_catalog_key: provider_native_model
                     .as_ref()
@@ -186,11 +186,14 @@ fn classify_provider_native_spec(
 fn builtin_route_sticky(
     route: &crate::application::ai_route_taxonomy::AiRouteTaxonomyEntry,
     normalized_path: &str,
+    query: Option<&str>,
 ) -> Option<StickyRouting> {
     let object_type = route.sticky_object_type?;
     match route.route_strategy {
-        AiRouteStrategy::LookupSticky => task_poll_object_id(route.api_code, normalized_path)
-            .map(|object_id| StickyRouting::lookup(object_type, object_id)),
+        AiRouteStrategy::LookupSticky => {
+            task_poll_object_id(route.api_code, normalized_path, query)
+                .map(|object_id| StickyRouting::lookup(object_type, object_id))
+        }
         _ => Some(StickyRouting::create(object_type)),
     }
 }
@@ -202,7 +205,11 @@ fn builtin_route_sticky(
 /// running-operation poll carries the full relative operation name
 /// (`models/{model}/operations/{id}`) after the `/v1beta/` prefix, which is
 /// exactly the `name` the create response returns and the sticky key stored.
-fn task_poll_object_id(api_code: &str, normalized_path: &str) -> Option<String> {
+fn task_poll_object_id(
+    api_code: &str,
+    normalized_path: &str,
+    query: Option<&str>,
+) -> Option<String> {
     let path = normalized_path.trim();
     if api_code == "gemini.video_task_query" {
         return path
@@ -210,6 +217,15 @@ fn task_poll_object_id(api_code: &str, normalized_path: &str) -> Option<String> 
             .map(|value| value.trim_matches('/'))
             .filter(|value| !value.is_empty())
             .map(str::to_owned);
+    }
+    // Some vendors carry the task id in the query string instead of the path:
+    // Black Forest Labs `/v1/get_result?id=...` and MiniMax
+    // `/v1/query/video_generation?task_id=...`.
+    if api_code == "black_forest_labs.task_query" {
+        return query_parameter(query, "id");
+    }
+    if api_code == "minimax.video_generation_task_query" {
+        return query_parameter(query, "task_id");
     }
     let mut segments = path
         .trim_matches('/')
@@ -222,6 +238,53 @@ fn task_poll_object_id(api_code: &str, normalized_path: &str) -> Option<String> 
         last
     };
     (!object_id.is_empty()).then(|| object_id.to_owned())
+}
+
+/// Reads one query-string parameter, percent-decoding its value.
+fn query_parameter(query: Option<&str>, name: &str) -> Option<String> {
+    let query = query?;
+    for pair in query.split('&') {
+        let (key, raw) = pair.split_once('=').unwrap_or((pair, ""));
+        if key != name {
+            continue;
+        }
+        let value = percent_decode_query(raw);
+        let value = value.trim();
+        if !value.is_empty() {
+            return Some(value.to_owned());
+        }
+    }
+    None
+}
+
+fn percent_decode_query(value: &str) -> String {
+    let bytes = value.as_bytes();
+    let mut decoded = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        match bytes[index] {
+            b'+' => {
+                decoded.push(b' ');
+                index += 1;
+            }
+            b'%' if index + 2 < bytes.len() => {
+                let high = (bytes[index + 1] as char).to_digit(16);
+                let low = (bytes[index + 2] as char).to_digit(16);
+                if let (Some(high), Some(low)) = (high, low) {
+                    decoded.push(((high << 4) | low) as u8);
+                    index += 3;
+                } else {
+                    decoded.push(b'%');
+                    index += 1;
+                }
+            }
+            byte => {
+                decoded.push(byte);
+                index += 1;
+            }
+        }
+    }
+    String::from_utf8_lossy(&decoded).to_string()
 }
 
 fn external_usage_line_billing(meter: Option<BillingMeter>) -> InvocationBilling {
@@ -1426,6 +1489,18 @@ mod tests {
                 "runway.task_query",
                 "runway_task_1",
             ),
+            (
+                "black_forest_labs",
+                "/v1/get_result?id=bfl_task_1",
+                "black_forest_labs.task_query",
+                "bfl_task_1",
+            ),
+            (
+                "minimax",
+                "/v1/query/video_generation?task_id=mm_task_1",
+                "minimax.video_generation_task_query",
+                "mm_task_1",
+            ),
         ] {
             let request =
                 InvocationClassificationRequest::new(Method::GET, path).with_supplier_code(vendor);
@@ -1451,5 +1526,27 @@ mod tests {
                 "for {path}"
             );
         }
+    }
+
+    #[test]
+    fn task_poll_query_ids_are_percent_decoded() {
+        assert_eq!(
+            task_poll_object_id(
+                "minimax.video_generation_task_query",
+                "/v1/query/video_generation",
+                Some("task_id=mm%5Ftask%5F1")
+            )
+            .as_deref(),
+            Some("mm_task_1")
+        );
+        assert_eq!(
+            task_poll_object_id(
+                "black_forest_labs.task_query",
+                "/v1/get_result",
+                Some("id=bfl%2Ftask%201")
+            )
+            .as_deref(),
+            Some("bfl/task 1")
+        );
     }
 }

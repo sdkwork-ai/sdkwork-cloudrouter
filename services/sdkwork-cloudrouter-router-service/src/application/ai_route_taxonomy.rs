@@ -628,7 +628,7 @@ const BUILTIN_AI_ROUTE_TAXONOMY: &[AiRouteTaxonomyEntry] = &[
         BillingMeter::VideoResult,
         "video_task",
     ),
-    account(
+    task_poll(
         "minimax.video_generation_task_query",
         "minimax.video_generation_task_query",
         RoutingCapability::Network,
@@ -724,7 +724,7 @@ const BUILTIN_AI_ROUTE_TAXONOMY: &[AiRouteTaxonomyEntry] = &[
         BillingMeter::VideoResult,
         "video_task",
     ),
-    account(
+    task_poll(
         "black_forest_labs.task_query",
         "black_forest_labs.task_query",
         RoutingCapability::Network,
