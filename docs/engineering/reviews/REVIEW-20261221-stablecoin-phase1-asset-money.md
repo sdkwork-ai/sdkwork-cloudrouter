@@ -116,6 +116,12 @@
 - Test `symbol_grouping_lists_every_chain_for_the_stablecoin`;
   provider suite **158 passed**.
 
+## Follow-up: payment-method key helper (`a3d3925`)
+
+- `stablecoin_payment_method_key(asset_id)` → `Option<String>` (`stablecoin_<asset_id>`,
+  unknown → `None`), convenience for seed/cashier callers; assertions added to
+  `payment_method_keys_map_to_catalogue_assets`; provider suite **158 passed**.
+
 ### Phase 1 status
 
 Done in `sdkwork-payment-providers::stablecoin`: asset catalogue (8 assets,
