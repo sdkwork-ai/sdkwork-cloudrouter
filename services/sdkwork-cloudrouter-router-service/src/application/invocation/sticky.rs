@@ -346,28 +346,38 @@ fn effective_response_body(
 fn sticky_response_object_id(object_type: &str, response_body: &Value) -> Option<String> {
     // OpenAI objects identify themselves as `id`; provider-native media tasks
     // answer `task_id` at the top level (Vidu, Suno, Mureka, flat Kling tasks),
-    // a wrapped envelope `{ data: { task_id } }` (Kling image/audio), or a
-    // long-running operation `name` (Veo: `models/{model}/operations/{id}`).
-    // The generated media task id is the object every later poll addresses, so
-    // all of these shapes must be recognised or the binding is never recorded.
-    let id = response_body
-        .get("task_id")
-        .and_then(Value::as_str)
-        .or_else(|| response_body.get("id").and_then(Value::as_str))
+    // a wrapped envelope `{ data: { task_id } }` (Kling image/audio),
+    // `{ output: { task_id } }` (Alibaba), `{ request_id }` (xAI video),
+    // `{ resp: { video_id } }` (PixVerse, numeric), or a long-running
+    // operation `name` (Veo: `models/{model}/operations/{id}`). The generated
+    // media task id is the object every later poll addresses, so all of these
+    // shapes must be recognised or the binding is never recorded.
+    let read = |value: Option<&Value>| value.and_then(sticky_id_value);
+    let id = read(response_body.get("task_id"))
+        .or_else(|| read(response_body.get("id")))
+        .or_else(|| read(response_body.get("request_id")))
+        .or_else(|| read(response_body.get("video_id")))
         .or_else(|| {
             response_body
                 .get("data")
-                .and_then(|data| data.get("task_id").or_else(|| data.get("id")))
-                .and_then(Value::as_str)
+                .and_then(|data| read(data.get("task_id")).or_else(|| read(data.get("id"))))
+        })
+        .or_else(|| {
+            response_body
+                .get("output")
+                .and_then(|output| read(output.get("task_id")).or_else(|| read(output.get("id"))))
+        })
+        .or_else(|| {
+            response_body
+                .get("resp")
+                .and_then(|resp| read(resp.get("video_id")))
         })
         .or_else(|| {
             object_type
                 .ends_with("_task")
-                .then(|| response_body.get("name").and_then(Value::as_str))
+                .then(|| read(response_body.get("name")))
                 .flatten()
-        })
-        .map(str::trim)
-        .filter(|value| !value.is_empty())?;
+        })?;
     // When the response includes an "object" field, verify it matches the
     // expected object type. If it doesn't match, skip binding to prevent
     // associating an unrelated resource with the sticky route.
@@ -381,7 +391,20 @@ fn sticky_response_object_id(object_type: &str, response_body: &Value) -> Option
             return None;
         }
     }
-    Some(id.to_owned())
+    Some(id)
+}
+
+/// A sticky object id may arrive as a string or a JSON integer (PixVerse
+/// numbers its video tasks).
+fn sticky_id_value(value: &Value) -> Option<String> {
+    match value {
+        Value::String(value) => {
+            let value = value.trim();
+            (!value.is_empty()).then(|| value.to_owned())
+        }
+        Value::Number(value) => Some(value.to_string()),
+        _ => None,
+    }
 }
 
 fn sticky_response_object_matches(expected_object_type: &str, actual_object: &str) -> bool {

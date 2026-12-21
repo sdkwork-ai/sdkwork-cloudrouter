@@ -687,7 +687,7 @@ const BUILTIN_AI_ROUTE_TAXONOMY: &[AiRouteTaxonomyEntry] = &[
         BillingMeter::VideoResult,
         "video_task",
     ),
-    account(
+    task_poll(
         "runway.task_query",
         "runway.task_query",
         RoutingCapability::Network,
@@ -983,17 +983,19 @@ const BUILTIN_AI_ROUTE_TAXONOMY: &[AiRouteTaxonomyEntry] = &[
         RoutingCapability::Embedding,
         BillingMeter::EmbeddingInputToken,
     ),
-    model(
+    sticky_model(
         "alibaba.image_generation",
         "alibaba.image_generation",
         RoutingCapability::Image,
         BillingMeter::ImageResult,
+        "image_task",
     ),
-    model(
+    sticky_model(
         "alibaba.video_generation",
         "alibaba.video_generation",
         RoutingCapability::Video,
         BillingMeter::VideoResult,
+        "video_task",
     ),
     // ByteDance Seed TTS 2.0 on the openspeech host (`POST
     // /api/v3/tts/unidirectional`, `X-Api-Resource-Id: seed-tts-2.0`): a
@@ -1084,11 +1086,12 @@ const BUILTIN_AI_ROUTE_TAXONOMY: &[AiRouteTaxonomyEntry] = &[
         RoutingCapability::Network,
         BillingMeter::ApiRequest,
     ),
-    model(
+    sticky_model(
         "luma_ai.video_generation",
         "luma_ai.video_generation",
         RoutingCapability::Video,
         BillingMeter::VideoResult,
+        "video_task",
     ),
     model(
         "meituan.chat_completions",
@@ -1109,11 +1112,12 @@ const BUILTIN_AI_ROUTE_TAXONOMY: &[AiRouteTaxonomyEntry] = &[
         BillingMeter::MusicOutputSecond,
         "music_task",
     ),
-    model(
+    sticky_model(
         "pixverse.video_generation",
         "pixverse.video_generation",
         RoutingCapability::Video,
         BillingMeter::VideoResult,
+        "video_task",
     ),
     model(
         "stepfun.chat_completions",
@@ -1133,23 +1137,25 @@ const BUILTIN_AI_ROUTE_TAXONOMY: &[AiRouteTaxonomyEntry] = &[
         RoutingCapability::Chat,
         BillingMeter::LlmInputToken,
     ),
-    model(
+    sticky_model(
         "xai.image_generation",
         "xai.image_generation",
         RoutingCapability::Image,
         BillingMeter::ImageResult,
+        "image_task",
     ),
-    model(
+    sticky_model(
         "xai.video_generation",
         "xai.video_generation",
         RoutingCapability::Video,
         BillingMeter::VideoResult,
+        "video_task",
     ),
     // Grok Imagine video is asynchronous: the generation call answers a
     // `request_id`, and only `GET /v1/videos/{request_id}` returns the state and
     // the produced video URL. The poll is its own declared route so a caller
     // that submitted a task can collect it.
-    account(
+    task_poll(
         "xai.video_generation_task_query",
         "xai.video_generation_task_query",
         RoutingCapability::Network,
@@ -1167,7 +1173,7 @@ const BUILTIN_AI_ROUTE_TAXONOMY: &[AiRouteTaxonomyEntry] = &[
         BillingMeter::ImageResult,
         "image_task",
     ),
-    account(
+    task_poll(
         "xai.image_generation_task_query",
         "xai.image_generation_task_query",
         RoutingCapability::Network,
@@ -1223,17 +1229,19 @@ const BUILTIN_AI_ROUTE_TAXONOMY: &[AiRouteTaxonomyEntry] = &[
         RoutingCapability::Embedding,
         BillingMeter::EmbeddingInputToken,
     ),
-    model(
+    sticky_model(
         "zhipu.image_generation",
         "zhipu.image_generation",
         RoutingCapability::Image,
         BillingMeter::ImageResult,
+        "image_task",
     ),
-    model(
+    sticky_model(
         "zhipu.video_generation",
         "zhipu.video_generation",
         RoutingCapability::Video,
         BillingMeter::VideoResult,
+        "video_task",
     ),
     // Async task-poll surfaces. Each of these vendors submits a generation
     // task and then exposes the result behind a separate GET, so the poll is
@@ -1241,25 +1249,25 @@ const BUILTIN_AI_ROUTE_TAXONOMY: &[AiRouteTaxonomyEntry] = &[
     // answers. They are `account` routes like `kling.task_query` and
     // `suno.music_task_query`: the poll itself performs no generation, so it
     // meters as a plain API request.
-    account(
+    task_poll(
         "alibaba.video_generation_task_query",
         "alibaba.video_generation_task_query",
         RoutingCapability::Network,
         BillingMeter::ApiRequest,
     ),
-    account(
+    task_poll(
         "luma_ai.video_generation_task_query",
         "luma_ai.video_generation_task_query",
         RoutingCapability::Network,
         BillingMeter::ApiRequest,
     ),
-    account(
+    task_poll(
         "pixverse.video_generation_task_query",
         "pixverse.video_generation_task_query",
         RoutingCapability::Network,
         BillingMeter::ApiRequest,
     ),
-    account(
+    task_poll(
         "zhipu.video_generation_task_query",
         "zhipu.video_generation_task_query",
         RoutingCapability::Network,

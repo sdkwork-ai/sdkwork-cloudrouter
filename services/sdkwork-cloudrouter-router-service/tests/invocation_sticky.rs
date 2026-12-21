@@ -845,6 +845,29 @@ async fn media_task_commit_reads_task_ids_from_wrapped_and_operation_responses()
             "music_task",
             "mureka_task_9",
         ),
+        (
+            "alibaba",
+            "/api/v1/services/aigc/text2image/image-synthesis",
+            json!({"output": {"task_id": "ali_task_9", "task_status": "PENDING"}}),
+            "image_task",
+            "ali_task_9",
+        ),
+        (
+            "xai",
+            "/v1/videos/generations",
+            // xAI answers a request id; the poll path addresses that id.
+            json!({"request_id": "xai_req_9"}),
+            "video_task",
+            "xai_req_9",
+        ),
+        (
+            "pixverse",
+            "/openapi/v2/video/text/generate",
+            // PixVerse numbers its tasks; the numeric video_id becomes the key.
+            json!({"err_code": 0, "resp": {"video_id": 4242, "status": 5}}),
+            "video_task",
+            "4242",
+        ),
     ] {
         let store = Arc::new(MemoryStickyRouteStore::default());
         let mut invocation =

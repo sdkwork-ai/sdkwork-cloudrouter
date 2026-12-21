@@ -1384,6 +1384,48 @@ mod tests {
                 "gemini.video_task_query",
                 "models/veo-3.0-generate-preview/operations/op_1",
             ),
+            (
+                "alibaba",
+                "/api/v1/tasks/ali_task_1",
+                "alibaba.video_generation_task_query",
+                "ali_task_1",
+            ),
+            (
+                "luma_ai",
+                "/dream-machine/v1/generations/luma_task_1",
+                "luma_ai.video_generation_task_query",
+                "luma_task_1",
+            ),
+            (
+                "pixverse",
+                "/openapi/v2/video/result/42",
+                "pixverse.video_generation_task_query",
+                "42",
+            ),
+            (
+                "xai",
+                "/v1/videos/xai_req_1",
+                "xai.video_generation_task_query",
+                "xai_req_1",
+            ),
+            (
+                "xai",
+                "/v1/images/xai_img_1",
+                "xai.image_generation_task_query",
+                "xai_img_1",
+            ),
+            (
+                "zhipu",
+                "/api/paas/v4/async-result/zhipu_task_1",
+                "zhipu.video_generation_task_query",
+                "zhipu_task_1",
+            ),
+            (
+                "runway",
+                "/v1/tasks/runway_task_1",
+                "runway.task_query",
+                "runway_task_1",
+            ),
         ] {
             let request =
                 InvocationClassificationRequest::new(Method::GET, path).with_supplier_code(vendor);
