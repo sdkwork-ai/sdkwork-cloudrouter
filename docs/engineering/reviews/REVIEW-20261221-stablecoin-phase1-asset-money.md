@@ -91,3 +91,17 @@
 - Test `contract_lookup_matches_chain_and_token_contract` (USDC-ERC20,
   USDT-TRC20, USDC-Solana, wrong-chain rejection, every catalogue asset);
   provider suite **156 passed**.
+
+## Follow-up: deposit amount comparison and classification (`4bfb1bb`)
+
+- `compare_stablecoin_base_units(left, right) -> Result<Ordering, String>`:
+  numeric comparison of base-unit decimal strings by normalized length then
+  lexically — no integer conversion, works for 18-decimal amounts beyond
+  i64/u128. Leading zeros ignored; empty/signed/non-digit input rejected.
+- `classify_stablecoin_deposit(expected, observed) -> Result<StablecoinDepositMatch, String>`
+  with `StablecoinDepositMatch { Exact, Underpaid, Overpaid }`:
+  expected < observed → Overpaid, expected > observed → Underpaid (tolerance
+  policy is the caller's job).
+- Test `base_unit_comparison_and_deposit_classification_handle_large_amounts`
+  (equal/leading zeros/under/over/zero/18-decimal values/invalid input);
+  provider suite **157 passed**.
