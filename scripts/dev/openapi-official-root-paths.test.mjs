@@ -49,11 +49,17 @@ test('the audit keeps the OpenAI-compatible and Anthropic-compatible surfaces co
   assert.ok(result.contract.vendorNamespaces.includes('kling'));
 });
 
-test('the audit reports no unrouted operations and keeps contract aliases visible', () => {
+test('the audit treats resource-family methods as matched and keeps the three legacy aliases visible', () => {
   const result = runAudit();
-  const anchored = [...result.vendorPathAlignment.mismatches].join('\n');
-  assert.match(anchored, /\/anthropic\/v1\/files/u);
-  assert.match(anchored, /\/google\/v1beta\/cachedContents/u);
+  assert.ok(
+    result.vendorPathAlignment.familyMatched > 0,
+    'GET/DELETE operations in a POST-seeded resource family must not be reported as aliases',
+  );
+  assert.deepEqual(result.vendorPathAlignment.mismatches, [
+    'GET /kling/v1/tasks/{task_id}',
+    'POST /kling/v1/videos/generations',
+    'POST /minimax/v1/music_generation',
+  ]);
   assert.deepEqual(
     result.unroutedPublishedOperations,
     [],

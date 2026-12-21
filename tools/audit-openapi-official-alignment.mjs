@@ -173,14 +173,44 @@ function main() {
       namespace,
       path: pathKey,
       relativePath,
+      normalizedRelativePath: normalize(relativePath),
       registryKey: `${namespace} ${method} ${normalize(relativePath)}`,
     });
   }
 
-  const pathMismatches = publishedVendorOps
-    .filter((operation) => !byVendorMethodPath.has(operation.registryKey))
-    .map((operation) => `${operation.method} ${operation.path}`)
-    .sort();
+  // One registry entry represents an endpoint family, not one HTTP operation:
+  // for example POST /v1/files also answers GET /v1/files and
+  // GET /v1/files/{file_id}/content. Treat those sub-resource and sibling
+  // methods as the same family so the audit does not report the GET/DELETE
+  // operations as contract aliases merely because the registry stores a
+  // single representative row per api code.
+  const registryFamiliesByNamespace = new Map();
+  for (const item of registryItems) {
+    const namespace = REGISTRY_TO_NAMESPACE[item.vendorCode] ?? item.vendorCode;
+    if (!registryFamiliesByNamespace.has(namespace)) {
+      registryFamiliesByNamespace.set(namespace, []);
+    }
+    registryFamiliesByNamespace.get(namespace).push(normalize(item.pathTemplate));
+  }
+  const matchesRegistryFamily = (operation) =>
+    (registryFamiliesByNamespace.get(operation.namespace) ?? []).some(
+      (familyPath) =>
+        operation.normalizedRelativePath === familyPath ||
+        operation.normalizedRelativePath.startsWith(`${familyPath}/`),
+    );
+
+  const familyMatched = [];
+  const pathMismatches = [];
+  for (const operation of publishedVendorOps) {
+    if (byVendorMethodPath.has(operation.registryKey)) continue;
+    if (matchesRegistryFamily(operation)) {
+      familyMatched.push(`${operation.method} ${operation.path}`);
+      continue;
+    }
+    pathMismatches.push(`${operation.method} ${operation.path}`);
+  }
+  familyMatched.sort();
+  pathMismatches.sort();
 
   const publishedRegistryKeys = new Set(publishedVendorOps.map((operation) => operation.registryKey));
   const missingDoors = [];
@@ -250,6 +280,10 @@ function main() {
     vendorPathAlignment: {
       publishedVendorOperations: publishedVendorOps.length,
       matchedRegistry: publishedVendorOps.length - pathMismatches.length,
+      exactMatchedRegistry:
+        publishedVendorOps.length - pathMismatches.length - familyMatched.length,
+      familyMatched: familyMatched.length,
+      familyMatchedOperations: familyMatched,
       mismatched: pathMismatches.length,
       mismatches: pathMismatches,
       missingDoors: missingDoors.length,
@@ -280,7 +314,9 @@ function main() {
     console.log(
       `\n2. Published vendor path vs vendor-native endpoint registry` +
         `\n   matched ${result.vendorPathAlignment.matchedRegistry}/` +
-        `${result.vendorPathAlignment.publishedVendorOperations}, ` +
+        `${result.vendorPathAlignment.publishedVendorOperations}, exact ` +
+        `${result.vendorPathAlignment.exactMatchedRegistry}, family ` +
+        `${result.vendorPathAlignment.familyMatched}, ` +
         `alias/unknown ${result.vendorPathAlignment.mismatched}`,
     );
     for (const mismatch of pathMismatches) console.log(`   ALIAS      ${mismatch}`);

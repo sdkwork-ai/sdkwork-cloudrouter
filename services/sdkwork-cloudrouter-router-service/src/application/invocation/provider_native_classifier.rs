@@ -533,6 +533,11 @@ pub fn provider_native_api_code_from_normalized_path(
         "kling" if path == "/v1/images/generations" => "kling.image_generation",
         "kling" if task_poll_path_matches(path, "v1/tasks") => "kling.task_query",
         "kling" if task_poll_path_matches(path, "v1/videos/generations") => "kling.task_query",
+        "kling" if task_poll_path_matches(path, "v1/videos/text2video") => "kling.task_query",
+        "kling" if task_poll_path_matches(path, "v1/videos/image2video") => "kling.task_query",
+        "kling" if task_poll_path_matches(path, "v1/videos/avatar") => "kling.task_query",
+        "kling" if task_poll_path_matches(path, "v1/videos/motion-control") => "kling.task_query",
+        "kling" if task_poll_path_matches(path, "v1/images/generations") => "kling.task_query",
         "jimeng" if path == "/v1/images/generations" => "jimeng.image_generation",
         "jimeng" if path == "/v1/videos/generations" => "jimeng.video_generation",
         "jimeng" if task_poll_path_matches(path, "v1/tasks") => "jimeng.task_query",
@@ -929,6 +934,26 @@ mod tests {
             assert_eq!(
                 expected, classification.resource.route_key,
                 "{supplier_code} {path}"
+            );
+        }
+    }
+
+    #[test]
+    fn kling_official_task_poll_paths_classify_as_task_query() {
+        for path in [
+            "/kling/v1/images/generations/task_1",
+            "/kling/v1/videos/text2video/task_1",
+            "/kling/v1/videos/image2video/task_1",
+            "/kling/v1/videos/avatar/task_1",
+            "/kling/v1/videos/avatar/image2video/task_1",
+            "/kling/v1/videos/motion-control/task_1",
+            "/kling/v1/tasks/task_1",
+            "/kling/v1/videos/generations/task_1",
+        ] {
+            let classification = classify_post(path, "kling");
+            assert_eq!(
+                "kling.task_query", classification.resource.route_key,
+                "{path}"
             );
         }
     }

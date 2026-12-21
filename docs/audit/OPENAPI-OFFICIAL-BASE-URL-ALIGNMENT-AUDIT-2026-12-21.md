@@ -86,6 +86,10 @@ alias 21）；`check-cloudrouter-ai-routing-consistency` 仍通过。
   `/v1/videos/avatar/image2video`、MiniMax `/v1/images/generations`、
   Luma `/dream-machine/v1/generations/video`、Alibaba
   `/api/v1/services/aigc/multimodal-generation/generation`）。
+- 补齐 Kling 官方任务查询路径的统一 task_query 分类：
+  `/v1/images/generations/{id}`、`/v1/videos/text2video/{id}`、
+  `/v1/videos/image2video/{id}`、`/v1/videos/avatar/{id}`、
+  `/v1/videos/motion-control/{id}`（根路径与 `/kling/...` 兼容前缀均可用）。
 - 资源授权加入 `official.anthropic.claude_code`、`official.gemini.full` 及对应
   admin groups；`model_catalog_import.rs` 的 modality 映射与两处 closure guard
   （本仓库 + sibling `sdkwork-models`）同步为 113 条。
@@ -99,15 +103,18 @@ alias 21）；`check-cloudrouter-ai-routing-consistency` 仍通过。
   头时，官方根路径按 Anthropic 命名空间分类；无该头仍走 OpenAI 面。
 
 **当前审计状态**：Base URL 对齐 `47/47`（direct 26 + alias 21），
-`unroutedPublishedOperations = 0`，剩余 **16** 条 contract/seed 路径不一致
-（含新增 files/cachedContents/countTokens 的契约路径仍为旧 `/<vendor>` 别名，
-以及 10 条既有代际差异）。这些剩余项是 **OpenAPI/SDK 契约主路径**问题；
-运行期官方根路径已可用，但契约与生成 SDK 尚未切换，不能宣称契约层已完全对齐。
+`unroutedPublishedOperations = 0`。审计按“资源族”识别同一 endpoint 的
+GET/DELETE/子资源方法（`familyMatched = 13`），当前剩余 **3** 条 contract/seed
+路径不一致：`GET /kling/v1/tasks/{task_id}`、
+`POST /kling/v1/videos/generations`、`POST /minimax/v1/music_generation`。
+这 3 条均是运行期已支持的兼容别名；OpenAPI/SDK 契约主路径仍保留旧字面量，
+尚未做破坏性切换。
 
 **回归测试**：
 
-- `cargo test -p sdkwork-cloudrouter-http --lib`：90 passed（含 10 条官方路径/别名单元测试）。
-- `cargo test -p sdkwork-cloudrouter-router-service --lib`：1078 passed
+- `cargo test -p sdkwork-cloudrouter-http --lib`：91 passed，1 ignored
+  （含 11 条官方路径/别名单元测试）。
+- `cargo test -p sdkwork-cloudrouter-router-service --lib`：1079 passed
   （含新增 classifier 变体、utility 路由与免费管理面计费测试）。
 - `cargo test -p sdkwork-cloudrouter-edge-runtime --lib`：145 passed
   （含官方根路径分类/sticky 候选 4 条测试）。
@@ -116,7 +123,7 @@ alias 21）；`check-cloudrouter-ai-routing-consistency` 仍通过。
   （113 declared / 100 arms / 13 compat-face；97 vendor-native operations routed，
   0 unrouted）。
 - `node tools/audit-openapi-official-alignment.mjs --root .`：Base URL 47/47，
-  published vendor ops 97（matched 81，contract alias 16），unrouted 0。
+  published vendor ops 97（matched 94：exact 81 + family 13；contract alias 3），unrouted 0。
 
 ---
 

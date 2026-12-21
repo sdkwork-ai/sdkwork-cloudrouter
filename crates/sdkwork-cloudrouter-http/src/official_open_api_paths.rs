@@ -173,6 +173,12 @@ pub fn canonical_official_open_api_path(path: &str) -> Option<String> {
     if path.starts_with("/v1/flux-") {
         return Some(format!("/black_forest_labs{path}"));
     }
+    // Kling's image-task poll lives one segment below the image-generation
+    // create path. The create path itself is shared with OpenAI and must stay
+    // on the model-vendor resolver, so only the deeper path is unambiguous.
+    if let Some(rest) = path.strip_prefix("/v1/images/generations/") {
+        return Some(format!("/kling/v1/images/generations/{rest}"));
+    }
 
     None
 }
@@ -203,6 +209,11 @@ pub fn representative_official_open_api_path(path: &str) -> Option<String> {
     }
     if let Some(prefix) = path.strip_suffix(":predict") {
         return Some(format!("{prefix}:generateImages"));
+    }
+    if let Some(rest) = path.strip_prefix("/kling/v1/images/generations/") {
+        if !rest.is_empty() {
+            return Some("/kling/v1/tasks/{task_id}".to_owned());
+        }
     }
     for (prefix, replacement) in [
         (
@@ -480,6 +491,38 @@ mod tests {
         assert_eq!(
             representative_official_open_api_path("/google/upload/v1beta/files").as_deref(),
             Some("/google/v1beta/files")
+        );
+    }
+
+    #[test]
+    fn official_kling_task_poll_paths_resolve_to_the_vendor_surface() {
+        assert_eq!(
+            canonical_official_open_api_path("/v1/images/generations/task-1").as_deref(),
+            Some("/kling/v1/images/generations/task-1")
+        );
+        assert_eq!(
+            canonical_official_open_api_path("/v1/videos/text2video/task-1").as_deref(),
+            Some("/kling/v1/videos/text2video/task-1")
+        );
+        assert_eq!(
+            canonical_official_open_api_path("/v1/videos/image2video/task-1").as_deref(),
+            Some("/kling/v1/videos/image2video/task-1")
+        );
+        assert_eq!(
+            canonical_official_open_api_path("/v1/videos/avatar/image2video/task-1").as_deref(),
+            Some("/kling/v1/videos/avatar/image2video/task-1")
+        );
+        assert_eq!(
+            canonical_official_open_api_path("/v1/videos/motion-control/task-1").as_deref(),
+            Some("/kling/v1/videos/motion-control/task-1")
+        );
+        assert_eq!(
+            representative_official_open_api_path("/kling/v1/images/generations/task-1").as_deref(),
+            Some("/kling/v1/tasks/{task_id}")
+        );
+        assert_eq!(
+            representative_official_open_api_path("/kling/v1/videos/text2video/task-1").as_deref(),
+            Some("/kling/v1/videos/generations/task-1")
         );
     }
 
