@@ -75,3 +75,19 @@ provider code, while `capabilities()` / `provider_codes()` used
 `"WeChat-Pay"` therefore resolved differently depending on which registry method
 was called. Both lookups now use `normalize_provider_code`; new test
 `registry_resolves_normalized_provider_codes`. Provider tests: **129 passed**.
+
+## Further hardening: account binding + webhook peek normalization, credential tests
+
+- `ProviderCredentialBundle::with_provider_account` now also uses
+  `normalize_provider_code` (a `" Stripe "` / hyphenated provider code bound
+  its account before only when already lowercase-normalized).
+- `webhook_peek::peek_webhook_routing_fields` now normalizes the provider code
+  the same way (previously lowercase-only, so a code carrying whitespace or a
+  hyphen never reached its parser).
+- Tests added: Stripe / PayPal / Alipay `with_provider_account` binding
+  (primary secret vs metadata publishable key; PayPal webhook-id slot + sandbox
+  flag; Alipay private key + public key requirement and missing-certificate
+  no-registration), PayPal webhook peek (direct + nested `custom_id`), peek
+  provider-code normalization + WeChat never guesses routing fields.
+
+Provider tests: **134 passed** (113 baseline → +21 new tests overall).
