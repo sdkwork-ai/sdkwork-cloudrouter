@@ -30,7 +30,7 @@
    Drop-in/Components `paymentMethod` object from
    `metadata.payment_method_payload` (`metadata_string`-style access). The
    Payment App API body field + OpenAPI/SDK regeneration that lets a client
-   supply this metadata is **not yet added** (remaining step).
+   supply this metadata was added as `clientPaymentMethodPayload` (see section 5).
 
 ## 2. Adyen adapter (`sdkwork-payment-providers/src/adyen.rs`)
 
@@ -94,9 +94,6 @@ test + Adyen notified-amount extraction test.
 
 ## 4. Remaining for a usable Adyen channel
 
-- Payment App API `CreatePaymentRequest` + OpenAPI authority field
-  `clientPaymentMethodPayload` (and SDK regeneration) feeding
-  `metadata.payment_method_payload`.
 - Seed rows: provider inventory `adyen`, methods (`adyen_card`,
   `adyen_apple_pay`, `adyen_google_pay`, `adyen_ideal`), channels, scene
   policies; admin dictionary/UI provider option; `dev_credentials` template for
@@ -104,3 +101,22 @@ test + Adyen notified-amount extraction test.
 - Real sandbox validation with an Adyen test API key, merchant account and
   webhook HMAC key (offline tests cover payload building, HMAC verification and
   result/event mapping only).
+
+## 5. App API `clientPaymentMethodPayload` (contract extension follow-up)
+
+- Authoritative contract: `apis/app-api/payment/sdkwork-payment-app-api.openapi.yaml`
+  `CreatePaymentCommand` gained a `clientPaymentMethodPayload` property
+  (`type: object`, additional properties allowed, for example the Adyen
+  Drop-in/Components `paymentMethod` object for cards, Apple Pay or Google Pay).
+  The sdkgen snapshot + `openapi.json` are derived and were regenerated, not
+  hand-edited.
+- `sdkwork-routes-payment-app-api` `CreatePaymentRequest` accepts
+  `clientPaymentMethodPayload` (alias `client_payment_method_payload`); a
+  non-object value is rejected with validation; an accepted object is placed
+  in `payment_metadata["payment_method_payload"]`, which reaches the provider
+  adapter as `metadata.payment_method_payload`.
+- Generated TypeScript type:
+  `CreatePaymentCommand.clientPaymentMethodPayload?: Record<string, unknown>`.
+- Verification: `node tools/payment_app_sdk_generate.mjs --check` passed
+  (17 operations); `cargo check -p sdkwork-routes-payment-app-api` passed.
+- Commit: `sdkwork-payment` `3202016`.
