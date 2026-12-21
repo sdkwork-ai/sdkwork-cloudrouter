@@ -153,11 +153,13 @@ incompatible change for strict clients.
 The current `/v1/models` implementation is catalog-wide (all `sdkwork-models`
 vendors) and adds only an optional `channel` query parameter
 (`llm|image|video|audio|music|sound_effect|embedding`, default `llm`). The
-tenant's admin front-end model configuration decides which models each channel
-exposes; it is read from PostgreSQL and cached for 15 minutes. A background
-sync calls the `sdkwork-models` Rust SDK on a schedule (default 15 minutes),
-reconciles official prices and added/deprecated/removed models, then reloads
-the catalog snapshot and invalidates the model exposure cache.
+admin Models page's enable/disable toggle (`ai_model.status`) decides which
+models the list exposes; the enabled key set is read from PostgreSQL and cached
+for 15 minutes. A background sync calls the `sdkwork-models` Rust SDK on a
+schedule (default 15 minutes), reconciles official prices and
+added/deprecated/removed models, keeps operator-disabled models disabled
+across the import, then reloads the catalog snapshot and invalidates the model
+exposure cache.
 
 ### 5.1 Query parameters (`/v1/model_catalog`)
 

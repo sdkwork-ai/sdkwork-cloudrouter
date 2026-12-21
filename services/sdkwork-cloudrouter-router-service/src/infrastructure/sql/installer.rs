@@ -563,6 +563,17 @@ impl DatabaseInstaller {
         self.require_model_catalog_schema().await?;
         let options = normalize_catalog_refresh_options(options)?;
         let sync_pricing = options.mode != "dry_run";
+        // The catalog import writes `ai_model.status` from the catalog's own
+        // lifecycle, which would silently re-enable models an operator turned
+        // off in the admin Models page on every scheduled reconcile. Capture
+        // those operator-disabled rows (status = 0 while every catalog state
+        // still allows serving and the lifecycle is not the reason) and put
+        // them back after the import.
+        let admin_disabled_catalog_keys = if sync_pricing {
+            load_admin_disabled_catalog_keys(&self.pool).await?
+        } else {
+            Vec::new()
+        };
         let install_options =
             self.install_options_for_catalog_root(options.catalog_root.clone())?;
         let catalog_root = options
@@ -614,6 +625,20 @@ impl DatabaseInstaller {
                     .await
                     .map_err(|error| DatabaseInstallError::InvalidState(error.to_string()))?,
             );
+        }
+
+        if sync_pricing && !admin_disabled_catalog_keys.is_empty() {
+            let preserved =
+                restore_admin_disabled_catalog_keys(&self.pool, &admin_disabled_catalog_keys)
+                    .await?;
+            if preserved > 0 {
+                tracing::info!(
+                    target: "sdkwork_cloudrouter::database_install",
+                    stage = "catalog_refresh",
+                    preserved_admin_disabled_models = preserved,
+                    "kept admin-disabled models disabled across the sdkwork-models catalog sync"
+                );
+            }
         }
 
         if item.synced {
@@ -1248,6 +1273,62 @@ impl OfficialPricingRefreshStore for DatabaseInstaller {
             })
         })
     }
+}
+
+/// Catalog keys an operator disabled in the admin Models page.
+///
+/// The admin status toggle only writes `ai_model.status = 0`; the catalog
+/// states (`release_stage`, `shelf_state`, `routing_state`) stay active. A
+/// lifecycle-driven `status = 0` (deprecated / catalog_only / retired, kept in
+/// `metadata.extra.lifecycle` by the catalog import) is therefore excluded:
+/// that state belongs to the catalog and must follow the next revision.
+async fn load_admin_disabled_catalog_keys(
+    pool: &PgPool,
+) -> Result<Vec<String>, DatabaseInstallError> {
+    let keys = sqlx::query_scalar::<_, String>(
+        r#"
+        SELECT catalog_key
+        FROM ai_model
+        WHERE tenant_id = 0
+          AND organization_id = 0
+          AND deleted_at IS NULL
+          AND status = 0
+          AND COALESCE(release_stage, 1) IN (1, 2)
+          AND COALESCE(shelf_state, 1) = 1
+          AND COALESCE(routing_state, 1) = 1
+          AND COALESCE(metadata -> 'extra' ->> 'lifecycle', 'active')
+              NOT IN ('deprecated', 'catalog_only', 'retired')
+        "#,
+    )
+    .fetch_all(pool)
+    .await
+    .map_err(|error| DatabaseInstallError::InvalidState(error.to_string()))?;
+    Ok(keys)
+}
+
+/// Re-applies the operator-disabled status after a catalog import re-enabled
+/// the rows from the catalog's lifecycle projection.
+async fn restore_admin_disabled_catalog_keys(
+    pool: &PgPool,
+    catalog_keys: &[String],
+) -> Result<u64, DatabaseInstallError> {
+    let result = sqlx::query(
+        r#"
+        UPDATE ai_model
+        SET status = 0,
+            updated_at = CURRENT_TIMESTAMP,
+            version = COALESCE(version, 0) + 1
+        WHERE tenant_id = 0
+          AND organization_id = 0
+          AND deleted_at IS NULL
+          AND catalog_key = ANY($1)
+        "#,
+    )
+    .bind(catalog_keys)
+    .execute(pool)
+    .await
+    .map_err(|error| DatabaseInstallError::InvalidState(error.to_string()))?;
+    Ok(result.rows_affected())
 }
 
 #[cfg(test)]

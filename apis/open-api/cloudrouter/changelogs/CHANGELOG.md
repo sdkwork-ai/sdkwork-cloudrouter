@@ -9,16 +9,18 @@
   default response contains only LLM models; video, image, audio, music,
   sound-effect and embedding models are returned when their channel is
   requested explicitly. An unknown `channel` answers `400` with an OpenAI error
-  envelope. When the tenant's admin front-end model configuration enables a
-  channel, only the models it exposes are returned; that configuration is read
-  from the database and cached for 15 minutes, and is invalidated by the
-  background `sdkwork-models` catalog sync.
+  envelope. Models disabled in the admin Models page (`ai_model.status`
+  inactive) are omitted; the enabled set is read from the database and cached
+  for 15 minutes, and the cache is invalidated by the background
+  `sdkwork-models` catalog sync.
 - The `sdkwork-models` Rust SDK catalog is now reconciled on a background
   schedule (default 15 minutes,
   `SDKWORK_CLOUDROUTER_PROVIDER_MODEL_CATALOG_SYNC_INTERVAL_MILLIS`). The sync
   imports new models, retires deprecated/removed models and reconciles official
-  prices via the `DatabaseInstaller::refresh_catalog` path, then reloads the
-  in-memory catalog snapshot and invalidates the open-api model exposure cache.
+  prices via the `DatabaseInstaller::refresh_catalog` path, keeps
+  operator-disabled models (`ai_model.status` inactive in the admin Models page)
+  disabled across the import, then reloads the in-memory catalog snapshot and
+  invalidates the open-api model exposure cache.
 - New `GET /v1/models/{model}/groups` (`listModelGroups`) lists the account
   groups the caller can route one model through, in failover order, with
   `defaultForModel` marking the group a request without an account-group

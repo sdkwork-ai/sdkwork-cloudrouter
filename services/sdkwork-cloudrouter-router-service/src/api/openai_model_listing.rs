@@ -214,27 +214,24 @@ where
 
 /// Builds the catalog-wide `GET /v1/models` response.
 ///
-/// * `visible_catalog_keys = Some(keys)` — the tenant's admin front-end
-///   configuration already decided which catalog keys this channel exposes;
-///   only those keys are returned (in front-end order when the caller iterates
-///   the configured list, otherwise in catalog order).
-/// * `visible_catalog_keys = None` — no admin-authored configuration applies,
-///   so the channel's catalog classification is used and every vendor's
-///   matching models are returned.
+/// The channel classification is always applied. When the caller supplies the
+/// admin-enabled catalog keys (read from `ai_model.status` by the exposure
+/// cache), only keys in that set are returned; a model the admin disabled is
+/// therefore hidden from every channel.
 pub fn list_openai_models<C>(
     catalog: &C,
     channel: OpenAiModelChannel,
-    visible_catalog_keys: Option<&BTreeSet<String>>,
+    enabled_catalog_keys: Option<&BTreeSet<String>>,
 ) -> OpenAiModelListResponse
 where
     C: PricingCatalog + ?Sized,
 {
     let mut data = Vec::new();
     catalog.visit_models(None, &mut |model| {
-        let included = match visible_catalog_keys {
-            Some(keys) => keys.contains(&model.catalog_key),
-            None => model_matches_channel(model, channel),
-        };
+        let included = model_matches_channel(model, channel)
+            && enabled_catalog_keys
+                .map(|keys| keys.contains(&model.catalog_key))
+                .unwrap_or(true);
         if included {
             data.push(openai_model_response(catalog, model));
         }
@@ -325,12 +322,24 @@ mod tests {
     }
 
     #[test]
-    fn admin_visible_keys_override_catalog_classification() {
+    fn admin_enabled_keys_intersect_with_channel_classification() {
         let catalog = catalog();
-        let keys: BTreeSet<String> = ["bytedance/doubao-seedance".to_owned()].into_iter().collect();
+        // The admin enabled the chat model and the video model. The LLM channel
+        // returns only the enabled chat model; the video model is still
+        // reachable through its own channel.
+        let keys: BTreeSet<String> = [
+            "openai/gpt-4o-mini".to_owned(),
+            "bytedance/doubao-seedance".to_owned(),
+        ]
+        .into_iter()
+        .collect();
         let list = list_openai_models(&catalog, OpenAiModelChannel::Llm, Some(&keys));
         assert_eq!(1, list.data.len());
-        assert_eq!("doubao-seedance", list.data[0].id);
+        assert_eq!("gpt-4o-mini", list.data[0].id);
+
+        let video = list_openai_models(&catalog, OpenAiModelChannel::Video, Some(&keys));
+        assert_eq!(1, video.data.len());
+        assert_eq!("doubao-seedance", video.data[0].id);
     }
 
     #[test]

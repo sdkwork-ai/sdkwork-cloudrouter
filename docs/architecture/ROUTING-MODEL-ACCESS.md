@@ -303,9 +303,10 @@
 - **会话与 API Key 同口径**：auth-token（会话）选组、API Key 绑定组解析、
   控制台模型分组目录共用同一作用域谓词；API Key 的归属组织视为该主体的等效
   作用域。`/v1/models` 例外：它返回 `sdkwork-models` 目录中所有 vendor 的模型
-  （默认 `llm` 通道，媒体/embedding 通道需显式 `channel` 参数），并按调用方
-  租户在 admin「模型前端配置」中开启/关闭的可见模型过滤（数据库读取 + 15 分钟
-  缓存，目录同步后主动失效），不按调用方账号分组裁剪。IAM auth-token 通道还会
+  （默认 `llm` 通道，媒体/embedding 通道需显式 `channel` 参数），并按 admin
+  「模型管理」中启用/停用的模型（`ai_model.status`）过滤（数据库读取 + 15 分钟
+  缓存，目录同步后主动失效；定时同步会保留 admin 的停用状态），不按调用方账号
+  分组裁剪。IAM auth-token 通道还会
   拒绝 `login_scope` 与 `organization_id` 相互矛盾的凭据（40103 语义）。
 
 ### 9.1 客户端错误契约

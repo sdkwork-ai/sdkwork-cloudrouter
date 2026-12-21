@@ -62466,11 +62466,11 @@
     },
     "/v1/models": {
       "get": {
-        "description": "Lists the Cloud Router model catalog: every vendor published by `sdkwork-models`, regardless of the caller's account group. The list defaults to the `llm` channel; media and embedding models are returned only when `channel` selects their channel. Models the tenant's admin front-end configuration disables are omitted. The bearer credential may be a Cloud Router API key (`sk-`/`sp-` prefix) or an SDKWork IAM login auth token; an auth-token caller may also send the paired dual-token session access token in the optional `Access-Token` header.",
+        "description": "Lists the Cloud Router model catalog: every vendor published by `sdkwork-models`, regardless of the caller's account group. The list defaults to the `llm` channel; media and embedding models are returned only when `channel` selects their channel. Models the admin disabled in the Models page (`ai_model.status` inactive) are omitted; the enabled set is read from the database and cached for 15 minutes. The bearer credential may be a Cloud Router API key (`sk-`/`sp-` prefix) or an SDKWork IAM login auth token; an auth-token caller may also send the paired dual-token session access token in the optional `Access-Token` header.",
         "operationId": "listModels",
         "parameters": [
           {
-            "description": "Model channel to list. Defaults to `llm`. Video, image, audio, music, sound-effect and embedding models are returned only when their channel is requested explicitly. When the tenant's admin front-end model configuration enables the channel, only the models it exposes are returned.",
+            "description": "Model channel to list. Defaults to `llm`. Video, image, audio, music, sound-effect and embedding models are returned only when their channel is requested explicitly. Models disabled in the admin Models page (`ai_model.status` inactive) are omitted; that state is read from the database and cached for 15 minutes.",
             "in": "query",
             "name": "channel",
             "required": false,

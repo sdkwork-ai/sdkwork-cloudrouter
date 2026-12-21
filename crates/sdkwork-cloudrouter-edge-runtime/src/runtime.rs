@@ -30,7 +30,7 @@ use sdkwork_cloudrouter_router_service::application::{
     resolve_payment_reconciliation_worker_config, resolve_upstream_credential_rotation_config,
     resolve_usage_retention_config, resolve_usage_settlement_worker_config, ApiKeySecretHasher,
     GatewayAccountingRetryHealth, GatewayAccountingRetryWorker, GatewayAccountingRetryWorkerConfig,
-    OpenApiModelExposureCache,
+    OpenApiModelExposureCache, PostgresOpenApiModelExposureSource,
     PaymentReconciliationRuntimeStore, PaymentReconciliationWorker,
     PaymentReconciliationWorkerConfig, RetryingGatewayUsageRecorder, RuntimeCacheManager,
     RuntimeInvocationReaper, RuntimeInvocationReaperConfig, RuntimeStreamBus, TenantInflightConfig,
@@ -92,9 +92,7 @@ use sdkwork_cloudrouter_security::{
     redact_error_message, InMemoryInternalGatewayReplayStore, InternalGatewayReplayStore,
     InternalGatewayRequestVerifier,
 };
-use sdkwork_models_catalog_repository_sqlx::{
-    PostgresFrontendConfigStore, PostgresModelCatalogAdminStore,
-};
+use sdkwork_models_catalog_repository_sqlx::PostgresModelCatalogAdminStore;
 use sqlx::PgPool;
 use tokio::sync::Notify;
 use tokio::time::{sleep, Duration};
@@ -1757,7 +1755,7 @@ async fn router_with_database_bootstrap(
         // list: DB-backed with a 15-minute TTL, invalidated by the background
         // sdkwork-models catalog sync below.
         let open_api_model_exposure = Arc::new(OpenApiModelExposureCache::new(Arc::new(
-            PostgresFrontendConfigStore::new(pool.clone()),
+            PostgresOpenApiModelExposureSource::new(pool.clone()),
         )));
         let usage_settlement_wakeup =
             maybe_spawn_postgres_usage_settlement_worker(&pool, usage_settlement_worker_config)
@@ -2581,7 +2579,7 @@ async fn all_in_one_runtime_context_from_env() -> anyhow::Result<AllInOneRuntime
         );
         let catalog = Arc::new(RefreshableSqlPricingCatalog::new(snapshot));
         let open_api_model_exposure = Arc::new(OpenApiModelExposureCache::new(Arc::new(
-            PostgresFrontendConfigStore::new(pool.clone()),
+            PostgresOpenApiModelExposureSource::new(pool.clone()),
         )));
         // The ai-metering module (`ai_metering_usage`/`ai_metering_request_trace`)
         // is co-located with the account `acct_*` ledger in the federated
