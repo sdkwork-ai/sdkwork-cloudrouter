@@ -46,3 +46,14 @@
 - Chain intent / deposit address / observation / refund tables and the on-chain
   watcher; PSP adapters (hosted stablecoin checkout) and on/off-ramp flows.
 - Seed provider/method/channel/scene-policy rows for the launch assets.
+
+## Follow-up: checkout method-key mapping (`596796b`)
+
+- `StablecoinAsset::payment_method_key()` → `stablecoin_<asset_id>` (e.g.
+  `stablecoin_usdt_trc20`), the key future `commerce_payment_method` seeds and
+  the cashier route on.
+- `stablecoin_asset_for_payment_method(method_key)` resolves a checkout method
+  key (`stablecoin_...`), an adapter product key (`onchain_...`) or a bare
+  `asset_id` to the catalogue asset (case-insensitive, whitespace tolerated).
+- New test `payment_method_keys_map_to_catalogue_assets` round-trips every
+  catalogue asset through all three key forms; provider suite **153 passed**.
