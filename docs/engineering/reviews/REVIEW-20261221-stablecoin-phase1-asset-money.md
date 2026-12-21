@@ -122,6 +122,20 @@
   unknown → `None`), convenience for seed/cashier callers; assertions added to
   `payment_method_keys_map_to_catalogue_assets`; provider suite **158 passed**.
 
+### Asset registry migration (`e29ea48`, applied to dev DB)
+
+- `0018_payment_stablecoin_asset.up.sql/.down.sql`: table `commerce_payment_asset`
+  (tenant_id/organization_id scope, asset_id, symbol, chain, network, contract,
+  decimals 0–36, confirmations ≥0, enabled, underpay_tolerance_bps 0–10000,
+  metadata, version, timestamps, soft delete) with unique indexes
+  `(tenant_id, organization_id, asset_id)` and
+  `(tenant_id, organization_id, chain, lower(contract))` (partial, deleted_at IS NULL)
+  plus `(tenant_id, organization_id, symbol, chain)`.
+- Baseline `0001_payment_baseline.sql` updated to the same end state;
+  `pnpm db:materialize:contract` → 24 tables; `pnpm db:validate` passed.
+- Applied to dev DB (`sdkwork_ai_dev`): `applied 1 migration(s)`; table exists
+  with 17 columns and 4 indexes (pkey, 2 unique, 1 lookup).
+
 ### Phase 1 status
 
 Done in `sdkwork-payment-providers::stablecoin`: asset catalogue (8 assets,
