@@ -1473,6 +1473,62 @@
     },
     {
       "method": "POST",
+      "path": "/kling/v1/videos/image2video",
+      "operationId": "klingCreateImageToVideo",
+      "tags": [
+        "Videos/kling"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "kling-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "GET",
+      "path": "/kling/v1/videos/image2video/{task_id}",
+      "operationId": "klingRetrieveImageToVideo",
+      "tags": [
+        "Videos/kling"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "kling-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
       "path": "/kling/v1/videos/motion-control",
       "operationId": "klingCreateMotionControl",
       "tags": [
