@@ -66,3 +66,12 @@ settle the payment attempt.
   The current behaviour keeps the intent retryable until it expires; left as-is.
 - The PayPal refund query without a stored refund id falls back to the capture
   state, conservatively reporting `COMPLETED`/`PARTIALLY_REFUNDED` as processing.
+
+## Additional hardening: registry lookup normalization
+
+`PaymentProviderRegistry::resolve` and `default_notify_url` only lower-cased the
+provider code, while `capabilities()` / `provider_codes()` used
+`normalize_provider_code` (trim + `-` → `_`). A code such as `" Sandbox "` or
+`"WeChat-Pay"` therefore resolved differently depending on which registry method
+was called. Both lookups now use `normalize_provider_code`; new test
+`registry_resolves_normalized_provider_codes`. Provider tests: **129 passed**.
