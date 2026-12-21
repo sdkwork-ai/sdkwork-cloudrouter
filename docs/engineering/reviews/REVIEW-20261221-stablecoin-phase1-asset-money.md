@@ -105,3 +105,25 @@
 - Test `base_unit_comparison_and_deposit_classification_handle_large_amounts`
   (equal/leading zeros/under/over/zero/18-decimal values/invalid input);
   provider suite **157 passed**.
+
+## Follow-up: symbol grouping (`71df609`)
+
+- `stablecoin_assets_for_symbol(symbol)` — all catalogue chains for one token
+  symbol (case-insensitive): `USDT` → `usdt_trc20`, `usdt_erc20`, `usdt_bep20`;
+  `USDC` → `usdc_erc20`, `usdc_polygon`, `usdc_base`, `usdc_arbitrum`,
+  `usdc_solana`; unknown symbol → empty. Used by the future cashier/admin to
+  offer the chains of a stablecoin.
+- Test `symbol_grouping_lists_every_chain_for_the_stablecoin`;
+  provider suite **158 passed**.
+
+### Phase 1 status
+
+Done in `sdkwork-payment-providers::stablecoin`: asset catalogue (8 assets,
+contracts/mints, decimals, confirmations, product/method keys), chain
+families, chain+symbol and chain+contract lookups, decimal↔base-unit
+conversion (string-only, overflow-safe, no silent rounding), asset-aware amount
+parsing, base-unit comparison, deposit classification (Exact/Underpaid/
+Overpaid), symbol grouping. Remaining: `commerce_payment_asset` table +
+migration/baseline/contract, admin config, adapter/API stablecoin amount
+fields, chain intent/address/observation/refund tables + watcher, hosted
+stablecoin PSP adapters, on/off-ramp, seeds, and compliance/risk sign-off.
