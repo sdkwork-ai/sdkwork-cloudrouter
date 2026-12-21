@@ -339,12 +339,24 @@ impl AdminStorageStore for TestAdminStorageStore {
 
     fn resolve_generation_delivery<'a>(
         &'a self,
-        _query: ResolveGenerationDeliveryQuery,
+        query: ResolveGenerationDeliveryQuery,
     ) -> AdminStorageCommandFuture<'a, AdminStorageJsonRecord> {
         Box::pin(async move {
-            Ok(generation_delivery_policy_record(
-                "delivery-policy-resolved",
-            ))
+            // Mirrors the Postgres resolver's app-facing shape consumed by the
+            // generations delivery adapter (camelCase, remote_only default).
+            let mut item = AdminStorageJsonRecord::new();
+            item.insert("deliveryMode".to_owned(), json!("remote_only"));
+            item.insert("driveSpaceId".to_owned(), json!(null));
+            item.insert("driveFolderNodeId".to_owned(), json!(null));
+            item.insert("downloadDeadlineSeconds".to_owned(), json!(600));
+            item.insert("vendorAssetTtlSeconds".to_owned(), json!(3600));
+            item.insert(
+                "sourceScope".to_owned(),
+                json!({"scopeType": "organization", "scopeId": "20"}),
+            );
+            item.insert("mediaKind".to_owned(), json!(query.media_kind));
+            item.insert("vendorCode".to_owned(), json!(query.vendor_code));
+            Ok(item)
         })
     }
 }
@@ -510,4 +522,37 @@ fn record(entries: impl IntoIterator<Item = (&'static str, Value)>) -> AdminStor
         item.insert(key.to_owned(), value);
     }
     item
+}
+
+#[tokio::test]
+async fn app_storage_delivery_resolves_the_callers_effective_policy() {
+    let router = sdkwork_cloudrouter_router_service::api::app_storage_delivery_router_with_store(
+        Arc::new(TestAdminStorageStore),
+    );
+    let payload = request_json(
+        router.clone(),
+        trusted_request(
+            "GET",
+            "/app/v3/api/storage/generation_delivery?media_kind=video&vendor_code=vidu",
+        ),
+    )
+    .await;
+    assert_eq!(0, payload["code"]);
+    assert_eq!("remote_only", payload["data"]["deliveryMode"]);
+    assert_eq!(3600, payload["data"]["vendorAssetTtlSeconds"]);
+    assert_eq!(600, payload["data"]["downloadDeadlineSeconds"]);
+    assert_eq!("video", payload["data"]["mediaKind"]);
+    assert_eq!("vidu", payload["data"]["vendorCode"]);
+    assert_eq!("organization", payload["data"]["sourceScope"]["scopeType"]);
+    assert_eq!("20", payload["data"]["sourceScope"]["scopeId"]);
+
+    // A media kind outside the published enum is a 400 validation problem.
+    let response = router
+        .oneshot(trusted_request(
+            "GET",
+            "/app/v3/api/storage/generation_delivery?media_kind=music",
+        ))
+        .await
+        .unwrap();
+    assert_eq!(StatusCode::BAD_REQUEST, response.status());
 }
