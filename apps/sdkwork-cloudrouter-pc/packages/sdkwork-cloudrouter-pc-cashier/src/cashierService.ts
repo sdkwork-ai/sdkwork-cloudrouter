@@ -229,6 +229,18 @@ export function createCloudRouterCashierCheckoutDriver(
           status: 'pending',
         };
       }
+      // The authoritative probe reports `paid` only once a membership order's
+      // entitlement was delivered (the order recorded the fulfilled
+      // milestone). A `paid` order that the probe still reports as not paid is
+      // awaiting fulfillment: keep polling instead of deriving completion from
+      // the order status alone.
+      if (latest.status.trim().toLowerCase() === 'paid') {
+        return {
+          expiresAt: resolveCashierExpiresAt(latest.expireTime, attemptExpiresAt),
+          orderId: order.id,
+          status: 'pending',
+        };
+      }
       return {
         expiresAt: resolveCashierExpiresAt(latest.expireTime, attemptExpiresAt),
         orderId: order.id,

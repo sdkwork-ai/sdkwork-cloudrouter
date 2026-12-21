@@ -202,7 +202,9 @@ test("cashier polling reports a cancelled or expired order as failed", async () 
     ["cancelled", "failed"],
     ["expired", "failed"],
     ["failed", "failed"],
-    ["paid", "completed"],
+    // A membership order can be `paid` before its fulfillment milestone is
+    // recorded; the probe stays false, so the cashier must keep waiting.
+    ["paid", "pending"],
     ["fulfilled", "completed"],
   ] as const) {
     const { client } = createFakeOrderClient({
@@ -215,6 +217,23 @@ test("cashier polling reports a cancelled or expired order as failed", async () 
 
     assert.equal(polled.status, expected, `order status ${status}`);
   }
+});
+
+test("cashier polling waits for fulfillment before reporting a paid membership order complete", async () => {
+  let paid = false;
+  const { client } = createFakeOrderClient({
+    paymentPaid: () => paid,
+    latestOrder: sampleOrder({ status: "paid" }),
+  });
+  const driver = createCloudRouterCashierCheckoutDriver(sampleOrder(), { client });
+
+  // Payment recorded on the order, but the payment-success probe (which the
+  // server keeps false until the membership fulfillment milestone exists)
+  // still reports unpaid: keep the cashier pending.
+  assert.equal((await driver.getPaymentStatus()).status, "pending");
+
+  paid = true;
+  assert.equal((await driver.getPaymentStatus()).status, "completed");
 });
 
 test("cashier polling stays pending when the order refresh is temporarily unavailable", async () => {
