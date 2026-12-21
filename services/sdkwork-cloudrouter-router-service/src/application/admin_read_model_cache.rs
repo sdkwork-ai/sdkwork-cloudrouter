@@ -368,7 +368,11 @@ where
                     "admin read model background refresh"
                 );
                 self.counters.origin_loads.fetch_add(1, Ordering::Relaxed);
-                self.store(key, Arc::new(value), false);
+                // A background refresh must not extend the hot window: only an
+                // incoming request touches `last_access_millis`, so a scope that
+                // goes idle stops being refreshed once `hot_window` elapses
+                // instead of keeping itself warm forever.
+                self.store(key, Arc::new(value), true);
             }
             Err(error) => {
                 self.counters.refresh_errors.fetch_add(1, Ordering::Relaxed);
