@@ -14,9 +14,8 @@ public class ChatTypesafeApi {
     }
 
     /** TypeSafe AI System One decision */
-    public TypeSafeSystemOneResponse createV1Systemone(TypeSafeSystemOneRequest body) throws Exception {
-        Object raw = client.post("/typesafe/v1/systemone", body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<TypeSafeSystemOneResponse>() {});
+    public byte[] createV1Systemone(TypeSafeSystemOneRequest body) throws Exception {
+        return client.requestBytes("POST", "/typesafe/v1/systemone", body, null, null, "application/json", false, false);
     }
 
 

@@ -1,6 +1,6 @@
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { AlibabaImageGenerationRequest, AlibabaImageGenerationResponse } from '../types';
+import type { AlibabaImageGenerationRequest } from '../types';
 
 
 export interface ImagesAlibabaApiV1ServicesAigcText2imageImageSynthesisCreateParams {
@@ -16,14 +16,14 @@ export class ImagesAlibabaApiV1ServicesAigcText2imageImageSynthesisApi {
 
 
 /** Alibaba Wanx image generation */
-  async create(body: AlibabaImageGenerationRequest, params: ImagesAlibabaApiV1ServicesAigcText2imageImageSynthesisCreateParams, requestOptions?: ApiRequestOptions): Promise<AlibabaImageGenerationResponse> {
+  async create(body: AlibabaImageGenerationRequest, params: ImagesAlibabaApiV1ServicesAigcText2imageImageSynthesisCreateParams, requestOptions?: ApiRequestOptions): Promise<Blob> {
     const requestHeaders = buildRequestHeaders(
       {
         'X-DashScope-Async': { value: params.xDashScopeAsync, style: 'simple', explode: false },
       },
       {}
     );
-    return this.client.request<AlibabaImageGenerationResponse>(`/alibaba/api/v1/services/aigc/text2image/image-synthesis`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}) });
+    return this.client.request<Blob>(`/alibaba/api/v1/services/aigc/text2image/image-synthesis`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}), binaryResponse: true });
   }
 }
 

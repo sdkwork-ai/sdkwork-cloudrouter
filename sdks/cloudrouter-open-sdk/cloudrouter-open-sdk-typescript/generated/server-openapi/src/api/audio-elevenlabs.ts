@@ -1,6 +1,6 @@
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { ElevenLabsSoundGenerationRequest, ElevenLabsSoundGenerationResponse, ElevenLabsTextToSpeechRequest, ElevenLabsTextToSpeechResponse, ElevenLabsVoiceAddRequest, ElevenLabsVoiceAddResponse } from '../types';
+import type { ElevenLabsSoundGenerationRequest, ElevenLabsTextToSpeechRequest, ElevenLabsVoiceAddRequest } from '../types';
 
 
 export class AudioElevenlabsV1VoicesAddApi {
@@ -12,8 +12,8 @@ export class AudioElevenlabsV1VoicesAddApi {
 
 
 /** Create an instant voice clone */
-  async create(body: ElevenLabsVoiceAddRequest, requestOptions?: ApiRequestOptions): Promise<ElevenLabsVoiceAddResponse> {
-    return this.client.request<ElevenLabsVoiceAddResponse>(`/elevenlabs/v1/voices/add`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'multipart/form-data' });
+  async create(body: ElevenLabsVoiceAddRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(`/elevenlabs/v1/voices/add`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'multipart/form-data', binaryResponse: true });
   }
 }
 
@@ -39,11 +39,11 @@ export class AudioElevenlabsV1TextToSpeechApi {
 
 
 /** Synthesize speech */
-  async update(voiceId: string, body: ElevenLabsTextToSpeechRequest, params?: AudioElevenlabsV1TextToSpeechUpdateParams, requestOptions?: ApiRequestOptions): Promise<ElevenLabsTextToSpeechResponse> {
+  async update(voiceId: string, body: ElevenLabsTextToSpeechRequest, params?: AudioElevenlabsV1TextToSpeechUpdateParams, requestOptions?: ApiRequestOptions): Promise<Blob> {
     const query = buildQueryString([
       { name: 'output_format', value: params?.outputFormat, style: 'form', explode: true, allowReserved: false },
     ]);
-    return this.client.request<ElevenLabsTextToSpeechResponse>(appendQueryString(`/elevenlabs/v1/text-to-speech/${serializePathParameter(voiceId, { name: 'voice_id', style: 'simple', explode: false })}`, query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+    return this.client.request<Blob>(appendQueryString(`/elevenlabs/v1/text-to-speech/${serializePathParameter(voiceId, { name: 'voice_id', style: 'simple', explode: false })}`, query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 }
 
@@ -60,11 +60,11 @@ export class AudioElevenlabsV1SoundGenerationApi {
 
 
 /** Generate sound effect */
-  async create(body: ElevenLabsSoundGenerationRequest, params?: AudioElevenlabsV1SoundGenerationCreateParams, requestOptions?: ApiRequestOptions): Promise<ElevenLabsSoundGenerationResponse> {
+  async create(body: ElevenLabsSoundGenerationRequest, params?: AudioElevenlabsV1SoundGenerationCreateParams, requestOptions?: ApiRequestOptions): Promise<Blob> {
     const query = buildQueryString([
       { name: 'output_format', value: params?.outputFormat, style: 'form', explode: true, allowReserved: false },
     ]);
-    return this.client.request<ElevenLabsSoundGenerationResponse>(appendQueryString(`/elevenlabs/v1/sound-generation`, query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+    return this.client.request<Blob>(appendQueryString(`/elevenlabs/v1/sound-generation`, query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 }
 

@@ -52,6 +52,7 @@ public class SdkworkAiClient {
     public let models: ModelsApi
     public let moderations: ModerationsApi
     public let realtime: RealtimeApi
+    public let recharge: RechargeApi
     public let responses: ResponsesApi
     public let threads: ThreadsApi
     public let tool: ToolApi
@@ -120,6 +121,7 @@ public class SdkworkAiClient {
         self.models = ModelsApi(client: httpClient)
         self.moderations = ModerationsApi(client: httpClient)
         self.realtime = RealtimeApi(client: httpClient)
+        self.recharge = RechargeApi(client: httpClient)
         self.responses = ResponsesApi(client: httpClient)
         self.threads = ThreadsApi(client: httpClient)
         self.tool = ToolApi(client: httpClient)
@@ -189,6 +191,7 @@ public class SdkworkAiClient {
         self.models = ModelsApi(client: httpClient)
         self.moderations = ModerationsApi(client: httpClient)
         self.realtime = RealtimeApi(client: httpClient)
+        self.recharge = RechargeApi(client: httpClient)
         self.responses = ResponsesApi(client: httpClient)
         self.threads = ThreadsApi(client: httpClient)
         self.tool = ToolApi(client: httpClient)

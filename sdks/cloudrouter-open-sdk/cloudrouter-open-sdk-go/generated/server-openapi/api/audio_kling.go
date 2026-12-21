@@ -17,33 +17,18 @@ func NewAudioKlingApi(client *sdkhttp.Client) *AudioKlingApi {
 }
 
 // Kling text to audio
-func (a *AudioKlingApi) CreateV1AudioTextToAudio(body sdktypes.KlingSoundGenerationRequest) (sdktypes.KlingAudioTask, error) {
-    raw, err := a.client.Post("/kling/v1/audio/text-to-audio", body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.KlingAudioTask
-        return zero, err
-    }
-    return decodeResult[sdktypes.KlingAudioTask](raw)
+func (a *AudioKlingApi) CreateV1AudioTextToAudio(body sdktypes.KlingSoundGenerationRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", "/kling/v1/audio/text-to-audio", body, nil, nil, "application/json", false, false)
 }
 
 // Kling retrieve text to audio task
-func (a *AudioKlingApi) ListV1AudioTextToAudio(taskId string) (sdktypes.KlingAudioTask, error) {
-    raw, err := a.client.Get(fmt.Sprintf("/kling/v1/audio/text-to-audio/%s", SerializePathParameter(taskId, PathParameterSpec{Name: "task_id", Style: "simple", Explode: false})), nil, nil)
-    if err != nil {
-        var zero sdktypes.KlingAudioTask
-        return zero, err
-    }
-    return decodeResult[sdktypes.KlingAudioTask](raw)
+func (a *AudioKlingApi) ListV1AudioTextToAudio(taskId string) ([]byte, error) {
+    return a.client.RequestBytes("GET", fmt.Sprintf("/kling/v1/audio/text-to-audio/%s", SerializePathParameter(taskId, PathParameterSpec{Name: "task_id", Style: "simple", Explode: false})), nil, nil, nil, "", false, false)
 }
 
 // Kling video to audio
-func (a *AudioKlingApi) CreateV1AudioVideoToAudio(body sdktypes.KlingVideoToAudioRequest) (sdktypes.KlingAudioTask, error) {
-    raw, err := a.client.Post("/kling/v1/audio/video-to-audio", body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.KlingAudioTask
-        return zero, err
-    }
-    return decodeResult[sdktypes.KlingAudioTask](raw)
+func (a *AudioKlingApi) CreateV1AudioVideoToAudio(body sdktypes.KlingVideoToAudioRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", "/kling/v1/audio/video-to-audio", body, nil, nil, "application/json", false, false)
 }
 
 type PathParameterSpec struct {

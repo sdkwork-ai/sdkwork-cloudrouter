@@ -18,37 +18,22 @@ func NewResponsesGoogleApi(client *sdkhttp.Client) *ResponsesGoogleApi {
 }
 
 // Google Gemini list cached contents
-func (a *ResponsesGoogleApi) ListV1betaCachedContents(pageSize *int, pageToken *string) (sdktypes.GoogleCachedContentListResponse, error) {
+func (a *ResponsesGoogleApi) ListV1betaCachedContents(pageSize *int, pageToken *string) ([]byte, error) {
     query := BuildQueryString([]QueryParameterSpec{
         {Name: "pageSize", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "pageToken", Value: func() interface{} { if pageToken == nil { return nil }; return *pageToken }(), Style: "form", Explode: true, AllowReserved: false},
     })
-    raw, err := a.client.Get(AppendQueryString("/google/v1beta/cachedContents", query), nil, nil)
-    if err != nil {
-        var zero sdktypes.GoogleCachedContentListResponse
-        return zero, err
-    }
-    return decodeResult[sdktypes.GoogleCachedContentListResponse](raw)
+    return a.client.RequestBytes("GET", AppendQueryString("/google/v1beta/cachedContents", query), nil, nil, nil, "", false, false)
 }
 
 // Google Gemini create cached content
-func (a *ResponsesGoogleApi) CreateV1betaCachedContent(body sdktypes.GoogleCachedContentCreateRequest) (sdktypes.GoogleCachedContent, error) {
-    raw, err := a.client.Post("/google/v1beta/cachedContents", body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.GoogleCachedContent
-        return zero, err
-    }
-    return decodeResult[sdktypes.GoogleCachedContent](raw)
+func (a *ResponsesGoogleApi) CreateV1betaCachedContent(body sdktypes.GoogleCachedContentCreateRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", "/google/v1beta/cachedContents", body, nil, nil, "application/json", false, false)
 }
 
 // Google Gemini cached content
-func (a *ResponsesGoogleApi) DeleteV1betaCachedContents(cachedContentId string) (sdktypes.GoogleEmptyResponse, error) {
-    raw, err := a.client.Delete(fmt.Sprintf("/google/v1beta/cachedContents/%s", SerializePathParameter(cachedContentId, PathParameterSpec{Name: "cached_content_id", Style: "simple", Explode: false})), nil, nil)
-    if err != nil {
-        var zero sdktypes.GoogleEmptyResponse
-        return zero, err
-    }
-    return decodeResult[sdktypes.GoogleEmptyResponse](raw)
+func (a *ResponsesGoogleApi) DeleteV1betaCachedContents(cachedContentId string) ([]byte, error) {
+    return a.client.RequestBytes("DELETE", fmt.Sprintf("/google/v1beta/cachedContents/%s", SerializePathParameter(cachedContentId, PathParameterSpec{Name: "cached_content_id", Style: "simple", Explode: false})), nil, nil, nil, "", false, false)
 }
 
 type PathParameterSpec struct {

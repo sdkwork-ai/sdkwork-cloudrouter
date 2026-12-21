@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import GeminiVideoGenerationRequest, GeminiVideoOperation
+from ..models import GeminiVideoGenerationRequest
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -81,10 +81,10 @@ class VideosGoogleApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def list_v1beta_models_operations(self, model: str, operation_id: str) -> GeminiVideoOperation:
+    def list_v1beta_models_operations(self, model: str, operation_id: str) -> bytes:
         """Google Gemini retrieve video operation (Veo)"""
-        return self._client.get(f"/google/v1beta/models/{serialize_path_parameter(model, {'name': 'model', 'style': 'simple', 'explode': False})}/operations/{serialize_path_parameter(operation_id, {'name': 'operation_id', 'style': 'simple', 'explode': False})}")
+        return self._client.request_bytes('GET', f"/google/v1beta/models/{serialize_path_parameter(model, {'name': 'model', 'style': 'simple', 'explode': False})}/operations/{serialize_path_parameter(operation_id, {'name': 'operation_id', 'style': 'simple', 'explode': False})}")
 
-    def create_v1beta_models_model_generate_video(self, model: str, body: GeminiVideoGenerationRequest) -> GeminiVideoOperation:
+    def create_v1beta_models_model_generate_video(self, model: str, body: GeminiVideoGenerationRequest) -> bytes:
         """Google Gemini video generation (Veo)"""
-        return self._client.post(f"/google/v1beta/models/{serialize_path_parameter(model, {'name': 'model', 'style': 'simple', 'explode': False})}:generateVideos", json=body)
+        return self._client.request_bytes('POST', f"/google/v1beta/models/{serialize_path_parameter(model, {'name': 'model', 'style': 'simple', 'explode': False})}:generateVideos", json=body)

@@ -14,57 +14,50 @@ public class ContainerApi {
     }
 
     /** List containers */
-    public OpenAiContainerList list(Integer limit, String order, String after, String before) throws Exception {
+    public byte[] list(Integer limit, String order, String after, String before) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("limit", limit, "form", true, false, null),
             new QueryParameterSpec("order", order, "form", true, false, null),
             new QueryParameterSpec("after", after, "form", true, false, null),
             new QueryParameterSpec("before", before, "form", true, false, null)
         ));
-        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.aiPath("/containers"), query));
-        return client.convertValue(raw, new TypeReference<OpenAiContainerList>() {});
+        return client.requestBytes("GET", ApiPaths.appendQueryString(ApiPaths.aiPath("/containers"), query), null, null, null, null, false, false);
     }
 
     /** Create container */
-    public OpenAiContainer create(OpenAiContainerCreateRequest body) throws Exception {
-        Object raw = client.post(ApiPaths.aiPath("/containers"), body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<OpenAiContainer>() {});
+    public byte[] create(OpenAiContainerCreateRequest body) throws Exception {
+        return client.requestBytes("POST", ApiPaths.aiPath("/containers"), body, null, null, "application/json", false, false);
     }
 
     /** Delete container */
-    public DeleteResult delete(String containerId) throws Exception {
-        Object raw = client.delete(ApiPaths.aiPath("/containers/" + serializePathParameter(containerId, new PathParameterSpec("container_id", "simple", false)) + ""));
-        return client.convertValue(raw, new TypeReference<DeleteResult>() {});
+    public byte[] delete(String containerId) throws Exception {
+        return client.requestBytes("DELETE", ApiPaths.aiPath("/containers/" + serializePathParameter(containerId, new PathParameterSpec("container_id", "simple", false)) + ""), null, null, null, null, false, false);
     }
 
     /** Retrieve container */
-    public OpenAiContainer retrieve(String containerId) throws Exception {
-        Object raw = client.get(ApiPaths.aiPath("/containers/" + serializePathParameter(containerId, new PathParameterSpec("container_id", "simple", false)) + ""));
-        return client.convertValue(raw, new TypeReference<OpenAiContainer>() {});
+    public byte[] retrieve(String containerId) throws Exception {
+        return client.requestBytes("GET", ApiPaths.aiPath("/containers/" + serializePathParameter(containerId, new PathParameterSpec("container_id", "simple", false)) + ""), null, null, null, null, false, false);
     }
 
     /** List container files */
-    public OpenAiContainerFileList listFiles(String containerId, Integer limit, String order, String after, String before) throws Exception {
+    public byte[] listFiles(String containerId, Integer limit, String order, String after, String before) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("limit", limit, "form", true, false, null),
             new QueryParameterSpec("order", order, "form", true, false, null),
             new QueryParameterSpec("after", after, "form", true, false, null),
             new QueryParameterSpec("before", before, "form", true, false, null)
         ));
-        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.aiPath("/containers/" + serializePathParameter(containerId, new PathParameterSpec("container_id", "simple", false)) + "/files"), query));
-        return client.convertValue(raw, new TypeReference<OpenAiContainerFileList>() {});
+        return client.requestBytes("GET", ApiPaths.appendQueryString(ApiPaths.aiPath("/containers/" + serializePathParameter(containerId, new PathParameterSpec("container_id", "simple", false)) + "/files"), query), null, null, null, null, false, false);
     }
 
     /** Create container file */
-    public OpenAiContainerFile createFile(String containerId, OpenAiContainerFileCreateMultipartRequest body) throws Exception {
-        Object raw = client.post(ApiPaths.aiPath("/containers/" + serializePathParameter(containerId, new PathParameterSpec("container_id", "simple", false)) + "/files"), body, null, null, "multipart/form-data");
-        return client.convertValue(raw, new TypeReference<OpenAiContainerFile>() {});
+    public byte[] createFile(String containerId, OpenAiContainerFileCreateMultipartRequest body) throws Exception {
+        return client.requestBytes("POST", ApiPaths.aiPath("/containers/" + serializePathParameter(containerId, new PathParameterSpec("container_id", "simple", false)) + "/files"), body, null, null, "multipart/form-data", false, false);
     }
 
     /** Delete container file */
-    public DeleteResult deleteFiles(String containerId, String fileId) throws Exception {
-        Object raw = client.delete(ApiPaths.aiPath("/containers/" + serializePathParameter(containerId, new PathParameterSpec("container_id", "simple", false)) + "/files/" + serializePathParameter(fileId, new PathParameterSpec("file_id", "simple", false)) + ""));
-        return client.convertValue(raw, new TypeReference<DeleteResult>() {});
+    public byte[] deleteFiles(String containerId, String fileId) throws Exception {
+        return client.requestBytes("DELETE", ApiPaths.aiPath("/containers/" + serializePathParameter(containerId, new PathParameterSpec("container_id", "simple", false)) + "/files/" + serializePathParameter(fileId, new PathParameterSpec("file_id", "simple", false)) + ""), null, null, null, null, false, false);
     }
 
     /** Retrieve container file content */

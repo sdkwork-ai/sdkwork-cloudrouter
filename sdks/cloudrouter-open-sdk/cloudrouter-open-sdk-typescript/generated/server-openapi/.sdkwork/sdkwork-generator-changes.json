@@ -9,7 +9,7 @@
     "protocol": "http",
     "packageName": "@sdkwork/cloudrouter-open-sdk"
   },
-  "changeFingerprint": "f92048a73589dc81c4ccfc7f88dfe3ac7d3837e3a3bbf4c55c6fbb726e040b3b",
+  "changeFingerprint": "fe46230fd851a384887beb293189ded6f113e2adbe78ca00ffd732d1383166bd",
   "changes": {
     "createdGeneratedFiles": [
       "bin/publish-core.mjs",
@@ -240,6 +240,7 @@
       "src/types/kling-image-result.ts",
       "src/types/kling-image-task-data.ts",
       "src/types/kling-image-task-result.ts",
+      "src/types/kling-image-to-video-request.ts",
       "src/types/kling-motion-control-request.ts",
       "src/types/kling-sound-generation-request.ts",
       "src/types/kling-video-generation-request.ts",
@@ -782,6 +783,7 @@
           "src/types/kling-image-result.ts",
           "src/types/kling-image-task-data.ts",
           "src/types/kling-image-task-result.ts",
+          "src/types/kling-image-to-video-request.ts",
           "src/types/kling-motion-control-request.ts",
           "src/types/kling-sound-generation-request.ts",
           "src/types/kling-video-generation-request.ts",

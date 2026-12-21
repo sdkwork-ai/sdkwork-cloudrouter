@@ -1,7 +1,7 @@
 import { aiApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { DeleteResult, OpenAiAssistant, OpenAiAssistantCreateRequest, OpenAiAssistantList, OpenAiAssistantUpdateRequest } from '../types';
+import type { OpenAiAssistantCreateRequest, OpenAiAssistantUpdateRequest } from '../types';
 
 
 export interface AssistantsListParams {
@@ -20,34 +20,34 @@ export class AssistantsApi {
 
 
 /** List assistants */
-  async list(params?: AssistantsListParams, requestOptions?: ApiRequestOptions): Promise<OpenAiAssistantList> {
+  async list(params?: AssistantsListParams, requestOptions?: ApiRequestOptions): Promise<Blob> {
     const query = buildQueryString([
       { name: 'limit', value: params?.limit, style: 'form', explode: true, allowReserved: false },
       { name: 'order', value: params?.order, style: 'form', explode: true, allowReserved: false },
       { name: 'after', value: params?.after, style: 'form', explode: true, allowReserved: false },
       { name: 'before', value: params?.before, style: 'form', explode: true, allowReserved: false },
     ]);
-    return this.client.request<OpenAiAssistantList>(appendQueryString(aiApiPath(`/assistants`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+    return this.client.request<Blob>(appendQueryString(aiApiPath(`/assistants`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
   }
 
 /** Create assistant */
-  async create(body: OpenAiAssistantCreateRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiAssistant> {
-    return this.client.request<OpenAiAssistant>(aiApiPath(`/assistants`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async create(body: OpenAiAssistantCreateRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/assistants`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 
 /** Delete assistant */
-  async delete(assistantId: string, requestOptions?: ApiRequestOptions): Promise<DeleteResult> {
-    return this.client.request<DeleteResult>(aiApiPath(`/assistants/${serializePathParameter(assistantId, { name: 'assistant_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'DELETE' as any });
+  async delete(assistantId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/assistants/${serializePathParameter(assistantId, { name: 'assistant_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'DELETE' as any, binaryResponse: true });
   }
 
 /** Retrieve assistant */
-  async retrieve(assistantId: string, requestOptions?: ApiRequestOptions): Promise<OpenAiAssistant> {
-    return this.client.request<OpenAiAssistant>(aiApiPath(`/assistants/${serializePathParameter(assistantId, { name: 'assistant_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+  async retrieve(assistantId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/assistants/${serializePathParameter(assistantId, { name: 'assistant_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
   }
 
 /** Modify assistant */
-  async update(assistantId: string, body: OpenAiAssistantUpdateRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiAssistant> {
-    return this.client.request<OpenAiAssistant>(aiApiPath(`/assistants/${serializePathParameter(assistantId, { name: 'assistant_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async update(assistantId: string, body: OpenAiAssistantUpdateRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/assistants/${serializePathParameter(assistantId, { name: 'assistant_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 }
 

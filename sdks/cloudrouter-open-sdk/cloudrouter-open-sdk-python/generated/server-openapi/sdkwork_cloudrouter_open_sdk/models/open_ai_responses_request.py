@@ -15,11 +15,11 @@ if TYPE_CHECKING:
 @dataclass
 class OpenAiResponsesRequest:
     """OpenAI-compatible open ai responses request schema exposed by Cloud Router."""
-    input: str
     model: str
     background: Optional[bool] = None
     conversation: Optional[str] = None
     include: Optional[List[str]] = None
+    input: Optional[str] = None
     instructions: Optional[str] = None
     max_output_tokens: Optional[int] = None
     max_tool_calls: Optional[int] = None

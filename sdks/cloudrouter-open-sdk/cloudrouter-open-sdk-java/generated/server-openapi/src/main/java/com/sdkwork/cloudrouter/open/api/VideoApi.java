@@ -14,57 +14,49 @@ public class VideoApi {
     }
 
     /** List videos */
-    public OpenAiVideoList list(Integer limit, String order, String after, String before) throws Exception {
+    public byte[] list(Integer limit, String order, String after, String before) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("limit", limit, "form", true, false, null),
             new QueryParameterSpec("order", order, "form", true, false, null),
             new QueryParameterSpec("after", after, "form", true, false, null),
             new QueryParameterSpec("before", before, "form", true, false, null)
         ));
-        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.aiPath("/videos"), query));
-        return client.convertValue(raw, new TypeReference<OpenAiVideoList>() {});
+        return client.requestBytes("GET", ApiPaths.appendQueryString(ApiPaths.aiPath("/videos"), query), null, null, null, null, false, false);
     }
 
     /** Create video */
-    public OpenAiVideo create(OpenAiVideoCreateRequest body) throws Exception {
-        Object raw = client.post(ApiPaths.aiPath("/videos"), body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<OpenAiVideo>() {});
+    public byte[] create(OpenAiVideoCreateRequest body) throws Exception {
+        return client.requestBytes("POST", ApiPaths.aiPath("/videos"), body, null, null, "application/json", false, false);
     }
 
     /** Create video character */
-    public OpenAiVideoCharacter createCharacter(OpenAiVideoCharacterCreateRequest body) throws Exception {
-        Object raw = client.post(ApiPaths.aiPath("/videos/characters"), body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<OpenAiVideoCharacter>() {});
+    public byte[] createCharacter(OpenAiVideoCharacterCreateRequest body) throws Exception {
+        return client.requestBytes("POST", ApiPaths.aiPath("/videos/characters"), body, null, null, "application/json", false, false);
     }
 
     /** Retrieve video character */
-    public OpenAiVideoCharacter listCharacters(String characterId) throws Exception {
-        Object raw = client.get(ApiPaths.aiPath("/videos/characters/" + serializePathParameter(characterId, new PathParameterSpec("character_id", "simple", false)) + ""));
-        return client.convertValue(raw, new TypeReference<OpenAiVideoCharacter>() {});
+    public byte[] listCharacters(String characterId) throws Exception {
+        return client.requestBytes("GET", ApiPaths.aiPath("/videos/characters/" + serializePathParameter(characterId, new PathParameterSpec("character_id", "simple", false)) + ""), null, null, null, null, false, false);
     }
 
     /** Edit video */
-    public OpenAiVideo createEdit(OpenAiVideoEditRequest body) throws Exception {
-        Object raw = client.post(ApiPaths.aiPath("/videos/edits"), body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<OpenAiVideo>() {});
+    public byte[] createEdit(OpenAiVideoEditRequest body) throws Exception {
+        return client.requestBytes("POST", ApiPaths.aiPath("/videos/edits"), body, null, null, "application/json", false, false);
     }
 
     /** Extend video */
-    public OpenAiVideo createExtension(OpenAiVideoExtendRequest body) throws Exception {
-        Object raw = client.post(ApiPaths.aiPath("/videos/extensions"), body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<OpenAiVideo>() {});
+    public byte[] createExtension(OpenAiVideoExtendRequest body) throws Exception {
+        return client.requestBytes("POST", ApiPaths.aiPath("/videos/extensions"), body, null, null, "application/json", false, false);
     }
 
     /** Delete video */
-    public DeleteResult delete(String videoId) throws Exception {
-        Object raw = client.delete(ApiPaths.aiPath("/videos/" + serializePathParameter(videoId, new PathParameterSpec("video_id", "simple", false)) + ""));
-        return client.convertValue(raw, new TypeReference<DeleteResult>() {});
+    public byte[] delete(String videoId) throws Exception {
+        return client.requestBytes("DELETE", ApiPaths.aiPath("/videos/" + serializePathParameter(videoId, new PathParameterSpec("video_id", "simple", false)) + ""), null, null, null, null, false, false);
     }
 
     /** Retrieve video */
-    public OpenAiVideo retrieve(String videoId) throws Exception {
-        Object raw = client.get(ApiPaths.aiPath("/videos/" + serializePathParameter(videoId, new PathParameterSpec("video_id", "simple", false)) + ""));
-        return client.convertValue(raw, new TypeReference<OpenAiVideo>() {});
+    public byte[] retrieve(String videoId) throws Exception {
+        return client.requestBytes("GET", ApiPaths.aiPath("/videos/" + serializePathParameter(videoId, new PathParameterSpec("video_id", "simple", false)) + ""), null, null, null, null, false, false);
     }
 
     /** Retrieve video content */
@@ -73,9 +65,8 @@ public class VideoApi {
     }
 
     /** Remix video */
-    public OpenAiVideo createRemix(String videoId, OpenAiVideoRemixRequest body) throws Exception {
-        Object raw = client.post(ApiPaths.aiPath("/videos/" + serializePathParameter(videoId, new PathParameterSpec("video_id", "simple", false)) + "/remix"), body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<OpenAiVideo>() {});
+    public byte[] createRemix(String videoId, OpenAiVideoRemixRequest body) throws Exception {
+        return client.requestBytes("POST", ApiPaths.aiPath("/videos/" + serializePathParameter(videoId, new PathParameterSpec("video_id", "simple", false)) + "/remix"), body, null, null, "application/json", false, false);
     }
 
     private record PathParameterSpec(String name, String style, boolean explode) {}

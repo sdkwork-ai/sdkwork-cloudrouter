@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::models::OpenAiFunctionCall;
+use crate::models::{OpenAiFunctionCall};
 
 /// OpenAI-compatible open ai tool call schema exposed by Cloud Router.
 #[derive(Serialize, Deserialize, Debug, Clone, Default)]
@@ -12,6 +12,6 @@ pub struct OpenAiToolCall {
     /// Tool call identifier.
     pub id: String,
 
-    /// Tool call type, commonly function.
+    /// Tool call type, commonly function; vendor extension types are forwarded verbatim.
     pub r#type: String,
 }

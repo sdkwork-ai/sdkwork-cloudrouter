@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import AnthropicMessageBatch, AnthropicMessageBatchCreateRequest, AnthropicMessageBatchListResponse
+from ..models import AnthropicMessageBatchCreateRequest
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -244,7 +244,7 @@ class BatchesAnthropicApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def list_v1_messages_batches(self, anthropic_version: str, before_id: Optional[str] = None, after_id: Optional[str] = None, limit: Optional[int] = None) -> AnthropicMessageBatchListResponse:
+    def list_v1_messages_batches(self, anthropic_version: str, before_id: Optional[str] = None, after_id: Optional[str] = None, limit: Optional[int] = None) -> bytes:
         """Anthropic list message batches"""
         query = build_query_string([
             {'name': 'before_id', 'value': before_id, 'style': 'form', 'explode': True, 'allow_reserved': False},
@@ -257,9 +257,9 @@ class BatchesAnthropicApi:
             },
             {}
         )
-        return self._client.get(_append_query_string(f"/anthropic/v1/messages/batches", query), headers=request_headers)
+        return self._client.request_bytes('GET', _append_query_string(f"/anthropic/v1/messages/batches", query), headers=request_headers)
 
-    def create_v1_messages_batch(self, body: AnthropicMessageBatchCreateRequest, anthropic_version: str) -> AnthropicMessageBatch:
+    def create_v1_messages_batch(self, body: AnthropicMessageBatchCreateRequest, anthropic_version: str) -> bytes:
         """Anthropic create message batch"""
         request_headers = build_request_headers(
             {
@@ -267,9 +267,9 @@ class BatchesAnthropicApi:
             },
             {}
         )
-        return self._client.post(f"/anthropic/v1/messages/batches", json=body, headers=request_headers)
+        return self._client.request_bytes('POST', f"/anthropic/v1/messages/batches", json=body, headers=request_headers)
 
-    def create_v1_messages_batches_cancel(self, batch_id: str, anthropic_version: str) -> AnthropicMessageBatch:
+    def create_v1_messages_batches_cancel(self, batch_id: str, anthropic_version: str) -> bytes:
         """Anthropic cancel message batch"""
         request_headers = build_request_headers(
             {
@@ -277,4 +277,4 @@ class BatchesAnthropicApi:
             },
             {}
         )
-        return self._client.post(f"/anthropic/v1/messages/batches/{serialize_path_parameter(batch_id, {'name': 'batch_id', 'style': 'simple', 'explode': False})}/cancel", headers=request_headers)
+        return self._client.request_bytes('POST', f"/anthropic/v1/messages/batches/{serialize_path_parameter(batch_id, {'name': 'batch_id', 'style': 'simple', 'explode': False})}/cancel", headers=request_headers)

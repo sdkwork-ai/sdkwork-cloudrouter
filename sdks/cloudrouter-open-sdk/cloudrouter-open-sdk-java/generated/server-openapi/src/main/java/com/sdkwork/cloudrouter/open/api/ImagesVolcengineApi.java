@@ -14,9 +14,8 @@ public class ImagesVolcengineApi {
     }
 
     /** Volcengine Ark image generation */
-    public VolcengineImageGenerationResponse createApiV3ImagesGeneration(VolcengineImageGenerationRequest body) throws Exception {
-        Object raw = client.post("/volcengine/api/v3/images/generations", body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<VolcengineImageGenerationResponse>() {});
+    public byte[] createApiV3ImagesGeneration(VolcengineImageGenerationRequest body) throws Exception {
+        return client.requestBytes("POST", "/volcengine/api/v3/images/generations", body, null, null, "application/json", false, false);
     }
 
 

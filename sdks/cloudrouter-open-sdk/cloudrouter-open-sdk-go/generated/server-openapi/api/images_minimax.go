@@ -14,11 +14,6 @@ func NewImagesMinimaxApi(client *sdkhttp.Client) *ImagesMinimaxApi {
 }
 
 // MiniMax image generation
-func (a *ImagesMinimaxApi) CreateV1ImageGeneration(body sdktypes.MinimaxImageGenerationRequest) (sdktypes.MinimaxImageGenerationResponse, error) {
-    raw, err := a.client.Post("/minimax/v1/image_generation", body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.MinimaxImageGenerationResponse
-        return zero, err
-    }
-    return decodeResult[sdktypes.MinimaxImageGenerationResponse](raw)
+func (a *ImagesMinimaxApi) CreateV1ImageGeneration(body sdktypes.MinimaxImageGenerationRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", "/minimax/v1/image_generation", body, nil, nil, "application/json", false, false)
 }

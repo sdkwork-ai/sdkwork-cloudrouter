@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import KlingImageGenerationRequest, KlingImageGenerationTask
+from ..models import KlingImageGenerationRequest
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -81,10 +81,10 @@ class ImagesKlingApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def create_v1_images_generation(self, body: KlingImageGenerationRequest) -> KlingImageGenerationTask:
+    def create_v1_images_generation(self, body: KlingImageGenerationRequest) -> bytes:
         """Kling image generation"""
-        return self._client.post(f"/kling/v1/images/generations", json=body)
+        return self._client.request_bytes('POST', f"/kling/v1/images/generations", json=body)
 
-    def list_v1_tasks(self, task_id: str) -> KlingImageGenerationTask:
+    def list_v1_tasks(self, task_id: str) -> bytes:
         """Kling retrieve image generation task"""
-        return self._client.get(f"/kling/v1/tasks/{serialize_path_parameter(task_id, {'name': 'task_id', 'style': 'simple', 'explode': False})}")
+        return self._client.request_bytes('GET', f"/kling/v1/tasks/{serialize_path_parameter(task_id, {'name': 'task_id', 'style': 'simple', 'explode': False})}")

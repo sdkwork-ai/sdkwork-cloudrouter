@@ -14,39 +14,34 @@ public class AssistantsApi {
     }
 
     /** List assistants */
-    public OpenAiAssistantList list(Integer limit, String order, String after, String before) throws Exception {
+    public byte[] list(Integer limit, String order, String after, String before) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("limit", limit, "form", true, false, null),
             new QueryParameterSpec("order", order, "form", true, false, null),
             new QueryParameterSpec("after", after, "form", true, false, null),
             new QueryParameterSpec("before", before, "form", true, false, null)
         ));
-        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.aiPath("/assistants"), query));
-        return client.convertValue(raw, new TypeReference<OpenAiAssistantList>() {});
+        return client.requestBytes("GET", ApiPaths.appendQueryString(ApiPaths.aiPath("/assistants"), query), null, null, null, null, false, false);
     }
 
     /** Create assistant */
-    public OpenAiAssistant create(OpenAiAssistantCreateRequest body) throws Exception {
-        Object raw = client.post(ApiPaths.aiPath("/assistants"), body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<OpenAiAssistant>() {});
+    public byte[] create(OpenAiAssistantCreateRequest body) throws Exception {
+        return client.requestBytes("POST", ApiPaths.aiPath("/assistants"), body, null, null, "application/json", false, false);
     }
 
     /** Delete assistant */
-    public DeleteResult delete(String assistantId) throws Exception {
-        Object raw = client.delete(ApiPaths.aiPath("/assistants/" + serializePathParameter(assistantId, new PathParameterSpec("assistant_id", "simple", false)) + ""));
-        return client.convertValue(raw, new TypeReference<DeleteResult>() {});
+    public byte[] delete(String assistantId) throws Exception {
+        return client.requestBytes("DELETE", ApiPaths.aiPath("/assistants/" + serializePathParameter(assistantId, new PathParameterSpec("assistant_id", "simple", false)) + ""), null, null, null, null, false, false);
     }
 
     /** Retrieve assistant */
-    public OpenAiAssistant retrieve(String assistantId) throws Exception {
-        Object raw = client.get(ApiPaths.aiPath("/assistants/" + serializePathParameter(assistantId, new PathParameterSpec("assistant_id", "simple", false)) + ""));
-        return client.convertValue(raw, new TypeReference<OpenAiAssistant>() {});
+    public byte[] retrieve(String assistantId) throws Exception {
+        return client.requestBytes("GET", ApiPaths.aiPath("/assistants/" + serializePathParameter(assistantId, new PathParameterSpec("assistant_id", "simple", false)) + ""), null, null, null, null, false, false);
     }
 
     /** Modify assistant */
-    public OpenAiAssistant update(String assistantId, OpenAiAssistantUpdateRequest body) throws Exception {
-        Object raw = client.post(ApiPaths.aiPath("/assistants/" + serializePathParameter(assistantId, new PathParameterSpec("assistant_id", "simple", false)) + ""), body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<OpenAiAssistant>() {});
+    public byte[] update(String assistantId, OpenAiAssistantUpdateRequest body) throws Exception {
+        return client.requestBytes("POST", ApiPaths.aiPath("/assistants/" + serializePathParameter(assistantId, new PathParameterSpec("assistant_id", "simple", false)) + ""), body, null, null, "application/json", false, false);
     }
 
     private record PathParameterSpec(String name, String style, boolean explode) {}

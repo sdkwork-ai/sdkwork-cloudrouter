@@ -12,7 +12,7 @@
   "generatedFiles": [
     {
       "path": "bin/publish-core.mjs",
-      "sha256": "a47e95119bf3eafcbcb2102f7024c147f967924e4e3f343d1a29effb4b6765df"
+      "sha256": "6c2553df857f332f1a19e552f24b3320632d898eea5bd7a75fa5dc13a84b141b"
     },
     {
       "path": "bin/publish.ps1",
@@ -40,7 +40,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "b7490fa5c40bfa954c32b3923b456425408cfb2638c96416950b6b3fa9bd5f06"
+      "sha256": "501397050b76b1ab8a3d13b4a85983b518b927d1fc8ec471b3b138d506c42745"
     },
     {
       "path": "requirements.txt",
@@ -52,31 +52,31 @@
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/__init__.py",
-      "sha256": "a46109da1d6499b8913a1743b4ed5995c36b29bf2818efc995567e0c57bddc3b"
+      "sha256": "65d46e4abffc4b0c17ff54a8c59be7f8083150fe4d979b2c8850170ae70de46c"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/assistants.py",
-      "sha256": "f3d4e8155418c594a03e63fb1322fb3e546e30e6e04a3de21cdac51ed19ab1f8"
+      "sha256": "fc5040b1cc1391ea2cf84d03e80686723bceb6452794e69e0da598e4fa2b482e"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/audio_alibaba.py",
-      "sha256": "e8fce3b2cff8c394f64d284fa0c5c444064a462fa132bf74f481c57b0f3f9209"
+      "sha256": "4e0d8657ceac6e0911ef14772da31420dcd4ad8f35948cb97ddf4421dd4a12fa"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/audio_bytedance.py",
-      "sha256": "477aeeb3233339e1bf3e287678d7b3f12f640aae9c6450322290bc9eeed32673"
+      "sha256": "84be1d022c080f876edb93f300c415b3f725f6d142b8e3e6332b96c1c7f8b576"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/audio_elevenlabs.py",
-      "sha256": "377df03c4f110afd55688ccb9380cd672a71329d62369b139460b528e0d471cf"
+      "sha256": "9b2f8f323e8fcb84e305fd5c17ede1525d1bc5f6bb9f47fa7e765565c2fd19f2"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/audio_kling.py",
-      "sha256": "a7d4f37316eece904e7f2b4dad2f2f2c7d79dc2d1d7d84b9d93841e8b597fc18"
+      "sha256": "fca8ea6dc5ede510b4abdc096da6ee4d38518f90387a4c22efbfd30174df5172"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/audio_minimax.py",
-      "sha256": "0167910b26ac282c9e09fb0cb9ce363d8992975e7f680aeb59b0d27cd1f835e5"
+      "sha256": "c73d00844ae3c6f2e2956e878ef8f07067ac6c0fee61615923e11171f01ca78b"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/audio_stability_ai.py",
@@ -84,7 +84,7 @@
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/audio_vidu.py",
-      "sha256": "fc5b7e5d2bf4269f3e254912db781a8f8cdd759a7320924540fb752ddbb968c7"
+      "sha256": "92f076aab4c157766be858d3e9e9130f33ecb3a0affbe07fad2494a698704b25"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/audio_volcengine.py",
@@ -92,123 +92,123 @@
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/audio.py",
-      "sha256": "0c26189a7102298a24d665f31d10e4a93429fa619713f25c2e1194395e9e57de"
+      "sha256": "975283a320a9c6fef82cf6fcf44d9fff8b5a12113c9be4e29fd819b4a6217393"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/batches_anthropic.py",
-      "sha256": "2a9752469d196b169bd36dc7d7b198294c1e9badba7be6c64834438cc8d58d42"
+      "sha256": "5bf18896d6cf68c2d87e892fe1d2c0291ddcb40f3c54543d0bf07e4094a1d511"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/batches.py",
-      "sha256": "99556b5313c5208bfede693e2d740528ba379efc9609bba3e74a8ecc7692ecca"
+      "sha256": "23cd3687d6a9ebcc6bba3b8e27a16fc07f28936a330974baf66d2e1c231e0cd3"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/chat_anthropic.py",
-      "sha256": "5166cd241461c134034f2b2e46ecaaa0dcac2c8eacb6366d7ae3977562c9085c"
+      "sha256": "ef6f32b6f69b10afaeddb398192016233908d1fa8f1459565eabb66b82170b58"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/chat_google.py",
-      "sha256": "770d082f501a0c65b8a668d37d1a8d13e61558434a3fa528e87388dc7c6a2385"
+      "sha256": "fb3fa63f59de1b5bffe310dcb1d119d24c16d9816134651645d4b0ad0a20c44b"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/chat_typesafe.py",
-      "sha256": "88da87f2940ab2fa951e47b5ad76db1c5e4bc4df8ed57a3b8a30a3a7f473e1b8"
+      "sha256": "25e909d97a7deee24de9c6219934e51a09abd1bdbb39c63d90a90fdb7c2ff013"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/chat.py",
-      "sha256": "f52b3a0749df172f448e3aeac682e40507563c062abedd6b5499ea1f4b2b82a2"
+      "sha256": "7417db43c020b9af2ef2230bc4e33a7098f0b022075a67b8b0f329bab7bbd6f3"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/completion.py",
-      "sha256": "3d843eb2d7436d34e1094b9b7d9c74ed5d154150b181b7c8873c5ea33931ef2c"
+      "sha256": "cf4121cf38a423b5b12040b883b8ac1aed2e0a88fc5f19551e60bc5ee66479fc"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/container.py",
-      "sha256": "f9557cfd7ca2116b571d6285f8a56c3af0945cd7fd6cbdf1cc3bd634b1f05c9c"
+      "sha256": "0fd1cdb5e1263db23208dfc49a3cb57a71bd06dffda5a2aab54c3a6c26cbaf64"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/conversation.py",
-      "sha256": "871f7a45c19a1a9abd002cebb471301de3603428f4a5a42f3840957b60a4298d"
+      "sha256": "86eaa9542cd3cd63436fb8a8f691a3221617fcdc8380575cb2721fac3770b480"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/embeddings_google.py",
-      "sha256": "7eb550d47e4a12e028735f0debc5207c10aa8a1b5d8ec58185a2d35ec913b90a"
+      "sha256": "258b4d0eba3d864137ae3de0279d2ceca6cee55984406c2e8b99d6228cf60b8d"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/embeddings.py",
-      "sha256": "36d65ca521dd249ac27d7293edaef1b8ca6f74f1e74725de3c35885eb731f3ae"
+      "sha256": "ff34857a00a5b65a4915b941be4c59c492d1bfd3344e9c2068e711e9fdaefda1"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/files_anthropic.py",
-      "sha256": "d23bdb4db4ce9c865dee2d77a9436e2112094692a7d66b01dabab5ce54543b97"
+      "sha256": "0b74527baa2a5a3d5c719f26ee6a74a76eb559e8b2dfa67b8ceac1a6104b6bd0"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/files_google.py",
-      "sha256": "bff06eab657d46d68ff4067aea4f1c6225f6e9d6bf3efae6c480e43519cfbe8b"
+      "sha256": "fbfba2350771c4a24be5a5512c379e22e0ef7051197daf8a7dda7b04b739071f"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/files.py",
-      "sha256": "3dc64997952e827d77954e980a5814cfda183f746c72f1682bcd78f68e011406"
+      "sha256": "177e79a842689ce3a698375b604f47af6a6a76c9cc6eb94cf7639c8f087affe1"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/images_alibaba.py",
-      "sha256": "5c15d6b0c0fb5a1c0db67e076cdb96da4cc821d8b755660d916226f873fea3a5"
+      "sha256": "fe3cdce811fade9b26cba8bc4dd1a6a202d70df0dd0264897222ebd9e602dff7"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/images_black_forest_labs.py",
-      "sha256": "eea91e8eaf65f9045ea529f21588ec4910af53d023dbc4b600cf8414de07a09a"
+      "sha256": "9ea0015af1f3124d63a32bb448a640455cdf74c857bad579cf86ad2a46ea69e8"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/images_bytedance.py",
-      "sha256": "898393e20ace87911f8268a26a77a22ec20e4c2e40b9c45589d3a0f3610e3c01"
+      "sha256": "21599905becf7abc6c7b88dd1d3afe0870d70a1b8e44cb39f83a543152262f7f"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/images_google.py",
-      "sha256": "0a1e150fa7a012421ab95acdf4e87568531f5f4d9ff053d32efb75ef9d522312"
+      "sha256": "9e8fa66d5c144db5e4f18c26770e038a2b1e149ed3ce52dce29697e42c8a458e"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/images_kling.py",
-      "sha256": "3c0d6da2142e67a8e545fc89a98d206265fa28e189b39f5f1cddf2273e28f132"
+      "sha256": "b4fd73f41a372813dba86bd79d5d7fd8917321da76bf73c9c64ef63545626175"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/images_minimax.py",
-      "sha256": "3feb2556ad18037ada5277b0f38e37fbc47877f288e5b6cd3e9997f51c5667f3"
+      "sha256": "49d6f8e17306fcff96796f1f1718bcda4498181b0da6d4909b40bf65b5dfe064"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/images_runway.py",
-      "sha256": "c7223e62c2b593747b6df2d028fe3ad622aa857a1516fe3edb2b943012be988f"
+      "sha256": "79dc0c6382f60b1c468aca3f716f469fb54a97cc94b77251a187815a7c2934e6"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/images_stability_ai.py",
-      "sha256": "2bf175e11d999916b38b9ada2f13845842433741209769f5bd8b0c61fe9b95db"
+      "sha256": "95b781a59b323213b9395bc4384ef41db42f3ae81a126bdad76a6f7a8ace77b1"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/images_vidu.py",
-      "sha256": "d23c725513d0ab97b0cde378b755c5cbc4a9d38d4d4be82aabb1c9b96463eb52"
+      "sha256": "abd3cbe807691be11dce928b173c68ec1edc431fdf5470e5ab94ec4854b9c934"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/images_volcengine.py",
-      "sha256": "9554bd53e6290790d857782803670a25ee9dddc6baaba6cb7b33169cba8fe6d4"
+      "sha256": "f7662426a05befe0ea81bf4ba1fb44225bf80d2164c32389ec38b7a36db8f398"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/images_xai.py",
-      "sha256": "1b34750e02d911c63c210718b9ef25ee4cd9b96f381fc4d563e481bc23960311"
+      "sha256": "9086c7ad5ea3cca9a4a6e6f085db0acc9bc50f0701e39342494176d1505f5550"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/images_zhipu.py",
-      "sha256": "5f90bcdacf913138a2af9bbbfcf1e42879da7fd6aea391ab30b0e5d6e0ee9857"
+      "sha256": "1f46c3d2dd0b59a3c28a55c7b63bf1a05b7e21646eba5999fc6eb8f1326342c3"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/images.py",
-      "sha256": "a09537cd4effcefe6cde102a693effc9cf64179732c8939974c01c5b8fa2b456"
+      "sha256": "7939421c48b2ee47153cbcf28adbd6be9760b9bdb09e9f7d569970c93d895574"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/models.py",
-      "sha256": "004f8f9cff1a2c028129b8b919486180542e4364f3767762642352b9e9a3335f"
+      "sha256": "9b61ecad79bba3951d4609069b536f672fbb90f24232b00b87942ec72f481746"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/moderations.py",
-      "sha256": "586a57263d6f70c6d5a1574c0148fe8ee2b1bc14ed6bcd46190994036eb28444"
+      "sha256": "7317329f209893b82d5c78cd9a6b9da639ce908cae8eadeb0794c78b20d75cd1"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/music_elevenlabs.py",
@@ -216,107 +216,111 @@
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/music_minimax.py",
-      "sha256": "9ef51a05f3fe0d54eeec01d11d79e1e8cfd68754d151c836dbe59e4d53d74518"
+      "sha256": "6e488479c71a9c0c236b3b796f06bd861b284095d59f234791dc4e2d95b8aaa1"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/music_mureka.py",
-      "sha256": "6122d85a2cb9de46bb7ca51a06a1fe908e648aa30a0d089cde4f4f6536acb28c"
+      "sha256": "f2dc5811c7e5715d2ed0753ecebe2852270579d6dfc9a226eeb8b7235eaa90ec"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/music_suno.py",
-      "sha256": "420e1c5de6206d975fd8c50db35f92dde237da245ca265d5a1d4608bf6ae2978"
+      "sha256": "06e075f99b5d8b44ef026fc365879b7a89bedd150aeed6708e5314c99cd1e14b"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/realtime.py",
-      "sha256": "c9280e462c66abcd7111e991a8de887fb258fb8ddc46b4044a5e0c7a2d39ffcf"
+      "sha256": "6d58b754da975c637e32197088159c65aa63c1a52b1c5dbc244878316f3abf73"
+    },
+    {
+      "path": "sdkwork_cloudrouter_open_sdk/api/recharge.py",
+      "sha256": "d487cf4b8a8155716173b87494a9a130d4ae401ebf3152fddbd41e2503ad67d6"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/responses_google.py",
-      "sha256": "9d68b6b8d4e001d849aa4c04b795be33a0e995ddf83e91cff5f1f8680146b31f"
+      "sha256": "97e172d4cd9d3bbaf4957539bda4a66501054e320449c834929ac46b0c277b26"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/responses.py",
-      "sha256": "429c03162f8574bf65d4fad5d5298a13ce907df5f82fa1ac8f9d99d61a163e5f"
+      "sha256": "e388a7baac7f7a149993331a7d999737c2c0e0d6f11d894dfe4ccd07f0ab731f"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/threads.py",
-      "sha256": "f996f433afa7a691b3b6ebd974a244735444c21f901edd864fa8462323acb1f7"
+      "sha256": "481a3f2ebb8c24f7b15661fdeb8ac71ce73a42ef8ab9c49d16599ea038ff6dea"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/tool.py",
-      "sha256": "37f0ab16a6e3ff67da88a7100b3432816f56b3169d0272ea4b0bc39804b27c74"
+      "sha256": "1e7bbc373aec2a6fdaea937ca968b96329e1027408642077520f24bbccff1730"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/uploads.py",
-      "sha256": "2e36e1bd38f99c341af623a35ba6a480e1bc378bee3c803406a7b54459545e17"
+      "sha256": "8558ef1523b2c22fa28b6df089523944e2c98ee014c7bd48a725d500b66c6ee6"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/vector_stores.py",
-      "sha256": "9d7e51ad1f5cc2035c11fbee13c69cc2719fe369615cfb03930469f99685bea8"
+      "sha256": "fe420b9b097a0f6617067cebf4e5eac2400d2d8d8080089fb3ac9f27c1f89090"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/video.py",
-      "sha256": "b102e11d6900c6ee52669c62cfc1e3c10ab10678c2daf5d176c9dc42fe55ba88"
+      "sha256": "a37cbf011789cbc5db80028bc92bd926bba8a01dc46fb9fe572f10aec9a3d84d"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/videos_alibaba.py",
-      "sha256": "64694770ce29b1138d91a4a46fdf86a27dfffffa4a5ba13c87026e49151cfa4d"
+      "sha256": "04f769827c70ba44ec04dcd6d80e7e0e0abc2ae19287d946fc5819389c7071e0"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/videos_black_forest_labs.py",
-      "sha256": "9b9257db91661a0a15ad3bd423ac1b9d8e661c0e3ac1008c22cbcaad52f73adf"
+      "sha256": "5f2d2b60fc9984f1ff3ec214a6c4a332b123579a4c73796775d9b119da7b0667"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/videos_bytedance.py",
-      "sha256": "5ca0a034819b7795e3fced8f10b16f27ac4b579aa7078516a0d2b62436341a25"
+      "sha256": "9bfb9097ebb4e3bae09529b694a877069b7ca47931db8ff8b1bfcda684573bcf"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/videos_google.py",
-      "sha256": "6eb22d15ef47806f1b2c5a2723c33e51e6f03596cbbe78656da1dd8b5d058760"
+      "sha256": "76088391ea8db726eac3cd26accd9b93a8cd19de2c6c47143bd95cfb149d090b"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/videos_jimeng.py",
-      "sha256": "c65b3003bd02b52163f99446349b5cfba7b2b2e18d692fdd65cda304423a6d4d"
+      "sha256": "5b0b758efb8c0468ddb665a67dcfc7efec492e3ebc1d9a81a5e71f9732af94cc"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/videos_kling.py",
-      "sha256": "b5c5be62210b059816223cf084917944b8f74761980fc250c29ed01b01dc847a"
+      "sha256": "4538a5ffe3d9792c3d8be02d0c5a341f3d1ba89dd92f780833fe528a629ebd6e"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/videos_luma_ai.py",
-      "sha256": "e5a8aea4f1a1a008798467a17f98375d4b79b2e201be5e9e4d7ece895794d3ac"
+      "sha256": "3cc5772493e8624c7605b5d837899513af1cb0b258ba93c439e7adfef041f5e9"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/videos_minimax.py",
-      "sha256": "67b1943494d9dce863e0c4940d0d177cc126383d3cca768815832b53ed862952"
+      "sha256": "028f95cf7c2e71191eb00283177d529e84567673c6bca245bf7be91d9ef16042"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/videos_pixverse.py",
-      "sha256": "34d167a114e9a259739c9d7f069a86f23d4df2a25da25e93e179ac4d1cf0c734"
+      "sha256": "3b036dac163a1aa2f47039f5e92dfbb022d0735a627e8fb2dd581d6f0c9b3619"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/videos_runway.py",
-      "sha256": "aacda26bbb184091f482f25d5a977ba05335f4ba259653ed560ebd485bc028d5"
+      "sha256": "13dc2b3ed6a02030c3f8636fff3e3c40fabef41731b246e72e68b4c44400989e"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/videos_vidu.py",
-      "sha256": "8083b37e621742c8bb31574cc6dd2cc375fc99b3d24d88cf322bcfea4bad9216"
+      "sha256": "17b5080101569df16a9e17239c42aa141f6d9e1cbffc23acc902042c8285bb70"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/videos_volcengine.py",
-      "sha256": "3519f9a020237b2a6fa852834c89cff9e5c7034e0dfbf1047725c59a7928c1e4"
+      "sha256": "7a1217497bc45755945001d5aa0860f3f86c71f53f3347ff916dc614fd68fee0"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/videos_xai.py",
-      "sha256": "0346f9806f968b926084a984a6b43d59e688366f449d49cfd410af29d300bfba"
+      "sha256": "1cfe1ce1b28c4045ae20693986c6a055c13fa608e602cb0ba7bfb11e21b09d66"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/api/videos_zhipu.py",
-      "sha256": "7cebced850158764db99f8018b3e6ffca0448267c37c8f1a3152700872d9ebd9"
+      "sha256": "b2963070112b1a79589b44c37b94b1fdb9e0787ad720ed53688fd987f94f0679"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/client.py",
-      "sha256": "36fac75cd0288fd42d0a8b19d3c36216a3e9e5af8feec6b9647e475233149ca6"
+      "sha256": "69b6ddf8dd1c65ac94bcc5dd440488b07e3a149585af73f66a24ceddb04382d8"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/http_client.py",
@@ -324,7 +328,7 @@
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/models/__init__.py",
-      "sha256": "7808371355deb212c84cde76ccb88c43a99545f7af0ca267e7806003b05f640c"
+      "sha256": "a2ad4b2c9621562208e0122c06fee283e9e270c454327ad8fb6144142791f429"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/models/alibaba_async_task.py",
@@ -356,7 +360,7 @@
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/models/alibaba_video_generation_request.py",
-      "sha256": "a62dcef00c02e271f7ec3416ca30e5119022ffb96aeb1fa6a3dc9c06b76cbef1"
+      "sha256": "9d106df7526e3a6dc042499f02553b04495fa7150f5a370d784106920c4dd578"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/models/alibaba_video_generation_response.py",
@@ -365,6 +369,10 @@
     {
       "path": "sdkwork_cloudrouter_open_sdk/models/alibaba_video_generation_task.py",
       "sha256": "5becad97ff1babb754ff34b10123a8fed7bf7dcb86434963ff9f8d0bf340b990"
+    },
+    {
+      "path": "sdkwork_cloudrouter_open_sdk/models/alibaba_video_media.py",
+      "sha256": "3b9e5a6adb9e644be2a84afa85f5b3ed3b75ffd319c190cc8ccf69b12eacec9e"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/models/anthropic_cache_control.py",
@@ -401,6 +409,10 @@
     {
       "path": "sdkwork_cloudrouter_open_sdk/models/anthropic_diagnostics.py",
       "sha256": "3fedf5a453585f816d7060f93d2eb9a4961f966dae6e4267a09d98d5d493768b"
+    },
+    {
+      "path": "sdkwork_cloudrouter_open_sdk/models/anthropic_error_envelope.py",
+      "sha256": "6297707f433bf949746266b9c0e4a847920b79f0dd5eb56169f3bcb2fce46ca3"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/models/anthropic_file_list_response.py",
@@ -495,6 +507,10 @@
       "sha256": "6e4441b6d2cd85cf1800fb39952b7ea25bc6d6dd343c4641426d6ad22356ccf5"
     },
     {
+      "path": "sdkwork_cloudrouter_open_sdk/models/ark_error_envelope.py",
+      "sha256": "a3cb09ad1138a14179a16d26483d3b4f61bf8fa8a06c6471ac419f4b83bbcdab"
+    },
+    {
       "path": "sdkwork_cloudrouter_open_sdk/models/ark_image_generation_data.py",
       "sha256": "a94160ad752f9b1ec6a6586567770463757f1e1941b2d8067d1612274b21cc34"
     },
@@ -541,6 +557,10 @@
     {
       "path": "sdkwork_cloudrouter_open_sdk/models/black_forest_labs_video_generation_task.py",
       "sha256": "cca1f5f58a2ceaf35631a55b232aeed514efbf1f5449aa01728ce87da559748b"
+    },
+    {
+      "path": "sdkwork_cloudrouter_open_sdk/models/byte_dance_tts_error_envelope.py",
+      "sha256": "fdd901c5ae2de3799ac4bc0c2b6d8f925cf97d11f4ce19d7a528c12aa131047d"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/models/bytedance_image_generation_request.py",
@@ -621,6 +641,14 @@
     {
       "path": "sdkwork_cloudrouter_open_sdk/models/eleven_labs_text_to_speech_response.py",
       "sha256": "b256dd90c255aac1e9d04e579419aa0effa120d8dacac5891ed4b6f3d7b0dabc"
+    },
+    {
+      "path": "sdkwork_cloudrouter_open_sdk/models/eleven_labs_voice_add_request.py",
+      "sha256": "a26468d2e6f565638f07b8cb060669bfc03534fa7a8577b3132f2f7d28558bf1"
+    },
+    {
+      "path": "sdkwork_cloudrouter_open_sdk/models/eleven_labs_voice_add_response.py",
+      "sha256": "a49049710cbece4f637ef9df196457f257ae26614dd8483c03db8a8c1ab2b31e"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/models/eleven_labs_voice_settings.py",
@@ -759,6 +787,10 @@
       "sha256": "2e5e38898b5258084d879337b3c12b86d9aee61f81c2ed9f1c66511e106a4002"
     },
     {
+      "path": "sdkwork_cloudrouter_open_sdk/models/google_gemini_error_envelope.py",
+      "sha256": "2d5187540994187a51d92c7186691206e453bbe6846acdc990cfcf65352351ea"
+    },
+    {
       "path": "sdkwork_cloudrouter_open_sdk/models/google_generate_content_request.py",
       "sha256": "778d3252f1ccc13cbd195ec90f1b69aa1f6b41e37292a2a23b6e04d29d129e7f"
     },
@@ -855,6 +887,10 @@
       "sha256": "110d43ee53586754d2b76c2ce257e8061dc77fd7aa9854194a532caec017a7ef"
     },
     {
+      "path": "sdkwork_cloudrouter_open_sdk/models/kling_image_to_video_request.py",
+      "sha256": "2d58e08593b73a33d23d0ab0544b220f0842e880aa1dd19ba064c833e5162d00"
+    },
+    {
       "path": "sdkwork_cloudrouter_open_sdk/models/kling_motion_control_request.py",
       "sha256": "96b900f6637295cd1902cd3b4681d9b71e7d64ce6846ea1009aaccfa4348339c"
     },
@@ -881,6 +917,10 @@
     {
       "path": "sdkwork_cloudrouter_open_sdk/models/luma_concept.py",
       "sha256": "8d3c8cbb1184c632b0a4326b25c03915e69764a3b7526ee896b5a0c329670b6f"
+    },
+    {
+      "path": "sdkwork_cloudrouter_open_sdk/models/luma_error_envelope.py",
+      "sha256": "09d8168b4b94cab54078ac9635d1c93b601f1d8491ac279c64e6c799ecf06f52"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/models/luma_generation_assets.py",
@@ -1291,6 +1331,14 @@
       "sha256": "f5e83ecbaa778773f521be97a9464df03720ae71034210797b1b7e28121240bd"
     },
     {
+      "path": "sdkwork_cloudrouter_open_sdk/models/open_ai_model_group_list.py",
+      "sha256": "269e383d5195883c7f4d4a64c71e48c6878696148024503f9792611bf38a64bb"
+    },
+    {
+      "path": "sdkwork_cloudrouter_open_sdk/models/open_ai_model_group.py",
+      "sha256": "ecd4658d9cfa32baef5f7d5321b484e1a6a660949dfe1c73c7066683eab88c4b"
+    },
+    {
       "path": "sdkwork_cloudrouter_open_sdk/models/open_ai_model_list.py",
       "sha256": "c35311fd07c5fa25c87be93c3e5cd8c85c85ba22baea0d6209a1c35148922423"
     },
@@ -1320,7 +1368,7 @@
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/models/open_ai_named_tool_choice.py",
-      "sha256": "61d1ba96252f79b54e8a71c9a38cbcbaa915b6219970d4f2104508f3dd350d21"
+      "sha256": "f16d64d2283ac4f78e39ccb3f75a06af328860999873bf73388cb15fcd9ea7d1"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/models/open_ai_prediction_config.py",
@@ -1399,6 +1447,38 @@
       "sha256": "3d875c7de43de73d552819e90777cac9ebf077cb61a81905aee200a99371da1f"
     },
     {
+      "path": "sdkwork_cloudrouter_open_sdk/models/open_ai_recharge_balance_envelope.py",
+      "sha256": "56a37eb6ee6f4e8585f8355bd642efbd05bc2373d738ce6029eec1fc5dbc5d3f"
+    },
+    {
+      "path": "sdkwork_cloudrouter_open_sdk/models/open_ai_recharge_balance.py",
+      "sha256": "c4ea23a7202e38cc22210c5abf04ffe8a9d0e0fc4606b12f248bf345a345535e"
+    },
+    {
+      "path": "sdkwork_cloudrouter_open_sdk/models/open_ai_recharge_option.py",
+      "sha256": "bee308a546df897838dfd8b3fc5789f85f48678e575a24f478eba5f12c58f54b"
+    },
+    {
+      "path": "sdkwork_cloudrouter_open_sdk/models/open_ai_recharge_options_envelope.py",
+      "sha256": "95f9b4738529756aa1a73fa5c905196a4f2ea26d66738c3d17c3471830537993"
+    },
+    {
+      "path": "sdkwork_cloudrouter_open_sdk/models/open_ai_recharge_options.py",
+      "sha256": "ff8bb0f1703bd31dca48a85cb63e2e8c48f5fbbaff578e81ad5bba5d894cfaf2"
+    },
+    {
+      "path": "sdkwork_cloudrouter_open_sdk/models/open_ai_recharge_order_create_request.py",
+      "sha256": "b6bfd3a2b2a586a7e0034cb03d497f5c1941641665ecc8af9434f6d7d9cc719a"
+    },
+    {
+      "path": "sdkwork_cloudrouter_open_sdk/models/open_ai_recharge_order_envelope.py",
+      "sha256": "4a1bf180f811460cc23481cfde420a2241e30899f1cd45c9e5151207e70d279b"
+    },
+    {
+      "path": "sdkwork_cloudrouter_open_sdk/models/open_ai_recharge_order.py",
+      "sha256": "7adaaede9f845f8d5c481c55624a66286e0ce2f8874d26672ff0ed42ada7aea4"
+    },
+    {
       "path": "sdkwork_cloudrouter_open_sdk/models/open_ai_response_compact_request.py",
       "sha256": "bd19c67921d48c4d41e370fd50cfe8cd179fcbc043a4e8526fae7e0fa29fb519"
     },
@@ -1456,7 +1536,7 @@
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/models/open_ai_responses_request.py",
-      "sha256": "367f6c28511efd4a28535e054386b74c94c4d509c77637c35a6d7ae7b0a28390"
+      "sha256": "996b76810c7547fdbc39a3b33214cdb8a4a5ca0d406ca79eb00673b1ac0f90c9"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/models/open_ai_run_create_request.py",
@@ -1548,7 +1628,7 @@
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/models/open_ai_tool.py",
-      "sha256": "eeec5f36a7e4af6f2ef4c3b792c2a0d389c7a3c4f329e9758f15bfc94f84c6f5"
+      "sha256": "49717522df54166eb00be57c34bc001e88a338cab7e2bd2cab298fcda3d5ad81"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/models/open_ai_top_logprob.py",
@@ -1721,6 +1801,10 @@
     {
       "path": "sdkwork_cloudrouter_open_sdk/models/pixverse_video_generation_task.py",
       "sha256": "e16eb5b157f9ff3da482fb10f190283a23dcdc86aa05b7e42dff826f67601e0a"
+    },
+    {
+      "path": "sdkwork_cloudrouter_open_sdk/models/problem_detail.py",
+      "sha256": "429db421e828af5fef4bc1ea00795c8f9f24b19463c275d76552c583a8f1ab53"
     },
     {
       "path": "sdkwork_cloudrouter_open_sdk/models/provider_generated_media.py",

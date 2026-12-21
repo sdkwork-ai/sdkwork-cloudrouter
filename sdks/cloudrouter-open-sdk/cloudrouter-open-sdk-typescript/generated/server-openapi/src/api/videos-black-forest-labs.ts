@@ -1,6 +1,6 @@
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { BlackForestLabsVideoGenerationRequest, BlackForestLabsVideoGenerationTask } from '../types';
+import type { BlackForestLabsVideoGenerationRequest } from '../types';
 
 
 export class VideosBlackForestLabsV1Flux3VideoApi {
@@ -12,8 +12,8 @@ export class VideosBlackForestLabsV1Flux3VideoApi {
 
 
 /** Black Forest Labs FLUX 3 video generation */
-  async create(body: BlackForestLabsVideoGenerationRequest, requestOptions?: ApiRequestOptions): Promise<BlackForestLabsVideoGenerationTask> {
-    return this.client.request<BlackForestLabsVideoGenerationTask>(`/black_forest_labs/v1/flux-3-video`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async create(body: BlackForestLabsVideoGenerationRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(`/black_forest_labs/v1/flux-3-video`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 }
 

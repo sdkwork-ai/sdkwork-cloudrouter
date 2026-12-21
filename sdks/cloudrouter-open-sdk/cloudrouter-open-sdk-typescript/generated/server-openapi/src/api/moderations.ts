@@ -1,7 +1,7 @@
 import { aiApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { OpenAiModeration, OpenAiModerationCreateRequest } from '../types';
+import type { OpenAiModerationCreateRequest } from '../types';
 
 
 export class ModerationsApi {
@@ -13,8 +13,8 @@ export class ModerationsApi {
 
 
 /** Create moderation */
-  async create(body: OpenAiModerationCreateRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiModeration> {
-    return this.client.request<OpenAiModeration>(aiApiPath(`/moderations`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async create(body: OpenAiModerationCreateRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/moderations`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 }
 

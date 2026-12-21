@@ -1,7 +1,7 @@
 import { aiApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { DeleteResult, OpenAiAudioTranscription, OpenAiAudioTranscriptionRequest, OpenAiAudioTranslation, OpenAiAudioTranslationRequest, OpenAiSpeechCreateRequest, OpenAiVoice, OpenAiVoiceConsent, OpenAiVoiceConsentCreateRequest, OpenAiVoiceConsentList, OpenAiVoiceConsentUpdateRequest, OpenAiVoiceCreateRequest, OpenAiVoiceList } from '../types';
+import type { OpenAiAudioTranscriptionRequest, OpenAiAudioTranslationRequest, OpenAiSpeechCreateRequest, OpenAiVoiceConsentCreateRequest, OpenAiVoiceConsentUpdateRequest, OpenAiVoiceCreateRequest } from '../types';
 
 
 export interface AudioVoicesListParams {
@@ -20,24 +20,24 @@ export class AudioVoicesApi {
 
 
 /** List voices */
-  async list(params?: AudioVoicesListParams, requestOptions?: ApiRequestOptions): Promise<OpenAiVoiceList> {
+  async list(params?: AudioVoicesListParams, requestOptions?: ApiRequestOptions): Promise<Blob> {
     const query = buildQueryString([
       { name: 'limit', value: params?.limit, style: 'form', explode: true, allowReserved: false },
       { name: 'order', value: params?.order, style: 'form', explode: true, allowReserved: false },
       { name: 'after', value: params?.after, style: 'form', explode: true, allowReserved: false },
       { name: 'before', value: params?.before, style: 'form', explode: true, allowReserved: false },
     ]);
-    return this.client.request<OpenAiVoiceList>(appendQueryString(aiApiPath(`/audio/voices`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+    return this.client.request<Blob>(appendQueryString(aiApiPath(`/audio/voices`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
   }
 
 /** Create voice */
-  async create(body: OpenAiVoiceCreateRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiVoice> {
-    return this.client.request<OpenAiVoice>(aiApiPath(`/audio/voices`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async create(body: OpenAiVoiceCreateRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/audio/voices`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 
 /** Retrieve voice */
-  async retrieve(voiceId: string, requestOptions?: ApiRequestOptions): Promise<OpenAiVoice> {
-    return this.client.request<OpenAiVoice>(aiApiPath(`/audio/voices/${serializePathParameter(voiceId, { name: 'voice_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+  async retrieve(voiceId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/audio/voices/${serializePathParameter(voiceId, { name: 'voice_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
   }
 }
 
@@ -57,34 +57,34 @@ export class AudioVoiceConsentsApi {
 
 
 /** List voice consents */
-  async list(params?: AudioVoiceConsentsListParams, requestOptions?: ApiRequestOptions): Promise<OpenAiVoiceConsentList> {
+  async list(params?: AudioVoiceConsentsListParams, requestOptions?: ApiRequestOptions): Promise<Blob> {
     const query = buildQueryString([
       { name: 'limit', value: params?.limit, style: 'form', explode: true, allowReserved: false },
       { name: 'order', value: params?.order, style: 'form', explode: true, allowReserved: false },
       { name: 'after', value: params?.after, style: 'form', explode: true, allowReserved: false },
       { name: 'before', value: params?.before, style: 'form', explode: true, allowReserved: false },
     ]);
-    return this.client.request<OpenAiVoiceConsentList>(appendQueryString(aiApiPath(`/audio/voice_consents`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+    return this.client.request<Blob>(appendQueryString(aiApiPath(`/audio/voice_consents`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
   }
 
 /** Create voice consent */
-  async create(body: OpenAiVoiceConsentCreateRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiVoiceConsent> {
-    return this.client.request<OpenAiVoiceConsent>(aiApiPath(`/audio/voice_consents`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async create(body: OpenAiVoiceConsentCreateRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/audio/voice_consents`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 
 /** Delete voice consent */
-  async delete(consentId: string, requestOptions?: ApiRequestOptions): Promise<DeleteResult> {
-    return this.client.request<DeleteResult>(aiApiPath(`/audio/voice_consents/${serializePathParameter(consentId, { name: 'consent_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'DELETE' as any });
+  async delete(consentId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/audio/voice_consents/${serializePathParameter(consentId, { name: 'consent_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'DELETE' as any, binaryResponse: true });
   }
 
 /** Retrieve voice consent */
-  async retrieve(consentId: string, requestOptions?: ApiRequestOptions): Promise<OpenAiVoiceConsent> {
-    return this.client.request<OpenAiVoiceConsent>(aiApiPath(`/audio/voice_consents/${serializePathParameter(consentId, { name: 'consent_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+  async retrieve(consentId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/audio/voice_consents/${serializePathParameter(consentId, { name: 'consent_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
   }
 
 /** Update voice consent */
-  async update(consentId: string, body: OpenAiVoiceConsentUpdateRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiVoiceConsent> {
-    return this.client.request<OpenAiVoiceConsent>(aiApiPath(`/audio/voice_consents/${serializePathParameter(consentId, { name: 'consent_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async update(consentId: string, body: OpenAiVoiceConsentUpdateRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/audio/voice_consents/${serializePathParameter(consentId, { name: 'consent_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 }
 
@@ -97,8 +97,8 @@ export class AudioTranslationsApi {
 
 
 /** Create translation */
-  async create(body: OpenAiAudioTranslationRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiAudioTranslation> {
-    return this.client.request<OpenAiAudioTranslation>(aiApiPath(`/audio/translations`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async create(body: OpenAiAudioTranslationRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/audio/translations`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 }
 
@@ -111,8 +111,8 @@ export class AudioTranscriptionsApi {
 
 
 /** Create transcription */
-  async create(body: OpenAiAudioTranscriptionRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiAudioTranscription> {
-    return this.client.request<OpenAiAudioTranscription>(aiApiPath(`/audio/transcriptions`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async create(body: OpenAiAudioTranscriptionRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/audio/transcriptions`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 }
 
@@ -126,7 +126,7 @@ export class AudioSpeechApi {
 
 /** Create speech */
   async create(body: OpenAiSpeechCreateRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(aiApiPath(`/audio/speech`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+    return this.client.request<Blob>(aiApiPath(`/audio/speech`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 }
 

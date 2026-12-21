@@ -23,7 +23,7 @@ let client = SdkworkAiClient(config: config)
 client.setApiKey("your-api-key")
 
 // Use the SDK
-let result = try await client.models.list()
+let result = try await client.recharge.listBalance()
 print(result)
 ```
 
@@ -115,6 +115,7 @@ client.setHeader("X-Custom-Header", value: "value")
 - `client.models` - model API
 - `client.moderations` - moderation API
 - `client.realtime` - realtime API
+- `client.recharge` - recharge API
 - `client.responses` - response API
 - `client.threads` - thread API
 - `client.tool` - tool API
@@ -359,18 +360,15 @@ print(result)
 ### audio_elevenlabs
 
 ```swift
-// Generate sound effect
-let body = ElevenLabsSoundGenerationRequest(
-    durationSeconds: 1.0,
-    loop: false,
-    modelId: "eleven_text_to_sound_v2",
-    promptInfluence: 4.0,
-    text: "text"
+// Create an instant voice clone
+let body = ElevenLabsVoiceAddRequest(
+    description: "description",
+    files: ["files"],
+    labels: [:],
+    name: "name",
+    removeBackgroundNoise: true
 )
-let params: [String: Any] = [
-    "output_format": "output-format"
-]
-let result = try await client.audioElevenlabs.createV1SoundGeneration(body: body, params: params)
+let result = try await client.audioElevenlabs.createV1VoicesAdd(body: body)
 print(result)
 ```
 
@@ -923,7 +921,10 @@ print(result)
 
 ```swift
 // List models
-let result = try await client.models.list()
+let params: [String: Any] = [
+    "channel": "llm"
+]
+let result = try await client.models.list(params: params)
 print(result)
 ```
 
@@ -952,6 +953,14 @@ let result = try await client.realtime.createCall(body: body)
 print(result)
 ```
 
+### recharge
+
+```swift
+// Relay recharge balance
+let result = try await client.recharge.listBalance()
+print(result)
+```
+
 ### response
 
 ```swift
@@ -971,7 +980,7 @@ let body = OpenAiResponsesRequest(
     prompt: [:],
     promptCacheKey: "prompt-cache-key",
     reasoning: [:],
-    serviceTier: "auto",
+    serviceTier: "service-tier",
     store: false,
     stream: true,
     temperature: 18.0,
@@ -1253,7 +1262,7 @@ print(result)
 
 ```swift
 do {
-    try await client.models.list()
+    try await client.recharge.listBalance()
 } catch {
     print("Error: \(error)")
 }

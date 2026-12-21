@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import DeleteResult, OpenAiResponse, OpenAiResponseCompactRequest, OpenAiResponseInputItemList, OpenAiResponseInputTokenCount, OpenAiResponseInputTokenCountRequest, OpenAiResponsesRequest
+from ..models import OpenAiResponseCompactRequest, OpenAiResponseInputTokenCountRequest, OpenAiResponsesRequest
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -191,34 +191,34 @@ class ResponsesApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def create(self, body: OpenAiResponsesRequest) -> OpenAiResponse:
+    def create(self, body: OpenAiResponsesRequest) -> bytes:
         """Create response"""
-        return self._client.post(f"/v1/responses", json=body)
+        return self._client.request_bytes('POST', f"/v1/responses", json=body)
 
-    def compact(self, body: OpenAiResponseCompactRequest) -> OpenAiResponse:
+    def compact(self, body: OpenAiResponseCompactRequest) -> bytes:
         """Compact response"""
-        return self._client.post(f"/v1/responses/compact", json=body)
+        return self._client.request_bytes('POST', f"/v1/responses/compact", json=body)
 
-    def create_input_token(self, body: OpenAiResponseInputTokenCountRequest) -> OpenAiResponseInputTokenCount:
+    def create_input_token(self, body: OpenAiResponseInputTokenCountRequest) -> bytes:
         """Count response input tokens"""
-        return self._client.post(f"/v1/responses/input_tokens", json=body)
+        return self._client.request_bytes('POST', f"/v1/responses/input_tokens", json=body)
 
-    def delete(self, response_id: str) -> DeleteResult:
+    def delete(self, response_id: str) -> bytes:
         """Delete response"""
-        return self._client.delete(f"/v1/responses/{serialize_path_parameter(response_id, {'name': 'response_id', 'style': 'simple', 'explode': False})}")
+        return self._client.request_bytes('DELETE', f"/v1/responses/{serialize_path_parameter(response_id, {'name': 'response_id', 'style': 'simple', 'explode': False})}")
 
-    def retrieve(self, response_id: str, include: Optional[List[str]] = None) -> OpenAiResponse:
+    def retrieve(self, response_id: str, include: Optional[List[str]] = None) -> bytes:
         """Retrieve response"""
         query = build_query_string([
             {'name': 'include[]', 'value': include, 'style': 'form', 'explode': True, 'allow_reserved': False},
         ])
-        return self._client.get(_append_query_string(f"/v1/responses/{serialize_path_parameter(response_id, {'name': 'response_id', 'style': 'simple', 'explode': False})}", query))
+        return self._client.request_bytes('GET', _append_query_string(f"/v1/responses/{serialize_path_parameter(response_id, {'name': 'response_id', 'style': 'simple', 'explode': False})}", query))
 
-    def cancel(self, response_id: str) -> OpenAiResponse:
+    def cancel(self, response_id: str) -> bytes:
         """Cancel response"""
-        return self._client.post(f"/v1/responses/{serialize_path_parameter(response_id, {'name': 'response_id', 'style': 'simple', 'explode': False})}/cancel")
+        return self._client.request_bytes('POST', f"/v1/responses/{serialize_path_parameter(response_id, {'name': 'response_id', 'style': 'simple', 'explode': False})}/cancel")
 
-    def list_input_items(self, response_id: str, limit: Optional[int] = None, order: Optional[str] = None, after: Optional[str] = None, before: Optional[str] = None, include: Optional[List[str]] = None) -> OpenAiResponseInputItemList:
+    def list_input_items(self, response_id: str, limit: Optional[int] = None, order: Optional[str] = None, after: Optional[str] = None, before: Optional[str] = None, include: Optional[List[str]] = None) -> bytes:
         """List response input items"""
         query = build_query_string([
             {'name': 'limit', 'value': limit, 'style': 'form', 'explode': True, 'allow_reserved': False},
@@ -227,4 +227,4 @@ class ResponsesApi:
             {'name': 'before', 'value': before, 'style': 'form', 'explode': True, 'allow_reserved': False},
             {'name': 'include[]', 'value': include, 'style': 'form', 'explode': True, 'allow_reserved': False},
         ])
-        return self._client.get(_append_query_string(f"/v1/responses/{serialize_path_parameter(response_id, {'name': 'response_id', 'style': 'simple', 'explode': False})}/input_items", query))
+        return self._client.request_bytes('GET', _append_query_string(f"/v1/responses/{serialize_path_parameter(response_id, {'name': 'response_id', 'style': 'simple', 'explode': False})}/input_items", query))

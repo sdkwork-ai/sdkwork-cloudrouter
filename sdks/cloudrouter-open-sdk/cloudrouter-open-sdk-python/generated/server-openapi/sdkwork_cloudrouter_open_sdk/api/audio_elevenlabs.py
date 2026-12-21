@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import ElevenLabsSoundGenerationRequest, ElevenLabsSoundGenerationResponse, ElevenLabsTextToSpeechRequest, ElevenLabsTextToSpeechResponse
+from ..models import ElevenLabsSoundGenerationRequest, ElevenLabsTextToSpeechRequest, ElevenLabsVoiceAddRequest
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -191,16 +191,20 @@ class AudioElevenlabsApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def create_v1_sound_generation(self, body: ElevenLabsSoundGenerationRequest, output_format: Optional[str] = None) -> ElevenLabsSoundGenerationResponse:
+    def create_v1_sound_generation(self, body: ElevenLabsSoundGenerationRequest, output_format: Optional[str] = None) -> bytes:
         """Generate sound effect"""
         query = build_query_string([
             {'name': 'output_format', 'value': output_format, 'style': 'form', 'explode': True, 'allow_reserved': False},
         ])
-        return self._client.post(_append_query_string(f"/elevenlabs/v1/sound-generation", query), json=body)
+        return self._client.request_bytes('POST', _append_query_string(f"/elevenlabs/v1/sound-generation", query), json=body)
 
-    def create_v1_text_to_speech(self, voice_id: str, body: ElevenLabsTextToSpeechRequest, output_format: Optional[str] = None) -> ElevenLabsTextToSpeechResponse:
+    def create_v1_text_to_speech(self, voice_id: str, body: ElevenLabsTextToSpeechRequest, output_format: Optional[str] = None) -> bytes:
         """Synthesize speech"""
         query = build_query_string([
             {'name': 'output_format', 'value': output_format, 'style': 'form', 'explode': True, 'allow_reserved': False},
         ])
-        return self._client.post(_append_query_string(f"/elevenlabs/v1/text-to-speech/{serialize_path_parameter(voice_id, {'name': 'voice_id', 'style': 'simple', 'explode': False})}", query), json=body)
+        return self._client.request_bytes('POST', _append_query_string(f"/elevenlabs/v1/text-to-speech/{serialize_path_parameter(voice_id, {'name': 'voice_id', 'style': 'simple', 'explode': False})}", query), json=body)
+
+    def create_v1_voices_add(self, body: ElevenLabsVoiceAddRequest) -> bytes:
+        """Create an instant voice clone"""
+        return self._client.request_bytes('POST', f"/elevenlabs/v1/voices/add", data=body)

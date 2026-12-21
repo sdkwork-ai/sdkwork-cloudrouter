@@ -18,29 +18,24 @@ func NewAudioElevenlabsApi(client *sdkhttp.Client) *AudioElevenlabsApi {
 }
 
 // Generate sound effect
-func (a *AudioElevenlabsApi) CreateV1SoundGeneration(body sdktypes.ElevenLabsSoundGenerationRequest, outputFormat *string) (sdktypes.ElevenLabsSoundGenerationResponse, error) {
+func (a *AudioElevenlabsApi) CreateV1SoundGeneration(body sdktypes.ElevenLabsSoundGenerationRequest, outputFormat *string) ([]byte, error) {
     query := BuildQueryString([]QueryParameterSpec{
         {Name: "output_format", Value: func() interface{} { if outputFormat == nil { return nil }; return *outputFormat }(), Style: "form", Explode: true, AllowReserved: false},
     })
-    raw, err := a.client.Post(AppendQueryString("/elevenlabs/v1/sound-generation", query), body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.ElevenLabsSoundGenerationResponse
-        return zero, err
-    }
-    return decodeResult[sdktypes.ElevenLabsSoundGenerationResponse](raw)
+    return a.client.RequestBytes("POST", AppendQueryString("/elevenlabs/v1/sound-generation", query), body, nil, nil, "application/json", false, false)
 }
 
 // Synthesize speech
-func (a *AudioElevenlabsApi) CreateV1TextToSpeech(voiceId string, body sdktypes.ElevenLabsTextToSpeechRequest, outputFormat *string) (sdktypes.ElevenLabsTextToSpeechResponse, error) {
+func (a *AudioElevenlabsApi) CreateV1TextToSpeech(voiceId string, body sdktypes.ElevenLabsTextToSpeechRequest, outputFormat *string) ([]byte, error) {
     query := BuildQueryString([]QueryParameterSpec{
         {Name: "output_format", Value: func() interface{} { if outputFormat == nil { return nil }; return *outputFormat }(), Style: "form", Explode: true, AllowReserved: false},
     })
-    raw, err := a.client.Post(AppendQueryString(fmt.Sprintf("/elevenlabs/v1/text-to-speech/%s", SerializePathParameter(voiceId, PathParameterSpec{Name: "voice_id", Style: "simple", Explode: false})), query), body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.ElevenLabsTextToSpeechResponse
-        return zero, err
-    }
-    return decodeResult[sdktypes.ElevenLabsTextToSpeechResponse](raw)
+    return a.client.RequestBytes("POST", AppendQueryString(fmt.Sprintf("/elevenlabs/v1/text-to-speech/%s", SerializePathParameter(voiceId, PathParameterSpec{Name: "voice_id", Style: "simple", Explode: false})), query), body, nil, nil, "application/json", false, false)
+}
+
+// Create an instant voice clone
+func (a *AudioElevenlabsApi) CreateV1VoicesAdd(body sdktypes.ElevenLabsVoiceAddRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", "/elevenlabs/v1/voices/add", body, nil, nil, "multipart/form-data", false, false)
 }
 
 type PathParameterSpec struct {

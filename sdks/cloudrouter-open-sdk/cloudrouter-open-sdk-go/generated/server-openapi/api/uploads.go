@@ -17,43 +17,23 @@ func NewUploadsApi(client *sdkhttp.Client) *UploadsApi {
 }
 
 // Create upload
-func (a *UploadsApi) Create(body sdktypes.OpenAiUploadCreateRequest) (sdktypes.OpenAiUpload, error) {
-    raw, err := a.client.Post(AiApiPath("/uploads"), body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.OpenAiUpload
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiUpload](raw)
+func (a *UploadsApi) Create(body sdktypes.OpenAiUploadCreateRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", AiApiPath("/uploads"), body, nil, nil, "application/json", false, false)
 }
 
 // Cancel upload
-func (a *UploadsApi) Cancel(uploadId string) (sdktypes.OpenAiUpload, error) {
-    raw, err := a.client.Post(AiApiPath(fmt.Sprintf("/uploads/%s/cancel", SerializePathParameter(uploadId, PathParameterSpec{Name: "upload_id", Style: "simple", Explode: false}))), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.OpenAiUpload
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiUpload](raw)
+func (a *UploadsApi) Cancel(uploadId string) ([]byte, error) {
+    return a.client.RequestBytes("POST", AiApiPath(fmt.Sprintf("/uploads/%s/cancel", SerializePathParameter(uploadId, PathParameterSpec{Name: "upload_id", Style: "simple", Explode: false}))), nil, nil, nil, "", false, false)
 }
 
 // Complete upload
-func (a *UploadsApi) Complete(uploadId string, body sdktypes.OpenAiUploadCompleteRequest) (sdktypes.OpenAiUpload, error) {
-    raw, err := a.client.Post(AiApiPath(fmt.Sprintf("/uploads/%s/complete", SerializePathParameter(uploadId, PathParameterSpec{Name: "upload_id", Style: "simple", Explode: false}))), body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.OpenAiUpload
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiUpload](raw)
+func (a *UploadsApi) Complete(uploadId string, body sdktypes.OpenAiUploadCompleteRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", AiApiPath(fmt.Sprintf("/uploads/%s/complete", SerializePathParameter(uploadId, PathParameterSpec{Name: "upload_id", Style: "simple", Explode: false}))), body, nil, nil, "application/json", false, false)
 }
 
 // Add upload part
-func (a *UploadsApi) CreatePart(uploadId string, body sdktypes.OpenAiUploadPartMultipartRequest) (sdktypes.OpenAiUploadPart, error) {
-    raw, err := a.client.Post(AiApiPath(fmt.Sprintf("/uploads/%s/parts", SerializePathParameter(uploadId, PathParameterSpec{Name: "upload_id", Style: "simple", Explode: false}))), body, nil, nil, "multipart/form-data")
-    if err != nil {
-        var zero sdktypes.OpenAiUploadPart
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiUploadPart](raw)
+func (a *UploadsApi) CreatePart(uploadId string, body sdktypes.OpenAiUploadPartMultipartRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", AiApiPath(fmt.Sprintf("/uploads/%s/parts", SerializePathParameter(uploadId, PathParameterSpec{Name: "upload_id", Style: "simple", Explode: false}))), body, nil, nil, "multipart/form-data", false, false)
 }
 
 type PathParameterSpec struct {

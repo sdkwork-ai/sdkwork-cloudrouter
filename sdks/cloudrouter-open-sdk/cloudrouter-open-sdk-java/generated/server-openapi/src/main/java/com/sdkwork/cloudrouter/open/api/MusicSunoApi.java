@@ -14,15 +14,13 @@ public class MusicSunoApi {
     }
 
     /** Suno music generation */
-    public SunoMusicGenerationResponse createV1MusicGeneration(SunoMusicGenerationRequest body) throws Exception {
-        Object raw = client.post("/suno/v1/music/generations", body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<SunoMusicGenerationResponse>() {});
+    public byte[] createV1MusicGeneration(SunoMusicGenerationRequest body) throws Exception {
+        return client.requestBytes("POST", "/suno/v1/music/generations", body, null, null, "application/json", false, false);
     }
 
     /** Suno retrieve music generation */
-    public SunoMusicGenerationTaskResponse listV1MusicGenerations(String taskId) throws Exception {
-        Object raw = client.get("/suno/v1/music/generations/" + serializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false)) + "");
-        return client.convertValue(raw, new TypeReference<SunoMusicGenerationTaskResponse>() {});
+    public byte[] listV1MusicGenerations(String taskId) throws Exception {
+        return client.requestBytes("GET", "/suno/v1/music/generations/" + serializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false)) + "", null, null, null, null, false, false);
     }
 
     private record PathParameterSpec(String name, String style, boolean explode) {}

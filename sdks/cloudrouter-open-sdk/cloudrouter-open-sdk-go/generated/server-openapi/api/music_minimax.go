@@ -14,11 +14,6 @@ func NewMusicMinimaxApi(client *sdkhttp.Client) *MusicMinimaxApi {
 }
 
 // Minimax create music generation
-func (a *MusicMinimaxApi) CreateV1MusicGeneration(body sdktypes.MiniMaxMusicGenerationRequest) (sdktypes.MiniMaxMusicGenerationResponse, error) {
-    raw, err := a.client.Post("/minimax/v1/music_generation", body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.MiniMaxMusicGenerationResponse
-        return zero, err
-    }
-    return decodeResult[sdktypes.MiniMaxMusicGenerationResponse](raw)
+func (a *MusicMinimaxApi) CreateV1MusicGeneration(body sdktypes.MiniMaxMusicGenerationRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", "/minimax/v1/music_generation", body, nil, nil, "application/json", false, false)
 }

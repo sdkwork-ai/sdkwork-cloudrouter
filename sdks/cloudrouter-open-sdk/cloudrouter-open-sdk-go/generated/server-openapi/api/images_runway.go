@@ -18,31 +18,21 @@ func NewImagesRunwayApi(client *sdkhttp.Client) *ImagesRunwayApi {
 }
 
 // Runway retrieve task
-func (a *ImagesRunwayApi) ListV1Tasks(taskId string, xRunwayVersion string) (sdktypes.RunwayTask, error) {
+func (a *ImagesRunwayApi) ListV1Tasks(taskId string, xRunwayVersion string) ([]byte, error) {
     headers := BuildRequestHeaders(
         map[string]ParameterSpec{"X-Runway-Version": ParameterSpec{Value: xRunwayVersion, Style: "simple", Explode: false},},
         map[string]ParameterSpec{},
     )
-    raw, err := a.client.Get(fmt.Sprintf("/runway/v1/tasks/%s", SerializePathParameter(taskId, PathParameterSpec{Name: "task_id", Style: "simple", Explode: false})), nil, headers)
-    if err != nil {
-        var zero sdktypes.RunwayTask
-        return zero, err
-    }
-    return decodeResult[sdktypes.RunwayTask](raw)
+    return a.client.RequestBytes("GET", fmt.Sprintf("/runway/v1/tasks/%s", SerializePathParameter(taskId, PathParameterSpec{Name: "task_id", Style: "simple", Explode: false})), nil, nil, headers, "", false, false)
 }
 
 // Runway image generation
-func (a *ImagesRunwayApi) CreateV1TextToImage(body sdktypes.RunwayTextToImageRequest, xRunwayVersion string) (sdktypes.RunwayTaskAccepted, error) {
+func (a *ImagesRunwayApi) CreateV1TextToImage(body sdktypes.RunwayTextToImageRequest, xRunwayVersion string) ([]byte, error) {
     headers := BuildRequestHeaders(
         map[string]ParameterSpec{"X-Runway-Version": ParameterSpec{Value: xRunwayVersion, Style: "simple", Explode: false},},
         map[string]ParameterSpec{},
     )
-    raw, err := a.client.Post("/runway/v1/text_to_image", body, nil, headers, "application/json")
-    if err != nil {
-        var zero sdktypes.RunwayTaskAccepted
-        return zero, err
-    }
-    return decodeResult[sdktypes.RunwayTaskAccepted](raw)
+    return a.client.RequestBytes("POST", "/runway/v1/text_to_image", body, nil, headers, "application/json", false, false)
 }
 
 type PathParameterSpec struct {

@@ -26,6 +26,18 @@ class VideosKlingApi(private val client: HttpClient) {
         return client.convertValue(raw, object : TypeReference<KlingVideoGenerationTask>() {})
     }
 
+    /** Kling image to video */
+    suspend fun createV1VideosImage2video(body: KlingImageToVideoRequest): KlingVideoGenerationTask? {
+        val raw = client.post("/kling/v1/videos/image2video", body, null, null, "application/json")
+        return client.convertValue(raw, object : TypeReference<KlingVideoGenerationTask>() {})
+    }
+
+    /** Kling retrieve image-to-video generation */
+    suspend fun listV1VideosImage2video(taskId: String): KlingVideoGenerationTask? {
+        val raw = client.get("/kling/v1/videos/image2video/${serializePathParameter(taskId, PathParameterSpec("task_id", "simple", false))}")
+        return client.convertValue(raw, object : TypeReference<KlingVideoGenerationTask>() {})
+    }
+
     /** Kling create motion control video */
     suspend fun createV1VideosMotionControl(body: KlingMotionControlRequest): KlingVideoGenerationTask? {
         val raw = client.post("/kling/v1/videos/motion-control", body, null, null, "application/json")

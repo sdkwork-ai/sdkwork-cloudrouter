@@ -12,7 +12,7 @@
   "generatedFiles": [
     {
       "path": "bin/publish-core.mjs",
-      "sha256": "a47e95119bf3eafcbcb2102f7024c147f967924e4e3f343d1a29effb4b6765df"
+      "sha256": "6c2553df857f332f1a19e552f24b3320632d898eea5bd7a75fa5dc13a84b141b"
     },
     {
       "path": "bin/publish.ps1",
@@ -36,7 +36,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "98fa392bfb3755423ad592f863d5ecf0d0edadc7c408613a0910a6cda7e2342a"
+      "sha256": "eed28a941ba16db4ae0563dfe0c25d509e4a469e4b65c36eae0fa80fcb0f1b25"
     },
     {
       "path": "sdkwork-sdk.json",
@@ -44,7 +44,7 @@
     },
     {
       "path": "Sources/API/API.swift",
-      "sha256": "c8bbafa0aae4139389f4e48ec90c0b7d5ed5948552121004669c6939a90b63d7"
+      "sha256": "cdad3356f0ea634f3537e6e0cc52ba43c2c18d6ca762ea5eede18d587242ded1"
     },
     {
       "path": "Sources/API/ApiPaths.swift",
@@ -68,7 +68,7 @@
     },
     {
       "path": "Sources/API/AudioElevenlabsApi.swift",
-      "sha256": "9f764f78bdb71dbbd2cd3c5640b8e83c7b9397c935d07b92c2cfb2572bb589af"
+      "sha256": "f17ee3c5ea04d8615000f759fd45a4498590ac3b75074acbbea2559842cd42ec"
     },
     {
       "path": "Sources/API/AudioKlingApi.swift",
@@ -200,7 +200,7 @@
     },
     {
       "path": "Sources/API/ModelsApi.swift",
-      "sha256": "208e4e61634407618a8bcd29557ab7ea0f52957f31c19f7ef93f042c26174e54"
+      "sha256": "81dac5d3f724564a36856b490fd8915ebb0a26a0301d8477a7276c45ecf7f43b"
     },
     {
       "path": "Sources/API/ModerationsApi.swift",
@@ -225,6 +225,10 @@
     {
       "path": "Sources/API/RealtimeApi.swift",
       "sha256": "43305538543ebb5f6962d39d75c7c4bdce7c87902fd6379165e717fd1f87954c"
+    },
+    {
+      "path": "Sources/API/RechargeApi.swift",
+      "sha256": "3e566da50ad1388bf32e26bf850b30799013ead591327d3fca9104e78ff83d7d"
     },
     {
       "path": "Sources/API/ResponsesApi.swift",
@@ -256,7 +260,7 @@
     },
     {
       "path": "Sources/API/VideosAlibabaApi.swift",
-      "sha256": "6db64fa00ef3a02799cbc7aedc6121413ae855155a639d1ca04596323f89dba4"
+      "sha256": "da91adbb1e0dac7e1c00a0965824a1db9d231294245fd6d2fbdcbecb15c1f029"
     },
     {
       "path": "Sources/API/VideosBlackForestLabsApi.swift",
@@ -276,7 +280,7 @@
     },
     {
       "path": "Sources/API/VideosKlingApi.swift",
-      "sha256": "7abc86be35df30cafb6611ea6c68885ab4de27d0af007765a05fd436d08211bb"
+      "sha256": "c2b535fb430ead51bc1149ac49c51e8624cdf3061102df2fcc0e5c3ed7d09599"
     },
     {
       "path": "Sources/API/VideosLumaAiApi.swift",
@@ -316,11 +320,11 @@
     },
     {
       "path": "Sources/Models.swift",
-      "sha256": "dd56439346e27f32c804dd93e8577f25243c57aecb8a6a6f25d8ea584231a92d"
+      "sha256": "4664a386a3e055646f7557d280c754b362b272ed02ce087f5878e3fdd760f8d9"
     },
     {
       "path": "Sources/SdkworkAiClient.swift",
-      "sha256": "b17f30c3764081eae62d29f27ee5d50a6eb90dc5f9e3e31adaf09307ba3632c2"
+      "sha256": "709d8814eddb494b43ed7feb70f149aa09d4a89ec1082a773b8af77fde7a77c8"
     }
   ],
   "scaffoldFiles": [

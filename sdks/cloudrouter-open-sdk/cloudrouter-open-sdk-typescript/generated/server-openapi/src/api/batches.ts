@@ -1,7 +1,7 @@
 import { aiApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { OpenAiBatch, OpenAiBatchCreateRequest, OpenAiBatchList } from '../types';
+import type { OpenAiBatchCreateRequest } from '../types';
 
 
 export interface BatchesListParams {
@@ -20,29 +20,29 @@ export class BatchesApi {
 
 
 /** List batches */
-  async list(params?: BatchesListParams, requestOptions?: ApiRequestOptions): Promise<OpenAiBatchList> {
+  async list(params?: BatchesListParams, requestOptions?: ApiRequestOptions): Promise<Blob> {
     const query = buildQueryString([
       { name: 'limit', value: params?.limit, style: 'form', explode: true, allowReserved: false },
       { name: 'order', value: params?.order, style: 'form', explode: true, allowReserved: false },
       { name: 'after', value: params?.after, style: 'form', explode: true, allowReserved: false },
       { name: 'before', value: params?.before, style: 'form', explode: true, allowReserved: false },
     ]);
-    return this.client.request<OpenAiBatchList>(appendQueryString(aiApiPath(`/batches`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+    return this.client.request<Blob>(appendQueryString(aiApiPath(`/batches`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
   }
 
 /** Create batch */
-  async create(body: OpenAiBatchCreateRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiBatch> {
-    return this.client.request<OpenAiBatch>(aiApiPath(`/batches`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async create(body: OpenAiBatchCreateRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/batches`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 
 /** Retrieve batch */
-  async retrieve(batchId: string, requestOptions?: ApiRequestOptions): Promise<OpenAiBatch> {
-    return this.client.request<OpenAiBatch>(aiApiPath(`/batches/${serializePathParameter(batchId, { name: 'batch_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+  async retrieve(batchId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/batches/${serializePathParameter(batchId, { name: 'batch_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
   }
 
 /** Cancel batch */
-  async cancel(batchId: string, requestOptions?: ApiRequestOptions): Promise<OpenAiBatch> {
-    return this.client.request<OpenAiBatch>(aiApiPath(`/batches/${serializePathParameter(batchId, { name: 'batch_id', style: 'simple', explode: false })}/cancel`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any });
+  async cancel(batchId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/batches/${serializePathParameter(batchId, { name: 'batch_id', style: 'simple', explode: false })}/cancel`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, binaryResponse: true });
   }
 }
 

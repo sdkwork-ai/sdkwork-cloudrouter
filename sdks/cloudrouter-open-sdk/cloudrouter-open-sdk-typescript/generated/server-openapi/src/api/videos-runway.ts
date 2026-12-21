@@ -1,6 +1,6 @@
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { RunwayImageToVideoRequest, RunwayTaskAccepted, RunwayTextToVideoRequest } from '../types';
+import type { RunwayImageToVideoRequest, RunwayTextToVideoRequest } from '../types';
 
 
 export interface VideosRunwayV1TextToVideoCreateParams {
@@ -16,14 +16,14 @@ export class VideosRunwayV1TextToVideoApi {
 
 
 /** Runway text to video */
-  async create(body: RunwayTextToVideoRequest, params: VideosRunwayV1TextToVideoCreateParams, requestOptions?: ApiRequestOptions): Promise<RunwayTaskAccepted> {
+  async create(body: RunwayTextToVideoRequest, params: VideosRunwayV1TextToVideoCreateParams, requestOptions?: ApiRequestOptions): Promise<Blob> {
     const requestHeaders = buildRequestHeaders(
       {
         'X-Runway-Version': { value: params.xRunwayVersion, style: 'simple', explode: false },
       },
       {}
     );
-    return this.client.request<RunwayTaskAccepted>(`/runway/v1/text_to_video`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}) });
+    return this.client.request<Blob>(`/runway/v1/text_to_video`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}), binaryResponse: true });
   }
 }
 
@@ -40,14 +40,14 @@ export class VideosRunwayV1ImageToVideoApi {
 
 
 /** Runway image to video */
-  async create(body: RunwayImageToVideoRequest, params: VideosRunwayV1ImageToVideoCreateParams, requestOptions?: ApiRequestOptions): Promise<RunwayTaskAccepted> {
+  async create(body: RunwayImageToVideoRequest, params: VideosRunwayV1ImageToVideoCreateParams, requestOptions?: ApiRequestOptions): Promise<Blob> {
     const requestHeaders = buildRequestHeaders(
       {
         'X-Runway-Version': { value: params.xRunwayVersion, style: 'simple', explode: false },
       },
       {}
     );
-    return this.client.request<RunwayTaskAccepted>(`/runway/v1/image_to_video`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}) });
+    return this.client.request<Blob>(`/runway/v1/image_to_video`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}), binaryResponse: true });
   }
 }
 

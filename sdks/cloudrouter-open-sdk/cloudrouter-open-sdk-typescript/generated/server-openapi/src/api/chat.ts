@@ -1,7 +1,7 @@
 import { aiApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { DeleteResult, OpenAiChatCompletion, OpenAiChatCompletionList, OpenAiChatCompletionMessageList, OpenAiChatCompletionRequest, OpenAiChatCompletionUpdateRequest } from '../types';
+import type { OpenAiChatCompletionRequest, OpenAiChatCompletionUpdateRequest } from '../types';
 
 
 export interface ChatCompletionsMessagesListParams {
@@ -20,14 +20,14 @@ export class ChatCompletionsMessagesApi {
 
 
 /** List stored chat completion messages */
-  async list(completionId: string, params?: ChatCompletionsMessagesListParams, requestOptions?: ApiRequestOptions): Promise<OpenAiChatCompletionMessageList> {
+  async list(completionId: string, params?: ChatCompletionsMessagesListParams, requestOptions?: ApiRequestOptions): Promise<Blob> {
     const query = buildQueryString([
       { name: 'limit', value: params?.limit, style: 'form', explode: true, allowReserved: false },
       { name: 'order', value: params?.order, style: 'form', explode: true, allowReserved: false },
       { name: 'after', value: params?.after, style: 'form', explode: true, allowReserved: false },
       { name: 'before', value: params?.before, style: 'form', explode: true, allowReserved: false },
     ]);
-    return this.client.request<OpenAiChatCompletionMessageList>(appendQueryString(aiApiPath(`/chat/completions/${serializePathParameter(completionId, { name: 'completion_id', style: 'simple', explode: false })}/messages`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+    return this.client.request<Blob>(appendQueryString(aiApiPath(`/chat/completions/${serializePathParameter(completionId, { name: 'completion_id', style: 'simple', explode: false })}/messages`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
   }
 }
 
@@ -51,7 +51,7 @@ export class ChatCompletionsApi {
 
 
 /** List stored chat completions */
-  async list(params?: ChatCompletionsListParams, requestOptions?: ApiRequestOptions): Promise<OpenAiChatCompletionList> {
+  async list(params?: ChatCompletionsListParams, requestOptions?: ApiRequestOptions): Promise<Blob> {
     const query = buildQueryString([
       { name: 'limit', value: params?.limit, style: 'form', explode: true, allowReserved: false },
       { name: 'order', value: params?.order, style: 'form', explode: true, allowReserved: false },
@@ -60,27 +60,27 @@ export class ChatCompletionsApi {
       { name: 'model', value: params?.model, style: 'form', explode: true, allowReserved: false },
       { name: 'metadata', value: params?.metadata, style: 'form', explode: true, allowReserved: false },
     ]);
-    return this.client.request<OpenAiChatCompletionList>(appendQueryString(aiApiPath(`/chat/completions`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+    return this.client.request<Blob>(appendQueryString(aiApiPath(`/chat/completions`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
   }
 
 /** Create chat completion */
-  async create(body: OpenAiChatCompletionRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiChatCompletion> {
-    return this.client.request<OpenAiChatCompletion>(aiApiPath(`/chat/completions`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async create(body: OpenAiChatCompletionRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/chat/completions`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 
 /** Delete stored chat completion */
-  async delete(completionId: string, requestOptions?: ApiRequestOptions): Promise<DeleteResult> {
-    return this.client.request<DeleteResult>(aiApiPath(`/chat/completions/${serializePathParameter(completionId, { name: 'completion_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'DELETE' as any });
+  async delete(completionId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/chat/completions/${serializePathParameter(completionId, { name: 'completion_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'DELETE' as any, binaryResponse: true });
   }
 
 /** Retrieve stored chat completion */
-  async retrieve(completionId: string, requestOptions?: ApiRequestOptions): Promise<OpenAiChatCompletion> {
-    return this.client.request<OpenAiChatCompletion>(aiApiPath(`/chat/completions/${serializePathParameter(completionId, { name: 'completion_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+  async retrieve(completionId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/chat/completions/${serializePathParameter(completionId, { name: 'completion_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
   }
 
 /** Modify stored chat completion */
-  async update(completionId: string, body: OpenAiChatCompletionUpdateRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiChatCompletion> {
-    return this.client.request<OpenAiChatCompletion>(aiApiPath(`/chat/completions/${serializePathParameter(completionId, { name: 'completion_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async update(completionId: string, body: OpenAiChatCompletionUpdateRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/chat/completions/${serializePathParameter(completionId, { name: 'completion_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 }
 

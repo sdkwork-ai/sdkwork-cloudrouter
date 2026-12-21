@@ -14,21 +14,18 @@ public class ImagesApi {
     }
 
     /** Create image edit */
-    public OpenAiImageList createEdit(OpenAiImageEditRequest body) throws Exception {
-        Object raw = client.post(ApiPaths.aiPath("/images/edits"), body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<OpenAiImageList>() {});
+    public byte[] createEdit(OpenAiImageEditRequest body) throws Exception {
+        return client.requestBytes("POST", ApiPaths.aiPath("/images/edits"), body, null, null, "application/json", false, false);
     }
 
     /** Create image */
-    public OpenAiImageList createGeneration(OpenAiImageGenerationRequest body) throws Exception {
-        Object raw = client.post(ApiPaths.aiPath("/images/generations"), body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<OpenAiImageList>() {});
+    public byte[] createGeneration(OpenAiImageGenerationRequest body) throws Exception {
+        return client.requestBytes("POST", ApiPaths.aiPath("/images/generations"), body, null, null, "application/json", false, false);
     }
 
     /** Create image variation */
-    public OpenAiImageList createVariation(OpenAiImageVariationRequest body) throws Exception {
-        Object raw = client.post(ApiPaths.aiPath("/images/variations"), body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<OpenAiImageList>() {});
+    public byte[] createVariation(OpenAiImageVariationRequest body) throws Exception {
+        return client.requestBytes("POST", ApiPaths.aiPath("/images/variations"), body, null, null, "application/json", false, false);
     }
 
 

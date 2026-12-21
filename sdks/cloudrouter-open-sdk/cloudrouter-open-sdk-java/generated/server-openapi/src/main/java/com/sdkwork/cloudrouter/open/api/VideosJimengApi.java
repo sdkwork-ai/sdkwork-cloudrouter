@@ -14,15 +14,13 @@ public class VideosJimengApi {
     }
 
     /** Jimeng retrieve video generation task */
-    public JimengVideoGenerationTask listV1Tasks(String taskId) throws Exception {
-        Object raw = client.get("/jimeng/v1/tasks/" + serializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false)) + "");
-        return client.convertValue(raw, new TypeReference<JimengVideoGenerationTask>() {});
+    public byte[] listV1Tasks(String taskId) throws Exception {
+        return client.requestBytes("GET", "/jimeng/v1/tasks/" + serializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false)) + "", null, null, null, null, false, false);
     }
 
     /** Jimeng video generation */
-    public JimengVideoGenerationTask createV1VideosGeneration(JimengVideoGenerationRequest body) throws Exception {
-        Object raw = client.post("/jimeng/v1/videos/generations", body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<JimengVideoGenerationTask>() {});
+    public byte[] createV1VideosGeneration(JimengVideoGenerationRequest body) throws Exception {
+        return client.requestBytes("POST", "/jimeng/v1/videos/generations", body, null, null, "application/json", false, false);
     }
 
     private record PathParameterSpec(String name, String style, boolean explode) {}

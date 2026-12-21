@@ -9,5 +9,6 @@ if TYPE_CHECKING:
 @dataclass
 class OpenAiNamedToolChoice:
     """OpenAI-compatible open ai named tool choice schema exposed by Cloud Router."""
-    function: OpenAiNamedToolChoiceFunction
     type: str
+    function: Optional[OpenAiNamedToolChoiceFunction] = None
+    name: Optional[str] = None

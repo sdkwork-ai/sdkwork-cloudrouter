@@ -20,7 +20,7 @@ final client = SdkworkAiClient.withBaseUrl(baseUrl: 'https://api.sdkwork.com');
 client.setApiKey('your-api-key');
 
 // Use the SDK
-final result = await client.models.list();
+final result = await client.recharge.listBalance();
 print(result);
 ```
 
@@ -109,6 +109,7 @@ client.setHeader('X-Custom-Header', 'value');
 - `client.models` - model API
 - `client.moderations` - moderation API
 - `client.realtime` - realtime API
+- `client.recharge` - recharge API
 - `client.responses` - response API
 - `client.threads` - thread API
 - `client.tool` - tool API
@@ -342,18 +343,15 @@ print(result);
 
 ### audio_elevenlabs
 ```dart
-// Generate sound effect
-final body = ElevenLabsSoundGenerationRequest(
-  durationSeconds: 1.0,
-  loop: false,
-  modelId: 'eleven_text_to_sound_v2',
-  promptInfluence: 4.0,
-  text: 'text',
+// Create an instant voice clone
+final body = ElevenLabsVoiceAddRequest(
+  description: 'description',
+  files: ['files'],
+  labels: { 'value': 'value' },
+  name: 'name',
+  removeBackgroundNoise: true,
 );
-final params = <String, dynamic>{
-  'output_format': 'output-format',
-};
-final result = await client.audioElevenlabs.createV1SoundGeneration(body, params);
+final result = await client.audioElevenlabs.createV1VoicesAdd(body);
 print(result);
 ```
 
@@ -874,7 +872,10 @@ print(result);
 ### model
 ```dart
 // List models
-final result = await client.models.list();
+final params = <String, dynamic>{
+  'channel': 'llm',
+};
+final result = await client.models.list(params);
 print(result);
 ```
 
@@ -901,6 +902,13 @@ final result = await client.realtime.createCall(body);
 print(result);
 ```
 
+### recharge
+```dart
+// Relay recharge balance
+final result = await client.recharge.listBalance();
+print(result);
+```
+
 ### response
 ```dart
 // Create response
@@ -918,8 +926,8 @@ final body = OpenAiResponsesRequest(
   previousResponseId: '1',
   prompt: { 'id': '1', 'variables': { 'value': 'value' }, 'version': 'version' },
   promptCacheKey: 'prompt-cache-key',
-  reasoning: { 'effort': 'minimal', 'summary': 'auto' },
-  serviceTier: 'auto',
+  reasoning: { 'effort': 'effort', 'summary': 'auto' },
+  serviceTier: 'service-tier',
   store: false,
   stream: true,
   temperature: 18.0,
@@ -1188,7 +1196,7 @@ print(result);
 
 ```dart
 try {
-  final result = await client.models.list();
+  final result = await client.recharge.listBalance();
   print(result);
 } catch (e) {
   print('Error: $e');

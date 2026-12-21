@@ -21,6 +21,6 @@ pub struct OpenAiChatContentPart {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text: Option<String>,
 
-    /// Content part type, such as text, image_url, input_audio, or file.
+    /// Content part type. Known values include text, image_url, input_audio, file, and refusal; vendor extension types are forwarded verbatim.
     pub r#type: String,
 }

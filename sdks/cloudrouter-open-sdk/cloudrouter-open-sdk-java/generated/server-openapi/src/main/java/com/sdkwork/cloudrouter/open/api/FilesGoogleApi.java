@@ -14,25 +14,22 @@ public class FilesGoogleApi {
     }
 
     /** Google Gemini list files */
-    public GoogleFileListResponse listV1betaFiles(Integer pageSize, String pageToken) throws Exception {
+    public byte[] listV1betaFiles(Integer pageSize, String pageToken) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("pageSize", pageSize, "form", true, false, null),
             new QueryParameterSpec("pageToken", pageToken, "form", true, false, null)
         ));
-        Object raw = client.get(ApiPaths.appendQueryString("/google/v1beta/files", query));
-        return client.convertValue(raw, new TypeReference<GoogleFileListResponse>() {});
+        return client.requestBytes("GET", ApiPaths.appendQueryString("/google/v1beta/files", query), null, null, null, null, false, false);
     }
 
     /** Google Gemini upload file */
-    public GoogleFile createV1betaFile(GoogleFileUploadMultipartRequest body) throws Exception {
-        Object raw = client.post("/google/v1beta/files", body, null, null, "multipart/form-data");
-        return client.convertValue(raw, new TypeReference<GoogleFile>() {});
+    public byte[] createV1betaFile(GoogleFileUploadMultipartRequest body) throws Exception {
+        return client.requestBytes("POST", "/google/v1beta/files", body, null, null, "multipart/form-data", false, false);
     }
 
     /** Google Gemini delete file */
-    public GoogleEmptyResponse deleteV1betaFiles(String fileId) throws Exception {
-        Object raw = client.delete("/google/v1beta/files/" + serializePathParameter(fileId, new PathParameterSpec("file_id", "simple", false)) + "");
-        return client.convertValue(raw, new TypeReference<GoogleEmptyResponse>() {});
+    public byte[] deleteV1betaFiles(String fileId) throws Exception {
+        return client.requestBytes("DELETE", "/google/v1beta/files/" + serializePathParameter(fileId, new PathParameterSpec("file_id", "simple", false)) + "", null, null, null, null, false, false);
     }
 
     private record PathParameterSpec(String name, String style, boolean explode) {}

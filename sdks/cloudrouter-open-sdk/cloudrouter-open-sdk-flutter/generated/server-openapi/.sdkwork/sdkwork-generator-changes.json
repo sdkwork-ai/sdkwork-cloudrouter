@@ -9,7 +9,7 @@
     "protocol": "http",
     "packageName": "cloudrouter_open_sdk"
   },
-  "changeFingerprint": "dacacff1b11f7aac92bdaf3171c78f050e1bc94d6858219be26b275a468e0e8b",
+  "changeFingerprint": "31d6c91a5174fea8d21729c29db43eab3a21feafeedd493890b10ec452cb00b6",
   "changes": {
     "createdGeneratedFiles": [
       "bin/publish-core.mjs",
@@ -64,6 +64,7 @@
       "lib/src/api/music_suno.dart",
       "lib/src/api/paths.dart",
       "lib/src/api/realtime.dart",
+      "lib/src/api/recharge.dart",
       "lib/src/api/response_helpers.dart",
       "lib/src/api/responses_google.dart",
       "lib/src/api/responses.dart",
@@ -166,6 +167,7 @@
           "lib/src/api/music_suno.dart",
           "lib/src/api/paths.dart",
           "lib/src/api/realtime.dart",
+          "lib/src/api/recharge.dart",
           "lib/src/api/response_helpers.dart",
           "lib/src/api/responses_google.dart",
           "lib/src/api/responses.dart",

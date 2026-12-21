@@ -36,6 +36,16 @@ class AudioElevenlabsApi {
       return map == null ? null : ElevenLabsTextToSpeechResponse.fromJson(map);
     })();
   }
+
+  /// Create an instant voice clone
+  Future<ElevenLabsVoiceAddResponse?> createV1VoicesAdd(ElevenLabsVoiceAddRequest body) async {
+    final payload = body.toJson();
+    final response = await _client.post('/elevenlabs/v1/voices/add', body: payload, contentType: 'multipart/form-data');
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : ElevenLabsVoiceAddResponse.fromJson(map);
+    })();
+  }
 }
 
 class PathParameterSpec {

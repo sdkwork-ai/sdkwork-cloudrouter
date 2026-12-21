@@ -17,43 +17,23 @@ func NewVideosXaiApi(client *sdkhttp.Client) *VideosXaiApi {
 }
 
 // xAI Grok Imagine video edit
-func (a *VideosXaiApi) CreateV1VideosEdit(body sdktypes.XaiVideoEditRequest) (sdktypes.XaiVideoStartResponse, error) {
-    raw, err := a.client.Post("/xai/v1/videos/edits", body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.XaiVideoStartResponse
-        return zero, err
-    }
-    return decodeResult[sdktypes.XaiVideoStartResponse](raw)
+func (a *VideosXaiApi) CreateV1VideosEdit(body sdktypes.XaiVideoEditRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", "/xai/v1/videos/edits", body, nil, nil, "application/json", false, false)
 }
 
 // xAI Grok Imagine video extension
-func (a *VideosXaiApi) CreateV1VideosExtension(body sdktypes.XaiVideoExtensionRequest) (sdktypes.XaiVideoStartResponse, error) {
-    raw, err := a.client.Post("/xai/v1/videos/extensions", body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.XaiVideoStartResponse
-        return zero, err
-    }
-    return decodeResult[sdktypes.XaiVideoStartResponse](raw)
+func (a *VideosXaiApi) CreateV1VideosExtension(body sdktypes.XaiVideoExtensionRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", "/xai/v1/videos/extensions", body, nil, nil, "application/json", false, false)
 }
 
 // xAI Grok Imagine video generation
-func (a *VideosXaiApi) CreateV1VideosGeneration(body sdktypes.XaiVideoGenerationRequest) (sdktypes.XaiVideoStartResponse, error) {
-    raw, err := a.client.Post("/xai/v1/videos/generations", body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.XaiVideoStartResponse
-        return zero, err
-    }
-    return decodeResult[sdktypes.XaiVideoStartResponse](raw)
+func (a *VideosXaiApi) CreateV1VideosGeneration(body sdktypes.XaiVideoGenerationRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", "/xai/v1/videos/generations", body, nil, nil, "application/json", false, false)
 }
 
 // xAI Grok Imagine retrieve video generation
-func (a *VideosXaiApi) ListV1Videos(requestId string) (sdktypes.XaiVideoGenerationTask, error) {
-    raw, err := a.client.Get(fmt.Sprintf("/xai/v1/videos/%s", SerializePathParameter(requestId, PathParameterSpec{Name: "request_id", Style: "simple", Explode: false})), nil, nil)
-    if err != nil {
-        var zero sdktypes.XaiVideoGenerationTask
-        return zero, err
-    }
-    return decodeResult[sdktypes.XaiVideoGenerationTask](raw)
+func (a *VideosXaiApi) ListV1Videos(requestId string) ([]byte, error) {
+    return a.client.RequestBytes("GET", fmt.Sprintf("/xai/v1/videos/%s", SerializePathParameter(requestId, PathParameterSpec{Name: "request_id", Style: "simple", Explode: false})), nil, nil, nil, "", false, false)
 }
 
 type PathParameterSpec struct {

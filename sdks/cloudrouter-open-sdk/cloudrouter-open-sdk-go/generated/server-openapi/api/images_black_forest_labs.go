@@ -18,26 +18,16 @@ func NewImagesBlackForestLabsApi(client *sdkhttp.Client) *ImagesBlackForestLabsA
 }
 
 // Black Forest Labs FLUX image generation
-func (a *ImagesBlackForestLabsApi) CreateFluxModel(model string, body sdktypes.BlackForestLabsImageGenerationRequest) (sdktypes.BlackForestLabsImageGenerationTask, error) {
-    raw, err := a.client.Post(fmt.Sprintf("/black_forest_labs/v1/flux-%s", SerializePathParameter(model, PathParameterSpec{Name: "model", Style: "simple", Explode: false})), body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.BlackForestLabsImageGenerationTask
-        return zero, err
-    }
-    return decodeResult[sdktypes.BlackForestLabsImageGenerationTask](raw)
+func (a *ImagesBlackForestLabsApi) CreateFluxModel(model string, body sdktypes.BlackForestLabsImageGenerationRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", fmt.Sprintf("/black_forest_labs/v1/flux-%s", SerializePathParameter(model, PathParameterSpec{Name: "model", Style: "simple", Explode: false})), body, nil, nil, "application/json", false, false)
 }
 
 // Black Forest Labs retrieve generation result
-func (a *ImagesBlackForestLabsApi) ListGetResult(id *string) (sdktypes.BlackForestLabsImageGenerationTask, error) {
+func (a *ImagesBlackForestLabsApi) ListGetResult(id *string) ([]byte, error) {
     query := BuildQueryString([]QueryParameterSpec{
         {Name: "id", Value: func() interface{} { if id == nil { return nil }; return *id }(), Style: "form", Explode: true, AllowReserved: false},
     })
-    raw, err := a.client.Get(AppendQueryString("/black_forest_labs/v1/get_result", query), nil, nil)
-    if err != nil {
-        var zero sdktypes.BlackForestLabsImageGenerationTask
-        return zero, err
-    }
-    return decodeResult[sdktypes.BlackForestLabsImageGenerationTask](raw)
+    return a.client.RequestBytes("GET", AppendQueryString("/black_forest_labs/v1/get_result", query), nil, nil, nil, "", false, false)
 }
 
 type PathParameterSpec struct {

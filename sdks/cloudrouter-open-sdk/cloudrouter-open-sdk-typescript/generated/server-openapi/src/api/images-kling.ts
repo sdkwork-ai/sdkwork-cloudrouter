@@ -1,6 +1,6 @@
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { KlingImageGenerationRequest, KlingImageGenerationTask } from '../types';
+import type { KlingImageGenerationRequest } from '../types';
 
 
 export class ImagesKlingV1TasksApi {
@@ -12,8 +12,8 @@ export class ImagesKlingV1TasksApi {
 
 
 /** Kling retrieve image generation task */
-  async retrieve(taskId: string, requestOptions?: ApiRequestOptions): Promise<KlingImageGenerationTask> {
-    return this.client.request<KlingImageGenerationTask>(`/kling/v1/tasks/${serializePathParameter(taskId, { name: 'task_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+  async retrieve(taskId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(`/kling/v1/tasks/${serializePathParameter(taskId, { name: 'task_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
   }
 }
 
@@ -26,8 +26,8 @@ export class ImagesKlingV1ImagesGenerationsApi {
 
 
 /** Kling image generation */
-  async create(body: KlingImageGenerationRequest, requestOptions?: ApiRequestOptions): Promise<KlingImageGenerationTask> {
-    return this.client.request<KlingImageGenerationTask>(`/kling/v1/images/generations`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async create(body: KlingImageGenerationRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(`/kling/v1/images/generations`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 }
 

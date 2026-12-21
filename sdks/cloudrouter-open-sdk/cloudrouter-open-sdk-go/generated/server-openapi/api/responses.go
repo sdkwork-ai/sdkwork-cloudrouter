@@ -18,70 +18,40 @@ func NewResponsesApi(client *sdkhttp.Client) *ResponsesApi {
 }
 
 // Create response
-func (a *ResponsesApi) Create(body sdktypes.OpenAiResponsesRequest) (sdktypes.OpenAiResponse, error) {
-    raw, err := a.client.Post(AiApiPath("/responses"), body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.OpenAiResponse
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiResponse](raw)
+func (a *ResponsesApi) Create(body sdktypes.OpenAiResponsesRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", AiApiPath("/responses"), body, nil, nil, "application/json", false, false)
 }
 
 // Compact response
-func (a *ResponsesApi) Compact(body sdktypes.OpenAiResponseCompactRequest) (sdktypes.OpenAiResponse, error) {
-    raw, err := a.client.Post(AiApiPath("/responses/compact"), body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.OpenAiResponse
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiResponse](raw)
+func (a *ResponsesApi) Compact(body sdktypes.OpenAiResponseCompactRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", AiApiPath("/responses/compact"), body, nil, nil, "application/json", false, false)
 }
 
 // Count response input tokens
-func (a *ResponsesApi) CreateInputToken(body sdktypes.OpenAiResponseInputTokenCountRequest) (sdktypes.OpenAiResponseInputTokenCount, error) {
-    raw, err := a.client.Post(AiApiPath("/responses/input_tokens"), body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.OpenAiResponseInputTokenCount
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiResponseInputTokenCount](raw)
+func (a *ResponsesApi) CreateInputToken(body sdktypes.OpenAiResponseInputTokenCountRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", AiApiPath("/responses/input_tokens"), body, nil, nil, "application/json", false, false)
 }
 
 // Delete response
-func (a *ResponsesApi) Delete(responseId string) (sdktypes.DeleteResult, error) {
-    raw, err := a.client.Delete(AiApiPath(fmt.Sprintf("/responses/%s", SerializePathParameter(responseId, PathParameterSpec{Name: "response_id", Style: "simple", Explode: false}))), nil, nil)
-    if err != nil {
-        var zero sdktypes.DeleteResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.DeleteResult](raw)
+func (a *ResponsesApi) Delete(responseId string) ([]byte, error) {
+    return a.client.RequestBytes("DELETE", AiApiPath(fmt.Sprintf("/responses/%s", SerializePathParameter(responseId, PathParameterSpec{Name: "response_id", Style: "simple", Explode: false}))), nil, nil, nil, "", false, false)
 }
 
 // Retrieve response
-func (a *ResponsesApi) Retrieve(responseId string, include []string) (sdktypes.OpenAiResponse, error) {
+func (a *ResponsesApi) Retrieve(responseId string, include []string) ([]byte, error) {
     query := BuildQueryString([]QueryParameterSpec{
         {Name: "include[]", Value: func() interface{} { if include == nil { return nil }; return *include }(), Style: "form", Explode: true, AllowReserved: false},
     })
-    raw, err := a.client.Get(AppendQueryString(AiApiPath(fmt.Sprintf("/responses/%s", SerializePathParameter(responseId, PathParameterSpec{Name: "response_id", Style: "simple", Explode: false}))), query), nil, nil)
-    if err != nil {
-        var zero sdktypes.OpenAiResponse
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiResponse](raw)
+    return a.client.RequestBytes("GET", AppendQueryString(AiApiPath(fmt.Sprintf("/responses/%s", SerializePathParameter(responseId, PathParameterSpec{Name: "response_id", Style: "simple", Explode: false}))), query), nil, nil, nil, "", false, false)
 }
 
 // Cancel response
-func (a *ResponsesApi) Cancel(responseId string) (sdktypes.OpenAiResponse, error) {
-    raw, err := a.client.Post(AiApiPath(fmt.Sprintf("/responses/%s/cancel", SerializePathParameter(responseId, PathParameterSpec{Name: "response_id", Style: "simple", Explode: false}))), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.OpenAiResponse
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiResponse](raw)
+func (a *ResponsesApi) Cancel(responseId string) ([]byte, error) {
+    return a.client.RequestBytes("POST", AiApiPath(fmt.Sprintf("/responses/%s/cancel", SerializePathParameter(responseId, PathParameterSpec{Name: "response_id", Style: "simple", Explode: false}))), nil, nil, nil, "", false, false)
 }
 
 // List response input items
-func (a *ResponsesApi) ListInputItems(responseId string, limit *int, order *string, after *string, before *string, include []string) (sdktypes.OpenAiResponseInputItemList, error) {
+func (a *ResponsesApi) ListInputItems(responseId string, limit *int, order *string, after *string, before *string, include []string) ([]byte, error) {
     query := BuildQueryString([]QueryParameterSpec{
         {Name: "limit", Value: func() interface{} { if limit == nil { return nil }; return *limit }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "order", Value: func() interface{} { if order == nil { return nil }; return *order }(), Style: "form", Explode: true, AllowReserved: false},
@@ -89,12 +59,7 @@ func (a *ResponsesApi) ListInputItems(responseId string, limit *int, order *stri
         {Name: "before", Value: func() interface{} { if before == nil { return nil }; return *before }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "include[]", Value: func() interface{} { if include == nil { return nil }; return *include }(), Style: "form", Explode: true, AllowReserved: false},
     })
-    raw, err := a.client.Get(AppendQueryString(AiApiPath(fmt.Sprintf("/responses/%s/input_items", SerializePathParameter(responseId, PathParameterSpec{Name: "response_id", Style: "simple", Explode: false}))), query), nil, nil)
-    if err != nil {
-        var zero sdktypes.OpenAiResponseInputItemList
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiResponseInputItemList](raw)
+    return a.client.RequestBytes("GET", AppendQueryString(AiApiPath(fmt.Sprintf("/responses/%s/input_items", SerializePathParameter(responseId, PathParameterSpec{Name: "response_id", Style: "simple", Explode: false}))), query), nil, nil, nil, "", false, false)
 }
 
 type PathParameterSpec struct {

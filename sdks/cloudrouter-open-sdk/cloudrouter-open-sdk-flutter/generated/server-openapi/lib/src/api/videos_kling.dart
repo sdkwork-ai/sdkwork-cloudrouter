@@ -38,6 +38,25 @@ class VideosKlingApi {
     })();
   }
 
+  /// Kling image to video
+  Future<KlingVideoGenerationTask?> createV1VideosImage2video(KlingImageToVideoRequest body) async {
+    final payload = body.toJson();
+    final response = await _client.post('/kling/v1/videos/image2video', body: payload, contentType: 'application/json');
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : KlingVideoGenerationTask.fromJson(map);
+    })();
+  }
+
+  /// Kling retrieve image-to-video generation
+  Future<KlingVideoGenerationTask?> listV1VideosImage2video(String taskId) async {
+    final response = await _client.get('/kling/v1/videos/image2video/${serializePathParameter(taskId, const PathParameterSpec('task_id', 'simple', false))}');
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : KlingVideoGenerationTask.fromJson(map);
+    })();
+  }
+
   /// Kling create motion control video
   Future<KlingVideoGenerationTask?> createV1VideosMotionControl(KlingMotionControlRequest body) async {
     final payload = body.toJson();

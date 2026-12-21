@@ -14,9 +14,8 @@ public class VideosBlackForestLabsApi {
     }
 
     /** Black Forest Labs FLUX 3 video generation */
-    public BlackForestLabsVideoGenerationTask createFlux3Video(BlackForestLabsVideoGenerationRequest body) throws Exception {
-        Object raw = client.post("/black_forest_labs/v1/flux-3-video", body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<BlackForestLabsVideoGenerationTask>() {});
+    public byte[] createFlux3Video(BlackForestLabsVideoGenerationRequest body) throws Exception {
+        return client.requestBytes("POST", "/black_forest_labs/v1/flux-3-video", body, null, null, "application/json", false, false);
     }
 
 

@@ -21,7 +21,7 @@ client = SdkworkAiClient(config)
 client.set_api_key("your-api-key")
 
 # Use the SDK
-result = client.models.list()
+result = client.recharge.list_balance()
 ```
 
 ## Authentication Modes (Mutually Exclusive)
@@ -115,6 +115,7 @@ client.set_header('X-Custom-Header', 'value')
 - `client.models` - model API
 - `client.moderations` - moderation API
 - `client.realtime` - realtime API
+- `client.recharge` - recharge API
 - `client.responses` - response API
 - `client.threads` - thread API
 - `client.tool` - tool API
@@ -432,18 +433,9 @@ print(result)
 ### audio_elevenlabs
 
 ```python
-# Generate sound effect
-body = {
-    'duration_seconds': 1,
-    'loop': True,
-    'model_id': 'eleven_text_to_sound_v2',
-    'prompt_influence': 1,
-    'text': 'text',
-}
-params = {
-    'output_format': 'output_format',
-}
-result = client.audio_elevenlabs.create_v1_sound_generation(body, params)
+# Create an instant voice clone
+body = {}
+result = client.audio_elevenlabs.create_v1_voices_add(body)
 print(result)
 ```
 
@@ -1057,7 +1049,10 @@ print(result)
 
 ```python
 # List models
-result = client.models.list()
+params = {
+    'channel': 'llm',
+}
+result = client.models.list(params)
 print(result)
 ```
 
@@ -1088,6 +1083,14 @@ result = client.realtime.create_call(body)
 print(result)
 ```
 
+### recharge
+
+```python
+# Relay recharge balance
+result = client.recharge.list_balance()
+print(result)
+```
+
 ### response
 
 ```python
@@ -1115,10 +1118,10 @@ body = {
     },
     'prompt_cache_key': 'prompt_cache_key',
     'reasoning': {
-        'effort': 'minimal',
+        'effort': 'effort',
         'summary': 'auto',
     },
-    'service_tier': 'auto',
+    'service_tier': 'service_tier',
     'store': True,
     'stream': True,
     'temperature': 1,
@@ -1442,7 +1445,7 @@ print(result)
 
 ```python
 try:
-    client.models.list()
+    client.recharge.list_balance()
 except Exception as error:
     print(f"Error: {error}")
 ```

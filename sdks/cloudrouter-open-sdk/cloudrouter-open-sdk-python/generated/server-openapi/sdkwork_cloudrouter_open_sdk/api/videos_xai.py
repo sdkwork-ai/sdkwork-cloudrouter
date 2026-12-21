@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import XaiVideoEditRequest, XaiVideoExtensionRequest, XaiVideoGenerationRequest, XaiVideoGenerationTask, XaiVideoStartResponse
+from ..models import XaiVideoEditRequest, XaiVideoExtensionRequest, XaiVideoGenerationRequest
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -81,18 +81,18 @@ class VideosXaiApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def create_v1_videos_edit(self, body: XaiVideoEditRequest) -> XaiVideoStartResponse:
+    def create_v1_videos_edit(self, body: XaiVideoEditRequest) -> bytes:
         """xAI Grok Imagine video edit"""
-        return self._client.post(f"/xai/v1/videos/edits", json=body)
+        return self._client.request_bytes('POST', f"/xai/v1/videos/edits", json=body)
 
-    def create_v1_videos_extension(self, body: XaiVideoExtensionRequest) -> XaiVideoStartResponse:
+    def create_v1_videos_extension(self, body: XaiVideoExtensionRequest) -> bytes:
         """xAI Grok Imagine video extension"""
-        return self._client.post(f"/xai/v1/videos/extensions", json=body)
+        return self._client.request_bytes('POST', f"/xai/v1/videos/extensions", json=body)
 
-    def create_v1_videos_generation(self, body: XaiVideoGenerationRequest) -> XaiVideoStartResponse:
+    def create_v1_videos_generation(self, body: XaiVideoGenerationRequest) -> bytes:
         """xAI Grok Imagine video generation"""
-        return self._client.post(f"/xai/v1/videos/generations", json=body)
+        return self._client.request_bytes('POST', f"/xai/v1/videos/generations", json=body)
 
-    def list_v1_videos(self, request_id: str) -> XaiVideoGenerationTask:
+    def list_v1_videos(self, request_id: str) -> bytes:
         """xAI Grok Imagine retrieve video generation"""
-        return self._client.get(f"/xai/v1/videos/{serialize_path_parameter(request_id, {'name': 'request_id', 'style': 'simple', 'explode': False})}")
+        return self._client.request_bytes('GET', f"/xai/v1/videos/{serialize_path_parameter(request_id, {'name': 'request_id', 'style': 'simple', 'explode': False})}")

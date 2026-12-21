@@ -52,6 +52,7 @@ import com.sdkwork.cloudrouter.open.api.ImagesApi;
 import com.sdkwork.cloudrouter.open.api.ModelsApi;
 import com.sdkwork.cloudrouter.open.api.ModerationsApi;
 import com.sdkwork.cloudrouter.open.api.RealtimeApi;
+import com.sdkwork.cloudrouter.open.api.RechargeApi;
 import com.sdkwork.cloudrouter.open.api.ResponsesApi;
 import com.sdkwork.cloudrouter.open.api.ThreadsApi;
 import com.sdkwork.cloudrouter.open.api.ToolApi;

@@ -7,7 +7,7 @@ public class VideosAlibabaApi {
         self.client = client
     }
 
-    /// Alibaba Wan video generation
+    /// Alibaba Wan and HappyWan video generation
     public func createApiV1ServicesAigcVideoGenerationVideoSynthesi(body: AlibabaVideoGenerationRequest, xDashScopeAsync: String) async throws -> AlibabaVideoGenerationResponse? {
         let requestHeaders = buildRequestHeaders(
             [

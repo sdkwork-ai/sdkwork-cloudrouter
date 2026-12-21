@@ -14,15 +14,13 @@ public class VideosBytedanceApi {
     }
 
     /** ByteDance Seedance video generation */
-    public BytedanceVideoGenerationTask createApiV3ContentsGenerationsTask(BytedanceVideoGenerationRequest body) throws Exception {
-        Object raw = client.post("/bytedance/api/v3/contents/generations/tasks", body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<BytedanceVideoGenerationTask>() {});
+    public byte[] createApiV3ContentsGenerationsTask(BytedanceVideoGenerationRequest body) throws Exception {
+        return client.requestBytes("POST", "/bytedance/api/v3/contents/generations/tasks", body, null, null, "application/json", false, false);
     }
 
     /** ByteDance retrieve video generation task */
-    public BytedanceVideoGenerationTask listApiV3ContentsGenerationsTasks(String taskId) throws Exception {
-        Object raw = client.get("/bytedance/api/v3/contents/generations/tasks/" + serializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false)) + "");
-        return client.convertValue(raw, new TypeReference<BytedanceVideoGenerationTask>() {});
+    public byte[] listApiV3ContentsGenerationsTasks(String taskId) throws Exception {
+        return client.requestBytes("GET", "/bytedance/api/v3/contents/generations/tasks/" + serializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false)) + "", null, null, null, null, false, false);
     }
 
     private record PathParameterSpec(String name, String style, boolean explode) {}

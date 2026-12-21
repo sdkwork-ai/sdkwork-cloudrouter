@@ -166,6 +166,17 @@ public struct AlibabaVideoGenerationTask: Codable {
     }
 }
 
+public struct AlibabaVideoMedia: Codable {
+    public let type: String?
+    public let url: String?
+
+
+    public init(type: String? = nil, url: String? = nil) {
+        self.type = type
+        self.url = url
+    }
+}
+
 public struct AnthropicCacheControl: Codable {
     public let ttl: String?
     public let type: String?
@@ -318,6 +329,19 @@ public struct AnthropicDiagnostics: Codable {
 
     public init(previousMessageId: String? = nil) {
         self.previousMessageId = previousMessageId
+    }
+}
+
+public struct AnthropicErrorEnvelope: Codable {
+    public let error: [String: String]?
+    public let requestId: String?
+    public let type: String?
+
+
+    public init(error: [String: String]? = nil, requestId: String? = nil, type: String? = nil) {
+        self.error = error
+        self.requestId = requestId
+        self.type = type
     }
 }
 
@@ -710,6 +734,15 @@ public struct ArkDraftTask: Codable {
     }
 }
 
+public struct ArkErrorEnvelope: Codable {
+    public let error: [String: String]?
+
+
+    public init(error: [String: String]? = nil) {
+        self.error = error
+    }
+}
+
 public struct ArkImageGenerationData: Codable {
     public let b64Json: String?
     public let boundingBox: [String: String]?
@@ -977,6 +1010,19 @@ public struct BlackForestLabsVideoGenerationTask: Codable {
         self.progress = progress
         self.result = result
         self.status = status
+    }
+}
+
+public struct ByteDanceTtsErrorEnvelope: Codable {
+    public let code: Int?
+    public let message: String?
+    public let reqid: String?
+
+
+    public init(code: Int? = nil, message: String? = nil, reqid: String? = nil) {
+        self.code = code
+        self.message = message
+        self.reqid = reqid
     }
 }
 
@@ -1407,6 +1453,34 @@ public struct ElevenLabsTextToSpeechResponse: Codable {
         self.id = id
         self.status = status
         self.url = url
+    }
+}
+
+public struct ElevenLabsVoiceAddRequest: Codable {
+    public let description: String?
+    public let files: [String]?
+    public let labels: [String: String]?
+    public let name: String?
+    public let removeBackgroundNoise: Bool?
+
+
+    public init(description: String? = nil, files: [String]? = nil, labels: [String: String]? = nil, name: String? = nil, removeBackgroundNoise: Bool? = nil) {
+        self.description = description
+        self.files = files
+        self.labels = labels
+        self.name = name
+        self.removeBackgroundNoise = removeBackgroundNoise
+    }
+}
+
+public struct ElevenLabsVoiceAddResponse: Codable {
+    public let requiresVerification: Bool?
+    public let voiceId: String?
+
+
+    public init(requiresVerification: Bool? = nil, voiceId: String? = nil) {
+        self.requiresVerification = requiresVerification
+        self.voiceId = voiceId
     }
 }
 
@@ -1849,6 +1923,15 @@ public struct GoogleFunctionResponse: Codable {
     public init(name: String? = nil, response: [String: Any]? = nil) {
         self.name = name
         self.response = response
+    }
+}
+
+public struct GoogleGeminiErrorEnvelope: Codable {
+    public let error: [String: String]?
+
+
+    public init(error: [String: String]? = nil) {
+        self.error = error
     }
 }
 
@@ -2316,6 +2399,33 @@ public struct KlingImageTaskResult: Codable {
     }
 }
 
+public struct KlingImageToVideoRequest: Codable {
+    public let aspectRatio: String?
+    public let callbackUrl: String?
+    public let cfgScale: Double?
+    public let duration: Int?
+    public let image: String?
+    public let imageTail: String?
+    public let mode: String?
+    public let model: String?
+    public let negativePrompt: String?
+    public let prompt: String?
+
+
+    public init(aspectRatio: String? = nil, callbackUrl: String? = nil, cfgScale: Double? = nil, duration: Int? = nil, image: String? = nil, imageTail: String? = nil, mode: String? = nil, model: String? = nil, negativePrompt: String? = nil, prompt: String? = nil) {
+        self.aspectRatio = aspectRatio
+        self.callbackUrl = callbackUrl
+        self.cfgScale = cfgScale
+        self.duration = duration
+        self.image = image
+        self.imageTail = imageTail
+        self.mode = mode
+        self.model = model
+        self.negativePrompt = negativePrompt
+        self.prompt = prompt
+    }
+}
+
 public struct KlingMotionControlRequest: Codable {
     public let callbackUrl: String?
     public let image: String?
@@ -2438,6 +2548,15 @@ public struct LumaConcept: Codable {
 
     public init(key: String? = nil) {
         self.key = key
+    }
+}
+
+public struct LumaErrorEnvelope: Codable {
+    public let detail: String?
+
+
+    public init(detail: String? = nil) {
+        self.detail = detail
     }
 }
 
@@ -4298,6 +4417,34 @@ public struct OpenAiModel: Codable {
     }
 }
 
+public struct OpenAiModelGroup: Codable {
+    public let code: String?
+    public let defaultForModel: Bool?
+    public let id: String?
+    public let name: String?
+    public let saleMultiplier: String?
+
+
+    public init(code: String? = nil, defaultForModel: Bool? = nil, id: String? = nil, name: String? = nil, saleMultiplier: String? = nil) {
+        self.code = code
+        self.defaultForModel = defaultForModel
+        self.id = id
+        self.name = name
+        self.saleMultiplier = saleMultiplier
+    }
+}
+
+public struct OpenAiModelGroupList: Codable {
+    public let data: [OpenAiModelGroup]?
+    public let object: String?
+
+
+    public init(data: [OpenAiModelGroup]? = nil, object: String? = nil) {
+        self.data = data
+        self.object = object
+    }
+}
+
 public struct OpenAiModelList: Codable {
     public let data: [OpenAiModel]?
     public let object: String?
@@ -4357,11 +4504,13 @@ public struct OpenAiNamedFunctionChoice: Codable {
 
 public struct OpenAiNamedToolChoice: Codable {
     public let function: OpenAiNamedToolChoiceFunction?
+    public let name: String?
     public let type: String?
 
 
-    public init(function: OpenAiNamedToolChoiceFunction? = nil, type: String? = nil) {
+    public init(function: OpenAiNamedToolChoiceFunction? = nil, name: String? = nil, type: String? = nil) {
         self.function = function
+        self.name = name
         self.type = type
     }
 }
@@ -4675,6 +4824,154 @@ public struct OpenAiReasoningConfig: Codable {
     public init(effort: String? = nil, summary: String? = nil) {
         self.effort = effort
         self.summary = summary
+    }
+}
+
+public struct OpenAiRechargeBalance: Codable {
+    public let amount: String?
+    public let checkedAt: String?
+    public let currencyCode: String?
+    public let frozen: String?
+    public let unit: String?
+
+
+    public init(amount: String? = nil, checkedAt: String? = nil, currencyCode: String? = nil, frozen: String? = nil, unit: String? = nil) {
+        self.amount = amount
+        self.checkedAt = checkedAt
+        self.currencyCode = currencyCode
+        self.frozen = frozen
+        self.unit = unit
+    }
+}
+
+public struct OpenAiRechargeBalanceEnvelope: Codable {
+    public let code: Int?
+    public let data: OpenAiRechargeBalance?
+    public let traceId: String?
+
+
+    public init(code: Int? = nil, data: OpenAiRechargeBalance? = nil, traceId: String? = nil) {
+        self.code = code
+        self.data = data
+        self.traceId = traceId
+    }
+}
+
+public struct OpenAiRechargeOption: Codable {
+    public let bonusPoints: Int?
+    public let currencyCode: String?
+    public let grantAmount: Int?
+    public let label: String?
+    public let packageId: String?
+    public let points: Int?
+    public let priceAmount: String?
+    public let recommended: Bool?
+
+
+    public init(bonusPoints: Int? = nil, currencyCode: String? = nil, grantAmount: Int? = nil, label: String? = nil, packageId: String? = nil, points: Int? = nil, priceAmount: String? = nil, recommended: Bool? = nil) {
+        self.bonusPoints = bonusPoints
+        self.currencyCode = currencyCode
+        self.grantAmount = grantAmount
+        self.label = label
+        self.packageId = packageId
+        self.points = points
+        self.priceAmount = priceAmount
+        self.recommended = recommended
+    }
+}
+
+public struct OpenAiRechargeOptions: Codable {
+    public let agreement: String?
+    public let currencyCode: String?
+    public let customAmountSupported: Bool?
+    public let items: [OpenAiRechargeOption]?
+    public let maxAmount: String?
+    public let minAmount: String?
+    public let pointsUnit: String?
+
+
+    public init(agreement: String? = nil, currencyCode: String? = nil, customAmountSupported: Bool? = nil, items: [OpenAiRechargeOption]? = nil, maxAmount: String? = nil, minAmount: String? = nil, pointsUnit: String? = nil) {
+        self.agreement = agreement
+        self.currencyCode = currencyCode
+        self.customAmountSupported = customAmountSupported
+        self.items = items
+        self.maxAmount = maxAmount
+        self.minAmount = minAmount
+        self.pointsUnit = pointsUnit
+    }
+}
+
+public struct OpenAiRechargeOptionsEnvelope: Codable {
+    public let code: Int?
+    public let data: OpenAiRechargeOptions?
+    public let traceId: String?
+
+
+    public init(code: Int? = nil, data: OpenAiRechargeOptions? = nil, traceId: String? = nil) {
+        self.code = code
+        self.data = data
+        self.traceId = traceId
+    }
+}
+
+public struct OpenAiRechargeOrder: Codable {
+    public let amount: String?
+    public let cashierUrl: String?
+    public let createdAt: String?
+    public let currencyCode: String?
+    public let expiresAt: String?
+    public let nextAction: String?
+    public let orderId: String?
+    public let orderNo: String?
+    public let outTradeNo: String?
+    public let paidAt: String?
+    public let points: Int?
+    public let qrCodePayload: String?
+    public let status: String?
+
+
+    public init(amount: String? = nil, cashierUrl: String? = nil, createdAt: String? = nil, currencyCode: String? = nil, expiresAt: String? = nil, nextAction: String? = nil, orderId: String? = nil, orderNo: String? = nil, outTradeNo: String? = nil, paidAt: String? = nil, points: Int? = nil, qrCodePayload: String? = nil, status: String? = nil) {
+        self.amount = amount
+        self.cashierUrl = cashierUrl
+        self.createdAt = createdAt
+        self.currencyCode = currencyCode
+        self.expiresAt = expiresAt
+        self.nextAction = nextAction
+        self.orderId = orderId
+        self.orderNo = orderNo
+        self.outTradeNo = outTradeNo
+        self.paidAt = paidAt
+        self.points = points
+        self.qrCodePayload = qrCodePayload
+        self.status = status
+    }
+}
+
+public struct OpenAiRechargeOrderCreateRequest: Codable {
+    public let amount: String?
+    public let idempotencyKey: String?
+    public let packageId: String?
+    public let paymentMethod: String?
+
+
+    public init(amount: String? = nil, idempotencyKey: String? = nil, packageId: String? = nil, paymentMethod: String? = nil) {
+        self.amount = amount
+        self.idempotencyKey = idempotencyKey
+        self.packageId = packageId
+        self.paymentMethod = paymentMethod
+    }
+}
+
+public struct OpenAiRechargeOrderEnvelope: Codable {
+    public let code: Int?
+    public let data: OpenAiRechargeOrder?
+    public let traceId: String?
+
+
+    public init(code: Int? = nil, data: OpenAiRechargeOrder? = nil, traceId: String? = nil) {
+        self.code = code
+        self.data = data
+        self.traceId = traceId
     }
 }
 
@@ -5386,12 +5683,20 @@ public struct OpenAiTokenUsage: Codable {
 }
 
 public struct OpenAiTool: Codable {
+    public let description: String?
     public let function: OpenAiFunctionDefinition?
+    public let name: String?
+    public let parameters: OpenAiJsonSchema?
+    public let strict: Bool?
     public let type: String?
 
 
-    public init(function: OpenAiFunctionDefinition? = nil, type: String? = nil) {
+    public init(description: String? = nil, function: OpenAiFunctionDefinition? = nil, name: String? = nil, parameters: OpenAiJsonSchema? = nil, strict: Bool? = nil, type: String? = nil) {
+        self.description = description
         self.function = function
+        self.name = name
+        self.parameters = parameters
+        self.strict = strict
         self.type = type
     }
 }
@@ -6158,6 +6463,25 @@ public struct PixverseVideoGenerationTask: Codable {
         self.errMsg = errMsg
         self.error = error
         self.resp = resp
+    }
+}
+
+public struct ProblemDetail: Codable {
+    public let code: Int?
+    public let detail: String?
+    public let i18nKey: String?
+    public let status: Int?
+    public let title: String?
+    public let traceId: String?
+
+
+    public init(code: Int? = nil, detail: String? = nil, i18nKey: String? = nil, status: Int? = nil, title: String? = nil, traceId: String? = nil) {
+        self.code = code
+        self.detail = detail
+        self.i18nKey = i18nKey
+        self.status = status
+        self.title = title
+        self.traceId = traceId
     }
 }
 

@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import RunwayImageToVideoRequest, RunwayTaskAccepted, RunwayTextToVideoRequest
+from ..models import RunwayImageToVideoRequest, RunwayTextToVideoRequest
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -73,7 +73,7 @@ class VideosRunwayApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def create_v1_image_to_video(self, body: RunwayImageToVideoRequest, x_runway_version: str) -> RunwayTaskAccepted:
+    def create_v1_image_to_video(self, body: RunwayImageToVideoRequest, x_runway_version: str) -> bytes:
         """Runway image to video"""
         request_headers = build_request_headers(
             {
@@ -81,9 +81,9 @@ class VideosRunwayApi:
             },
             {}
         )
-        return self._client.post(f"/runway/v1/image_to_video", json=body, headers=request_headers)
+        return self._client.request_bytes('POST', f"/runway/v1/image_to_video", json=body, headers=request_headers)
 
-    def create_v1_text_to_video(self, body: RunwayTextToVideoRequest, x_runway_version: str) -> RunwayTaskAccepted:
+    def create_v1_text_to_video(self, body: RunwayTextToVideoRequest, x_runway_version: str) -> bytes:
         """Runway text to video"""
         request_headers = build_request_headers(
             {
@@ -91,4 +91,4 @@ class VideosRunwayApi:
             },
             {}
         )
-        return self._client.post(f"/runway/v1/text_to_video", json=body, headers=request_headers)
+        return self._client.request_bytes('POST', f"/runway/v1/text_to_video", json=body, headers=request_headers)

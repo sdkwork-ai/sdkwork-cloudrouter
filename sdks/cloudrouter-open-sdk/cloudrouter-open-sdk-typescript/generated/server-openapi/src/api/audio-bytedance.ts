@@ -1,6 +1,6 @@
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { BytedanceSpeechChunk, BytedanceSpeechRequest } from '../types';
+import type { BytedanceSpeechRequest } from '../types';
 
 
 export interface AudioBytedanceApiV3TtsUnidirectionalCreateParams {
@@ -17,7 +17,7 @@ export class AudioBytedanceApiV3TtsUnidirectionalApi {
 
 
 /** ByteDance Seed TTS speech synthesis */
-  async create(body: BytedanceSpeechRequest, params: AudioBytedanceApiV3TtsUnidirectionalCreateParams, requestOptions?: ApiRequestOptions): Promise<BytedanceSpeechChunk> {
+  async create(body: BytedanceSpeechRequest, params: AudioBytedanceApiV3TtsUnidirectionalCreateParams, requestOptions?: ApiRequestOptions): Promise<Blob> {
     const requestHeaders = buildRequestHeaders(
       {
         'X-Api-Resource-Id': { value: params.xApiResourceId, style: 'simple', explode: false },
@@ -25,7 +25,7 @@ export class AudioBytedanceApiV3TtsUnidirectionalApi {
       },
       {}
     );
-    return this.client.request<BytedanceSpeechChunk>(`/bytedance/api/v3/tts/unidirectional`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}) });
+    return this.client.request<Blob>(`/bytedance/api/v3/tts/unidirectional`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}), binaryResponse: true });
   }
 }
 

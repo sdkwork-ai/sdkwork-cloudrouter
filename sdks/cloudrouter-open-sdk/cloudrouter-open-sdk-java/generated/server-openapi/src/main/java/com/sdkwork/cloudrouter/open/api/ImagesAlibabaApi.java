@@ -14,13 +14,12 @@ public class ImagesAlibabaApi {
     }
 
     /** Alibaba Wanx image generation */
-    public AlibabaImageGenerationResponse createApiV1ServicesAigcText2imageImageSynthesi(AlibabaImageGenerationRequest body, String xDashScopeAsync) throws Exception {
+    public byte[] createApiV1ServicesAigcText2imageImageSynthesi(AlibabaImageGenerationRequest body, String xDashScopeAsync) throws Exception {
         Map<String, String> requestHeaders = buildRequestHeaders(
                 Map.of("X-DashScope-Async", new HeaderParameterSpec(xDashScopeAsync, "simple", false, null)),
                 Map.of()
         );
-        Object raw = client.post("/alibaba/api/v1/services/aigc/text2image/image-synthesis", body, null, requestHeaders, "application/json");
-        return client.convertValue(raw, new TypeReference<AlibabaImageGenerationResponse>() {});
+        return client.requestBytes("POST", "/alibaba/api/v1/services/aigc/text2image/image-synthesis", body, null, requestHeaders, "application/json", false, false);
     }
 
 

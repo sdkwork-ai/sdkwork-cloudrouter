@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import KlingAudioTask, KlingSoundGenerationRequest, KlingVideoToAudioRequest
+from ..models import KlingSoundGenerationRequest, KlingVideoToAudioRequest
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -81,14 +81,14 @@ class AudioKlingApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def create_v1_audio_text_to_audio(self, body: KlingSoundGenerationRequest) -> KlingAudioTask:
+    def create_v1_audio_text_to_audio(self, body: KlingSoundGenerationRequest) -> bytes:
         """Kling text to audio"""
-        return self._client.post(f"/kling/v1/audio/text-to-audio", json=body)
+        return self._client.request_bytes('POST', f"/kling/v1/audio/text-to-audio", json=body)
 
-    def list_v1_audio_text_to_audio(self, task_id: str) -> KlingAudioTask:
+    def list_v1_audio_text_to_audio(self, task_id: str) -> bytes:
         """Kling retrieve text to audio task"""
-        return self._client.get(f"/kling/v1/audio/text-to-audio/{serialize_path_parameter(task_id, {'name': 'task_id', 'style': 'simple', 'explode': False})}")
+        return self._client.request_bytes('GET', f"/kling/v1/audio/text-to-audio/{serialize_path_parameter(task_id, {'name': 'task_id', 'style': 'simple', 'explode': False})}")
 
-    def create_v1_audio_video_to_audio(self, body: KlingVideoToAudioRequest) -> KlingAudioTask:
+    def create_v1_audio_video_to_audio(self, body: KlingVideoToAudioRequest) -> bytes:
         """Kling video to audio"""
-        return self._client.post(f"/kling/v1/audio/video-to-audio", json=body)
+        return self._client.request_bytes('POST', f"/kling/v1/audio/video-to-audio", json=body)

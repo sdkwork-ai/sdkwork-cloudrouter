@@ -18,85 +18,50 @@ func NewContainerApi(client *sdkhttp.Client) *ContainerApi {
 }
 
 // List containers
-func (a *ContainerApi) List(limit *int, order *string, after *string, before *string) (sdktypes.OpenAiContainerList, error) {
+func (a *ContainerApi) List(limit *int, order *string, after *string, before *string) ([]byte, error) {
     query := BuildQueryString([]QueryParameterSpec{
         {Name: "limit", Value: func() interface{} { if limit == nil { return nil }; return *limit }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "order", Value: func() interface{} { if order == nil { return nil }; return *order }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "after", Value: func() interface{} { if after == nil { return nil }; return *after }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "before", Value: func() interface{} { if before == nil { return nil }; return *before }(), Style: "form", Explode: true, AllowReserved: false},
     })
-    raw, err := a.client.Get(AppendQueryString(AiApiPath("/containers"), query), nil, nil)
-    if err != nil {
-        var zero sdktypes.OpenAiContainerList
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiContainerList](raw)
+    return a.client.RequestBytes("GET", AppendQueryString(AiApiPath("/containers"), query), nil, nil, nil, "", false, false)
 }
 
 // Create container
-func (a *ContainerApi) Create(body sdktypes.OpenAiContainerCreateRequest) (sdktypes.OpenAiContainer, error) {
-    raw, err := a.client.Post(AiApiPath("/containers"), body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.OpenAiContainer
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiContainer](raw)
+func (a *ContainerApi) Create(body sdktypes.OpenAiContainerCreateRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", AiApiPath("/containers"), body, nil, nil, "application/json", false, false)
 }
 
 // Delete container
-func (a *ContainerApi) Delete(containerId string) (sdktypes.DeleteResult, error) {
-    raw, err := a.client.Delete(AiApiPath(fmt.Sprintf("/containers/%s", SerializePathParameter(containerId, PathParameterSpec{Name: "container_id", Style: "simple", Explode: false}))), nil, nil)
-    if err != nil {
-        var zero sdktypes.DeleteResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.DeleteResult](raw)
+func (a *ContainerApi) Delete(containerId string) ([]byte, error) {
+    return a.client.RequestBytes("DELETE", AiApiPath(fmt.Sprintf("/containers/%s", SerializePathParameter(containerId, PathParameterSpec{Name: "container_id", Style: "simple", Explode: false}))), nil, nil, nil, "", false, false)
 }
 
 // Retrieve container
-func (a *ContainerApi) Retrieve(containerId string) (sdktypes.OpenAiContainer, error) {
-    raw, err := a.client.Get(AiApiPath(fmt.Sprintf("/containers/%s", SerializePathParameter(containerId, PathParameterSpec{Name: "container_id", Style: "simple", Explode: false}))), nil, nil)
-    if err != nil {
-        var zero sdktypes.OpenAiContainer
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiContainer](raw)
+func (a *ContainerApi) Retrieve(containerId string) ([]byte, error) {
+    return a.client.RequestBytes("GET", AiApiPath(fmt.Sprintf("/containers/%s", SerializePathParameter(containerId, PathParameterSpec{Name: "container_id", Style: "simple", Explode: false}))), nil, nil, nil, "", false, false)
 }
 
 // List container files
-func (a *ContainerApi) ListFiles(containerId string, limit *int, order *string, after *string, before *string) (sdktypes.OpenAiContainerFileList, error) {
+func (a *ContainerApi) ListFiles(containerId string, limit *int, order *string, after *string, before *string) ([]byte, error) {
     query := BuildQueryString([]QueryParameterSpec{
         {Name: "limit", Value: func() interface{} { if limit == nil { return nil }; return *limit }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "order", Value: func() interface{} { if order == nil { return nil }; return *order }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "after", Value: func() interface{} { if after == nil { return nil }; return *after }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "before", Value: func() interface{} { if before == nil { return nil }; return *before }(), Style: "form", Explode: true, AllowReserved: false},
     })
-    raw, err := a.client.Get(AppendQueryString(AiApiPath(fmt.Sprintf("/containers/%s/files", SerializePathParameter(containerId, PathParameterSpec{Name: "container_id", Style: "simple", Explode: false}))), query), nil, nil)
-    if err != nil {
-        var zero sdktypes.OpenAiContainerFileList
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiContainerFileList](raw)
+    return a.client.RequestBytes("GET", AppendQueryString(AiApiPath(fmt.Sprintf("/containers/%s/files", SerializePathParameter(containerId, PathParameterSpec{Name: "container_id", Style: "simple", Explode: false}))), query), nil, nil, nil, "", false, false)
 }
 
 // Create container file
-func (a *ContainerApi) CreateFile(containerId string, body sdktypes.OpenAiContainerFileCreateMultipartRequest) (sdktypes.OpenAiContainerFile, error) {
-    raw, err := a.client.Post(AiApiPath(fmt.Sprintf("/containers/%s/files", SerializePathParameter(containerId, PathParameterSpec{Name: "container_id", Style: "simple", Explode: false}))), body, nil, nil, "multipart/form-data")
-    if err != nil {
-        var zero sdktypes.OpenAiContainerFile
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiContainerFile](raw)
+func (a *ContainerApi) CreateFile(containerId string, body sdktypes.OpenAiContainerFileCreateMultipartRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", AiApiPath(fmt.Sprintf("/containers/%s/files", SerializePathParameter(containerId, PathParameterSpec{Name: "container_id", Style: "simple", Explode: false}))), body, nil, nil, "multipart/form-data", false, false)
 }
 
 // Delete container file
-func (a *ContainerApi) DeleteFiles(containerId string, fileId string) (sdktypes.DeleteResult, error) {
-    raw, err := a.client.Delete(AiApiPath(fmt.Sprintf("/containers/%s/files/%s", SerializePathParameter(containerId, PathParameterSpec{Name: "container_id", Style: "simple", Explode: false}), SerializePathParameter(fileId, PathParameterSpec{Name: "file_id", Style: "simple", Explode: false}))), nil, nil)
-    if err != nil {
-        var zero sdktypes.DeleteResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.DeleteResult](raw)
+func (a *ContainerApi) DeleteFiles(containerId string, fileId string) ([]byte, error) {
+    return a.client.RequestBytes("DELETE", AiApiPath(fmt.Sprintf("/containers/%s/files/%s", SerializePathParameter(containerId, PathParameterSpec{Name: "container_id", Style: "simple", Explode: false}), SerializePathParameter(fileId, PathParameterSpec{Name: "file_id", Style: "simple", Explode: false}))), nil, nil, nil, "", false, false)
 }
 
 // Retrieve container file content

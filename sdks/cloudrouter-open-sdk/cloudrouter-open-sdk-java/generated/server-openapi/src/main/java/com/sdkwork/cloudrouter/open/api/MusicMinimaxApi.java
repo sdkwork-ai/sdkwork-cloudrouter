@@ -14,9 +14,8 @@ public class MusicMinimaxApi {
     }
 
     /** Minimax create music generation */
-    public MiniMaxMusicGenerationResponse createV1MusicGeneration(MiniMaxMusicGenerationRequest body) throws Exception {
-        Object raw = client.post("/minimax/v1/music_generation", body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<MiniMaxMusicGenerationResponse>() {});
+    public byte[] createV1MusicGeneration(MiniMaxMusicGenerationRequest body) throws Exception {
+        return client.requestBytes("POST", "/minimax/v1/music_generation", body, null, null, "application/json", false, false);
     }
 
 

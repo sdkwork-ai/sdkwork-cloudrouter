@@ -1,6 +1,6 @@
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { ZhipuVideoGenerationRequest, ZhipuVideoGenerationTask } from '../types';
+import type { ZhipuVideoGenerationRequest } from '../types';
 
 
 export class VideosZhipuApiPaasV4VideosGenerationsApi {
@@ -12,8 +12,8 @@ export class VideosZhipuApiPaasV4VideosGenerationsApi {
 
 
 /** Zhipu CogVideoX video generation */
-  async create(body: ZhipuVideoGenerationRequest, requestOptions?: ApiRequestOptions): Promise<ZhipuVideoGenerationTask> {
-    return this.client.request<ZhipuVideoGenerationTask>(`/zhipu/api/paas/v4/videos/generations`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async create(body: ZhipuVideoGenerationRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(`/zhipu/api/paas/v4/videos/generations`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 }
 
@@ -35,8 +35,8 @@ export class VideosZhipuApiPaasV4AsyncResultApi {
 
 
 /** Zhipu retrieve video generation task */
-  async retrieve(taskId: string, requestOptions?: ApiRequestOptions): Promise<ZhipuVideoGenerationTask> {
-    return this.client.request<ZhipuVideoGenerationTask>(`/zhipu/api/paas/v4/async-result/${serializePathParameter(taskId, { name: 'task_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+  async retrieve(taskId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(`/zhipu/api/paas/v4/async-result/${serializePathParameter(taskId, { name: 'task_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
   }
 }
 

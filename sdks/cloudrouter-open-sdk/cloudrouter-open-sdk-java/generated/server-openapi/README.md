@@ -34,7 +34,7 @@ public class Main {
         client.setApiKey("your-api-key");
 
         // Use the SDK
-        OpenAiModelList result = client.getModels().list();
+        OpenAiRechargeBalanceEnvelope result = client.getRecharge().listBalance();
         System.out.println(result);
     }
 }
@@ -128,6 +128,7 @@ client.getHttpClient().setHeader("X-Custom-Header", "value");
 - `client.getModels()` - model API
 - `client.getModerations()` - moderation API
 - `client.getRealtime()` - realtime API
+- `client.getRecharge()` - recharge API
 - `client.getResponses()` - response API
 - `client.getThreads()` - thread API
 - `client.getTool()` - tool API
@@ -362,16 +363,14 @@ System.out.println(result);
 ### audio_elevenlabs
 
 ```java
-// Generate sound effect
-ElevenLabsSoundGenerationRequest body = new ElevenLabsSoundGenerationRequest();
-body.setDurationSeconds(1);
-body.setLoop(false);
-body.setModelId("eleven_text_to_sound_v2");
-body.setPromptInfluence(4);
-body.setText("text");
-Map<String, Object> params = new LinkedHashMap<>();
-params.put("output_format", "output-format");
-ElevenLabsSoundGenerationResponse result = client.getAudioElevenlabs().createV1SoundGeneration(body, params);
+// Create an instant voice clone
+ElevenLabsVoiceAddRequest body = new ElevenLabsVoiceAddRequest();
+body.setDescription("description");
+body.setFiles(new ArrayList<>(java.util.List.of("files")));
+body.setLabels(new LinkedHashMap<>());
+body.setName("name");
+body.setRemoveBackgroundNoise(true);
+ElevenLabsVoiceAddResponse result = client.getAudioElevenlabs().createV1VoicesAdd(body);
 System.out.println(result);
 ```
 
@@ -897,7 +896,9 @@ System.out.println(result);
 
 ```java
 // List models
-OpenAiModelList result = client.getModels().list();
+Map<String, Object> params = new LinkedHashMap<>();
+params.put("channel", "llm");
+OpenAiModelList result = client.getModels().list(params);
 System.out.println(result);
 ```
 
@@ -924,6 +925,14 @@ String result = client.getRealtime().createCall(body);
 System.out.println(result);
 ```
 
+### recharge
+
+```java
+// Relay recharge balance
+OpenAiRechargeBalanceEnvelope result = client.getRecharge().listBalance();
+System.out.println(result);
+```
+
 ### response
 
 ```java
@@ -943,7 +952,7 @@ body.setPreviousResponseId("1");
 body.setPrompt(new LinkedHashMap<>());
 body.setPromptCacheKey("prompt-cache-key");
 body.setReasoning(new LinkedHashMap<>());
-body.setServiceTier("auto");
+body.setServiceTier("service-tier");
 body.setStore(false);
 body.setStream(true);
 body.setTemperature(18);
@@ -1212,7 +1221,7 @@ System.out.println(result);
 
 ```java
 try {
-    OpenAiModelList result = client.getModels().list();
+    OpenAiRechargeBalanceEnvelope result = client.getRecharge().listBalance();
     System.out.println(result);
 } catch (Exception e) {
     System.err.println("Error: " + e.getMessage());

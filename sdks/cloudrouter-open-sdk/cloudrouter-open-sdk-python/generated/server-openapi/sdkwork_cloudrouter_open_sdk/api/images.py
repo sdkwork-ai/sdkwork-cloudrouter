@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import OpenAiImageEditRequest, OpenAiImageGenerationRequest, OpenAiImageList, OpenAiImageVariationRequest
+from ..models import OpenAiImageEditRequest, OpenAiImageGenerationRequest, OpenAiImageVariationRequest
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -20,14 +20,14 @@ class ImagesApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def create_edit(self, body: OpenAiImageEditRequest) -> OpenAiImageList:
+    def create_edit(self, body: OpenAiImageEditRequest) -> bytes:
         """Create image edit"""
-        return self._client.post(f"/v1/images/edits", json=body)
+        return self._client.request_bytes('POST', f"/v1/images/edits", json=body)
 
-    def create_generation(self, body: OpenAiImageGenerationRequest) -> OpenAiImageList:
+    def create_generation(self, body: OpenAiImageGenerationRequest) -> bytes:
         """Create image"""
-        return self._client.post(f"/v1/images/generations", json=body)
+        return self._client.request_bytes('POST', f"/v1/images/generations", json=body)
 
-    def create_variation(self, body: OpenAiImageVariationRequest) -> OpenAiImageList:
+    def create_variation(self, body: OpenAiImageVariationRequest) -> bytes:
         """Create image variation"""
-        return self._client.post(f"/v1/images/variations", json=body)
+        return self._client.request_bytes('POST', f"/v1/images/variations", json=body)

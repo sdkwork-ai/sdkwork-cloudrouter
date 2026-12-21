@@ -1,6 +1,6 @@
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { PixverseVideoGenerationRequest, PixverseVideoGenerationResponse, PixverseVideoGenerationTask } from '../types';
+import type { PixverseVideoGenerationRequest } from '../types';
 
 
 export interface VideosPixverseOpenapiV2VideoTextGenerateCreateParams {
@@ -16,14 +16,14 @@ export class VideosPixverseOpenapiV2VideoTextGenerateApi {
 
 
 /** PixVerse text to video generation */
-  async create(body: PixverseVideoGenerationRequest, params: VideosPixverseOpenapiV2VideoTextGenerateCreateParams, requestOptions?: ApiRequestOptions): Promise<PixverseVideoGenerationResponse> {
+  async create(body: PixverseVideoGenerationRequest, params: VideosPixverseOpenapiV2VideoTextGenerateCreateParams, requestOptions?: ApiRequestOptions): Promise<Blob> {
     const requestHeaders = buildRequestHeaders(
       {
         'Ai-trace-id': { value: params.aiTraceId, style: 'simple', explode: false },
       },
       {}
     );
-    return this.client.request<PixverseVideoGenerationResponse>(`/pixverse/openapi/v2/video/text/generate`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}) });
+    return this.client.request<Blob>(`/pixverse/openapi/v2/video/text/generate`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}), binaryResponse: true });
   }
 }
 
@@ -49,14 +49,14 @@ export class VideosPixverseOpenapiV2VideoResultApi {
 
 
 /** PixVerse retrieve video generation */
-  async retrieve(videoId: string, params: VideosPixverseOpenapiV2VideoResultRetrieveParams, requestOptions?: ApiRequestOptions): Promise<PixverseVideoGenerationTask> {
+  async retrieve(videoId: string, params: VideosPixverseOpenapiV2VideoResultRetrieveParams, requestOptions?: ApiRequestOptions): Promise<Blob> {
     const requestHeaders = buildRequestHeaders(
       {
         'Ai-trace-id': { value: params.aiTraceId, style: 'simple', explode: false },
       },
       {}
     );
-    return this.client.request<PixverseVideoGenerationTask>(`/pixverse/openapi/v2/video/result/${serializePathParameter(videoId, { name: 'video_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}) });
+    return this.client.request<Blob>(`/pixverse/openapi/v2/video/result/${serializePathParameter(videoId, { name: 'video_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}), binaryResponse: true });
   }
 }
 

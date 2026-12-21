@@ -141,6 +141,7 @@ export type { KlingImageGenerationTask } from './kling-image-generation-task';
 export type { KlingImageResult } from './kling-image-result';
 export type { KlingImageTaskData } from './kling-image-task-data';
 export type { KlingImageTaskResult } from './kling-image-task-result';
+export type { KlingImageToVideoRequest } from './kling-image-to-video-request';
 export type { KlingMotionControlRequest } from './kling-motion-control-request';
 export type { KlingSoundGenerationRequest } from './kling-sound-generation-request';
 export type { KlingVideoGenerationRequest } from './kling-video-generation-request';

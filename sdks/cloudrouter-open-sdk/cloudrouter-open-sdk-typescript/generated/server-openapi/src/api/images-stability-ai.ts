@@ -1,6 +1,6 @@
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { StabilityImageGenerationRequest, StabilityImageGenerationResponse } from '../types';
+import type { StabilityImageGenerationRequest } from '../types';
 
 
 export interface ImagesStabilityAiV2betaStableImageGenerateUpdateParams {
@@ -16,14 +16,14 @@ export class ImagesStabilityAiV2betaStableImageGenerateApi {
 
 
 /** Stability AI image generation */
-  async update(mode: string, body: StabilityImageGenerationRequest, params: ImagesStabilityAiV2betaStableImageGenerateUpdateParams, requestOptions?: ApiRequestOptions): Promise<StabilityImageGenerationResponse> {
+  async update(mode: string, body: StabilityImageGenerationRequest, params: ImagesStabilityAiV2betaStableImageGenerateUpdateParams, requestOptions?: ApiRequestOptions): Promise<Blob> {
     const requestHeaders = buildRequestHeaders(
       {
         Accept: { value: params.accept, style: 'simple', explode: false },
       },
       {}
     );
-    return this.client.request<StabilityImageGenerationResponse>(`/stability_ai/v2beta/stable-image/generate/${serializePathParameter(mode, { name: 'mode', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'multipart/form-data', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}) });
+    return this.client.request<Blob>(`/stability_ai/v2beta/stable-image/generate/${serializePathParameter(mode, { name: 'mode', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'multipart/form-data', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}), binaryResponse: true });
   }
 }
 

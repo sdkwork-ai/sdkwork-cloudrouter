@@ -8,7 +8,7 @@ import com.sdkwork.cloudrouter.open.http.HttpClient
 
 class VideosAlibabaApi(private val client: HttpClient) {
 
-    /** Alibaba Wan video generation */
+    /** Alibaba Wan and HappyWan video generation */
     suspend fun createApiV1ServicesAigcVideoGenerationVideoSynthesi(body: AlibabaVideoGenerationRequest, xDashScopeAsync: String): AlibabaVideoGenerationResponse? {
         val requestHeaders = buildRequestHeaders(
             mapOf(

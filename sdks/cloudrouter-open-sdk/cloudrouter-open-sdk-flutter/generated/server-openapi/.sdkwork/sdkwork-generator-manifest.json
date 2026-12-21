@@ -12,7 +12,7 @@
   "generatedFiles": [
     {
       "path": "bin/publish-core.mjs",
-      "sha256": "a47e95119bf3eafcbcb2102f7024c147f967924e4e3f343d1a29effb4b6765df"
+      "sha256": "6c2553df857f332f1a19e552f24b3320632d898eea5bd7a75fa5dc13a84b141b"
     },
     {
       "path": "bin/publish.ps1",
@@ -28,7 +28,7 @@
     },
     {
       "path": "lib/ai_client.dart",
-      "sha256": "04002f80c6ddb41a418e1c703b5f5f025bfdc6831c642aba914277dfae7a851d"
+      "sha256": "d8d2bce7f9b1de97b9bb83b6ebdd6de431967bca38e152622293c2d5ef2ccb09"
     },
     {
       "path": "lib/cloudrouter_open_sdk.dart",
@@ -36,7 +36,7 @@
     },
     {
       "path": "lib/src/api/api.dart",
-      "sha256": "ca0cc915b7bcd1943a817ab845e424760c380ba46f2d6e731d07cd2811ba614f"
+      "sha256": "50e0fc02f269c26ae751b0439b60c90d4083407817b0a6b22a0e37d9b8933d4f"
     },
     {
       "path": "lib/src/api/assistants.dart",
@@ -52,7 +52,7 @@
     },
     {
       "path": "lib/src/api/audio_elevenlabs.dart",
-      "sha256": "999101b64167229f43ecd2fb825cf66b147af8179741be26d918ccb9c6a2964d"
+      "sha256": "f010b9cfcc8056482ef26c05b9d1668d166e43b8738b53a3a76381ca9d563206"
     },
     {
       "path": "lib/src/api/audio_kling.dart",
@@ -188,7 +188,7 @@
     },
     {
       "path": "lib/src/api/models.dart",
-      "sha256": "3bd8819f7b3d4b8e75f2fa2361a130ab22d859b87eee1c2f310284be54ab5845"
+      "sha256": "40a8feb2e1a10f7edad0787fae543fa546a532424dd913a54a01470783d366a3"
     },
     {
       "path": "lib/src/api/moderations.dart",
@@ -217,6 +217,10 @@
     {
       "path": "lib/src/api/realtime.dart",
       "sha256": "c2cc3e5f7088faed430574e7ca452f26fa54192e4e58b76605f86997b23ca029"
+    },
+    {
+      "path": "lib/src/api/recharge.dart",
+      "sha256": "7ee5be77ceea314d960008cfeedc23d8b16ce89ae42511b48e6912bdad280393"
     },
     {
       "path": "lib/src/api/response_helpers.dart",
@@ -252,7 +256,7 @@
     },
     {
       "path": "lib/src/api/videos_alibaba.dart",
-      "sha256": "ba03c4651559de0b33c54b083e9545225b7e1f2aad51148a744fa90f9a3ba0e2"
+      "sha256": "b948dfb3ec0a785f791549b5f580e4e5e0d246fb63f1aa8abfab2163742fced8"
     },
     {
       "path": "lib/src/api/videos_black_forest_labs.dart",
@@ -272,7 +276,7 @@
     },
     {
       "path": "lib/src/api/videos_kling.dart",
-      "sha256": "d3226657eae279c0c3e0d32f6aa9927f6df275737c98c996aae0cf33bcde33f9"
+      "sha256": "f8a2e7b7341cc5c14ba8ccc70fba6c8559490727eb34cd5b4e85a04b498eb7bc"
     },
     {
       "path": "lib/src/api/videos_luma_ai.dart",
@@ -312,7 +316,7 @@
     },
     {
       "path": "lib/src/models.dart",
-      "sha256": "13da7c2ab09152ef05219694d44f42b9ed9a3828d25e9f7949d176e3aeccccc1"
+      "sha256": "b49ae33f76e9457e565449e66b92a3f1db8518ed1e213e9aaefa1a16bbb9858b"
     },
     {
       "path": "LICENSE",
@@ -328,7 +332,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "89b12d567d2ca310b6447b254d8032c0a4248fcb9f936ebab1393ea8ad68a2dc"
+      "sha256": "cb34eccef64480f9ff991aecf9f280fa2aaa84c7bc95dca8ead782c051d0d113"
     },
     {
       "path": "sdkwork-sdk.json",

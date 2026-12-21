@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import AlibabaVideoGenerationRequest, AlibabaVideoGenerationResponse, AlibabaVideoGenerationTask
+from ..models import AlibabaVideoGenerationRequest
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -134,16 +134,16 @@ class VideosAlibabaApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def create_api_v1_services_aigc_video_generation_video_synthesi(self, body: AlibabaVideoGenerationRequest, x_dash_scope_async: str) -> AlibabaVideoGenerationResponse:
-        """Alibaba Wan video generation"""
+    def create_api_v1_services_aigc_video_generation_video_synthesi(self, body: AlibabaVideoGenerationRequest, x_dash_scope_async: str) -> bytes:
+        """Alibaba Wan and HappyWan video generation"""
         request_headers = build_request_headers(
             {
                 'X-DashScope-Async': {'value': x_dash_scope_async, 'style': 'simple', 'explode': False},
             },
             {}
         )
-        return self._client.post(f"/alibaba/api/v1/services/aigc/video-generation/video-synthesis", json=body, headers=request_headers)
+        return self._client.request_bytes('POST', f"/alibaba/api/v1/services/aigc/video-generation/video-synthesis", json=body, headers=request_headers)
 
-    def list_api_v1_tasks(self, task_id: str) -> AlibabaVideoGenerationTask:
+    def list_api_v1_tasks(self, task_id: str) -> bytes:
         """Alibaba Wan retrieve video generation task"""
-        return self._client.get(f"/alibaba/api/v1/tasks/{serialize_path_parameter(task_id, {'name': 'task_id', 'style': 'simple', 'explode': False})}")
+        return self._client.request_bytes('GET', f"/alibaba/api/v1/tasks/{serialize_path_parameter(task_id, {'name': 'task_id', 'style': 'simple', 'explode': False})}")

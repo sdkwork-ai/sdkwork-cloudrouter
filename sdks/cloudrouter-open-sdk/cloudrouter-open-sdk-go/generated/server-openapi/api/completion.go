@@ -14,11 +14,6 @@ func NewCompletionApi(client *sdkhttp.Client) *CompletionApi {
 }
 
 // Create completion
-func (a *CompletionApi) Create(body sdktypes.OpenAiCompletionCreateRequest) (sdktypes.OpenAiCompletion, error) {
-    raw, err := a.client.Post(AiApiPath("/completions"), body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.OpenAiCompletion
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiCompletion](raw)
+func (a *CompletionApi) Create(body sdktypes.OpenAiCompletionCreateRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", AiApiPath("/completions"), body, nil, nil, "application/json", false, false)
 }

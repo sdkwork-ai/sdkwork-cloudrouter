@@ -1128,6 +1128,29 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
         response = schemas["ElevenLabsVoiceAddResponse"]
         self.assertEqual(["voice_id"], response["required"])
 
+    def test_documents_kling_image_to_video_official_contract(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            spec = CloudRouterGatewayOpenApiGenerator(root=Path(tmp)).generate()
+
+        self.assertIn("/kling/v1/videos/image2video", spec["paths"])
+        self.assertIn("/kling/v1/videos/image2video/{task_id}", spec["paths"])
+        image_to_video = spec["paths"]["/kling/v1/videos/image2video"]["post"]
+        self.assertEqual("klingCreateImageToVideo", image_to_video["operationId"])
+        self.assertEqual(
+            {"$ref": "#/components/schemas/KlingImageToVideoRequest"},
+            image_to_video["requestBody"]["content"]["application/json"]["schema"],
+        )
+        schema = spec["components"]["schemas"]["KlingImageToVideoRequest"]
+        self.assertEqual(["image"], schema["required"])
+        self.assertTrue(
+            {"image", "prompt", "model", "duration", "aspect_ratio"}
+            <= set(schema["properties"]),
+        )
+        self.assertEqual(
+            "klingRetrieveImageToVideo",
+            spec["paths"]["/kling/v1/videos/image2video/{task_id}"]["get"]["operationId"],
+        )
+
     def test_documents_kling_image_and_video_to_audio_official_fields(self) -> None:
         """Kling image + video-to-audio bodies match the vendor's markdown API docs.
 

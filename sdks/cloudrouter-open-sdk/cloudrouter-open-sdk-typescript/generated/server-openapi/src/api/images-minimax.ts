@@ -1,6 +1,6 @@
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { MinimaxImageGenerationRequest, MinimaxImageGenerationResponse } from '../types';
+import type { MinimaxImageGenerationRequest } from '../types';
 
 
 export class ImagesMinimaxV1ImageGenerationApi {
@@ -12,8 +12,8 @@ export class ImagesMinimaxV1ImageGenerationApi {
 
 
 /** MiniMax image generation */
-  async create(body: MinimaxImageGenerationRequest, requestOptions?: ApiRequestOptions): Promise<MinimaxImageGenerationResponse> {
-    return this.client.request<MinimaxImageGenerationResponse>(`/minimax/v1/image_generation`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async create(body: MinimaxImageGenerationRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(`/minimax/v1/image_generation`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 }
 

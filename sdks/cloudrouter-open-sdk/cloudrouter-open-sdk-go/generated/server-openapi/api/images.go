@@ -14,31 +14,16 @@ func NewImagesApi(client *sdkhttp.Client) *ImagesApi {
 }
 
 // Create image edit
-func (a *ImagesApi) CreateEdit(body sdktypes.OpenAiImageEditRequest) (sdktypes.OpenAiImageList, error) {
-    raw, err := a.client.Post(AiApiPath("/images/edits"), body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.OpenAiImageList
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiImageList](raw)
+func (a *ImagesApi) CreateEdit(body sdktypes.OpenAiImageEditRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", AiApiPath("/images/edits"), body, nil, nil, "application/json", false, false)
 }
 
 // Create image
-func (a *ImagesApi) CreateGeneration(body sdktypes.OpenAiImageGenerationRequest) (sdktypes.OpenAiImageList, error) {
-    raw, err := a.client.Post(AiApiPath("/images/generations"), body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.OpenAiImageList
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiImageList](raw)
+func (a *ImagesApi) CreateGeneration(body sdktypes.OpenAiImageGenerationRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", AiApiPath("/images/generations"), body, nil, nil, "application/json", false, false)
 }
 
 // Create image variation
-func (a *ImagesApi) CreateVariation(body sdktypes.OpenAiImageVariationRequest) (sdktypes.OpenAiImageList, error) {
-    raw, err := a.client.Post(AiApiPath("/images/variations"), body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.OpenAiImageList
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiImageList](raw)
+func (a *ImagesApi) CreateVariation(body sdktypes.OpenAiImageVariationRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", AiApiPath("/images/variations"), body, nil, nil, "application/json", false, false)
 }

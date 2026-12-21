@@ -13,7 +13,7 @@ export class AudioStabilityAiV2betaAudioStableAudio2TextToAudioApi {
 
 /** Stability AI text-to-audio (music and sound effects) */
   async create(body: StabilityAudioRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(`/stability_ai/v2beta/audio/stable-audio-2/text-to-audio`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'multipart/form-data' });
+    return this.client.request<Blob>(`/stability_ai/v2beta/audio/stable-audio-2/text-to-audio`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'multipart/form-data', binaryResponse: true });
   }
 }
 

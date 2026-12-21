@@ -13,20 +13,18 @@ public class VideosAlibabaApi {
         this.client = client;
     }
 
-    /** Alibaba Wan video generation */
-    public AlibabaVideoGenerationResponse createApiV1ServicesAigcVideoGenerationVideoSynthesi(AlibabaVideoGenerationRequest body, String xDashScopeAsync) throws Exception {
+    /** Alibaba Wan and HappyWan video generation */
+    public byte[] createApiV1ServicesAigcVideoGenerationVideoSynthesi(AlibabaVideoGenerationRequest body, String xDashScopeAsync) throws Exception {
         Map<String, String> requestHeaders = buildRequestHeaders(
                 Map.of("X-DashScope-Async", new HeaderParameterSpec(xDashScopeAsync, "simple", false, null)),
                 Map.of()
         );
-        Object raw = client.post("/alibaba/api/v1/services/aigc/video-generation/video-synthesis", body, null, requestHeaders, "application/json");
-        return client.convertValue(raw, new TypeReference<AlibabaVideoGenerationResponse>() {});
+        return client.requestBytes("POST", "/alibaba/api/v1/services/aigc/video-generation/video-synthesis", body, null, requestHeaders, "application/json", false, false);
     }
 
     /** Alibaba Wan retrieve video generation task */
-    public AlibabaVideoGenerationTask listApiV1Tasks(String taskId) throws Exception {
-        Object raw = client.get("/alibaba/api/v1/tasks/" + serializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false)) + "");
-        return client.convertValue(raw, new TypeReference<AlibabaVideoGenerationTask>() {});
+    public byte[] listApiV1Tasks(String taskId) throws Exception {
+        return client.requestBytes("GET", "/alibaba/api/v1/tasks/" + serializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false)) + "", null, null, null, null, false, false);
     }
 
     private record PathParameterSpec(String name, String style, boolean explode) {}

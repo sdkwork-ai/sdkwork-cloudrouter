@@ -18,31 +18,21 @@ func NewVideosPixverseApi(client *sdkhttp.Client) *VideosPixverseApi {
 }
 
 // PixVerse retrieve video generation
-func (a *VideosPixverseApi) ListOpenapiV2VideoResult(videoId string, aiTraceId string) (sdktypes.PixverseVideoGenerationTask, error) {
+func (a *VideosPixverseApi) ListOpenapiV2VideoResult(videoId string, aiTraceId string) ([]byte, error) {
     headers := BuildRequestHeaders(
         map[string]ParameterSpec{"Ai-trace-id": ParameterSpec{Value: aiTraceId, Style: "simple", Explode: false},},
         map[string]ParameterSpec{},
     )
-    raw, err := a.client.Get(fmt.Sprintf("/pixverse/openapi/v2/video/result/%s", SerializePathParameter(videoId, PathParameterSpec{Name: "video_id", Style: "simple", Explode: false})), nil, headers)
-    if err != nil {
-        var zero sdktypes.PixverseVideoGenerationTask
-        return zero, err
-    }
-    return decodeResult[sdktypes.PixverseVideoGenerationTask](raw)
+    return a.client.RequestBytes("GET", fmt.Sprintf("/pixverse/openapi/v2/video/result/%s", SerializePathParameter(videoId, PathParameterSpec{Name: "video_id", Style: "simple", Explode: false})), nil, nil, headers, "", false, false)
 }
 
 // PixVerse text to video generation
-func (a *VideosPixverseApi) CreateOpenapiV2VideoTextGenerate(body sdktypes.PixverseVideoGenerationRequest, aiTraceId string) (sdktypes.PixverseVideoGenerationResponse, error) {
+func (a *VideosPixverseApi) CreateOpenapiV2VideoTextGenerate(body sdktypes.PixverseVideoGenerationRequest, aiTraceId string) ([]byte, error) {
     headers := BuildRequestHeaders(
         map[string]ParameterSpec{"Ai-trace-id": ParameterSpec{Value: aiTraceId, Style: "simple", Explode: false},},
         map[string]ParameterSpec{},
     )
-    raw, err := a.client.Post("/pixverse/openapi/v2/video/text/generate", body, nil, headers, "application/json")
-    if err != nil {
-        var zero sdktypes.PixverseVideoGenerationResponse
-        return zero, err
-    }
-    return decodeResult[sdktypes.PixverseVideoGenerationResponse](raw)
+    return a.client.RequestBytes("POST", "/pixverse/openapi/v2/video/text/generate", body, nil, headers, "application/json", false, false)
 }
 
 type PathParameterSpec struct {

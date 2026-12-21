@@ -18,95 +18,55 @@ func NewConversationApi(client *sdkhttp.Client) *ConversationApi {
 }
 
 // List conversations
-func (a *ConversationApi) List(limit *int, order *string, after *string, before *string) (sdktypes.OpenAiConversationList, error) {
+func (a *ConversationApi) List(limit *int, order *string, after *string, before *string) ([]byte, error) {
     query := BuildQueryString([]QueryParameterSpec{
         {Name: "limit", Value: func() interface{} { if limit == nil { return nil }; return *limit }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "order", Value: func() interface{} { if order == nil { return nil }; return *order }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "after", Value: func() interface{} { if after == nil { return nil }; return *after }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "before", Value: func() interface{} { if before == nil { return nil }; return *before }(), Style: "form", Explode: true, AllowReserved: false},
     })
-    raw, err := a.client.Get(AppendQueryString(AiApiPath("/conversations"), query), nil, nil)
-    if err != nil {
-        var zero sdktypes.OpenAiConversationList
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiConversationList](raw)
+    return a.client.RequestBytes("GET", AppendQueryString(AiApiPath("/conversations"), query), nil, nil, nil, "", false, false)
 }
 
 // Create conversation
-func (a *ConversationApi) Create(body sdktypes.OpenAiConversationCreateRequest) (sdktypes.OpenAiConversation, error) {
-    raw, err := a.client.Post(AiApiPath("/conversations"), body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.OpenAiConversation
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiConversation](raw)
+func (a *ConversationApi) Create(body sdktypes.OpenAiConversationCreateRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", AiApiPath("/conversations"), body, nil, nil, "application/json", false, false)
 }
 
 // Delete conversation
-func (a *ConversationApi) Delete(conversationId string) (sdktypes.DeleteResult, error) {
-    raw, err := a.client.Delete(AiApiPath(fmt.Sprintf("/conversations/%s", SerializePathParameter(conversationId, PathParameterSpec{Name: "conversation_id", Style: "simple", Explode: false}))), nil, nil)
-    if err != nil {
-        var zero sdktypes.DeleteResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.DeleteResult](raw)
+func (a *ConversationApi) Delete(conversationId string) ([]byte, error) {
+    return a.client.RequestBytes("DELETE", AiApiPath(fmt.Sprintf("/conversations/%s", SerializePathParameter(conversationId, PathParameterSpec{Name: "conversation_id", Style: "simple", Explode: false}))), nil, nil, nil, "", false, false)
 }
 
 // Retrieve conversation
-func (a *ConversationApi) Retrieve(conversationId string) (sdktypes.OpenAiConversation, error) {
-    raw, err := a.client.Get(AiApiPath(fmt.Sprintf("/conversations/%s", SerializePathParameter(conversationId, PathParameterSpec{Name: "conversation_id", Style: "simple", Explode: false}))), nil, nil)
-    if err != nil {
-        var zero sdktypes.OpenAiConversation
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiConversation](raw)
+func (a *ConversationApi) Retrieve(conversationId string) ([]byte, error) {
+    return a.client.RequestBytes("GET", AiApiPath(fmt.Sprintf("/conversations/%s", SerializePathParameter(conversationId, PathParameterSpec{Name: "conversation_id", Style: "simple", Explode: false}))), nil, nil, nil, "", false, false)
 }
 
 // Modify conversation
-func (a *ConversationApi) Update(conversationId string, body sdktypes.OpenAiConversationUpdateRequest) (sdktypes.OpenAiConversation, error) {
-    raw, err := a.client.Post(AiApiPath(fmt.Sprintf("/conversations/%s", SerializePathParameter(conversationId, PathParameterSpec{Name: "conversation_id", Style: "simple", Explode: false}))), body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.OpenAiConversation
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiConversation](raw)
+func (a *ConversationApi) Update(conversationId string, body sdktypes.OpenAiConversationUpdateRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", AiApiPath(fmt.Sprintf("/conversations/%s", SerializePathParameter(conversationId, PathParameterSpec{Name: "conversation_id", Style: "simple", Explode: false}))), body, nil, nil, "application/json", false, false)
 }
 
 // List conversation items
-func (a *ConversationApi) ListItems(conversationId string, limit *int, order *string, after *string, before *string) (sdktypes.OpenAiConversationItemList, error) {
+func (a *ConversationApi) ListItems(conversationId string, limit *int, order *string, after *string, before *string) ([]byte, error) {
     query := BuildQueryString([]QueryParameterSpec{
         {Name: "limit", Value: func() interface{} { if limit == nil { return nil }; return *limit }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "order", Value: func() interface{} { if order == nil { return nil }; return *order }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "after", Value: func() interface{} { if after == nil { return nil }; return *after }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "before", Value: func() interface{} { if before == nil { return nil }; return *before }(), Style: "form", Explode: true, AllowReserved: false},
     })
-    raw, err := a.client.Get(AppendQueryString(AiApiPath(fmt.Sprintf("/conversations/%s/items", SerializePathParameter(conversationId, PathParameterSpec{Name: "conversation_id", Style: "simple", Explode: false}))), query), nil, nil)
-    if err != nil {
-        var zero sdktypes.OpenAiConversationItemList
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiConversationItemList](raw)
+    return a.client.RequestBytes("GET", AppendQueryString(AiApiPath(fmt.Sprintf("/conversations/%s/items", SerializePathParameter(conversationId, PathParameterSpec{Name: "conversation_id", Style: "simple", Explode: false}))), query), nil, nil, nil, "", false, false)
 }
 
 // Create conversation item
-func (a *ConversationApi) CreateItem(conversationId string, body sdktypes.OpenAiConversationItemCreateRequest) (sdktypes.OpenAiConversationItem, error) {
-    raw, err := a.client.Post(AiApiPath(fmt.Sprintf("/conversations/%s/items", SerializePathParameter(conversationId, PathParameterSpec{Name: "conversation_id", Style: "simple", Explode: false}))), body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.OpenAiConversationItem
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiConversationItem](raw)
+func (a *ConversationApi) CreateItem(conversationId string, body sdktypes.OpenAiConversationItemCreateRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", AiApiPath(fmt.Sprintf("/conversations/%s/items", SerializePathParameter(conversationId, PathParameterSpec{Name: "conversation_id", Style: "simple", Explode: false}))), body, nil, nil, "application/json", false, false)
 }
 
 // Delete conversation item
-func (a *ConversationApi) DeleteItems(conversationId string, itemId string) (sdktypes.DeleteResult, error) {
-    raw, err := a.client.Delete(AiApiPath(fmt.Sprintf("/conversations/%s/items/%s", SerializePathParameter(conversationId, PathParameterSpec{Name: "conversation_id", Style: "simple", Explode: false}), SerializePathParameter(itemId, PathParameterSpec{Name: "item_id", Style: "simple", Explode: false}))), nil, nil)
-    if err != nil {
-        var zero sdktypes.DeleteResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.DeleteResult](raw)
+func (a *ConversationApi) DeleteItems(conversationId string, itemId string) ([]byte, error) {
+    return a.client.RequestBytes("DELETE", AiApiPath(fmt.Sprintf("/conversations/%s/items/%s", SerializePathParameter(conversationId, PathParameterSpec{Name: "conversation_id", Style: "simple", Explode: false}), SerializePathParameter(itemId, PathParameterSpec{Name: "item_id", Style: "simple", Explode: false}))), nil, nil, nil, "", false, false)
 }
 
 type PathParameterSpec struct {

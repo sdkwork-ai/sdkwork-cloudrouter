@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import KlingAvatarCreateRequest, KlingMotionControlRequest, KlingVideoGenerationRequest, KlingVideoGenerationTask
+from ..models import KlingAvatarCreateRequest, KlingImageToVideoRequest, KlingMotionControlRequest, KlingVideoGenerationRequest
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -81,18 +81,26 @@ class VideosKlingApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def create_v1_videos_avatar(self, body: KlingAvatarCreateRequest) -> KlingVideoGenerationTask:
+    def create_v1_videos_avatar(self, body: KlingAvatarCreateRequest) -> bytes:
         """Kling create avatar video"""
-        return self._client.post(f"/kling/v1/videos/avatar", json=body)
+        return self._client.request_bytes('POST', f"/kling/v1/videos/avatar", json=body)
 
-    def create_v1_videos_generation(self, body: KlingVideoGenerationRequest) -> KlingVideoGenerationTask:
+    def create_v1_videos_generation(self, body: KlingVideoGenerationRequest) -> bytes:
         """Kling video generation"""
-        return self._client.post(f"/kling/v1/videos/generations", json=body)
+        return self._client.request_bytes('POST', f"/kling/v1/videos/generations", json=body)
 
-    def list_v1_videos_generations(self, task_id: str) -> KlingVideoGenerationTask:
+    def list_v1_videos_generations(self, task_id: str) -> bytes:
         """Kling retrieve video generation"""
-        return self._client.get(f"/kling/v1/videos/generations/{serialize_path_parameter(task_id, {'name': 'task_id', 'style': 'simple', 'explode': False})}")
+        return self._client.request_bytes('GET', f"/kling/v1/videos/generations/{serialize_path_parameter(task_id, {'name': 'task_id', 'style': 'simple', 'explode': False})}")
 
-    def create_v1_videos_motion_control(self, body: KlingMotionControlRequest) -> KlingVideoGenerationTask:
+    def create_v1_videos_image2video(self, body: KlingImageToVideoRequest) -> bytes:
+        """Kling image to video"""
+        return self._client.request_bytes('POST', f"/kling/v1/videos/image2video", json=body)
+
+    def list_v1_videos_image2video(self, task_id: str) -> bytes:
+        """Kling retrieve image-to-video generation"""
+        return self._client.request_bytes('GET', f"/kling/v1/videos/image2video/{serialize_path_parameter(task_id, {'name': 'task_id', 'style': 'simple', 'explode': False})}")
+
+    def create_v1_videos_motion_control(self, body: KlingMotionControlRequest) -> bytes:
         """Kling create motion control video"""
-        return self._client.post(f"/kling/v1/videos/motion-control", json=body)
+        return self._client.request_bytes('POST', f"/kling/v1/videos/motion-control", json=body)

@@ -1,6 +1,6 @@
 pub mod base;
-pub mod images_alibaba;
 pub mod paths;
+pub mod images_alibaba;
 pub use images_alibaba::ImagesAlibabaApi;
 pub mod videos_alibaba;
 pub use videos_alibaba::VideosAlibabaApi;
@@ -98,6 +98,8 @@ pub mod moderations;
 pub use moderations::ModerationsApi;
 pub mod realtime;
 pub use realtime::RealtimeApi;
+pub mod recharge;
+pub use recharge::RechargeApi;
 pub mod responses;
 pub use responses::ResponsesApi;
 pub mod threads;

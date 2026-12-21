@@ -1,10 +1,9 @@
 use std::sync::Arc;
 
-use crate::http::{SdkworkError, SdkworkHttpClient};
-use crate::models::{
-    VolcengineContentGenerationTask, VolcengineContentGenerationTaskCreateRequest,
-    VolcengineContentGenerationTaskCreateResponse,
-};
+use reqwest::Method;
+
+use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
+use crate::models::{VolcengineContentGenerationTaskCreateRequest};
 
 #[derive(Clone)]
 pub struct VideosVolcengineApi {
@@ -17,27 +16,31 @@ impl VideosVolcengineApi {
     }
 
     /// Volcengine Ark content generation task
-    pub async fn create_api_v3_contents_generations_task(
-        &self,
-        body: &VolcengineContentGenerationTaskCreateRequest,
-    ) -> Result<VolcengineContentGenerationTaskCreateResponse, SdkworkError> {
+    pub async fn create_api_v3_contents_generations_task(&self, body: &VolcengineContentGenerationTaskCreateRequest) -> Result<Vec<u8>, SdkworkError> {
         let path = "/volcengine/api/v3/contents/generations/tasks".to_string();
-        self.client
-            .post(&path, Some(body), None, None, Some("application/json"))
-            .await
+        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+    }
+
+    /// Streaming variant of the same operation: yields the binary body in
+    /// bounded chunks without materializing the whole payload in memory.
+    pub async fn create_api_v3_contents_generations_task_stream(&self, body: &VolcengineContentGenerationTaskCreateRequest) -> Result<BinaryResponseStream, SdkworkError> {
+        let path = "/volcengine/api/v3/contents/generations/tasks".to_string();
+        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
     }
 
     /// Volcengine Ark retrieve content generation task
-    pub async fn list_api_v3_contents_generations_tasks(
-        &self,
-        task_id: &str,
-    ) -> Result<VolcengineContentGenerationTask, SdkworkError> {
-        let path = format!(
-            "/volcengine/api/v3/contents/generations/tasks/{}",
-            serialize_path_parameter(task_id, PathParameterSpec::new("task_id", "simple", false))
-        );
-        self.client.get(&path, None, None).await
+    pub async fn list_api_v3_contents_generations_tasks(&self, task_id: &str) -> Result<Vec<u8>, SdkworkError> {
+        let path = format!("/volcengine/api/v3/contents/generations/tasks/{}", serialize_path_parameter(task_id, PathParameterSpec::new("task_id", "simple", false)));
+        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
     }
+
+    /// Streaming variant of the same operation: yields the binary body in
+    /// bounded chunks without materializing the whole payload in memory.
+    pub async fn list_api_v3_contents_generations_tasks_stream(&self, task_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
+        let path = format!("/volcengine/api/v3/contents/generations/tasks/{}", serialize_path_parameter(task_id, PathParameterSpec::new("task_id", "simple", false)));
+        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+    }
+
 }
 
 struct PathParameterSpec<'a> {
@@ -48,11 +51,7 @@ struct PathParameterSpec<'a> {
 
 impl<'a> PathParameterSpec<'a> {
     fn new(name: &'a str, style: &'a str, explode: bool) -> Self {
-        Self {
-            name,
-            style,
-            explode,
-        }
+        Self { name, style, explode }
     }
 }
 
@@ -61,32 +60,15 @@ fn serialize_path_parameter<T: serde::Serialize>(value: T, spec: PathParameterSp
     if value.is_null() {
         return String::new();
     }
-    let style = if spec.style.is_empty() {
-        "simple"
-    } else {
-        spec.style
-    };
+    let style = if spec.style.is_empty() { "simple" } else { spec.style };
     match value {
-        serde_json::Value::Array(values) => {
-            serialize_path_array(spec.name, &values, style, spec.explode)
-        }
-        serde_json::Value::Object(values) => {
-            serialize_path_object(spec.name, &values, style, spec.explode)
-        }
-        value => format!(
-            "{}{}",
-            path_primitive_prefix(spec.name, style),
-            percent_encode(&primitive_to_string(&value))
-        ),
+        serde_json::Value::Array(values) => serialize_path_array(spec.name, &values, style, spec.explode),
+        serde_json::Value::Object(values) => serialize_path_object(spec.name, &values, style, spec.explode),
+        value => format!("{}{}", path_primitive_prefix(spec.name, style), percent_encode(&primitive_to_string(&value))),
     }
 }
 
-fn serialize_path_array(
-    name: &str,
-    values: &[serde_json::Value],
-    style: &str,
-    explode: bool,
-) -> String {
+fn serialize_path_array(name: &str, values: &[serde_json::Value], style: &str, explode: bool) -> String {
     let serialized = values
         .iter()
         .filter(|value| !value.is_null())
@@ -97,11 +79,7 @@ fn serialize_path_array(
     }
     if style == "matrix" {
         if explode {
-            return serialized
-                .iter()
-                .map(|item| format!(";{}={}", name, item))
-                .collect::<Vec<_>>()
-                .join("");
+            return serialized.iter().map(|item| format!(";{}={}", name, item)).collect::<Vec<_>>().join("");
         }
         return format!(";{}={}", name, serialized.join(","));
     }
@@ -162,6 +140,8 @@ fn path_primitive_prefix(name: &str, style: &str) -> String {
         path_prefix(name, style)
     }
 }
+
+
 
 fn primitive_to_string(value: &serde_json::Value) -> String {
     match value {

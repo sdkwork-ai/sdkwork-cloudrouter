@@ -51,6 +51,7 @@ import com.sdkwork.cloudrouter.open.api.ImagesApi;
 import com.sdkwork.cloudrouter.open.api.ModelsApi;
 import com.sdkwork.cloudrouter.open.api.ModerationsApi;
 import com.sdkwork.cloudrouter.open.api.RealtimeApi;
+import com.sdkwork.cloudrouter.open.api.RechargeApi;
 import com.sdkwork.cloudrouter.open.api.ResponsesApi;
 import com.sdkwork.cloudrouter.open.api.ThreadsApi;
 import com.sdkwork.cloudrouter.open.api.ToolApi;
@@ -119,6 +120,7 @@ public class SdkworkAiClient {
     private ModelsApi models;
     private ModerationsApi moderations;
     private RealtimeApi realtime;
+    private RechargeApi recharge;
     private ResponsesApi responses;
     private ThreadsApi threads;
     private ToolApi tool;
@@ -187,6 +189,7 @@ public class SdkworkAiClient {
         this.models = new ModelsApi(httpClient);
         this.moderations = new ModerationsApi(httpClient);
         this.realtime = new RealtimeApi(httpClient);
+        this.recharge = new RechargeApi(httpClient);
         this.responses = new ResponsesApi(httpClient);
         this.threads = new ThreadsApi(httpClient);
         this.tool = new ToolApi(httpClient);
@@ -256,6 +259,7 @@ public class SdkworkAiClient {
         this.models = new ModelsApi(httpClient);
         this.moderations = new ModerationsApi(httpClient);
         this.realtime = new RealtimeApi(httpClient);
+        this.recharge = new RechargeApi(httpClient);
         this.responses = new ResponsesApi(httpClient);
         this.threads = new ThreadsApi(httpClient);
         this.tool = new ToolApi(httpClient);
@@ -468,6 +472,10 @@ public class SdkworkAiClient {
 
     public RealtimeApi getRealtime() {
         return this.realtime;
+    }
+
+    public RechargeApi getRecharge() {
+        return this.recharge;
     }
 
     public ResponsesApi getResponses() {

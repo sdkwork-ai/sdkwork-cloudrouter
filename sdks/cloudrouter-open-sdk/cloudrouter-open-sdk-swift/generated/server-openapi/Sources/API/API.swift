@@ -51,6 +51,7 @@ public struct API {
     public static let models = ModelsApi.self
     public static let moderations = ModerationsApi.self
     public static let realtime = RealtimeApi.self
+    public static let recharge = RechargeApi.self
     public static let responses = ResponsesApi.self
     public static let threads = ThreadsApi.self
     public static let tool = ToolApi.self

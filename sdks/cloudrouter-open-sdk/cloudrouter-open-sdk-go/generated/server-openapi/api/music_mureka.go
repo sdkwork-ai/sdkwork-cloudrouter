@@ -17,23 +17,13 @@ func NewMusicMurekaApi(client *sdkhttp.Client) *MusicMurekaApi {
 }
 
 // Mureka song generation
-func (a *MusicMurekaApi) CreateV1SongGenerate(body sdktypes.MurekaMusicGenerationRequest) (sdktypes.MurekaMusicGenerationTask, error) {
-    raw, err := a.client.Post("/mureka/v1/song/generate", body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.MurekaMusicGenerationTask
-        return zero, err
-    }
-    return decodeResult[sdktypes.MurekaMusicGenerationTask](raw)
+func (a *MusicMurekaApi) CreateV1SongGenerate(body sdktypes.MurekaMusicGenerationRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", "/mureka/v1/song/generate", body, nil, nil, "application/json", false, false)
 }
 
 // Mureka retrieve song generation
-func (a *MusicMurekaApi) ListV1SongQuery(taskId string) (sdktypes.MurekaMusicGenerationTask, error) {
-    raw, err := a.client.Get(fmt.Sprintf("/mureka/v1/song/query/%s", SerializePathParameter(taskId, PathParameterSpec{Name: "task_id", Style: "simple", Explode: false})), nil, nil)
-    if err != nil {
-        var zero sdktypes.MurekaMusicGenerationTask
-        return zero, err
-    }
-    return decodeResult[sdktypes.MurekaMusicGenerationTask](raw)
+func (a *MusicMurekaApi) ListV1SongQuery(taskId string) ([]byte, error) {
+    return a.client.RequestBytes("GET", fmt.Sprintf("/mureka/v1/song/query/%s", SerializePathParameter(taskId, PathParameterSpec{Name: "task_id", Style: "simple", Explode: false})), nil, nil, nil, "", false, false)
 }
 
 type PathParameterSpec struct {

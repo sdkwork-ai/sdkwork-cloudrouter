@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "generator": "tools.cloudrouter_official_vendor_openapi",
   "source": "apis/open-api/cloudrouter/cloudrouter-open-api.openapi.json",
-  "sourceSha256": "a048d76e45da48dcafe050b6f5d7adaea073adef0a5f43dd294590be19150b62",
+  "sourceSha256": "9e23b4ac5ca6310694ad521a1f33e0ddfe87db9b06fa1c863ffb4837d7984c68",
   "vendors": {
     "alibaba": {
       "file": "alibaba.openapi.json",
@@ -51,8 +51,8 @@
     },
     "kling": {
       "file": "kling.openapi.json",
-      "paths": 9,
-      "sha256": "e2f75d095469fce448da56be1d91f80194d0e2f6824f096dfc35bc414eea7c7d"
+      "paths": 11,
+      "sha256": "6e281c739d4ce6c34c70477c8809adb58a76548c1661479a955574c6d9475db2"
     },
     "luma_ai": {
       "file": "luma_ai.openapi.json",

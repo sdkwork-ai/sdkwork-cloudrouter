@@ -1,6 +1,6 @@
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { JimengVideoGenerationRequest, JimengVideoGenerationTask } from '../types';
+import type { JimengVideoGenerationRequest } from '../types';
 
 
 export class VideosJimengV1VideosGenerationsApi {
@@ -12,8 +12,8 @@ export class VideosJimengV1VideosGenerationsApi {
 
 
 /** Jimeng video generation */
-  async create(body: JimengVideoGenerationRequest, requestOptions?: ApiRequestOptions): Promise<JimengVideoGenerationTask> {
-    return this.client.request<JimengVideoGenerationTask>(`/jimeng/v1/videos/generations`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async create(body: JimengVideoGenerationRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(`/jimeng/v1/videos/generations`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 }
 
@@ -35,8 +35,8 @@ export class VideosJimengV1TasksApi {
 
 
 /** Jimeng retrieve video generation task */
-  async retrieve(taskId: string, requestOptions?: ApiRequestOptions): Promise<JimengVideoGenerationTask> {
-    return this.client.request<JimengVideoGenerationTask>(`/jimeng/v1/tasks/${serializePathParameter(taskId, { name: 'task_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+  async retrieve(taskId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(`/jimeng/v1/tasks/${serializePathParameter(taskId, { name: 'task_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
   }
 }
 

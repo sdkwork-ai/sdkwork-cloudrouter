@@ -26,7 +26,7 @@ func main() {
     client.SetApiKey("your-api-key")
 
     // Use the SDK
-    result, err := client.Models.List()
+    result, err := client.Recharge.ListBalance()
     if err != nil {
         panic(err)
     }
@@ -122,6 +122,7 @@ client.SetHeader("X-Custom-Header", "value")
 - `client.Models` - model API
 - `client.Moderations` - moderation API
 - `client.Realtime` - realtime API
+- `client.Recharge` - recharge API
 - `client.Responses` - response API
 - `client.Threads` - thread API
 - `client.Tool` - tool API
@@ -580,18 +581,19 @@ fmt.Println(result)
 ### audio_elevenlabs
 
 ```go
-// Generate sound effect
-body := sdktypes.ElevenLabsSoundGenerationRequest{
-    DurationSeconds: 1,
-    Loop: false,
-    ModelId: "eleven_text_to_sound_v2",
-    PromptInfluence: 4,
-    Text: "text",
+// Create an instant voice clone
+body := sdktypes.ElevenLabsVoiceAddRequest{
+    Description: "description",
+    Files: [][]byte{
+    []byte("sample"),
+},
+    Labels: map[string]string{
+    "value": "value",
+},
+    Name: "name",
+    RemoveBackgroundNoise: true,
 }
-params := map[string]interface{}{
-    "output_format": "output_format",
-}
-result, err := client.AudioElevenlabs.CreateV1SoundGeneration(body, params)
+result, err := client.AudioElevenlabs.CreateV1VoicesAdd(body)
 if err != nil {
     panic(err)
 }
@@ -1749,7 +1751,10 @@ fmt.Println(result)
 
 ```go
 // List models
-result, err := client.Models.List()
+params := map[string]interface{}{
+    "channel": "llm",
+}
+result, err := client.Models.List(params)
 if err != nil {
     panic(err)
 }
@@ -1789,6 +1794,17 @@ if err != nil {
 fmt.Println(result)
 ```
 
+### recharge
+
+```go
+// Relay recharge balance
+result, err := client.Recharge.ListBalance()
+if err != nil {
+    panic(err)
+}
+fmt.Println(result)
+```
+
 ### response
 
 ```go
@@ -1818,10 +1834,10 @@ body := sdktypes.OpenAiResponsesRequest{
 },
     PromptCacheKey: "prompt_cache_key",
     Reasoning: map[string]sdktypes.ProviderJsonValue{
-    "effort": "minimal",
+    "effort": "effort",
     "summary": "auto",
 },
-    ServiceTier: "auto",
+    ServiceTier: "service_tier",
     Store: false,
     Stream: true,
     Temperature: 18,
@@ -1853,6 +1869,7 @@ body := sdktypes.OpenAiResponsesRequest{
     ToolChoice: "tool_choice",
     Tools: []sdktypes.OpenAiTool{
     sdktypes.OpenAiTool{
+        Description: "description",
         Function: map[string]sdktypes.ProviderJsonValue{
         "description": "description",
         "name": "name",
@@ -1873,7 +1890,24 @@ body := sdktypes.OpenAiResponsesRequest{
     },
         "strict": false,
     },
-        Type: "function",
+        Name: "name",
+        Parameters: map[string]sdktypes.ProviderJsonValue{
+        "additionalProperties": "additionalProperties",
+        "description": "description",
+        "enum": []sdktypes.ProviderJsonValue{
+        "item",
+    },
+        "items": "items",
+        "properties": map[string]interface{}{
+        "value": "value",
+    },
+        "required": []string{
+        "item",
+    },
+        "type": "type",
+    },
+        Strict: true,
+        Type: "type",
     },
 },
     TopLogprobs: 22,
@@ -2268,7 +2302,7 @@ fmt.Println(result)
 ## Error Handling
 
 ```go
-_, err := client.Models.List()
+_, err := client.Recharge.ListBalance()
 if err != nil {
     // Handle error
     fmt.Println("Error:", err)

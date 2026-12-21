@@ -1,6 +1,6 @@
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { GeminiVideoGenerationRequest, GeminiVideoOperation } from '../types';
+import type { GeminiVideoGenerationRequest } from '../types';
 
 
 export class VideosGoogleV1betaModelsModelGenerateVideosApi {
@@ -12,8 +12,8 @@ export class VideosGoogleV1betaModelsModelGenerateVideosApi {
 
 
 /** Google Gemini video generation (Veo) */
-  async create(model: string, body: GeminiVideoGenerationRequest, requestOptions?: ApiRequestOptions): Promise<GeminiVideoOperation> {
-    return this.client.request<GeminiVideoOperation>(`/google/v1beta/models/${serializePathParameter(model, { name: 'model', style: 'simple', explode: false })}:generateVideos`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async create(model: string, body: GeminiVideoGenerationRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(`/google/v1beta/models/${serializePathParameter(model, { name: 'model', style: 'simple', explode: false })}:generateVideos`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 }
 
@@ -26,8 +26,8 @@ export class VideosGoogleV1betaModelsOperationsApi {
 
 
 /** Google Gemini retrieve video operation (Veo) */
-  async retrieve(model: string, operationId: string, requestOptions?: ApiRequestOptions): Promise<GeminiVideoOperation> {
-    return this.client.request<GeminiVideoOperation>(`/google/v1beta/models/${serializePathParameter(model, { name: 'model', style: 'simple', explode: false })}/operations/${serializePathParameter(operationId, { name: 'operation_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+  async retrieve(model: string, operationId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(`/google/v1beta/models/${serializePathParameter(model, { name: 'model', style: 'simple', explode: false })}/operations/${serializePathParameter(operationId, { name: 'operation_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
   }
 }
 

@@ -18,37 +18,22 @@ func NewFilesGoogleApi(client *sdkhttp.Client) *FilesGoogleApi {
 }
 
 // Google Gemini list files
-func (a *FilesGoogleApi) ListV1betaFiles(pageSize *int, pageToken *string) (sdktypes.GoogleFileListResponse, error) {
+func (a *FilesGoogleApi) ListV1betaFiles(pageSize *int, pageToken *string) ([]byte, error) {
     query := BuildQueryString([]QueryParameterSpec{
         {Name: "pageSize", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "pageToken", Value: func() interface{} { if pageToken == nil { return nil }; return *pageToken }(), Style: "form", Explode: true, AllowReserved: false},
     })
-    raw, err := a.client.Get(AppendQueryString("/google/v1beta/files", query), nil, nil)
-    if err != nil {
-        var zero sdktypes.GoogleFileListResponse
-        return zero, err
-    }
-    return decodeResult[sdktypes.GoogleFileListResponse](raw)
+    return a.client.RequestBytes("GET", AppendQueryString("/google/v1beta/files", query), nil, nil, nil, "", false, false)
 }
 
 // Google Gemini upload file
-func (a *FilesGoogleApi) CreateV1betaFile(body sdktypes.GoogleFileUploadMultipartRequest) (sdktypes.GoogleFile, error) {
-    raw, err := a.client.Post("/google/v1beta/files", body, nil, nil, "multipart/form-data")
-    if err != nil {
-        var zero sdktypes.GoogleFile
-        return zero, err
-    }
-    return decodeResult[sdktypes.GoogleFile](raw)
+func (a *FilesGoogleApi) CreateV1betaFile(body sdktypes.GoogleFileUploadMultipartRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", "/google/v1beta/files", body, nil, nil, "multipart/form-data", false, false)
 }
 
 // Google Gemini delete file
-func (a *FilesGoogleApi) DeleteV1betaFiles(fileId string) (sdktypes.GoogleEmptyResponse, error) {
-    raw, err := a.client.Delete(fmt.Sprintf("/google/v1beta/files/%s", SerializePathParameter(fileId, PathParameterSpec{Name: "file_id", Style: "simple", Explode: false})), nil, nil)
-    if err != nil {
-        var zero sdktypes.GoogleEmptyResponse
-        return zero, err
-    }
-    return decodeResult[sdktypes.GoogleEmptyResponse](raw)
+func (a *FilesGoogleApi) DeleteV1betaFiles(fileId string) ([]byte, error) {
+    return a.client.RequestBytes("DELETE", fmt.Sprintf("/google/v1beta/files/%s", SerializePathParameter(fileId, PathParameterSpec{Name: "file_id", Style: "simple", Explode: false})), nil, nil, nil, "", false, false)
 }
 
 type PathParameterSpec struct {

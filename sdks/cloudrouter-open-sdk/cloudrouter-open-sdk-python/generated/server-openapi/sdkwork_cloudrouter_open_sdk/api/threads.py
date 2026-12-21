@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import DeleteResult, OpenAiRun, OpenAiRunList, OpenAiRunStepList, OpenAiRunSubmitToolOutputsRequest, OpenAiThread, OpenAiThreadAndRunCreateRequest, OpenAiThreadCreateRequest, OpenAiThreadMessage, OpenAiThreadMessageCreateRequest, OpenAiThreadMessageList, OpenAiThreadUpdateRequest
+from ..models import OpenAiRunSubmitToolOutputsRequest, OpenAiThreadAndRunCreateRequest, OpenAiThreadCreateRequest, OpenAiThreadMessageCreateRequest, OpenAiThreadUpdateRequest
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -191,27 +191,27 @@ class ThreadsApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def create(self, body: OpenAiThreadCreateRequest) -> OpenAiThread:
+    def create(self, body: OpenAiThreadCreateRequest) -> bytes:
         """Create thread"""
-        return self._client.post(f"/v1/threads", json=body)
+        return self._client.request_bytes('POST', f"/v1/threads", json=body)
 
-    def create_run(self, body: OpenAiThreadAndRunCreateRequest) -> OpenAiRun:
+    def create_run(self, body: OpenAiThreadAndRunCreateRequest) -> bytes:
         """Create thread and run"""
-        return self._client.post(f"/v1/threads/runs", json=body)
+        return self._client.request_bytes('POST', f"/v1/threads/runs", json=body)
 
-    def delete(self, thread_id: str) -> DeleteResult:
+    def delete(self, thread_id: str) -> bytes:
         """Delete thread"""
-        return self._client.delete(f"/v1/threads/{serialize_path_parameter(thread_id, {'name': 'thread_id', 'style': 'simple', 'explode': False})}")
+        return self._client.request_bytes('DELETE', f"/v1/threads/{serialize_path_parameter(thread_id, {'name': 'thread_id', 'style': 'simple', 'explode': False})}")
 
-    def retrieve(self, thread_id: str) -> OpenAiThread:
+    def retrieve(self, thread_id: str) -> bytes:
         """Retrieve thread"""
-        return self._client.get(f"/v1/threads/{serialize_path_parameter(thread_id, {'name': 'thread_id', 'style': 'simple', 'explode': False})}")
+        return self._client.request_bytes('GET', f"/v1/threads/{serialize_path_parameter(thread_id, {'name': 'thread_id', 'style': 'simple', 'explode': False})}")
 
-    def update(self, thread_id: str, body: OpenAiThreadUpdateRequest) -> OpenAiThread:
+    def update(self, thread_id: str, body: OpenAiThreadUpdateRequest) -> bytes:
         """Modify thread"""
-        return self._client.post(f"/v1/threads/{serialize_path_parameter(thread_id, {'name': 'thread_id', 'style': 'simple', 'explode': False})}", json=body)
+        return self._client.request_bytes('POST', f"/v1/threads/{serialize_path_parameter(thread_id, {'name': 'thread_id', 'style': 'simple', 'explode': False})}", json=body)
 
-    def list_messages(self, thread_id: str, limit: Optional[int] = None, order: Optional[str] = None, after: Optional[str] = None, before: Optional[str] = None) -> OpenAiThreadMessageList:
+    def list_messages(self, thread_id: str, limit: Optional[int] = None, order: Optional[str] = None, after: Optional[str] = None, before: Optional[str] = None) -> bytes:
         """List thread messages"""
         query = build_query_string([
             {'name': 'limit', 'value': limit, 'style': 'form', 'explode': True, 'allow_reserved': False},
@@ -219,17 +219,17 @@ class ThreadsApi:
             {'name': 'after', 'value': after, 'style': 'form', 'explode': True, 'allow_reserved': False},
             {'name': 'before', 'value': before, 'style': 'form', 'explode': True, 'allow_reserved': False},
         ])
-        return self._client.get(_append_query_string(f"/v1/threads/{serialize_path_parameter(thread_id, {'name': 'thread_id', 'style': 'simple', 'explode': False})}/messages", query))
+        return self._client.request_bytes('GET', _append_query_string(f"/v1/threads/{serialize_path_parameter(thread_id, {'name': 'thread_id', 'style': 'simple', 'explode': False})}/messages", query))
 
-    def create_message(self, thread_id: str, body: OpenAiThreadMessageCreateRequest) -> OpenAiThreadMessage:
+    def create_message(self, thread_id: str, body: OpenAiThreadMessageCreateRequest) -> bytes:
         """Create thread message"""
-        return self._client.post(f"/v1/threads/{serialize_path_parameter(thread_id, {'name': 'thread_id', 'style': 'simple', 'explode': False})}/messages", json=body)
+        return self._client.request_bytes('POST', f"/v1/threads/{serialize_path_parameter(thread_id, {'name': 'thread_id', 'style': 'simple', 'explode': False})}/messages", json=body)
 
-    def delete_messages(self, thread_id: str, message_id: str) -> DeleteResult:
+    def delete_messages(self, thread_id: str, message_id: str) -> bytes:
         """Delete thread message"""
-        return self._client.delete(f"/v1/threads/{serialize_path_parameter(thread_id, {'name': 'thread_id', 'style': 'simple', 'explode': False})}/messages/{serialize_path_parameter(message_id, {'name': 'message_id', 'style': 'simple', 'explode': False})}")
+        return self._client.request_bytes('DELETE', f"/v1/threads/{serialize_path_parameter(thread_id, {'name': 'thread_id', 'style': 'simple', 'explode': False})}/messages/{serialize_path_parameter(message_id, {'name': 'message_id', 'style': 'simple', 'explode': False})}")
 
-    def list_runs(self, thread_id: str, limit: Optional[int] = None, order: Optional[str] = None, after: Optional[str] = None, before: Optional[str] = None) -> OpenAiRunList:
+    def list_runs(self, thread_id: str, limit: Optional[int] = None, order: Optional[str] = None, after: Optional[str] = None, before: Optional[str] = None) -> bytes:
         """List thread runs"""
         query = build_query_string([
             {'name': 'limit', 'value': limit, 'style': 'form', 'explode': True, 'allow_reserved': False},
@@ -237,13 +237,13 @@ class ThreadsApi:
             {'name': 'after', 'value': after, 'style': 'form', 'explode': True, 'allow_reserved': False},
             {'name': 'before', 'value': before, 'style': 'form', 'explode': True, 'allow_reserved': False},
         ])
-        return self._client.get(_append_query_string(f"/v1/threads/{serialize_path_parameter(thread_id, {'name': 'thread_id', 'style': 'simple', 'explode': False})}/runs", query))
+        return self._client.request_bytes('GET', _append_query_string(f"/v1/threads/{serialize_path_parameter(thread_id, {'name': 'thread_id', 'style': 'simple', 'explode': False})}/runs", query))
 
-    def create_runs_cancel(self, thread_id: str, run_id: str) -> OpenAiRun:
+    def create_runs_cancel(self, thread_id: str, run_id: str) -> bytes:
         """Cancel thread run"""
-        return self._client.post(f"/v1/threads/{serialize_path_parameter(thread_id, {'name': 'thread_id', 'style': 'simple', 'explode': False})}/runs/{serialize_path_parameter(run_id, {'name': 'run_id', 'style': 'simple', 'explode': False})}/cancel")
+        return self._client.request_bytes('POST', f"/v1/threads/{serialize_path_parameter(thread_id, {'name': 'thread_id', 'style': 'simple', 'explode': False})}/runs/{serialize_path_parameter(run_id, {'name': 'run_id', 'style': 'simple', 'explode': False})}/cancel")
 
-    def list_runs_steps(self, thread_id: str, run_id: str, limit: Optional[int] = None, order: Optional[str] = None, after: Optional[str] = None, before: Optional[str] = None) -> OpenAiRunStepList:
+    def list_runs_steps(self, thread_id: str, run_id: str, limit: Optional[int] = None, order: Optional[str] = None, after: Optional[str] = None, before: Optional[str] = None) -> bytes:
         """List run steps"""
         query = build_query_string([
             {'name': 'limit', 'value': limit, 'style': 'form', 'explode': True, 'allow_reserved': False},
@@ -251,8 +251,8 @@ class ThreadsApi:
             {'name': 'after', 'value': after, 'style': 'form', 'explode': True, 'allow_reserved': False},
             {'name': 'before', 'value': before, 'style': 'form', 'explode': True, 'allow_reserved': False},
         ])
-        return self._client.get(_append_query_string(f"/v1/threads/{serialize_path_parameter(thread_id, {'name': 'thread_id', 'style': 'simple', 'explode': False})}/runs/{serialize_path_parameter(run_id, {'name': 'run_id', 'style': 'simple', 'explode': False})}/steps", query))
+        return self._client.request_bytes('GET', _append_query_string(f"/v1/threads/{serialize_path_parameter(thread_id, {'name': 'thread_id', 'style': 'simple', 'explode': False})}/runs/{serialize_path_parameter(run_id, {'name': 'run_id', 'style': 'simple', 'explode': False})}/steps", query))
 
-    def create_runs_submit_tool_output(self, thread_id: str, run_id: str, body: OpenAiRunSubmitToolOutputsRequest) -> OpenAiRun:
+    def create_runs_submit_tool_output(self, thread_id: str, run_id: str, body: OpenAiRunSubmitToolOutputsRequest) -> bytes:
         """Submit run tool outputs"""
-        return self._client.post(f"/v1/threads/{serialize_path_parameter(thread_id, {'name': 'thread_id', 'style': 'simple', 'explode': False})}/runs/{serialize_path_parameter(run_id, {'name': 'run_id', 'style': 'simple', 'explode': False})}/submit_tool_outputs", json=body)
+        return self._client.request_bytes('POST', f"/v1/threads/{serialize_path_parameter(thread_id, {'name': 'thread_id', 'style': 'simple', 'explode': False})}/runs/{serialize_path_parameter(run_id, {'name': 'run_id', 'style': 'simple', 'explode': False})}/submit_tool_outputs", json=body)

@@ -1,6 +1,6 @@
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { BytedanceImageGenerationRequest, BytedanceImageGenerationResponse } from '../types';
+import type { BytedanceImageGenerationRequest } from '../types';
 
 
 export class ImagesBytedanceApiV3ImagesGenerationsApi {
@@ -12,8 +12,8 @@ export class ImagesBytedanceApiV3ImagesGenerationsApi {
 
 
 /** ByteDance Seedream image generation */
-  async create(body: BytedanceImageGenerationRequest, requestOptions?: ApiRequestOptions): Promise<BytedanceImageGenerationResponse> {
-    return this.client.request<BytedanceImageGenerationResponse>(`/bytedance/api/v3/images/generations`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async create(body: BytedanceImageGenerationRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(`/bytedance/api/v3/images/generations`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 }
 

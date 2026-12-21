@@ -39,6 +39,14 @@ namespace Sdkwork.CloudRouter.Open.Api
             return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.ElevenLabsTextToSpeechResponse>(ApiPaths.AppendQueryString($"/elevenlabs/v1/text-to-speech/{SerializePathParameter(voiceId, new PathParameterSpec("voice_id", "simple", false))}", queryString), body, null, null, "application/json");
         }
 
+        /// <summary>
+        /// Create an instant voice clone
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Open.Models.ElevenLabsVoiceAddResponse?> CreateV1VoicesAddAsync(Sdkwork.CloudRouter.Open.Models.ElevenLabsVoiceAddRequest body)
+        {
+            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.ElevenLabsVoiceAddResponse>("/elevenlabs/v1/voices/add", body, null, null, "multipart/form-data");
+        }
+
         private sealed record PathParameterSpec(string Name, string Style, bool Explode);
 
         private static string SerializePathParameter(object? value, PathParameterSpec spec)

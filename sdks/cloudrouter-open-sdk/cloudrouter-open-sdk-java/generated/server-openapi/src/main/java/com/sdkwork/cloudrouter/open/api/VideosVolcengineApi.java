@@ -14,15 +14,13 @@ public class VideosVolcengineApi {
     }
 
     /** Volcengine Ark content generation task */
-    public VolcengineContentGenerationTaskCreateResponse createApiV3ContentsGenerationsTask(VolcengineContentGenerationTaskCreateRequest body) throws Exception {
-        Object raw = client.post("/volcengine/api/v3/contents/generations/tasks", body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<VolcengineContentGenerationTaskCreateResponse>() {});
+    public byte[] createApiV3ContentsGenerationsTask(VolcengineContentGenerationTaskCreateRequest body) throws Exception {
+        return client.requestBytes("POST", "/volcengine/api/v3/contents/generations/tasks", body, null, null, "application/json", false, false);
     }
 
     /** Volcengine Ark retrieve content generation task */
-    public VolcengineContentGenerationTask listApiV3ContentsGenerationsTasks(String taskId) throws Exception {
-        Object raw = client.get("/volcengine/api/v3/contents/generations/tasks/" + serializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false)) + "");
-        return client.convertValue(raw, new TypeReference<VolcengineContentGenerationTask>() {});
+    public byte[] listApiV3ContentsGenerationsTasks(String taskId) throws Exception {
+        return client.requestBytes("GET", "/volcengine/api/v3/contents/generations/tasks/" + serializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false)) + "", null, null, null, null, false, false);
     }
 
     private record PathParameterSpec(String name, String style, boolean explode) {}

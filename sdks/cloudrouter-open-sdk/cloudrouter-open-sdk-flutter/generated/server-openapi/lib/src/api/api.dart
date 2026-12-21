@@ -45,9 +45,10 @@ export 'conversation.dart' hide QueryParameterSpec, buildQueryString, appendSeri
 export 'embeddings.dart';
 export 'files.dart' hide QueryParameterSpec, buildQueryString, appendSerializedParameter, appendArrayParameter, appendObjectParameter, appendDeepObjectParameter, encodeQueryValue, urlEncode, PathParameterSpec, serializePathParameter, serializePathArray, serializePathObject, pathPrefix, pathPrimitivePrefix;
 export 'images.dart';
-export 'models.dart' hide PathParameterSpec, serializePathParameter, serializePathArray, serializePathObject, pathPrefix, pathPrimitivePrefix;
+export 'models.dart' hide QueryParameterSpec, buildQueryString, appendSerializedParameter, appendArrayParameter, appendObjectParameter, appendDeepObjectParameter, encodeQueryValue, urlEncode, PathParameterSpec, serializePathParameter, serializePathArray, serializePathObject, pathPrefix, pathPrimitivePrefix;
 export 'moderations.dart';
 export 'realtime.dart' hide PathParameterSpec, serializePathParameter, serializePathArray, serializePathObject, pathPrefix, pathPrimitivePrefix;
+export 'recharge.dart' hide PathParameterSpec, serializePathParameter, serializePathArray, serializePathObject, pathPrefix, pathPrimitivePrefix;
 export 'responses.dart' hide QueryParameterSpec, buildQueryString, appendSerializedParameter, appendArrayParameter, appendObjectParameter, appendDeepObjectParameter, encodeQueryValue, urlEncode, PathParameterSpec, serializePathParameter, serializePathArray, serializePathObject, pathPrefix, pathPrimitivePrefix;
 export 'threads.dart' hide QueryParameterSpec, buildQueryString, appendSerializedParameter, appendArrayParameter, appendObjectParameter, appendDeepObjectParameter, encodeQueryValue, urlEncode, PathParameterSpec, serializePathParameter, serializePathArray, serializePathObject, pathPrefix, pathPrimitivePrefix;
 export 'tool.dart';

@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import DeleteResult, OpenAiConversation, OpenAiConversationCreateRequest, OpenAiConversationItem, OpenAiConversationItemCreateRequest, OpenAiConversationItemList, OpenAiConversationList, OpenAiConversationUpdateRequest
+from ..models import OpenAiConversationCreateRequest, OpenAiConversationItemCreateRequest, OpenAiConversationUpdateRequest
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -191,7 +191,7 @@ class ConversationApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def list(self, limit: Optional[int] = None, order: Optional[str] = None, after: Optional[str] = None, before: Optional[str] = None) -> OpenAiConversationList:
+    def list(self, limit: Optional[int] = None, order: Optional[str] = None, after: Optional[str] = None, before: Optional[str] = None) -> bytes:
         """List conversations"""
         query = build_query_string([
             {'name': 'limit', 'value': limit, 'style': 'form', 'explode': True, 'allow_reserved': False},
@@ -199,25 +199,25 @@ class ConversationApi:
             {'name': 'after', 'value': after, 'style': 'form', 'explode': True, 'allow_reserved': False},
             {'name': 'before', 'value': before, 'style': 'form', 'explode': True, 'allow_reserved': False},
         ])
-        return self._client.get(_append_query_string(f"/v1/conversations", query))
+        return self._client.request_bytes('GET', _append_query_string(f"/v1/conversations", query))
 
-    def create(self, body: OpenAiConversationCreateRequest) -> OpenAiConversation:
+    def create(self, body: OpenAiConversationCreateRequest) -> bytes:
         """Create conversation"""
-        return self._client.post(f"/v1/conversations", json=body)
+        return self._client.request_bytes('POST', f"/v1/conversations", json=body)
 
-    def delete(self, conversation_id: str) -> DeleteResult:
+    def delete(self, conversation_id: str) -> bytes:
         """Delete conversation"""
-        return self._client.delete(f"/v1/conversations/{serialize_path_parameter(conversation_id, {'name': 'conversation_id', 'style': 'simple', 'explode': False})}")
+        return self._client.request_bytes('DELETE', f"/v1/conversations/{serialize_path_parameter(conversation_id, {'name': 'conversation_id', 'style': 'simple', 'explode': False})}")
 
-    def retrieve(self, conversation_id: str) -> OpenAiConversation:
+    def retrieve(self, conversation_id: str) -> bytes:
         """Retrieve conversation"""
-        return self._client.get(f"/v1/conversations/{serialize_path_parameter(conversation_id, {'name': 'conversation_id', 'style': 'simple', 'explode': False})}")
+        return self._client.request_bytes('GET', f"/v1/conversations/{serialize_path_parameter(conversation_id, {'name': 'conversation_id', 'style': 'simple', 'explode': False})}")
 
-    def update(self, conversation_id: str, body: OpenAiConversationUpdateRequest) -> OpenAiConversation:
+    def update(self, conversation_id: str, body: OpenAiConversationUpdateRequest) -> bytes:
         """Modify conversation"""
-        return self._client.post(f"/v1/conversations/{serialize_path_parameter(conversation_id, {'name': 'conversation_id', 'style': 'simple', 'explode': False})}", json=body)
+        return self._client.request_bytes('POST', f"/v1/conversations/{serialize_path_parameter(conversation_id, {'name': 'conversation_id', 'style': 'simple', 'explode': False})}", json=body)
 
-    def list_items(self, conversation_id: str, limit: Optional[int] = None, order: Optional[str] = None, after: Optional[str] = None, before: Optional[str] = None) -> OpenAiConversationItemList:
+    def list_items(self, conversation_id: str, limit: Optional[int] = None, order: Optional[str] = None, after: Optional[str] = None, before: Optional[str] = None) -> bytes:
         """List conversation items"""
         query = build_query_string([
             {'name': 'limit', 'value': limit, 'style': 'form', 'explode': True, 'allow_reserved': False},
@@ -225,12 +225,12 @@ class ConversationApi:
             {'name': 'after', 'value': after, 'style': 'form', 'explode': True, 'allow_reserved': False},
             {'name': 'before', 'value': before, 'style': 'form', 'explode': True, 'allow_reserved': False},
         ])
-        return self._client.get(_append_query_string(f"/v1/conversations/{serialize_path_parameter(conversation_id, {'name': 'conversation_id', 'style': 'simple', 'explode': False})}/items", query))
+        return self._client.request_bytes('GET', _append_query_string(f"/v1/conversations/{serialize_path_parameter(conversation_id, {'name': 'conversation_id', 'style': 'simple', 'explode': False})}/items", query))
 
-    def create_item(self, conversation_id: str, body: OpenAiConversationItemCreateRequest) -> OpenAiConversationItem:
+    def create_item(self, conversation_id: str, body: OpenAiConversationItemCreateRequest) -> bytes:
         """Create conversation item"""
-        return self._client.post(f"/v1/conversations/{serialize_path_parameter(conversation_id, {'name': 'conversation_id', 'style': 'simple', 'explode': False})}/items", json=body)
+        return self._client.request_bytes('POST', f"/v1/conversations/{serialize_path_parameter(conversation_id, {'name': 'conversation_id', 'style': 'simple', 'explode': False})}/items", json=body)
 
-    def delete_items(self, conversation_id: str, item_id: str) -> DeleteResult:
+    def delete_items(self, conversation_id: str, item_id: str) -> bytes:
         """Delete conversation item"""
-        return self._client.delete(f"/v1/conversations/{serialize_path_parameter(conversation_id, {'name': 'conversation_id', 'style': 'simple', 'explode': False})}/items/{serialize_path_parameter(item_id, {'name': 'item_id', 'style': 'simple', 'explode': False})}")
+        return self._client.request_bytes('DELETE', f"/v1/conversations/{serialize_path_parameter(conversation_id, {'name': 'conversation_id', 'style': 'simple', 'explode': False})}/items/{serialize_path_parameter(item_id, {'name': 'item_id', 'style': 'simple', 'explode': False})}")

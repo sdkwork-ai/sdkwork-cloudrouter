@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import OpenAiRealtimeCall, OpenAiRealtimeCallActionRequest, OpenAiRealtimeCallCreateRequest, OpenAiRealtimeCallReferRequest, OpenAiRealtimeCallRejectRequest, OpenAiRealtimeClientSecret, OpenAiRealtimeClientSecretCreateRequest, OpenAiRealtimeSession, OpenAiRealtimeSessionCreateRequest, OpenAiRealtimeTranscriptionSession, OpenAiRealtimeTranscriptionSessionCreateRequest, OpenAiRealtimeTranslationSession, OpenAiRealtimeTranslationSessionCreateRequest
+from ..models import OpenAiRealtimeCallActionRequest, OpenAiRealtimeCallCreateRequest, OpenAiRealtimeCallReferRequest, OpenAiRealtimeCallRejectRequest, OpenAiRealtimeClientSecretCreateRequest, OpenAiRealtimeSessionCreateRequest, OpenAiRealtimeTranscriptionSessionCreateRequest, OpenAiRealtimeTranslationSessionCreateRequest
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -81,38 +81,38 @@ class RealtimeApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def create_call(self, body: OpenAiRealtimeCallCreateRequest) -> str:
+    def create_call(self, body: OpenAiRealtimeCallCreateRequest) -> bytes:
         """Create realtime call"""
-        return self._client.post(f"/v1/realtime/calls", json=body)
+        return self._client.request_bytes('POST', f"/v1/realtime/calls", json=body)
 
-    def create_calls_accept(self, call_id: str, body: OpenAiRealtimeCallActionRequest) -> OpenAiRealtimeCall:
+    def create_calls_accept(self, call_id: str, body: OpenAiRealtimeCallActionRequest) -> bytes:
         """Accept realtime call"""
-        return self._client.post(f"/v1/realtime/calls/{serialize_path_parameter(call_id, {'name': 'call_id', 'style': 'simple', 'explode': False})}/accept", json=body)
+        return self._client.request_bytes('POST', f"/v1/realtime/calls/{serialize_path_parameter(call_id, {'name': 'call_id', 'style': 'simple', 'explode': False})}/accept", json=body)
 
-    def create_calls_hangup(self, call_id: str) -> OpenAiRealtimeCall:
+    def create_calls_hangup(self, call_id: str) -> bytes:
         """Hang up realtime call"""
-        return self._client.post(f"/v1/realtime/calls/{serialize_path_parameter(call_id, {'name': 'call_id', 'style': 'simple', 'explode': False})}/hangup")
+        return self._client.request_bytes('POST', f"/v1/realtime/calls/{serialize_path_parameter(call_id, {'name': 'call_id', 'style': 'simple', 'explode': False})}/hangup")
 
-    def create_calls_refer(self, call_id: str, body: OpenAiRealtimeCallReferRequest) -> OpenAiRealtimeCall:
+    def create_calls_refer(self, call_id: str, body: OpenAiRealtimeCallReferRequest) -> bytes:
         """Refer realtime call"""
-        return self._client.post(f"/v1/realtime/calls/{serialize_path_parameter(call_id, {'name': 'call_id', 'style': 'simple', 'explode': False})}/refer", json=body)
+        return self._client.request_bytes('POST', f"/v1/realtime/calls/{serialize_path_parameter(call_id, {'name': 'call_id', 'style': 'simple', 'explode': False})}/refer", json=body)
 
-    def create_calls_reject(self, call_id: str, body: OpenAiRealtimeCallRejectRequest) -> OpenAiRealtimeCall:
+    def create_calls_reject(self, call_id: str, body: OpenAiRealtimeCallRejectRequest) -> bytes:
         """Reject realtime call"""
-        return self._client.post(f"/v1/realtime/calls/{serialize_path_parameter(call_id, {'name': 'call_id', 'style': 'simple', 'explode': False})}/reject", json=body)
+        return self._client.request_bytes('POST', f"/v1/realtime/calls/{serialize_path_parameter(call_id, {'name': 'call_id', 'style': 'simple', 'explode': False})}/reject", json=body)
 
-    def create_client_secret(self, body: OpenAiRealtimeClientSecretCreateRequest) -> OpenAiRealtimeClientSecret:
+    def create_client_secret(self, body: OpenAiRealtimeClientSecretCreateRequest) -> bytes:
         """Create realtime client secret"""
-        return self._client.post(f"/v1/realtime/client_secrets", json=body)
+        return self._client.request_bytes('POST', f"/v1/realtime/client_secrets", json=body)
 
-    def create_session(self, body: OpenAiRealtimeSessionCreateRequest) -> OpenAiRealtimeSession:
+    def create_session(self, body: OpenAiRealtimeSessionCreateRequest) -> bytes:
         """Create realtime session"""
-        return self._client.post(f"/v1/realtime/sessions", json=body)
+        return self._client.request_bytes('POST', f"/v1/realtime/sessions", json=body)
 
-    def create_transcription_session(self, body: OpenAiRealtimeTranscriptionSessionCreateRequest) -> OpenAiRealtimeTranscriptionSession:
+    def create_transcription_session(self, body: OpenAiRealtimeTranscriptionSessionCreateRequest) -> bytes:
         """Create realtime transcription session"""
-        return self._client.post(f"/v1/realtime/transcription_sessions", json=body)
+        return self._client.request_bytes('POST', f"/v1/realtime/transcription_sessions", json=body)
 
-    def create_translation(self, body: OpenAiRealtimeTranslationSessionCreateRequest) -> OpenAiRealtimeTranslationSession:
+    def create_translation(self, body: OpenAiRealtimeTranslationSessionCreateRequest) -> bytes:
         """Create realtime translation session"""
-        return self._client.post(f"/v1/realtime/translations", json=body)
+        return self._client.request_bytes('POST', f"/v1/realtime/translations", json=body)

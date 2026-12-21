@@ -1,7 +1,7 @@
 import { aiApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { DeleteResult, OpenAiConversation, OpenAiConversationCreateRequest, OpenAiConversationItem, OpenAiConversationItemCreateRequest, OpenAiConversationItemList, OpenAiConversationList, OpenAiConversationUpdateRequest } from '../types';
+import type { OpenAiConversationCreateRequest, OpenAiConversationItemCreateRequest, OpenAiConversationUpdateRequest } from '../types';
 
 
 export interface ConversationItemsListParams {
@@ -20,29 +20,29 @@ export class ConversationItemsApi {
 
 
 /** List conversation items */
-  async list(conversationId: string, params?: ConversationItemsListParams, requestOptions?: ApiRequestOptions): Promise<OpenAiConversationItemList> {
+  async list(conversationId: string, params?: ConversationItemsListParams, requestOptions?: ApiRequestOptions): Promise<Blob> {
     const query = buildQueryString([
       { name: 'limit', value: params?.limit, style: 'form', explode: true, allowReserved: false },
       { name: 'order', value: params?.order, style: 'form', explode: true, allowReserved: false },
       { name: 'after', value: params?.after, style: 'form', explode: true, allowReserved: false },
       { name: 'before', value: params?.before, style: 'form', explode: true, allowReserved: false },
     ]);
-    return this.client.request<OpenAiConversationItemList>(appendQueryString(aiApiPath(`/conversations/${serializePathParameter(conversationId, { name: 'conversation_id', style: 'simple', explode: false })}/items`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+    return this.client.request<Blob>(appendQueryString(aiApiPath(`/conversations/${serializePathParameter(conversationId, { name: 'conversation_id', style: 'simple', explode: false })}/items`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
   }
 
 /** Create conversation item */
-  async create(conversationId: string, body: OpenAiConversationItemCreateRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiConversationItem> {
-    return this.client.request<OpenAiConversationItem>(aiApiPath(`/conversations/${serializePathParameter(conversationId, { name: 'conversation_id', style: 'simple', explode: false })}/items`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async create(conversationId: string, body: OpenAiConversationItemCreateRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/conversations/${serializePathParameter(conversationId, { name: 'conversation_id', style: 'simple', explode: false })}/items`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 
 /** Delete conversation item */
-  async delete(conversationId: string, itemId: string, requestOptions?: ApiRequestOptions): Promise<DeleteResult> {
-    return this.client.request<DeleteResult>(aiApiPath(`/conversations/${serializePathParameter(conversationId, { name: 'conversation_id', style: 'simple', explode: false })}/items/${serializePathParameter(itemId, { name: 'item_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'DELETE' as any });
+  async delete(conversationId: string, itemId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/conversations/${serializePathParameter(conversationId, { name: 'conversation_id', style: 'simple', explode: false })}/items/${serializePathParameter(itemId, { name: 'item_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'DELETE' as any, binaryResponse: true });
   }
 
 /** Retrieve conversation item */
-  async retrieve(conversationId: string, itemId: string, requestOptions?: ApiRequestOptions): Promise<OpenAiConversationItem> {
-    return this.client.request<OpenAiConversationItem>(aiApiPath(`/conversations/${serializePathParameter(conversationId, { name: 'conversation_id', style: 'simple', explode: false })}/items/${serializePathParameter(itemId, { name: 'item_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+  async retrieve(conversationId: string, itemId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/conversations/${serializePathParameter(conversationId, { name: 'conversation_id', style: 'simple', explode: false })}/items/${serializePathParameter(itemId, { name: 'item_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
   }
 }
 
@@ -64,34 +64,34 @@ export class ConversationApi {
 
 
 /** List conversations */
-  async list(params?: ConversationListParams, requestOptions?: ApiRequestOptions): Promise<OpenAiConversationList> {
+  async list(params?: ConversationListParams, requestOptions?: ApiRequestOptions): Promise<Blob> {
     const query = buildQueryString([
       { name: 'limit', value: params?.limit, style: 'form', explode: true, allowReserved: false },
       { name: 'order', value: params?.order, style: 'form', explode: true, allowReserved: false },
       { name: 'after', value: params?.after, style: 'form', explode: true, allowReserved: false },
       { name: 'before', value: params?.before, style: 'form', explode: true, allowReserved: false },
     ]);
-    return this.client.request<OpenAiConversationList>(appendQueryString(aiApiPath(`/conversations`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+    return this.client.request<Blob>(appendQueryString(aiApiPath(`/conversations`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
   }
 
 /** Create conversation */
-  async create(body: OpenAiConversationCreateRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiConversation> {
-    return this.client.request<OpenAiConversation>(aiApiPath(`/conversations`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async create(body: OpenAiConversationCreateRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/conversations`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 
 /** Delete conversation */
-  async delete(conversationId: string, requestOptions?: ApiRequestOptions): Promise<DeleteResult> {
-    return this.client.request<DeleteResult>(aiApiPath(`/conversations/${serializePathParameter(conversationId, { name: 'conversation_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'DELETE' as any });
+  async delete(conversationId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/conversations/${serializePathParameter(conversationId, { name: 'conversation_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'DELETE' as any, binaryResponse: true });
   }
 
 /** Retrieve conversation */
-  async retrieve(conversationId: string, requestOptions?: ApiRequestOptions): Promise<OpenAiConversation> {
-    return this.client.request<OpenAiConversation>(aiApiPath(`/conversations/${serializePathParameter(conversationId, { name: 'conversation_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+  async retrieve(conversationId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/conversations/${serializePathParameter(conversationId, { name: 'conversation_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
   }
 
 /** Modify conversation */
-  async update(conversationId: string, body: OpenAiConversationUpdateRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiConversation> {
-    return this.client.request<OpenAiConversation>(aiApiPath(`/conversations/${serializePathParameter(conversationId, { name: 'conversation_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async update(conversationId: string, body: OpenAiConversationUpdateRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/conversations/${serializePathParameter(conversationId, { name: 'conversation_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 }
 

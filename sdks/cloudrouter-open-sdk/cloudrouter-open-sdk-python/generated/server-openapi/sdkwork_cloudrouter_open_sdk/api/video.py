@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import DeleteResult, OpenAiVideo, OpenAiVideoCharacter, OpenAiVideoCharacterCreateRequest, OpenAiVideoCreateRequest, OpenAiVideoEditRequest, OpenAiVideoExtendRequest, OpenAiVideoList, OpenAiVideoRemixRequest
+from ..models import OpenAiVideoCharacterCreateRequest, OpenAiVideoCreateRequest, OpenAiVideoEditRequest, OpenAiVideoExtendRequest, OpenAiVideoRemixRequest
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -191,7 +191,7 @@ class VideoApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def list(self, limit: Optional[int] = None, order: Optional[str] = None, after: Optional[str] = None, before: Optional[str] = None) -> OpenAiVideoList:
+    def list(self, limit: Optional[int] = None, order: Optional[str] = None, after: Optional[str] = None, before: Optional[str] = None) -> bytes:
         """List videos"""
         query = build_query_string([
             {'name': 'limit', 'value': limit, 'style': 'form', 'explode': True, 'allow_reserved': False},
@@ -199,40 +199,40 @@ class VideoApi:
             {'name': 'after', 'value': after, 'style': 'form', 'explode': True, 'allow_reserved': False},
             {'name': 'before', 'value': before, 'style': 'form', 'explode': True, 'allow_reserved': False},
         ])
-        return self._client.get(_append_query_string(f"/v1/videos", query))
+        return self._client.request_bytes('GET', _append_query_string(f"/v1/videos", query))
 
-    def create(self, body: OpenAiVideoCreateRequest) -> OpenAiVideo:
+    def create(self, body: OpenAiVideoCreateRequest) -> bytes:
         """Create video"""
-        return self._client.post(f"/v1/videos", json=body)
+        return self._client.request_bytes('POST', f"/v1/videos", json=body)
 
-    def create_character(self, body: OpenAiVideoCharacterCreateRequest) -> OpenAiVideoCharacter:
+    def create_character(self, body: OpenAiVideoCharacterCreateRequest) -> bytes:
         """Create video character"""
-        return self._client.post(f"/v1/videos/characters", json=body)
+        return self._client.request_bytes('POST', f"/v1/videos/characters", json=body)
 
-    def list_characters(self, character_id: str) -> OpenAiVideoCharacter:
+    def list_characters(self, character_id: str) -> bytes:
         """Retrieve video character"""
-        return self._client.get(f"/v1/videos/characters/{serialize_path_parameter(character_id, {'name': 'character_id', 'style': 'simple', 'explode': False})}")
+        return self._client.request_bytes('GET', f"/v1/videos/characters/{serialize_path_parameter(character_id, {'name': 'character_id', 'style': 'simple', 'explode': False})}")
 
-    def create_edit(self, body: OpenAiVideoEditRequest) -> OpenAiVideo:
+    def create_edit(self, body: OpenAiVideoEditRequest) -> bytes:
         """Edit video"""
-        return self._client.post(f"/v1/videos/edits", json=body)
+        return self._client.request_bytes('POST', f"/v1/videos/edits", json=body)
 
-    def create_extension(self, body: OpenAiVideoExtendRequest) -> OpenAiVideo:
+    def create_extension(self, body: OpenAiVideoExtendRequest) -> bytes:
         """Extend video"""
-        return self._client.post(f"/v1/videos/extensions", json=body)
+        return self._client.request_bytes('POST', f"/v1/videos/extensions", json=body)
 
-    def delete(self, video_id: str) -> DeleteResult:
+    def delete(self, video_id: str) -> bytes:
         """Delete video"""
-        return self._client.delete(f"/v1/videos/{serialize_path_parameter(video_id, {'name': 'video_id', 'style': 'simple', 'explode': False})}")
+        return self._client.request_bytes('DELETE', f"/v1/videos/{serialize_path_parameter(video_id, {'name': 'video_id', 'style': 'simple', 'explode': False})}")
 
-    def retrieve(self, video_id: str) -> OpenAiVideo:
+    def retrieve(self, video_id: str) -> bytes:
         """Retrieve video"""
-        return self._client.get(f"/v1/videos/{serialize_path_parameter(video_id, {'name': 'video_id', 'style': 'simple', 'explode': False})}")
+        return self._client.request_bytes('GET', f"/v1/videos/{serialize_path_parameter(video_id, {'name': 'video_id', 'style': 'simple', 'explode': False})}")
 
     def content(self, video_id: str) -> bytes:
         """Retrieve video content"""
         return self._client.request_bytes('GET', f"/v1/videos/{serialize_path_parameter(video_id, {'name': 'video_id', 'style': 'simple', 'explode': False})}/content")
 
-    def create_remix(self, video_id: str, body: OpenAiVideoRemixRequest) -> OpenAiVideo:
+    def create_remix(self, video_id: str, body: OpenAiVideoRemixRequest) -> bytes:
         """Remix video"""
-        return self._client.post(f"/v1/videos/{serialize_path_parameter(video_id, {'name': 'video_id', 'style': 'simple', 'explode': False})}/remix", json=body)
+        return self._client.request_bytes('POST', f"/v1/videos/{serialize_path_parameter(video_id, {'name': 'video_id', 'style': 'simple', 'explode': False})}/remix", json=body)

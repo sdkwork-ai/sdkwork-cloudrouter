@@ -10,7 +10,7 @@ class VideosAlibabaApi {
 
   VideosAlibabaApi(this._client);
 
-  /// Alibaba Wan video generation
+  /// Alibaba Wan and HappyWan video generation
   Future<AlibabaVideoGenerationResponse?> createApiV1ServicesAigcVideoGenerationVideoSynthesi(AlibabaVideoGenerationRequest body, String xDashScopeAsync) async {
     final requestHeaders = buildRequestHeaders(
       <String, HeaderParameterSpec>{

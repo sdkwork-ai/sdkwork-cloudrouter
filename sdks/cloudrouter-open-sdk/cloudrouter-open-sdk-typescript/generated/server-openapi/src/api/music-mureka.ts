@@ -1,6 +1,6 @@
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { MurekaMusicGenerationRequest, MurekaMusicGenerationTask } from '../types';
+import type { MurekaMusicGenerationRequest } from '../types';
 
 
 export class MusicMurekaV1SongQueryApi {
@@ -12,8 +12,8 @@ export class MusicMurekaV1SongQueryApi {
 
 
 /** Mureka retrieve song generation */
-  async retrieve(taskId: string, requestOptions?: ApiRequestOptions): Promise<MurekaMusicGenerationTask> {
-    return this.client.request<MurekaMusicGenerationTask>(`/mureka/v1/song/query/${serializePathParameter(taskId, { name: 'task_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+  async retrieve(taskId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(`/mureka/v1/song/query/${serializePathParameter(taskId, { name: 'task_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
   }
 }
 
@@ -26,8 +26,8 @@ export class MusicMurekaV1SongGenerateApi {
 
 
 /** Mureka song generation */
-  async create(body: MurekaMusicGenerationRequest, requestOptions?: ApiRequestOptions): Promise<MurekaMusicGenerationTask> {
-    return this.client.request<MurekaMusicGenerationTask>(`/mureka/v1/song/generate`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async create(body: MurekaMusicGenerationRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(`/mureka/v1/song/generate`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 }
 

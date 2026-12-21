@@ -1,9 +1,12 @@
 [package]
 name = "sdkwork-api-cloudrouter-assembly"
-edition.workspace = true
 rust-version.workspace = true
+edition.workspace = true
 version.workspace = true
 description = "Generated API assembly for sdkwork-cloudrouter application HTTP plane."
+
+[lints]
+workspace = true
 
 [lib]
 name = "sdkwork_api_cloudrouter_assembly"
@@ -12,13 +15,13 @@ path = "src/lib.rs"
 [dependencies]
 axum.workspace = true
 tokio.workspace = true
+sdkwork-web-bootstrap.workspace = true
+sdkwork-web-core.workspace = true
 # `feeds_open_runtime.rs` wires the shared rate-limit / idempotency /
 # concurrent-admission stores, which `sdkwork-web-bootstrap` gates behind its
 # `redis` feature. The standalone gateway already enables it; without the same
 # opt-in here this crate fails to compile under its own default feature set
 # (E0425), which also keeps the bootstrap route-prefix assertion unreachable.
-sdkwork-web-bootstrap = { workspace = true, features = ["redis"] }
-sdkwork-web-core.workspace = true
 anyhow.workspace = true
 async-trait.workspace = true
 sdkwork-cloudrouter-config.workspace = true
@@ -53,6 +56,3 @@ sdkwork-routes-image-open-api.workspace = true
 sdkwork-routes-paas-open-api.workspace = true
 sdkwork-routes-payment-open-api.workspace = true
 sdkwork-routes-video-open-api.workspace = true
-
-[lints]
-workspace = true

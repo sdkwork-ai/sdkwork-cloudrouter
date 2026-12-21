@@ -14,15 +14,13 @@ public class ImagesKlingApi {
     }
 
     /** Kling image generation */
-    public KlingImageGenerationTask createV1ImagesGeneration(KlingImageGenerationRequest body) throws Exception {
-        Object raw = client.post("/kling/v1/images/generations", body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<KlingImageGenerationTask>() {});
+    public byte[] createV1ImagesGeneration(KlingImageGenerationRequest body) throws Exception {
+        return client.requestBytes("POST", "/kling/v1/images/generations", body, null, null, "application/json", false, false);
     }
 
     /** Kling retrieve image generation task */
-    public KlingImageGenerationTask listV1Tasks(String taskId) throws Exception {
-        Object raw = client.get("/kling/v1/tasks/" + serializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false)) + "");
-        return client.convertValue(raw, new TypeReference<KlingImageGenerationTask>() {});
+    public byte[] listV1Tasks(String taskId) throws Exception {
+        return client.requestBytes("GET", "/kling/v1/tasks/" + serializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false)) + "", null, null, null, null, false, false);
     }
 
     private record PathParameterSpec(String name, String style, boolean explode) {}

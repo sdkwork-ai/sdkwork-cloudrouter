@@ -1,6 +1,6 @@
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { AnthropicDeleteResponse, AnthropicFile, AnthropicFileListResponse, AnthropicFileUploadMultipartRequest } from '../types';
+import type { AnthropicFileUploadMultipartRequest } from '../types';
 
 
 export interface FilesAnthropicV1FilesListParams {
@@ -35,7 +35,7 @@ export class FilesAnthropicV1FilesApi {
 
 
 /** Anthropic list files */
-  async list(params: FilesAnthropicV1FilesListParams, requestOptions?: ApiRequestOptions): Promise<AnthropicFileListResponse> {
+  async list(params: FilesAnthropicV1FilesListParams, requestOptions?: ApiRequestOptions): Promise<Blob> {
     const query = buildQueryString([
       { name: 'before_id', value: params.beforeId, style: 'form', explode: true, allowReserved: false },
       { name: 'after_id', value: params.afterId, style: 'form', explode: true, allowReserved: false },
@@ -47,40 +47,40 @@ export class FilesAnthropicV1FilesApi {
       },
       {}
     );
-    return this.client.request<AnthropicFileListResponse>(appendQueryString(`/anthropic/v1/files`, query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}) });
+    return this.client.request<Blob>(appendQueryString(`/anthropic/v1/files`, query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}), binaryResponse: true });
   }
 
 /** Anthropic upload file */
-  async create(body: AnthropicFileUploadMultipartRequest, params: FilesAnthropicV1FilesCreateParams, requestOptions?: ApiRequestOptions): Promise<AnthropicFile> {
+  async create(body: AnthropicFileUploadMultipartRequest, params: FilesAnthropicV1FilesCreateParams, requestOptions?: ApiRequestOptions): Promise<Blob> {
     const requestHeaders = buildRequestHeaders(
       {
         'anthropic-version': { value: params.anthropicVersion, style: 'simple', explode: false },
       },
       {}
     );
-    return this.client.request<AnthropicFile>(`/anthropic/v1/files`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'multipart/form-data', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}) });
+    return this.client.request<Blob>(`/anthropic/v1/files`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'multipart/form-data', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}), binaryResponse: true });
   }
 
 /** Anthropic delete file */
-  async delete(fileId: string, params: FilesAnthropicV1FilesDeleteParams, requestOptions?: ApiRequestOptions): Promise<AnthropicDeleteResponse> {
+  async delete(fileId: string, params: FilesAnthropicV1FilesDeleteParams, requestOptions?: ApiRequestOptions): Promise<Blob> {
     const requestHeaders = buildRequestHeaders(
       {
         'anthropic-version': { value: params.anthropicVersion, style: 'simple', explode: false },
       },
       {}
     );
-    return this.client.request<AnthropicDeleteResponse>(`/anthropic/v1/files/${serializePathParameter(fileId, { name: 'file_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'DELETE' as any, ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}) });
+    return this.client.request<Blob>(`/anthropic/v1/files/${serializePathParameter(fileId, { name: 'file_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'DELETE' as any, ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}), binaryResponse: true });
   }
 
 /** Anthropic retrieve file */
-  async retrieve(fileId: string, params: FilesAnthropicV1FilesRetrieveParams, requestOptions?: ApiRequestOptions): Promise<AnthropicFile> {
+  async retrieve(fileId: string, params: FilesAnthropicV1FilesRetrieveParams, requestOptions?: ApiRequestOptions): Promise<Blob> {
     const requestHeaders = buildRequestHeaders(
       {
         'anthropic-version': { value: params.anthropicVersion, style: 'simple', explode: false },
       },
       {}
     );
-    return this.client.request<AnthropicFile>(`/anthropic/v1/files/${serializePathParameter(fileId, { name: 'file_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}) });
+    return this.client.request<Blob>(`/anthropic/v1/files/${serializePathParameter(fileId, { name: 'file_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}), binaryResponse: true });
   }
 
 /** Anthropic retrieve file content */
@@ -91,7 +91,7 @@ export class FilesAnthropicV1FilesApi {
       },
       {}
     );
-    return this.client.request<Blob>(`/anthropic/v1/files/${serializePathParameter(fileId, { name: 'file_id', style: 'simple', explode: false })}/content`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}) });
+    return this.client.request<Blob>(`/anthropic/v1/files/${serializePathParameter(fileId, { name: 'file_id', style: 'simple', explode: false })}/content`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}), binaryResponse: true });
   }
 }
 

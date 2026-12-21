@@ -26,6 +26,12 @@ class AudioElevenlabsApi(private val client: HttpClient) {
         return client.convertValue(raw, object : TypeReference<ElevenLabsTextToSpeechResponse>() {})
     }
 
+    /** Create an instant voice clone */
+    suspend fun createV1VoicesAdd(body: ElevenLabsVoiceAddRequest): ElevenLabsVoiceAddResponse? {
+        val raw = client.post("/elevenlabs/v1/voices/add", body, null, null, "multipart/form-data")
+        return client.convertValue(raw, object : TypeReference<ElevenLabsVoiceAddResponse>() {})
+    }
+
     private data class PathParameterSpec(val name: String, val style: String, val explode: Boolean)
 
     private fun serializePathParameter(value: Any?, spec: PathParameterSpec): String {

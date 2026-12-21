@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import JimengVideoGenerationRequest, JimengVideoGenerationTask
+from ..models import JimengVideoGenerationRequest
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -81,10 +81,10 @@ class VideosJimengApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def list_v1_tasks(self, task_id: str) -> JimengVideoGenerationTask:
+    def list_v1_tasks(self, task_id: str) -> bytes:
         """Jimeng retrieve video generation task"""
-        return self._client.get(f"/jimeng/v1/tasks/{serialize_path_parameter(task_id, {'name': 'task_id', 'style': 'simple', 'explode': False})}")
+        return self._client.request_bytes('GET', f"/jimeng/v1/tasks/{serialize_path_parameter(task_id, {'name': 'task_id', 'style': 'simple', 'explode': False})}")
 
-    def create_v1_videos_generation(self, body: JimengVideoGenerationRequest) -> JimengVideoGenerationTask:
+    def create_v1_videos_generation(self, body: JimengVideoGenerationRequest) -> bytes:
         """Jimeng video generation"""
-        return self._client.post(f"/jimeng/v1/videos/generations", json=body)
+        return self._client.request_bytes('POST', f"/jimeng/v1/videos/generations", json=body)

@@ -12,7 +12,7 @@
   "mode": "apply",
   "hasChanges": true,
   "hasDestructiveChanges": false,
-  "changeFingerprint": "f92048a73589dc81c4ccfc7f88dfe3ac7d3837e3a3bbf4c55c6fbb726e040b3b",
+  "changeFingerprint": "fe46230fd851a384887beb293189ded6f113e2adbe78ca00ffd732d1383166bd",
   "changeImpact": {
     "schemaVersion": 1,
     "areas": [
@@ -249,6 +249,7 @@
           "src/types/kling-image-result.ts",
           "src/types/kling-image-task-data.ts",
           "src/types/kling-image-task-result.ts",
+          "src/types/kling-image-to-video-request.ts",
           "src/types/kling-motion-control-request.ts",
           "src/types/kling-sound-generation-request.ts",
           "src/types/kling-video-generation-request.ts",
@@ -710,10 +711,10 @@
     "localVersions": []
   },
   "stats": {
-    "totalFiles": 528,
-    "models": 439,
+    "totalFiles": 529,
+    "models": 440,
     "apis": 66,
-    "types": 442
+    "types": 443
   },
   "warnings": [
     {
@@ -768,12 +769,12 @@
   "syncSummary": {
     "dryRun": false,
     "controlPlaneEnabled": true,
-    "writtenFiles": 525,
+    "writtenFiles": 526,
     "skippedScaffoldFiles": 0,
     "skippedUnchangedGeneratedFiles": 0,
     "deletedGeneratedFiles": 0,
     "changeSummaryPath": ".sdkwork/sdkwork-generator-changes.json",
-    "changeFingerprint": "f92048a73589dc81c4ccfc7f88dfe3ac7d3837e3a3bbf4c55c6fbb726e040b3b",
+    "changeFingerprint": "fe46230fd851a384887beb293189ded6f113e2adbe78ca00ffd732d1383166bd",
     "changes": {
       "createdGeneratedFiles": [
         "bin/publish-core.mjs",
@@ -1004,6 +1005,7 @@
         "src/types/kling-image-result.ts",
         "src/types/kling-image-task-data.ts",
         "src/types/kling-image-task-result.ts",
+        "src/types/kling-image-to-video-request.ts",
         "src/types/kling-motion-control-request.ts",
         "src/types/kling-sound-generation-request.ts",
         "src/types/kling-video-generation-request.ts",
@@ -1546,6 +1548,7 @@
             "src/types/kling-image-result.ts",
             "src/types/kling-image-task-data.ts",
             "src/types/kling-image-task-result.ts",
+            "src/types/kling-image-to-video-request.ts",
             "src/types/kling-motion-control-request.ts",
             "src/types/kling-sound-generation-request.ts",
             "src/types/kling-video-generation-request.ts",

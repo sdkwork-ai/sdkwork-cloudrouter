@@ -1,6 +1,6 @@
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { VolcengineContentGenerationTask, VolcengineContentGenerationTaskCreateRequest, VolcengineContentGenerationTaskCreateResponse } from '../types';
+import type { VolcengineContentGenerationTaskCreateRequest } from '../types';
 
 
 export class VideosVolcengineApiV3ContentsGenerationsTasksApi {
@@ -12,13 +12,13 @@ export class VideosVolcengineApiV3ContentsGenerationsTasksApi {
 
 
 /** Volcengine Ark content generation task */
-  async create(body: VolcengineContentGenerationTaskCreateRequest, requestOptions?: ApiRequestOptions): Promise<VolcengineContentGenerationTaskCreateResponse> {
-    return this.client.request<VolcengineContentGenerationTaskCreateResponse>(`/volcengine/api/v3/contents/generations/tasks`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async create(body: VolcengineContentGenerationTaskCreateRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(`/volcengine/api/v3/contents/generations/tasks`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 
 /** Volcengine Ark retrieve content generation task */
-  async retrieve(taskId: string, requestOptions?: ApiRequestOptions): Promise<VolcengineContentGenerationTask> {
-    return this.client.request<VolcengineContentGenerationTask>(`/volcengine/api/v3/contents/generations/tasks/${serializePathParameter(taskId, { name: 'task_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+  async retrieve(taskId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(`/volcengine/api/v3/contents/generations/tasks/${serializePathParameter(taskId, { name: 'task_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
   }
 }
 

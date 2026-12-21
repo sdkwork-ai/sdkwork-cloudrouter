@@ -14,13 +14,12 @@ public class ImagesStabilityAiApi {
     }
 
     /** Stability AI image generation */
-    public StabilityImageGenerationResponse createGenerate(String mode, StabilityImageGenerationRequest body, String accept) throws Exception {
+    public byte[] createGenerate(String mode, StabilityImageGenerationRequest body, String accept) throws Exception {
         Map<String, String> requestHeaders = buildRequestHeaders(
                 Map.of("Accept", new HeaderParameterSpec(accept, "simple", false, null)),
                 Map.of()
         );
-        Object raw = client.post("/stability_ai/v2beta/stable-image/generate/" + serializePathParameter(mode, new PathParameterSpec("mode", "simple", false)) + "", body, null, requestHeaders, "multipart/form-data");
-        return client.convertValue(raw, new TypeReference<StabilityImageGenerationResponse>() {});
+        return client.requestBytes("POST", "/stability_ai/v2beta/stable-image/generate/" + serializePathParameter(mode, new PathParameterSpec("mode", "simple", false)) + "", body, null, requestHeaders, "multipart/form-data", false, false);
     }
 
     private record PathParameterSpec(String name, String style, boolean explode) {}

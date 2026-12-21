@@ -12,7 +12,7 @@
   "mode": "apply",
   "hasChanges": true,
   "hasDestructiveChanges": false,
-  "changeFingerprint": "68cac13052444bf0156917ad7c87a3ebc69433d876a8239c704ad91dcc5697d1",
+  "changeFingerprint": "a82647db2b786c927cc7bf809ddb2311e6f85cc59a5b1a33cfc139c96d18e5fe",
   "changeImpact": {
     "schemaVersion": 1,
     "areas": [
@@ -75,6 +75,7 @@
           "Sources/API/MusicMurekaApi.swift",
           "Sources/API/MusicSunoApi.swift",
           "Sources/API/RealtimeApi.swift",
+          "Sources/API/RechargeApi.swift",
           "Sources/API/ResponsesApi.swift",
           "Sources/API/ResponsesGoogleApi.swift",
           "Sources/API/ThreadsApi.swift",
@@ -227,21 +228,21 @@
     "localVersions": []
   },
   "stats": {
-    "totalFiles": 79,
-    "models": 410,
-    "apis": 65,
+    "totalFiles": 80,
+    "models": 430,
+    "apis": 66,
     "types": 0
   },
   "warnings": [],
   "syncSummary": {
     "dryRun": false,
     "controlPlaneEnabled": true,
-    "writtenFiles": 79,
+    "writtenFiles": 80,
     "skippedScaffoldFiles": 0,
     "skippedUnchangedGeneratedFiles": 0,
     "deletedGeneratedFiles": 0,
     "changeSummaryPath": ".sdkwork/sdkwork-generator-changes.json",
-    "changeFingerprint": "68cac13052444bf0156917ad7c87a3ebc69433d876a8239c704ad91dcc5697d1",
+    "changeFingerprint": "a82647db2b786c927cc7bf809ddb2311e6f85cc59a5b1a33cfc139c96d18e5fe",
     "changes": {
       "createdGeneratedFiles": [
         "bin/publish-core.mjs",
@@ -298,6 +299,7 @@
         "Sources/API/MusicMurekaApi.swift",
         "Sources/API/MusicSunoApi.swift",
         "Sources/API/RealtimeApi.swift",
+        "Sources/API/RechargeApi.swift",
         "Sources/API/ResponsesApi.swift",
         "Sources/API/ResponsesGoogleApi.swift",
         "Sources/API/ThreadsApi.swift",
@@ -394,6 +396,7 @@
             "Sources/API/MusicMurekaApi.swift",
             "Sources/API/MusicSunoApi.swift",
             "Sources/API/RealtimeApi.swift",
+            "Sources/API/RechargeApi.swift",
             "Sources/API/ResponsesApi.swift",
             "Sources/API/ResponsesGoogleApi.swift",
             "Sources/API/ThreadsApi.swift",

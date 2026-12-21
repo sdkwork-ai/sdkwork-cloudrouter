@@ -9,7 +9,7 @@ namespace Sdkwork.CloudRouter.Open.Models
         public bool? Background { get; set; }
         public string? Conversation { get; set; }
         public List<string>? Include { get; set; }
-        public string Input { get; set; }
+        public string? Input { get; set; }
         public string? Instructions { get; set; }
         public int? MaxOutputTokens { get; set; }
         public int? MaxToolCalls { get; set; }

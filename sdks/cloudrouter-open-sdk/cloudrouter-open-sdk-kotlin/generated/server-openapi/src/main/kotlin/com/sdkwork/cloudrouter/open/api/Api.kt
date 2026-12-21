@@ -55,6 +55,7 @@ class Api(private val client: HttpClient) {
     val models: ModelsApi = ModelsApi(client)
     val moderations: ModerationsApi = ModerationsApi(client)
     val realtime: RealtimeApi = RealtimeApi(client)
+    val recharge: RechargeApi = RechargeApi(client)
     val responses: ResponsesApi = ResponsesApi(client)
     val threads: ThreadsApi = ThreadsApi(client)
     val tool: ToolApi = ToolApi(client)

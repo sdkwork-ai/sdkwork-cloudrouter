@@ -19,7 +19,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let client = SdkworkAiClient::new(SdkworkConfig::new("https://api.sdkwork.com"))?;
     client.set_api_key("your-api-key");
 
-    let result = client.models().list().await?;
+    let result = client.recharge().list_balance().await?;
     println!("{result:?}");
     Ok(())
 }
@@ -108,6 +108,7 @@ client.set_header("X-Custom-Header", "value");
 - `client.models()` - model API
 - `client.moderations()` - moderation API
 - `client.realtime()` - realtime API
+- `client.recharge()` - recharge API
 - `client.responses()` - response API
 - `client.threads()` - thread API
 - `client.tool()` - tool API
@@ -371,19 +372,16 @@ println!("{result:?}");
 
 ```rust
 use cloudrouter_open_sdk::*;
-use std::collections::HashMap;
-// Generate sound effect
-let body = ElevenLabsSoundGenerationRequest {
-    duration_seconds: Some(1.0_f64),
-    r#loop: Some(false),
-    model_id: Some("eleven_text_to_sound_v2".to_string()),
-    prompt_influence: Some(4.0_f64),
-    text: "text".to_string(),
+// Create an instant voice clone
+let body = ElevenLabsVoiceAddRequest {
+    description: Some("description".to_string()),
+    files: vec!["files".to_string()],
+    labels: Some(serde_json::json!({"value":"value"})),
+    name: "name".to_string(),
+    remove_background_noise: Some(true),
     ..Default::default()
 };
-let mut query = HashMap::new();
-query.insert("output_format".to_string(), serde_json::json!("output-format"));
-let result = client.audio_elevenlabs().create_v1_sound_generation(&body, Some(&query)).await?;
+let result = client.audio_elevenlabs().create_v1_voices_add(&body).await?;
 println!("{result:?}");
 ```
 
@@ -975,8 +973,11 @@ println!("{result:?}");
 ### model
 
 ```rust
+use std::collections::HashMap;
 // List models
-let result = client.models().list().await?;
+let mut query = HashMap::new();
+query.insert("channel".to_string(), serde_json::json!("llm"));
+let result = client.models().list(Some(&query)).await?;
 println!("{result:?}");
 ```
 
@@ -1009,6 +1010,14 @@ let result = client.realtime().create_call(&body).await?;
 println!("{result:?}");
 ```
 
+### recharge
+
+```rust
+// Relay recharge balance
+let result = client.recharge().list_balance().await?;
+println!("{result:?}");
+```
+
 ### response
 
 ```rust
@@ -1018,7 +1027,7 @@ let body = OpenAiResponsesRequest {
     background: Some(true),
     conversation: Some("conversation".to_string()),
     include: Some(vec!["include".to_string()]),
-    input: "input".to_string(),
+    input: Some("input".to_string()),
     instructions: Some("instructions".to_string()),
     max_output_tokens: Some(6_i64),
     max_tool_calls: Some(7_i64),
@@ -1029,7 +1038,7 @@ let body = OpenAiResponsesRequest {
     prompt: Some(serde_json::json!({"id":"1","variables":"variables","version":"version"})),
     prompt_cache_key: Some("prompt-cache-key".to_string()),
     reasoning: Some(serde_json::json!({"effort":"effort","summary":"summary"})),
-    service_tier: Some("auto".to_string()),
+    service_tier: Some("service-tier".to_string()),
     store: Some(false),
     stream: Some(true),
     temperature: Some(18.0_f64),
@@ -1343,7 +1352,7 @@ use cloudrouter_open_sdk::{SdkworkAiClient, SdkworkConfig};
 let client = SdkworkAiClient::new(SdkworkConfig::new("https://api.sdkwork.com"))?;
 
 let outcome: Result<(), _> = async {
-    client.models().list().await?;
+    client.recharge().list_balance().await?;
     Ok(())
 }.await;
 

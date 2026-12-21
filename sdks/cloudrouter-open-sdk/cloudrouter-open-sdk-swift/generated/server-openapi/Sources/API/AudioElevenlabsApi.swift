@@ -23,6 +23,11 @@ public class AudioElevenlabsApi {
         return try await client.post(ApiPaths.appendQueryString("/elevenlabs/v1/text-to-speech/\(serializePathParameter(voiceId, PathParameterSpec(name: "voice_id", style: "simple", explode: false)))", query), body: body, params: nil, headers: nil, contentType: "application/json", responseType: ElevenLabsTextToSpeechResponse.self)
     }
 
+    /// Create an instant voice clone
+    public func createV1VoicesAdd(body: ElevenLabsVoiceAddRequest) async throws -> ElevenLabsVoiceAddResponse? {
+        return try await client.post("/elevenlabs/v1/voices/add", body: body, params: nil, headers: nil, contentType: "multipart/form-data", responseType: ElevenLabsVoiceAddResponse.self)
+    }
+
     private struct PathParameterSpec {
         let name: String
         let style: String

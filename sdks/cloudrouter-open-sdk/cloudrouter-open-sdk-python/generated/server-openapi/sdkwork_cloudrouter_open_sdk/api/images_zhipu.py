@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import ZhipuImageGenerationRequest, ZhipuImageGenerationResponse
+from ..models import ZhipuImageGenerationRequest
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -20,6 +20,6 @@ class ImagesZhipuApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def create_api_paas_v4_images_generation(self, body: ZhipuImageGenerationRequest) -> ZhipuImageGenerationResponse:
+    def create_api_paas_v4_images_generation(self, body: ZhipuImageGenerationRequest) -> bytes:
         """Zhipu CogView image generation"""
-        return self._client.post(f"/zhipu/api/paas/v4/images/generations", json=body)
+        return self._client.request_bytes('POST', f"/zhipu/api/paas/v4/images/generations", json=body)

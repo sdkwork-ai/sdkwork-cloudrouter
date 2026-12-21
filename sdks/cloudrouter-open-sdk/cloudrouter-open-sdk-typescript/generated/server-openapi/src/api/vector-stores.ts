@@ -1,7 +1,7 @@
 import { aiApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { DeleteResult, OpenAiVectorStore, OpenAiVectorStoreCreateRequest, OpenAiVectorStoreFile, OpenAiVectorStoreFileBatch, OpenAiVectorStoreFileBatchCreateRequest, OpenAiVectorStoreFileCreateRequest, OpenAiVectorStoreFileList, OpenAiVectorStoreFileUpdateRequest, OpenAiVectorStoreList, OpenAiVectorStoreSearchRequest, OpenAiVectorStoreSearchResponse, OpenAiVectorStoreUpdateRequest } from '../types';
+import type { OpenAiVectorStoreCreateRequest, OpenAiVectorStoreFileBatchCreateRequest, OpenAiVectorStoreFileCreateRequest, OpenAiVectorStoreFileUpdateRequest, OpenAiVectorStoreSearchRequest, OpenAiVectorStoreUpdateRequest } from '../types';
 
 
 export interface VectorStoresFilesListParams {
@@ -20,34 +20,34 @@ export class VectorStoresFilesApi {
 
 
 /** List vector store files */
-  async list(vectorStoreId: string, params?: VectorStoresFilesListParams, requestOptions?: ApiRequestOptions): Promise<OpenAiVectorStoreFileList> {
+  async list(vectorStoreId: string, params?: VectorStoresFilesListParams, requestOptions?: ApiRequestOptions): Promise<Blob> {
     const query = buildQueryString([
       { name: 'limit', value: params?.limit, style: 'form', explode: true, allowReserved: false },
       { name: 'order', value: params?.order, style: 'form', explode: true, allowReserved: false },
       { name: 'after', value: params?.after, style: 'form', explode: true, allowReserved: false },
       { name: 'before', value: params?.before, style: 'form', explode: true, allowReserved: false },
     ]);
-    return this.client.request<OpenAiVectorStoreFileList>(appendQueryString(aiApiPath(`/vector_stores/${serializePathParameter(vectorStoreId, { name: 'vector_store_id', style: 'simple', explode: false })}/files`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+    return this.client.request<Blob>(appendQueryString(aiApiPath(`/vector_stores/${serializePathParameter(vectorStoreId, { name: 'vector_store_id', style: 'simple', explode: false })}/files`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
   }
 
 /** Create vector store file */
-  async create(vectorStoreId: string, body: OpenAiVectorStoreFileCreateRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiVectorStoreFile> {
-    return this.client.request<OpenAiVectorStoreFile>(aiApiPath(`/vector_stores/${serializePathParameter(vectorStoreId, { name: 'vector_store_id', style: 'simple', explode: false })}/files`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async create(vectorStoreId: string, body: OpenAiVectorStoreFileCreateRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/vector_stores/${serializePathParameter(vectorStoreId, { name: 'vector_store_id', style: 'simple', explode: false })}/files`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 
 /** Delete vector store file */
-  async delete(vectorStoreId: string, fileId: string, requestOptions?: ApiRequestOptions): Promise<DeleteResult> {
-    return this.client.request<DeleteResult>(aiApiPath(`/vector_stores/${serializePathParameter(vectorStoreId, { name: 'vector_store_id', style: 'simple', explode: false })}/files/${serializePathParameter(fileId, { name: 'file_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'DELETE' as any });
+  async delete(vectorStoreId: string, fileId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/vector_stores/${serializePathParameter(vectorStoreId, { name: 'vector_store_id', style: 'simple', explode: false })}/files/${serializePathParameter(fileId, { name: 'file_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'DELETE' as any, binaryResponse: true });
   }
 
 /** Retrieve vector store file */
-  async retrieve(vectorStoreId: string, fileId: string, requestOptions?: ApiRequestOptions): Promise<OpenAiVectorStoreFile> {
-    return this.client.request<OpenAiVectorStoreFile>(aiApiPath(`/vector_stores/${serializePathParameter(vectorStoreId, { name: 'vector_store_id', style: 'simple', explode: false })}/files/${serializePathParameter(fileId, { name: 'file_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+  async retrieve(vectorStoreId: string, fileId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/vector_stores/${serializePathParameter(vectorStoreId, { name: 'vector_store_id', style: 'simple', explode: false })}/files/${serializePathParameter(fileId, { name: 'file_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
   }
 
 /** Modify vector store file */
-  async update(vectorStoreId: string, fileId: string, body: OpenAiVectorStoreFileUpdateRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiVectorStoreFile> {
-    return this.client.request<OpenAiVectorStoreFile>(aiApiPath(`/vector_stores/${serializePathParameter(vectorStoreId, { name: 'vector_store_id', style: 'simple', explode: false })}/files/${serializePathParameter(fileId, { name: 'file_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async update(vectorStoreId: string, fileId: string, body: OpenAiVectorStoreFileUpdateRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/vector_stores/${serializePathParameter(vectorStoreId, { name: 'vector_store_id', style: 'simple', explode: false })}/files/${serializePathParameter(fileId, { name: 'file_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 }
 
@@ -67,29 +67,29 @@ export class VectorStoresFileBatchesApi {
 
 
 /** Create vector store file batch */
-  async create(vectorStoreId: string, body: OpenAiVectorStoreFileBatchCreateRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiVectorStoreFileBatch> {
-    return this.client.request<OpenAiVectorStoreFileBatch>(aiApiPath(`/vector_stores/${serializePathParameter(vectorStoreId, { name: 'vector_store_id', style: 'simple', explode: false })}/file_batches`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async create(vectorStoreId: string, body: OpenAiVectorStoreFileBatchCreateRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/vector_stores/${serializePathParameter(vectorStoreId, { name: 'vector_store_id', style: 'simple', explode: false })}/file_batches`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 
 /** Retrieve vector store file batch */
-  async retrieve(vectorStoreId: string, batchId: string, requestOptions?: ApiRequestOptions): Promise<OpenAiVectorStoreFileBatch> {
-    return this.client.request<OpenAiVectorStoreFileBatch>(aiApiPath(`/vector_stores/${serializePathParameter(vectorStoreId, { name: 'vector_store_id', style: 'simple', explode: false })}/file_batches/${serializePathParameter(batchId, { name: 'batch_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+  async retrieve(vectorStoreId: string, batchId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/vector_stores/${serializePathParameter(vectorStoreId, { name: 'vector_store_id', style: 'simple', explode: false })}/file_batches/${serializePathParameter(batchId, { name: 'batch_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
   }
 
 /** Cancel vector store file batch */
-  async cancel(vectorStoreId: string, batchId: string, requestOptions?: ApiRequestOptions): Promise<OpenAiVectorStoreFileBatch> {
-    return this.client.request<OpenAiVectorStoreFileBatch>(aiApiPath(`/vector_stores/${serializePathParameter(vectorStoreId, { name: 'vector_store_id', style: 'simple', explode: false })}/file_batches/${serializePathParameter(batchId, { name: 'batch_id', style: 'simple', explode: false })}/cancel`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any });
+  async cancel(vectorStoreId: string, batchId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/vector_stores/${serializePathParameter(vectorStoreId, { name: 'vector_store_id', style: 'simple', explode: false })}/file_batches/${serializePathParameter(batchId, { name: 'batch_id', style: 'simple', explode: false })}/cancel`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, binaryResponse: true });
   }
 
 /** List vector store file batch files */
-  async listFiles(vectorStoreId: string, batchId: string, params?: VectorStoresFileBatchesListFilesParams, requestOptions?: ApiRequestOptions): Promise<OpenAiVectorStoreFileList> {
+  async listFiles(vectorStoreId: string, batchId: string, params?: VectorStoresFileBatchesListFilesParams, requestOptions?: ApiRequestOptions): Promise<Blob> {
     const query = buildQueryString([
       { name: 'limit', value: params?.limit, style: 'form', explode: true, allowReserved: false },
       { name: 'order', value: params?.order, style: 'form', explode: true, allowReserved: false },
       { name: 'after', value: params?.after, style: 'form', explode: true, allowReserved: false },
       { name: 'before', value: params?.before, style: 'form', explode: true, allowReserved: false },
     ]);
-    return this.client.request<OpenAiVectorStoreFileList>(appendQueryString(aiApiPath(`/vector_stores/${serializePathParameter(vectorStoreId, { name: 'vector_store_id', style: 'simple', explode: false })}/file_batches/${serializePathParameter(batchId, { name: 'batch_id', style: 'simple', explode: false })}/files`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+    return this.client.request<Blob>(appendQueryString(aiApiPath(`/vector_stores/${serializePathParameter(vectorStoreId, { name: 'vector_store_id', style: 'simple', explode: false })}/file_batches/${serializePathParameter(batchId, { name: 'batch_id', style: 'simple', explode: false })}/files`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
   }
 }
 
@@ -113,39 +113,39 @@ export class VectorStoresApi {
 
 
 /** List vector stores */
-  async list(params?: VectorStoresListParams, requestOptions?: ApiRequestOptions): Promise<OpenAiVectorStoreList> {
+  async list(params?: VectorStoresListParams, requestOptions?: ApiRequestOptions): Promise<Blob> {
     const query = buildQueryString([
       { name: 'limit', value: params?.limit, style: 'form', explode: true, allowReserved: false },
       { name: 'order', value: params?.order, style: 'form', explode: true, allowReserved: false },
       { name: 'after', value: params?.after, style: 'form', explode: true, allowReserved: false },
       { name: 'before', value: params?.before, style: 'form', explode: true, allowReserved: false },
     ]);
-    return this.client.request<OpenAiVectorStoreList>(appendQueryString(aiApiPath(`/vector_stores`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+    return this.client.request<Blob>(appendQueryString(aiApiPath(`/vector_stores`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
   }
 
 /** Create vector store */
-  async create(body: OpenAiVectorStoreCreateRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiVectorStore> {
-    return this.client.request<OpenAiVectorStore>(aiApiPath(`/vector_stores`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async create(body: OpenAiVectorStoreCreateRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/vector_stores`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 
 /** Delete vector store */
-  async delete(vectorStoreId: string, requestOptions?: ApiRequestOptions): Promise<DeleteResult> {
-    return this.client.request<DeleteResult>(aiApiPath(`/vector_stores/${serializePathParameter(vectorStoreId, { name: 'vector_store_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'DELETE' as any });
+  async delete(vectorStoreId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/vector_stores/${serializePathParameter(vectorStoreId, { name: 'vector_store_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'DELETE' as any, binaryResponse: true });
   }
 
 /** Retrieve vector store */
-  async retrieve(vectorStoreId: string, requestOptions?: ApiRequestOptions): Promise<OpenAiVectorStore> {
-    return this.client.request<OpenAiVectorStore>(aiApiPath(`/vector_stores/${serializePathParameter(vectorStoreId, { name: 'vector_store_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+  async retrieve(vectorStoreId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/vector_stores/${serializePathParameter(vectorStoreId, { name: 'vector_store_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
   }
 
 /** Modify vector store */
-  async update(vectorStoreId: string, body: OpenAiVectorStoreUpdateRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiVectorStore> {
-    return this.client.request<OpenAiVectorStore>(aiApiPath(`/vector_stores/${serializePathParameter(vectorStoreId, { name: 'vector_store_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async update(vectorStoreId: string, body: OpenAiVectorStoreUpdateRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/vector_stores/${serializePathParameter(vectorStoreId, { name: 'vector_store_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 
 /** Search vector store */
-  async search(vectorStoreId: string, body: OpenAiVectorStoreSearchRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiVectorStoreSearchResponse> {
-    return this.client.request<OpenAiVectorStoreSearchResponse>(aiApiPath(`/vector_stores/${serializePathParameter(vectorStoreId, { name: 'vector_store_id', style: 'simple', explode: false })}/search`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async search(vectorStoreId: string, body: OpenAiVectorStoreSearchRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(aiApiPath(`/vector_stores/${serializePathParameter(vectorStoreId, { name: 'vector_store_id', style: 'simple', explode: false })}/search`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 }
 

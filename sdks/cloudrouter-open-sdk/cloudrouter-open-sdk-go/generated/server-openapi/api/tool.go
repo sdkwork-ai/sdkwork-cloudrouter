@@ -14,21 +14,11 @@ func NewToolApi(client *sdkhttp.Client) *ToolApi {
 }
 
 // Fetch a web page
-func (a *ToolApi) CreateFetch(body sdktypes.OpenAiDeepSeekWebFetchRequest) (sdktypes.OpenAiDeepSeekWebFetchResponse, error) {
-    raw, err := a.client.Post(AiApiPath("/tools/fetch"), body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.OpenAiDeepSeekWebFetchResponse
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiDeepSeekWebFetchResponse](raw)
+func (a *ToolApi) CreateFetch(body sdktypes.OpenAiDeepSeekWebFetchRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", AiApiPath("/tools/fetch"), body, nil, nil, "application/json", false, false)
 }
 
 // Search the web
-func (a *ToolApi) Search(body sdktypes.OpenAiDeepSeekWebSearchRequest) (sdktypes.OpenAiDeepSeekWebSearchResponse, error) {
-    raw, err := a.client.Post(AiApiPath("/tools/search"), body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.OpenAiDeepSeekWebSearchResponse
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiDeepSeekWebSearchResponse](raw)
+func (a *ToolApi) Search(body sdktypes.OpenAiDeepSeekWebSearchRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", AiApiPath("/tools/search"), body, nil, nil, "application/json", false, false)
 }

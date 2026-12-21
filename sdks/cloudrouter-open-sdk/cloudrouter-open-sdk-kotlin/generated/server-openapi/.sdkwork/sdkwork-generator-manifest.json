@@ -12,7 +12,7 @@
   "generatedFiles": [
     {
       "path": "bin/publish-core.mjs",
-      "sha256": "a47e95119bf3eafcbcb2102f7024c147f967924e4e3f343d1a29effb4b6765df"
+      "sha256": "6c2553df857f332f1a19e552f24b3320632d898eea5bd7a75fa5dc13a84b141b"
     },
     {
       "path": "bin/publish.ps1",
@@ -36,7 +36,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "f57bce997939e9f318dd74550904f5d2d0063351cb466ac9047e4d56c5f3fc90"
+      "sha256": "626eafaedfd2b00bdd88af01d3ef2f1bf314d3320fdc3e9a9ff2a40452631836"
     },
     {
       "path": "sdkwork-sdk.json",
@@ -87,6 +87,10 @@
       "sha256": "028fc924f6bdc8364e11faaf401867a7deced6eafe4c3758dfff233b5ef15d30"
     },
     {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/AlibabaVideoMedia.kt",
+      "sha256": "ee429af62ce94a9f3d875da82c38d066fab5a1a43d45df7d8c901293fdb32db2"
+    },
+    {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/AnthropicCacheControl.kt",
       "sha256": "04b7dc63940aa8ce5b93fa9d4a2b221ca0b7bc77e27493a8f7cf1c31497e6150"
     },
@@ -121,6 +125,10 @@
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/AnthropicDiagnostics.kt",
       "sha256": "7e9170abc61e965cda84e89fa9b88671f49d293464670985ba4bd0717f3133b0"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/AnthropicErrorEnvelope.kt",
+      "sha256": "c2fecbc46a4756a2a9f149be57d090cfe19e1d165db7908056a2d2af45be8a5d"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/AnthropicFile.kt",
@@ -204,7 +212,7 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/Api.kt",
-      "sha256": "39260580cb92dae8044e5df0cadcb420f69b6e988036654c8065e4c5e644df53"
+      "sha256": "a9b9e810d3ac32917321cd1b5f70442a65c1d9cd756ce09b4eacfadabcc4462b"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/ApiPaths.kt",
@@ -228,7 +236,7 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/AudioElevenlabsApi.kt",
-      "sha256": "521e373375f7639e5ddd4cdb595afe4be17dae9d48da13cd062d2e96294e4042"
+      "sha256": "fc674dfd50fa517733b03d074162b39c7d7cea7d3ece1d5b41841117ec14d7d4"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/AudioKlingApi.kt",
@@ -360,7 +368,7 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/ModelsApi.kt",
-      "sha256": "5ebfdb19f7264679ecd82630b66da8bdbe43bf855a06fc8224c20fc57fb94e90"
+      "sha256": "ba289def054f7427f9c5f2514c57a45c534595ed1fe44fe0e5d19f5cb81d2b6c"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/ModerationsApi.kt",
@@ -385,6 +393,10 @@
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/RealtimeApi.kt",
       "sha256": "c03262e0c7d79b07c671a74128ecded1ec1e6d6952c3351f1e73218a888c3198"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/RechargeApi.kt",
+      "sha256": "8d333ec3be8a34864304531cd732781b6ae875bd00ae59946e48ee92207d713e"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/ResponsesApi.kt",
@@ -416,7 +428,7 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/VideosAlibabaApi.kt",
-      "sha256": "edae998d336ab80bdaa894750d3953a9360a122e5a7a75a1b9c4c2ffa26db21a"
+      "sha256": "1f834d26390c0b0718dd7863ccee756326b8aa0898de0b6b2cdd808ded459592"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/VideosBlackForestLabsApi.kt",
@@ -436,7 +448,7 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/VideosKlingApi.kt",
-      "sha256": "d12e4e083040cb7ccada34efd59fdcd9c9d40d127a0a2eff3316d70678c9bee4"
+      "sha256": "76b3de2fafb1b5598c2e9912119cfbebb8b2bafbc6e0504f01fff146650139f1"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/VideosLumaAiApi.kt",
@@ -481,6 +493,10 @@
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/ArkDraftTask.kt",
       "sha256": "de595fab72fe05c4bdb3b394e79debbc0a8cc73bdf28b818d536224190b055ae"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/ArkErrorEnvelope.kt",
+      "sha256": "093a0cc2345d3e2c01dc8a0ede520ce537442b5de9c223ffa0e2485e86a58486"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/ArkImageGenerationData.kt",
@@ -551,6 +567,10 @@
       "sha256": "4455f5cc7d7ff8c30af86a7256d0130998f77879982a002674c57c55dabb6266"
     },
     {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/ByteDanceTtsErrorEnvelope.kt",
+      "sha256": "b9a9300d4f09f6b0a9e14ae72f103cc867b91d2149054a61d95dc0ccde233764"
+    },
+    {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/BytedanceTtsRequestParams.kt",
       "sha256": "fc5b9eefc630955a37d2b2979b590006a521f58c1d38723cea93fd2edf6d7132"
     },
@@ -609,6 +629,14 @@
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/ElevenLabsTextToSpeechResponse.kt",
       "sha256": "b3c14ea0b6baa0deb1ce6f985255b2c33f0ec6591f214a2742bc10a2e14fcd77"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/ElevenLabsVoiceAddRequest.kt",
+      "sha256": "6b0554ad6dadc95d1e681215844d2151115aca0cf617a0b07dbb9756a9f99cdf"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/ElevenLabsVoiceAddResponse.kt",
+      "sha256": "6387c74b2c782243a80bf367c61d5ebf9a710181232e6a0d8a1334b6e1ab7d94"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/ElevenLabsVoiceSettings.kt",
@@ -747,6 +775,10 @@
       "sha256": "f7a80e1b32f17172fc13f84a691600365e5d6ea2dae78a00bc0a37d659bba43e"
     },
     {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/GoogleGeminiErrorEnvelope.kt",
+      "sha256": "d7b329dea9dfc096f0c9600416e0adf63da6525b8bb7ec6384ec9158362e205d"
+    },
+    {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/GoogleGenerateContentRequest.kt",
       "sha256": "6bd7fe7c4687c9d46611e3a2a0f5437679191b89ac21b1dd1d4e51ea5575a0d7"
     },
@@ -847,6 +879,10 @@
       "sha256": "dbdd4c3521298e0952ce4b36e4dd59fb02fdca5858b5c86e2f04888696fef791"
     },
     {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/KlingImageToVideoRequest.kt",
+      "sha256": "e84ea30f80d3547bcfc7804b2255456b1e0f49bde68a9044b53fd9868501c624"
+    },
+    {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/KlingMotionControlRequest.kt",
       "sha256": "75ffaed4227322e96a360dda5fd461e5a33c9e417e802485275e8902ea6a2b1a"
     },
@@ -873,6 +909,10 @@
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/LumaConcept.kt",
       "sha256": "180b1d4b321ae87d5832652b45eb40b8ec448fae4e161c87a070428045c76749"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/LumaErrorEnvelope.kt",
+      "sha256": "0f3c5f4c7592acfe46b2740b64e6b7f6f2a6cd827384c6a013b9db50cbef24a4"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/LumaGenerationAssets.kt",
@@ -1288,7 +1328,7 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/OpenAiModelGroup.kt",
-      "sha256": "055c4518452bac48d922390a052ca302e185426b470eabb2c7bf829ad7efb1f7"
+      "sha256": "40790b9bff6a23edf49235ce66ee02b997326b5d0eeb7da93336f3cbd91171b1"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/OpenAiModelGroupList.kt",
@@ -1316,7 +1356,7 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/OpenAiNamedToolChoice.kt",
-      "sha256": "f890076d96e0528264be53bbb5ae8bcd075b4988702cded322b716f49aed974c"
+      "sha256": "c1fafba00b3bc546355b01883a20470780231c216dcb5dc71661ec4597a15bc7"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/OpenAiNamedToolChoiceFunction.kt",
@@ -1399,6 +1439,38 @@
       "sha256": "6174c89e59e193921fffc7939ace6788087fb8405eefc85500edd9eec228d8ff"
     },
     {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/OpenAiRechargeBalance.kt",
+      "sha256": "7cb8bc7f7e434a3eb19463977377dfdf6f944b051d8051e11d13f66ac312e7b8"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/OpenAiRechargeBalanceEnvelope.kt",
+      "sha256": "3260bacec7b435353e2cffe0d931487d07c99881a372045bdb284772f632e7f7"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/OpenAiRechargeOption.kt",
+      "sha256": "f85ffd9d0bd2f0cd6853734b1378fce9de79886834d56323931d7e6f0bae5bca"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/OpenAiRechargeOptions.kt",
+      "sha256": "16f16f1cf49418990ec46b25a38fb34feed6c034fdbc8b79dfcc4d1adcb7acf0"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/OpenAiRechargeOptionsEnvelope.kt",
+      "sha256": "48f37b87fadb5240013f3141c01f0a6a022f880defad92b78b7ebedbff09791f"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/OpenAiRechargeOrder.kt",
+      "sha256": "1710bd196cb29d165c509fb70cf6cbcfe9482977627dacb1cd8ca2100930dd85"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/OpenAiRechargeOrderCreateRequest.kt",
+      "sha256": "6d240f214061f289b2fa962c1de9fa3a5c63d6b19712b8c1a5febadefba48c3b"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/OpenAiRechargeOrderEnvelope.kt",
+      "sha256": "b480b0abd4b56ab47cf23a93830a4da159faf29cde5e331eda29cb329d38db2d"
+    },
+    {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/OpenAiResponse.kt",
       "sha256": "f911bdd3b947f12a93967508dd6511c7feeab128c67a2b11bf0524d96742f571"
     },
@@ -1452,7 +1524,7 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/OpenAiResponsesRequest.kt",
-      "sha256": "c6d774284c063fb74d5a9271b8298cad6430c9ba6e3e37c0fb8aed9e2ca298c8"
+      "sha256": "4890af8be3ade46a022ab360b8a14ddb390fc254d75b33073cb1cd9be4986ba5"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/OpenAiResponseUsage.kt",
@@ -1540,7 +1612,7 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/OpenAiTool.kt",
-      "sha256": "534950b3b57df5a065e5e7d3347dbaf4272759e7c2734232f11dd639013dc8be"
+      "sha256": "1b77d9211c6c55ca41df07cfea199ff2888376f2f986ddf2ed633bf0287a7d80"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/OpenAiToolCall.kt",
@@ -1723,6 +1795,10 @@
       "sha256": "65b8823c9031656b8768e595adf6561ba8a6124b68debeb65d3450c6df9673e3"
     },
     {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/ProblemDetail.kt",
+      "sha256": "db478841a133671ad4f2f1cff35288ea533b617f7e5354d5d5de6cf16e026fdc"
+    },
+    {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/ProviderGeneratedMedia.kt",
       "sha256": "645b78fbd50ecd6f3b74e86418725aa5772df4d9eab0c43967c8c1758280876d"
     },
@@ -1756,7 +1832,7 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/SdkworkAiClient.kt",
-      "sha256": "673b29ce0b59dc0a742e8dc8d9c430463301fe6bbd00dc5347fbf76b8c3d3c24"
+      "sha256": "9d0dd4f47555ca6df8b7dc2a58e8bdea90ca36a84ffafb56add9d09e545055d9"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/StabilityAudioRequest.kt",

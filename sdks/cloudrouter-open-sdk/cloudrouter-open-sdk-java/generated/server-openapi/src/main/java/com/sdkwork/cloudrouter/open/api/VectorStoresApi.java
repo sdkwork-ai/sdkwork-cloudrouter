@@ -14,81 +14,70 @@ public class VectorStoresApi {
     }
 
     /** List vector stores */
-    public OpenAiVectorStoreList listVectorStore(Integer limit, String order, String after, String before) throws Exception {
+    public byte[] listVectorStore(Integer limit, String order, String after, String before) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("limit", limit, "form", true, false, null),
             new QueryParameterSpec("order", order, "form", true, false, null),
             new QueryParameterSpec("after", after, "form", true, false, null),
             new QueryParameterSpec("before", before, "form", true, false, null)
         ));
-        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.aiPath("/vector_stores"), query));
-        return client.convertValue(raw, new TypeReference<OpenAiVectorStoreList>() {});
+        return client.requestBytes("GET", ApiPaths.appendQueryString(ApiPaths.aiPath("/vector_stores"), query), null, null, null, null, false, false);
     }
 
     /** Create vector store */
-    public OpenAiVectorStore createVectorStore(OpenAiVectorStoreCreateRequest body) throws Exception {
-        Object raw = client.post(ApiPaths.aiPath("/vector_stores"), body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<OpenAiVectorStore>() {});
+    public byte[] createVectorStore(OpenAiVectorStoreCreateRequest body) throws Exception {
+        return client.requestBytes("POST", ApiPaths.aiPath("/vector_stores"), body, null, null, "application/json", false, false);
     }
 
     /** Delete vector store */
-    public DeleteResult deleteVectorStore(String vectorStoreId) throws Exception {
-        Object raw = client.delete(ApiPaths.aiPath("/vector_stores/" + serializePathParameter(vectorStoreId, new PathParameterSpec("vector_store_id", "simple", false)) + ""));
-        return client.convertValue(raw, new TypeReference<DeleteResult>() {});
+    public byte[] deleteVectorStore(String vectorStoreId) throws Exception {
+        return client.requestBytes("DELETE", ApiPaths.aiPath("/vector_stores/" + serializePathParameter(vectorStoreId, new PathParameterSpec("vector_store_id", "simple", false)) + ""), null, null, null, null, false, false);
     }
 
     /** Retrieve vector store */
-    public OpenAiVectorStore retrieveVectorStore(String vectorStoreId) throws Exception {
-        Object raw = client.get(ApiPaths.aiPath("/vector_stores/" + serializePathParameter(vectorStoreId, new PathParameterSpec("vector_store_id", "simple", false)) + ""));
-        return client.convertValue(raw, new TypeReference<OpenAiVectorStore>() {});
+    public byte[] retrieveVectorStore(String vectorStoreId) throws Exception {
+        return client.requestBytes("GET", ApiPaths.aiPath("/vector_stores/" + serializePathParameter(vectorStoreId, new PathParameterSpec("vector_store_id", "simple", false)) + ""), null, null, null, null, false, false);
     }
 
     /** Create vector store file batch */
-    public OpenAiVectorStoreFileBatch createFileBatch(String vectorStoreId, OpenAiVectorStoreFileBatchCreateRequest body) throws Exception {
-        Object raw = client.post(ApiPaths.aiPath("/vector_stores/" + serializePathParameter(vectorStoreId, new PathParameterSpec("vector_store_id", "simple", false)) + "/file_batches"), body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<OpenAiVectorStoreFileBatch>() {});
+    public byte[] createFileBatch(String vectorStoreId, OpenAiVectorStoreFileBatchCreateRequest body) throws Exception {
+        return client.requestBytes("POST", ApiPaths.aiPath("/vector_stores/" + serializePathParameter(vectorStoreId, new PathParameterSpec("vector_store_id", "simple", false)) + "/file_batches"), body, null, null, "application/json", false, false);
     }
 
     /** Retrieve vector store file batch */
-    public OpenAiVectorStoreFileBatch retrieveFileBatch(String vectorStoreId, String batchId) throws Exception {
-        Object raw = client.get(ApiPaths.aiPath("/vector_stores/" + serializePathParameter(vectorStoreId, new PathParameterSpec("vector_store_id", "simple", false)) + "/file_batches/" + serializePathParameter(batchId, new PathParameterSpec("batch_id", "simple", false)) + ""));
-        return client.convertValue(raw, new TypeReference<OpenAiVectorStoreFileBatch>() {});
+    public byte[] retrieveFileBatch(String vectorStoreId, String batchId) throws Exception {
+        return client.requestBytes("GET", ApiPaths.aiPath("/vector_stores/" + serializePathParameter(vectorStoreId, new PathParameterSpec("vector_store_id", "simple", false)) + "/file_batches/" + serializePathParameter(batchId, new PathParameterSpec("batch_id", "simple", false)) + ""), null, null, null, null, false, false);
     }
 
     /** Cancel vector store file batch */
-    public OpenAiVectorStoreFileBatch createCancel(String vectorStoreId, String batchId) throws Exception {
-        Object raw = client.post(ApiPaths.aiPath("/vector_stores/" + serializePathParameter(vectorStoreId, new PathParameterSpec("vector_store_id", "simple", false)) + "/file_batches/" + serializePathParameter(batchId, new PathParameterSpec("batch_id", "simple", false)) + "/cancel"), null);
-        return client.convertValue(raw, new TypeReference<OpenAiVectorStoreFileBatch>() {});
+    public byte[] createCancel(String vectorStoreId, String batchId) throws Exception {
+        return client.requestBytes("POST", ApiPaths.aiPath("/vector_stores/" + serializePathParameter(vectorStoreId, new PathParameterSpec("vector_store_id", "simple", false)) + "/file_batches/" + serializePathParameter(batchId, new PathParameterSpec("batch_id", "simple", false)) + "/cancel"), null, null, null, null, false, false);
     }
 
     /** List vector store files */
-    public OpenAiVectorStoreFileList retrieveFile(String vectorStoreId, Integer limit, String order, String after, String before) throws Exception {
+    public byte[] retrieveFile(String vectorStoreId, Integer limit, String order, String after, String before) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("limit", limit, "form", true, false, null),
             new QueryParameterSpec("order", order, "form", true, false, null),
             new QueryParameterSpec("after", after, "form", true, false, null),
             new QueryParameterSpec("before", before, "form", true, false, null)
         ));
-        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.aiPath("/vector_stores/" + serializePathParameter(vectorStoreId, new PathParameterSpec("vector_store_id", "simple", false)) + "/files"), query));
-        return client.convertValue(raw, new TypeReference<OpenAiVectorStoreFileList>() {});
+        return client.requestBytes("GET", ApiPaths.appendQueryString(ApiPaths.aiPath("/vector_stores/" + serializePathParameter(vectorStoreId, new PathParameterSpec("vector_store_id", "simple", false)) + "/files"), query), null, null, null, null, false, false);
     }
 
     /** Create vector store file */
-    public OpenAiVectorStoreFile createFile(String vectorStoreId, OpenAiVectorStoreFileCreateRequest body) throws Exception {
-        Object raw = client.post(ApiPaths.aiPath("/vector_stores/" + serializePathParameter(vectorStoreId, new PathParameterSpec("vector_store_id", "simple", false)) + "/files"), body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<OpenAiVectorStoreFile>() {});
+    public byte[] createFile(String vectorStoreId, OpenAiVectorStoreFileCreateRequest body) throws Exception {
+        return client.requestBytes("POST", ApiPaths.aiPath("/vector_stores/" + serializePathParameter(vectorStoreId, new PathParameterSpec("vector_store_id", "simple", false)) + "/files"), body, null, null, "application/json", false, false);
     }
 
     /** Delete vector store file */
-    public DeleteResult deleteFile(String vectorStoreId, String fileId) throws Exception {
-        Object raw = client.delete(ApiPaths.aiPath("/vector_stores/" + serializePathParameter(vectorStoreId, new PathParameterSpec("vector_store_id", "simple", false)) + "/files/" + serializePathParameter(fileId, new PathParameterSpec("file_id", "simple", false)) + ""));
-        return client.convertValue(raw, new TypeReference<DeleteResult>() {});
+    public byte[] deleteFile(String vectorStoreId, String fileId) throws Exception {
+        return client.requestBytes("DELETE", ApiPaths.aiPath("/vector_stores/" + serializePathParameter(vectorStoreId, new PathParameterSpec("vector_store_id", "simple", false)) + "/files/" + serializePathParameter(fileId, new PathParameterSpec("file_id", "simple", false)) + ""), null, null, null, null, false, false);
     }
 
     /** Search vector store */
-    public OpenAiVectorStoreSearchResponse createSearch(String vectorStoreId, OpenAiVectorStoreSearchRequest body) throws Exception {
-        Object raw = client.post(ApiPaths.aiPath("/vector_stores/" + serializePathParameter(vectorStoreId, new PathParameterSpec("vector_store_id", "simple", false)) + "/search"), body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<OpenAiVectorStoreSearchResponse>() {});
+    public byte[] createSearch(String vectorStoreId, OpenAiVectorStoreSearchRequest body) throws Exception {
+        return client.requestBytes("POST", ApiPaths.aiPath("/vector_stores/" + serializePathParameter(vectorStoreId, new PathParameterSpec("vector_store_id", "simple", false)) + "/search"), body, null, null, "application/json", false, false);
     }
 
     private record PathParameterSpec(String name, String style, boolean explode) {}

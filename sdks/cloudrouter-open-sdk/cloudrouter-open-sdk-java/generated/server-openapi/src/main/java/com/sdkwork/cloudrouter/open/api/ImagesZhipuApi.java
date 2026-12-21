@@ -14,9 +14,8 @@ public class ImagesZhipuApi {
     }
 
     /** Zhipu CogView image generation */
-    public ZhipuImageGenerationResponse createApiPaasV4ImagesGeneration(ZhipuImageGenerationRequest body) throws Exception {
-        Object raw = client.post("/zhipu/api/paas/v4/images/generations", body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<ZhipuImageGenerationResponse>() {});
+    public byte[] createApiPaasV4ImagesGeneration(ZhipuImageGenerationRequest body) throws Exception {
+        return client.requestBytes("POST", "/zhipu/api/paas/v4/images/generations", body, null, null, "application/json", false, false);
     }
 
 

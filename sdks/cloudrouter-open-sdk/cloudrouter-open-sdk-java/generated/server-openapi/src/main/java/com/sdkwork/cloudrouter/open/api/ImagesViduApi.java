@@ -14,9 +14,8 @@ public class ImagesViduApi {
     }
 
     /** Vidu reference to image */
-    public ViduImageGenerationTask createEntV2Reference2image(ViduReferenceToImageRequest body) throws Exception {
-        Object raw = client.post("/vidu/ent/v2/reference2image", body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<ViduImageGenerationTask>() {});
+    public byte[] createEntV2Reference2image(ViduReferenceToImageRequest body) throws Exception {
+        return client.requestBytes("POST", "/vidu/ent/v2/reference2image", body, null, null, "application/json", false, false);
     }
 
 

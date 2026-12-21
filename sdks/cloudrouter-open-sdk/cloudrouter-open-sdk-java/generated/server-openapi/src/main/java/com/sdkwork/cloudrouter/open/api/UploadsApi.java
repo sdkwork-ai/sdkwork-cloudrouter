@@ -14,27 +14,23 @@ public class UploadsApi {
     }
 
     /** Create upload */
-    public OpenAiUpload create(OpenAiUploadCreateRequest body) throws Exception {
-        Object raw = client.post(ApiPaths.aiPath("/uploads"), body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<OpenAiUpload>() {});
+    public byte[] create(OpenAiUploadCreateRequest body) throws Exception {
+        return client.requestBytes("POST", ApiPaths.aiPath("/uploads"), body, null, null, "application/json", false, false);
     }
 
     /** Cancel upload */
-    public OpenAiUpload cancel(String uploadId) throws Exception {
-        Object raw = client.post(ApiPaths.aiPath("/uploads/" + serializePathParameter(uploadId, new PathParameterSpec("upload_id", "simple", false)) + "/cancel"), null);
-        return client.convertValue(raw, new TypeReference<OpenAiUpload>() {});
+    public byte[] cancel(String uploadId) throws Exception {
+        return client.requestBytes("POST", ApiPaths.aiPath("/uploads/" + serializePathParameter(uploadId, new PathParameterSpec("upload_id", "simple", false)) + "/cancel"), null, null, null, null, false, false);
     }
 
     /** Complete upload */
-    public OpenAiUpload complete(String uploadId, OpenAiUploadCompleteRequest body) throws Exception {
-        Object raw = client.post(ApiPaths.aiPath("/uploads/" + serializePathParameter(uploadId, new PathParameterSpec("upload_id", "simple", false)) + "/complete"), body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<OpenAiUpload>() {});
+    public byte[] complete(String uploadId, OpenAiUploadCompleteRequest body) throws Exception {
+        return client.requestBytes("POST", ApiPaths.aiPath("/uploads/" + serializePathParameter(uploadId, new PathParameterSpec("upload_id", "simple", false)) + "/complete"), body, null, null, "application/json", false, false);
     }
 
     /** Add upload part */
-    public OpenAiUploadPart createPart(String uploadId, OpenAiUploadPartMultipartRequest body) throws Exception {
-        Object raw = client.post(ApiPaths.aiPath("/uploads/" + serializePathParameter(uploadId, new PathParameterSpec("upload_id", "simple", false)) + "/parts"), body, null, null, "multipart/form-data");
-        return client.convertValue(raw, new TypeReference<OpenAiUploadPart>() {});
+    public byte[] createPart(String uploadId, OpenAiUploadPartMultipartRequest body) throws Exception {
+        return client.requestBytes("POST", ApiPaths.aiPath("/uploads/" + serializePathParameter(uploadId, new PathParameterSpec("upload_id", "simple", false)) + "/parts"), body, null, null, "multipart/form-data", false, false);
     }
 
     private record PathParameterSpec(String name, String style, boolean explode) {}

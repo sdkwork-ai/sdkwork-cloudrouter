@@ -27,6 +27,6 @@ pub struct OpenAiResponseInputContentPart {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text: Option<String>,
 
-    /// Responses API input content part type.
+    /// Responses API input content part type. Known values include input_text, input_image, input_file, input_audio, output_text, output_audio, refusal, and reasoning_text; vendor extension types are forwarded verbatim.
     pub r#type: String,
 }

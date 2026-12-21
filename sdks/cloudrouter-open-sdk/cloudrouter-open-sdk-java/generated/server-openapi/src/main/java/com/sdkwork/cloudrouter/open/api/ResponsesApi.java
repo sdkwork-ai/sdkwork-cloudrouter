@@ -14,46 +14,40 @@ public class ResponsesApi {
     }
 
     /** Create response */
-    public OpenAiResponse create(OpenAiResponsesRequest body) throws Exception {
-        Object raw = client.post(ApiPaths.aiPath("/responses"), body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<OpenAiResponse>() {});
+    public byte[] create(OpenAiResponsesRequest body) throws Exception {
+        return client.requestBytes("POST", ApiPaths.aiPath("/responses"), body, null, null, "application/json", false, false);
     }
 
     /** Compact response */
-    public OpenAiResponse compact(OpenAiResponseCompactRequest body) throws Exception {
-        Object raw = client.post(ApiPaths.aiPath("/responses/compact"), body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<OpenAiResponse>() {});
+    public byte[] compact(OpenAiResponseCompactRequest body) throws Exception {
+        return client.requestBytes("POST", ApiPaths.aiPath("/responses/compact"), body, null, null, "application/json", false, false);
     }
 
     /** Count response input tokens */
-    public OpenAiResponseInputTokenCount createInputToken(OpenAiResponseInputTokenCountRequest body) throws Exception {
-        Object raw = client.post(ApiPaths.aiPath("/responses/input_tokens"), body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<OpenAiResponseInputTokenCount>() {});
+    public byte[] createInputToken(OpenAiResponseInputTokenCountRequest body) throws Exception {
+        return client.requestBytes("POST", ApiPaths.aiPath("/responses/input_tokens"), body, null, null, "application/json", false, false);
     }
 
     /** Delete response */
-    public DeleteResult delete(String responseId) throws Exception {
-        Object raw = client.delete(ApiPaths.aiPath("/responses/" + serializePathParameter(responseId, new PathParameterSpec("response_id", "simple", false)) + ""));
-        return client.convertValue(raw, new TypeReference<DeleteResult>() {});
+    public byte[] delete(String responseId) throws Exception {
+        return client.requestBytes("DELETE", ApiPaths.aiPath("/responses/" + serializePathParameter(responseId, new PathParameterSpec("response_id", "simple", false)) + ""), null, null, null, null, false, false);
     }
 
     /** Retrieve response */
-    public OpenAiResponse retrieve(String responseId, List<String> include) throws Exception {
+    public byte[] retrieve(String responseId, List<String> include) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("include[]", include, "form", true, false, null)
         ));
-        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.aiPath("/responses/" + serializePathParameter(responseId, new PathParameterSpec("response_id", "simple", false)) + ""), query));
-        return client.convertValue(raw, new TypeReference<OpenAiResponse>() {});
+        return client.requestBytes("GET", ApiPaths.appendQueryString(ApiPaths.aiPath("/responses/" + serializePathParameter(responseId, new PathParameterSpec("response_id", "simple", false)) + ""), query), null, null, null, null, false, false);
     }
 
     /** Cancel response */
-    public OpenAiResponse cancel(String responseId) throws Exception {
-        Object raw = client.post(ApiPaths.aiPath("/responses/" + serializePathParameter(responseId, new PathParameterSpec("response_id", "simple", false)) + "/cancel"), null);
-        return client.convertValue(raw, new TypeReference<OpenAiResponse>() {});
+    public byte[] cancel(String responseId) throws Exception {
+        return client.requestBytes("POST", ApiPaths.aiPath("/responses/" + serializePathParameter(responseId, new PathParameterSpec("response_id", "simple", false)) + "/cancel"), null, null, null, null, false, false);
     }
 
     /** List response input items */
-    public OpenAiResponseInputItemList listInputItems(String responseId, Integer limit, String order, String after, String before, List<String> include) throws Exception {
+    public byte[] listInputItems(String responseId, Integer limit, String order, String after, String before, List<String> include) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("limit", limit, "form", true, false, null),
             new QueryParameterSpec("order", order, "form", true, false, null),
@@ -61,8 +55,7 @@ public class ResponsesApi {
             new QueryParameterSpec("before", before, "form", true, false, null),
             new QueryParameterSpec("include[]", include, "form", true, false, null)
         ));
-        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.aiPath("/responses/" + serializePathParameter(responseId, new PathParameterSpec("response_id", "simple", false)) + "/input_items"), query));
-        return client.convertValue(raw, new TypeReference<OpenAiResponseInputItemList>() {});
+        return client.requestBytes("GET", ApiPaths.appendQueryString(ApiPaths.aiPath("/responses/" + serializePathParameter(responseId, new PathParameterSpec("response_id", "simple", false)) + "/input_items"), query), null, null, null, null, false, false);
     }
 
     private record PathParameterSpec(String name, String style, boolean explode) {}

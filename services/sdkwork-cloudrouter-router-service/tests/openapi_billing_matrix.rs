@@ -552,15 +552,11 @@ async fn every_billable_operation_declares_where_its_quantity_comes_from() {
 /// 已登记"无计量单位、且仍不可售"的 operation。
 ///
 /// 文件、缓存、批量查询/取消与 `count_tokens` 已按行业口径归为 **Free**（见
-/// `billing_unmetered_management`）；midjourney / nano-banana 命名空间已从契约
-/// 移除（vendor 无此 API），不再出现在这里。剩下的只有尚未接 taxonomy 的
-/// Anthropic 批处理创建：它被预检守卫拒单，共同点是**不可售**，而不是免费送。
-/// 新增的"无计量单位"端点必须显式登记在这里，让计费缺口在 PR 里可见，而不是
-/// 悄悄溜进生产。
-const UNMETERED_OPERATIONS: &[(&str, &str)] = &[
-    // 创建仍被预检守卫拒单（结果回收链路未落地），因此保留"无计量单位"登记。
-    ("POST", "/anthropic/v1/messages/batches"),
-];
+/// `billing_unmetered_management`）；Anthropic 批处理创建现在由
+/// `anthropic.message_batches` taxonomy route 承载，按 `ApiRequest` 形态计入
+/// `UNPRICED_PER_CALL`（异步对账开启时创建免费、完成时结算）。没有残留的
+/// 无计量单位端点；新增此类端点必须重新登记，让计费缺口在 PR 里可见。
+const UNMETERED_OPERATIONS: &[(&str, &str)] = &[];
 
 #[tokio::test]
 async fn unmetered_operations_are_exactly_the_ones_we_acknowledged() {
@@ -612,6 +608,11 @@ const UNPRICED_PER_CALL: &[(&str, &str)] = &[
         "/v1/threads/{thread_id}/runs/{run_id}/submit_tool_outputs",
     ),
     ("POST", "/v1/vector_stores/{vector_store_id}/file_batches"),
+    // Anthropic batch creation is billed at completion once async usage
+    // reconciliation is enabled; with the worker disabled it remains an
+    // unpriced per-call shape, so it is acknowledged here rather than silently
+    // becoming an unmetered route.
+    ("POST", "/anthropic/v1/messages/batches"),
 ];
 
 /// 已补价、但仍按 `ApiRequest` 形态计费的端点（3 个）。
@@ -621,13 +622,13 @@ const PRICED_PER_CALL: &[(&str, &str)] = &[
     ("POST", "/v1/tools/fetch"),
 ];
 
-/// 商业化就绪计数锁：224 = Free 138 + 可售计量 76 + 音效 1 + 已补价按次 3 +
-/// 未定价按次 5 + 已登记不可售 1。任何操作的状态漂移都会让这条断言红，迫使
+/// 商业化就绪计数锁：226 = Free 139 + 可售计量 77 + 音效 1 + 已补价按次 3 +
+/// 未定价按次 6 + 已登记不可售 0。任何操作的状态漂移都会让这条断言红，迫使
 /// 同步更新就绪报告。`POST /elevenlabs/v1/voices/add` 是新增的 Free 管理面
 /// （音色克隆一次性建号，收入计在随后的语音合成上）；`/v1/recharge/*`
 /// 四条为充值面 Free 操作（余额/选项/下单/订单查询，收入货币本身不计费）。
 #[tokio::test]
-async fn commercial_readiness_counts_are_exactly_218_of_224() {
+async fn commercial_readiness_counts_are_exactly_220_of_226() {
     let matrix = collect_matrix().await;
     let (mut free, mut metered, mut api_request, mut unsellable) = (0, 0, 0, 0);
     for shape in matrix.values() {
@@ -638,13 +639,13 @@ async fn commercial_readiness_counts_are_exactly_218_of_224() {
             _ => metered += 1,
         }
     }
-    assert_eq!(224, matrix.len(), "published operation count drifted");
-    assert_eq!(138, free, "Free operation count drifted");
-    assert_eq!(76, metered, "metered sellable operation count drifted");
-    assert_eq!(1, unsellable, "acknowledged unsellable count drifted");
+    assert_eq!(226, matrix.len(), "published operation count drifted");
+    assert_eq!(139, free, "Free operation count drifted");
+    assert_eq!(77, metered, "metered sellable operation count drifted");
+    assert_eq!(0, unsellable, "acknowledged unsellable count drifted");
     assert_eq!(
-        9, api_request,
-        "per-call shape count drifted (5 unpriced + 3 priced + sound-generation)"
+        10, api_request,
+        "per-call shape count drifted (6 unpriced + 3 priced + sound-generation)"
     );
 
     let mut unpriced: Vec<(String, String)> = matrix
@@ -677,7 +678,7 @@ async fn commercial_readiness_counts_are_exactly_218_of_224() {
     }
 
     assert_eq!(
-        218,
+        220,
         free + metered + 1 + PRICED_PER_CALL.len(),
         "sellable count = Free + metered + sound-generation + priced per-call"
     );

@@ -18,17 +18,12 @@ func NewImagesStabilityAiApi(client *sdkhttp.Client) *ImagesStabilityAiApi {
 }
 
 // Stability AI image generation
-func (a *ImagesStabilityAiApi) CreateGenerate(mode string, body sdktypes.StabilityImageGenerationRequest, accept string) (sdktypes.StabilityImageGenerationResponse, error) {
+func (a *ImagesStabilityAiApi) CreateGenerate(mode string, body sdktypes.StabilityImageGenerationRequest, accept string) ([]byte, error) {
     headers := BuildRequestHeaders(
         map[string]ParameterSpec{"Accept": ParameterSpec{Value: accept, Style: "simple", Explode: false},},
         map[string]ParameterSpec{},
     )
-    raw, err := a.client.Post(fmt.Sprintf("/stability_ai/v2beta/stable-image/generate/%s", SerializePathParameter(mode, PathParameterSpec{Name: "mode", Style: "simple", Explode: false})), body, nil, headers, "multipart/form-data")
-    if err != nil {
-        var zero sdktypes.StabilityImageGenerationResponse
-        return zero, err
-    }
-    return decodeResult[sdktypes.StabilityImageGenerationResponse](raw)
+    return a.client.RequestBytes("POST", fmt.Sprintf("/stability_ai/v2beta/stable-image/generate/%s", SerializePathParameter(mode, PathParameterSpec{Name: "mode", Style: "simple", Explode: false})), body, nil, headers, "multipart/form-data", false, false)
 }
 
 type PathParameterSpec struct {

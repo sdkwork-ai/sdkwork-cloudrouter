@@ -4,7 +4,7 @@ data class OpenAiResponsesRequest(
     val background: Boolean? = null,
     val conversation: String? = null,
     val include: List<String>? = null,
-    val input: String,
+    val input: String? = null,
     val instructions: String? = null,
     val maxOutputTokens: Int? = null,
     val maxToolCalls: Int? = null,

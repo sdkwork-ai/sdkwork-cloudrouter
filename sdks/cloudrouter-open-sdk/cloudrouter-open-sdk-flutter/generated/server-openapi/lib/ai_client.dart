@@ -49,6 +49,7 @@ import 'src/api/images.dart';
 import 'src/api/models.dart';
 import 'src/api/moderations.dart';
 import 'src/api/realtime.dart';
+import 'src/api/recharge.dart';
 import 'src/api/responses.dart';
 import 'src/api/threads.dart';
 import 'src/api/tool.dart';
@@ -118,6 +119,7 @@ class SdkworkAiClient {
   late final ModelsApi models;
   late final ModerationsApi moderations;
   late final RealtimeApi realtime;
+  late final RechargeApi recharge;
   late final ResponsesApi responses;
   late final ThreadsApi threads;
   late final ToolApi tool;
@@ -187,6 +189,7 @@ class SdkworkAiClient {
     models = ModelsApi(_httpClient);
     moderations = ModerationsApi(_httpClient);
     realtime = RealtimeApi(_httpClient);
+    recharge = RechargeApi(_httpClient);
     responses = ResponsesApi(_httpClient);
     threads = ThreadsApi(_httpClient);
     tool = ToolApi(_httpClient);

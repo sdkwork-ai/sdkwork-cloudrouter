@@ -17,23 +17,13 @@ func NewVideosBytedanceApi(client *sdkhttp.Client) *VideosBytedanceApi {
 }
 
 // ByteDance Seedance video generation
-func (a *VideosBytedanceApi) CreateApiV3ContentsGenerationsTask(body sdktypes.BytedanceVideoGenerationRequest) (sdktypes.BytedanceVideoGenerationTask, error) {
-    raw, err := a.client.Post("/bytedance/api/v3/contents/generations/tasks", body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.BytedanceVideoGenerationTask
-        return zero, err
-    }
-    return decodeResult[sdktypes.BytedanceVideoGenerationTask](raw)
+func (a *VideosBytedanceApi) CreateApiV3ContentsGenerationsTask(body sdktypes.BytedanceVideoGenerationRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", "/bytedance/api/v3/contents/generations/tasks", body, nil, nil, "application/json", false, false)
 }
 
 // ByteDance retrieve video generation task
-func (a *VideosBytedanceApi) ListApiV3ContentsGenerationsTasks(taskId string) (sdktypes.BytedanceVideoGenerationTask, error) {
-    raw, err := a.client.Get(fmt.Sprintf("/bytedance/api/v3/contents/generations/tasks/%s", SerializePathParameter(taskId, PathParameterSpec{Name: "task_id", Style: "simple", Explode: false})), nil, nil)
-    if err != nil {
-        var zero sdktypes.BytedanceVideoGenerationTask
-        return zero, err
-    }
-    return decodeResult[sdktypes.BytedanceVideoGenerationTask](raw)
+func (a *VideosBytedanceApi) ListApiV3ContentsGenerationsTasks(taskId string) ([]byte, error) {
+    return a.client.RequestBytes("GET", fmt.Sprintf("/bytedance/api/v3/contents/generations/tasks/%s", SerializePathParameter(taskId, PathParameterSpec{Name: "task_id", Style: "simple", Explode: false})), nil, nil, nil, "", false, false)
 }
 
 type PathParameterSpec struct {

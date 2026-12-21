@@ -18,31 +18,21 @@ func NewVideosRunwayApi(client *sdkhttp.Client) *VideosRunwayApi {
 }
 
 // Runway image to video
-func (a *VideosRunwayApi) CreateV1ImageToVideo(body sdktypes.RunwayImageToVideoRequest, xRunwayVersion string) (sdktypes.RunwayTaskAccepted, error) {
+func (a *VideosRunwayApi) CreateV1ImageToVideo(body sdktypes.RunwayImageToVideoRequest, xRunwayVersion string) ([]byte, error) {
     headers := BuildRequestHeaders(
         map[string]ParameterSpec{"X-Runway-Version": ParameterSpec{Value: xRunwayVersion, Style: "simple", Explode: false},},
         map[string]ParameterSpec{},
     )
-    raw, err := a.client.Post("/runway/v1/image_to_video", body, nil, headers, "application/json")
-    if err != nil {
-        var zero sdktypes.RunwayTaskAccepted
-        return zero, err
-    }
-    return decodeResult[sdktypes.RunwayTaskAccepted](raw)
+    return a.client.RequestBytes("POST", "/runway/v1/image_to_video", body, nil, headers, "application/json", false, false)
 }
 
 // Runway text to video
-func (a *VideosRunwayApi) CreateV1TextToVideo(body sdktypes.RunwayTextToVideoRequest, xRunwayVersion string) (sdktypes.RunwayTaskAccepted, error) {
+func (a *VideosRunwayApi) CreateV1TextToVideo(body sdktypes.RunwayTextToVideoRequest, xRunwayVersion string) ([]byte, error) {
     headers := BuildRequestHeaders(
         map[string]ParameterSpec{"X-Runway-Version": ParameterSpec{Value: xRunwayVersion, Style: "simple", Explode: false},},
         map[string]ParameterSpec{},
     )
-    raw, err := a.client.Post("/runway/v1/text_to_video", body, nil, headers, "application/json")
-    if err != nil {
-        var zero sdktypes.RunwayTaskAccepted
-        return zero, err
-    }
-    return decodeResult[sdktypes.RunwayTaskAccepted](raw)
+    return a.client.RequestBytes("POST", "/runway/v1/text_to_video", body, nil, headers, "application/json", false, false)
 }
 
 

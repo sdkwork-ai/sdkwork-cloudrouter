@@ -1,10 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::models::{
-    OpenAiChatAudioConfig, OpenAiChatMessage, OpenAiFunctionCallChoice, OpenAiFunctionDefinition,
-    OpenAiPredictionConfig, OpenAiResponseFormat, OpenAiStreamOptions, OpenAiTool,
-    OpenAiToolChoice,
-};
+use crate::models::{OpenAiChatAudioConfig, OpenAiChatMessage, OpenAiFunctionCallChoice, OpenAiFunctionDefinition, OpenAiPredictionConfig, OpenAiResponseFormat, OpenAiStreamOptions, OpenAiTool, OpenAiToolChoice};
 
 /// OpenAI-compatible open ai chat completion request schema exposed by Cloud Router.
 #[derive(Serialize, Deserialize, Debug, Clone, Default)]
@@ -71,7 +67,7 @@ pub struct OpenAiChatCompletionRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub presence_penalty: Option<f64>,
 
-    /// Reasoning effort hint for reasoning models.
+    /// Reasoning effort hint for reasoning models; vendor-specific levels are forwarded verbatim.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reasoning_effort: Option<String>,
 
@@ -83,7 +79,7 @@ pub struct OpenAiChatCompletionRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub seed: Option<i64>,
 
-    /// Requested upstream service tier when supported.
+    /// Requested upstream service tier when supported; vendor-specific tiers are forwarded verbatim.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub service_tier: Option<String>,
 

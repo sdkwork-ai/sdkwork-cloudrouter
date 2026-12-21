@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import VolcengineImageGenerationRequest, VolcengineImageGenerationResponse
+from ..models import VolcengineImageGenerationRequest
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -20,6 +20,6 @@ class ImagesVolcengineApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def create_api_v3_images_generation(self, body: VolcengineImageGenerationRequest) -> VolcengineImageGenerationResponse:
+    def create_api_v3_images_generation(self, body: VolcengineImageGenerationRequest) -> bytes:
         """Volcengine Ark image generation"""
-        return self._client.post(f"/volcengine/api/v3/images/generations", json=body)
+        return self._client.request_bytes('POST', f"/volcengine/api/v3/images/generations", json=body)

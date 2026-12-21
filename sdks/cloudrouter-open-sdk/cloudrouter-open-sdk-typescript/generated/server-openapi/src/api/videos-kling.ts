@@ -1,6 +1,6 @@
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { KlingAvatarCreateRequest, KlingMotionControlRequest, KlingVideoGenerationRequest, KlingVideoGenerationTask } from '../types';
+import type { KlingAvatarCreateRequest, KlingImageToVideoRequest, KlingMotionControlRequest, KlingVideoGenerationRequest } from '../types';
 
 
 export class VideosKlingV1VideosMotionControlApi {
@@ -12,8 +12,27 @@ export class VideosKlingV1VideosMotionControlApi {
 
 
 /** Kling create motion control video */
-  async create(body: KlingMotionControlRequest, requestOptions?: ApiRequestOptions): Promise<KlingVideoGenerationTask> {
-    return this.client.request<KlingVideoGenerationTask>(`/kling/v1/videos/motion-control`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async create(body: KlingMotionControlRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(`/kling/v1/videos/motion-control`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
+  }
+}
+
+export class VideosKlingV1VideosImage2videoApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** Kling image to video */
+  async create(body: KlingImageToVideoRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(`/kling/v1/videos/image2video`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
+  }
+
+/** Kling retrieve image-to-video generation */
+  async retrieve(taskId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(`/kling/v1/videos/image2video/${serializePathParameter(taskId, { name: 'task_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
   }
 }
 
@@ -26,13 +45,13 @@ export class VideosKlingV1VideosGenerationsApi {
 
 
 /** Kling video generation */
-  async create(body: KlingVideoGenerationRequest, requestOptions?: ApiRequestOptions): Promise<KlingVideoGenerationTask> {
-    return this.client.request<KlingVideoGenerationTask>(`/kling/v1/videos/generations`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async create(body: KlingVideoGenerationRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(`/kling/v1/videos/generations`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 
 /** Kling retrieve video generation */
-  async retrieve(taskId: string, requestOptions?: ApiRequestOptions): Promise<KlingVideoGenerationTask> {
-    return this.client.request<KlingVideoGenerationTask>(`/kling/v1/videos/generations/${serializePathParameter(taskId, { name: 'task_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+  async retrieve(taskId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(`/kling/v1/videos/generations/${serializePathParameter(taskId, { name: 'task_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
   }
 }
 
@@ -45,19 +64,21 @@ export class VideosKlingV1VideosAvatarApi {
 
 
 /** Kling create avatar video */
-  async create(body: KlingAvatarCreateRequest, requestOptions?: ApiRequestOptions): Promise<KlingVideoGenerationTask> {
-    return this.client.request<KlingVideoGenerationTask>(`/kling/v1/videos/avatar`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async create(body: KlingAvatarCreateRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(`/kling/v1/videos/avatar`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 }
 
 export class VideosKlingV1VideosApi {
   public readonly avatar: VideosKlingV1VideosAvatarApi;
   public readonly generations: VideosKlingV1VideosGenerationsApi;
+  public readonly image2video: VideosKlingV1VideosImage2videoApi;
   public readonly motionControl: VideosKlingV1VideosMotionControlApi;
 
   constructor(client: HttpClient) {
     this.avatar = new VideosKlingV1VideosAvatarApi(client);
     this.generations = new VideosKlingV1VideosGenerationsApi(client);
+    this.image2video = new VideosKlingV1VideosImage2videoApi(client);
     this.motionControl = new VideosKlingV1VideosMotionControlApi(client);
   }
 

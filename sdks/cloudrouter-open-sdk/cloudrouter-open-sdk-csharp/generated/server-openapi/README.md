@@ -25,7 +25,7 @@ var config = new SdkConfig("https://api.sdkwork.com");
 var client = new SdkworkAiClient(config);
 client.SetApiKey("your-api-key");
 
-var result = await client.Models.ListAsync();
+var result = await client.Recharge.ListBalanceAsync();
 Console.WriteLine(result);
 ```
 
@@ -117,6 +117,7 @@ client.SetHeader("X-Custom-Header", "value");
 - `client.Models` - model API
 - `client.Moderations` - moderation API
 - `client.Realtime` - realtime API
+- `client.Recharge` - recharge API
 - `client.Responses` - response API
 - `client.Threads` - thread API
 - `client.Tool` - tool API
@@ -375,20 +376,16 @@ Console.WriteLine(result);
 ### audio_elevenlabs
 
 ```csharp
-// Generate sound effect
-var body = new ElevenLabsSoundGenerationRequest
+// Create an instant voice clone
+var body = new ElevenLabsVoiceAddRequest
 {
-    DurationSeconds = 1,
-    Loop = false,
-    ModelId = "eleven_text_to_sound_v2",
-    PromptInfluence = 4,
-    Text = "text",
+    Description = "description",
+    Files = new List<object> { "files" },
+    Labels = new Dictionary<string, object>(),
+    Name = "name",
+    RemoveBackgroundNoise = true,
 };
-var query = new Dictionary<string, object>
-{
-    ["output_format"] = "output-format",
-};
-var result = await client.AudioElevenlabs.CreateV1SoundGenerationAsync(body, query);
+var result = await client.AudioElevenlabs.CreateV1VoicesAddAsync(body);
 Console.WriteLine(result);
 ```
 
@@ -972,7 +969,11 @@ Console.WriteLine(result);
 
 ```csharp
 // List models
-var result = await client.Models.ListAsync();
+var query = new Dictionary<string, object>
+{
+    ["channel"] = "llm",
+};
+var result = await client.Models.ListAsync(query);
 Console.WriteLine(result);
 ```
 
@@ -1003,6 +1004,14 @@ var result = await client.Realtime.CreateCallAsync(body);
 Console.WriteLine(result);
 ```
 
+### recharge
+
+```csharp
+// Relay recharge balance
+var result = await client.Recharge.ListBalanceAsync();
+Console.WriteLine(result);
+```
+
 ### response
 
 ```csharp
@@ -1023,7 +1032,7 @@ var body = new OpenAiResponsesRequest
     Prompt = new Dictionary<string, object>(),
     PromptCacheKey = "prompt-cache-key",
     Reasoning = new Dictionary<string, object>(),
-    ServiceTier = "auto",
+    ServiceTier = "service-tier",
     Store = false,
     Stream = true,
     Temperature = 18,
@@ -1322,7 +1331,7 @@ Console.WriteLine(result);
 ```csharp
 try
 {
-    await client.Models.ListAsync();
+    await client.Recharge.ListBalanceAsync();
 }
 catch (HttpRequestException ex)
 {

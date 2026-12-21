@@ -128,7 +128,8 @@ GET/DELETE/子资源方法（`familyMatched = 13`），当前剩余 **3** 条 co
 ## 0.3 第四轮：全量官方根路径回归（2026-12-21）
 
 本轮新增 `official_contract_root_tests`（在 `invocation_http.rs`），直接读取
-`cloudrouter-open-api.openapi.json` 的 **全部 97 个路径 / 224 个操作**：
+`cloudrouter-open-api.openapi.json` 的 **全部 181 个路径 / 226 个操作**
+（其中 vendor-native 99 个操作）：
 
 - 每个操作同时验证：
   1. 已发布的 `/<vendor>/...` 旧路径仍能分类（旧实现保留）；
@@ -155,6 +156,12 @@ GET/DELETE/子资源方法（`familyMatched = 13`），当前剩余 **3** 条 co
     不再把所有 Kling 查询写成 `/v1/videos/generations/{id}`，而是保留
     text2video/image2video/avatar/images 官方 family poll 路径；
   - 异步用量登记 allow-list 同步接受 Kling 官方 create 路径。
+- 新增 Kling 官方 `image2video` 契约门面：
+  - `POST /kling/v1/videos/image2video`（`klingCreateImageToVideo`）
+  - `GET /kling/v1/videos/image2video/{task_id}`（`klingRetrieveImageToVideo`）
+  - 新增 `KlingImageToVideoRequest`（`image` 必填）；同步生成 OpenAPI、
+    9 语言 open SDK、mock vendor catalog、route manifest 与 billing matrix；
+  - `missingDoors` 从 30 降至 29。
 - 新增按 vendor 的官方根路径 OpenAPI 投影：
   - 生成器 `tools/cloudrouter_official_vendor_openapi.py` 从主契约派生
     `generated/openapi/official/<vendor>.openapi.json`（28 个 vendor，含仅声明
@@ -176,12 +183,12 @@ GET/DELETE/子资源方法（`familyMatched = 13`），当前剩余 **3** 条 co
 **最终审计状态（本轮结束时）**：
 
 - 官方协议 Base URL：`47 / 47`（direct 26 + alias 21）
-- 已发布 vendor-native 操作：`97 / 97`（exact 83 + family 14，mismatched 0）
+- 已发布 vendor-native 操作：`99 / 99`（exact 84 + family 15，mismatched 0）
 - `unroutedPublishedOperations = 0`
-- `missingDoors = 30`：这些是已注册但未以独立 vendor namespace contract door 发布
+- `missingDoors = 29`：这些是已注册但未以独立 vendor namespace contract door 发布
   的端点（多数由通用 `/v1`、`/anthropic` 协议面或运行期别名承载，含
-  Claude Code / Gemini live / Kling image2video / Suno music / SFX 等尚未发布的
-  contract door）；运行期分类已通过全量 224 操作测试，但契约主路径与生成 SDK
+  Claude Code / Gemini live / Suno music / SFX 等尚未发布的
+  contract door）；运行期分类已通过全量 226 操作测试，但契约主路径与生成 SDK
   尚未全部迁到官方根路径。
 
 **本轮回归**：

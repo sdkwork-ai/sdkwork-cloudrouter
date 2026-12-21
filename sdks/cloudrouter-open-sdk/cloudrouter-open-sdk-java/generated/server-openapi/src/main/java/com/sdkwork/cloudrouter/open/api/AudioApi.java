@@ -19,57 +19,50 @@ public class AudioApi {
     }
 
     /** Create transcription */
-    public OpenAiAudioTranscription createTranscription(OpenAiAudioTranscriptionRequest body) throws Exception {
-        Object raw = client.post(ApiPaths.aiPath("/audio/transcriptions"), body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<OpenAiAudioTranscription>() {});
+    public byte[] createTranscription(OpenAiAudioTranscriptionRequest body) throws Exception {
+        return client.requestBytes("POST", ApiPaths.aiPath("/audio/transcriptions"), body, null, null, "application/json", false, false);
     }
 
     /** Create translation */
-    public OpenAiAudioTranslation createTranslation(OpenAiAudioTranslationRequest body) throws Exception {
-        Object raw = client.post(ApiPaths.aiPath("/audio/translations"), body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<OpenAiAudioTranslation>() {});
+    public byte[] createTranslation(OpenAiAudioTranslationRequest body) throws Exception {
+        return client.requestBytes("POST", ApiPaths.aiPath("/audio/translations"), body, null, null, "application/json", false, false);
     }
 
     /** List voice consents */
-    public OpenAiVoiceConsentList listVoiceConsents(Integer limit, String order, String after, String before) throws Exception {
+    public byte[] listVoiceConsents(Integer limit, String order, String after, String before) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("limit", limit, "form", true, false, null),
             new QueryParameterSpec("order", order, "form", true, false, null),
             new QueryParameterSpec("after", after, "form", true, false, null),
             new QueryParameterSpec("before", before, "form", true, false, null)
         ));
-        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.aiPath("/audio/voice_consents"), query));
-        return client.convertValue(raw, new TypeReference<OpenAiVoiceConsentList>() {});
+        return client.requestBytes("GET", ApiPaths.appendQueryString(ApiPaths.aiPath("/audio/voice_consents"), query), null, null, null, null, false, false);
     }
 
     /** Create voice consent */
-    public OpenAiVoiceConsent createVoiceConsent(OpenAiVoiceConsentCreateRequest body) throws Exception {
-        Object raw = client.post(ApiPaths.aiPath("/audio/voice_consents"), body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<OpenAiVoiceConsent>() {});
+    public byte[] createVoiceConsent(OpenAiVoiceConsentCreateRequest body) throws Exception {
+        return client.requestBytes("POST", ApiPaths.aiPath("/audio/voice_consents"), body, null, null, "application/json", false, false);
     }
 
     /** Delete voice consent */
-    public DeleteResult deleteVoiceConsents(String consentId) throws Exception {
-        Object raw = client.delete(ApiPaths.aiPath("/audio/voice_consents/" + serializePathParameter(consentId, new PathParameterSpec("consent_id", "simple", false)) + ""));
-        return client.convertValue(raw, new TypeReference<DeleteResult>() {});
+    public byte[] deleteVoiceConsents(String consentId) throws Exception {
+        return client.requestBytes("DELETE", ApiPaths.aiPath("/audio/voice_consents/" + serializePathParameter(consentId, new PathParameterSpec("consent_id", "simple", false)) + ""), null, null, null, null, false, false);
     }
 
     /** List voices */
-    public OpenAiVoiceList listVoices(Integer limit, String order, String after, String before) throws Exception {
+    public byte[] listVoices(Integer limit, String order, String after, String before) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("limit", limit, "form", true, false, null),
             new QueryParameterSpec("order", order, "form", true, false, null),
             new QueryParameterSpec("after", after, "form", true, false, null),
             new QueryParameterSpec("before", before, "form", true, false, null)
         ));
-        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.aiPath("/audio/voices"), query));
-        return client.convertValue(raw, new TypeReference<OpenAiVoiceList>() {});
+        return client.requestBytes("GET", ApiPaths.appendQueryString(ApiPaths.aiPath("/audio/voices"), query), null, null, null, null, false, false);
     }
 
     /** Create voice */
-    public OpenAiVoice createVoice(OpenAiVoiceCreateRequest body) throws Exception {
-        Object raw = client.post(ApiPaths.aiPath("/audio/voices"), body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<OpenAiVoice>() {});
+    public byte[] createVoice(OpenAiVoiceCreateRequest body) throws Exception {
+        return client.requestBytes("POST", ApiPaths.aiPath("/audio/voices"), body, null, null, "application/json", false, false);
     }
 
     private record PathParameterSpec(String name, String style, boolean explode) {}

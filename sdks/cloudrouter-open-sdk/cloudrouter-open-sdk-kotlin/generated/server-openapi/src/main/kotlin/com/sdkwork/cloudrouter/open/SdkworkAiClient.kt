@@ -51,6 +51,7 @@ import com.sdkwork.cloudrouter.open.api.ImagesApi
 import com.sdkwork.cloudrouter.open.api.ModelsApi
 import com.sdkwork.cloudrouter.open.api.ModerationsApi
 import com.sdkwork.cloudrouter.open.api.RealtimeApi
+import com.sdkwork.cloudrouter.open.api.RechargeApi
 import com.sdkwork.cloudrouter.open.api.ResponsesApi
 import com.sdkwork.cloudrouter.open.api.ThreadsApi
 import com.sdkwork.cloudrouter.open.api.ToolApi
@@ -120,6 +121,7 @@ open class SdkworkAiClient {
     lateinit var models: ModelsApi
     lateinit var moderations: ModerationsApi
     lateinit var realtime: RealtimeApi
+    lateinit var recharge: RechargeApi
     lateinit var responses: ResponsesApi
     lateinit var threads: ThreadsApi
     lateinit var tool: ToolApi
@@ -188,6 +190,7 @@ open class SdkworkAiClient {
         models = ModelsApi(httpClient)
         moderations = ModerationsApi(httpClient)
         realtime = RealtimeApi(httpClient)
+        recharge = RechargeApi(httpClient)
         responses = ResponsesApi(httpClient)
         threads = ThreadsApi(httpClient)
         tool = ToolApi(httpClient)
@@ -257,6 +260,7 @@ open class SdkworkAiClient {
         models = ModelsApi(httpClient)
         moderations = ModerationsApi(httpClient)
         realtime = RealtimeApi(httpClient)
+        recharge = RechargeApi(httpClient)
         responses = ResponsesApi(httpClient)
         threads = ThreadsApi(httpClient)
         tool = ToolApi(httpClient)

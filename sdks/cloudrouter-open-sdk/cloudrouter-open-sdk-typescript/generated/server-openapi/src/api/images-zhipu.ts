@@ -1,6 +1,6 @@
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { ZhipuImageGenerationRequest, ZhipuImageGenerationResponse } from '../types';
+import type { ZhipuImageGenerationRequest } from '../types';
 
 
 export class ImagesZhipuApiPaasV4ImagesGenerationsApi {
@@ -12,8 +12,8 @@ export class ImagesZhipuApiPaasV4ImagesGenerationsApi {
 
 
 /** Zhipu CogView image generation */
-  async create(body: ZhipuImageGenerationRequest, requestOptions?: ApiRequestOptions): Promise<ZhipuImageGenerationResponse> {
-    return this.client.request<ZhipuImageGenerationResponse>(`/zhipu/api/paas/v4/images/generations`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async create(body: ZhipuImageGenerationRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(`/zhipu/api/paas/v4/images/generations`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 }
 

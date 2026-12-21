@@ -18,125 +18,70 @@ func NewVectorStoresApi(client *sdkhttp.Client) *VectorStoresApi {
 }
 
 // List vector stores
-func (a *VectorStoresApi) ListVectorStore(limit *int, order *string, after *string, before *string) (sdktypes.OpenAiVectorStoreList, error) {
+func (a *VectorStoresApi) ListVectorStore(limit *int, order *string, after *string, before *string) ([]byte, error) {
     query := BuildQueryString([]QueryParameterSpec{
         {Name: "limit", Value: func() interface{} { if limit == nil { return nil }; return *limit }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "order", Value: func() interface{} { if order == nil { return nil }; return *order }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "after", Value: func() interface{} { if after == nil { return nil }; return *after }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "before", Value: func() interface{} { if before == nil { return nil }; return *before }(), Style: "form", Explode: true, AllowReserved: false},
     })
-    raw, err := a.client.Get(AppendQueryString(AiApiPath("/vector_stores"), query), nil, nil)
-    if err != nil {
-        var zero sdktypes.OpenAiVectorStoreList
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiVectorStoreList](raw)
+    return a.client.RequestBytes("GET", AppendQueryString(AiApiPath("/vector_stores"), query), nil, nil, nil, "", false, false)
 }
 
 // Create vector store
-func (a *VectorStoresApi) CreateVectorStore(body sdktypes.OpenAiVectorStoreCreateRequest) (sdktypes.OpenAiVectorStore, error) {
-    raw, err := a.client.Post(AiApiPath("/vector_stores"), body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.OpenAiVectorStore
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiVectorStore](raw)
+func (a *VectorStoresApi) CreateVectorStore(body sdktypes.OpenAiVectorStoreCreateRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", AiApiPath("/vector_stores"), body, nil, nil, "application/json", false, false)
 }
 
 // Delete vector store
-func (a *VectorStoresApi) DeleteVectorStore(vectorStoreId string) (sdktypes.DeleteResult, error) {
-    raw, err := a.client.Delete(AiApiPath(fmt.Sprintf("/vector_stores/%s", SerializePathParameter(vectorStoreId, PathParameterSpec{Name: "vector_store_id", Style: "simple", Explode: false}))), nil, nil)
-    if err != nil {
-        var zero sdktypes.DeleteResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.DeleteResult](raw)
+func (a *VectorStoresApi) DeleteVectorStore(vectorStoreId string) ([]byte, error) {
+    return a.client.RequestBytes("DELETE", AiApiPath(fmt.Sprintf("/vector_stores/%s", SerializePathParameter(vectorStoreId, PathParameterSpec{Name: "vector_store_id", Style: "simple", Explode: false}))), nil, nil, nil, "", false, false)
 }
 
 // Retrieve vector store
-func (a *VectorStoresApi) RetrieveVectorStore(vectorStoreId string) (sdktypes.OpenAiVectorStore, error) {
-    raw, err := a.client.Get(AiApiPath(fmt.Sprintf("/vector_stores/%s", SerializePathParameter(vectorStoreId, PathParameterSpec{Name: "vector_store_id", Style: "simple", Explode: false}))), nil, nil)
-    if err != nil {
-        var zero sdktypes.OpenAiVectorStore
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiVectorStore](raw)
+func (a *VectorStoresApi) RetrieveVectorStore(vectorStoreId string) ([]byte, error) {
+    return a.client.RequestBytes("GET", AiApiPath(fmt.Sprintf("/vector_stores/%s", SerializePathParameter(vectorStoreId, PathParameterSpec{Name: "vector_store_id", Style: "simple", Explode: false}))), nil, nil, nil, "", false, false)
 }
 
 // Create vector store file batch
-func (a *VectorStoresApi) CreateFileBatch(vectorStoreId string, body sdktypes.OpenAiVectorStoreFileBatchCreateRequest) (sdktypes.OpenAiVectorStoreFileBatch, error) {
-    raw, err := a.client.Post(AiApiPath(fmt.Sprintf("/vector_stores/%s/file_batches", SerializePathParameter(vectorStoreId, PathParameterSpec{Name: "vector_store_id", Style: "simple", Explode: false}))), body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.OpenAiVectorStoreFileBatch
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiVectorStoreFileBatch](raw)
+func (a *VectorStoresApi) CreateFileBatch(vectorStoreId string, body sdktypes.OpenAiVectorStoreFileBatchCreateRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", AiApiPath(fmt.Sprintf("/vector_stores/%s/file_batches", SerializePathParameter(vectorStoreId, PathParameterSpec{Name: "vector_store_id", Style: "simple", Explode: false}))), body, nil, nil, "application/json", false, false)
 }
 
 // Retrieve vector store file batch
-func (a *VectorStoresApi) RetrieveFileBatch(vectorStoreId string, batchId string) (sdktypes.OpenAiVectorStoreFileBatch, error) {
-    raw, err := a.client.Get(AiApiPath(fmt.Sprintf("/vector_stores/%s/file_batches/%s", SerializePathParameter(vectorStoreId, PathParameterSpec{Name: "vector_store_id", Style: "simple", Explode: false}), SerializePathParameter(batchId, PathParameterSpec{Name: "batch_id", Style: "simple", Explode: false}))), nil, nil)
-    if err != nil {
-        var zero sdktypes.OpenAiVectorStoreFileBatch
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiVectorStoreFileBatch](raw)
+func (a *VectorStoresApi) RetrieveFileBatch(vectorStoreId string, batchId string) ([]byte, error) {
+    return a.client.RequestBytes("GET", AiApiPath(fmt.Sprintf("/vector_stores/%s/file_batches/%s", SerializePathParameter(vectorStoreId, PathParameterSpec{Name: "vector_store_id", Style: "simple", Explode: false}), SerializePathParameter(batchId, PathParameterSpec{Name: "batch_id", Style: "simple", Explode: false}))), nil, nil, nil, "", false, false)
 }
 
 // Cancel vector store file batch
-func (a *VectorStoresApi) CreateCancel(vectorStoreId string, batchId string) (sdktypes.OpenAiVectorStoreFileBatch, error) {
-    raw, err := a.client.Post(AiApiPath(fmt.Sprintf("/vector_stores/%s/file_batches/%s/cancel", SerializePathParameter(vectorStoreId, PathParameterSpec{Name: "vector_store_id", Style: "simple", Explode: false}), SerializePathParameter(batchId, PathParameterSpec{Name: "batch_id", Style: "simple", Explode: false}))), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.OpenAiVectorStoreFileBatch
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiVectorStoreFileBatch](raw)
+func (a *VectorStoresApi) CreateCancel(vectorStoreId string, batchId string) ([]byte, error) {
+    return a.client.RequestBytes("POST", AiApiPath(fmt.Sprintf("/vector_stores/%s/file_batches/%s/cancel", SerializePathParameter(vectorStoreId, PathParameterSpec{Name: "vector_store_id", Style: "simple", Explode: false}), SerializePathParameter(batchId, PathParameterSpec{Name: "batch_id", Style: "simple", Explode: false}))), nil, nil, nil, "", false, false)
 }
 
 // List vector store files
-func (a *VectorStoresApi) RetrieveFile(vectorStoreId string, limit *int, order *string, after *string, before *string) (sdktypes.OpenAiVectorStoreFileList, error) {
+func (a *VectorStoresApi) RetrieveFile(vectorStoreId string, limit *int, order *string, after *string, before *string) ([]byte, error) {
     query := BuildQueryString([]QueryParameterSpec{
         {Name: "limit", Value: func() interface{} { if limit == nil { return nil }; return *limit }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "order", Value: func() interface{} { if order == nil { return nil }; return *order }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "after", Value: func() interface{} { if after == nil { return nil }; return *after }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "before", Value: func() interface{} { if before == nil { return nil }; return *before }(), Style: "form", Explode: true, AllowReserved: false},
     })
-    raw, err := a.client.Get(AppendQueryString(AiApiPath(fmt.Sprintf("/vector_stores/%s/files", SerializePathParameter(vectorStoreId, PathParameterSpec{Name: "vector_store_id", Style: "simple", Explode: false}))), query), nil, nil)
-    if err != nil {
-        var zero sdktypes.OpenAiVectorStoreFileList
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiVectorStoreFileList](raw)
+    return a.client.RequestBytes("GET", AppendQueryString(AiApiPath(fmt.Sprintf("/vector_stores/%s/files", SerializePathParameter(vectorStoreId, PathParameterSpec{Name: "vector_store_id", Style: "simple", Explode: false}))), query), nil, nil, nil, "", false, false)
 }
 
 // Create vector store file
-func (a *VectorStoresApi) CreateFile(vectorStoreId string, body sdktypes.OpenAiVectorStoreFileCreateRequest) (sdktypes.OpenAiVectorStoreFile, error) {
-    raw, err := a.client.Post(AiApiPath(fmt.Sprintf("/vector_stores/%s/files", SerializePathParameter(vectorStoreId, PathParameterSpec{Name: "vector_store_id", Style: "simple", Explode: false}))), body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.OpenAiVectorStoreFile
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiVectorStoreFile](raw)
+func (a *VectorStoresApi) CreateFile(vectorStoreId string, body sdktypes.OpenAiVectorStoreFileCreateRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", AiApiPath(fmt.Sprintf("/vector_stores/%s/files", SerializePathParameter(vectorStoreId, PathParameterSpec{Name: "vector_store_id", Style: "simple", Explode: false}))), body, nil, nil, "application/json", false, false)
 }
 
 // Delete vector store file
-func (a *VectorStoresApi) DeleteFile(vectorStoreId string, fileId string) (sdktypes.DeleteResult, error) {
-    raw, err := a.client.Delete(AiApiPath(fmt.Sprintf("/vector_stores/%s/files/%s", SerializePathParameter(vectorStoreId, PathParameterSpec{Name: "vector_store_id", Style: "simple", Explode: false}), SerializePathParameter(fileId, PathParameterSpec{Name: "file_id", Style: "simple", Explode: false}))), nil, nil)
-    if err != nil {
-        var zero sdktypes.DeleteResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.DeleteResult](raw)
+func (a *VectorStoresApi) DeleteFile(vectorStoreId string, fileId string) ([]byte, error) {
+    return a.client.RequestBytes("DELETE", AiApiPath(fmt.Sprintf("/vector_stores/%s/files/%s", SerializePathParameter(vectorStoreId, PathParameterSpec{Name: "vector_store_id", Style: "simple", Explode: false}), SerializePathParameter(fileId, PathParameterSpec{Name: "file_id", Style: "simple", Explode: false}))), nil, nil, nil, "", false, false)
 }
 
 // Search vector store
-func (a *VectorStoresApi) CreateSearch(vectorStoreId string, body sdktypes.OpenAiVectorStoreSearchRequest) (sdktypes.OpenAiVectorStoreSearchResponse, error) {
-    raw, err := a.client.Post(AiApiPath(fmt.Sprintf("/vector_stores/%s/search", SerializePathParameter(vectorStoreId, PathParameterSpec{Name: "vector_store_id", Style: "simple", Explode: false}))), body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.OpenAiVectorStoreSearchResponse
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiVectorStoreSearchResponse](raw)
+func (a *VectorStoresApi) CreateSearch(vectorStoreId string, body sdktypes.OpenAiVectorStoreSearchRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", AiApiPath(fmt.Sprintf("/vector_stores/%s/search", SerializePathParameter(vectorStoreId, PathParameterSpec{Name: "vector_store_id", Style: "simple", Explode: false}))), body, nil, nil, "application/json", false, false)
 }
 
 type PathParameterSpec struct {

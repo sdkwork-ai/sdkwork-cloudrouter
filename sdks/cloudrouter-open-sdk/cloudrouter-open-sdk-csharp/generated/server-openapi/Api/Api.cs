@@ -54,6 +54,7 @@ namespace Sdkwork.CloudRouter.Open.Api
         public static ModelsApi? Models { get; set; }
         public static ModerationsApi? Moderations { get; set; }
         public static RealtimeApi? Realtime { get; set; }
+        public static RechargeApi? Recharge { get; set; }
         public static ResponsesApi? Responses { get; set; }
         public static ThreadsApi? Threads { get; set; }
         public static ToolApi? Tool { get; set; }

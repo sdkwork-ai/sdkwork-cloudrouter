@@ -17,13 +17,8 @@ func NewImagesGoogleApi(client *sdkhttp.Client) *ImagesGoogleApi {
 }
 
 // Google Gemini image generation
-func (a *ImagesGoogleApi) CreateV1betaModelsModelGenerateImage(model string, body sdktypes.GeminiImageGenerationRequest) (sdktypes.GeminiImageGenerationResponse, error) {
-    raw, err := a.client.Post(fmt.Sprintf("/google/v1beta/models/%s:generateImages", SerializePathParameter(model, PathParameterSpec{Name: "model", Style: "simple", Explode: false})), body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.GeminiImageGenerationResponse
-        return zero, err
-    }
-    return decodeResult[sdktypes.GeminiImageGenerationResponse](raw)
+func (a *ImagesGoogleApi) CreateV1betaModelsModelGenerateImage(model string, body sdktypes.GeminiImageGenerationRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", fmt.Sprintf("/google/v1beta/models/%s:generateImages", SerializePathParameter(model, PathParameterSpec{Name: "model", Style: "simple", Explode: false})), body, nil, nil, "application/json", false, false)
 }
 
 type PathParameterSpec struct {

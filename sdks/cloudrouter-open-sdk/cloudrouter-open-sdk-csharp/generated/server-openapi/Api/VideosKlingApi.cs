@@ -40,6 +40,22 @@ namespace Sdkwork.CloudRouter.Open.Api
         }
 
         /// <summary>
+        /// Kling image to video
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Open.Models.KlingVideoGenerationTask?> CreateV1VideosImage2videoAsync(Sdkwork.CloudRouter.Open.Models.KlingImageToVideoRequest body)
+        {
+            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.KlingVideoGenerationTask>("/kling/v1/videos/image2video", body, null, null, "application/json");
+        }
+
+        /// <summary>
+        /// Kling retrieve image-to-video generation
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Open.Models.KlingVideoGenerationTask?> ListV1VideosImage2videoAsync(string taskId)
+        {
+            return await _client.GetAsync<Sdkwork.CloudRouter.Open.Models.KlingVideoGenerationTask>($"/kling/v1/videos/image2video/{SerializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false))}");
+        }
+
+        /// <summary>
         /// Kling create motion control video
         /// </summary>
         public async Task<Sdkwork.CloudRouter.Open.Models.KlingVideoGenerationTask?> CreateV1VideosMotionControlAsync(Sdkwork.CloudRouter.Open.Models.KlingMotionControlRequest body)

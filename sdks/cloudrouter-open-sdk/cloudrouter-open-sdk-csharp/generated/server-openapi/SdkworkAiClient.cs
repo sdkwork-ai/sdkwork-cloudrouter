@@ -58,6 +58,7 @@ namespace Sdkwork.CloudRouter.Open
         public ModelsApi Models { get; }
         public ModerationsApi Moderations { get; }
         public RealtimeApi Realtime { get; }
+        public RechargeApi Recharge { get; }
         public ResponsesApi Responses { get; }
         public ThreadsApi Threads { get; }
         public ToolApi Tool { get; }
@@ -127,6 +128,7 @@ namespace Sdkwork.CloudRouter.Open
             Models = new ModelsApi(_httpClient);
             Moderations = new ModerationsApi(_httpClient);
             Realtime = new RealtimeApi(_httpClient);
+            Recharge = new RechargeApi(_httpClient);
             Responses = new ResponsesApi(_httpClient);
             Threads = new ThreadsApi(_httpClient);
             Tool = new ToolApi(_httpClient);
@@ -197,6 +199,7 @@ namespace Sdkwork.CloudRouter.Open
             Models = new ModelsApi(_httpClient);
             Moderations = new ModerationsApi(_httpClient);
             Realtime = new RealtimeApi(_httpClient);
+            Recharge = new RechargeApi(_httpClient);
             Responses = new ResponsesApi(_httpClient);
             Threads = new ThreadsApi(_httpClient);
             Tool = new ToolApi(_httpClient);

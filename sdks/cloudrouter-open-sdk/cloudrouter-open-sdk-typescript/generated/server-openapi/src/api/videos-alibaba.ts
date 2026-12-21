@@ -1,6 +1,6 @@
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { AlibabaVideoGenerationRequest, AlibabaVideoGenerationResponse, AlibabaVideoGenerationTask } from '../types';
+import type { AlibabaVideoGenerationRequest } from '../types';
 
 
 export class VideosAlibabaApiV1TasksApi {
@@ -12,8 +12,8 @@ export class VideosAlibabaApiV1TasksApi {
 
 
 /** Alibaba Wan retrieve video generation task */
-  async retrieve(taskId: string, requestOptions?: ApiRequestOptions): Promise<AlibabaVideoGenerationTask> {
-    return this.client.request<AlibabaVideoGenerationTask>(`/alibaba/api/v1/tasks/${serializePathParameter(taskId, { name: 'task_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+  async retrieve(taskId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(`/alibaba/api/v1/tasks/${serializePathParameter(taskId, { name: 'task_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
   }
 }
 
@@ -30,14 +30,14 @@ export class VideosAlibabaApiV1ServicesAigcVideoGenerationVideoSynthesisApi {
 
 
 /** Alibaba Wan and HappyWan video generation */
-  async create(body: AlibabaVideoGenerationRequest, params: VideosAlibabaApiV1ServicesAigcVideoGenerationVideoSynthesisCreateParams, requestOptions?: ApiRequestOptions): Promise<AlibabaVideoGenerationResponse> {
+  async create(body: AlibabaVideoGenerationRequest, params: VideosAlibabaApiV1ServicesAigcVideoGenerationVideoSynthesisCreateParams, requestOptions?: ApiRequestOptions): Promise<Blob> {
     const requestHeaders = buildRequestHeaders(
       {
         'X-DashScope-Async': { value: params.xDashScopeAsync, style: 'simple', explode: false },
       },
       {}
     );
-    return this.client.request<AlibabaVideoGenerationResponse>(`/alibaba/api/v1/services/aigc/video-generation/video-synthesis`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}) });
+    return this.client.request<Blob>(`/alibaba/api/v1/services/aigc/video-generation/video-synthesis`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}), binaryResponse: true });
   }
 }
 

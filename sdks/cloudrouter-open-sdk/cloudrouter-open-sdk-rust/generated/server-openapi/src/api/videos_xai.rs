@@ -1,10 +1,9 @@
 use std::sync::Arc;
 
-use crate::http::{SdkworkError, SdkworkHttpClient};
-use crate::models::{
-    XaiVideoEditRequest, XaiVideoExtensionRequest, XaiVideoGenerationRequest,
-    XaiVideoGenerationTask, XaiVideoStartResponse,
-};
+use reqwest::Method;
+
+use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
+use crate::models::{XaiVideoEditRequest, XaiVideoExtensionRequest, XaiVideoGenerationRequest};
 
 #[derive(Clone)]
 pub struct VideosXaiApi {
@@ -17,52 +16,57 @@ impl VideosXaiApi {
     }
 
     /// xAI Grok Imagine video edit
-    pub async fn create_v1_videos_edit(
-        &self,
-        body: &XaiVideoEditRequest,
-    ) -> Result<XaiVideoStartResponse, SdkworkError> {
+    pub async fn create_v1_videos_edit(&self, body: &XaiVideoEditRequest) -> Result<Vec<u8>, SdkworkError> {
         let path = "/xai/v1/videos/edits".to_string();
-        self.client
-            .post(&path, Some(body), None, None, Some("application/json"))
-            .await
+        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+    }
+
+    /// Streaming variant of the same operation: yields the binary body in
+    /// bounded chunks without materializing the whole payload in memory.
+    pub async fn create_v1_videos_edit_stream(&self, body: &XaiVideoEditRequest) -> Result<BinaryResponseStream, SdkworkError> {
+        let path = "/xai/v1/videos/edits".to_string();
+        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
     }
 
     /// xAI Grok Imagine video extension
-    pub async fn create_v1_videos_extension(
-        &self,
-        body: &XaiVideoExtensionRequest,
-    ) -> Result<XaiVideoStartResponse, SdkworkError> {
+    pub async fn create_v1_videos_extension(&self, body: &XaiVideoExtensionRequest) -> Result<Vec<u8>, SdkworkError> {
         let path = "/xai/v1/videos/extensions".to_string();
-        self.client
-            .post(&path, Some(body), None, None, Some("application/json"))
-            .await
+        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+    }
+
+    /// Streaming variant of the same operation: yields the binary body in
+    /// bounded chunks without materializing the whole payload in memory.
+    pub async fn create_v1_videos_extension_stream(&self, body: &XaiVideoExtensionRequest) -> Result<BinaryResponseStream, SdkworkError> {
+        let path = "/xai/v1/videos/extensions".to_string();
+        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
     }
 
     /// xAI Grok Imagine video generation
-    pub async fn create_v1_videos_generation(
-        &self,
-        body: &XaiVideoGenerationRequest,
-    ) -> Result<XaiVideoStartResponse, SdkworkError> {
+    pub async fn create_v1_videos_generation(&self, body: &XaiVideoGenerationRequest) -> Result<Vec<u8>, SdkworkError> {
         let path = "/xai/v1/videos/generations".to_string();
-        self.client
-            .post(&path, Some(body), None, None, Some("application/json"))
-            .await
+        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+    }
+
+    /// Streaming variant of the same operation: yields the binary body in
+    /// bounded chunks without materializing the whole payload in memory.
+    pub async fn create_v1_videos_generation_stream(&self, body: &XaiVideoGenerationRequest) -> Result<BinaryResponseStream, SdkworkError> {
+        let path = "/xai/v1/videos/generations".to_string();
+        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
     }
 
     /// xAI Grok Imagine retrieve video generation
-    pub async fn list_v1_videos(
-        &self,
-        request_id: &str,
-    ) -> Result<XaiVideoGenerationTask, SdkworkError> {
-        let path = format!(
-            "/xai/v1/videos/{}",
-            serialize_path_parameter(
-                request_id,
-                PathParameterSpec::new("request_id", "simple", false)
-            )
-        );
-        self.client.get(&path, None, None).await
+    pub async fn list_v1_videos(&self, request_id: &str) -> Result<Vec<u8>, SdkworkError> {
+        let path = format!("/xai/v1/videos/{}", serialize_path_parameter(request_id, PathParameterSpec::new("request_id", "simple", false)));
+        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
     }
+
+    /// Streaming variant of the same operation: yields the binary body in
+    /// bounded chunks without materializing the whole payload in memory.
+    pub async fn list_v1_videos_stream(&self, request_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
+        let path = format!("/xai/v1/videos/{}", serialize_path_parameter(request_id, PathParameterSpec::new("request_id", "simple", false)));
+        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+    }
+
 }
 
 struct PathParameterSpec<'a> {
@@ -73,11 +77,7 @@ struct PathParameterSpec<'a> {
 
 impl<'a> PathParameterSpec<'a> {
     fn new(name: &'a str, style: &'a str, explode: bool) -> Self {
-        Self {
-            name,
-            style,
-            explode,
-        }
+        Self { name, style, explode }
     }
 }
 
@@ -86,32 +86,15 @@ fn serialize_path_parameter<T: serde::Serialize>(value: T, spec: PathParameterSp
     if value.is_null() {
         return String::new();
     }
-    let style = if spec.style.is_empty() {
-        "simple"
-    } else {
-        spec.style
-    };
+    let style = if spec.style.is_empty() { "simple" } else { spec.style };
     match value {
-        serde_json::Value::Array(values) => {
-            serialize_path_array(spec.name, &values, style, spec.explode)
-        }
-        serde_json::Value::Object(values) => {
-            serialize_path_object(spec.name, &values, style, spec.explode)
-        }
-        value => format!(
-            "{}{}",
-            path_primitive_prefix(spec.name, style),
-            percent_encode(&primitive_to_string(&value))
-        ),
+        serde_json::Value::Array(values) => serialize_path_array(spec.name, &values, style, spec.explode),
+        serde_json::Value::Object(values) => serialize_path_object(spec.name, &values, style, spec.explode),
+        value => format!("{}{}", path_primitive_prefix(spec.name, style), percent_encode(&primitive_to_string(&value))),
     }
 }
 
-fn serialize_path_array(
-    name: &str,
-    values: &[serde_json::Value],
-    style: &str,
-    explode: bool,
-) -> String {
+fn serialize_path_array(name: &str, values: &[serde_json::Value], style: &str, explode: bool) -> String {
     let serialized = values
         .iter()
         .filter(|value| !value.is_null())
@@ -122,11 +105,7 @@ fn serialize_path_array(
     }
     if style == "matrix" {
         if explode {
-            return serialized
-                .iter()
-                .map(|item| format!(";{}={}", name, item))
-                .collect::<Vec<_>>()
-                .join("");
+            return serialized.iter().map(|item| format!(";{}={}", name, item)).collect::<Vec<_>>().join("");
         }
         return format!(";{}={}", name, serialized.join(","));
     }
@@ -187,6 +166,8 @@ fn path_primitive_prefix(name: &str, style: &str) -> String {
         path_prefix(name, style)
     }
 }
+
+
 
 fn primitive_to_string(value: &serde_json::Value) -> String {
     match value {

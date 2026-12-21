@@ -18,7 +18,7 @@ func NewChatApi(client *sdkhttp.Client) *ChatApi {
 }
 
 // List stored chat completions
-func (a *ChatApi) List(limit *int, order *string, after *string, before *string, model *string, metadata *string) (sdktypes.OpenAiChatCompletionList, error) {
+func (a *ChatApi) List(limit *int, order *string, after *string, before *string, model *string, metadata *string) ([]byte, error) {
     query := BuildQueryString([]QueryParameterSpec{
         {Name: "limit", Value: func() interface{} { if limit == nil { return nil }; return *limit }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "order", Value: func() interface{} { if order == nil { return nil }; return *order }(), Style: "form", Explode: true, AllowReserved: false},
@@ -27,68 +27,38 @@ func (a *ChatApi) List(limit *int, order *string, after *string, before *string,
         {Name: "model", Value: func() interface{} { if model == nil { return nil }; return *model }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "metadata", Value: func() interface{} { if metadata == nil { return nil }; return *metadata }(), Style: "form", Explode: true, AllowReserved: false},
     })
-    raw, err := a.client.Get(AppendQueryString(AiApiPath("/chat/completions"), query), nil, nil)
-    if err != nil {
-        var zero sdktypes.OpenAiChatCompletionList
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiChatCompletionList](raw)
+    return a.client.RequestBytes("GET", AppendQueryString(AiApiPath("/chat/completions"), query), nil, nil, nil, "", false, false)
 }
 
 // Create chat completion
-func (a *ChatApi) Create(body sdktypes.OpenAiChatCompletionRequest) (sdktypes.OpenAiChatCompletion, error) {
-    raw, err := a.client.Post(AiApiPath("/chat/completions"), body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.OpenAiChatCompletion
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiChatCompletion](raw)
+func (a *ChatApi) Create(body sdktypes.OpenAiChatCompletionRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", AiApiPath("/chat/completions"), body, nil, nil, "application/json", false, false)
 }
 
 // Delete stored chat completion
-func (a *ChatApi) Delete(completionId string) (sdktypes.DeleteResult, error) {
-    raw, err := a.client.Delete(AiApiPath(fmt.Sprintf("/chat/completions/%s", SerializePathParameter(completionId, PathParameterSpec{Name: "completion_id", Style: "simple", Explode: false}))), nil, nil)
-    if err != nil {
-        var zero sdktypes.DeleteResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.DeleteResult](raw)
+func (a *ChatApi) Delete(completionId string) ([]byte, error) {
+    return a.client.RequestBytes("DELETE", AiApiPath(fmt.Sprintf("/chat/completions/%s", SerializePathParameter(completionId, PathParameterSpec{Name: "completion_id", Style: "simple", Explode: false}))), nil, nil, nil, "", false, false)
 }
 
 // Retrieve stored chat completion
-func (a *ChatApi) Retrieve(completionId string) (sdktypes.OpenAiChatCompletion, error) {
-    raw, err := a.client.Get(AiApiPath(fmt.Sprintf("/chat/completions/%s", SerializePathParameter(completionId, PathParameterSpec{Name: "completion_id", Style: "simple", Explode: false}))), nil, nil)
-    if err != nil {
-        var zero sdktypes.OpenAiChatCompletion
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiChatCompletion](raw)
+func (a *ChatApi) Retrieve(completionId string) ([]byte, error) {
+    return a.client.RequestBytes("GET", AiApiPath(fmt.Sprintf("/chat/completions/%s", SerializePathParameter(completionId, PathParameterSpec{Name: "completion_id", Style: "simple", Explode: false}))), nil, nil, nil, "", false, false)
 }
 
 // Modify stored chat completion
-func (a *ChatApi) Update(completionId string, body sdktypes.OpenAiChatCompletionUpdateRequest) (sdktypes.OpenAiChatCompletion, error) {
-    raw, err := a.client.Post(AiApiPath(fmt.Sprintf("/chat/completions/%s", SerializePathParameter(completionId, PathParameterSpec{Name: "completion_id", Style: "simple", Explode: false}))), body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.OpenAiChatCompletion
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiChatCompletion](raw)
+func (a *ChatApi) Update(completionId string, body sdktypes.OpenAiChatCompletionUpdateRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", AiApiPath(fmt.Sprintf("/chat/completions/%s", SerializePathParameter(completionId, PathParameterSpec{Name: "completion_id", Style: "simple", Explode: false}))), body, nil, nil, "application/json", false, false)
 }
 
 // List stored chat completion messages
-func (a *ChatApi) ListMessages(completionId string, limit *int, order *string, after *string, before *string) (sdktypes.OpenAiChatCompletionMessageList, error) {
+func (a *ChatApi) ListMessages(completionId string, limit *int, order *string, after *string, before *string) ([]byte, error) {
     query := BuildQueryString([]QueryParameterSpec{
         {Name: "limit", Value: func() interface{} { if limit == nil { return nil }; return *limit }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "order", Value: func() interface{} { if order == nil { return nil }; return *order }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "after", Value: func() interface{} { if after == nil { return nil }; return *after }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "before", Value: func() interface{} { if before == nil { return nil }; return *before }(), Style: "form", Explode: true, AllowReserved: false},
     })
-    raw, err := a.client.Get(AppendQueryString(AiApiPath(fmt.Sprintf("/chat/completions/%s/messages", SerializePathParameter(completionId, PathParameterSpec{Name: "completion_id", Style: "simple", Explode: false}))), query), nil, nil)
-    if err != nil {
-        var zero sdktypes.OpenAiChatCompletionMessageList
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiChatCompletionMessageList](raw)
+    return a.client.RequestBytes("GET", AppendQueryString(AiApiPath(fmt.Sprintf("/chat/completions/%s/messages", SerializePathParameter(completionId, PathParameterSpec{Name: "completion_id", Style: "simple", Explode: false}))), query), nil, nil, nil, "", false, false)
 }
 
 type PathParameterSpec struct {

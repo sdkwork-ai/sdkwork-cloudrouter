@@ -18,7 +18,7 @@ func NewBatchesAnthropicApi(client *sdkhttp.Client) *BatchesAnthropicApi {
 }
 
 // Anthropic list message batches
-func (a *BatchesAnthropicApi) ListV1MessagesBatches(anthropicVersion string, beforeId *string, afterId *string, limit *int) (sdktypes.AnthropicMessageBatchListResponse, error) {
+func (a *BatchesAnthropicApi) ListV1MessagesBatches(anthropicVersion string, beforeId *string, afterId *string, limit *int) ([]byte, error) {
     query := BuildQueryString([]QueryParameterSpec{
         {Name: "before_id", Value: func() interface{} { if beforeId == nil { return nil }; return *beforeId }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "after_id", Value: func() interface{} { if afterId == nil { return nil }; return *afterId }(), Style: "form", Explode: true, AllowReserved: false},
@@ -28,40 +28,25 @@ func (a *BatchesAnthropicApi) ListV1MessagesBatches(anthropicVersion string, bef
         map[string]ParameterSpec{"anthropic-version": ParameterSpec{Value: anthropicVersion, Style: "simple", Explode: false},},
         map[string]ParameterSpec{},
     )
-    raw, err := a.client.Get(AppendQueryString("/anthropic/v1/messages/batches", query), nil, headers)
-    if err != nil {
-        var zero sdktypes.AnthropicMessageBatchListResponse
-        return zero, err
-    }
-    return decodeResult[sdktypes.AnthropicMessageBatchListResponse](raw)
+    return a.client.RequestBytes("GET", AppendQueryString("/anthropic/v1/messages/batches", query), nil, nil, headers, "", false, false)
 }
 
 // Anthropic create message batch
-func (a *BatchesAnthropicApi) CreateV1MessagesBatch(body sdktypes.AnthropicMessageBatchCreateRequest, anthropicVersion string) (sdktypes.AnthropicMessageBatch, error) {
+func (a *BatchesAnthropicApi) CreateV1MessagesBatch(body sdktypes.AnthropicMessageBatchCreateRequest, anthropicVersion string) ([]byte, error) {
     headers := BuildRequestHeaders(
         map[string]ParameterSpec{"anthropic-version": ParameterSpec{Value: anthropicVersion, Style: "simple", Explode: false},},
         map[string]ParameterSpec{},
     )
-    raw, err := a.client.Post("/anthropic/v1/messages/batches", body, nil, headers, "application/json")
-    if err != nil {
-        var zero sdktypes.AnthropicMessageBatch
-        return zero, err
-    }
-    return decodeResult[sdktypes.AnthropicMessageBatch](raw)
+    return a.client.RequestBytes("POST", "/anthropic/v1/messages/batches", body, nil, headers, "application/json", false, false)
 }
 
 // Anthropic cancel message batch
-func (a *BatchesAnthropicApi) CreateV1MessagesBatchesCancel(batchId string, anthropicVersion string) (sdktypes.AnthropicMessageBatch, error) {
+func (a *BatchesAnthropicApi) CreateV1MessagesBatchesCancel(batchId string, anthropicVersion string) ([]byte, error) {
     headers := BuildRequestHeaders(
         map[string]ParameterSpec{"anthropic-version": ParameterSpec{Value: anthropicVersion, Style: "simple", Explode: false},},
         map[string]ParameterSpec{},
     )
-    raw, err := a.client.Post(fmt.Sprintf("/anthropic/v1/messages/batches/%s/cancel", SerializePathParameter(batchId, PathParameterSpec{Name: "batch_id", Style: "simple", Explode: false})), nil, nil, headers, "")
-    if err != nil {
-        var zero sdktypes.AnthropicMessageBatch
-        return zero, err
-    }
-    return decodeResult[sdktypes.AnthropicMessageBatch](raw)
+    return a.client.RequestBytes("POST", fmt.Sprintf("/anthropic/v1/messages/batches/%s/cancel", SerializePathParameter(batchId, PathParameterSpec{Name: "batch_id", Style: "simple", Explode: false})), nil, nil, headers, "", false, false)
 }
 
 type PathParameterSpec struct {

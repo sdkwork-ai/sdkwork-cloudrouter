@@ -18,49 +18,29 @@ func NewBatchesApi(client *sdkhttp.Client) *BatchesApi {
 }
 
 // List batches
-func (a *BatchesApi) List(limit *int, order *string, after *string, before *string) (sdktypes.OpenAiBatchList, error) {
+func (a *BatchesApi) List(limit *int, order *string, after *string, before *string) ([]byte, error) {
     query := BuildQueryString([]QueryParameterSpec{
         {Name: "limit", Value: func() interface{} { if limit == nil { return nil }; return *limit }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "order", Value: func() interface{} { if order == nil { return nil }; return *order }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "after", Value: func() interface{} { if after == nil { return nil }; return *after }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "before", Value: func() interface{} { if before == nil { return nil }; return *before }(), Style: "form", Explode: true, AllowReserved: false},
     })
-    raw, err := a.client.Get(AppendQueryString(AiApiPath("/batches"), query), nil, nil)
-    if err != nil {
-        var zero sdktypes.OpenAiBatchList
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiBatchList](raw)
+    return a.client.RequestBytes("GET", AppendQueryString(AiApiPath("/batches"), query), nil, nil, nil, "", false, false)
 }
 
 // Create batch
-func (a *BatchesApi) Create(body sdktypes.OpenAiBatchCreateRequest) (sdktypes.OpenAiBatch, error) {
-    raw, err := a.client.Post(AiApiPath("/batches"), body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.OpenAiBatch
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiBatch](raw)
+func (a *BatchesApi) Create(body sdktypes.OpenAiBatchCreateRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", AiApiPath("/batches"), body, nil, nil, "application/json", false, false)
 }
 
 // Retrieve batch
-func (a *BatchesApi) Retrieve(batchId string) (sdktypes.OpenAiBatch, error) {
-    raw, err := a.client.Get(AiApiPath(fmt.Sprintf("/batches/%s", SerializePathParameter(batchId, PathParameterSpec{Name: "batch_id", Style: "simple", Explode: false}))), nil, nil)
-    if err != nil {
-        var zero sdktypes.OpenAiBatch
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiBatch](raw)
+func (a *BatchesApi) Retrieve(batchId string) ([]byte, error) {
+    return a.client.RequestBytes("GET", AiApiPath(fmt.Sprintf("/batches/%s", SerializePathParameter(batchId, PathParameterSpec{Name: "batch_id", Style: "simple", Explode: false}))), nil, nil, nil, "", false, false)
 }
 
 // Cancel batch
-func (a *BatchesApi) Cancel(batchId string) (sdktypes.OpenAiBatch, error) {
-    raw, err := a.client.Post(AiApiPath(fmt.Sprintf("/batches/%s/cancel", SerializePathParameter(batchId, PathParameterSpec{Name: "batch_id", Style: "simple", Explode: false}))), nil, nil, nil, "")
-    if err != nil {
-        var zero sdktypes.OpenAiBatch
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiBatch](raw)
+func (a *BatchesApi) Cancel(batchId string) ([]byte, error) {
+    return a.client.RequestBytes("POST", AiApiPath(fmt.Sprintf("/batches/%s/cancel", SerializePathParameter(batchId, PathParameterSpec{Name: "batch_id", Style: "simple", Explode: false}))), nil, nil, nil, "", false, false)
 }
 
 type PathParameterSpec struct {

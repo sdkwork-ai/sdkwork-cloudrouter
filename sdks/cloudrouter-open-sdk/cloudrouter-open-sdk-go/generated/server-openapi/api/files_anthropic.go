@@ -18,7 +18,7 @@ func NewFilesAnthropicApi(client *sdkhttp.Client) *FilesAnthropicApi {
 }
 
 // Anthropic list files
-func (a *FilesAnthropicApi) ListV1Files(anthropicVersion string, beforeId *string, afterId *string, limit *int) (sdktypes.AnthropicFileListResponse, error) {
+func (a *FilesAnthropicApi) ListV1Files(anthropicVersion string, beforeId *string, afterId *string, limit *int) ([]byte, error) {
     query := BuildQueryString([]QueryParameterSpec{
         {Name: "before_id", Value: func() interface{} { if beforeId == nil { return nil }; return *beforeId }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "after_id", Value: func() interface{} { if afterId == nil { return nil }; return *afterId }(), Style: "form", Explode: true, AllowReserved: false},
@@ -28,40 +28,25 @@ func (a *FilesAnthropicApi) ListV1Files(anthropicVersion string, beforeId *strin
         map[string]ParameterSpec{"anthropic-version": ParameterSpec{Value: anthropicVersion, Style: "simple", Explode: false},},
         map[string]ParameterSpec{},
     )
-    raw, err := a.client.Get(AppendQueryString("/anthropic/v1/files", query), nil, headers)
-    if err != nil {
-        var zero sdktypes.AnthropicFileListResponse
-        return zero, err
-    }
-    return decodeResult[sdktypes.AnthropicFileListResponse](raw)
+    return a.client.RequestBytes("GET", AppendQueryString("/anthropic/v1/files", query), nil, nil, headers, "", false, false)
 }
 
 // Anthropic upload file
-func (a *FilesAnthropicApi) CreateV1File(body sdktypes.AnthropicFileUploadMultipartRequest, anthropicVersion string) (sdktypes.AnthropicFile, error) {
+func (a *FilesAnthropicApi) CreateV1File(body sdktypes.AnthropicFileUploadMultipartRequest, anthropicVersion string) ([]byte, error) {
     headers := BuildRequestHeaders(
         map[string]ParameterSpec{"anthropic-version": ParameterSpec{Value: anthropicVersion, Style: "simple", Explode: false},},
         map[string]ParameterSpec{},
     )
-    raw, err := a.client.Post("/anthropic/v1/files", body, nil, headers, "multipart/form-data")
-    if err != nil {
-        var zero sdktypes.AnthropicFile
-        return zero, err
-    }
-    return decodeResult[sdktypes.AnthropicFile](raw)
+    return a.client.RequestBytes("POST", "/anthropic/v1/files", body, nil, headers, "multipart/form-data", false, false)
 }
 
 // Anthropic delete file
-func (a *FilesAnthropicApi) DeleteV1Files(fileId string, anthropicVersion string) (sdktypes.AnthropicDeleteResponse, error) {
+func (a *FilesAnthropicApi) DeleteV1Files(fileId string, anthropicVersion string) ([]byte, error) {
     headers := BuildRequestHeaders(
         map[string]ParameterSpec{"anthropic-version": ParameterSpec{Value: anthropicVersion, Style: "simple", Explode: false},},
         map[string]ParameterSpec{},
     )
-    raw, err := a.client.Delete(fmt.Sprintf("/anthropic/v1/files/%s", SerializePathParameter(fileId, PathParameterSpec{Name: "file_id", Style: "simple", Explode: false})), nil, headers)
-    if err != nil {
-        var zero sdktypes.AnthropicDeleteResponse
-        return zero, err
-    }
-    return decodeResult[sdktypes.AnthropicDeleteResponse](raw)
+    return a.client.RequestBytes("DELETE", fmt.Sprintf("/anthropic/v1/files/%s", SerializePathParameter(fileId, PathParameterSpec{Name: "file_id", Style: "simple", Explode: false})), nil, nil, headers, "", false, false)
 }
 
 // Anthropic retrieve file content

@@ -48,6 +48,7 @@ from .api.images import ImagesApi
 from .api.models import ModelsApi
 from .api.moderations import ModerationsApi
 from .api.realtime import RealtimeApi
+from .api.recharge import RechargeApi
 from .api.responses import ResponsesApi
 from .api.threads import ThreadsApi
 from .api.tool import ToolApi
@@ -120,6 +121,7 @@ class SdkworkAiClient:
         self.models: ModelsApi
         self.moderations: ModerationsApi
         self.realtime: RealtimeApi
+        self.recharge: RechargeApi
         self.responses: ResponsesApi
         self.threads: ThreadsApi
         self.tool: ToolApi
@@ -187,6 +189,7 @@ class SdkworkAiClient:
         self.models = ModelsApi(self._client)
         self.moderations = ModerationsApi(self._client)
         self.realtime = RealtimeApi(self._client)
+        self.recharge = RechargeApi(self._client)
         self.responses = ResponsesApi(self._client)
         self.threads = ThreadsApi(self._client)
         self.tool = ToolApi(self._client)

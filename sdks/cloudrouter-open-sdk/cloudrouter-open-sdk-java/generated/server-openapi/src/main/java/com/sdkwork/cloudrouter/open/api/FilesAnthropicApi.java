@@ -14,7 +14,7 @@ public class FilesAnthropicApi {
     }
 
     /** Anthropic list files */
-    public AnthropicFileListResponse listV1Files(String anthropicVersion, String beforeId, String afterId, Integer limit) throws Exception {
+    public byte[] listV1Files(String anthropicVersion, String beforeId, String afterId, Integer limit) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("before_id", beforeId, "form", true, false, null),
             new QueryParameterSpec("after_id", afterId, "form", true, false, null),
@@ -24,28 +24,25 @@ public class FilesAnthropicApi {
                 Map.of("anthropic-version", new HeaderParameterSpec(anthropicVersion, "simple", false, null)),
                 Map.of()
         );
-        Object raw = client.get(ApiPaths.appendQueryString("/anthropic/v1/files", query), null, requestHeaders);
-        return client.convertValue(raw, new TypeReference<AnthropicFileListResponse>() {});
+        return client.requestBytes("GET", ApiPaths.appendQueryString("/anthropic/v1/files", query), null, null, requestHeaders, null, false, false);
     }
 
     /** Anthropic upload file */
-    public AnthropicFile createV1File(AnthropicFileUploadMultipartRequest body, String anthropicVersion) throws Exception {
+    public byte[] createV1File(AnthropicFileUploadMultipartRequest body, String anthropicVersion) throws Exception {
         Map<String, String> requestHeaders = buildRequestHeaders(
                 Map.of("anthropic-version", new HeaderParameterSpec(anthropicVersion, "simple", false, null)),
                 Map.of()
         );
-        Object raw = client.post("/anthropic/v1/files", body, null, requestHeaders, "multipart/form-data");
-        return client.convertValue(raw, new TypeReference<AnthropicFile>() {});
+        return client.requestBytes("POST", "/anthropic/v1/files", body, null, requestHeaders, "multipart/form-data", false, false);
     }
 
     /** Anthropic delete file */
-    public AnthropicDeleteResponse deleteV1Files(String fileId, String anthropicVersion) throws Exception {
+    public byte[] deleteV1Files(String fileId, String anthropicVersion) throws Exception {
         Map<String, String> requestHeaders = buildRequestHeaders(
                 Map.of("anthropic-version", new HeaderParameterSpec(anthropicVersion, "simple", false, null)),
                 Map.of()
         );
-        Object raw = client.delete("/anthropic/v1/files/" + serializePathParameter(fileId, new PathParameterSpec("file_id", "simple", false)) + "", null, requestHeaders);
-        return client.convertValue(raw, new TypeReference<AnthropicDeleteResponse>() {});
+        return client.requestBytes("DELETE", "/anthropic/v1/files/" + serializePathParameter(fileId, new PathParameterSpec("file_id", "simple", false)) + "", null, null, requestHeaders, null, false, false);
     }
 
     /** Anthropic retrieve file content */

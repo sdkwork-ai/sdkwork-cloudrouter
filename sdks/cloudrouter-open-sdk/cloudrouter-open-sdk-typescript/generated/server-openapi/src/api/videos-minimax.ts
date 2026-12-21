@@ -1,6 +1,6 @@
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { MinimaxFileRetrieveResponse, MinimaxVideoGenerationRequest, MinimaxVideoGenerationTask } from '../types';
+import type { MinimaxVideoGenerationRequest } from '../types';
 
 
 export class VideosMinimaxV1VideoGenerationApi {
@@ -12,8 +12,8 @@ export class VideosMinimaxV1VideoGenerationApi {
 
 
 /** MiniMax video generation */
-  async create(body: MinimaxVideoGenerationRequest, requestOptions?: ApiRequestOptions): Promise<MinimaxVideoGenerationTask> {
-    return this.client.request<MinimaxVideoGenerationTask>(`/minimax/v1/video_generation`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async create(body: MinimaxVideoGenerationRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(`/minimax/v1/video_generation`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 }
 
@@ -30,11 +30,11 @@ export class VideosMinimaxV1QueryVideoGenerationApi {
 
 
 /** MiniMax retrieve video generation task */
-  async list(params?: VideosMinimaxV1QueryVideoGenerationListParams, requestOptions?: ApiRequestOptions): Promise<MinimaxVideoGenerationTask> {
+  async list(params?: VideosMinimaxV1QueryVideoGenerationListParams, requestOptions?: ApiRequestOptions): Promise<Blob> {
     const query = buildQueryString([
       { name: 'task_id', value: params?.taskId, style: 'form', explode: true, allowReserved: false },
     ]);
-    return this.client.request<MinimaxVideoGenerationTask>(appendQueryString(`/minimax/v1/query/video_generation`, query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+    return this.client.request<Blob>(appendQueryString(`/minimax/v1/query/video_generation`, query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
   }
 }
 
@@ -60,11 +60,11 @@ export class VideosMinimaxV1FilesRetrieveApi {
 
 
 /** MiniMax retrieve video file */
-  async list(params?: VideosMinimaxV1FilesRetrieveListParams, requestOptions?: ApiRequestOptions): Promise<MinimaxFileRetrieveResponse> {
+  async list(params?: VideosMinimaxV1FilesRetrieveListParams, requestOptions?: ApiRequestOptions): Promise<Blob> {
     const query = buildQueryString([
       { name: 'file_id', value: params?.fileId, style: 'form', explode: true, allowReserved: false },
     ]);
-    return this.client.request<MinimaxFileRetrieveResponse>(appendQueryString(`/minimax/v1/files/retrieve`, query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+    return this.client.request<Blob>(appendQueryString(`/minimax/v1/files/retrieve`, query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
   }
 }
 

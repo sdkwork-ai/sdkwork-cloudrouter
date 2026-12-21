@@ -16,7 +16,7 @@ pub struct OpenAiJsonSchema {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub r#enum: Option<Vec<String>>,
 
-    /// Items field on the open ai json schema, using the open ai json schema module.
+    /// Element schema, or the draft-07 tuple form with one schema per position.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub items: Option<serde_json::Value>,
 
@@ -28,7 +28,7 @@ pub struct OpenAiJsonSchema {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub required: Option<Vec<String>>,
 
-    /// JSON schema type.
+    /// JSON Schema type name or union of type names, for example ["string", "null"].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub r#type: Option<String>,
 }

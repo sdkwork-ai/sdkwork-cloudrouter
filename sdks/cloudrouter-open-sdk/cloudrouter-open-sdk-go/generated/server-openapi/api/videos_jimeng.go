@@ -17,23 +17,13 @@ func NewVideosJimengApi(client *sdkhttp.Client) *VideosJimengApi {
 }
 
 // Jimeng retrieve video generation task
-func (a *VideosJimengApi) ListV1Tasks(taskId string) (sdktypes.JimengVideoGenerationTask, error) {
-    raw, err := a.client.Get(fmt.Sprintf("/jimeng/v1/tasks/%s", SerializePathParameter(taskId, PathParameterSpec{Name: "task_id", Style: "simple", Explode: false})), nil, nil)
-    if err != nil {
-        var zero sdktypes.JimengVideoGenerationTask
-        return zero, err
-    }
-    return decodeResult[sdktypes.JimengVideoGenerationTask](raw)
+func (a *VideosJimengApi) ListV1Tasks(taskId string) ([]byte, error) {
+    return a.client.RequestBytes("GET", fmt.Sprintf("/jimeng/v1/tasks/%s", SerializePathParameter(taskId, PathParameterSpec{Name: "task_id", Style: "simple", Explode: false})), nil, nil, nil, "", false, false)
 }
 
 // Jimeng video generation
-func (a *VideosJimengApi) CreateV1VideosGeneration(body sdktypes.JimengVideoGenerationRequest) (sdktypes.JimengVideoGenerationTask, error) {
-    raw, err := a.client.Post("/jimeng/v1/videos/generations", body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.JimengVideoGenerationTask
-        return zero, err
-    }
-    return decodeResult[sdktypes.JimengVideoGenerationTask](raw)
+func (a *VideosJimengApi) CreateV1VideosGeneration(body sdktypes.JimengVideoGenerationRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", "/jimeng/v1/videos/generations", body, nil, nil, "application/json", false, false)
 }
 
 type PathParameterSpec struct {

@@ -56,6 +56,7 @@ type SdkworkAiClient struct {
     Models *api.ModelsApi
     Moderations *api.ModerationsApi
     Realtime *api.RealtimeApi
+    Recharge *api.RechargeApi
     Responses *api.ResponsesApi
     Threads *api.ThreadsApi
     Tool *api.ToolApi
@@ -132,6 +133,7 @@ func NewSdkworkAiClientWithConfig(config sdkhttp.Config) *SdkworkAiClient {
         Models: api.NewModelsApi(client),
         Moderations: api.NewModerationsApi(client),
         Realtime: api.NewRealtimeApi(client),
+        Recharge: api.NewRechargeApi(client),
         Responses: api.NewResponsesApi(client),
         Threads: api.NewThreadsApi(client),
         Tool: api.NewToolApi(client),

@@ -30,7 +30,7 @@ fun main() = runBlocking {
     client.setApiKey("your-api-key")
 
     // Use the SDK
-    val result = client.models.list()
+    val result = client.recharge.listBalance()
     println(result)
 }
 ```
@@ -120,6 +120,7 @@ val client = SdkworkAiClient(config)
 - `client.models` - model API
 - `client.moderations` - moderation API
 - `client.realtime` - realtime API
+- `client.recharge` - recharge API
 - `client.responses` - response API
 - `client.threads` - thread API
 - `client.tool` - tool API
@@ -475,18 +476,17 @@ println(result)
 ### audio_elevenlabs
 
 ```kotlin
-// Generate sound effect
-val body = ElevenLabsSoundGenerationRequest(
-    durationSeconds = 1,
-    loop = false,
-    modelId = "eleven_text_to_sound_v2",
-    promptInfluence = 4,
-    text = "text"
+// Create an instant voice clone
+val body = ElevenLabsVoiceAddRequest(
+    description = "description",
+    files = listOf("files"),
+    labels = linkedMapOf<String, Any>(
+    "value" to "value"
+),
+    name = "name",
+    removeBackgroundNoise = true
 )
-val params = linkedMapOf<String, Any>(
-    "output_format" to "output-format"
-)
-val result = client.audioElevenlabs.createV1SoundGeneration(body, params)
+val result = client.audioElevenlabs.createV1VoicesAdd(body)
 println(result)
 ```
 
@@ -1180,7 +1180,10 @@ println(result)
 
 ```kotlin
 // List models
-val result = client.models.list()
+val params = linkedMapOf<String, Any>(
+    "channel" to "llm"
+)
+val result = client.models.list(params)
 println(result)
 ```
 
@@ -1211,6 +1214,14 @@ val result = client.realtime.createCall(body)
 println(result)
 ```
 
+### recharge
+
+```kotlin
+// Relay recharge balance
+val result = client.recharge.listBalance()
+println(result)
+```
+
 ### response
 
 ```kotlin
@@ -1238,10 +1249,10 @@ val body = OpenAiResponsesRequest(
 ),
     promptCacheKey = "prompt-cache-key",
     reasoning = linkedMapOf<String, Any>(
-    "effort" to "minimal",
+    "effort" to "effort",
     "summary" to "auto"
 ),
-    serviceTier = "auto",
+    serviceTier = "service-tier",
     store = false,
     stream = true,
     temperature = 18,
@@ -1570,7 +1581,7 @@ import kotlinx.coroutines.runBlocking
 
 fun main() = runBlocking {
     try {
-        val result = client.models.list()
+        val result = client.recharge.listBalance()
         println(result)
     } catch (e: Exception) {
         println("Error: ${e.message}")

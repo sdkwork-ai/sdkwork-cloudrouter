@@ -12,7 +12,7 @@
   "generatedFiles": [
     {
       "path": "Api/Api.cs",
-      "sha256": "bf3fb3e9413041b374fd3e02f2187df3700a6bd7cae3c87a5fac3ea5f0985fbe"
+      "sha256": "897f3dfd26f544c0acf8d557e0011bd9735da17ed780de171f421a520e17a3ec"
     },
     {
       "path": "Api/ApiPaths.cs",
@@ -36,7 +36,7 @@
     },
     {
       "path": "Api/AudioElevenlabsApi.cs",
-      "sha256": "63727113218378b9073f52f70d989f1d0ec8c2049777ae307a239512df3143b9"
+      "sha256": "6e255b8d264357dde323e103a3ae8a6b29ae330d281a7c49de3b4740b7c6d1db"
     },
     {
       "path": "Api/AudioKlingApi.cs",
@@ -168,7 +168,7 @@
     },
     {
       "path": "Api/ModelsApi.cs",
-      "sha256": "df6568613b0d14809f55ce55476de7e4b230da20f26fea48d04e463c82ad2b96"
+      "sha256": "c528686b6b25c841915f2782d319fe56c557c874abf155de929e72a72da7875b"
     },
     {
       "path": "Api/ModerationsApi.cs",
@@ -193,6 +193,10 @@
     {
       "path": "Api/RealtimeApi.cs",
       "sha256": "427cc09f194ffe54ddbd5f110bcc7fe3dd5342082e1d8e41239ce49c9db6da33"
+    },
+    {
+      "path": "Api/RechargeApi.cs",
+      "sha256": "57969fbb20ce5e52922ccadb805b5f62091082bd77c3c8c839597978c6d19228"
     },
     {
       "path": "Api/ResponsesApi.cs",
@@ -224,7 +228,7 @@
     },
     {
       "path": "Api/VideosAlibabaApi.cs",
-      "sha256": "23a873c9ac50ca0448e0d5f564cee94f513efb31d2762ea15c3788c2165babed"
+      "sha256": "597f9c1664370ac70926e69c2e3a27b1561af0d9cbbd0f50172f781c43346458"
     },
     {
       "path": "Api/VideosBlackForestLabsApi.cs",
@@ -244,7 +248,7 @@
     },
     {
       "path": "Api/VideosKlingApi.cs",
-      "sha256": "5868d6e5ad75cc59ff837e866b258d9892936f650baec082d0a8711641c55acb"
+      "sha256": "804c58d8023a3c114d6ed083a24526d3b81408c0ead8ca49ab91b0fa74ce2f01"
     },
     {
       "path": "Api/VideosLumaAiApi.cs",
@@ -280,7 +284,7 @@
     },
     {
       "path": "bin/publish-core.mjs",
-      "sha256": "a47e95119bf3eafcbcb2102f7024c147f967924e4e3f343d1a29effb4b6765df"
+      "sha256": "6c2553df857f332f1a19e552f24b3320632d898eea5bd7a75fa5dc13a84b141b"
     },
     {
       "path": "bin/publish.ps1",
@@ -343,6 +347,10 @@
       "sha256": "81d21a760cf1d2febb13a81e2d5273915983cf5a57257ecd5ca9f97b5412b984"
     },
     {
+      "path": "Models/AlibabaVideoMedia.cs",
+      "sha256": "df10ff25eff15c6c142dbbbafd34b87c6b66b7f96ea29c16568437d1d62b75d8"
+    },
+    {
       "path": "Models/AnthropicCacheControl.cs",
       "sha256": "a1d1e619c320a077d8135efdcd8eebf3b17cbdd9e2dfdbca11923c79e13d8b95"
     },
@@ -377,6 +385,10 @@
     {
       "path": "Models/AnthropicDiagnostics.cs",
       "sha256": "a7924b689e8b076239bce3439f785be17af816e389212652baa1b41723053f0d"
+    },
+    {
+      "path": "Models/AnthropicErrorEnvelope.cs",
+      "sha256": "af393b59acbb6501cf9a18c1892cc5f299c3b3a6bdeaad6ecace83181d9dfc77"
     },
     {
       "path": "Models/AnthropicFile.cs",
@@ -471,6 +483,10 @@
       "sha256": "cebc6f32865216ff3a1f640f27d873319de6a2929fc2c30790687819b6d8ef7a"
     },
     {
+      "path": "Models/ArkErrorEnvelope.cs",
+      "sha256": "1c082b2435160bc5896b6af8f94ca7fb802172988c940ca9c0961752fd7cab55"
+    },
+    {
       "path": "Models/ArkImageGenerationData.cs",
       "sha256": "27a3bd1751a5edb5206fc80093dea7553d9c8691e812f2102b582b79e5d34298"
     },
@@ -539,6 +555,10 @@
       "sha256": "954d3faa43426d8656c4c234ff6dec78f03e96a59347fa6daf7da07f6ea88e76"
     },
     {
+      "path": "Models/ByteDanceTtsErrorEnvelope.cs",
+      "sha256": "b6638c6dfe7feaba4c50588993f04cfb53c85b6c3fe9e6d86483696ee12eb02a"
+    },
+    {
       "path": "Models/BytedanceTtsRequestParams.cs",
       "sha256": "1dedc39a282ec79e81ba0a9e09402d25a735fea0822d1048e200a0d44bd46607"
     },
@@ -597,6 +617,14 @@
     {
       "path": "Models/ElevenLabsTextToSpeechResponse.cs",
       "sha256": "4bb58c5fc52ff36ed6f1351580032831dd7cefc36b3e6daae5d40307212edc5c"
+    },
+    {
+      "path": "Models/ElevenLabsVoiceAddRequest.cs",
+      "sha256": "beb868fe5b7622f990dcb591e72c56351679793c58bd7f9be17fb42183782a74"
+    },
+    {
+      "path": "Models/ElevenLabsVoiceAddResponse.cs",
+      "sha256": "9626e2bda3b151829bb89ea07a7310149c6074799daed12a90618987e75d38d8"
     },
     {
       "path": "Models/ElevenLabsVoiceSettings.cs",
@@ -735,6 +763,10 @@
       "sha256": "360d54642fa1d568a8316941ab20d612bdb0fab40f5eeff35d8d7b263d43c27a"
     },
     {
+      "path": "Models/GoogleGeminiErrorEnvelope.cs",
+      "sha256": "0435db77e973ba178512343b813ef0a27efa82b73ac65dc86de1ac9c493d38fe"
+    },
+    {
       "path": "Models/GoogleGenerateContentRequest.cs",
       "sha256": "96e4a6fe8bbb817d7f8f0a8a64dadca1ab613a48e3d9f634080e134b91d3910a"
     },
@@ -831,6 +863,10 @@
       "sha256": "7e7655b11665a666aaac42a28cf559776bf501c990e5d356785c9d410cb8adf7"
     },
     {
+      "path": "Models/KlingImageToVideoRequest.cs",
+      "sha256": "fd7211f24deb0d4c38eccda1599e0edab148af21d8f59c8bec3b341274bad715"
+    },
+    {
       "path": "Models/KlingMotionControlRequest.cs",
       "sha256": "695706a29f615e9261e097e2d2bec15706c11eeaf0dafa9398617f35bca11811"
     },
@@ -857,6 +893,10 @@
     {
       "path": "Models/LumaConcept.cs",
       "sha256": "b439a8e01c8662428511408569e461a474fb9ed06607e9d25e079cb95b939fb1"
+    },
+    {
+      "path": "Models/LumaErrorEnvelope.cs",
+      "sha256": "79c73e17644209d917e61ae9d7594276c279d42fe7a1775ccf3692ab92336e2b"
     },
     {
       "path": "Models/LumaGenerationAssets.cs",
@@ -1271,6 +1311,14 @@
       "sha256": "52e622b5f70c387e4f243f203dbc17d608c61bcc6c6e2acfdc1a5024b6d2fb87"
     },
     {
+      "path": "Models/OpenAiModelGroup.cs",
+      "sha256": "32057012eb1250e2083ae7558365e870360a22cc9f350becea8e2c3f5c400ac7"
+    },
+    {
+      "path": "Models/OpenAiModelGroupList.cs",
+      "sha256": "5765d4cc6467da3d6349a74a61f21e2bbd2276ff85a423665fcdccee21e5a668"
+    },
+    {
       "path": "Models/OpenAiModelList.cs",
       "sha256": "2aa5df45776f7165ddc6f1e2f24ff308523e09e4ab6767098ff168f25a8b8317"
     },
@@ -1292,7 +1340,7 @@
     },
     {
       "path": "Models/OpenAiNamedToolChoice.cs",
-      "sha256": "b2e9729668ce9de8af1a0f2856c32dbd89db08cfe3fa2191ba00e781116abbe6"
+      "sha256": "904896f608b977cbcccb82c2f322cc8e843aa086c6bcc5b1f57bef186ab33002"
     },
     {
       "path": "Models/OpenAiNamedToolChoiceFunction.cs",
@@ -1375,6 +1423,38 @@
       "sha256": "01569e3507273ca8899e21921c99433c04413fd1bea9d7861be5ebf3a34d5535"
     },
     {
+      "path": "Models/OpenAiRechargeBalance.cs",
+      "sha256": "7e95cc7a770341b40bc4ab41078c463a730cfc34cf896cbd53bb5ac4782e8d68"
+    },
+    {
+      "path": "Models/OpenAiRechargeBalanceEnvelope.cs",
+      "sha256": "5d1bf45e179f82b143f96d23917514f7bf37eda5c9ad04741a86e8d04be2b308"
+    },
+    {
+      "path": "Models/OpenAiRechargeOption.cs",
+      "sha256": "c8d979783c0238fa08539b9d4259d62c6035ed043e7c44cdbd9f65db21e95f2a"
+    },
+    {
+      "path": "Models/OpenAiRechargeOptions.cs",
+      "sha256": "cd2c1cddec301e050a94e6103b0380cda6fecf1d4bf263606e4ddd49ebee0aec"
+    },
+    {
+      "path": "Models/OpenAiRechargeOptionsEnvelope.cs",
+      "sha256": "c4504eca20e77cfb864b65ed7e52bdc79efea29b623539e81002ac5fcd8aea69"
+    },
+    {
+      "path": "Models/OpenAiRechargeOrder.cs",
+      "sha256": "10c9c03c7ac133a3d07b1406097054d6d14382aad5494a672cecd358ba8d2771"
+    },
+    {
+      "path": "Models/OpenAiRechargeOrderCreateRequest.cs",
+      "sha256": "061d7d4c748159d4f406d33ace36ad0c9aa219396406d703f3db664d6055cc44"
+    },
+    {
+      "path": "Models/OpenAiRechargeOrderEnvelope.cs",
+      "sha256": "42aee0683061ed24eb8ca521c9272efb82925a702319aa440920a2c8fe26a549"
+    },
+    {
       "path": "Models/OpenAiResponse.cs",
       "sha256": "b4e4bbf76115d38ec05c73d5e625198b8bda6dcb2f022279f80562b394227209"
     },
@@ -1428,7 +1508,7 @@
     },
     {
       "path": "Models/OpenAiResponsesRequest.cs",
-      "sha256": "1245b542342d9700f31c00bd6f68435beb9cb852f5a93208810ad602ff097150"
+      "sha256": "1828cf04fb94881c3f2159b4f7bab492d956bf441d1fb5df074f92d473e5e67a"
     },
     {
       "path": "Models/OpenAiResponseUsage.cs",
@@ -1516,7 +1596,7 @@
     },
     {
       "path": "Models/OpenAiTool.cs",
-      "sha256": "d7487c7403de63e6fcb7934c7e2f4e857de0f3444043c42960c1ad9911971287"
+      "sha256": "768d2ba50ea76610e72206dc95a42910c7bf918016dac11c31080afa53baa6fc"
     },
     {
       "path": "Models/OpenAiToolCall.cs",
@@ -1697,6 +1777,10 @@
     {
       "path": "Models/PixverseVideoGenerationTask.cs",
       "sha256": "bf5bffe183ac9acdb467e2448cb116baff28928a9ff313f080c0ff49fdeee606"
+    },
+    {
+      "path": "Models/ProblemDetail.cs",
+      "sha256": "57d11a3eb38674eaf595307c46e5e344685e17b10780ef641a53b560bda0829e"
     },
     {
       "path": "Models/ProviderGeneratedMedia.cs",
@@ -1944,7 +2028,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "a8fc2ff260026875d5e86cd76e7b3ad7373eae6ef1fe2efef8b0b9998d12c6c9"
+      "sha256": "56272e8c4eb566db813a6b1f341461b1cf2fa819ac3310feaea475de894ff317"
     },
     {
       "path": "sdkwork-sdk.json",
@@ -1956,7 +2040,7 @@
     },
     {
       "path": "SdkworkAiClient.cs",
-      "sha256": "3a215aa1010168c22d19f066c13b0ba6888310e2204293b62f32c86e97f8f25d"
+      "sha256": "befe09b4a86551b0e252c1f1df5feb7d14d4e3a09a8b9c849b1ffcf38d8e228d"
     }
   ],
   "scaffoldFiles": [

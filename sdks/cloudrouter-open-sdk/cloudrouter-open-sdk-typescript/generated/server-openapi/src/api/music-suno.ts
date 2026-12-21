@@ -1,6 +1,6 @@
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { SunoMusicGenerationRequest, SunoMusicGenerationResponse, SunoMusicGenerationTaskResponse } from '../types';
+import type { SunoMusicGenerationRequest } from '../types';
 
 
 export class MusicSunoV1MusicGenerationsApi {
@@ -12,13 +12,13 @@ export class MusicSunoV1MusicGenerationsApi {
 
 
 /** Suno music generation */
-  async create(body: SunoMusicGenerationRequest, requestOptions?: ApiRequestOptions): Promise<SunoMusicGenerationResponse> {
-    return this.client.request<SunoMusicGenerationResponse>(`/suno/v1/music/generations`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async create(body: SunoMusicGenerationRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(`/suno/v1/music/generations`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 
 /** Suno retrieve music generation */
-  async retrieve(taskId: string, requestOptions?: ApiRequestOptions): Promise<SunoMusicGenerationTaskResponse> {
-    return this.client.request<SunoMusicGenerationTaskResponse>(`/suno/v1/music/generations/${serializePathParameter(taskId, { name: 'task_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+  async retrieve(taskId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(`/suno/v1/music/generations/${serializePathParameter(taskId, { name: 'task_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
   }
 }
 

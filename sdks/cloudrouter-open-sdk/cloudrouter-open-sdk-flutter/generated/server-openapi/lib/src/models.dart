@@ -521,6 +521,42 @@ class AlibabaVideoGenerationTask {
   }
 }
 
+class AlibabaVideoMedia {
+  final String type;
+  final String url;
+
+  AlibabaVideoMedia({
+    required this.type,
+    required this.url
+  });
+
+  factory AlibabaVideoMedia.fromJson(Map<String, dynamic> json) {
+    return AlibabaVideoMedia(
+      type: (() {
+        final value = json['type']?.toString();
+        if (value == null) {
+          throw FormatException('AlibabaVideoMedia.type is required');
+        }
+        return value;
+      })(),
+      url: (() {
+        final value = json['url']?.toString();
+        if (value == null) {
+          throw FormatException('AlibabaVideoMedia.url is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'type': type,
+      'url': url,
+    };
+  }
+}
+
 class AnthropicCacheControl {
   final String? ttl;
   final String type;
@@ -996,6 +1032,59 @@ class AnthropicDiagnostics {
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
       'previous_message_id': previousMessageId,
+    };
+  }
+}
+
+class AnthropicErrorEnvelope {
+  final Map<String, dynamic> error;
+  final String requestId;
+  final String type;
+
+  AnthropicErrorEnvelope({
+    required this.error,
+    required this.requestId,
+    required this.type
+  });
+
+  factory AnthropicErrorEnvelope.fromJson(Map<String, dynamic> json) {
+    return AnthropicErrorEnvelope(
+      error: (() {
+        final map = _sdkworkAsMap(json['error']);
+        if (map == null) {
+          throw FormatException('AnthropicErrorEnvelope.error is required');
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      requestId: (() {
+        final value = json['request_id']?.toString();
+        if (value == null) {
+          throw FormatException('AnthropicErrorEnvelope.request_id is required');
+        }
+        return value;
+      })(),
+      type: (() {
+        final value = json['type']?.toString();
+        if (value == null) {
+          throw FormatException('AnthropicErrorEnvelope.type is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'error': error.map((key, item) => MapEntry(key, item)),
+      'request_id': requestId,
+      'type': type,
     };
   }
 }
@@ -2243,6 +2332,39 @@ class ArkDraftTask {
   }
 }
 
+class ArkErrorEnvelope {
+  final Map<String, dynamic> error;
+
+  ArkErrorEnvelope({
+    required this.error
+  });
+
+  factory ArkErrorEnvelope.fromJson(Map<String, dynamic> json) {
+    return ArkErrorEnvelope(
+      error: (() {
+        final map = _sdkworkAsMap(json['error']);
+        if (map == null) {
+          throw FormatException('ArkErrorEnvelope.error is required');
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'error': error.map((key, item) => MapEntry(key, item)),
+    };
+  }
+}
+
 class ArkImageGenerationData {
   final String? b64Json;
   final Map<String, dynamic>? boundingBox;
@@ -2907,6 +3029,34 @@ class BlackForestLabsVideoGenerationTask {
       'progress': progress,
       'result': result?.map((key, item) => MapEntry(key, item)),
       'status': status,
+    };
+  }
+}
+
+class ByteDanceTtsErrorEnvelope {
+  final int? code;
+  final String? message;
+  final String? reqid;
+
+  ByteDanceTtsErrorEnvelope({
+    this.code,
+    this.message,
+    this.reqid
+  });
+
+  factory ByteDanceTtsErrorEnvelope.fromJson(Map<String, dynamic> json) {
+    return ByteDanceTtsErrorEnvelope(
+      code: json['code'] is int ? json['code'] : null,
+      message: json['message']?.toString(),
+      reqid: json['reqid']?.toString()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'code': code,
+      'message': message,
+      'reqid': reqid,
     };
   }
 }
@@ -4180,6 +4330,100 @@ class ElevenLabsTextToSpeechResponse {
       'id': id,
       'status': status,
       'url': url,
+    };
+  }
+}
+
+class ElevenLabsVoiceAddRequest {
+  final String? description;
+  final List<String> files;
+  final Map<String, String>? labels;
+  final String name;
+  final bool? removeBackgroundNoise;
+
+  ElevenLabsVoiceAddRequest({
+    this.description,
+    required this.files,
+    this.labels,
+    required this.name,
+    this.removeBackgroundNoise
+  });
+
+  factory ElevenLabsVoiceAddRequest.fromJson(Map<String, dynamic> json) {
+    return ElevenLabsVoiceAddRequest(
+      description: json['description']?.toString(),
+      files: (() {
+        final list = _sdkworkAsList(json['files']);
+        if (list == null) {
+          throw FormatException('ElevenLabsVoiceAddRequest.files is required');
+        }
+        return list
+            .map((item) => item?.toString())
+            .whereType<String>()
+            .toList();
+      })(),
+      labels: (() {
+        final map = _sdkworkAsMap(json['labels']);
+        if (map == null) {
+          return null;
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      name: (() {
+        final value = json['name']?.toString();
+        if (value == null) {
+          throw FormatException('ElevenLabsVoiceAddRequest.name is required');
+        }
+        return value;
+      })(),
+      removeBackgroundNoise: json['remove_background_noise'] is bool ? json['remove_background_noise'] : null
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'description': description,
+      'files': files.map((item) => item).toList(),
+      'labels': labels?.map((key, item) => MapEntry(key, item)),
+      'name': name,
+      'remove_background_noise': removeBackgroundNoise,
+    };
+  }
+}
+
+class ElevenLabsVoiceAddResponse {
+  final bool? requiresVerification;
+  final String voiceId;
+
+  ElevenLabsVoiceAddResponse({
+    this.requiresVerification,
+    required this.voiceId
+  });
+
+  factory ElevenLabsVoiceAddResponse.fromJson(Map<String, dynamic> json) {
+    return ElevenLabsVoiceAddResponse(
+      requiresVerification: json['requires_verification'] is bool ? json['requires_verification'] : null,
+      voiceId: (() {
+        final value = json['voice_id']?.toString();
+        if (value == null) {
+          throw FormatException('ElevenLabsVoiceAddResponse.voice_id is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'requires_verification': requiresVerification,
+      'voice_id': voiceId,
     };
   }
 }
@@ -5526,6 +5770,39 @@ class GoogleFunctionResponse {
     return <String, dynamic>{
       'name': name,
       'response': response?.map((key, item) => MapEntry(key, item)),
+    };
+  }
+}
+
+class GoogleGeminiErrorEnvelope {
+  final Map<String, dynamic> error;
+
+  GoogleGeminiErrorEnvelope({
+    required this.error
+  });
+
+  factory GoogleGeminiErrorEnvelope.fromJson(Map<String, dynamic> json) {
+    return GoogleGeminiErrorEnvelope(
+      error: (() {
+        final map = _sdkworkAsMap(json['error']);
+        if (map == null) {
+          throw FormatException('GoogleGeminiErrorEnvelope.error is required');
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'error': error.map((key, item) => MapEntry(key, item)),
     };
   }
 }
@@ -7033,6 +7310,68 @@ class KlingImageTaskResult {
   }
 }
 
+class KlingImageToVideoRequest {
+  final String? aspectRatio;
+  final String? callbackUrl;
+  final double? cfgScale;
+  final int? duration;
+  final String image;
+  final String? imageTail;
+  final String? mode;
+  final String? model;
+  final String? negativePrompt;
+  final String? prompt;
+
+  KlingImageToVideoRequest({
+    this.aspectRatio,
+    this.callbackUrl,
+    this.cfgScale,
+    this.duration,
+    required this.image,
+    this.imageTail,
+    this.mode,
+    this.model,
+    this.negativePrompt,
+    this.prompt
+  });
+
+  factory KlingImageToVideoRequest.fromJson(Map<String, dynamic> json) {
+    return KlingImageToVideoRequest(
+      aspectRatio: json['aspect_ratio']?.toString(),
+      callbackUrl: json['callback_url']?.toString(),
+      cfgScale: json['cfg_scale'] is num ? json['cfg_scale'].toDouble() : null,
+      duration: json['duration'] is int ? json['duration'] : null,
+      image: (() {
+        final value = json['image']?.toString();
+        if (value == null) {
+          throw FormatException('KlingImageToVideoRequest.image is required');
+        }
+        return value;
+      })(),
+      imageTail: json['image_tail']?.toString(),
+      mode: json['mode']?.toString(),
+      model: json['model']?.toString(),
+      negativePrompt: json['negative_prompt']?.toString(),
+      prompt: json['prompt']?.toString()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'aspect_ratio': aspectRatio,
+      'callback_url': callbackUrl,
+      'cfg_scale': cfgScale,
+      'duration': duration,
+      'image': image,
+      'image_tail': imageTail,
+      'mode': mode,
+      'model': model,
+      'negative_prompt': negativePrompt,
+      'prompt': prompt,
+    };
+  }
+}
+
 class KlingMotionControlRequest {
   final String? callbackUrl;
   final String image;
@@ -7344,6 +7683,32 @@ class LumaConcept {
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
       'key': key,
+    };
+  }
+}
+
+class LumaErrorEnvelope {
+  final String detail;
+
+  LumaErrorEnvelope({
+    required this.detail
+  });
+
+  factory LumaErrorEnvelope.fromJson(Map<String, dynamic> json) {
+    return LumaErrorEnvelope(
+      detail: (() {
+        final value = json['detail']?.toString();
+        if (value == null) {
+          throw FormatException('LumaErrorEnvelope.detail is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'detail': detail,
     };
   }
 }
@@ -12943,10 +13308,10 @@ class OpenAiJsonSchema {
   final bool? additionalProperties;
   final String? description;
   final List<dynamic>? enum_;
-  final dynamic items;
+  final List<dynamic>? items;
   final Map<String, dynamic>? properties;
   final List<String>? required_;
-  final String? type;
+  final dynamic type;
 
   OpenAiJsonSchema({
     this.additionalProperties,
@@ -13107,6 +13472,108 @@ class OpenAiModel {
       'object': object,
       'owned_by': ownedBy,
       'vendorDisplayName': vendorDisplayName,
+    };
+  }
+}
+
+class OpenAiModelGroup {
+  final String code;
+  final bool defaultForModel;
+  final String id;
+  final String name;
+  final String? saleMultiplier;
+
+  OpenAiModelGroup({
+    required this.code,
+    required this.defaultForModel,
+    required this.id,
+    required this.name,
+    this.saleMultiplier
+  });
+
+  factory OpenAiModelGroup.fromJson(Map<String, dynamic> json) {
+    return OpenAiModelGroup(
+      code: (() {
+        final value = json['code']?.toString();
+        if (value == null) {
+          throw FormatException('OpenAiModelGroup.code is required');
+        }
+        return value;
+      })(),
+      defaultForModel: (() {
+        final value = json['defaultForModel'];
+        if (value is! bool) {
+          throw FormatException('OpenAiModelGroup.defaultForModel is required');
+        }
+        return value;
+      })(),
+      id: (() {
+        final value = json['id']?.toString();
+        if (value == null) {
+          throw FormatException('OpenAiModelGroup.id is required');
+        }
+        return value;
+      })(),
+      name: (() {
+        final value = json['name']?.toString();
+        if (value == null) {
+          throw FormatException('OpenAiModelGroup.name is required');
+        }
+        return value;
+      })(),
+      saleMultiplier: json['saleMultiplier']?.toString()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'code': code,
+      'defaultForModel': defaultForModel,
+      'id': id,
+      'name': name,
+      'saleMultiplier': saleMultiplier,
+    };
+  }
+}
+
+class OpenAiModelGroupList {
+  final List<OpenAiModelGroup> data;
+  final String object;
+
+  OpenAiModelGroupList({
+    required this.data,
+    required this.object
+  });
+
+  factory OpenAiModelGroupList.fromJson(Map<String, dynamic> json) {
+    return OpenAiModelGroupList(
+      data: (() {
+        final list = _sdkworkAsList(json['data']);
+        if (list == null) {
+          throw FormatException('OpenAiModelGroupList.data is required');
+        }
+        return list
+            .map((item) => (() {
+        final map = _sdkworkAsMap(item);
+        return map == null ? null : OpenAiModelGroup.fromJson(map);
+      })())
+            .whereType<OpenAiModelGroup>()
+            .toList();
+      })(),
+      object: (() {
+        final value = json['object']?.toString();
+        if (value == null) {
+          throw FormatException('OpenAiModelGroupList.object is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'data': data.map((item) => item.toJson()).toList(),
+      'object': object,
     };
   }
 }
@@ -13322,11 +13789,13 @@ class OpenAiNamedFunctionChoice {
 }
 
 class OpenAiNamedToolChoice {
-  final OpenAiNamedToolChoiceFunction function_;
+  final OpenAiNamedToolChoiceFunction? function_;
+  final String? name;
   final String type;
 
   OpenAiNamedToolChoice({
-    required this.function_,
+    this.function_,
+    this.name,
     required this.type
   });
 
@@ -13334,11 +13803,9 @@ class OpenAiNamedToolChoice {
     return OpenAiNamedToolChoice(
       function_: (() {
         final map = _sdkworkAsMap(json['function']);
-        if (map == null) {
-          throw FormatException('OpenAiNamedToolChoice.function is required');
-        }
-        return OpenAiNamedToolChoiceFunction.fromJson(map);
+        return map == null ? null : OpenAiNamedToolChoiceFunction.fromJson(map);
       })(),
+      name: json['name']?.toString(),
       type: (() {
         final value = json['type']?.toString();
         if (value == null) {
@@ -13351,7 +13818,8 @@ class OpenAiNamedToolChoice {
 
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
-      'function': function_.toJson(),
+      'function': function_?.toJson(),
+      'name': name,
       'type': type,
     };
   }
@@ -14475,6 +14943,582 @@ class OpenAiReasoningConfig {
   }
 }
 
+class OpenAiRechargeBalance {
+  final String amount;
+  final String checkedAt;
+  final String? currencyCode;
+  final String frozen;
+  final String unit;
+
+  OpenAiRechargeBalance({
+    required this.amount,
+    required this.checkedAt,
+    required this.currencyCode,
+    required this.frozen,
+    required this.unit
+  });
+
+  factory OpenAiRechargeBalance.fromJson(Map<String, dynamic> json) {
+    return OpenAiRechargeBalance(
+      amount: (() {
+        final value = json['amount']?.toString();
+        if (value == null) {
+          throw FormatException('OpenAiRechargeBalance.amount is required');
+        }
+        return value;
+      })(),
+      checkedAt: (() {
+        final value = json['checkedAt']?.toString();
+        if (value == null) {
+          throw FormatException('OpenAiRechargeBalance.checkedAt is required');
+        }
+        return value;
+      })(),
+      currencyCode: (() {
+        if (!json.containsKey('currencyCode')) {
+          throw FormatException('OpenAiRechargeBalance.currencyCode is required');
+        }
+        final _sdkworkRequiredValue = json['currencyCode'];
+        if (_sdkworkRequiredValue == null) {
+          return null;
+        }
+        return (() {
+        final value = _sdkworkRequiredValue?.toString();
+        if (value == null) {
+          throw FormatException('OpenAiRechargeBalance.currencyCode is required');
+        }
+        return value;
+      })();
+      })(),
+      frozen: (() {
+        final value = json['frozen']?.toString();
+        if (value == null) {
+          throw FormatException('OpenAiRechargeBalance.frozen is required');
+        }
+        return value;
+      })(),
+      unit: (() {
+        final value = json['unit']?.toString();
+        if (value == null) {
+          throw FormatException('OpenAiRechargeBalance.unit is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'amount': amount,
+      'checkedAt': checkedAt,
+      'currencyCode': currencyCode,
+      'frozen': frozen,
+      'unit': unit,
+    };
+  }
+}
+
+class OpenAiRechargeBalanceEnvelope {
+  final int code;
+  final OpenAiRechargeBalance data;
+  final String traceId;
+
+  OpenAiRechargeBalanceEnvelope({
+    required this.code,
+    required this.data,
+    required this.traceId
+  });
+
+  factory OpenAiRechargeBalanceEnvelope.fromJson(Map<String, dynamic> json) {
+    return OpenAiRechargeBalanceEnvelope(
+      code: (() {
+        final value = json['code'];
+        if (value is! int) {
+          throw FormatException('OpenAiRechargeBalanceEnvelope.code is required');
+        }
+        return value;
+      })(),
+      data: (() {
+        final map = _sdkworkAsMap(json['data']);
+        if (map == null) {
+          throw FormatException('OpenAiRechargeBalanceEnvelope.data is required');
+        }
+        return OpenAiRechargeBalance.fromJson(map);
+      })(),
+      traceId: (() {
+        final value = json['traceId']?.toString();
+        if (value == null) {
+          throw FormatException('OpenAiRechargeBalanceEnvelope.traceId is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'code': code,
+      'data': data.toJson(),
+      'traceId': traceId,
+    };
+  }
+}
+
+class OpenAiRechargeOption {
+  final int bonusPoints;
+  final String currencyCode;
+  final int grantAmount;
+  final String label;
+  final String packageId;
+  final int points;
+  final String priceAmount;
+  final bool recommended;
+
+  OpenAiRechargeOption({
+    required this.bonusPoints,
+    required this.currencyCode,
+    required this.grantAmount,
+    required this.label,
+    required this.packageId,
+    required this.points,
+    required this.priceAmount,
+    required this.recommended
+  });
+
+  factory OpenAiRechargeOption.fromJson(Map<String, dynamic> json) {
+    return OpenAiRechargeOption(
+      bonusPoints: (() {
+        final value = json['bonusPoints'];
+        if (value is! int) {
+          throw FormatException('OpenAiRechargeOption.bonusPoints is required');
+        }
+        return value;
+      })(),
+      currencyCode: (() {
+        final value = json['currencyCode']?.toString();
+        if (value == null) {
+          throw FormatException('OpenAiRechargeOption.currencyCode is required');
+        }
+        return value;
+      })(),
+      grantAmount: (() {
+        final value = json['grantAmount'];
+        if (value is! int) {
+          throw FormatException('OpenAiRechargeOption.grantAmount is required');
+        }
+        return value;
+      })(),
+      label: (() {
+        final value = json['label']?.toString();
+        if (value == null) {
+          throw FormatException('OpenAiRechargeOption.label is required');
+        }
+        return value;
+      })(),
+      packageId: (() {
+        final value = json['packageId']?.toString();
+        if (value == null) {
+          throw FormatException('OpenAiRechargeOption.packageId is required');
+        }
+        return value;
+      })(),
+      points: (() {
+        final value = json['points'];
+        if (value is! int) {
+          throw FormatException('OpenAiRechargeOption.points is required');
+        }
+        return value;
+      })(),
+      priceAmount: (() {
+        final value = json['priceAmount']?.toString();
+        if (value == null) {
+          throw FormatException('OpenAiRechargeOption.priceAmount is required');
+        }
+        return value;
+      })(),
+      recommended: (() {
+        final value = json['recommended'];
+        if (value is! bool) {
+          throw FormatException('OpenAiRechargeOption.recommended is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'bonusPoints': bonusPoints,
+      'currencyCode': currencyCode,
+      'grantAmount': grantAmount,
+      'label': label,
+      'packageId': packageId,
+      'points': points,
+      'priceAmount': priceAmount,
+      'recommended': recommended,
+    };
+  }
+}
+
+class OpenAiRechargeOptions {
+  final String agreement;
+  final String currencyCode;
+  final bool customAmountSupported;
+  final List<OpenAiRechargeOption> items;
+  final String? maxAmount;
+  final String? minAmount;
+  final String pointsUnit;
+
+  OpenAiRechargeOptions({
+    required this.agreement,
+    required this.currencyCode,
+    required this.customAmountSupported,
+    required this.items,
+    this.maxAmount,
+    this.minAmount,
+    required this.pointsUnit
+  });
+
+  factory OpenAiRechargeOptions.fromJson(Map<String, dynamic> json) {
+    return OpenAiRechargeOptions(
+      agreement: (() {
+        final value = json['agreement']?.toString();
+        if (value == null) {
+          throw FormatException('OpenAiRechargeOptions.agreement is required');
+        }
+        return value;
+      })(),
+      currencyCode: (() {
+        final value = json['currencyCode']?.toString();
+        if (value == null) {
+          throw FormatException('OpenAiRechargeOptions.currencyCode is required');
+        }
+        return value;
+      })(),
+      customAmountSupported: (() {
+        final value = json['customAmountSupported'];
+        if (value is! bool) {
+          throw FormatException('OpenAiRechargeOptions.customAmountSupported is required');
+        }
+        return value;
+      })(),
+      items: (() {
+        final list = _sdkworkAsList(json['items']);
+        if (list == null) {
+          throw FormatException('OpenAiRechargeOptions.items is required');
+        }
+        return list
+            .map((item) => (() {
+        final map = _sdkworkAsMap(item);
+        return map == null ? null : OpenAiRechargeOption.fromJson(map);
+      })())
+            .whereType<OpenAiRechargeOption>()
+            .toList();
+      })(),
+      maxAmount: json['maxAmount']?.toString(),
+      minAmount: json['minAmount']?.toString(),
+      pointsUnit: (() {
+        final value = json['pointsUnit']?.toString();
+        if (value == null) {
+          throw FormatException('OpenAiRechargeOptions.pointsUnit is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'agreement': agreement,
+      'currencyCode': currencyCode,
+      'customAmountSupported': customAmountSupported,
+      'items': items.map((item) => item.toJson()).toList(),
+      'maxAmount': maxAmount,
+      'minAmount': minAmount,
+      'pointsUnit': pointsUnit,
+    };
+  }
+}
+
+class OpenAiRechargeOptionsEnvelope {
+  final int code;
+  final OpenAiRechargeOptions data;
+  final String traceId;
+
+  OpenAiRechargeOptionsEnvelope({
+    required this.code,
+    required this.data,
+    required this.traceId
+  });
+
+  factory OpenAiRechargeOptionsEnvelope.fromJson(Map<String, dynamic> json) {
+    return OpenAiRechargeOptionsEnvelope(
+      code: (() {
+        final value = json['code'];
+        if (value is! int) {
+          throw FormatException('OpenAiRechargeOptionsEnvelope.code is required');
+        }
+        return value;
+      })(),
+      data: (() {
+        final map = _sdkworkAsMap(json['data']);
+        if (map == null) {
+          throw FormatException('OpenAiRechargeOptionsEnvelope.data is required');
+        }
+        return OpenAiRechargeOptions.fromJson(map);
+      })(),
+      traceId: (() {
+        final value = json['traceId']?.toString();
+        if (value == null) {
+          throw FormatException('OpenAiRechargeOptionsEnvelope.traceId is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'code': code,
+      'data': data.toJson(),
+      'traceId': traceId,
+    };
+  }
+}
+
+class OpenAiRechargeOrder {
+  final String amount;
+  final String cashierUrl;
+  final String createdAt;
+  final String currencyCode;
+  final String expiresAt;
+  final String nextAction;
+  final String orderId;
+  final String orderNo;
+  final String outTradeNo;
+  final String? paidAt;
+  final int points;
+  final String qrCodePayload;
+  final String status;
+
+  OpenAiRechargeOrder({
+    required this.amount,
+    required this.cashierUrl,
+    required this.createdAt,
+    required this.currencyCode,
+    required this.expiresAt,
+    required this.nextAction,
+    required this.orderId,
+    required this.orderNo,
+    required this.outTradeNo,
+    required this.paidAt,
+    required this.points,
+    required this.qrCodePayload,
+    required this.status
+  });
+
+  factory OpenAiRechargeOrder.fromJson(Map<String, dynamic> json) {
+    return OpenAiRechargeOrder(
+      amount: (() {
+        final value = json['amount']?.toString();
+        if (value == null) {
+          throw FormatException('OpenAiRechargeOrder.amount is required');
+        }
+        return value;
+      })(),
+      cashierUrl: (() {
+        final value = json['cashierUrl']?.toString();
+        if (value == null) {
+          throw FormatException('OpenAiRechargeOrder.cashierUrl is required');
+        }
+        return value;
+      })(),
+      createdAt: (() {
+        final value = json['createdAt']?.toString();
+        if (value == null) {
+          throw FormatException('OpenAiRechargeOrder.createdAt is required');
+        }
+        return value;
+      })(),
+      currencyCode: (() {
+        final value = json['currencyCode']?.toString();
+        if (value == null) {
+          throw FormatException('OpenAiRechargeOrder.currencyCode is required');
+        }
+        return value;
+      })(),
+      expiresAt: (() {
+        final value = json['expiresAt']?.toString();
+        if (value == null) {
+          throw FormatException('OpenAiRechargeOrder.expiresAt is required');
+        }
+        return value;
+      })(),
+      nextAction: (() {
+        final value = json['nextAction']?.toString();
+        if (value == null) {
+          throw FormatException('OpenAiRechargeOrder.nextAction is required');
+        }
+        return value;
+      })(),
+      orderId: (() {
+        final value = json['orderId']?.toString();
+        if (value == null) {
+          throw FormatException('OpenAiRechargeOrder.orderId is required');
+        }
+        return value;
+      })(),
+      orderNo: (() {
+        final value = json['orderNo']?.toString();
+        if (value == null) {
+          throw FormatException('OpenAiRechargeOrder.orderNo is required');
+        }
+        return value;
+      })(),
+      outTradeNo: (() {
+        final value = json['outTradeNo']?.toString();
+        if (value == null) {
+          throw FormatException('OpenAiRechargeOrder.outTradeNo is required');
+        }
+        return value;
+      })(),
+      paidAt: (() {
+        if (!json.containsKey('paidAt')) {
+          throw FormatException('OpenAiRechargeOrder.paidAt is required');
+        }
+        final _sdkworkRequiredValue = json['paidAt'];
+        if (_sdkworkRequiredValue == null) {
+          return null;
+        }
+        return (() {
+        final value = _sdkworkRequiredValue?.toString();
+        if (value == null) {
+          throw FormatException('OpenAiRechargeOrder.paidAt is required');
+        }
+        return value;
+      })();
+      })(),
+      points: (() {
+        final value = json['points'];
+        if (value is! int) {
+          throw FormatException('OpenAiRechargeOrder.points is required');
+        }
+        return value;
+      })(),
+      qrCodePayload: (() {
+        final value = json['qrCodePayload']?.toString();
+        if (value == null) {
+          throw FormatException('OpenAiRechargeOrder.qrCodePayload is required');
+        }
+        return value;
+      })(),
+      status: (() {
+        final value = json['status']?.toString();
+        if (value == null) {
+          throw FormatException('OpenAiRechargeOrder.status is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'amount': amount,
+      'cashierUrl': cashierUrl,
+      'createdAt': createdAt,
+      'currencyCode': currencyCode,
+      'expiresAt': expiresAt,
+      'nextAction': nextAction,
+      'orderId': orderId,
+      'orderNo': orderNo,
+      'outTradeNo': outTradeNo,
+      'paidAt': paidAt,
+      'points': points,
+      'qrCodePayload': qrCodePayload,
+      'status': status,
+    };
+  }
+}
+
+class OpenAiRechargeOrderCreateRequest {
+  final String? amount;
+  final String? idempotencyKey;
+  final String? packageId;
+  final String? paymentMethod;
+
+  OpenAiRechargeOrderCreateRequest({
+    this.amount,
+    this.idempotencyKey,
+    this.packageId,
+    this.paymentMethod
+  });
+
+  factory OpenAiRechargeOrderCreateRequest.fromJson(Map<String, dynamic> json) {
+    return OpenAiRechargeOrderCreateRequest(
+      amount: json['amount']?.toString(),
+      idempotencyKey: json['idempotencyKey']?.toString(),
+      packageId: json['packageId']?.toString(),
+      paymentMethod: json['paymentMethod']?.toString()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'amount': amount,
+      'idempotencyKey': idempotencyKey,
+      'packageId': packageId,
+      'paymentMethod': paymentMethod,
+    };
+  }
+}
+
+class OpenAiRechargeOrderEnvelope {
+  final int code;
+  final OpenAiRechargeOrder data;
+  final String traceId;
+
+  OpenAiRechargeOrderEnvelope({
+    required this.code,
+    required this.data,
+    required this.traceId
+  });
+
+  factory OpenAiRechargeOrderEnvelope.fromJson(Map<String, dynamic> json) {
+    return OpenAiRechargeOrderEnvelope(
+      code: (() {
+        final value = json['code'];
+        if (value is! int) {
+          throw FormatException('OpenAiRechargeOrderEnvelope.code is required');
+        }
+        return value;
+      })(),
+      data: (() {
+        final map = _sdkworkAsMap(json['data']);
+        if (map == null) {
+          throw FormatException('OpenAiRechargeOrderEnvelope.data is required');
+        }
+        return OpenAiRechargeOrder.fromJson(map);
+      })(),
+      traceId: (() {
+        final value = json['traceId']?.toString();
+        if (value == null) {
+          throw FormatException('OpenAiRechargeOrderEnvelope.traceId is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'code': code,
+      'data': data.toJson(),
+      'traceId': traceId,
+    };
+  }
+}
+
 class OpenAiResponse {
   final int? createdAt;
   final OpenAiResponseError? error;
@@ -15208,7 +16252,7 @@ class OpenAiResponsesRequest {
     this.background,
     this.conversation,
     this.include,
-    required this.input,
+    this.input,
     this.instructions,
     this.maxOutputTokens,
     this.maxToolCalls,
@@ -15246,13 +16290,7 @@ class OpenAiResponsesRequest {
             .whereType<String>()
             .toList();
       })(),
-      input: (() {
-        final value = json['input']?.toString();
-        if (value == null) {
-          throw FormatException('OpenAiResponsesRequest.input is required');
-        }
-        return value;
-      })(),
+      input: json['input']?.toString(),
       instructions: json['instructions']?.toString(),
       maxOutputTokens: json['max_output_tokens'] is int ? json['max_output_tokens'] : null,
       maxToolCalls: json['max_tool_calls'] is int ? json['max_tool_calls'] : null,
@@ -16736,20 +17774,35 @@ class OpenAiTokenUsage {
 }
 
 class OpenAiTool {
+  final String? description;
   final OpenAiFunctionDefinition? function_;
+  final String? name;
+  final OpenAiJsonSchema? parameters;
+  final bool? strict;
   final String type;
 
   OpenAiTool({
+    this.description,
     this.function_,
+    this.name,
+    this.parameters,
+    this.strict,
     required this.type
   });
 
   factory OpenAiTool.fromJson(Map<String, dynamic> json) {
     return OpenAiTool(
+      description: json['description']?.toString(),
       function_: (() {
         final map = _sdkworkAsMap(json['function']);
         return map == null ? null : OpenAiFunctionDefinition.fromJson(map);
       })(),
+      name: json['name']?.toString(),
+      parameters: (() {
+        final map = _sdkworkAsMap(json['parameters']);
+        return map == null ? null : OpenAiJsonSchema.fromJson(map);
+      })(),
+      strict: json['strict'] is bool ? json['strict'] : null,
       type: (() {
         final value = json['type']?.toString();
         if (value == null) {
@@ -16762,7 +17815,11 @@ class OpenAiTool {
 
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
+      'description': description,
       'function': function_?.toJson(),
+      'name': name,
+      'parameters': parameters?.toJson(),
+      'strict': strict,
       'type': type,
     };
   }
@@ -19219,6 +20276,76 @@ class PixverseVideoGenerationTask {
       'ErrMsg': errMsg,
       'Error': error?.toJson(),
       'Resp': resp?.toJson(),
+    };
+  }
+}
+
+class ProblemDetail {
+  final int code;
+  final String detail;
+  final String? i18nKey;
+  final int status;
+  final String title;
+  final String traceId;
+
+  ProblemDetail({
+    required this.code,
+    required this.detail,
+    this.i18nKey,
+    required this.status,
+    required this.title,
+    required this.traceId
+  });
+
+  factory ProblemDetail.fromJson(Map<String, dynamic> json) {
+    return ProblemDetail(
+      code: (() {
+        final value = json['code'];
+        if (value is! int) {
+          throw FormatException('ProblemDetail.code is required');
+        }
+        return value;
+      })(),
+      detail: (() {
+        final value = json['detail']?.toString();
+        if (value == null) {
+          throw FormatException('ProblemDetail.detail is required');
+        }
+        return value;
+      })(),
+      i18nKey: json['i18nKey']?.toString(),
+      status: (() {
+        final value = json['status'];
+        if (value is! int) {
+          throw FormatException('ProblemDetail.status is required');
+        }
+        return value;
+      })(),
+      title: (() {
+        final value = json['title']?.toString();
+        if (value == null) {
+          throw FormatException('ProblemDetail.title is required');
+        }
+        return value;
+      })(),
+      traceId: (() {
+        final value = json['traceId']?.toString();
+        if (value == null) {
+          throw FormatException('ProblemDetail.traceId is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'code': code,
+      'detail': detail,
+      'i18nKey': i18nKey,
+      'status': status,
+      'title': title,
+      'traceId': traceId,
     };
   }
 }

@@ -1,6 +1,6 @@
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { AlibabaSpeechRequest, AlibabaSpeechResponse } from '../types';
+import type { AlibabaSpeechRequest } from '../types';
 
 
 export class AudioAlibabaApiV1ServicesAudioTtsSpeechSynthesizerApi {
@@ -12,8 +12,8 @@ export class AudioAlibabaApiV1ServicesAudioTtsSpeechSynthesizerApi {
 
 
 /** Alibaba Qwen TTS speech synthesis */
-  async create(body: AlibabaSpeechRequest, requestOptions?: ApiRequestOptions): Promise<AlibabaSpeechResponse> {
-    return this.client.request<AlibabaSpeechResponse>(`/alibaba/api/v1/services/audio/tts/SpeechSynthesizer`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async create(body: AlibabaSpeechRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(`/alibaba/api/v1/services/audio/tts/SpeechSynthesizer`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 }
 

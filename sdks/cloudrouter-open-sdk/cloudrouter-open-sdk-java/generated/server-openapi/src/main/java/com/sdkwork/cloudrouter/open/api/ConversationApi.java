@@ -14,63 +14,55 @@ public class ConversationApi {
     }
 
     /** List conversations */
-    public OpenAiConversationList list(Integer limit, String order, String after, String before) throws Exception {
+    public byte[] list(Integer limit, String order, String after, String before) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("limit", limit, "form", true, false, null),
             new QueryParameterSpec("order", order, "form", true, false, null),
             new QueryParameterSpec("after", after, "form", true, false, null),
             new QueryParameterSpec("before", before, "form", true, false, null)
         ));
-        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.aiPath("/conversations"), query));
-        return client.convertValue(raw, new TypeReference<OpenAiConversationList>() {});
+        return client.requestBytes("GET", ApiPaths.appendQueryString(ApiPaths.aiPath("/conversations"), query), null, null, null, null, false, false);
     }
 
     /** Create conversation */
-    public OpenAiConversation create(OpenAiConversationCreateRequest body) throws Exception {
-        Object raw = client.post(ApiPaths.aiPath("/conversations"), body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<OpenAiConversation>() {});
+    public byte[] create(OpenAiConversationCreateRequest body) throws Exception {
+        return client.requestBytes("POST", ApiPaths.aiPath("/conversations"), body, null, null, "application/json", false, false);
     }
 
     /** Delete conversation */
-    public DeleteResult delete(String conversationId) throws Exception {
-        Object raw = client.delete(ApiPaths.aiPath("/conversations/" + serializePathParameter(conversationId, new PathParameterSpec("conversation_id", "simple", false)) + ""));
-        return client.convertValue(raw, new TypeReference<DeleteResult>() {});
+    public byte[] delete(String conversationId) throws Exception {
+        return client.requestBytes("DELETE", ApiPaths.aiPath("/conversations/" + serializePathParameter(conversationId, new PathParameterSpec("conversation_id", "simple", false)) + ""), null, null, null, null, false, false);
     }
 
     /** Retrieve conversation */
-    public OpenAiConversation retrieve(String conversationId) throws Exception {
-        Object raw = client.get(ApiPaths.aiPath("/conversations/" + serializePathParameter(conversationId, new PathParameterSpec("conversation_id", "simple", false)) + ""));
-        return client.convertValue(raw, new TypeReference<OpenAiConversation>() {});
+    public byte[] retrieve(String conversationId) throws Exception {
+        return client.requestBytes("GET", ApiPaths.aiPath("/conversations/" + serializePathParameter(conversationId, new PathParameterSpec("conversation_id", "simple", false)) + ""), null, null, null, null, false, false);
     }
 
     /** Modify conversation */
-    public OpenAiConversation update(String conversationId, OpenAiConversationUpdateRequest body) throws Exception {
-        Object raw = client.post(ApiPaths.aiPath("/conversations/" + serializePathParameter(conversationId, new PathParameterSpec("conversation_id", "simple", false)) + ""), body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<OpenAiConversation>() {});
+    public byte[] update(String conversationId, OpenAiConversationUpdateRequest body) throws Exception {
+        return client.requestBytes("POST", ApiPaths.aiPath("/conversations/" + serializePathParameter(conversationId, new PathParameterSpec("conversation_id", "simple", false)) + ""), body, null, null, "application/json", false, false);
     }
 
     /** List conversation items */
-    public OpenAiConversationItemList listItems(String conversationId, Integer limit, String order, String after, String before) throws Exception {
+    public byte[] listItems(String conversationId, Integer limit, String order, String after, String before) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("limit", limit, "form", true, false, null),
             new QueryParameterSpec("order", order, "form", true, false, null),
             new QueryParameterSpec("after", after, "form", true, false, null),
             new QueryParameterSpec("before", before, "form", true, false, null)
         ));
-        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.aiPath("/conversations/" + serializePathParameter(conversationId, new PathParameterSpec("conversation_id", "simple", false)) + "/items"), query));
-        return client.convertValue(raw, new TypeReference<OpenAiConversationItemList>() {});
+        return client.requestBytes("GET", ApiPaths.appendQueryString(ApiPaths.aiPath("/conversations/" + serializePathParameter(conversationId, new PathParameterSpec("conversation_id", "simple", false)) + "/items"), query), null, null, null, null, false, false);
     }
 
     /** Create conversation item */
-    public OpenAiConversationItem createItem(String conversationId, OpenAiConversationItemCreateRequest body) throws Exception {
-        Object raw = client.post(ApiPaths.aiPath("/conversations/" + serializePathParameter(conversationId, new PathParameterSpec("conversation_id", "simple", false)) + "/items"), body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<OpenAiConversationItem>() {});
+    public byte[] createItem(String conversationId, OpenAiConversationItemCreateRequest body) throws Exception {
+        return client.requestBytes("POST", ApiPaths.aiPath("/conversations/" + serializePathParameter(conversationId, new PathParameterSpec("conversation_id", "simple", false)) + "/items"), body, null, null, "application/json", false, false);
     }
 
     /** Delete conversation item */
-    public DeleteResult deleteItems(String conversationId, String itemId) throws Exception {
-        Object raw = client.delete(ApiPaths.aiPath("/conversations/" + serializePathParameter(conversationId, new PathParameterSpec("conversation_id", "simple", false)) + "/items/" + serializePathParameter(itemId, new PathParameterSpec("item_id", "simple", false)) + ""));
-        return client.convertValue(raw, new TypeReference<DeleteResult>() {});
+    public byte[] deleteItems(String conversationId, String itemId) throws Exception {
+        return client.requestBytes("DELETE", ApiPaths.aiPath("/conversations/" + serializePathParameter(conversationId, new PathParameterSpec("conversation_id", "simple", false)) + "/items/" + serializePathParameter(itemId, new PathParameterSpec("item_id", "simple", false)) + ""), null, null, null, null, false, false);
     }
 
     private record PathParameterSpec(String name, String style, boolean explode) {}

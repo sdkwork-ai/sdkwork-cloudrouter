@@ -14,11 +14,6 @@ func NewAudioMinimaxApi(client *sdkhttp.Client) *AudioMinimaxApi {
 }
 
 // MiniMax speech synthesis
-func (a *AudioMinimaxApi) CreateV1T2aV(body sdktypes.MinimaxTextToSpeechRequest) (sdktypes.MinimaxTextToSpeechResponse, error) {
-    raw, err := a.client.Post("/minimax/v1/t2a_v2", body, nil, nil, "application/json")
-    if err != nil {
-        var zero sdktypes.MinimaxTextToSpeechResponse
-        return zero, err
-    }
-    return decodeResult[sdktypes.MinimaxTextToSpeechResponse](raw)
+func (a *AudioMinimaxApi) CreateV1T2aV(body sdktypes.MinimaxTextToSpeechRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", "/minimax/v1/t2a_v2", body, nil, nil, "application/json", false, false)
 }

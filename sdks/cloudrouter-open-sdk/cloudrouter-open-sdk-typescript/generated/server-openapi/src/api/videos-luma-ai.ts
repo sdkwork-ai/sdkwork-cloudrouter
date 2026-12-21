@@ -1,6 +1,6 @@
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { LumaVideoGenerationRequest, LumaVideoGenerationTask } from '../types';
+import type { LumaVideoGenerationRequest } from '../types';
 
 
 export class VideosLumaAiDreamMachineV1GenerationsApi {
@@ -12,13 +12,13 @@ export class VideosLumaAiDreamMachineV1GenerationsApi {
 
 
 /** Luma Dream Machine video generation */
-  async create(body: LumaVideoGenerationRequest, requestOptions?: ApiRequestOptions): Promise<LumaVideoGenerationTask> {
-    return this.client.request<LumaVideoGenerationTask>(`/luma_ai/dream-machine/v1/generations`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async create(body: LumaVideoGenerationRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(`/luma_ai/dream-machine/v1/generations`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 
 /** Luma retrieve video generation */
-  async retrieve(generationId: string, requestOptions?: ApiRequestOptions): Promise<LumaVideoGenerationTask> {
-    return this.client.request<LumaVideoGenerationTask>(`/luma_ai/dream-machine/v1/generations/${serializePathParameter(generationId, { name: 'generation_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+  async retrieve(generationId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(`/luma_ai/dream-machine/v1/generations/${serializePathParameter(generationId, { name: 'generation_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
   }
 }
 

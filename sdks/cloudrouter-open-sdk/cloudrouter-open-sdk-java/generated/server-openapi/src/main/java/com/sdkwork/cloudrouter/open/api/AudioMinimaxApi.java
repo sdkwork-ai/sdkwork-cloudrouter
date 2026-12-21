@@ -14,9 +14,8 @@ public class AudioMinimaxApi {
     }
 
     /** MiniMax speech synthesis */
-    public MinimaxTextToSpeechResponse createV1T2aV(MinimaxTextToSpeechRequest body) throws Exception {
-        Object raw = client.post("/minimax/v1/t2a_v2", body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<MinimaxTextToSpeechResponse>() {});
+    public byte[] createV1T2aV(MinimaxTextToSpeechRequest body) throws Exception {
+        return client.requestBytes("POST", "/minimax/v1/t2a_v2", body, null, null, "application/json", false, false);
     }
 
 

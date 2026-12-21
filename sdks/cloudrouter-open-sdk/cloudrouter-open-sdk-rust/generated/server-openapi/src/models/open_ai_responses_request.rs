@@ -1,8 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::models::{
-    OpenAiPromptReference, OpenAiReasoningConfig, OpenAiTextConfig, OpenAiTool, OpenAiToolChoice,
-};
+use crate::models::{OpenAiPromptReference, OpenAiReasoningConfig, OpenAiTextConfig, OpenAiTool, OpenAiToolChoice};
 
 /// OpenAI-compatible open ai responses request schema exposed by Cloud Router.
 #[derive(Serialize, Deserialize, Debug, Clone, Default)]
@@ -20,7 +18,8 @@ pub struct OpenAiResponsesRequest {
     pub include: Option<Vec<String>>,
 
     /// Text or structured multimodal input items for the Responses API.
-    pub input: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub input: Option<String>,
 
     /// System or developer instructions for the response.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -61,7 +60,7 @@ pub struct OpenAiResponsesRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reasoning: Option<OpenAiReasoningConfig>,
 
-    /// Requested upstream service tier when supported.
+    /// Requested upstream service tier when supported; vendor-specific tiers are forwarded verbatim.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub service_tier: Option<String>,
 

@@ -22,6 +22,16 @@ public class VideosKlingApi {
         return try await client.get("/kling/v1/videos/generations/\(serializePathParameter(taskId, PathParameterSpec(name: "task_id", style: "simple", explode: false)))", responseType: KlingVideoGenerationTask.self)
     }
 
+    /// Kling image to video
+    public func createV1VideosImage2video(body: KlingImageToVideoRequest) async throws -> KlingVideoGenerationTask? {
+        return try await client.post("/kling/v1/videos/image2video", body: body, params: nil, headers: nil, contentType: "application/json", responseType: KlingVideoGenerationTask.self)
+    }
+
+    /// Kling retrieve image-to-video generation
+    public func listV1VideosImage2video(taskId: String) async throws -> KlingVideoGenerationTask? {
+        return try await client.get("/kling/v1/videos/image2video/\(serializePathParameter(taskId, PathParameterSpec(name: "task_id", style: "simple", explode: false)))", responseType: KlingVideoGenerationTask.self)
+    }
+
     /// Kling create motion control video
     public func createV1VideosMotionControl(body: KlingMotionControlRequest) async throws -> KlingVideoGenerationTask? {
         return try await client.post("/kling/v1/videos/motion-control", body: body, params: nil, headers: nil, contentType: "application/json", responseType: KlingVideoGenerationTask.self)

@@ -16,7 +16,7 @@ namespace Sdkwork.CloudRouter.Open.Api
         }
 
         /// <summary>
-        /// Alibaba Wan video generation
+        /// Alibaba Wan and HappyWan video generation
         /// </summary>
         public async Task<Sdkwork.CloudRouter.Open.Models.AlibabaVideoGenerationResponse?> CreateApiV1ServicesAigcVideoGenerationVideoSynthesiAsync(Sdkwork.CloudRouter.Open.Models.AlibabaVideoGenerationRequest body, string xDashScopeAsync)
         {

@@ -1,6 +1,6 @@
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { BytedanceVideoGenerationRequest, BytedanceVideoGenerationTask } from '../types';
+import type { BytedanceVideoGenerationRequest } from '../types';
 
 
 export class VideosBytedanceApiV3ContentsGenerationsTasksApi {
@@ -12,13 +12,13 @@ export class VideosBytedanceApiV3ContentsGenerationsTasksApi {
 
 
 /** ByteDance Seedance video generation */
-  async create(body: BytedanceVideoGenerationRequest, requestOptions?: ApiRequestOptions): Promise<BytedanceVideoGenerationTask> {
-    return this.client.request<BytedanceVideoGenerationTask>(`/bytedance/api/v3/contents/generations/tasks`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  async create(body: BytedanceVideoGenerationRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(`/bytedance/api/v3/contents/generations/tasks`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 
 /** ByteDance retrieve video generation task */
-  async retrieve(taskId: string, requestOptions?: ApiRequestOptions): Promise<BytedanceVideoGenerationTask> {
-    return this.client.request<BytedanceVideoGenerationTask>(`/bytedance/api/v3/contents/generations/tasks/${serializePathParameter(taskId, { name: 'task_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+  async retrieve(taskId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
+    return this.client.request<Blob>(`/bytedance/api/v3/contents/generations/tasks/${serializePathParameter(taskId, { name: 'task_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
   }
 }
 

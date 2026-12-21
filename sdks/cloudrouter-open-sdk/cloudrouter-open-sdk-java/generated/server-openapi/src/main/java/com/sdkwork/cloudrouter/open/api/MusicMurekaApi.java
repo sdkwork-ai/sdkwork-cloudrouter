@@ -14,15 +14,13 @@ public class MusicMurekaApi {
     }
 
     /** Mureka song generation */
-    public MurekaMusicGenerationTask createV1SongGenerate(MurekaMusicGenerationRequest body) throws Exception {
-        Object raw = client.post("/mureka/v1/song/generate", body, null, null, "application/json");
-        return client.convertValue(raw, new TypeReference<MurekaMusicGenerationTask>() {});
+    public byte[] createV1SongGenerate(MurekaMusicGenerationRequest body) throws Exception {
+        return client.requestBytes("POST", "/mureka/v1/song/generate", body, null, null, "application/json", false, false);
     }
 
     /** Mureka retrieve song generation */
-    public MurekaMusicGenerationTask listV1SongQuery(String taskId) throws Exception {
-        Object raw = client.get("/mureka/v1/song/query/" + serializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false)) + "");
-        return client.convertValue(raw, new TypeReference<MurekaMusicGenerationTask>() {});
+    public byte[] listV1SongQuery(String taskId) throws Exception {
+        return client.requestBytes("GET", "/mureka/v1/song/query/" + serializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false)) + "", null, null, null, null, false, false);
     }
 
     private record PathParameterSpec(String name, String style, boolean explode) {}

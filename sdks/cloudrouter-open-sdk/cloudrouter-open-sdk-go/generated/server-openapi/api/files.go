@@ -18,49 +18,29 @@ func NewFilesApi(client *sdkhttp.Client) *FilesApi {
 }
 
 // List files
-func (a *FilesApi) List(limit *int, order *string, after *string, before *string) (sdktypes.OpenAiFileList, error) {
+func (a *FilesApi) List(limit *int, order *string, after *string, before *string) ([]byte, error) {
     query := BuildQueryString([]QueryParameterSpec{
         {Name: "limit", Value: func() interface{} { if limit == nil { return nil }; return *limit }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "order", Value: func() interface{} { if order == nil { return nil }; return *order }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "after", Value: func() interface{} { if after == nil { return nil }; return *after }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "before", Value: func() interface{} { if before == nil { return nil }; return *before }(), Style: "form", Explode: true, AllowReserved: false},
     })
-    raw, err := a.client.Get(AppendQueryString(AiApiPath("/files"), query), nil, nil)
-    if err != nil {
-        var zero sdktypes.OpenAiFileList
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiFileList](raw)
+    return a.client.RequestBytes("GET", AppendQueryString(AiApiPath("/files"), query), nil, nil, nil, "", false, false)
 }
 
 // Upload file
-func (a *FilesApi) Create(body sdktypes.OpenAiFileUploadRequest) (sdktypes.OpenAiFile, error) {
-    raw, err := a.client.Post(AiApiPath("/files"), body, nil, nil, "multipart/form-data")
-    if err != nil {
-        var zero sdktypes.OpenAiFile
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiFile](raw)
+func (a *FilesApi) Create(body sdktypes.OpenAiFileUploadRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", AiApiPath("/files"), body, nil, nil, "multipart/form-data", false, false)
 }
 
 // Delete file
-func (a *FilesApi) Delete(fileId string) (sdktypes.DeleteResult, error) {
-    raw, err := a.client.Delete(AiApiPath(fmt.Sprintf("/files/%s", SerializePathParameter(fileId, PathParameterSpec{Name: "file_id", Style: "simple", Explode: false}))), nil, nil)
-    if err != nil {
-        var zero sdktypes.DeleteResult
-        return zero, err
-    }
-    return decodeResult[sdktypes.DeleteResult](raw)
+func (a *FilesApi) Delete(fileId string) ([]byte, error) {
+    return a.client.RequestBytes("DELETE", AiApiPath(fmt.Sprintf("/files/%s", SerializePathParameter(fileId, PathParameterSpec{Name: "file_id", Style: "simple", Explode: false}))), nil, nil, nil, "", false, false)
 }
 
 // Retrieve file
-func (a *FilesApi) Retrieve(fileId string) (sdktypes.OpenAiFile, error) {
-    raw, err := a.client.Get(AiApiPath(fmt.Sprintf("/files/%s", SerializePathParameter(fileId, PathParameterSpec{Name: "file_id", Style: "simple", Explode: false}))), nil, nil)
-    if err != nil {
-        var zero sdktypes.OpenAiFile
-        return zero, err
-    }
-    return decodeResult[sdktypes.OpenAiFile](raw)
+func (a *FilesApi) Retrieve(fileId string) ([]byte, error) {
+    return a.client.RequestBytes("GET", AiApiPath(fmt.Sprintf("/files/%s", SerializePathParameter(fileId, PathParameterSpec{Name: "file_id", Style: "simple", Explode: false}))), nil, nil, nil, "", false, false)
 }
 
 // Retrieve file content
