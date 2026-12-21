@@ -77,14 +77,10 @@ export interface PaymentChannelFormValues {
 export interface RouteRuleFormValues {
   ruleNo: string;
   priority: string;
-  purchaseType: string;
-  countryCode: string;
   currencyCode: string;
   clientPlatform: string;
   amountMin: string;
   amountMax: string;
-  userSegment: string;
-  riskLevel: string;
   channelId: string;
   status: string;
   startsAt: string;
@@ -116,8 +112,8 @@ export function emptyChannelFormValues(): PaymentChannelFormValues {
 
 export function emptyRouteRuleFormValues(): RouteRuleFormValues {
   return {
-    ruleNo: '', priority: '', purchaseType: '', countryCode: '', currencyCode: '',
-    clientPlatform: '', amountMin: '', amountMax: '', userSegment: '', riskLevel: '',
+    ruleNo: '', priority: '', currencyCode: '',
+    clientPlatform: '', amountMin: '', amountMax: '',
     channelId: '', status: 'active', startsAt: '', endsAt: '',
   };
 }
@@ -150,14 +146,10 @@ export function routeRuleFormValuesFromRecord(record: AdminResourceRecord): Rout
   return {
     ruleNo: readText(record.ruleNo ?? record.id),
     priority: record.priority === undefined || record.priority === null ? '' : String(record.priority),
-    purchaseType: readText(record.purchaseType),
-    countryCode: readText(record.countryCode),
     currencyCode: readText(record.currencyCode),
     clientPlatform: readText(record.clientPlatform),
     amountMin: readText(record.amountMin),
     amountMax: readText(record.amountMax),
-    userSegment: readText(record.userSegment),
-    riskLevel: readText(record.riskLevel),
     channelId: readText(record.channelId),
     status: readText(record.status) || 'active',
     startsAt: toLocalInputValue(readText(record.startsAt)),
@@ -235,14 +227,10 @@ export function buildChannelUpdateCommand(values: PaymentChannelFormValues): Upd
 export function buildRouteRuleCreateCommand(values: RouteRuleFormValues): CreateRouteRuleCommand {  return {
     ruleNo: values.ruleNo.trim(),
     priority: optionalNumber(values.priority),
-    purchaseType: optionalText(values.purchaseType),
-    countryCode: optionalText(values.countryCode),
     currencyCode: optionalText(values.currencyCode),
     clientPlatform: optionalText(values.clientPlatform),
     amountMin: optionalText(values.amountMin),
     amountMax: optionalText(values.amountMax),
-    userSegment: optionalText(values.userSegment),
-    riskLevel: optionalText(values.riskLevel),
     channelId: values.channelId.trim(),
     status: values.status as CreateRouteRuleCommand['status'],
     startsAt: fromLocalInputValue(values.startsAt),
@@ -253,14 +241,10 @@ export function buildRouteRuleCreateCommand(values: RouteRuleFormValues): Create
 export function buildRouteRuleUpdateCommand(values: RouteRuleFormValues): UpdateRouteRuleCommand {
   return {
     priority: optionalNumber(values.priority),
-    purchaseType: optionalText(values.purchaseType),
-    countryCode: optionalText(values.countryCode),
     currencyCode: optionalText(values.currencyCode),
     clientPlatform: optionalText(values.clientPlatform),
     amountMin: optionalText(values.amountMin),
     amountMax: optionalText(values.amountMax),
-    userSegment: optionalText(values.userSegment),
-    riskLevel: optionalText(values.riskLevel),
     channelId: optionalText(values.channelId),
     status: values.status as UpdateRouteRuleCommand['status'],
     startsAt: fromLocalInputValue(values.startsAt),
@@ -1011,17 +995,6 @@ export function RouteRuleFormDialog({ mode, initial, saving, onClose, onSubmit }
     >
       <TextField disabled={mode === 'edit'} label={t('admin.commerce.payments.routeRules.form.ruleNo', 'Rule no')} required value={values.ruleNo} onChange={(value) => set('ruleNo', value)} />
       <TextField label={t('admin.commerce.payments.routeRules.form.priority', 'Priority')} type="number" value={values.priority} onChange={(value) => set('priority', value)} />
-      <TextField label={t('admin.commerce.payments.routeRules.form.purchaseType', 'Purchase type')} value={values.purchaseType} onChange={(value) => set('purchaseType', value)} />
-      <DialogFieldLabel label={t('admin.commerce.payments.routeRules.form.countryCode', 'Country code')}>
-        <SdkworkBaseDataCountrySelect
-          emptyText={t('admin.commerce.payments.form.countryEmpty', 'No matching country')}
-          maxLength={2}
-          placeholder="CN"
-          searchPlaceholder={t('admin.commerce.payments.form.countrySearch', 'Search country by code or name')}
-          value={values.countryCode}
-          onValueChange={(value) => set('countryCode', value)}
-        />
-      </DialogFieldLabel>
       <DialogFieldLabel label={t('admin.commerce.payments.routeRules.form.currencyCode', 'Currency code')}>
         <SdkworkBaseDataCurrencySelect
           emptyText={t('admin.commerce.payments.form.currencyEmpty', 'No matching currency')}
@@ -1035,8 +1008,6 @@ export function RouteRuleFormDialog({ mode, initial, saving, onClose, onSubmit }
       <TextField label={t('admin.commerce.payments.routeRules.form.clientPlatform', 'Client platform')} value={values.clientPlatform} onChange={(value) => set('clientPlatform', value)} />
       <TextField label={t('admin.commerce.payments.routeRules.form.amountMin', 'Amount min')} value={values.amountMin} onChange={(value) => set('amountMin', value)} />
       <TextField label={t('admin.commerce.payments.routeRules.form.amountMax', 'Amount max')} value={values.amountMax} onChange={(value) => set('amountMax', value)} />
-      <TextField label={t('admin.commerce.payments.routeRules.form.userSegment', 'User segment')} value={values.userSegment} onChange={(value) => set('userSegment', value)} />
-      <TextField label={t('admin.commerce.payments.routeRules.form.riskLevel', 'Risk level')} value={values.riskLevel} onChange={(value) => set('riskLevel', value)} />
       <SelectField label={t('admin.commerce.payments.routeRules.form.channelId', 'Channel')} value={values.channelId} onChange={(value) => set('channelId', value)} options={channels.map((channel) => ({ label: String(channel.channelNo ?? channel.id ?? ''), value: String(channel.id ?? '') }))} />
       <SelectField label={t('admin.commerce.payments.routeRules.form.status', 'Status')} value={values.status} onChange={(value) => set('status', value)} options={statusOptions} translateOptionPrefix="admin.commerce.payments.value.status" />
       <TextField label={t('admin.commerce.payments.routeRules.form.startsAt', 'Starts at')} type="datetime-local" value={values.startsAt} onChange={(value) => set('startsAt', value)} />
