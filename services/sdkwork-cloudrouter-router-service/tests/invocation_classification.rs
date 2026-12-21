@@ -541,3 +541,26 @@ fn openai_video_creates_pin_the_video_and_lookups_follow_the_same_account() {
     assert_eq!(AiRouteStrategy::PrimaryAccount, routing.strategy);
     assert!(routing.sticky.is_none());
 }
+
+/// The OpenAI-compatible video-generation face also answers a video object
+/// that is read back through `GET /v1/videos/{id}`; it must record the same
+/// `video` binding as `POST /v1/videos` or the follow-up read could land on a
+/// different pooled account (串号).
+#[test]
+fn openai_compatible_video_generations_pins_the_created_video() {
+    let (resource, billing, routing) = classify_openai(Method::POST, "/v1/videos/generations");
+    assert_eq!("openai.videos.generations", resource.api_code);
+    assert_eq!(ResourceType::Video, resource.resource_type);
+    assert_eq!(Some(BillingMeter::VideoResult), billing.meter);
+    assert_eq!(AiRouteStrategy::CreateThenSticky, routing.strategy);
+    let sticky = routing.sticky.expect("compatible video create sticky");
+    assert_eq!(StickyMode::CreateThenSticky, sticky.mode);
+    assert_eq!(StickyScope::Object, sticky.scope);
+    assert_eq!("video", sticky.object_type);
+
+    let (_resource, _billing, routing) = classify_openai(Method::GET, "/v1/videos/video_123");
+    assert_eq!(AiRouteStrategy::LookupSticky, routing.strategy);
+    let sticky = routing.sticky.expect("video lookup sticky");
+    assert_eq!("video", sticky.object_type);
+    assert_eq!(Some("video_123"), sticky.object_id.as_deref());
+}

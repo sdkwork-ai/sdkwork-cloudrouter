@@ -623,13 +623,20 @@ fn classify_openai_spec(method: &Method, path: &str) -> Result<OpenAiRouteSpec, 
         ));
     }
     if method == Method::POST && path == "/v1/videos/generations" {
-        return Ok(model_optional(
-            "openai/model/videos/generations",
-            "openai.videos.generations",
-            ResourceType::Video,
-            RoutingCapability::Video,
-            BillingMeter::VideoResult,
-        ));
+        // The response is a video object read back through
+        // `GET /v1/videos/{id}` (a `video` lookup). Record the same `video`
+        // binding as `POST /v1/videos` so the follow-up read cannot fall back
+        // to another pooled account (串号).
+        return Ok(OpenAiRouteSpec {
+            meter: Some(BillingMeter::VideoResult),
+            ..create_model_optional_api(
+                "openai/model/videos/generations",
+                "openai.videos.generations",
+                ResourceType::Video,
+                RoutingCapability::Video,
+                "video",
+            )
+        });
     }
     // 二次创作（编辑 / 延长 / remix）同样产出新视频，按秒计价；素材类端点
     // （`/v1/videos/characters`）不产出视频，仍按请求计费。
