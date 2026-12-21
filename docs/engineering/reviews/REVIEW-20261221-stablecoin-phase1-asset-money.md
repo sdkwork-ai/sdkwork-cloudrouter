@@ -136,6 +136,16 @@
 - Applied to dev DB (`sdkwork_ai_dev`): `applied 1 migration(s)`; table exists
   with 17 columns and 4 indexes (pkey, 2 unique, 1 lookup).
 
+### Stablecoin fields on the adapter request (`56296d2`)
+
+- `PaymentCreateIntentRequest` gained `stablecoin_asset_id: Option<String>`
+  and `stablecoin_amount_base_units: Option<String>` (token base units as a
+  decimal string — never `amount_minor`).
+- `checkout.rs` fills both from `metadata.stablecoin_asset_id` /
+  `metadata.stablecoin_amount_base_units` (trimmed, empty → None) alongside
+  the existing `payment_scene`/`metadata` fields. Groundwork for the on-chain
+  rail adapter; provider suite **158 passed**.
+
 ### Phase 1 status
 
 Done in `sdkwork-payment-providers::stablecoin`: asset catalogue (8 assets,
