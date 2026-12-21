@@ -57,12 +57,23 @@ impl PostgresBillingSubjectResolver {
     ) -> Result<Vec<MembershipRow>, BillingSubjectError> {
         sqlx::query_as::<_, (i64, String, i32)>(
             r#"
-            SELECT organization_id, organization_name_snapshot, is_primary
+            -- Both columns are nullable in the projection schema. Decoding a
+            -- NULL into String/i32 would turn the whole read into a Transient
+            -- error; an unbound key then falls back to personal billing and
+            -- skips the team seat/Credits gate. Normalize the nullable facts.
+            SELECT organization_id,
+                   COALESCE(organization_name_snapshot, ''),
+                   COALESCE(is_primary, 0)
             FROM iam_gateway_membership
             WHERE tenant_id = $1
               AND user_id = $2
               AND status = 1
               AND deleted_at IS NULL
+              -- organization_id = 0 is the tenant sentinel, never a commercial
+              -- organization. Treating such a row as a membership would resolve
+              -- an unbound key to team(0); seat admission then rejects the
+              -- zero scope and personal traffic becomes a 403 team_seat_required.
+              AND organization_id > 0
             "#,
         )
         .bind(tenant_id)

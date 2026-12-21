@@ -596,6 +596,59 @@ async fn seed_iam(pool: &PgPool, now: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// A tenant-level (`organization_id = 0`) projection row is the tenant
+/// sentinel, never a commercial organization. It must not turn an unbound
+/// personal API key into `team(0)`, which seat admission would then reject as
+/// `team_seat_required`.
+#[tokio::test]
+async fn zero_organization_membership_row_keeps_unbound_key_personal() {
+    let Some(ctx) = TestSchema::create("seat_orgzero_e2e").await else {
+        eprintln!(
+            "skipping zero-organization projection e2e: SDKWORK_DATABASE_TEST_POSTGRES_URL is not set"
+        );
+        return;
+    };
+    let outcome = std::panic::AssertUnwindSafe(run_zero_organization_projection(&ctx))
+        .catch_unwind()
+        .await;
+    ctx.cleanup().await;
+    match outcome {
+        Ok(Ok(())) => {}
+        Ok(Err(message)) => panic!("zero-organization projection e2e failed: {message}"),
+        Err(panic) => std::panic::resume_unwind(panic),
+    }
+}
+
+async fn run_zero_organization_projection(ctx: &TestSchema) -> Result<(), String> {
+    sqlx::query(
+        "INSERT INTO iam_gateway_membership
+            (id, uuid, tenant_id, organization_id, data_scope, status, user_id,
+             organization_name_snapshot, is_primary, joined_at)
+         VALUES (9201, 'gateway-membership-tenant-sentinel', $1, 0, 2, 1, $2,
+                 'Tenant Sentinel', 1, NOW())",
+    )
+    .bind(TENANT)
+    .bind(OWNER)
+    .execute(&ctx.pool)
+    .await
+    .map_err(compact_debug)?;
+
+    let resolver = billing_subject_resolver_for_pool(ctx.pool.clone()).await;
+    let mut context = auth_context();
+    context.organization_id = 0;
+    let resolved = resolver
+        .resolve(&context)
+        .await
+        .map_err(|error| format!("resolve unbound billing subject: {error:?}"))?;
+    if resolved.kind != BillingOwnerKind::Personal || resolved.organization_id != 0 {
+        return Err(format!(
+            "an organization_id = 0 projection row must not make an unbound key a team subject, got kind={:?} organization_id={}",
+            resolved.kind, resolved.organization_id
+        ));
+    }
+    Ok(())
+}
+
 async fn seed_membership_catalog(pool: &PgPool) -> Result<(), String> {
     sqlx::query(
         "INSERT INTO membership_package_group
@@ -2301,4 +2354,56 @@ async fn run_string_plane_seat_admission(ctx: &TestSchema) -> Result<(), String>
     }
 
     Ok(())
+}
+
+/// The projection's `organization_name_snapshot` and `is_primary` are nullable.
+/// A NULL in either must not fail the read as a Transient error: for an unbound
+/// API key that would silently fall back to personal billing and skip the team
+/// seat/Credits gate. The member must still resolve as the organization.
+#[tokio::test]
+async fn nullable_membership_projection_columns_do_not_downgrade_team_to_personal() {
+    let Some(ctx) = TestSchema::create("seat_nullproj_e2e").await else {
+        eprintln!(
+            "skipping nullable projection e2e: SDKWORK_DATABASE_TEST_POSTGRES_URL is not set"
+        );
+        return;
+    };
+    let outcome = std::panic::AssertUnwindSafe(run_nullable_membership_projection(&ctx))
+        .catch_unwind()
+        .await;
+    ctx.cleanup().await;
+    match outcome {
+        Ok(Ok(())) => {}
+        Ok(Err(message)) => panic!("nullable membership projection e2e failed: {message}"),
+        Err(panic) => std::panic::resume_unwind(panic),
+    }
+}
+
+async fn run_nullable_membership_projection(ctx: &TestSchema) -> Result<(), String> {
+    sqlx::query(
+        "INSERT INTO iam_gateway_membership
+            (id, uuid, tenant_id, organization_id, data_scope, status, user_id,
+             organization_name_snapshot, is_primary, joined_at)
+         VALUES (9202, 'gateway-membership-null-facts', $1, $2, 2, 1, $3,
+                 NULL, NULL, NOW())",
+    )
+    .bind(TENANT)
+    .bind(ORGANIZATION)
+    .bind(OWNER)
+    .execute(&ctx.pool)
+    .await
+    .map_err(compact_debug)?;
+
+    let resolver = billing_subject_resolver_for_pool(ctx.pool.clone()).await;
+    let mut context = auth_context();
+    context.organization_id = 0;
+    match resolver.resolve(&context).await {
+        Err(sdkwork_cloudrouter_router_service::ports::BillingSubjectError::TeamSeatRequired {
+            organization_id,
+            ..
+        }) if organization_id == ORGANIZATION => Ok(()),
+        other => Err(format!(
+            "nullable projection columns must keep the team billing subject (no personal downgrade), got {other:?}"
+        )),
+    }
 }
