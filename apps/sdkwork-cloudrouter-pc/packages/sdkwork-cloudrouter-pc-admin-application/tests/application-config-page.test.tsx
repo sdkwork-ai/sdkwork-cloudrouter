@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ApplicationConfigPage,
   DEFAULT_APPLICATION_RUNTIME,
+  applyGlobalLoginPolicyWhenUnconfigured,
   createApplicationLoginPolicyService,
   createDownloadCatalogAdminService,
   mapApplicationLoginPolicy,
@@ -185,6 +186,74 @@ function switchById(id: string): HTMLElement {
   return element!;
 }
 
+describe("application login policy global fallback display", () => {
+  const globalPolicy = {
+    personalLoginEnabled: false,
+    enterpriseLoginEnabled: true,
+    personalRegistrationEnabled: false,
+    enterpriseRegistrationEnabled: true,
+  };
+
+  it("shows the global policy for an unconfigured application while keeping it an override target", () => {
+    const result = applyGlobalLoginPolicyWhenUnconfigured({
+      item: {
+        applicationId: ANCHOR,
+        configured: false,
+        personalLoginEnabled: true,
+        enterpriseLoginEnabled: true,
+        personalRegistrationEnabled: true,
+        enterpriseRegistrationEnabled: true,
+        revision: 0,
+      },
+    }, ANCHOR, globalPolicy);
+
+    expect(result?.configured).toBe(false);
+    expect(result?.revision).toBe(0);
+    expect(result?.personalLoginEnabled).toBe(false);
+    expect(result?.enterpriseLoginEnabled).toBe(true);
+    expect(result?.personalRegistrationEnabled).toBe(false);
+    expect(result?.enterpriseRegistrationEnabled).toBe(true);
+  });
+
+  it("keeps a configured application's own policy over the global policy", () => {
+    const result = applyGlobalLoginPolicyWhenUnconfigured({
+      item: {
+        applicationId: ANCHOR,
+        configured: true,
+        personalLoginEnabled: true,
+        enterpriseLoginEnabled: false,
+        personalRegistrationEnabled: true,
+        enterpriseRegistrationEnabled: false,
+        revision: 3,
+      },
+    }, ANCHOR, globalPolicy);
+
+    expect(result?.configured).toBe(true);
+    expect(result?.revision).toBe(3);
+    expect(result?.personalLoginEnabled).toBe(true);
+    expect(result?.enterpriseLoginEnabled).toBe(false);
+  });
+
+  it("keeps the deployment-default display when no global policy is available", () => {
+    const value = {
+      item: {
+        applicationId: ANCHOR,
+        configured: false,
+        personalLoginEnabled: true,
+        enterpriseLoginEnabled: true,
+        personalRegistrationEnabled: true,
+        enterpriseRegistrationEnabled: true,
+        revision: 0,
+      },
+    };
+    const result = applyGlobalLoginPolicyWhenUnconfigured(value, ANCHOR, undefined);
+
+    expect(result?.configured).toBe(false);
+    expect(result?.personalLoginEnabled).toBe(true);
+    expect(result?.enterpriseLoginEnabled).toBe(true);
+  });
+});
+
 describe("application login policy draft validation", () => {
   it("requires at least one login channel", () => {
     expect(validateLoginPolicyDraft({
@@ -286,6 +355,35 @@ describe("application configuration page — login verification", () => {
     });
   });
 
+  it("clears the application override and returns to the global default", async () => {
+    const resetToDefaults = vi.fn(async () => ({
+      applicationId: ANCHOR,
+      configured: false,
+      enterpriseLoginEnabled: true,
+      enterpriseRegistrationEnabled: true,
+      extensions: {},
+      personalLoginEnabled: true,
+      personalRegistrationEnabled: true,
+      revision: 0,
+    }));
+    const loginService = fakeLoginService({ resetToDefaults });
+    renderConfig({ loginService });
+
+    await waitFor(() => {
+      expect(switchById("application-config-personal-login")).toBeTruthy();
+    });
+    expect(screen.getByText(copy.login.configuredBadge)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: copy.login.resetDefaults }));
+
+    await waitFor(() => {
+      expect(resetToDefaults).toHaveBeenCalledWith(ANCHOR, 3);
+    });
+    await screen.findByText(copy.login.defaultBadge);
+    expect((screen.getByRole("button", { name: copy.login.resetDefaults }) as HTMLButtonElement).disabled)
+      .toBe(true);
+  });
+
   it("shows the forbidden copy when the caller lacks the manage permission", async () => {
     const forbidden = Object.assign(new Error("forbidden"), { status: 403 });
     const service = fakeLoginService({
@@ -321,8 +419,16 @@ describe("application configuration page — downloads", () => {
   it("sends the loaded revision through the transport seam", async () => {
     const retrieve = vi.fn(async () => configuredRecord());
     const update = vi.fn(async () => configuredRecord({ revision: 4 }));
+    const reset = vi.fn(async () => configuredRecord({
+      configured: false,
+      revision: 0,
+      personalLoginEnabled: true,
+      enterpriseLoginEnabled: true,
+      personalRegistrationEnabled: true,
+      enterpriseRegistrationEnabled: true,
+    }));
     const service = createApplicationLoginPolicyService({
-      applicationLoginPolicies: { retrieve, update },
+      applicationLoginPolicies: { retrieve, update, reset },
     });
 
     await service.save(ANCHOR, {
@@ -336,6 +442,29 @@ describe("application configuration page — downloads", () => {
       expectedRevision: 3,
       personalLoginEnabled: true,
     }));
+  });
+
+  it("clears an application override through reset instead of writing an all-open override", async () => {
+    const retrieve = vi.fn(async () => configuredRecord());
+    const update = vi.fn(async () => configuredRecord({ revision: 4 }));
+    const reset = vi.fn(async () => configuredRecord({
+      configured: false,
+      revision: 0,
+      personalLoginEnabled: true,
+      enterpriseLoginEnabled: true,
+      personalRegistrationEnabled: true,
+      enterpriseRegistrationEnabled: true,
+    }));
+    const service = createApplicationLoginPolicyService({
+      applicationLoginPolicies: { retrieve, update, reset },
+    });
+
+    const record = await service.resetToDefaults(ANCHOR, 3);
+
+    expect(reset).toHaveBeenCalledWith(ANCHOR, 3);
+    expect(update).not.toHaveBeenCalled();
+    expect(record.configured).toBe(false);
+    expect(record.revision).toBe(0);
   });
 });
 

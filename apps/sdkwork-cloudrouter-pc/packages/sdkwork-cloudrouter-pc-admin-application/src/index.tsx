@@ -50,6 +50,7 @@ export type {
 } from "./services/application-runtime";
 export {
   ApplicationLoginPolicyError,
+  applyGlobalLoginPolicyWhenUnconfigured,
   classifyApplicationLoginPolicyError,
   createApplicationLoginPolicyService,
   getApplicationLoginPolicyService,

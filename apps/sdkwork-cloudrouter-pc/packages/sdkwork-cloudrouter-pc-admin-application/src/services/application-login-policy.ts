@@ -1,4 +1,7 @@
-import { getSdkworkAppbaseBackendSdkClient } from "@sdkwork/cloudroutes-pc-commons/runtime";
+import {
+  getCloudRouterAppSdkClient,
+  getSdkworkAppbaseBackendSdkClient,
+} from "@sdkwork/cloudroutes-pc-commons/runtime";
 
 import type {
   ApplicationLoginPolicyDraft,
@@ -47,6 +50,8 @@ export interface ApplicationLoginPolicyTransport {
   applicationLoginPolicies: {
     retrieve(applicationId: string): Promise<unknown>;
     update(applicationId: string, body: Record<string, unknown>): Promise<unknown>;
+    /** Delete the application override so the deployment/global policy applies. */
+    reset(applicationId: string, expectedRevision: number): Promise<unknown>;
   };
 }
 
@@ -58,7 +63,7 @@ export interface ApplicationLoginPolicyService {
     draft: ApplicationLoginPolicyDraft,
     expectedRevision: number,
   ): Promise<ApplicationLoginPolicyRecord>;
-  /** Persist the deployment-default switches (every channel open). */
+  /** Delete the application override so it follows the deployment/global default. */
   resetToDefaults(
     applicationId: string,
     expectedRevision: number,
@@ -87,13 +92,7 @@ export function createApplicationLoginPolicyService(
 
     async resetToDefaults(applicationId, expectedRevision) {
       const payload = await call("resetToDefaults", () =>
-        transport.applicationLoginPolicies.update(applicationId, {
-          enterpriseLoginEnabled: true,
-          enterpriseRegistrationEnabled: true,
-          expectedRevision,
-          personalLoginEnabled: true,
-          personalRegistrationEnabled: true,
-        }));
+        transport.applicationLoginPolicies.reset(applicationId, expectedRevision));
       return requirePolicy(payload, applicationId);
     },
   };
@@ -104,10 +103,20 @@ let defaultService: ApplicationLoginPolicyService | null = null;
 /** Shared service backed by the portal's generated IAM backend client. */
 export function getApplicationLoginPolicyService(): ApplicationLoginPolicyService {
   if (!defaultService) {
-    const api = getSdkworkAppbaseBackendSdkClient().iam.applicationLoginPolicies;
+    const client = getSdkworkAppbaseBackendSdkClient();
+    const api = client.iam.applicationLoginPolicies;
     defaultService = createApplicationLoginPolicyService({
       applicationLoginPolicies: {
-        retrieve: (applicationId) => api.retrieve(applicationId),
+        reset: async (applicationId, expectedRevision) =>
+          applyGlobalPolicyWhenUnconfigured(
+            await api.reset(applicationId, { expectedRevision }),
+            applicationId,
+          ),
+        retrieve: async (applicationId) =>
+          applyGlobalPolicyWhenUnconfigured(
+            await api.retrieve(applicationId),
+            applicationId,
+          ),
         update: (applicationId, body) =>
           api.update(applicationId, body as Parameters<typeof api.update>[1]),
       },
@@ -165,6 +174,82 @@ export function mapApplicationLoginPolicy(
     ...(readString(record, "updatedAt") ? { updatedAt: readString(record, "updatedAt") } : {}),
     ...(readString(record, "updatedBy") ? { updatedBy: readString(record, "updatedBy") } : {}),
   };
+}
+
+/**
+ * For an application without its own row, shows the effective global policy
+ * instead of the all-open deployment fallback. This keeps the configuration
+ * page honest about what the application actually follows while preserving
+ * `configured: false` so saving can still establish an override.
+ */
+export function applyGlobalLoginPolicyWhenUnconfigured(
+  value: unknown,
+  applicationId: string,
+  globalAccountScopePolicy: unknown,
+): ApplicationLoginPolicyRecord | undefined {
+  const policy = mapApplicationLoginPolicy(value, applicationId);
+  if (!policy || policy.configured) {
+    return policy;
+  }
+  const scope = asRecord(globalAccountScopePolicy);
+  if (!hasAccountScopePolicy(scope)) {
+    return policy;
+  }
+  return {
+    ...policy,
+    enterpriseLoginEnabled: readBoolean(
+      scope,
+      "enterpriseLoginEnabled",
+      policy.enterpriseLoginEnabled,
+    ),
+    enterpriseRegistrationEnabled: readBoolean(
+      scope,
+      "enterpriseRegistrationEnabled",
+      policy.enterpriseRegistrationEnabled,
+    ),
+    personalLoginEnabled: readBoolean(
+      scope,
+      "personalLoginEnabled",
+      policy.personalLoginEnabled,
+    ),
+    personalRegistrationEnabled: readBoolean(
+      scope,
+      "personalRegistrationEnabled",
+      policy.personalRegistrationEnabled,
+    ),
+  };
+}
+
+async function applyGlobalPolicyWhenUnconfigured(
+  value: unknown,
+  applicationId: string,
+): Promise<unknown> {
+  const policy = mapApplicationLoginPolicy(value, applicationId);
+  if (!policy || policy.configured) {
+    return value;
+  }
+  try {
+    const result = await getCloudRouterAppSdkClient().iam.auth.runtime.retrieve();
+    const record = asRecord(result);
+    const data = asRecord(record.data);
+    const globalScope = hasAccountScopePolicy(asRecord(data.accountScopePolicy))
+      ? data.accountScopePolicy
+      : record.accountScopePolicy;
+    return applyGlobalLoginPolicyWhenUnconfigured(value, applicationId, globalScope) ?? value;
+  } catch {
+    // The deployment-default all-open display remains; the backend still
+    // enforces the actual global policy on every login attempt.
+    return value;
+  }
+}
+
+function hasAccountScopePolicy(record: Record<string, unknown>): boolean {
+  return [
+    "personalLoginEnabled",
+    "enterpriseLoginEnabled",
+    "personalRegistrationEnabled",
+    "enterpriseRegistrationEnabled",
+  ].some((key) => typeof record[key] === "boolean");
 }
 
 function requirePolicy(value: unknown, applicationId: string): ApplicationLoginPolicyRecord {
