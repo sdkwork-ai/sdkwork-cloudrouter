@@ -843,6 +843,12 @@ fn dependency_api_path(path: &str) -> bool {
 fn is_cloudrouter_owned_iam_app_path(path: &str) -> bool {
     const CLOUDROUTER_OWNED_IAM_APP_PREFIXES: &[&str] = &[
         "/app/v3/api/iam/api_keys",
+        // Public application runtime (login/registration policy) is owned by
+        // the Cloud Router app router. It sits under the dependency-owned
+        // `/app/v3/api/iam` prefix but must never be dispatched to the
+        // open-api invocation gateway, which requires an API key and answers
+        // 401 for an anonymous branding/login-policy read.
+        "/app/v3/api/iam/auth/runtime",
         "/app/v3/api/iam/users/settings",
         "/app/v3/api/iam/invite",
         "/app/v3/api/iam/invites",
@@ -3486,4 +3492,41 @@ fn with_cors_headers(
         policy.apply_headers_from_origin(origin.as_deref(), &mut response);
     }
     response
+}
+
+#[cfg(test)]
+mod dependency_api_path_tests {
+    use super::dependency_api_path;
+
+    #[test]
+    fn cloudrouter_owned_iam_app_routes_never_enter_the_open_api_invocation_gateway() {
+        for path in [
+            "/app/v3/api/iam/auth/runtime",
+            "/app/v3/api/iam/api_keys",
+            "/app/v3/api/iam/api_keys/key-1/reveal",
+            "/app/v3/api/iam/users/settings",
+            "/app/v3/api/iam/invite/policy",
+            "/app/v3/api/iam/invites/validate",
+        ] {
+            assert!(
+                !dependency_api_path(path),
+                "{path} is owned by the Cloud Router app router"
+            );
+        }
+    }
+
+    #[test]
+    fn appbase_owned_iam_and_auth_routes_stay_on_the_dependency_router() {
+        for path in [
+            "/app/v3/api/auth/sessions",
+            "/app/v3/api/iam/users/current",
+            "/app/v3/api/oauth/device_authorizations",
+            "/app/v3/api/system/iam/runtime",
+        ] {
+            assert!(
+                dependency_api_path(path),
+                "{path} is served by the embedded IAM dependency surface"
+            );
+        }
+    }
 }
